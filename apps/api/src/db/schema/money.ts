@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { id, timestamps, tstz } from "./columns.js";
+import { id, positive, timestamps, tstz } from "./columns.js";
 import {
   checkoutPurpose,
   checkoutStatus,
@@ -58,7 +58,7 @@ export const payment = pgTable(
     index().on(t.refundsPaymentId),
     index().on(t.replacesPaymentId),
     check("payment_one_owner", sql`num_nonnulls(${t.bookingId}, ${t.jobId}, ${t.carSaleId}) = 1`),
-    check("payment_amount", sql`${t.amountSen} > 0`),
+    positive("payment_amount", t.amountSen),
     // no cash anywhere; each channel has its own methods
     check(
       "payment_channel_method",
@@ -101,7 +101,7 @@ export const onlineCheckout = pgTable(
   (t) => [
     index().on(t.expiresAt),
     index().on(t.pointsHoldId),
-    check("online_checkout_amount", sql`${t.amountSen} > 0`),
+    positive("online_checkout_amount", t.amountSen),
     check(
       "online_checkout_owner",
       sql`CASE ${t.purpose} WHEN 'deposit' THEN ${t.bookingId} IS NOT NULL AND ${t.jobId} IS NULL
@@ -130,6 +130,6 @@ export const refundRequest = pgTable(
     index().on(t.carSaleId),
     index().on(t.status),
     check("refund_request_one_owner", sql`num_nonnulls(${t.jobId}, ${t.carSaleId}) = 1`),
-    check("refund_request_amount", sql`${t.amountSen} > 0`),
+    positive("refund_request_amount", t.amountSen),
   ],
 );

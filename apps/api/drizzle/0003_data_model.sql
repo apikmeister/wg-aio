@@ -103,7 +103,7 @@ CREATE TABLE "closed_date" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "closed_date_branch_date" UNIQUE NULLS NOT DISTINCT("branch_id","date"),
-	CONSTRAINT "closed_date_kind_branch" CHECK (("closed_date"."kind" = 'branch') = ("closed_date"."branch_id" IS NOT NULL))
+	CONSTRAINT "closed_date_branch_needs_branch" CHECK ("closed_date"."kind" <> 'branch' OR "closed_date"."branch_id" IS NOT NULL)
 );
 --> statement-breakpoint
 CREATE TABLE "company" (
@@ -156,7 +156,7 @@ CREATE TABLE "customer" (
 	"black_invited_until" timestamp with time zone,
 	"points_balance" integer DEFAULT 0 NOT NULL,
 	"points_pending" integer DEFAULT 0 NOT NULL,
-	"qualifying_points12m" integer DEFAULT 0 NOT NULL,
+	"qualifying_points_12m" integer DEFAULT 0 NOT NULL,
 	"referral_code" text NOT NULL,
 	"referred_by_customer_id" uuid,
 	"first_job_collected_at" timestamp with time zone,
@@ -286,7 +286,7 @@ CREATE TABLE "booking" (
 	CONSTRAINT "booking_qr_token_hash" UNIQUE("qr_token_hash"),
 	CONSTRAINT "booking_time_range" CHECK (NOT isempty("booking"."time_range") AND NOT lower_inf("booking"."time_range") AND NOT upper_inf("booking"."time_range")),
 	CONSTRAINT "booking_deposit" CHECK ("booking"."deposit_required_sen" >= 0),
-	CONSTRAINT "booking_hold" CHECK (("booking"."status" = 'tentative') = ("booking"."hold_expires_at" IS NOT NULL))
+	CONSTRAINT "booking_tentative_hold" CHECK ("booking"."status" <> 'tentative' OR "booking"."hold_expires_at" IS NOT NULL)
 );
 --> statement-breakpoint
 CREATE TABLE "booking_line" (
@@ -555,8 +555,7 @@ CREATE TABLE "listing" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "listing_vehicle" UNIQUE("vehicle_id"),
 	CONSTRAINT "listing_price" CHECK ("listing"."price_sen" >= 0),
-	CONSTRAINT "listing_mileage" CHECK ("listing"."mileage_km" >= 0),
-	CONSTRAINT "listing_draft_unpublished" CHECK ("listing"."status" <> 'draft' OR NOT "listing"."published")
+	CONSTRAINT "listing_mileage" CHECK ("listing"."mileage_km" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "online_checkout" (
@@ -812,6 +811,7 @@ CREATE TABLE "otp_code" (
 	"consumed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "otp_code_phone_e164" CHECK ("otp_code"."phone" ~ '^\+[1-9][0-9]{7,14}$'),
 	CONSTRAINT "otp_code_attempts" CHECK ("otp_code"."attempts" BETWEEN 0 AND 3)
 );
 --> statement-breakpoint
@@ -976,6 +976,7 @@ CREATE INDEX "quotation_request_status_index" ON "quotation_request" USING btree
 CREATE INDEX "terms_acceptance_terms_version_id_index" ON "terms_acceptance" USING btree ("terms_version_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "walk_in_waiting_position" ON "walk_in_entry" USING btree ("branch_id","position") WHERE "walk_in_entry"."status" = 'waiting';--> statement-breakpoint
 CREATE INDEX "walk_in_entry_branch_id_status_index" ON "walk_in_entry" USING btree ("branch_id","status");--> statement-breakpoint
+CREATE INDEX "walk_in_entry_status_index" ON "walk_in_entry" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "walk_in_entry_customer_id_index" ON "walk_in_entry" USING btree ("customer_id");--> statement-breakpoint
 CREATE INDEX "walk_in_entry_vehicle_id_index" ON "walk_in_entry" USING btree ("vehicle_id");--> statement-breakpoint
 CREATE INDEX "walk_in_entry_job_id_index" ON "walk_in_entry" USING btree ("job_id");--> statement-breakpoint

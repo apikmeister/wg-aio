@@ -50,6 +50,8 @@ export async function makeOrg(db: Db) {
   return { company: company!, branch: branch!, bayA: bays[0]!, bayB: bays[1]! };
 }
 
+export type Org = Awaited<ReturnType<typeof makeOrg>>;
+
 export async function makeCustomer(db: Db, over: Partial<typeof s.customer.$inferInsert> = {}) {
   const i = next();
   const [row] = await db
@@ -74,7 +76,7 @@ export async function makeVehicle(db: Db, customerId: string) {
   return row!;
 }
 
-export async function makeBooking(db: Db, org: Awaited<ReturnType<typeof makeOrg>>) {
+export async function makeBooking(db: Db, org: Org) {
   const customer = await makeCustomer(db);
   const vehicle = await makeVehicle(db, customer.id);
   const [row] = await db
@@ -98,7 +100,7 @@ export async function makeBooking(db: Db, org: Awaited<ReturnType<typeof makeOrg
   return row!;
 }
 
-export async function makeJob(db: Db, org: Awaited<ReturnType<typeof makeOrg>>) {
+export async function makeJob(db: Db, org: Org) {
   const customer = await makeCustomer(db);
   const vehicle = await makeVehicle(db, customer.id);
   const [row] = await db
@@ -131,7 +133,7 @@ export async function makeCarSale(db: Db) {
       transmission: "Auto",
       mileageKm: 30000,
       status: "sold",
-      published: false,
+      published: true,
     })
     .returning();
   const [sale] = await db

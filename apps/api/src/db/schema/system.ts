@@ -1,18 +1,6 @@
 import { sql } from "drizzle-orm";
-import {
-  bigint,
-  check,
-  date,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uuid,
-} from "drizzle-orm/pg-core";
-import { created, id, timestamps } from "./columns.js";
+import { bigint, check, date, index, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { created, id, timestamps, tstz } from "./columns.js";
 import { language, messageChannel } from "./enums.js";
 import { customer } from "./people.js";
 
@@ -21,7 +9,7 @@ export const demoState = pgTable(
   {
     id: integer().primaryKey().default(1),
     clockOffsetMs: bigint({ mode: "number" }).notNull().default(0),
-    seededAt: timestamp({ withTimezone: true }),
+    seededAt: tstz(),
     ...timestamps,
   },
   (t) => [check("demo_state_single_row", sql`${t.id} = 1`)],
@@ -42,8 +30,8 @@ export const auditLog = pgTable(
     after: jsonb(),
     reason: text(),
     ipHash: text(),
-    realAt: timestamp({ withTimezone: true }).notNull(),
-    demoAt: timestamp({ withTimezone: true }).notNull(),
+    realAt: tstz().notNull(),
+    demoAt: tstz().notNull(),
   },
   (t) => [
     index().on(t.demoAt.desc()),
@@ -64,7 +52,7 @@ export const notification = pgTable(
     event: text().notNull(),
     // rendered in the reader's language
     params: jsonb().notNull(),
-    readAt: timestamp({ withTimezone: true }),
+    readAt: tstz(),
     ...timestamps,
   },
   (t) => [index().on(t.customerId)],
@@ -82,7 +70,7 @@ export const devInboxMessage = pgTable(
     language: language().notNull(),
     event: text().notNull(),
     body: text().notNull(),
-    sentAt: timestamp({ withTimezone: true }).notNull(),
+    sentAt: tstz().notNull(),
     ...created,
   },
   (t) => [index().on(t.sentAt.desc()), index().on(t.toCustomerId, t.sentAt.desc())],

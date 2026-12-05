@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { bytea, created, id, notNegative, timestamps, tstz } from "./columns.js";
+import { bytea, created, id, notNegative, positive, spendSteps, timestamps, tstz } from "./columns.js";
 import {
   adjustmentCategory,
   adjustmentStatus,
@@ -62,7 +62,7 @@ export const reward = pgTable(
   (t) => [
     index().on(t.companyId),
     index().on(t.serviceId),
-    check("reward_points_cost", sql`${t.pointsCost} > 0`),
+    positive("reward_points_cost", t.pointsCost),
     check("reward_value_or_service", sql`num_nonnulls(${t.voucherValueSen}, ${t.serviceId}) = 1`),
   ],
 );
@@ -143,7 +143,7 @@ export const pointsLot = pgTable(
     index().on(t.referralId),
     index().on(t.voucherId),
     index().on(t.originLotId),
-    check("points_lot_amount", sql`${t.amount} > 0`),
+    positive("points_lot_amount", t.amount),
     check("points_lot_remaining", sql`${t.remaining} BETWEEN 0 AND ${t.amount}`),
   ],
 );
@@ -212,7 +212,7 @@ export const pointsHold = pgTable(
     status: holdStatus().notNull(),
     ...timestamps,
   },
-  (t) => [index().on(t.customerId), check("points_hold_steps", sql`${t.points} >= 100 AND ${t.points} % 20 = 0`)],
+  (t) => [index().on(t.customerId), check("points_hold_steps", spendSteps(t.points))],
 );
 
 export const pointsHoldLot = pgTable(
@@ -230,7 +230,7 @@ export const pointsHoldLot = pgTable(
   (t) => [
     primaryKey({ columns: [t.holdId, t.lotId] }),
     index().on(t.lotId),
-    check("points_hold_lot_points", sql`${t.points} > 0`),
+    positive("points_hold_lot_points", t.points),
   ],
 );
 

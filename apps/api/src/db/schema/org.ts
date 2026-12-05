@@ -14,7 +14,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { created, e164, id, notNegative, timestamps } from "./columns.js";
+import { created, e164, id, notNegative, positive, timestamps } from "./columns.js";
 import { bayType, closedDateKind, servicePricing, sizeClass } from "./enums.js";
 
 export const company = pgTable("company", {
@@ -79,8 +79,8 @@ export const closedDate = pgTable(
   (t) => [
     unique("closed_date_branch_date").on(t.branchId, t.date).nullsNotDistinct(),
     index().on(t.date),
-    // a public holiday closes every Branch
-    check("closed_date_kind_branch", sql`(${t.kind} = 'branch') = (${t.branchId} IS NOT NULL)`),
+    // no Branch = every Branch; a state holiday names the Branches it closes
+    check("closed_date_branch_needs_branch", sql`${t.kind} <> 'branch' OR ${t.branchId} IS NOT NULL`),
   ],
 );
 
@@ -130,7 +130,7 @@ export const serviceRate = pgTable(
   (t) => [
     primaryKey({ columns: [t.serviceId, t.sizeClass] }),
     notNegative("service_rate_price", t.priceSen),
-    check("service_rate_duration", sql`${t.durationMin} > 0`),
+    positive("service_rate_duration", t.durationMin),
   ],
 );
 

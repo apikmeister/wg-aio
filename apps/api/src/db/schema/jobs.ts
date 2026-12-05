@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgTable, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
-import { boundedRange, created, id, notNegative, timestamps, tstz, tstzrange } from "./columns.js";
+import { boundedRange, created, id, notNegative, positive, timestamps, tstz, tstzrange } from "./columns.js";
 import {
   agreedWorkApproval,
   agreedWorkStatus,
@@ -95,6 +95,7 @@ export const agreedWorkLine = pgTable(
   (t) => [
     index().on(t.agreedWorkId),
     notNegative("agreed_work_line_price", t.priceSen),
+    // custom lines can take no Bay time
     notNegative("agreed_work_line_duration", t.durationMin),
     // only catalogue Services get the Tier discount
     check("agreed_work_line_discountable", sql`NOT ${t.tierDiscountable} OR ${t.serviceId} IS NOT NULL`),
@@ -144,5 +145,5 @@ export const upload = pgTable(
     expiresAt: tstz().notNull(),
     ...timestamps,
   },
-  (t) => [index().on(t.ownerId), check("upload_max_bytes", sql`${t.maxBytes} > 0`)],
+  (t) => [index().on(t.ownerId), positive("upload_max_bytes", t.maxBytes)],
 );

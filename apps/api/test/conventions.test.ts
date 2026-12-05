@@ -3,7 +3,7 @@ import { useDb } from "./db.js";
 
 const pg = useDb();
 
-// every table named in spec §6
+// every table the spec names
 const SPEC_TABLES = [
   "company", "branch", "branch_hours", "closed_date", "bay", "service", "service_rate", "branch_service",
   "customer", "login", "session", "otp_code", "rate_limit", "auth_token",
@@ -27,6 +27,13 @@ const tables = async () =>
 describe("the schema", () => {
   it("has every table in the spec", async () => {
     expect((await tables()).sort()).toEqual([...SPEC_TABLES].sort());
+  });
+
+  it("uses the spec's column names", async () => {
+    const { rows } = await pg.owner.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_name = 'customer' AND column_name = 'qualifying_points_12m'",
+    );
+    expect(rows).toHaveLength(1);
   });
 
   it("gives every table a created_at", async () => {

@@ -1,6 +1,6 @@
 {
-  "id": "37971ae2-2a38-41c3-8a70-7c5c144ea628",
-  "prevId": "923bf928-3890-4a1b-b27b-d18d2346b349",
+  "id": "818955fe-5362-4f7f-8d3e-91f488b77e1b",
+  "prevId": "ce6691ef-ae83-46a2-964d-943ab98d01d1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -59,9 +59,13 @@
         "bay_branch_id_branch_id_fk": {
           "name": "bay_branch_id_branch_id_fk",
           "tableFrom": "bay",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -70,7 +74,10 @@
       "uniqueConstraints": {
         "bay_branch_code": {
           "name": "bay_branch_code",
-          "columns": ["branch_id", "code"],
+          "columns": [
+            "branch_id",
+            "code"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -172,9 +179,13 @@
         "branch_company_id_company_id_fk": {
           "name": "branch_company_id_company_id_fk",
           "tableFrom": "branch",
-          "columnsFrom": ["company_id"],
+          "columnsFrom": [
+            "company_id"
+          ],
           "tableTo": "company",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -183,7 +194,9 @@
       "uniqueConstraints": {
         "branch_code_unique": {
           "name": "branch_code_unique",
-          "columns": ["code"],
+          "columns": [
+            "code"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -244,9 +257,13 @@
         "branch_hours_branch_id_branch_id_fk": {
           "name": "branch_hours_branch_id_branch_id_fk",
           "tableFrom": "branch_hours",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -254,7 +271,10 @@
       "compositePrimaryKeys": {
         "branch_hours_branch_id_weekday_pk": {
           "name": "branch_hours_branch_id_weekday_pk",
-          "columns": ["branch_id", "weekday"]
+          "columns": [
+            "branch_id",
+            "weekday"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -316,18 +336,26 @@
         "branch_service_branch_id_branch_id_fk": {
           "name": "branch_service_branch_id_branch_id_fk",
           "tableFrom": "branch_service",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "branch_service_service_id_service_id_fk": {
           "name": "branch_service_service_id_service_id_fk",
           "tableFrom": "branch_service",
-          "columnsFrom": ["service_id"],
+          "columnsFrom": [
+            "service_id"
+          ],
           "tableTo": "service",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -335,7 +363,10 @@
       "compositePrimaryKeys": {
         "branch_service_branch_id_service_id_pk": {
           "name": "branch_service_branch_id_service_id_pk",
-          "columns": ["branch_id", "service_id"]
+          "columns": [
+            "branch_id",
+            "service_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -414,9 +445,13 @@
         "closed_date_branch_id_branch_id_fk": {
           "name": "closed_date_branch_id_branch_id_fk",
           "tableFrom": "closed_date",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -425,15 +460,18 @@
       "uniqueConstraints": {
         "closed_date_branch_date": {
           "name": "closed_date_branch_date",
-          "columns": ["branch_id", "date"],
+          "columns": [
+            "branch_id",
+            "date"
+          ],
           "nullsNotDistinct": true
         }
       },
       "policies": {},
       "checkConstraints": {
-        "closed_date_kind_branch": {
-          "name": "closed_date_kind_branch",
-          "value": "(\"closed_date\".\"kind\" = 'branch') = (\"closed_date\".\"branch_id\" IS NOT NULL)"
+        "closed_date_branch_needs_branch": {
+          "name": "closed_date_branch_needs_branch",
+          "value": "\"closed_date\".\"kind\" <> 'branch' OR \"closed_date\".\"branch_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -487,7 +525,9 @@
       "uniqueConstraints": {
         "company_code_unique": {
           "name": "company_code_unique",
-          "columns": ["code"],
+          "columns": [
+            "code"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -600,7 +640,9 @@
       "uniqueConstraints": {
         "service_code_unique": {
           "name": "service_code_unique",
-          "columns": ["code"],
+          "columns": [
+            "code"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -657,9 +699,13 @@
         "service_rate_service_id_service_id_fk": {
           "name": "service_rate_service_id_service_id_fk",
           "tableFrom": "service_rate",
-          "columnsFrom": ["service_id"],
+          "columnsFrom": [
+            "service_id"
+          ],
           "tableTo": "service",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -667,7 +713,10 @@
       "compositePrimaryKeys": {
         "service_rate_service_id_size_class_pk": {
           "name": "service_rate_service_id_size_class_pk",
-          "columns": ["service_id", "size_class"]
+          "columns": [
+            "service_id",
+            "size_class"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -740,8 +789,8 @@
           "notNull": true,
           "default": 0
         },
-        "qualifying_points12m": {
-          "name": "qualifying_points12m",
+        "qualifying_points_12m": {
+          "name": "qualifying_points_12m",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -853,18 +902,26 @@
         "customer_referred_by_customer_id_customer_id_fk": {
           "name": "customer_referred_by_customer_id_customer_id_fk",
           "tableFrom": "customer",
-          "columnsFrom": ["referred_by_customer_id"],
+          "columnsFrom": [
+            "referred_by_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "customer_merged_into_id_customer_id_fk": {
           "name": "customer_merged_into_id_customer_id_fk",
           "tableFrom": "customer",
-          "columnsFrom": ["merged_into_id"],
+          "columnsFrom": [
+            "merged_into_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -873,17 +930,24 @@
       "uniqueConstraints": {
         "customer_phone_unique": {
           "name": "customer_phone_unique",
-          "columns": ["phone"],
+          "columns": [
+            "phone"
+          ],
           "nullsNotDistinct": false
         },
         "customer_referral_code": {
           "name": "customer_referral_code",
-          "columns": ["referral_code"],
+          "columns": [
+            "referral_code"
+          ],
           "nullsNotDistinct": false
         },
         "customer_id_phone": {
           "name": "customer_id_phone",
-          "columns": ["id", "phone"],
+          "columns": [
+            "id",
+            "phone"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -1068,18 +1132,28 @@
         "login_staff_branch_id_branch_id_fk": {
           "name": "login_staff_branch_id_branch_id_fk",
           "tableFrom": "login",
-          "columnsFrom": ["staff_branch_id"],
+          "columnsFrom": [
+            "staff_branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "login_customer_phone_fk": {
           "name": "login_customer_phone_fk",
           "tableFrom": "login",
-          "columnsFrom": ["customer_id", "phone"],
+          "columnsFrom": [
+            "customer_id",
+            "phone"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id", "phone"],
+          "columnsTo": [
+            "id",
+            "phone"
+          ],
           "onUpdate": "cascade",
           "onDelete": "no action"
         }
@@ -1088,12 +1162,16 @@
       "uniqueConstraints": {
         "login_phone": {
           "name": "login_phone",
-          "columns": ["phone"],
+          "columns": [
+            "phone"
+          ],
           "nullsNotDistinct": false
         },
         "login_customer": {
           "name": "login_customer",
-          "columns": ["customer_id"],
+          "columns": [
+            "customer_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -1183,9 +1261,13 @@
         "care_reminder_vehicle_id_vehicle_id_fk": {
           "name": "care_reminder_vehicle_id_vehicle_id_fk",
           "tableFrom": "care_reminder",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1345,36 +1427,52 @@
         "ownership_transfer_vehicle_id_vehicle_id_fk": {
           "name": "ownership_transfer_vehicle_id_vehicle_id_fk",
           "tableFrom": "ownership_transfer",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "ownership_transfer_from_customer_id_customer_id_fk": {
           "name": "ownership_transfer_from_customer_id_customer_id_fk",
           "tableFrom": "ownership_transfer",
-          "columnsFrom": ["from_customer_id"],
+          "columnsFrom": [
+            "from_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "ownership_transfer_to_customer_id_customer_id_fk": {
           "name": "ownership_transfer_to_customer_id_customer_id_fk",
           "tableFrom": "ownership_transfer",
-          "columnsFrom": ["to_customer_id"],
+          "columnsFrom": [
+            "to_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "ownership_transfer_car_sale_id_car_sale_id_fk": {
           "name": "ownership_transfer_car_sale_id_car_sale_id_fk",
           "tableFrom": "ownership_transfer",
-          "columnsFrom": ["car_sale_id"],
+          "columnsFrom": [
+            "car_sale_id"
+          ],
           "tableTo": "car_sale",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1505,9 +1603,13 @@
         "vehicle_owner_customer_id_customer_id_fk": {
           "name": "vehicle_owner_customer_id_customer_id_fk",
           "tableFrom": "vehicle",
-          "columnsFrom": ["owner_customer_id"],
+          "columnsFrom": [
+            "owner_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1620,18 +1722,26 @@
         "warranty_vehicle_id_vehicle_id_fk": {
           "name": "warranty_vehicle_id_vehicle_id_fk",
           "tableFrom": "warranty",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "warranty_job_id_job_id_fk": {
           "name": "warranty_job_id_job_id_fk",
           "tableFrom": "warranty",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1696,27 +1806,39 @@
         "bay_claim_bay_id_bay_id_fk": {
           "name": "bay_claim_bay_id_bay_id_fk",
           "tableFrom": "bay_claim",
-          "columnsFrom": ["bay_id"],
+          "columnsFrom": [
+            "bay_id"
+          ],
           "tableTo": "bay",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "bay_claim_booking_id_booking_id_fk": {
           "name": "bay_claim_booking_id_booking_id_fk",
           "tableFrom": "bay_claim",
-          "columnsFrom": ["booking_id"],
+          "columnsFrom": [
+            "booking_id"
+          ],
           "tableTo": "booking",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "bay_claim_job_id_job_id_fk": {
           "name": "bay_claim_job_id_job_id_fk",
           "tableFrom": "bay_claim",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -1725,12 +1847,16 @@
       "uniqueConstraints": {
         "bay_claim_booking": {
           "name": "bay_claim_booking",
-          "columns": ["booking_id"],
+          "columns": [
+            "booking_id"
+          ],
           "nullsNotDistinct": false
         },
         "bay_claim_job": {
           "name": "bay_claim_job",
-          "columns": ["job_id"],
+          "columns": [
+            "job_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -2033,54 +2159,78 @@
         "booking_branch_id_branch_id_fk": {
           "name": "booking_branch_id_branch_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_bay_id_bay_id_fk": {
           "name": "booking_bay_id_bay_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["bay_id"],
+          "columnsFrom": [
+            "bay_id"
+          ],
           "tableTo": "bay",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_customer_id_customer_id_fk": {
           "name": "booking_customer_id_customer_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_vehicle_id_vehicle_id_fk": {
           "name": "booking_vehicle_id_vehicle_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_terms_version_id_booking_terms_version_id_fk": {
           "name": "booking_terms_version_id_booking_terms_version_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["terms_version_id"],
+          "columnsFrom": [
+            "terms_version_id"
+          ],
           "tableTo": "booking_terms_version",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_quotation_id_quotation_id_fk": {
           "name": "booking_quotation_id_quotation_id_fk",
           "tableFrom": "booking",
-          "columnsFrom": ["quotation_id"],
+          "columnsFrom": [
+            "quotation_id"
+          ],
           "tableTo": "quotation",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2089,12 +2239,16 @@
       "uniqueConstraints": {
         "booking_code_unique": {
           "name": "booking_code_unique",
-          "columns": ["code"],
+          "columns": [
+            "code"
+          ],
           "nullsNotDistinct": false
         },
         "booking_qr_token_hash": {
           "name": "booking_qr_token_hash",
-          "columns": ["qr_token_hash"],
+          "columns": [
+            "qr_token_hash"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -2108,9 +2262,9 @@
           "name": "booking_deposit",
           "value": "\"booking\".\"deposit_required_sen\" >= 0"
         },
-        "booking_hold": {
-          "name": "booking_hold",
-          "value": "(\"booking\".\"status\" = 'tentative') = (\"booking\".\"hold_expires_at\" IS NOT NULL)"
+        "booking_tentative_hold": {
+          "name": "booking_tentative_hold",
+          "value": "\"booking\".\"status\" <> 'tentative' OR \"booking\".\"hold_expires_at\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -2212,27 +2366,39 @@
         "booking_line_booking_id_booking_id_fk": {
           "name": "booking_line_booking_id_booking_id_fk",
           "tableFrom": "booking_line",
-          "columnsFrom": ["booking_id"],
+          "columnsFrom": [
+            "booking_id"
+          ],
           "tableTo": "booking",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_line_service_id_service_id_fk": {
           "name": "booking_line_service_id_service_id_fk",
           "tableFrom": "booking_line",
-          "columnsFrom": ["service_id"],
+          "columnsFrom": [
+            "service_id"
+          ],
           "tableTo": "service",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "booking_line_quotation_line_id_quotation_line_id_fk": {
           "name": "booking_line_quotation_line_id_quotation_line_id_fk",
           "tableFrom": "booking_line",
-          "columnsFrom": ["quotation_line_id"],
+          "columnsFrom": [
+            "quotation_line_id"
+          ],
           "tableTo": "quotation_line",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2241,7 +2407,10 @@
       "uniqueConstraints": {
         "booking_line_booking_seq": {
           "name": "booking_line_booking_seq",
-          "columns": ["booking_id", "seq"],
+          "columns": [
+            "booking_id",
+            "seq"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -2329,7 +2498,9 @@
       "uniqueConstraints": {
         "booking_terms_version_version_unique": {
           "name": "booking_terms_version_version_unique",
-          "columns": ["version"],
+          "columns": [
+            "version"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -2462,18 +2633,26 @@
         "quotation_request_id_quotation_request_id_fk": {
           "name": "quotation_request_id_quotation_request_id_fk",
           "tableFrom": "quotation",
-          "columnsFrom": ["request_id"],
+          "columnsFrom": [
+            "request_id"
+          ],
           "tableTo": "quotation_request",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "quotation_replaces_quotation_id_quotation_id_fk": {
           "name": "quotation_replaces_quotation_id_quotation_id_fk",
           "tableFrom": "quotation",
-          "columnsFrom": ["replaces_quotation_id"],
+          "columnsFrom": [
+            "replaces_quotation_id"
+          ],
           "tableTo": "quotation",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2482,7 +2661,10 @@
       "uniqueConstraints": {
         "quotation_request_revision": {
           "name": "quotation_request_revision",
-          "columns": ["request_id", "revision"],
+          "columns": [
+            "request_id",
+            "revision"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -2569,9 +2751,13 @@
         "quotation_line_quotation_id_quotation_id_fk": {
           "name": "quotation_line_quotation_id_quotation_id_fk",
           "tableFrom": "quotation_line",
-          "columnsFrom": ["quotation_id"],
+          "columnsFrom": [
+            "quotation_id"
+          ],
           "tableTo": "quotation",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2709,27 +2895,39 @@
         "quotation_request_branch_id_branch_id_fk": {
           "name": "quotation_request_branch_id_branch_id_fk",
           "tableFrom": "quotation_request",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "quotation_request_customer_id_customer_id_fk": {
           "name": "quotation_request_customer_id_customer_id_fk",
           "tableFrom": "quotation_request",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "quotation_request_vehicle_id_vehicle_id_fk": {
           "name": "quotation_request_vehicle_id_vehicle_id_fk",
           "tableFrom": "quotation_request",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2804,18 +3002,26 @@
         "terms_acceptance_customer_id_customer_id_fk": {
           "name": "terms_acceptance_customer_id_customer_id_fk",
           "tableFrom": "terms_acceptance",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "terms_acceptance_terms_version_id_booking_terms_version_id_fk": {
           "name": "terms_acceptance_terms_version_id_booking_terms_version_id_fk",
           "tableFrom": "terms_acceptance",
-          "columnsFrom": ["terms_version_id"],
+          "columnsFrom": [
+            "terms_version_id"
+          ],
           "tableTo": "booking_terms_version",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -2823,7 +3029,10 @@
       "compositePrimaryKeys": {
         "terms_acceptance_customer_id_terms_version_id_pk": {
           "name": "terms_acceptance_customer_id_terms_version_id_pk",
-          "columns": ["customer_id", "terms_version_id"]
+          "columns": [
+            "customer_id",
+            "terms_version_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2949,6 +3158,21 @@
           "method": "btree",
           "concurrently": false
         },
+        "walk_in_entry_status_index": {
+          "name": "walk_in_entry_status_index",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
         "walk_in_entry_customer_id_index": {
           "name": "walk_in_entry_customer_id_index",
           "columns": [
@@ -2999,36 +3223,52 @@
         "walk_in_entry_branch_id_branch_id_fk": {
           "name": "walk_in_entry_branch_id_branch_id_fk",
           "tableFrom": "walk_in_entry",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "walk_in_entry_customer_id_customer_id_fk": {
           "name": "walk_in_entry_customer_id_customer_id_fk",
           "tableFrom": "walk_in_entry",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "walk_in_entry_vehicle_id_vehicle_id_fk": {
           "name": "walk_in_entry_vehicle_id_vehicle_id_fk",
           "tableFrom": "walk_in_entry",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "walk_in_entry_job_id_job_id_fk": {
           "name": "walk_in_entry_job_id_job_id_fk",
           "tableFrom": "walk_in_entry",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -3107,9 +3347,13 @@
         "agreed_work_job_id_job_id_fk": {
           "name": "agreed_work_job_id_job_id_fk",
           "tableFrom": "agreed_work",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -3118,7 +3362,10 @@
       "uniqueConstraints": {
         "agreed_work_job_version": {
           "name": "agreed_work_job_version",
-          "columns": ["job_id", "version"],
+          "columns": [
+            "job_id",
+            "version"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -3219,9 +3466,13 @@
         "agreed_work_line_agreed_work_id_agreed_work_id_fk": {
           "name": "agreed_work_line_agreed_work_id_agreed_work_id_fk",
           "tableFrom": "agreed_work_line",
-          "columnsFrom": ["agreed_work_id"],
+          "columnsFrom": [
+            "agreed_work_id"
+          ],
           "tableTo": "agreed_work",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -3494,54 +3745,78 @@
         "job_branch_id_branch_id_fk": {
           "name": "job_branch_id_branch_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_bay_id_bay_id_fk": {
           "name": "job_bay_id_bay_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["bay_id"],
+          "columnsFrom": [
+            "bay_id"
+          ],
           "tableTo": "bay",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_booking_id_booking_id_fk": {
           "name": "job_booking_id_booking_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["booking_id"],
+          "columnsFrom": [
+            "booking_id"
+          ],
           "tableTo": "booking",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_customer_id_customer_id_fk": {
           "name": "job_customer_id_customer_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_vehicle_id_vehicle_id_fk": {
           "name": "job_vehicle_id_vehicle_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "job_assigned_detailer_id_login_id_fk": {
           "name": "job_assigned_detailer_id_login_id_fk",
           "tableFrom": "job",
-          "columnsFrom": ["assigned_detailer_id"],
+          "columnsFrom": [
+            "assigned_detailer_id"
+          ],
           "tableTo": "login",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -3550,12 +3825,16 @@
       "uniqueConstraints": {
         "job_code_unique": {
           "name": "job_code_unique",
-          "columns": ["code"],
+          "columns": [
+            "code"
+          ],
           "nullsNotDistinct": false
         },
         "job_booking": {
           "name": "job_booking",
-          "columns": ["booking_id"],
+          "columns": [
+            "booking_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -3648,9 +3927,13 @@
         "job_event_job_id_job_id_fk": {
           "name": "job_event_job_id_job_id_fk",
           "tableFrom": "job_event",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -3738,7 +4021,9 @@
       "uniqueConstraints": {
         "photo_object_key": {
           "name": "photo_object_key",
-          "columns": ["object_key"],
+          "columns": [
+            "object_key"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -4095,7 +4380,12 @@
       "uniqueConstraints": {
         "daily_rollup_key": {
           "name": "daily_rollup_key",
-          "columns": ["day", "branch_id", "company_id", "metric"],
+          "columns": [
+            "day",
+            "branch_id",
+            "company_id",
+            "metric"
+          ],
           "nullsNotDistinct": true
         }
       },
@@ -4338,9 +4628,13 @@
         "notification_customer_id_customer_id_fk": {
           "name": "notification_customer_id_customer_id_fk",
           "tableFrom": "notification",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4524,18 +4818,26 @@
         "car_sale_listing_id_listing_id_fk": {
           "name": "car_sale_listing_id_listing_id_fk",
           "tableFrom": "car_sale",
-          "columnsFrom": ["listing_id"],
+          "columnsFrom": [
+            "listing_id"
+          ],
           "tableTo": "listing",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "car_sale_buyer_customer_id_customer_id_fk": {
           "name": "car_sale_buyer_customer_id_customer_id_fk",
           "tableFrom": "car_sale",
-          "columnsFrom": ["buyer_customer_id"],
+          "columnsFrom": [
+            "buyer_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4544,7 +4846,9 @@
       "uniqueConstraints": {
         "car_sale_listing": {
           "name": "car_sale_listing",
-          "columns": ["listing_id"],
+          "columns": [
+            "listing_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -4652,9 +4956,13 @@
         "enquiry_listing_id_listing_id_fk": {
           "name": "enquiry_listing_id_listing_id_fk",
           "tableFrom": "enquiry",
-          "columnsFrom": ["listing_id"],
+          "columnsFrom": [
+            "listing_id"
+          ],
           "tableTo": "listing",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4765,9 +5073,13 @@
         "listing_vehicle_id_vehicle_id_fk": {
           "name": "listing_vehicle_id_vehicle_id_fk",
           "tableFrom": "listing",
-          "columnsFrom": ["vehicle_id"],
+          "columnsFrom": [
+            "vehicle_id"
+          ],
           "tableTo": "vehicle",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -4776,7 +5088,9 @@
       "uniqueConstraints": {
         "listing_vehicle": {
           "name": "listing_vehicle",
-          "columns": ["vehicle_id"],
+          "columns": [
+            "vehicle_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -4789,10 +5103,6 @@
         "listing_mileage": {
           "name": "listing_mileage",
           "value": "\"listing\".\"mileage_km\" >= 0"
-        },
-        "listing_draft_unpublished": {
-          "name": "listing_draft_unpublished",
-          "value": "\"listing\".\"status\" <> 'draft' OR NOT \"listing\".\"published\""
         }
       },
       "isRLSEnabled": false
@@ -4902,9 +5212,13 @@
         "online_checkout_points_hold_id_points_hold_id_fk": {
           "name": "online_checkout_points_hold_id_points_hold_id_fk",
           "tableFrom": "online_checkout",
-          "columnsFrom": ["points_hold_id"],
+          "columnsFrom": [
+            "points_hold_id"
+          ],
           "tableTo": "points_hold",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5220,63 +5534,91 @@
         "payment_booking_id_booking_id_fk": {
           "name": "payment_booking_id_booking_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["booking_id"],
+          "columnsFrom": [
+            "booking_id"
+          ],
           "tableTo": "booking",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_job_id_job_id_fk": {
           "name": "payment_job_id_job_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_car_sale_id_car_sale_id_fk": {
           "name": "payment_car_sale_id_car_sale_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["car_sale_id"],
+          "columnsFrom": [
+            "car_sale_id"
+          ],
           "tableTo": "car_sale",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_company_id_company_id_fk": {
           "name": "payment_company_id_company_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["company_id"],
+          "columnsFrom": [
+            "company_id"
+          ],
           "tableTo": "company",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_branch_id_branch_id_fk": {
           "name": "payment_branch_id_branch_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["branch_id"],
+          "columnsFrom": [
+            "branch_id"
+          ],
           "tableTo": "branch",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_refunds_payment_id_payment_id_fk": {
           "name": "payment_refunds_payment_id_payment_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["refunds_payment_id"],
+          "columnsFrom": [
+            "refunds_payment_id"
+          ],
           "tableTo": "payment",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "payment_replaces_payment_id_payment_id_fk": {
           "name": "payment_replaces_payment_id_payment_id_fk",
           "tableFrom": "payment",
-          "columnsFrom": ["replaces_payment_id"],
+          "columnsFrom": [
+            "replaces_payment_id"
+          ],
           "tableTo": "payment",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5285,7 +5627,9 @@
       "uniqueConstraints": {
         "payment_source_key": {
           "name": "payment_source_key",
-          "columns": ["source_key"],
+          "columns": [
+            "source_key"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -5449,18 +5793,26 @@
         "refund_request_job_id_job_id_fk": {
           "name": "refund_request_job_id_job_id_fk",
           "tableFrom": "refund_request",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "refund_request_car_sale_id_car_sale_id_fk": {
           "name": "refund_request_car_sale_id_car_sale_id_fk",
           "tableFrom": "refund_request",
-          "columnsFrom": ["car_sale_id"],
+          "columnsFrom": [
+            "car_sale_id"
+          ],
           "tableTo": "car_sale",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5597,9 +5949,13 @@
         "adjustment_request_customer_id_customer_id_fk": {
           "name": "adjustment_request_customer_id_customer_id_fk",
           "tableFrom": "adjustment_request",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5686,9 +6042,13 @@
         "points_hold_customer_id_customer_id_fk": {
           "name": "points_hold_customer_id_customer_id_fk",
           "tableFrom": "points_hold",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5755,18 +6115,26 @@
         "points_hold_lot_hold_id_points_hold_id_fk": {
           "name": "points_hold_lot_hold_id_points_hold_id_fk",
           "tableFrom": "points_hold_lot",
-          "columnsFrom": ["hold_id"],
+          "columnsFrom": [
+            "hold_id"
+          ],
           "tableTo": "points_hold",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_hold_lot_lot_id_points_lot_id_fk": {
           "name": "points_hold_lot_lot_id_points_lot_id_fk",
           "tableFrom": "points_hold_lot",
-          "columnsFrom": ["lot_id"],
+          "columnsFrom": [
+            "lot_id"
+          ],
           "tableTo": "points_lot",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -5774,7 +6142,10 @@
       "compositePrimaryKeys": {
         "points_hold_lot_hold_id_lot_id_pk": {
           "name": "points_hold_lot_hold_id_lot_id_pk",
-          "columns": ["hold_id", "lot_id"]
+          "columns": [
+            "hold_id",
+            "lot_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -6090,63 +6461,91 @@
         "points_lot_customer_id_customer_id_fk": {
           "name": "points_lot_customer_id_customer_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_company_id_company_id_fk": {
           "name": "points_lot_company_id_company_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["company_id"],
+          "columnsFrom": [
+            "company_id"
+          ],
           "tableTo": "company",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_job_id_job_id_fk": {
           "name": "points_lot_job_id_job_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["job_id"],
+          "columnsFrom": [
+            "job_id"
+          ],
           "tableTo": "job",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_car_sale_id_car_sale_id_fk": {
           "name": "points_lot_car_sale_id_car_sale_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["car_sale_id"],
+          "columnsFrom": [
+            "car_sale_id"
+          ],
           "tableTo": "car_sale",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_referral_id_referral_id_fk": {
           "name": "points_lot_referral_id_referral_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["referral_id"],
+          "columnsFrom": [
+            "referral_id"
+          ],
           "tableTo": "referral",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_voucher_id_voucher_id_fk": {
           "name": "points_lot_voucher_id_voucher_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["voucher_id"],
+          "columnsFrom": [
+            "voucher_id"
+          ],
           "tableTo": "voucher",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_lot_origin_lot_id_points_lot_id_fk": {
           "name": "points_lot_origin_lot_id_points_lot_id_fk",
           "tableFrom": "points_lot",
-          "columnsFrom": ["origin_lot_id"],
+          "columnsFrom": [
+            "origin_lot_id"
+          ],
           "tableTo": "points_lot",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6155,7 +6554,9 @@
       "uniqueConstraints": {
         "points_lot_source_key": {
           "name": "points_lot_source_key",
-          "columns": ["source_key"],
+          "columns": [
+            "source_key"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -6351,18 +6752,26 @@
         "points_movement_customer_id_customer_id_fk": {
           "name": "points_movement_customer_id_customer_id_fk",
           "tableFrom": "points_movement",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_movement_company_id_company_id_fk": {
           "name": "points_movement_company_id_company_id_fk",
           "tableFrom": "points_movement",
-          "columnsFrom": ["company_id"],
+          "columnsFrom": [
+            "company_id"
+          ],
           "tableTo": "company",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6371,7 +6780,9 @@
       "uniqueConstraints": {
         "points_movement_source_key": {
           "name": "points_movement_source_key",
-          "columns": ["source_key"],
+          "columns": [
+            "source_key"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -6435,18 +6846,26 @@
         "points_movement_lot_movement_id_points_movement_id_fk": {
           "name": "points_movement_lot_movement_id_points_movement_id_fk",
           "tableFrom": "points_movement_lot",
-          "columnsFrom": ["movement_id"],
+          "columnsFrom": [
+            "movement_id"
+          ],
           "tableTo": "points_movement",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "points_movement_lot_lot_id_points_lot_id_fk": {
           "name": "points_movement_lot_lot_id_points_lot_id_fk",
           "tableFrom": "points_movement_lot",
-          "columnsFrom": ["lot_id"],
+          "columnsFrom": [
+            "lot_id"
+          ],
           "tableTo": "points_lot",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6454,7 +6873,10 @@
       "compositePrimaryKeys": {
         "points_movement_lot_movement_id_lot_id_pk": {
           "name": "points_movement_lot_movement_id_lot_id_pk",
-          "columns": ["movement_id", "lot_id"]
+          "columns": [
+            "movement_id",
+            "lot_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -6534,18 +6956,26 @@
         "referral_referrer_customer_id_customer_id_fk": {
           "name": "referral_referrer_customer_id_customer_id_fk",
           "tableFrom": "referral",
-          "columnsFrom": ["referrer_customer_id"],
+          "columnsFrom": [
+            "referrer_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "referral_new_customer_id_customer_id_fk": {
           "name": "referral_new_customer_id_customer_id_fk",
           "tableFrom": "referral",
-          "columnsFrom": ["new_customer_id"],
+          "columnsFrom": [
+            "new_customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6554,7 +6984,9 @@
       "uniqueConstraints": {
         "referral_new_customer": {
           "name": "referral_new_customer",
-          "columns": ["new_customer_id"],
+          "columns": [
+            "new_customer_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -6670,18 +7102,26 @@
         "reward_company_id_company_id_fk": {
           "name": "reward_company_id_company_id_fk",
           "tableFrom": "reward",
-          "columnsFrom": ["company_id"],
+          "columnsFrom": [
+            "company_id"
+          ],
           "tableTo": "company",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "reward_service_id_service_id_fk": {
           "name": "reward_service_id_service_id_fk",
           "tableFrom": "reward",
-          "columnsFrom": ["service_id"],
+          "columnsFrom": [
+            "service_id"
+          ],
           "tableTo": "service",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6786,9 +7226,13 @@
         "tier_change_customer_id_customer_id_fk": {
           "name": "tier_change_customer_id_customer_id_fk",
           "tableFrom": "tier_change",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6955,18 +7399,26 @@
         "voucher_customer_id_customer_id_fk": {
           "name": "voucher_customer_id_customer_id_fk",
           "tableFrom": "voucher",
-          "columnsFrom": ["customer_id"],
+          "columnsFrom": [
+            "customer_id"
+          ],
           "tableTo": "customer",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         },
         "voucher_reward_id_reward_id_fk": {
           "name": "voucher_reward_id_reward_id_fk",
           "tableFrom": "voucher",
-          "columnsFrom": ["reward_id"],
+          "columnsFrom": [
+            "reward_id"
+          ],
           "tableTo": "reward",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -6975,12 +7427,16 @@
       "uniqueConstraints": {
         "voucher_token_hash": {
           "name": "voucher_token_hash",
-          "columns": ["token_hash"],
+          "columns": [
+            "token_hash"
+          ],
           "nullsNotDistinct": false
         },
         "voucher_used_on_job": {
           "name": "voucher_used_on_job",
-          "columns": ["used_on_job_id"],
+          "columns": [
+            "used_on_job_id"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -7124,9 +7580,13 @@
         "auth_token_login_id_login_id_fk": {
           "name": "auth_token_login_id_login_id_fk",
           "tableFrom": "auth_token",
-          "columnsFrom": ["login_id"],
+          "columnsFrom": [
+            "login_id"
+          ],
           "tableTo": "login",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -7222,6 +7682,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "otp_code_phone_e164": {
+          "name": "otp_code_phone_e164",
+          "value": "\"otp_code\".\"phone\" ~ '^\\+[1-9][0-9]{7,14}$'"
+        },
         "otp_code_attempts": {
           "name": "otp_code_attempts",
           "value": "\"otp_code\".\"attempts\" BETWEEN 0 AND 3"
@@ -7271,7 +7735,10 @@
       "compositePrimaryKeys": {
         "rate_limit_bucket_window_start_pk": {
           "name": "rate_limit_bucket_window_start_pk",
-          "columns": ["bucket", "window_start"]
+          "columns": [
+            "bucket",
+            "window_start"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -7401,9 +7868,13 @@
         "session_login_id_login_id_fk": {
           "name": "session_login_id_login_id_fk",
           "tableFrom": "session",
-          "columnsFrom": ["login_id"],
+          "columnsFrom": [
+            "login_id"
+          ],
           "tableTo": "login",
-          "columnsTo": ["id"],
+          "columnsTo": [
+            "id"
+          ],
           "onUpdate": "no action",
           "onDelete": "no action"
         }
@@ -7412,7 +7883,9 @@
       "uniqueConstraints": {
         "session_token_hash": {
           "name": "session_token_hash",
-          "columns": ["token_hash"],
+          "columns": [
+            "token_hash"
+          ],
           "nullsNotDistinct": false
         }
       },
@@ -7425,102 +7898,195 @@
     "public.adjustment_category": {
       "name": "adjustment_category",
       "schema": "public",
-      "values": ["goodwill", "correction", "compensation", "data_migration"]
+      "values": [
+        "goodwill",
+        "correction",
+        "compensation",
+        "data_migration"
+      ]
     },
     "public.adjustment_status": {
       "name": "adjustment_status",
       "schema": "public",
-      "values": ["applied", "pending", "rejected"]
+      "values": [
+        "applied",
+        "pending",
+        "rejected"
+      ]
     },
     "public.agreed_work_approval": {
       "name": "agreed_work_approval",
       "schema": "public",
-      "values": ["in_app", "in_person", "price_down"]
+      "values": [
+        "in_app",
+        "in_person",
+        "price_down"
+      ]
     },
     "public.agreed_work_status": {
       "name": "agreed_work_status",
       "schema": "public",
-      "values": ["proposed", "agreed", "declined", "superseded"]
+      "values": [
+        "proposed",
+        "agreed",
+        "declined",
+        "superseded"
+      ]
     },
     "public.auth_token_kind": {
       "name": "auth_token_kind",
       "schema": "public",
-      "values": ["staff_invite", "password_reset", "email_verify", "site_hop"]
+      "values": [
+        "staff_invite",
+        "password_reset",
+        "email_verify",
+        "site_hop"
+      ]
     },
     "public.bay_type": {
       "name": "bay_type",
       "schema": "public",
-      "values": ["wash", "general", "film"]
+      "values": [
+        "wash",
+        "general",
+        "film"
+      ]
     },
     "public.booking_kind": {
       "name": "booking_kind",
       "schema": "public",
-      "values": ["service", "inspection_visit", "quotation_work"]
+      "values": [
+        "service",
+        "inspection_visit",
+        "quotation_work"
+      ]
     },
     "public.booking_source": {
       "name": "booking_source",
       "schema": "public",
-      "values": ["online", "staff"]
+      "values": [
+        "online",
+        "staff"
+      ]
     },
     "public.booking_status": {
       "name": "booking_status",
       "schema": "public",
-      "values": ["tentative", "confirmed", "checked_in", "cancelled", "no_show", "released"]
+      "values": [
+        "tentative",
+        "confirmed",
+        "checked_in",
+        "cancelled",
+        "no_show",
+        "released"
+      ]
     },
     "public.car_sale_status": {
       "name": "car_sale_status",
       "schema": "public",
-      "values": ["completed", "partly_refunded", "refunded"]
+      "values": [
+        "completed",
+        "partly_refunded",
+        "refunded"
+      ]
     },
     "public.checkout_purpose": {
       "name": "checkout_purpose",
       "schema": "public",
-      "values": ["deposit", "job_balance"]
+      "values": [
+        "deposit",
+        "job_balance"
+      ]
     },
     "public.checkout_status": {
       "name": "checkout_status",
       "schema": "public",
-      "values": ["open", "succeeded", "failed", "expired"]
+      "values": [
+        "open",
+        "succeeded",
+        "failed",
+        "expired"
+      ]
     },
     "public.closed_date_kind": {
       "name": "closed_date_kind",
       "schema": "public",
-      "values": ["public_holiday", "branch"]
+      "values": [
+        "public_holiday",
+        "branch"
+      ]
     },
     "public.deposit_outcome": {
       "name": "deposit_outcome",
       "schema": "public",
-      "values": ["kept", "refunded", "applied"]
+      "values": [
+        "kept",
+        "refunded",
+        "applied"
+      ]
     },
     "public.enquiry_status": {
       "name": "enquiry_status",
       "schema": "public",
-      "values": ["open", "closed"]
+      "values": [
+        "open",
+        "closed"
+      ]
     },
     "public.hold_status": {
       "name": "hold_status",
       "schema": "public",
-      "values": ["held", "spent", "released"]
+      "values": [
+        "held",
+        "spent",
+        "released"
+      ]
     },
     "public.job_event_kind": {
       "name": "job_event_kind",
       "schema": "public",
-      "values": ["step", "extend", "assign", "qc_pass", "qc_send_back", "problem", "photo", "agreed_work", "payment"]
+      "values": [
+        "step",
+        "extend",
+        "assign",
+        "qc_pass",
+        "qc_send_back",
+        "problem",
+        "photo",
+        "agreed_work",
+        "payment"
+      ]
     },
     "public.job_step": {
       "name": "job_step",
       "schema": "public",
-      "values": ["checked_in", "in_progress", "qc", "ready", "collected", "cancelled"]
+      "values": [
+        "checked_in",
+        "in_progress",
+        "qc",
+        "ready",
+        "collected",
+        "cancelled"
+      ]
     },
     "public.language": {
       "name": "language",
       "schema": "public",
-      "values": ["en", "ms", "zh-CN"]
+      "values": [
+        "en",
+        "ms",
+        "zh-CN"
+      ]
     },
     "public.listing_status": {
       "name": "listing_status",
       "schema": "public",
-      "values": ["draft", "available", "reserved", "sold"]
+      "values": [
+        "draft",
+        "available",
+        "reserved",
+        "sold"
+      ]
     },
     "public.lot_category": {
       "name": "lot_category",
@@ -7542,12 +8108,21 @@
     "public.lot_status": {
       "name": "lot_status",
       "schema": "public",
-      "values": ["pending", "available", "frozen", "closed"]
+      "values": [
+        "pending",
+        "available",
+        "frozen",
+        "closed"
+      ]
     },
     "public.message_channel": {
       "name": "message_channel",
       "schema": "public",
-      "values": ["whatsapp", "sms", "email"]
+      "values": [
+        "whatsapp",
+        "sms",
+        "email"
+      ]
     },
     "public.movement_category": {
       "name": "movement_category",
@@ -7577,132 +8152,249 @@
     "public.movement_type": {
       "name": "movement_type",
       "schema": "public",
-      "values": ["earn", "spend", "expire", "clawback", "adjust", "return", "merge", "debt_repayment"]
+      "values": [
+        "earn",
+        "spend",
+        "expire",
+        "clawback",
+        "adjust",
+        "return",
+        "merge",
+        "debt_repayment"
+      ]
     },
     "public.otp_purpose": {
       "name": "otp_purpose",
       "schema": "public",
-      "values": ["sign_in", "change_phone"]
+      "values": [
+        "sign_in",
+        "change_phone"
+      ]
     },
     "public.payment_channel": {
       "name": "payment_channel",
       "schema": "public",
-      "values": ["counter", "online", "showroom"]
+      "values": [
+        "counter",
+        "online",
+        "showroom"
+      ]
     },
     "public.payment_kind": {
       "name": "payment_kind",
       "schema": "public",
-      "values": ["deposit", "balance", "car_sale", "refund"]
+      "values": [
+        "deposit",
+        "balance",
+        "car_sale",
+        "refund"
+      ]
     },
     "public.payment_method": {
       "name": "payment_method",
       "schema": "public",
-      "values": ["duitnow_qr", "debit_card", "credit_card", "fpx", "card", "bank_transfer", "financing"]
+      "values": [
+        "duitnow_qr",
+        "debit_card",
+        "credit_card",
+        "fpx",
+        "card",
+        "bank_transfer",
+        "financing"
+      ]
     },
     "public.payment_status": {
       "name": "payment_status",
       "schema": "public",
-      "values": ["succeeded", "voided"]
+      "values": [
+        "succeeded",
+        "voided"
+      ]
     },
     "public.photo_purpose": {
       "name": "photo_purpose",
       "schema": "public",
-      "values": ["job_before", "job_after", "job_progress", "job_problem", "quotation_request", "listing"]
+      "values": [
+        "job_before",
+        "job_after",
+        "job_progress",
+        "job_problem",
+        "quotation_request",
+        "listing"
+      ]
     },
     "public.quotation_request_status": {
       "name": "quotation_request_status",
       "schema": "public",
-      "values": ["open", "quoted", "inspection_booked", "closed"]
+      "values": [
+        "open",
+        "quoted",
+        "inspection_booked",
+        "closed"
+      ]
     },
     "public.quotation_status": {
       "name": "quotation_status",
       "schema": "public",
-      "values": ["issued", "accepted", "declined", "expired", "replaced"]
+      "values": [
+        "issued",
+        "accepted",
+        "declined",
+        "expired",
+        "replaced"
+      ]
     },
     "public.referral_channel": {
       "name": "referral_channel",
       "schema": "public",
-      "values": ["link", "code_at_signup", "front_desk"]
+      "values": [
+        "link",
+        "code_at_signup",
+        "front_desk"
+      ]
     },
     "public.referral_status": {
       "name": "referral_status",
       "schema": "public",
-      "values": ["waiting_first_job", "rewarded"]
+      "values": [
+        "waiting_first_job",
+        "rewarded"
+      ]
     },
     "public.refund_request_status": {
       "name": "refund_request_status",
       "schema": "public",
-      "values": ["open", "approved", "rejected"]
+      "values": [
+        "open",
+        "approved",
+        "rejected"
+      ]
     },
     "public.service_pricing": {
       "name": "service_pricing",
       "schema": "public",
-      "values": ["size_class", "quotation"]
+      "values": [
+        "size_class",
+        "quotation"
+      ]
     },
     "public.session_site": {
       "name": "session_site",
       "schema": "public",
-      "values": ["club", "admin"]
+      "values": [
+        "club",
+        "admin"
+      ]
     },
     "public.site": {
       "name": "site",
       "schema": "public",
-      "values": ["root", "club", "admin"]
+      "values": [
+        "root",
+        "club",
+        "admin"
+      ]
     },
     "public.size_class": {
       "name": "size_class",
       "schema": "public",
-      "values": ["S", "M", "L", "XL"]
+      "values": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ]
     },
     "public.staff_role": {
       "name": "staff_role",
       "schema": "public",
-      "values": ["owner", "branch_manager", "front_desk", "detailer", "sales"]
+      "values": [
+        "owner",
+        "branch_manager",
+        "front_desk",
+        "detailer",
+        "sales"
+      ]
     },
     "public.terms_channel": {
       "name": "terms_channel",
       "schema": "public",
-      "values": ["online", "at_checkin"]
+      "values": [
+        "online",
+        "at_checkin"
+      ]
     },
     "public.theme": {
       "name": "theme",
       "schema": "public",
-      "values": ["light", "dark"]
+      "values": [
+        "light",
+        "dark"
+      ]
     },
     "public.tier": {
       "name": "tier",
       "schema": "public",
-      "values": ["silver", "gold", "platinum", "black"]
+      "values": [
+        "silver",
+        "gold",
+        "platinum",
+        "black"
+      ]
     },
     "public.tier_change_reason": {
       "name": "tier_change_reason",
       "schema": "public",
-      "values": ["qualifying_up", "monthly_check", "black_invite", "merge"]
+      "values": [
+        "qualifying_up",
+        "monthly_check",
+        "black_invite",
+        "merge"
+      ]
     },
     "public.transfer_status": {
       "name": "transfer_status",
       "schema": "public",
-      "values": ["held", "confirmed"]
+      "values": [
+        "held",
+        "confirmed"
+      ]
     },
     "public.upload_status": {
       "name": "upload_status",
       "schema": "public",
-      "values": ["issued", "clean", "rejected"]
+      "values": [
+        "issued",
+        "clean",
+        "rejected"
+      ]
     },
     "public.voucher_kind": {
       "name": "voucher_kind",
       "schema": "public",
-      "values": ["reward", "welcome_ceramic"]
+      "values": [
+        "reward",
+        "welcome_ceramic"
+      ]
     },
     "public.voucher_status": {
       "name": "voucher_status",
       "schema": "public",
-      "values": ["active", "used", "cancelled", "expired"]
+      "values": [
+        "active",
+        "used",
+        "cancelled",
+        "expired"
+      ]
     },
     "public.walk_in_status": {
       "name": "walk_in_status",
       "schema": "public",
-      "values": ["waiting", "assigned", "left"]
+      "values": [
+        "waiting",
+        "assigned",
+        "left"
+      ]
     }
   },
   "schemas": {},

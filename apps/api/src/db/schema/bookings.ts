@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { boundedRange, bytea, created, id, notNegative, timestamps, tstz, tstzrange } from "./columns.js";
+import { boundedRange, bytea, created, id, notNegative, positive, timestamps, tstz, tstzrange } from "./columns.js";
 import {
   bookingKind,
   bookingSource,
@@ -104,7 +104,7 @@ export const quotation = pgTable(
     index().on(t.expiresAt),
     index().on(t.status),
     notNegative("quotation_total", t.totalSen),
-    check("quotation_days", sql`${t.daysNeeded} > 0`),
+    positive("quotation_days", t.daysNeeded),
   ],
 );
 
@@ -168,8 +168,8 @@ export const booking = pgTable(
     index().on(t.quotationId),
     boundedRange("booking_time_range", t.timeRange),
     notNegative("booking_deposit", t.depositRequiredSen),
-    // only a Tentative Booking has a hold
-    check("booking_hold", sql`(${t.status} = 'tentative') = (${t.holdExpiresAt} IS NOT NULL)`),
+    // kept after the Booking moves on, as history
+    check("booking_tentative_hold", sql`${t.status} <> 'tentative' OR ${t.holdExpiresAt} IS NOT NULL`),
   ],
 );
 
@@ -192,7 +192,7 @@ export const bookingLine = pgTable(
     index().on(t.serviceId),
     index().on(t.quotationLineId),
     notNegative("booking_line_price", t.priceSen),
-    check("booking_line_duration", sql`${t.durationMin} > 0`),
+    positive("booking_line_duration", t.durationMin),
   ],
 );
 
@@ -244,6 +244,7 @@ export const walkInEntry = pgTable(
       .on(t.branchId, t.position)
       .where(sql`${t.status} = 'waiting'`),
     index().on(t.branchId, t.status),
+    index().on(t.status),
     index().on(t.customerId),
     index().on(t.vehicleId),
     index().on(t.jobId),

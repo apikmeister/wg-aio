@@ -9,7 +9,7 @@ const apiDir = fileURLToPath(new URL("..", import.meta.url));
 const drizzleKit = join(apiDir, "node_modules", "drizzle-kit", "bin.cjs");
 
 describe("migrations", () => {
-  it("cover every change in schema.ts", () => {
+  it("cover every change in the schema", () => {
     const out = mkdtempSync(join(tmpdir(), "wg-drift-"));
     try {
       cpSync(join(apiDir, "drizzle"), out, { recursive: true });

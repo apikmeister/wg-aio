@@ -29,7 +29,7 @@ export const customer = pgTable(
     // cached, written in the same transaction as each movement
     pointsBalance: integer().notNull().default(0),
     pointsPending: integer().notNull().default(0),
-    qualifyingPoints12m: integer().notNull().default(0),
+    qualifyingPoints12m: integer("qualifying_points_12m").notNull().default(0),
     referralCode: text().notNull().unique("customer_referral_code"),
     referredByCustomerId: uuid().references((): AnyPgColumn => customer.id),
     firstJobCollectedAt: tstz(),

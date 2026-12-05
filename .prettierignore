@@ -10,3 +10,4 @@ pnpm-lock.yaml
 .impeccable/
 docs/
 assets/
+apps/api/drizzle/meta

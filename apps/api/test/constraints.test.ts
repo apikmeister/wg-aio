@@ -13,11 +13,12 @@ import {
   slot,
   sourceKey,
 } from "./fixtures.js";
+import type { Org } from "./fixtures.js";
 
 const pg = useDb();
 
 describe("bay_claim", () => {
-  let org: Awaited<ReturnType<typeof makeOrg>>;
+  let org: Org;
   beforeAll(async () => {
     org = await makeOrg(pg.db);
   });
@@ -67,7 +68,7 @@ describe("bay_claim", () => {
 });
 
 describe("payment", () => {
-  let org: Awaited<ReturnType<typeof makeOrg>>;
+  let org: Org;
   let jobId: string;
   let carSaleId: string;
   beforeAll(async () => {
@@ -145,6 +146,47 @@ describe("listing", () => {
       })
       .returning();
     expect(row!.status).toBe("draft");
+  });
+
+  it("can go back to draft from published when a sale is cancelled", async () => {
+    const sale = await makeCarSale(pg.db);
+    await expect(
+      pg.db.update(s.listing).set({ status: "draft" }).where(eq(s.listing.id, sale.listingId)),
+    ).resolves.toBeDefined();
+  });
+});
+
+describe("closed_date", () => {
+  const close = (over: Partial<typeof s.closedDate.$inferInsert>) =>
+    pg.db
+      .insert(s.closedDate)
+      .values({ date: "2027-03-30", kind: "public_holiday", reason: { en: "Holiday" }, ...over });
+
+  it("lets a state public holiday close only the Branches in that state", async () => {
+    const org = await makeOrg(pg.db);
+    await expect(close({ branchId: org.branch.id, date: "2027-03-31" })).resolves.toBeDefined();
+    await expect(close({ date: "2027-04-01" })).resolves.toBeDefined();
+  });
+
+  it("needs a Branch for a Branch's own closed date", async () => {
+    expect(await refusal(close({ kind: "branch", date: "2027-04-02" }))).toMatchObject({ code: "23514" });
+  });
+});
+
+describe("booking hold", () => {
+  it("is required while Tentative and kept as history after", async () => {
+    const org = await makeOrg(pg.db);
+    const booking = await makeBooking(pg.db, org);
+    const hold = new Date("2026-12-12T01:15:00Z");
+    expect(
+      await refusal(
+        pg.db.update(s.booking).set({ status: "tentative", holdExpiresAt: null }).where(eq(s.booking.id, booking.id)),
+      ),
+    ).toMatchObject({ code: "23514" });
+    await pg.db.update(s.booking).set({ status: "tentative", holdExpiresAt: hold }).where(eq(s.booking.id, booking.id));
+    await expect(
+      pg.db.update(s.booking).set({ status: "released" }).where(eq(s.booking.id, booking.id)),
+    ).resolves.toBeDefined();
   });
 });
 

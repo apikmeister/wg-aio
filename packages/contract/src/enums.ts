@@ -1,5 +1,3 @@
-// Value lists shared by the database enums and the API schemas.
-
 export const LANGUAGES = ["en", "ms", "zh-CN"] as const;
 export const THEMES = ["light", "dark"] as const;
 export const SIZE_CLASSES = ["S", "M", "L", "XL"] as const;

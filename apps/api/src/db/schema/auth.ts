@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, primaryKey, smallint, text, uuid } from "drizzle-orm/pg-core";
-import { bytea, id, timestamps, tstz } from "./columns.js";
+import { bytea, e164, id, timestamps, tstz } from "./columns.js";
 import { authTokenKind, otpPurpose, sessionSite, site } from "./enums.js";
 import { login } from "./people.js";
 
@@ -39,7 +39,11 @@ export const otpCode = pgTable(
     consumedAt: tstz(),
     ...timestamps,
   },
-  (t) => [index().on(t.phone), check("otp_code_attempts", sql`${t.attempts} BETWEEN 0 AND 3`)],
+  (t) => [
+    index().on(t.phone),
+    e164("otp_code_phone_e164", t.phone),
+    check("otp_code_attempts", sql`${t.attempts} BETWEEN 0 AND 3`),
+  ],
 );
 
 export const rateLimit = pgTable(

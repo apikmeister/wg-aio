@@ -28,3 +28,6 @@ export const boundedRange = (name: string, col: AnyColumn) =>
 
 export const e164 = (name: string, col: AnyColumn) => check(name, sql`${col} ~ '^\\+[1-9][0-9]{7,14}$'`);
 export const notNegative = (name: string, col: AnyColumn) => check(name, sql`${col} >= 0`);
+export const positive = (name: string, col: AnyColumn) => check(name, sql`${col} > 0`);
+// Points are spent in steps of 20, at least 100
+export const spendSteps = (col: AnyColumn) => sql`${col} >= 100 AND ${col} % 20 = 0`;
