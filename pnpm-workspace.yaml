@@ -3,7 +3,15 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+  # optional native speedups for testcontainers, not needed
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
 peerDependencyRules:
   allowedVersions:
     # works fine with TS 6, the contract tests cover it
     openapi-typescript>typescript: "6"
+# patched versions for old transitive dev deps (drizzle-kit, testcontainers)
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
+  "archiver-utils>glob": 14.0.7

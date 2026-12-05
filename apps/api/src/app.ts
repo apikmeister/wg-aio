@@ -1,6 +1,86 @@
+import { randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { healthRoute } from "@wg/contract";
+import { healthRoute, runDueRoute } from "@wg/contract";
+import { SITES } from "./config.js";
+import type { RunDue } from "./due/runner.js";
+import type { Config, Site } from "./config.js";
+import { keyMatches } from "./http/keys.js";
+import { problem } from "./http/problem.js";
 
-export const app = new OpenAPIHono();
+export type AppEnv = {
+  Variables: {
+    traceId: string;
+    site: Site;
+    clientIp: string | undefined;
+  };
+};
 
-app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
+// public reads are open to every site, public changes come from root only
+const SITE_FOR_AREA = { public: "root", demo: "any", club: "club", admin: "admin" } as const;
+type Area = keyof typeof SITE_FOR_AREA;
+
+export type Deps = { runDue: RunDue };
+
+export function createApp(config: Config, deps: Deps) {
+  const app = new OpenAPIHono<AppEnv>({
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        const errors = result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
+        return problem(c, 400, "validation", { errors });
+      }
+    },
+  });
+
+  app.use("*", async (c, next) => {
+    c.set("traceId", randomUUID());
+    await next();
+    c.res.headers.set("Cache-Control", "private, no-store");
+    c.res.headers.set("X-Content-Type-Options", "nosniff");
+  });
+
+  // /api/internal/* never comes through apps/web, its routes check their own key
+  app.use("/api/*", async (c, next) => {
+    if (c.req.path.startsWith("/api/internal/")) return next();
+    if (!keyMatches(c.req.header("x-wg-key"), config.apiKey)) return problem(c, 401, "unauthorized");
+
+    const site = c.req.header("x-wg-site");
+    if (!SITES.includes(site as Site)) return problem(c, 403, "forbidden");
+    c.set("site", site as Site);
+
+    const area = c.req.path.split("/")[2];
+    const reading = c.req.method === "GET" || c.req.method === "HEAD";
+    if (area === "demo" && !config.demoMode) return problem(c, 404, "not-found");
+    if (!area || !Object.hasOwn(SITE_FOR_AREA, area)) return problem(c, 404, "not-found");
+    const allowed = SITE_FOR_AREA[area as Area];
+    if (allowed !== "any" && allowed !== site && !(area === "public" && reading)) return problem(c, 403, "forbidden");
+    if (
+      !reading &&
+      (c.req.header("origin") !== config.origins[site as Site] || c.req.header("x-requested-with") !== "wg-web")
+    ) {
+      return problem(c, 403, "forbidden");
+    }
+
+    const ip = c.req.header("x-wg-client-ip");
+    c.set("clientIp", ip && isIP(ip) ? ip : undefined);
+    await next();
+  });
+
+  app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
+
+  app.openapi(runDueRoute, async (c) => {
+    const auth = c.req.header("authorization");
+    const given = auth?.startsWith("Bearer ") ? auth.slice(7) : undefined;
+    if (!keyMatches(given, config.schedulerKey)) return problem(c, 401, "unauthorized");
+    const status = await deps.runDue();
+    return c.json({ status }, status === "done" ? 200 : 202);
+  });
+
+  app.notFound((c) => problem(c, 404, "not-found"));
+  app.onError((err, c) => {
+    console.error(c.get("traceId"), err);
+    return problem(c, 500, "internal");
+  });
+
+  return app;
+}

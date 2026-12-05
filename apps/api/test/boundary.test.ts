@@ -1,0 +1,167 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import type { Config } from "../src/config.js";
+import { config, deps, headers, KEY, NEXT_KEY } from "./support.js";
+
+function testApp(overrides: Partial<Config> = {}) {
+  const app = createApp({ ...config, ...overrides }, deps);
+  app.all("/api/:area/echo", (c) => c.json({ site: c.get("site"), clientIp: c.get("clientIp") }));
+  return app;
+}
+
+describe("API key", () => {
+  it("refuses a request with no key", async () => {
+    const res = await testApp().request("/api/club/echo", { headers: { "x-wg-site": "club" } });
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses a wrong key, even one of the right length", async () => {
+    const wrong = KEY.slice(0, -1) + "x";
+    const res = await testApp().request("/api/club/echo", { headers: { ...headers("club"), "x-wg-key": wrong } });
+    expect(res.status).toBe(401);
+  });
+
+  it("accepts the next key so keys rotate without downtime", async () => {
+    const res = await testApp().request("/api/club/echo", { headers: { ...headers("club"), "x-wg-key": NEXT_KEY } });
+    expect(res.status).toBe(200);
+  });
+
+  it("ignores a spoofed site header when there's no key", async () => {
+    const res = await testApp().request("/api/admin/echo", { headers: { "x-wg-site": "admin" } });
+    expect(res.status).toBe(401);
+  });
+
+  it("trusts the site and client IP once the key checks out", async () => {
+    const res = await testApp().request("/api/club/echo", { headers: headers("club") });
+    expect(await res.json()).toEqual({ site: "club", clientIp: "203.0.113.7" });
+  });
+});
+
+describe("prefix and site binding", () => {
+  const get = (path: string, site: string, overrides: Partial<Config> = {}) =>
+    testApp(overrides).request(path, { headers: headers(site) });
+
+  it("serves /api/admin only to the admin site", async () => {
+    expect((await get("/api/admin/echo", "admin")).status).toBe(200);
+    expect((await get("/api/admin/echo", "club")).status).toBe(403);
+    expect((await get("/api/admin/echo", "root")).status).toBe(403);
+  });
+
+  it("serves /api/club only to the club site", async () => {
+    expect((await get("/api/club/echo", "club")).status).toBe(200);
+    expect((await get("/api/club/echo", "admin")).status).toBe(403);
+  });
+
+  it("refuses a site it doesn't know", async () => {
+    expect((await get("/api/public/echo", "evil")).status).toBe(403);
+  });
+
+  it("lets any site read /api/public, but only root change anything there", async () => {
+    expect((await get("/api/public/echo", "club")).status).toBe(200);
+    const post = (site: "root" | "club") =>
+      testApp().request("/api/public/echo", {
+        method: "POST",
+        headers: headers(site, { origin: config.origins[site], "x-requested-with": "wg-web" }),
+      });
+    expect((await post("root")).status).toBe(200);
+    expect((await post("club")).status).toBe(403);
+  });
+
+  it("hides /api/demo unless Demo Mode is on", async () => {
+    expect((await get("/api/demo/echo", "club")).status).toBe(404);
+    expect((await get("/api/demo/echo", "club", { demoMode: true })).status).toBe(200);
+  });
+
+  it("refuses any other prefix", async () => {
+    expect((await get("/api/secret/echo", "admin")).status).toBe(404);
+  });
+});
+
+describe("state-changing requests", () => {
+  const send = (method: string, extra: Record<string, string>) =>
+    testApp().request("/api/club/echo", { method, headers: headers("club", extra) });
+  const good = { origin: "https://club.wg.test", "x-requested-with": "wg-web" };
+
+  it("go through with the site's own Origin and X-Requested-With", async () => {
+    expect((await send("POST", good)).status).toBe(200);
+  });
+
+  it("are refused without an Origin", async () => {
+    expect((await send("POST", { "x-requested-with": "wg-web" })).status).toBe(403);
+    expect((await send("DELETE", { "x-requested-with": "wg-web" })).status).toBe(403);
+  });
+
+  it("are refused from another site's Origin", async () => {
+    expect((await send("PUT", { ...good, origin: "https://admin.wg.test" })).status).toBe(403);
+    expect((await send("PATCH", { ...good, origin: "https://evil.test" })).status).toBe(403);
+  });
+
+  it("are refused without X-Requested-With: wg-web", async () => {
+    expect((await send("POST", { origin: good.origin })).status).toBe(403);
+    expect((await send("POST", { ...good, "x-requested-with": "XMLHttpRequest" })).status).toBe(403);
+  });
+});
+
+describe("responses", () => {
+  it("send errors as problem+json with a stable type and a traceId", async () => {
+    const res = await testApp().request("/api/club/echo");
+    expect(res.headers.get("content-type")).toBe("application/problem+json");
+    const body = (await res.json()) as { traceId: string };
+    expect(body).toEqual({
+      type: "/problems/unauthorized",
+      title: "errors.unauthorized",
+      status: 401,
+      traceId: expect.any(String),
+    });
+    expect(body.traceId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("are never cached and never sniffed, errors included", async () => {
+    for (const res of [
+      await testApp().request("/api/club/echo", { headers: headers("club") }),
+      await testApp().request("/api/club/echo"),
+      await testApp().request("/nowhere"),
+    ]) {
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    }
+  });
+
+  it("hide what went wrong inside a crash", async () => {
+    const app = testApp();
+    app.get("/api/club/boom", () => {
+      throw new Error("db password is hunter2");
+    });
+    const res = await app.request("/api/club/boom", { headers: headers("club") });
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(text).toContain("/problems/internal");
+    expect(text).not.toContain("hunter2");
+  });
+
+  it("list the bad fields when the input doesn't validate", async () => {
+    const app = testApp();
+    const route = createRoute({
+      method: "post",
+      path: "/api/club/cars",
+      request: {
+        body: { content: { "application/json": { schema: z.object({ plate: z.string().min(2), year: z.number() }) } } },
+      },
+      responses: { 204: { description: "saved" } },
+    });
+    app.openapi(route, (c) => c.body(null, 204));
+    const res = await app.request("/api/club/cars", {
+      method: "POST",
+      headers: {
+        ...headers("club", { origin: "https://club.wg.test", "x-requested-with": "wg-web" }),
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ plate: "W", year: "2020" }),
+    });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { type: string; errors: { path: string }[] };
+    expect(body.type).toBe("/problems/validation");
+    expect(body.errors.map((e) => e.path).sort()).toEqual(["plate", "year"]);
+  });
+});

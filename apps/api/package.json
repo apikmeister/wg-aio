@@ -3,23 +3,36 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist",
+    "drizzle"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
+    "db:migrate": "node dist/migrate.js",
+    "db:generate": "drizzle-kit generate",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "keys:generate": "tsx scripts/keys-generate.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@hono/zod-openapi": "1.6.4",
     "@wg/contract": "workspace:*",
-    "hono": "4.13.23"
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
     "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
     "@wg/config": "workspace:*",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
