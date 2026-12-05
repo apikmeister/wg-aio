@@ -1,4 +1,4 @@
-# Frontend image (ADR 0006). Build from the repo root: docker build -f apps/web/Dockerfile .
+# build from the repo root: docker build -f apps/web/Dockerfile .
 FROM node:24-alpine AS base
 RUN corepack enable
 WORKDIR /repo

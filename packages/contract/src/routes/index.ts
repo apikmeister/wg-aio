@@ -1,2 +1,3 @@
-// Every route file in the contract. Add new route files here; src/index.ts collects every route they export.
+// add new route files here
 export * from "./health.js";
+export * from "./run-due.js";

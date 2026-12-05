@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { can } from "../src/auth/permissions.js";
+import type { Login } from "../src/auth/permissions.js";
+
+const owner: Login = { id: "owner", role: "owner", branchId: null, customerId: "c-owner" };
+const manager: Login = { id: "siew", role: "branchManager", branchId: "cheras", customerId: null };
+const frontDesk: Login = { id: "nurul", role: "frontDesk", branchId: "cheras", customerId: "c-nurul" };
+const detailer: Login = { id: "amir", role: "detailer", branchId: "cheras", customerId: null };
+const sales: Login = { id: "farid", role: "sales", branchId: null, customerId: null };
+
+describe("can()", () => {
+  it("lets the Owner act at every Branch", () => {
+    expect(can(owner, "job.qc", { branchId: "kd" }).ok).toBe(true);
+    expect(can(owner, "board.move", { branchId: "okr" }).ok).toBe(true);
+  });
+
+  it("keeps Branch staff to their own Branch", () => {
+    expect(can(manager, "job.qc", { branchId: "cheras" }).ok).toBe(true);
+    expect(can(manager, "job.qc", { branchId: "kd" }).ok).toBe(false);
+    expect(can(frontDesk, "board.move", { branchId: "kd" }).ok).toBe(false);
+  });
+
+  it("refuses anything a role isn't mapped to", () => {
+    expect(can(frontDesk, "job.qc", { branchId: "cheras" }).ok).toBe(false);
+    expect(can(sales, "board.view", { branchId: "cheras" }).ok).toBe(false);
+    expect(can(manager, "refund.approve", {}).ok).toBe(false);
+  });
+
+  it("shows a Detailer only today's board and only their assigned Jobs", () => {
+    expect(can(detailer, "board.view", { branchId: "cheras", isToday: true }).ok).toBe(true);
+    expect(can(detailer, "board.view", { branchId: "cheras", isToday: false }).ok).toBe(false);
+    expect(can(detailer, "board.move", { branchId: "cheras", isToday: true }).ok).toBe(false);
+    expect(can(detailer, "job.advanceStep", { branchId: "cheras", assignedDetailerId: "amir" }).ok).toBe(true);
+    expect(can(detailer, "job.advanceStep", { branchId: "cheras", assignedDetailerId: "hafiz" }).ok).toBe(false);
+  });
+
+  it("lets Front Desk assign a Detailer only while the Job is at check-in", () => {
+    expect(can(frontDesk, "job.assignDetailer", { branchId: "cheras", jobStage: "checkIn" }).ok).toBe(true);
+    expect(can(frontDesk, "job.assignDetailer", { branchId: "cheras", jobStage: "inProgress" }).ok).toBe(false);
+    expect(can(manager, "job.assignDetailer", { branchId: "cheras", jobStage: "inProgress" }).ok).toBe(true);
+  });
+
+  it("never lets anyone act on their own linked Customer, not even the Owner", () => {
+    expect(can(owner, "checkout.counter", { branchId: "cheras", customerId: "c-owner" }).ok).toBe(false);
+    expect(can(frontDesk, "checkout.counter", { branchId: "cheras", customerId: "c-nurul" }).ok).toBe(false);
+    expect(can(frontDesk, "checkout.counter", { branchId: "cheras", customerId: "c-ahmad" }).ok).toBe(true);
+  });
+
+  it("needs a Manager PIN for voids, and Front Desk can only ask for one", () => {
+    expect(can(manager, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
+    expect(can(manager, "payment.void", { branchId: "kd" }).ok).toBe(false);
+    expect(can(frontDesk, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
+    expect(can(detailer, "payment.void", { branchId: "cheras" }).ok).toBe(false);
+  });
+
+  it("gives Sales the limited Customer view and car-sale refunds only", () => {
+    expect(can(sales, "customer.view", { customerId: "c-ahmad" })).toEqual({ ok: true, view: "limited" });
+    expect(can(frontDesk, "customer.view", { customerId: "c-ahmad" })).toEqual({ ok: true, view: "full" });
+    expect(can(sales, "refund.raise", { refundOf: "carSale" }).ok).toBe(true);
+    expect(can(sales, "refund.raise", { refundOf: "job", branchId: "cheras" }).ok).toBe(false);
+    expect(can(manager, "refund.raise", { refundOf: "job", branchId: "cheras" }).ok).toBe(true);
+    expect(can(manager, "refund.raise", { refundOf: "carSale" }).ok).toBe(false);
+  });
+
+  it("lets a Branch Manager manage only their own Front Desk and Detailers", () => {
+    expect(can(manager, "staff.manage", { branchId: "cheras", staffRole: "detailer" }).ok).toBe(true);
+    expect(can(manager, "staff.manage", { branchId: "cheras", staffRole: "branchManager" }).ok).toBe(false);
+    expect(can(manager, "staff.manage", { branchId: "kd", staffRole: "frontDesk" }).ok).toBe(false);
+    expect(can(owner, "staff.manage", { branchId: "kd", staffRole: "branchManager" }).ok).toBe(true);
+  });
+
+  it("caps a Branch Manager's Points adjustment and refuses one with no amount", () => {
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: -500 })).toEqual({ ok: true });
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: 501 })).toEqual({
+      ok: true,
+      needs: "ownerApproval",
+    });
+    expect(can(manager, "points.adjust", { branchId: "cheras" }).ok).toBe(false);
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: Number.NaN }).ok).toBe(false);
+  });
+
+  it("scopes reports and settings by role", () => {
+    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings" }).ok).toBe(true);
+    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "revenue" }).ok).toBe(false);
+    expect(can(sales, "reports.view", { report: "mySales" }).ok).toBe(true);
+    expect(can(manager, "settings.edit", { branchId: "cheras", setting: "closedDates" }).ok).toBe(true);
+    expect(can(manager, "settings.edit", { branchId: "cheras", setting: "prices" }).ok).toBe(false);
+  });
+});

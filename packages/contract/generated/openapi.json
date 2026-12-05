@@ -5,6 +5,17 @@
     "version": "0.0.0"
   },
   "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-WG-Key"
+      },
+      "schedulerKey": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
     "schemas": {
       "HealthResponse": {
         "type": "object",
@@ -20,6 +31,63 @@
           "status"
         ],
         "additionalProperties": false
+      },
+      "RunDueResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "alreadyRunning"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId"
+        ]
       }
     },
     "parameters": {}
@@ -35,6 +103,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/internal/run-due": {
+      "post": {
+        "summary": "Run every job that's due. Called by the host's scheduler.",
+        "security": [
+          {
+            "schedulerKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDueResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Another run holds the lock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong scheduler key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

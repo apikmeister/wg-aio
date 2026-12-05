@@ -9,14 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  # Its own job, so it runs even when the checks below fail.
+  # separate job so it still runs when checks fail
   secret-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # Needs a GITLEAKS_LICENSE secret if this repo belongs to a GitHub organisation.
+      # org repos need GITLEAKS_LICENSE
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

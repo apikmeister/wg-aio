@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { routes } from "@wg/contract";
-import { app } from "../src/app.js";
+import { createApp } from "../src/app.js";
+import { config, deps, headers } from "./support.js";
+
+const app = createApp(config, deps);
 
 describe("the backend", () => {
-  it("answers the health check on /api/internal/health (spec §3.4: never forwarded by apps/web)", async () => {
+  it("answers the health check on /api/internal/health without a key", async () => {
     const res = await app.request("/api/internal/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
   it("does not serve health outside /api/internal", async () => {
-    expect((await app.request("/api/health")).status).toBe(404);
+    expect((await app.request("/api/health", { headers: headers("root") })).status).toBe(404);
   });
 
   it("implements every route in the contract", () => {

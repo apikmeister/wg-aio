@@ -14,7 +14,8 @@
     "contract:generate": "pnpm --filter @wg/contract generate",
     "contract:check": "pnpm --filter @wg/contract check",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "keys:generate": "pnpm --silent --filter @wg/api keys:generate"
   },
   "devDependencies": {
     "turbo": "2.11.13",

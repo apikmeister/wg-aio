@@ -1,0 +1,119 @@
+export type Role = "owner" | "branchManager" | "frontDesk" | "detailer" | "sales";
+
+export type Login = {
+  id: string;
+  role: Role;
+  branchId: string | null;
+  customerId: string | null;
+};
+
+export type Target = {
+  branchId?: string;
+  customerId?: string;
+  isToday?: boolean;
+  assignedDetailerId?: string;
+  jobStage?: "checkIn" | "inProgress" | "qc" | "ready" | "collected";
+  staffRole?: Role;
+  refundOf?: "job" | "carSale";
+  report?: "todaysTakings" | "revenue" | "mySales" | (string & {});
+  setting?: "closedDates" | (string & {});
+  amount?: number;
+};
+
+export type Decision = { ok: false } | { ok: true; needs?: "managerPin" | "ownerApproval"; view?: "full" | "limited" };
+
+type Rule = (login: Login, target: Target) => Decision;
+
+const yes: Decision = { ok: true };
+const no: Decision = { ok: false };
+const allow = (cond: boolean): Decision => (cond ? yes : no);
+const ownBranch = (login: Login, target: Target) => !!login.branchId && target.branchId === login.branchId;
+
+const anyBranch: Rule = () => yes;
+const own: Rule = (l, t) => allow(ownBranch(l, t));
+const assigned: Rule = (l, t) => allow(ownBranch(l, t) && t.assignedDetailerId === l.id);
+const withPin: Rule = () => ({ ok: true, needs: "managerPin" });
+const ownWithPin: Rule = (l, t) => (ownBranch(l, t) ? { ok: true, needs: "managerPin" } : no);
+
+const PERMISSIONS = {
+  "board.view": {
+    owner: anyBranch,
+    branchManager: own,
+    frontDesk: own,
+    detailer: (l, t) => allow(ownBranch(l, t) && t.isToday === true),
+  },
+  "board.move": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "booking.staffCreate": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "booking.reschedule": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "booking.cancel": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "walkin.manage": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "checkin.perform": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "job.view": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
+  "job.assignDetailer": {
+    owner: anyBranch,
+    branchManager: own,
+    frontDesk: (l, t) => allow(ownBranch(l, t) && t.jobStage === "checkIn"),
+  },
+  "job.advanceStep": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
+  "job.addPhoto": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
+  "job.reportProblem": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
+  "job.extend": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "job.qc": { owner: anyBranch, branchManager: own },
+  "job.collect": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "checkout.counter": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "payment.void": { owner: withPin, branchManager: ownWithPin, frontDesk: ownWithPin },
+  "voucher.cancel": { owner: withPin, branchManager: ownWithPin, frontDesk: ownWithPin },
+  "quotation.manage": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "customer.view": {
+    owner: () => ({ ok: true, view: "full" }),
+    branchManager: () => ({ ok: true, view: "full" }),
+    frontDesk: () => ({ ok: true, view: "full" }),
+    sales: () => ({ ok: true, view: "limited" }),
+  },
+  "customer.create": { owner: anyBranch, branchManager: anyBranch, frontDesk: anyBranch, sales: anyBranch },
+  "customer.merge": { owner: anyBranch, branchManager: anyBranch },
+  "points.adjust": {
+    owner: anyBranch,
+    // no amount means no decision, not zero
+    branchManager: (_l, { amount }) => {
+      if (amount === undefined || !Number.isFinite(amount)) return no;
+      return Math.abs(amount) <= 500 ? yes : { ok: true, needs: "ownerApproval" };
+    },
+  },
+  "points.adjust.approve": { owner: anyBranch },
+  "tier.inviteBlack": { owner: anyBranch },
+  "refund.raise": {
+    owner: anyBranch,
+    branchManager: (l, t) => allow(t.refundOf === "job" && ownBranch(l, t)),
+    sales: (_l, t) => allow(t.refundOf === "carSale"),
+  },
+  "refund.approve": { owner: anyBranch },
+  "showroom.listings": { owner: anyBranch, sales: anyBranch },
+  "showroom.enquiries": { owner: anyBranch, sales: anyBranch },
+  "showroom.recordSale": { owner: anyBranch, sales: anyBranch },
+  "reports.view": {
+    owner: anyBranch,
+    branchManager: own,
+    frontDesk: (l, t) => allow(ownBranch(l, t) && t.report === "todaysTakings"),
+    sales: (_l, t) => allow(t.report === "mySales"),
+  },
+  "reports.export": { owner: anyBranch },
+  "audit.view": { owner: anyBranch, branchManager: own },
+  "security.view": { owner: anyBranch },
+  "staff.manage": {
+    owner: anyBranch,
+    branchManager: (l, t) => allow(ownBranch(l, t) && (t.staffRole === "frontDesk" || t.staffRole === "detailer")),
+  },
+  "settings.edit": { owner: anyBranch, branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closedDates") },
+} satisfies Record<string, Partial<Record<Role, Rule>>>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function can(login: Login, permission: Permission, target: Target): Decision {
+  // nobody acts on their own linked Customer, the Owner included
+  if (login.customerId && target.customerId === login.customerId) return no;
+  const rule = Object.hasOwn(PERMISSIONS, permission)
+    ? (PERMISSIONS[permission] as Partial<Record<Role, Rule>>)[login.role]
+    : undefined;
+  return rule ? rule(login, target) : no;
+}
