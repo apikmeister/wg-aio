@@ -1,4 +1,3 @@
-// The backend app (ADR 0006). Ticket 02 adds the API-key middleware, site binding, errors and the audit writer.
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { healthRoute } from "@wg/contract";
 

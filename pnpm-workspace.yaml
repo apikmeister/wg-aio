@@ -5,5 +5,5 @@ allowBuilds:
   esbuild: true
 peerDependencyRules:
   allowedVersions:
-    # openapi-typescript 7.13 declares typescript ^5 but generates correctly with 6.0 (checked by the contract tests).
+    # works fine with TS 6, the contract tests cover it
     openapi-typescript>typescript: "6"

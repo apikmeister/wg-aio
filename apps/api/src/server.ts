@@ -1,4 +1,3 @@
-// Long-running Node server entry. A serverless entry is added in ticket 02.
 import { serve } from "@hono/node-server";
 import { app } from "./app.js";
 

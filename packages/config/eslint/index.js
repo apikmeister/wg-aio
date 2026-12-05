@@ -1,10 +1,6 @@
-// Shared ESLint flat configs for the WG Platform workspace.
-//   base         TypeScript rules for every package
-//   webBoundary  apps/web only: forbids importing backend code (spec §3.1, ADR 0006)
 import { dirname, resolve, sep } from "node:path";
 import tseslint from "typescript-eslint";
 
-/** True when `specifier`, imported from `filename`, points at the backend app. */
 function isBackendImport(specifier, filename) {
   if (specifier === "@wg/api" || specifier.startsWith("@wg/api/")) return true;
   if (!specifier.startsWith(".")) return false;
