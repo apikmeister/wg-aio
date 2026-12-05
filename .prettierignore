@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/generated/**
+**/dist/**
+**/.next/**
+**/.turbo/**
+*.md
+.scratch/
+.agents/
+.claude/
+.impeccable/
+docs/
+assets/

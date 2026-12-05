@@ -1,0 +1,28 @@
+{
+  "name": "@wg/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@hono/zod-openapi": "1.6.4",
+    "@wg/contract": "workspace:*",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@wg/config": "workspace:*",
+    "eslint": "9.39.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

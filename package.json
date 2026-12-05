@@ -1,0 +1,25 @@
+{
+  "name": "wg-platform",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "contract:generate": "pnpm --filter @wg/contract generate",
+    "contract:check": "pnpm --filter @wg/contract check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "prettier": "3.10.2",
+    "@wg/config": "workspace:*"
+  }
+}

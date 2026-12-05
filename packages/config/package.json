@@ -1,0 +1,30 @@
+{
+  "name": "@wg/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint/index.js",
+    "./prettier": "./prettier.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "typescript-eslint": "8.74.0"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "eslint": ">=9"
+  },
+  "files": [
+    "eslint",
+    "prettier.js",
+    "tsconfig.base.json"
+  ]
+}
