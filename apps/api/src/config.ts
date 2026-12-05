@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const SITES = ["root", "club", "admin"] as const;
+import { SITES } from "@wg/contract";
+
+export { SITES };
 export type Site = (typeof SITES)[number];
 export const isSite = (value: unknown): value is Site => SITES.includes(value as Site);
 

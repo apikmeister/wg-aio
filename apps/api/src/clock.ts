@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "./db/client.js";
-import { demoState } from "./db/schema.js";
+import { demoState } from "./db/schema/index.js";
 
 // now() is for business rules. realNow() is for sessions, OTPs, rate limits and audit real_at.
 export type Clock = { now(): Promise<Date>; realNow(): Date };

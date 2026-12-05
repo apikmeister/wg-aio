@@ -1,0 +1,129 @@
+// Value lists shared by the database enums and the API schemas.
+
+export const LANGUAGES = ["en", "ms", "zh-CN"] as const;
+export const THEMES = ["light", "dark"] as const;
+export const SIZE_CLASSES = ["S", "M", "L", "XL"] as const;
+export const TIERS = ["silver", "gold", "platinum", "black"] as const;
+export const STAFF_ROLES = ["owner", "branch_manager", "front_desk", "detailer", "sales"] as const;
+export const SITES = ["root", "club", "admin"] as const;
+export const SESSION_SITES = ["club", "admin"] as const;
+
+export const CLOSED_DATE_KINDS = ["public_holiday", "branch"] as const;
+export const BAY_TYPES = ["wash", "general", "film"] as const;
+export const SERVICE_PRICING = ["size_class", "quotation"] as const;
+
+export const OTP_PURPOSES = ["sign_in", "change_phone"] as const;
+export const AUTH_TOKEN_KINDS = ["staff_invite", "password_reset", "email_verify", "site_hop"] as const;
+
+export const TRANSFER_STATUSES = ["held", "confirmed"] as const;
+export const TERMS_CHANNELS = ["online", "at_checkin"] as const;
+
+export const BOOKING_KINDS = ["service", "inspection_visit", "quotation_work"] as const;
+export const BOOKING_STATUSES = ["tentative", "confirmed", "checked_in", "cancelled", "no_show", "released"] as const;
+export const DEPOSIT_OUTCOMES = ["kept", "refunded", "applied"] as const;
+export const BOOKING_SOURCES = ["online", "staff"] as const;
+export const WALK_IN_STATUSES = ["waiting", "assigned", "left"] as const;
+
+export const QUOTATION_REQUEST_STATUSES = ["open", "quoted", "inspection_booked", "closed"] as const;
+export const QUOTATION_STATUSES = ["issued", "accepted", "declined", "expired", "replaced"] as const;
+
+export const JOB_STEPS = ["checked_in", "in_progress", "qc", "ready", "collected", "cancelled"] as const;
+export const AGREED_WORK_STATUSES = ["proposed", "agreed", "declined", "superseded"] as const;
+export const AGREED_WORK_APPROVALS = ["in_app", "in_person", "price_down"] as const;
+export const JOB_EVENT_KINDS = [
+  "step",
+  "extend",
+  "assign",
+  "qc_pass",
+  "qc_send_back",
+  "problem",
+  "photo",
+  "agreed_work",
+  "payment",
+] as const;
+export const PHOTO_PURPOSES = [
+  "job_before",
+  "job_after",
+  "job_progress",
+  "job_problem",
+  "quotation_request",
+  "listing",
+] as const;
+export const UPLOAD_STATUSES = ["issued", "clean", "rejected"] as const;
+
+export const PAYMENT_KINDS = ["deposit", "balance", "car_sale", "refund"] as const;
+export const PAYMENT_CHANNELS = ["counter", "online", "showroom"] as const;
+// no cash, on purpose
+export const PAYMENT_METHODS = [
+  "duitnow_qr",
+  "debit_card",
+  "credit_card",
+  "fpx",
+  "card",
+  "bank_transfer",
+  "financing",
+] as const;
+export const PAYMENT_STATUSES = ["succeeded", "voided"] as const;
+export const CHECKOUT_PURPOSES = ["deposit", "job_balance"] as const;
+export const CHECKOUT_STATUSES = ["open", "succeeded", "failed", "expired"] as const;
+export const REFUND_REQUEST_STATUSES = ["open", "approved", "rejected"] as const;
+
+export const LOT_CATEGORIES = [
+  "job_payment",
+  "car_purchase",
+  "referral_referrer",
+  "referral_new",
+  "goodwill",
+  "correction",
+  "compensation",
+  "data_migration",
+  "voucher_cancelled",
+  "refund_return",
+  "merge_in",
+] as const;
+export const LOT_STATUSES = ["pending", "available", "frozen", "closed"] as const;
+export const MOVEMENT_TYPES = [
+  "earn",
+  "spend",
+  "expire",
+  "clawback",
+  "adjust",
+  "return",
+  "merge",
+  "debt_repayment",
+] as const;
+export const MOVEMENT_CATEGORIES = [
+  "job_payment",
+  "car_purchase",
+  "referral_referrer",
+  "referral_new",
+  "detailing_checkout",
+  "car_purchase_discount",
+  "reward_redemption",
+  "scheduled_expiry",
+  "job_refund",
+  "car_sale_cancellation",
+  "goodwill",
+  "correction",
+  "compensation",
+  "data_migration",
+  "voucher_cancelled",
+  "refund_return",
+  "merge_out",
+  "merge_in",
+  "debt_repayment",
+] as const;
+export const HOLD_STATUSES = ["held", "spent", "released"] as const;
+export const ADJUSTMENT_CATEGORIES = ["goodwill", "correction", "compensation", "data_migration"] as const;
+export const ADJUSTMENT_STATUSES = ["applied", "pending", "rejected"] as const;
+export const TIER_CHANGE_REASONS = ["qualifying_up", "monthly_check", "black_invite", "merge"] as const;
+export const VOUCHER_KINDS = ["reward", "welcome_ceramic"] as const;
+export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as const;
+export const REFERRAL_CHANNELS = ["link", "code_at_signup", "front_desk"] as const;
+export const REFERRAL_STATUSES = ["waiting_first_job", "rewarded"] as const;
+
+export const LISTING_STATUSES = ["draft", "available", "reserved", "sold"] as const;
+export const ENQUIRY_STATUSES = ["open", "closed"] as const;
+export const CAR_SALE_STATUSES = ["completed", "partly_refunded", "refunded"] as const;
+
+export const MESSAGE_CHANNELS = ["whatsapp", "sms", "email"] as const;
