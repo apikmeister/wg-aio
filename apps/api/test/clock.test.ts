@@ -1,12 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createClock } from "../src/clock.js";
-import { startDb } from "./db.js";
+import { useDb } from "./db.js";
 
-let pg: Awaited<ReturnType<typeof startDb>>;
-beforeAll(async () => {
-  pg = await startDb();
-}, 120_000);
-afterAll(() => pg?.stop());
+const pg = useDb();
 beforeEach(() => pg.owner.query("DELETE FROM demo_state"));
 
 const real = new Date("2027-03-01T02:00:00Z");

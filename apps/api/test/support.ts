@@ -1,5 +1,6 @@
 import type { Deps } from "../src/app.js";
 import type { Config } from "../src/config.js";
+import { createKeyRejections } from "../src/http/key-rejections.js";
 
 export const KEY = "current-key-current-key-current-key-curren";
 export const NEXT_KEY = "next-key-next-key-next-key-next-key-next-k";
@@ -21,4 +22,4 @@ export const headers = (site: string, extra: Record<string, string> = {}) => ({
   ...extra,
 });
 
-export const deps: Deps = { runDue: async () => "done" };
+export const deps: Deps = { runDue: async () => "done", keyRejections: createKeyRejections(() => {}) };

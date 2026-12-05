@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
 import { healthRoute, runDueRoute } from "@wg/contract";
-import { SITES } from "./config.js";
-import type { RunDue } from "./due/runner.js";
+import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
+import type { RunDue } from "./due/runner.js";
+import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
 
@@ -19,8 +21,9 @@ export type AppEnv = {
 // public reads are open to every site, public changes come from root only
 const SITE_FOR_AREA = { public: "root", demo: "any", club: "club", admin: "admin" } as const;
 type Area = keyof typeof SITE_FOR_AREA;
+const isArea = (value: string | undefined): value is Area => !!value && Object.hasOwn(SITE_FOR_AREA, value);
 
-export type Deps = { runDue: RunDue };
+export type Deps = { runDue: RunDue; keyRejections: KeyRejections };
 
 export function createApp(config: Config, deps: Deps) {
   const app = new OpenAPIHono<AppEnv>({
@@ -42,21 +45,23 @@ export function createApp(config: Config, deps: Deps) {
   // /api/internal/* never comes through apps/web, its routes check their own key
   app.use("/api/*", async (c, next) => {
     if (c.req.path.startsWith("/api/internal/")) return next();
-    if (!keyMatches(c.req.header("x-wg-key"), config.apiKey)) return problem(c, 401, "unauthorized");
+    if (!keyMatches(c.req.header("x-wg-key"), config.apiKey)) {
+      deps.keyRejections.record("api", { traceId: c.get("traceId"), path: c.req.path });
+      return problem(c, 401, "unauthorized");
+    }
 
     const site = c.req.header("x-wg-site");
-    if (!SITES.includes(site as Site)) return problem(c, 403, "forbidden");
-    c.set("site", site as Site);
+    if (!isSite(site)) return problem(c, 403, "forbidden");
+    c.set("site", site);
 
     const area = c.req.path.split("/")[2];
     const reading = c.req.method === "GET" || c.req.method === "HEAD";
-    if (area === "demo" && !config.demoMode) return problem(c, 404, "not-found");
-    if (!area || !Object.hasOwn(SITE_FOR_AREA, area)) return problem(c, 404, "not-found");
-    const allowed = SITE_FOR_AREA[area as Area];
+    if (!isArea(area) || (area === "demo" && !config.demoMode)) return problem(c, 404, "not-found");
+    const allowed = SITE_FOR_AREA[area];
     if (allowed !== "any" && allowed !== site && !(area === "public" && reading)) return problem(c, 403, "forbidden");
     if (
       !reading &&
-      (c.req.header("origin") !== config.origins[site as Site] || c.req.header("x-requested-with") !== "wg-web")
+      (c.req.header("origin") !== config.origins[site] || c.req.header("x-requested-with") !== "wg-web")
     ) {
       return problem(c, 403, "forbidden");
     }
@@ -71,14 +76,22 @@ export function createApp(config: Config, deps: Deps) {
   app.openapi(runDueRoute, async (c) => {
     const auth = c.req.header("authorization");
     const given = auth?.startsWith("Bearer ") ? auth.slice(7) : undefined;
-    if (!keyMatches(given, config.schedulerKey)) return problem(c, 401, "unauthorized");
+    if (!keyMatches(given, config.schedulerKey)) {
+      deps.keyRejections.record("scheduler", { traceId: c.get("traceId"), path: c.req.path });
+      return problem(c, 401, "unauthorized");
+    }
     const status = await deps.runDue();
     return c.json({ status }, status === "done" ? 200 : 202);
   });
 
   app.notFound((c) => problem(c, 404, "not-found"));
   app.onError((err, c) => {
-    console.error(c.get("traceId"), err);
+    // malformed JSON, wrong content type and the like are the caller's fault, not a crash
+    if (err instanceof HTTPException && err.status < 500) {
+      return problem(c, err.status, err.status === 415 ? "unsupported-media-type" : "bad-request");
+    }
+    // stack only: driver errors can carry row values in their other fields
+    console.error(c.get("traceId"), err instanceof Error ? err.stack : "non-Error thrown");
     return problem(c, 500, "internal");
   });
 

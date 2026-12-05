@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll } from "vitest";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -29,4 +30,13 @@ export async function startDb() {
       await container.stop();
     },
   };
+}
+
+export function useDb() {
+  const pg = {} as Awaited<ReturnType<typeof startDb>>;
+  beforeAll(async () => {
+    Object.assign(pg, await startDb());
+  }, 120_000);
+  afterAll(() => pg.stop?.());
+  return pg;
 }

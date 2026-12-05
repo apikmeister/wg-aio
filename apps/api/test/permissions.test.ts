@@ -69,6 +69,16 @@ describe("can()", () => {
     expect(can(owner, "staff.manage", { branchId: "kd", staffRole: "branchManager" }).ok).toBe(true);
   });
 
+  it("caps a Branch Manager's Points adjustment and refuses one with no amount", () => {
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: -500 })).toEqual({ ok: true });
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: 501 })).toEqual({
+      ok: true,
+      needs: "ownerApproval",
+    });
+    expect(can(manager, "points.adjust", { branchId: "cheras" }).ok).toBe(false);
+    expect(can(manager, "points.adjust", { branchId: "cheras", amount: Number.NaN }).ok).toBe(false);
+  });
+
   it("scopes reports and settings by role", () => {
     expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings" }).ok).toBe(true);
     expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "revenue" }).ok).toBe(false);

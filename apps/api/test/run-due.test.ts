@@ -1,18 +1,15 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { createDueRunner } from "../src/due/runner.js";
 import type { DueJob } from "../src/due/runner.js";
-import { startDb } from "./db.js";
-import { config, KEY, SCHEDULER_KEY } from "./support.js";
+import { createKeyRejections } from "../src/http/key-rejections.js";
+import { useDb } from "./db.js";
+import { config, deps, KEY, SCHEDULER_KEY } from "./support.js";
 
-let pg: Awaited<ReturnType<typeof startDb>>;
-beforeAll(async () => {
-  pg = await startDb();
-}, 120_000);
-afterAll(() => pg?.stop());
+const pg = useDb();
 
-const appWith = (jobs: DueJob[], overrides = {}) =>
-  createApp({ ...config, ...overrides }, { runDue: createDueRunner(pg.appPool, jobs) });
+const appWith = (jobs: DueJob[], overrides = {}, keyRejections = deps.keyRejections) =>
+  createApp({ ...config, ...overrides }, { runDue: createDueRunner(pg.appPool, jobs), keyRejections });
 
 const call = (app: ReturnType<typeof appWith>, key = SCHEDULER_KEY) =>
   app.request("/api/internal/run-due", { method: "POST", headers: { authorization: `Bearer ${key}` } });
@@ -28,11 +25,13 @@ describe("POST /api/internal/run-due", () => {
 
   it("refuses a missing or wrong key, and the API key isn't the scheduler key", async () => {
     let ran = 0;
-    const app = appWith([{ name: "count", run: async () => void ran++ }]);
+    const rejections = createKeyRejections(() => {});
+    const app = appWith([{ name: "count", run: async () => void ran++ }], {}, rejections);
     expect((await app.request("/api/internal/run-due", { method: "POST" })).status).toBe(401);
     expect((await call(app, "nope")).status).toBe(401);
     expect((await call(app, KEY)).status).toBe(401);
     expect(ran).toBe(0);
+    expect(rejections.count("scheduler")).toBe(3);
   });
 
   it("accepts the next scheduler key during a rotation", async () => {

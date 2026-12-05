@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import type { Config } from "../src/config.js";
+import { createKeyRejections } from "../src/http/key-rejections.js";
 import { config, deps, headers, KEY, NEXT_KEY } from "./support.js";
 
 function testApp(overrides: Partial<Config> = {}) {
@@ -35,6 +36,17 @@ describe("API key", () => {
   it("trusts the site and client IP once the key checks out", async () => {
     const res = await testApp().request("/api/club/echo", { headers: headers("club") });
     expect(await res.json()).toEqual({ site: "club", clientIp: "203.0.113.7" });
+  });
+
+  it("logs and counts a rejected key, without the key itself", async () => {
+    const lines: string[] = [];
+    const keyRejections = createKeyRejections((line) => lines.push(line));
+    const app = createApp(config, { ...deps, keyRejections });
+    await app.request("/api/club/echo", { headers: { ...headers("club"), "x-wg-key": "guess-guess-guess" } });
+    await app.request("/api/club/echo", { headers: { "x-wg-site": "club" } });
+    expect(keyRejections.count("api")).toBe(2);
+    expect(lines).toHaveLength(2);
+    expect(lines.join("\n")).not.toContain("guess-guess-guess");
   });
 });
 
@@ -140,28 +152,54 @@ describe("responses", () => {
     expect(text).not.toContain("hunter2");
   });
 
-  it("list the bad fields when the input doesn't validate", async () => {
-    const app = testApp();
+  describe("for bad input", () => {
+    // shaped like a contract schema: strict, so unknown fields are refused
+    const Car = z.strictObject({ plate: z.string().min(2), year: z.number() });
     const route = createRoute({
       method: "post",
       path: "/api/club/cars",
-      request: {
-        body: { content: { "application/json": { schema: z.object({ plate: z.string().min(2), year: z.number() }) } } },
-      },
+      request: { body: { content: { "application/json": { schema: Car } }, required: true } },
       responses: { 204: { description: "saved" } },
     });
-    app.openapi(route, (c) => c.body(null, 204));
-    const res = await app.request("/api/club/cars", {
-      method: "POST",
-      headers: {
-        ...headers("club", { origin: "https://club.wg.test", "x-requested-with": "wg-web" }),
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ plate: "W", year: "2020" }),
+    const send = (body: string, contentType = "application/json") => {
+      const app = testApp();
+      app.openapi(route, (c) => c.body(null, 204));
+      return app.request("/api/club/cars", {
+        method: "POST",
+        headers: {
+          ...headers("club", { origin: "https://club.wg.test", "x-requested-with": "wg-web" }),
+          "content-type": contentType,
+        },
+        body,
+      });
+    };
+    const problemOf = async (res: Response) => (await res.json()) as { type: string; errors?: { path: string }[] };
+
+    it("list the bad fields", async () => {
+      const res = await send(JSON.stringify({ plate: "W", year: "2020" }));
+      expect(res.status).toBe(400);
+      const body = await problemOf(res);
+      expect(body.type).toBe("/problems/validation");
+      expect(body.errors?.map((e) => e.path).sort()).toEqual(["plate", "year"]);
     });
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { type: string; errors: { path: string }[] };
-    expect(body.type).toBe("/problems/validation");
-    expect(body.errors.map((e) => e.path).sort()).toEqual(["plate", "year"]);
+
+    it("refuse fields the schema doesn't know", async () => {
+      const res = await send(JSON.stringify({ plate: "WXY 123", year: 2020, isAdmin: true }));
+      expect(res.status).toBe(400);
+      expect((await problemOf(res)).type).toBe("/problems/validation");
+    });
+
+    it("answer broken JSON with a 400, not a crash", async () => {
+      const res = await send("{plate");
+      expect(res.status).toBe(400);
+      expect(res.headers.get("content-type")).toBe("application/problem+json");
+    });
+
+    it("answer the wrong content type with a 4xx problem, not a crash", async () => {
+      const res = await send(JSON.stringify({ plate: "WXY 123", year: 2020 }), "text/plain");
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+      expect(res.headers.get("content-type")).toBe("application/problem+json");
+    });
   });
 });

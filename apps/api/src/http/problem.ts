@@ -1,7 +1,8 @@
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-export type ProblemSlug = "unauthorized" | "forbidden" | "not-found" | "validation" | "internal";
+export type ProblemSlug =
+  "unauthorized" | "forbidden" | "not-found" | "validation" | "bad-request" | "unsupported-media-type" | "internal";
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.
 export function problem<S extends ContentfulStatusCode>(

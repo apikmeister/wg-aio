@@ -1,5 +1,4 @@
 import { createHmac } from "node:crypto";
-import { realNow as systemNow } from "./clock.js";
 import type { Clock } from "./clock.js";
 import type { Db } from "./db/client.js";
 import { auditLog } from "./db/schema.js";
@@ -21,8 +20,7 @@ export type AuditEntry = Pick<
 
 export type AuditWriter = { write(entry: AuditEntry, ctx: { clientIp?: string | undefined }): Promise<void> };
 
-export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string; realNow?: () => Date }): AuditWriter {
-  const realNow = opts.realNow ?? systemNow;
+export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string }): AuditWriter {
   const hashIp = (ip: string) => createHmac("sha256", opts.ipSalt).update(ip).digest("hex");
 
   return {
@@ -30,7 +28,7 @@ export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string; 
       await opts.db.insert(auditLog).values({
         ...entry,
         ipHash: ctx.clientIp ? hashIp(ctx.clientIp) : null,
-        realAt: realNow(),
+        realAt: opts.clock.realNow(),
         demoAt: await opts.clock.now(),
       });
     },
