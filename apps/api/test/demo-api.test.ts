@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ALL_CACHE_TAGS } from "@wg/contract";
 import { createCacheRefresher } from "../src/cache.js";
@@ -7,6 +8,7 @@ import { DAY, freshIp, meOf, sessionCookie } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { both, DEMO, demoApp, enter } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
+import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
 const pg = useDb();
@@ -15,6 +17,7 @@ const STORY_START = "2026-12-12T00:30:00.000Z";
 let web: Awaited<ReturnType<typeof startFakeWeb>>;
 let dueRuns = 0;
 let resetService: DemoReset;
+const bucket = memoryStorage();
 const t = demoApp(pg, {}, () => ({
   runDue: async () => {
     dueRuns++;
@@ -22,6 +25,7 @@ const t = demoApp(pg, {}, () => ({
   },
   demoReset: (ctx) => resetService(ctx),
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  storage: bucket.storage,
 }));
 const refreshedEverything = (since: number) =>
   web.calls.slice(since).some((c) => (c.body as { tags: string[] }).tags.length === ALL_CACHE_TAGS.length);
@@ -274,9 +278,11 @@ describe("the Reset demo route", () => {
     expect((await t.post("root", "/api/demo/reset", { body: { confirm: "reset" }, cookie: root })).status).toBe(400);
   });
 
-  it("puts the clock back to the story start and allows one reset per 30 seconds", async () => {
+  it("puts the clock back to the story start, drops photos the seed doesn't use, and allows one reset per 30 seconds", async () => {
     t.advance(60_000);
     const refreshes = web.calls.length;
+    const stray = `clean/${randomUUID()}.webp`;
+    bucket.objects.set(stray, new Date(t.now().getTime() - DAY));
     const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
@@ -285,6 +291,7 @@ describe("the Reset demo route", () => {
     expect(body.checks).toContainEqual({ name: "Overrun", status: "not-built-yet" });
     expect(await clockNow()).toBe(STORY_START);
     expect(refreshedEverything(refreshes)).toBe(true);
+    expect(bucket.objects.has(stray)).toBe(false);
 
     const again = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: root });
     expect(again.status).toBe(429);

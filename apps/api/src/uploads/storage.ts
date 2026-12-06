@@ -12,7 +12,8 @@ import type { S3Settings } from "../config.js";
 
 export const QUARANTINE = "quarantine/";
 export const quarantineKey = (uploadId: string) => `${QUARANTINE}${uploadId}`;
-export const cleanKey = (photoId: string) => `clean/${photoId}.webp`;
+export const CLEAN = "clean/";
+export const cleanKey = (photoId: string) => `${CLEAN}${photoId}.webp`;
 
 export type PresignedPost = { url: string; fields: Record<string, string> };
 

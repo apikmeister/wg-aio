@@ -1,9 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as s from "../src/db/schema/index.js";
+import { removeUnusedPhotos } from "../src/uploads/cleanup.js";
+import { cleanKey } from "../src/uploads/storage.js";
 import type { Storage } from "../src/uploads/storage.js";
-import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
+import { authApp, makeStaff, MINUTE, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { makeJob, makeOrg } from "./fixtures.js";
 import type { Org } from "./fixtures.js";
@@ -480,5 +483,26 @@ describe("a complete that fails part way", () => {
     const stack = String(logged.mock.calls.at(-1)?.[1]);
     expect(stack).toContain("bucket unavailable");
     expect(stack).not.toContain("remove failed too");
+  });
+});
+
+describe("removing photos no Photo row points at", () => {
+  it("removes strays from before the cut-off and keeps photos in use", async () => {
+    const job = await makeJob(pg.db, org);
+    const { res } = await uploadPhoto(manager, job.id, await phoneJpeg(800, 400));
+    const inUse = cleanKey(((await res.json()) as Photo).id);
+    const stray = cleanKey(randomUUID());
+    const odd = "clean/not-a-photo.webp";
+    await bucket.put(stray, Buffer.from("left over"));
+    await bucket.put(odd, Buffer.from("left over"));
+    const sweep = (before: Date) => removeUnusedPhotos({ db: pg.db, storage: bucket.storage }, before);
+
+    await sweep(new Date(Date.now() - 60 * MINUTE));
+    expect(await bucket.exists(stray)).toBe(true);
+
+    await sweep(new Date(Date.now() + MINUTE));
+    expect(await bucket.exists(stray)).toBe(false);
+    expect(await bucket.exists(odd)).toBe(false);
+    expect(await bucket.exists(inUse)).toBe(true);
   });
 });
