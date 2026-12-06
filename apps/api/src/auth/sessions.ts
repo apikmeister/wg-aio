@@ -40,6 +40,11 @@ export function actorFor(row: LoginRow): Actor | null {
   return { id: row.id, role: ROLES[row.staffRole], branchId: row.staffBranchId, customerId: row.customerId };
 }
 
+export const memberFor = (row: LoginRow): Actor | null =>
+  row.customerId && !row.disabledAt
+    ? { id: row.id, role: "customer", branchId: null, customerId: row.customerId }
+    : null;
+
 export function mayUseSite(row: LoginRow, site: SessionSite) {
   if (row.disabledAt) return false;
   return site === "club" ? row.customerId !== null : actorFor(row) !== null;

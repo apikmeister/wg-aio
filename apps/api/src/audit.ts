@@ -18,14 +18,17 @@ export type AuditEntry = Pick<
   | "reason"
 >;
 
-export type AuditWriter = { write(entry: AuditEntry, ctx: { clientIp?: string | undefined }): Promise<void> };
+// given a transaction, the entry commits or rolls back with it
+export type AuditWriter = {
+  write(entry: AuditEntry, ctx: { clientIp?: string | undefined }, via?: Pick<Db, "insert">): Promise<void>;
+};
 
 export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string }): AuditWriter {
   const hashIp = (ip: string) => createHmac("sha256", opts.ipSalt).update(ip).digest("hex");
 
   return {
-    async write(entry, ctx) {
-      await opts.db.insert(auditLog).values({
+    async write(entry, ctx, via = opts.db) {
+      await via.insert(auditLog).values({
         ...entry,
         ipHash: ctx.clientIp ? hashIp(ctx.clientIp) : null,
         realAt: opts.clock.realNow(),

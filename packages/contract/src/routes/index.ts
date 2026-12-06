@@ -1,7 +1,9 @@
 // add new route files here
 export * from "./auth.js";
+export * from "./booking.js";
 export * from "./demo.js";
 export * from "./health.js";
+export * from "./public.js";
 export * from "./run-due.js";
 export * from "./staff.js";
 export * from "./uploads.js";

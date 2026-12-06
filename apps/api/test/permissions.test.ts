@@ -46,6 +46,15 @@ describe("can()", () => {
     expect(can(frontDesk, "checkout.counter", { branchId: "cheras", customerId: "c-ahmad" }).ok).toBe(true);
   });
 
+  it("lets a Customer book only for themselves, and no Staff role books online", () => {
+    const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
+    expect(can(ahmad, "booking.create", { customerId: "c-ahmad" }).ok).toBe(true);
+    expect(can(ahmad, "booking.create", { customerId: "c-farah" }).ok).toBe(false);
+    expect(can(ahmad, "booking.create", {}).ok).toBe(false);
+    expect(can(owner, "booking.create", { customerId: "c-ahmad" }).ok).toBe(false);
+    expect(can(ahmad, "booking.staffCreate", { customerId: "c-ahmad", branchId: "cheras" }).ok).toBe(false);
+  });
+
   it("needs a Manager PIN for voids, and Front Desk can only ask for one", () => {
     expect(can(manager, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
     expect(can(manager, "payment.void", { branchId: "kd" }).ok).toBe(false);

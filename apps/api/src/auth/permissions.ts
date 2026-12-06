@@ -1,4 +1,5 @@
-export type Role = "owner" | "branchManager" | "frontDesk" | "detailer" | "sales";
+// a Customer acts only on the Member App, on their own records
+export type Role = "owner" | "branchManager" | "frontDesk" | "detailer" | "sales" | "customer";
 
 export type Login = {
   id: string;
@@ -34,6 +35,7 @@ const own: Rule = (l, t) => allow(ownBranch(l, t));
 const assigned: Rule = (l, t) => allow(ownBranch(l, t) && t.assignedDetailerId === l.id);
 const withPin: Rule = () => ({ ok: true, needs: "managerPin" });
 const ownWithPin: Rule = (l, t) => (ownBranch(l, t) ? { ok: true, needs: "managerPin" } : no);
+const self: Rule = (l, t) => allow(!!l.customerId && t.customerId === l.customerId);
 
 const PERMISSIONS = {
   "board.view": {
@@ -43,6 +45,7 @@ const PERMISSIONS = {
     detailer: (l, t) => allow(ownBranch(l, t) && t.isToday === true),
   },
   "board.move": { owner: anyBranch, branchManager: own, frontDesk: own },
+  "booking.create": { customer: self },
   "booking.staffCreate": { owner: anyBranch, branchManager: own, frontDesk: own },
   "booking.reschedule": { owner: anyBranch, branchManager: own, frontDesk: own },
   "booking.cancel": { owner: anyBranch, branchManager: own, frontDesk: own },
@@ -117,8 +120,8 @@ const ruleFor = (login: Login, permission: Permission) =>
     : undefined;
 
 export function can(login: Login, permission: Permission, target: Target): Decision {
-  // nobody acts on their own linked Customer, the Owner included
-  if (login.customerId && target.customerId === login.customerId) return no;
+  // no Staff role acts on their own linked Customer, the Owner included
+  if (login.role !== "customer" && login.customerId && target.customerId === login.customerId) return no;
   const rule = ruleFor(login, permission);
   return rule ? rule(login, target) : no;
 }
