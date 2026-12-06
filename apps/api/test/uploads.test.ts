@@ -161,7 +161,8 @@ describe("the upload policy", () => {
     expect(policy.conditions).toContainEqual({ "Content-Type": "image/png" });
     const lasts = new Date(policy.expiration).getTime() - Date.now();
     expect(lasts).toBeGreaterThan(4 * 60_000);
-    expect(lasts).toBeLessThanOrEqual(5 * 60_000);
+    // the SDK signs on the bucket's clock, which can run a little ahead of ours
+    expect(lasts).toBeLessThanOrEqual(5 * 60_000 + 5_000);
     expect(new Date(presigned.expiresAt).getTime() - t.now().getTime()).toBe(5 * 60_000);
 
     for (const tampered of [
