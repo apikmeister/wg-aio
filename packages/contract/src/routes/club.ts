@@ -1,6 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BOOKING_STATUSES, JOB_STEPS, SIZE_CLASSES, TIERS } from "../enums.js";
+import { BOOKING_STATUSES, JOB_STEPS, LANGUAGES, SIZE_CLASSES, THEMES, TIERS } from "../enums.js";
 import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
+import { Me } from "./auth.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const noQuery = z.strictObject({});
@@ -150,5 +152,24 @@ export const clubHomeRoute = createRoute({
     200: { description: "Home", ...json(ClubHome) },
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
+  },
+});
+
+export const PreferencesBody = z
+  .strictObject({ uiLanguage: z.enum(LANGUAGES).optional(), theme: z.enum(THEMES).optional() })
+  .refine((b) => b.uiLanguage !== undefined || b.theme !== undefined, { message: "Nothing to save" })
+  .openapi("PreferencesBody");
+
+export const clubPreferencesRoute = createRoute({
+  method: "put",
+  path: "/api/club/profile/preferences",
+  summary: "Save the signed-in Member's interface language and theme to their Login",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(PreferencesBody) },
+  responses: {
+    200: { description: "Signed in", ...json(Me) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    404: problemResponse("Not a Member"),
   },
 });

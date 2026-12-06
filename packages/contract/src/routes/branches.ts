@@ -21,3 +21,23 @@ export const adminBranchesRoute = createRoute({
     403: problemResponse("Not Staff"),
   },
 });
+
+export const ClubBranch = AdminBranch.extend({ appointmentRecommended: z.boolean(), doesFilm: z.boolean() }).openapi(
+  "ClubBranch",
+);
+
+export const ClubBranches = z.strictObject({ branches: z.array(ClubBranch) }).openapi("ClubBranches");
+
+export const clubBranchesRoute = createRoute({
+  method: "get",
+  path: "/api/club/branches",
+  summary: "Every Branch a Member can book at",
+  security: [{ apiKey: [] }],
+  request: { query: z.strictObject({}) },
+  responses: {
+    200: { description: "Branches", content: { "application/json": { schema: ClubBranches } } },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    404: problemResponse("Not a Member"),
+  },
+});

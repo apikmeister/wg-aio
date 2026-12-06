@@ -1,9 +1,17 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { clubBookingQrRoute, clubHomeRoute, clubVehicleRoute, clubVehiclesRoute } from "@wg/contract";
+import {
+  clubBookingQrRoute,
+  clubHomeRoute,
+  clubPreferencesRoute,
+  clubVehicleRoute,
+  clubVehiclesRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { meFor } from "../auth/logins.js";
+import { can } from "../auth/permissions.js";
 import type { Config } from "../config.js";
-import { customer } from "../db/schema/index.js";
+import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { checkInQr } from "./check-in-qr.js";
 import { memberCustomerId } from "./member.js";
@@ -12,7 +20,7 @@ import { nextVisit } from "./next-visit.js";
 import { pointsSummary } from "./points.js";
 
 export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
-  const { db, clock } = deps;
+  const { db, clock, audit } = deps;
 
   app.openapi(clubHomeRoute, async (c) => {
     const customerId = memberCustomerId(c);
@@ -40,5 +48,34 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   app.openapi(clubVehicleRoute, async (c) => {
     const found = await vehicleDetail(db, memberCustomerId(c), c.req.valid("param").vehicleId);
     return found ? c.json(found, 200) : problem(c, 404, "not-found");
+  });
+
+  app.openapi(clubPreferencesRoute, async (c) => {
+    const own = c.get("auth").login;
+    if (!can(c.get("member"), "profile.edit", { customerId: memberCustomerId(c) }).ok) {
+      return problem(c, 404, "not-found");
+    }
+    const asked = c.req.valid("json");
+    const keys = (["uiLanguage", "theme"] as const).filter((k) => asked[k] !== undefined && asked[k] !== own[k]);
+    if (!keys.length) return c.json(meFor(own, "club"), 200);
+    const change = Object.fromEntries(keys.map((k) => [k, asked[k]]));
+    const row = await db.transaction(async (tx) => {
+      const [updated] = await tx.update(login).set(change).where(eq(login.id, own.id)).returning();
+      await audit.write(
+        {
+          action: "profile.preferences_changed",
+          actorLoginId: own.id,
+          customerId: own.customerId,
+          targetType: "login",
+          targetId: own.id,
+          before: Object.fromEntries(keys.map((k) => [k, own[k]])),
+          after: change,
+        },
+        { clientIp: c.get("clientIp") },
+        tx,
+      );
+      return updated!;
+    });
+    return c.json(meFor(row, "club"), 200);
   });
 }
