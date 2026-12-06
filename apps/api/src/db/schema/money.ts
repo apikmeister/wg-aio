@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { id, positive, timestamps, tstz } from "./columns.js";
 import {
@@ -101,6 +101,10 @@ export const onlineCheckout = pgTable(
   (t) => [
     index().on(t.expiresAt),
     index().on(t.pointsHoldId),
+    // one open checkout per Booking
+    uniqueIndex("online_checkout_open_booking")
+      .on(t.bookingId)
+      .where(sql`${t.status} = 'open'`),
     positive("online_checkout_amount", t.amountSen),
     check(
       "online_checkout_owner",

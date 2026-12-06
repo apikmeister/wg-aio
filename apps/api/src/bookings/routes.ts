@@ -7,13 +7,25 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { newToken, sha256 } from "../auth/tokens.js";
 import { isDeadlock, isExclusionViolation } from "../db/errors.js";
-import { bayClaim, booking, bookingLine, branch, customer, ownershipTransfer, vehicle } from "../db/schema/index.js";
+import {
+  bayClaim,
+  booking,
+  bookingLine,
+  branch,
+  customer,
+  onlineCheckout,
+  ownershipTransfer,
+  termsAcceptance,
+  vehicle,
+} from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { addDays, MINUTE, mytDay } from "../time.js";
+import { sendBookingConfirmed } from "./confirmed.js";
 import { addOnRules, menuFor, pickServices } from "./menu.js";
-import type { MenuItem } from "./menu.js";
+import { depositRule, totals } from "./pricing.js";
 import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
+import { currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };
@@ -27,13 +39,8 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newBookingCode = () =>
   `B${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("")}`;
 
-const totals = (items: MenuItem[], tierDiscountPct: number) => {
-  const totalSen = items.reduce((sum, i) => sum + i.priceSen, 0);
-  return { totalSen, tierDiscountPct, estimatedTotalSen: totalSen - Math.round((totalSen * tierDiscountPct) / 100) };
-};
-
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, audit } = deps;
+  const { db, clock, audit, outbox } = deps;
 
   // someone else's Vehicle, or no Vehicle at all, looks the same from outside
   async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {
@@ -70,6 +77,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return {
       ...context,
       items: picked.items,
+      price: totals(picked.items, context.tierDiscountPct, await depositRule(db)),
       workMin,
       bayType: heaviest(picked.items.map((i) => i.bayType)),
       now,
@@ -93,22 +101,34 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   }
 
   app.openapi(bookingCreateRoute, async (c) => {
-    const { start: startAt, ...request } = c.req.valid("json");
+    const { start: startAt, acceptTermsVersion, ...request } = c.req.valid("json");
     const resolved = await resolveBookingRequest(c, request);
     if ("refused" in resolved) return resolved.refused;
+    const customerId = resolved.car.ownerCustomerId!;
     const start = new Date(startAt);
     const slot = resolved.schedule
       .slotsOn(mytDay(start), resolved.workMin, resolved.leadMs)
       .find((s) => s.start.getTime() === start.getTime());
     if (!slot) return problem(c, 422, "start-not-offered");
+    const terms = await currentTerms(db, customerId, resolved.now);
+    if (terms && !terms.acceptedAt && acceptTermsVersion !== terms.version) {
+      return problem(c, 422, "terms-not-accepted");
+    }
 
     const loginId = c.get("auth").login.id;
-    const holdExpiresAt = new Date(resolved.now.getTime() + HOLD_MINUTES * MINUTE);
+    const { depositSen } = resolved.price;
+    const holdExpiresAt = depositSen > 0 ? new Date(resolved.now.getTime() + HOLD_MINUTES * MINUTE) : null;
     const made = await db
       .transaction(async (tx) => {
         const [free] = await resolved.schedule.withFreeBays(tx, [slot], resolved.bayType);
         if (!free) throw new JustTaken();
         const timeRange = `[${slot.start.toISOString()},${slot.end.toISOString()})`;
+        if (terms && !terms.acceptedAt) {
+          await tx
+            .insert(termsAcceptance)
+            .values({ customerId, termsVersionId: terms.id, acceptedAt: resolved.now, channel: "online" })
+            .onConflictDoNothing();
+        }
         const [row] = await tx
           .insert(booking)
           .values({
@@ -116,13 +136,14 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             branchId: resolved.branchId,
             bayId: free.bay.id,
             timeRange,
-            customerId: resolved.car.ownerCustomerId!,
+            customerId,
             vehicleId: resolved.car.id,
             kind: "service",
-            status: "tentative",
+            status: holdExpiresAt ? "tentative" : "confirmed",
             holdExpiresAt,
             sizeClass: resolved.car.sizeClass,
-            depositRequiredSen: 0,
+            termsVersionId: terms?.id ?? null,
+            depositRequiredSen: depositSen,
             source: "online",
             createdByLoginId: loginId,
             qrTokenHash: sha256(newToken()),
@@ -135,6 +156,18 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         }));
         await tx.insert(bookingLine).values(lines.map((line, seq) => ({ ...line, bookingId: row!.id, seq: seq + 1 })));
         await tx.insert(bayClaim).values({ bayId: free.bay.id, timeRange, bookingId: row!.id });
+        const [checkout] = holdExpiresAt
+          ? await tx
+              .insert(onlineCheckout)
+              .values({
+                purpose: "deposit",
+                bookingId: row!.id,
+                amountSen: depositSen,
+                expiresAt: holdExpiresAt,
+                status: "open",
+              })
+              .returning({ id: onlineCheckout.id })
+          : [];
         await audit.write(
           {
             action: "booking.create",
@@ -143,12 +176,13 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             customerId: row!.customerId,
             targetType: "booking",
             targetId: row!.id,
-            after: { status: row!.status, bay: free.bay.code, start: slot.start, end: slot.end, lines },
+            after: { status: row!.status, bay: free.bay.code, start: slot.start, end: slot.end, lines, depositSen },
           },
           { clientIp: c.get("clientIp") },
           tx,
         );
-        return { row: row!, bay: free.bay, lines };
+        if (!checkout) await sendBookingConfirmed(tx, outbox, row!.id);
+        return { row: row!, bay: free.bay, lines, checkoutId: checkout?.id ?? null };
       })
       .catch((e: unknown) => {
         // two holds inserting the same Bay time at once can deadlock on the check; Postgres aborts one
@@ -157,7 +191,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       });
     if (!made) return problem(c, 409, "just-taken", { nextStarts: await nextStarts(resolved, slot.start) });
 
-    const { row, bay, lines } = made;
+    const { row, bay, lines, checkoutId } = made;
     return c.json(
       {
         id: row.id,
@@ -168,9 +202,11 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         bay,
         start: slot.start.toISOString(),
         readyAt: slot.end.toISOString(),
-        holdExpiresAt: holdExpiresAt.toISOString(),
+        holdExpiresAt: holdExpiresAt?.toISOString() ?? null,
         lines,
-        ...totals(resolved.items, resolved.tierDiscountPct),
+        ...resolved.price,
+        checkoutId,
+        termsVersion: terms?.version ?? null,
       },
       201,
     );
@@ -180,6 +216,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { branchId, vehicleId } = c.req.valid("query");
     const context = await bookingContext(c, { branchId, vehicleId });
     if ("refused" in context) return context.refused;
+    const terms = await currentTerms(db, context.car.ownerCustomerId!, await clock.now());
     return c.json(
       {
         branchId,
@@ -196,6 +233,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         })),
         addOnRules: addOnRules(context.menu),
         tierDiscountPct: context.tierDiscountPct,
+        terms: terms ? { version: terms.version, acceptedAt: terms.acceptedAt?.toISOString() ?? null } : null,
       },
       200,
     );
@@ -213,7 +251,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         durationMin: resolved.workMin,
         bayType: resolved.bayType,
         starts: free.map((s) => ({ start: s.start.toISOString(), readyAt: s.end.toISOString() })),
-        ...totals(resolved.items, resolved.tierDiscountPct),
+        ...resolved.price,
         holdMinutes: HOLD_MINUTES,
       },
       200,

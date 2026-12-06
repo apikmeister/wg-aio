@@ -27,7 +27,9 @@ export type ProblemSlug =
   | "service-not-offered"
   | "add-on-rule"
   | "start-not-offered"
-  | "just-taken";
+  | "just-taken"
+  | "terms-not-accepted"
+  | "checkout-expired";
 
 type Extra = {
   errors?: { path: string; message: string }[];

@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES, BOOKING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import { BAY_TYPES, BOOKING_STATUSES, CHECKOUT_PURPOSES, CHECKOUT_STATUSES, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { Translated } from "./public.js";
 
@@ -46,6 +46,8 @@ export const BookingOptions = z
     services: z.array(BookableService),
     addOnRules: AddOnRules,
     tierDiscountPct: z.number(),
+    // null until the Owner publishes a version
+    terms: z.strictObject({ version: z.number().int(), acceptedAt: z.iso.datetime().nullable() }).nullable(),
   })
   .openapi("BookingOptions");
 
@@ -78,6 +80,7 @@ export const BookingAvailability = z
     totalSen: z.number().int(),
     tierDiscountPct: z.number(),
     estimatedTotalSen: z.number().int(),
+    depositSen: z.number().int(),
     holdMinutes: z.number().int(),
   })
   .openapi("BookingAvailability");
@@ -108,6 +111,8 @@ export const BookingCreateBody = z
     vehicleId: z.uuid(),
     serviceIds: ServiceIds,
     start: z.iso.datetime({ offset: true }),
+    // needed until this Customer has accepted the current version
+    acceptTermsVersion: z.number().int().positive().optional(),
   })
   .openapi("BookingCreateBody");
 
@@ -130,23 +135,30 @@ export const Booking = z
     totalSen: z.number().int(),
     tierDiscountPct: z.number(),
     estimatedTotalSen: z.number().int(),
+    depositSen: z.number().int(),
+    // the mock payment page for the Deposit, if one is due
+    checkoutId: z.uuid().nullable(),
+    termsVersion: z.number().int().nullable(),
   })
   .openapi("Booking");
 
 export const bookingCreateRoute = createRoute({
   method: "post",
   path: "/api/club/bookings",
-  summary: "Book a start from availability. The Bay is held as a Tentative Booking for 15 minutes.",
+  summary:
+    "Book a start from availability. With a Deposit due the Bay is held as a Tentative Booking for 15 minutes; without one it's confirmed at once.",
   security: [{ apiKey: [] }],
   request: { body: { required: true, content: { "application/json": { schema: BookingCreateBody } } } },
   responses: {
-    201: ok("Held", Booking),
+    201: ok("Held, or confirmed", Booking),
     400: problemResponse("Invalid input"),
     401: signedOut,
     403: problemResponse("Not the club site, or no Origin"),
     404: notTheirs,
     409: problemResponse("The Vehicle is held, or the time was just taken: nextStarts lists the next free ones"),
-    422: problemResponse("An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered"),
+    422: problemResponse(
+      "An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the current Booking Terms weren't accepted",
+    ),
   },
 });
 
@@ -163,5 +175,69 @@ export const bookingOptionsRoute = createRoute({
     403: wrongSite,
     404: notTheirs,
     409: vehicleHeld,
+  },
+});
+
+export const ONLINE_METHODS = ["duitnow_qr", "fpx", "card"] as const;
+
+export const CheckoutParams = z.strictObject({ id: z.uuid() }).openapi("CheckoutParams");
+
+export const Checkout = z
+  .strictObject({
+    id: z.uuid(),
+    purpose: z.enum(CHECKOUT_PURPOSES),
+    amountSen: z.number().int(),
+    status: z.enum(CHECKOUT_STATUSES),
+    expiresAt: z.iso.datetime(),
+    // on the Demo Clock, which the browser doesn't know
+    secondsLeft: z.number().int(),
+    methods: z.array(z.enum(ONLINE_METHODS)),
+    booking: z.strictObject({ id: z.uuid(), code: z.string(), status: z.enum(BOOKING_STATUSES) }),
+  })
+  .openapi("Checkout");
+
+// no amount from the client: the server knows what's due
+export const CheckoutSimulateBody = z
+  .strictObject({ method: z.enum(ONLINE_METHODS), outcome: z.enum(["success", "failure"]) })
+  .openapi("CheckoutSimulateBody");
+
+export const CheckoutSimulateResult = z
+  .strictObject({ outcome: z.enum(["succeeded", "failed"]), checkout: Checkout })
+  .openapi("CheckoutSimulateResult");
+
+const noCheckout = problemResponse("No such checkout, or not this Customer's");
+
+export const checkoutRoute = createRoute({
+  method: "get",
+  path: "/api/club/checkouts/{id}",
+  summary: "The mock payment page: the amount, the hold countdown and the online methods",
+  security: [{ apiKey: [] }],
+  request: { params: CheckoutParams },
+  responses: {
+    200: ok("Checkout", Checkout),
+    400: problemResponse("Invalid input"),
+    401: signedOut,
+    403: wrongSite,
+    404: noCheckout,
+  },
+});
+
+export const checkoutSimulateRoute = createRoute({
+  method: "post",
+  path: "/api/club/checkouts/{id}/simulate",
+  summary:
+    "Simulate the payment. Success confirms the Booking; failure leaves it held. A repeat gives the first result.",
+  security: [{ apiKey: [] }],
+  request: {
+    params: CheckoutParams,
+    body: { required: true, content: { "application/json": { schema: CheckoutSimulateBody } } },
+  },
+  responses: {
+    200: ok("The outcome", CheckoutSimulateResult),
+    400: problemResponse("Invalid input"),
+    401: signedOut,
+    403: problemResponse("Not the club site, or no Origin"),
+    404: noCheckout,
+    409: problemResponse("The hold has run out"),
   },
 });

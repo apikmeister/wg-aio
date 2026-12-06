@@ -6,6 +6,7 @@ import { healthRoute, runDueRoute } from "@wg/contract";
 import type { AuditWriter } from "./audit.js";
 import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
+import { checkoutRoutes } from "./bookings/checkouts.js";
 import { bookingRoutes } from "./bookings/routes.js";
 import type { Login as Actor } from "./auth/permissions.js";
 import { clubRoutes } from "./club/routes.js";
@@ -114,6 +115,7 @@ export function createApp(config: Config, deps: Deps) {
   publicRoutes(app, deps);
   memberRoutes(app);
   bookingRoutes(app, deps);
+  checkoutRoutes(app, deps);
   boardRoutes(app, deps);
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);

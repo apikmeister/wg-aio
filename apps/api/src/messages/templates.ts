@@ -18,6 +18,12 @@ const TEMPLATES = {
     ms: "Tetapkan semula kata laluan Wheelersgate anda di sini: {link}. Pautan sah selama 1 jam.",
     "zh-CN": "请在此重设您的 Wheelersgate 密码：{link}。链接 1 小时内有效。",
   },
+  bookingConfirmed: {
+    en: "Your Wheelersgate booking {code} is confirmed: {branch}, drop off {start}, ready around {ready}. Show the QR in the app when you arrive.",
+    ms: "Tempahan Wheelersgate {code} anda disahkan: {branch}, hantar kereta {start}, siap sekitar {ready}. Tunjukkan kod QR dalam aplikasi apabila tiba.",
+    "zh-CN":
+      "您的 Wheelersgate 预约 {code} 已确认：{branch}，{start} 送车，预计 {ready} 完成。到店时请出示应用中的二维码。",
+  },
 } satisfies Record<string, Record<Language, string>>;
 
 export type TemplateName = keyof typeof TEMPLATES;

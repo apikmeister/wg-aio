@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "online_checkout_open_booking" ON "online_checkout" USING btree ("booking_id") WHERE "online_checkout"."status" = 'open';
