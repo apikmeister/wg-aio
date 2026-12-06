@@ -12,6 +12,10 @@ const base = {
   AUTH_SECRET: "t".repeat(32),
   WEB_URL: "http://web:3000",
   CACHE_REFRESH_KEY: "c".repeat(40),
+  S3_REGION: "us-east-1",
+  S3_BUCKET: "wg-photos",
+  S3_ACCESS_KEY_ID: "key-id",
+  S3_SECRET_ACCESS_KEY: "secret",
 };
 const demo = {
   DEMO_ACCESS_CODE: "secret-code-1234",
