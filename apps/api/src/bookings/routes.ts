@@ -1,11 +1,10 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context, MiddlewareHandler } from "hono";
+import type { Context } from "hono";
 import { and, eq } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { bookingAvailabilityRoute, bookingCreateRoute, bookingOptionsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { memberFor } from "../auth/sessions.js";
 import { newToken, sha256 } from "../auth/tokens.js";
 import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { bayClaim, booking, bookingLine, branch, customer, ownershipTransfer, vehicle } from "../db/schema/index.js";
@@ -35,16 +34,6 @@ const totals = (items: MenuItem[], tierDiscountPct: number) => {
 
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
-
-  // every club booking route acts as the signed-in Customer
-  const asMember: MiddlewareHandler<AppEnv> = async (c, next) => {
-    const member = memberFor(c.get("auth").login);
-    if (!member) return problem(c, 404, "not-found");
-    c.set("member", member);
-    await next();
-  };
-  app.use("/api/club/booking/*", asMember);
-  app.use("/api/club/bookings/*", asMember);
 
   // someone else's Vehicle, or no Vehicle at all, looks the same from outside
   async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {

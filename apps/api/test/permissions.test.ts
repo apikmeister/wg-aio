@@ -62,6 +62,14 @@ describe("can()", () => {
     expect(can(ahmad, "booking.staffCreate", { customerId: "c-ahmad", branchId: "cheras" }).ok).toBe(false);
   });
 
+  it("lets a Customer read only their own Member App records", () => {
+    const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
+    expect(can(ahmad, "club.view", { customerId: "c-ahmad" }).ok).toBe(true);
+    expect(can(ahmad, "club.view", { customerId: "c-farah" }).ok).toBe(false);
+    expect(can(ahmad, "club.view", {}).ok).toBe(false);
+    expect(can(owner, "club.view", { customerId: "c-owner" }).ok).toBe(false);
+  });
+
   it("needs a Manager PIN for voids, and Front Desk can only ask for one", () => {
     expect(can(manager, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
     expect(can(manager, "payment.void", { branchId: "kd" }).ok).toBe(false);
