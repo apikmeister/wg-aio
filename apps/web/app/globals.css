@@ -118,6 +118,30 @@ input::placeholder {
   border-color: var(--accent);
 }
 
+/* chart series, one per Branch, stepped separately for each mode */
+.wg-light {
+  --wg-series-1: #257de0;
+  --wg-series-2: #f47230;
+  --wg-series-3: #00b894;
+}
+.wg-dark {
+  --wg-series-1: #338ced;
+  --wg-series-2: #e76624;
+  --wg-series-3: #00a888;
+}
+[data-series="1"] {
+  --wg-series: var(--wg-series-1);
+}
+[data-series="2"] {
+  --wg-series: var(--wg-series-2);
+}
+[data-series="3"] {
+  --wg-series: var(--wg-series-3);
+}
+:is(.wg-bar, .wg-swatch) {
+  background: var(--wg-series, var(--muted));
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

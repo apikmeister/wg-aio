@@ -207,5 +207,126 @@
     "submit": "进入",
     "wrong-code": "访问码不正确。",
     "invalid-token": "此链接已使用或已过期，请输入访问码。"
+  },
+  "dashboard": {
+    "loading": "正在加载仪表板",
+    "refused": "您无权查看此内容",
+    "emptyTitle": "暂无内容",
+    "emptyBody": "分店设立并开始接受预约后，数据会显示在这里。",
+    "branch": "分店",
+    "allBranches": "全部分店",
+    "asOf": "截至 {time}",
+    "wholeBusiness": "整体业务",
+    "closed": "休息",
+    "today": {
+      "title": "今天",
+      "bookings": "预约",
+      "bayUse": "工位使用率",
+      "empty": "今天还没有数据。"
+    },
+    "yesterday": {
+      "title": "昨天",
+      "closedBody": "该分店休息，没有需要对账的款项。",
+      "nothingTaken": "没有收到付款。",
+      "noBranch": "无分店（汽车销售）"
+    },
+    "takings": {
+      "method": "方式",
+      "taken": "实收",
+      "refunded": "已退款",
+      "voided": "已作废",
+      "replaced": "已重付"
+    },
+    "methods": {
+      "duitnow_qr": "DuitNow QR",
+      "debit_card": "借记卡",
+      "credit_card": "信用卡",
+      "fpx": "FPX",
+      "card": "银行卡",
+      "bank_transfer": "银行转账",
+      "financing": "贷款"
+    },
+    "revenue": {
+      "title": "营业额",
+      "empty": "这些月份还没有营业额。",
+      "view": "营业额显示方式",
+      "chart": "图表",
+      "table": "表格",
+      "byMonth": "每月营业额",
+      "pickHint": "选择月份，在服务表中标出",
+      "month": "月份",
+      "byService": "按服务逐月",
+      "branch": "分店",
+      "service": "服务",
+      "noServices": "这些月份没有服务营业额。"
+    },
+    "noShows": {
+      "title": "本周爽约",
+      "empty": "本周没有爽约。",
+      "count": "爽约",
+      "kept": "保留的订金",
+      "refunded": "退还的订金"
+    },
+    "bays": {
+      "title": "工位与工单",
+      "empty": "本月还没有工位使用记录。",
+      "bayUse": "工位使用率",
+      "collected": "已取车工单",
+      "open": "未完成的工单",
+      "noneOpen": "没有未完成的工单。"
+    },
+    "steps": {
+      "checked_in": "已登记",
+      "in_progress": "进行中",
+      "qc": "质检",
+      "ready": "已完成",
+      "collected": "已取车",
+      "cancelled": "已取消"
+    },
+    "points": {
+      "title": "积分负债",
+      "empty": "没有未兑现的积分。",
+      "points": "积分",
+      "inRm": "折合 RM",
+      "flows": "在一家公司赚取，在另一家公司使用",
+      "pointsCount": "{count, plural, other {# 积分}}"
+    },
+    "customers": {
+      "title": "客户",
+      "new": "新客户",
+      "returning": "回头客",
+      "perTier": "各等级客户",
+      "top": "消费最多的客户",
+      "noTop": "还没有客户付款。"
+    },
+    "tiers": {
+      "silver": "银卡",
+      "gold": "金卡",
+      "platinum": "白金卡",
+      "black": "黑卡"
+    },
+    "club": {
+      "title": "WG Club",
+      "sinceStart": "开业至今",
+      "issued": "发放",
+      "spent": "使用",
+      "expired": "过期",
+      "clawedBack": "追回",
+      "outstanding": "未兑现积分",
+      "outstandingRm": "折合 RM 负债"
+    },
+    "showroom": {
+      "title": "展厅",
+      "listings": "车源",
+      "draft": "草稿",
+      "available": "在售",
+      "reserved": "已预订",
+      "sold": "已售",
+      "stockValue": "库存价值",
+      "openEnquiries": "未结询价",
+      "sales": "汽车销售",
+      "noSales": "这 13 个月没有售出汽车。",
+      "carsSold": "{count, plural, other {# 辆}}"
+    }
   }
 }
