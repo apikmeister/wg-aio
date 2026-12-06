@@ -1,3 +1,4 @@
+import { SETTING_DEFAULTS } from "../../settings.js";
 import type { Rows } from "./rows.js";
 import { at, seedId } from "./util.js";
 
@@ -291,22 +292,19 @@ export function hoursOn(branch: BranchCode, day: string) {
 const tr = (en: string) => ({ en, ms: en, "zh-CN": en });
 
 export const SETTINGS: Record<string, unknown> = {
+  ...SETTING_DEFAULTS,
   "earn.detailing_points_per_rm": 1,
   "earn.car_rm_per_point": 100,
   "spend.points_per_rm": 20,
   "spend.step": 20,
   "spend.min": 100,
   "tier.silver.threshold": 0,
-  "tier.silver.discount_pct": 0,
   "tier.silver.multiplier": 1,
   "tier.gold.threshold": 3000,
-  "tier.gold.discount_pct": 5,
   "tier.gold.multiplier": 1.25,
   "tier.platinum.threshold": 10000,
-  "tier.platinum.discount_pct": 10,
   "tier.platinum.multiplier": 1.5,
   "tier.black.threshold": 30000,
-  "tier.black.discount_pct": 15,
   "tier.black.multiplier": 2,
   "lock.job_days": 7,
   "lock.car_days": 14,

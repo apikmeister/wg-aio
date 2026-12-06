@@ -7,6 +7,7 @@ import type { AuditWriter } from "./audit.js";
 import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
 import { bookingRoutes } from "./bookings/routes.js";
+import type { Login as Actor } from "./auth/permissions.js";
 import type { Auth } from "./auth/sessions.js";
 import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
@@ -31,6 +32,8 @@ export type AppEnv = {
     clientIp: string | undefined;
     // set by the session check on club and admin routes
     auth: Auth;
+    // set on club booking routes
+    member: Actor;
   };
 };
 

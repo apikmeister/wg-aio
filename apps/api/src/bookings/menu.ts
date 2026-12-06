@@ -1,17 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
+import { serviceSummary } from "../catalogue.js";
 import type { Db } from "../db/client.js";
 import { branchService, service, serviceRate } from "../db/schema/index.js";
 
 type SizeClass = (typeof serviceRate.$inferSelect)["sizeClass"];
-type BayType = (typeof service.$inferSelect)["bayType"];
-type Name = { en: string; ms?: string; "zh-CN"?: string };
 
-export type MenuItem = {
-  id: string;
-  code: string;
-  name: Name;
-  bayType: BayType;
-  isAddOn: boolean;
+export type MenuItem = ReturnType<typeof serviceSummary> & {
   requiresAnyOf: string[] | null;
   family: string | null;
   priceSen: number;
@@ -21,7 +15,7 @@ export type MenuItem = {
 // what a Customer can book online at a Branch, priced for one Size Class
 export async function menuFor(db: Pick<Db, "select">, branchId: string, sizeClass: SizeClass): Promise<MenuItem[]> {
   const rows = await db
-    .select({ s: service, r: serviceRate })
+    .select({ svc: service, rate: serviceRate })
     .from(branchService)
     .innerJoin(service, eq(service.id, branchService.serviceId))
     .innerJoin(serviceRate, and(eq(serviceRate.serviceId, service.id), eq(serviceRate.sizeClass, sizeClass)))
@@ -29,24 +23,20 @@ export async function menuFor(db: Pick<Db, "select">, branchId: string, sizeClas
       and(eq(branchService.branchId, branchId), eq(service.bookableOnline, true), eq(service.pricing, "size_class")),
     )
     .orderBy(asc(service.sort), asc(service.code));
-  return rows.map(({ s, r }) => ({
-    id: s.id,
-    code: s.code,
-    name: s.name as Name,
-    bayType: s.bayType,
-    isAddOn: s.isAddon,
-    requiresAnyOf: s.requiresAnyOf,
-    family: s.family,
-    priceSen: r.priceSen,
-    durationMin: r.durationMin,
+  return rows.map(({ svc, rate }) => ({
+    ...serviceSummary(svc),
+    requiresAnyOf: svc.requiresAnyOf,
+    family: svc.family,
+    priceSen: rate.priceSen,
+    durationMin: rate.durationMin,
   }));
 }
 
-export type Selection =
+export type ServicePick =
   { ok: true; items: MenuItem[] } | { ok: false; slug: "service-not-offered" | "add-on-rule"; message: string };
 
 // the Services as picked, in the order they run
-export function select(menu: MenuItem[], serviceIds: string[]): Selection {
+export function pickServices(menu: MenuItem[], serviceIds: string[]): ServicePick {
   const items = serviceIds.map((id) => menu.find((m) => m.id === id));
   if (items.some((i) => !i)) {
     return { ok: false, slug: "service-not-offered", message: "This Branch doesn't offer that Service online" };

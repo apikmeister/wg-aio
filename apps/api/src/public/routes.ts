@@ -2,9 +2,8 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { asc, eq, or } from "drizzle-orm";
 import { publicCatalogueRoute, publicClockRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { serviceSummary } from "../catalogue.js";
 import { service, serviceRate } from "../db/schema/index.js";
-
-type Name = { en: string; ms?: string; "zh-CN"?: string };
 
 export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock } = deps;
@@ -22,12 +21,8 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return c.json(
       {
         services: services.map((s) => ({
-          id: s.id,
-          code: s.code,
-          name: s.name as Name,
-          bayType: s.bayType,
+          ...serviceSummary(s),
           pricing: s.pricing,
-          isAddOn: s.isAddon,
           rates: rates
             .filter((r) => r.serviceId === s.id)
             .map(({ sizeClass, priceSen, durationMin }) => ({ sizeClass, priceSen, durationMin })),

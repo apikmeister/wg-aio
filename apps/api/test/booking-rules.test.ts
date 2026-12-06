@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
@@ -384,5 +384,56 @@ describe("choosing the Bay", () => {
     expect(await bayOf(await book(m, branch, ["premium_car_wash", "quick_detail"], myt("2026-12-14 09:00")))).toBe(
       "G1",
     );
+  });
+});
+
+describe("two Customers racing for the last free Bay", () => {
+  const blockedQueries = async () =>
+    (await pg.owner.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted")).rows[0]!.n;
+
+  // a gate holding the Vehicle's row lock stops a hold at its insert, after it has checked the Bay is free
+  async function gate(vehicleId: string) {
+    const client = await pg.owner.connect();
+    await client.query("BEGIN");
+    await client.query("SELECT 1 FROM vehicle WHERE id = $1 FOR UPDATE", [vehicleId]);
+    return {
+      async open() {
+        await client.query("COMMIT");
+      },
+      close() {
+        client.release(true);
+      },
+    };
+  }
+
+  it("gives it to exactly one; the other hears it was just taken, with the next three free starts", async () => {
+    const branch = await makeBranch([["W1", "wash"]]);
+    const [a, b] = await Promise.all([makeMember(), makeMember()]);
+    const at = myt("2026-12-14 09:00");
+    const gates = [await gate(a.vehicleId), await gate(b.vehicleId)];
+    try {
+      const first = book(a, branch, ["premium_car_wash"], at);
+      const second = book(b, branch, ["premium_car_wash"], at);
+      await vi.waitFor(async () => expect(await blockedQueries()).toBe(2), { timeout: 10_000, interval: 20 });
+
+      await gates[0]!.open();
+      expect(await bayOf(await first)).toBe("W1");
+      // b saw W1 free too, so only the exclusion constraint stops it now
+      await gates[1]!.open();
+      const loser = await second;
+      expect(loser.status).toBe(409);
+      expect(await loser.json()).toMatchObject({
+        type: "/problems/just-taken",
+        nextStarts: [myt("2026-12-14 09:30"), myt("2026-12-14 10:00"), myt("2026-12-14 10:30")],
+      });
+    } finally {
+      for (const g of gates) g.close();
+    }
+
+    const claims = await pg.owner.query(
+      "SELECT 1 FROM bay_claim c JOIN bay ON bay.id = c.bay_id WHERE bay.branch_id = $1",
+      [branch],
+    );
+    expect(claims.rowCount).toBe(1);
   });
 });

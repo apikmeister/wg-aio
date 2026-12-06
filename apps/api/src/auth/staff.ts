@@ -3,6 +3,7 @@ import { BRANCH_ROLES } from "@wg/contract";
 import type { AuditEntry, AuditWriter } from "../audit.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
+import { isUniqueViolation } from "../db/errors.js";
 import { authToken, branch, login } from "../db/schema/index.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
@@ -38,9 +39,6 @@ function mayManage(actor: Actor, p: Managed) {
   }).ok;
 }
 
-// the database refused a duplicate phone or email
-const isUniqueViolation = (e: unknown) =>
-  ((e as { cause?: { code?: string } }).cause ?? (e as { code?: string })).code === "23505";
 class Taken extends Error {}
 
 export const spendInvites = (db: Pick<Db, "update">, loginId: string, now: Date) =>
@@ -183,6 +181,7 @@ export function createStaffService(deps: {
           return saved;
         })
         .catch((e: unknown) => {
+          // the database refused a duplicate phone or email
           if (e instanceof Taken || isUniqueViolation(e)) return undefined;
           throw e;
         });

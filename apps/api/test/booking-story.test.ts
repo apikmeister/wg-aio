@@ -20,7 +20,6 @@ const t = demoApp(pg, {}, (d) => ({
 }));
 
 const AHMAD = "+601100001001";
-const RAJESH = "+601100001004";
 const LIM = "+601100001005";
 
 let root: string;
@@ -279,33 +278,19 @@ describe("POST /api/club/bookings", () => {
   });
 });
 
-describe("two Customers racing for the last free Bay", () => {
-  it("gives it to exactly one; the other hears it was just taken, with the next three free starts", async () => {
-    const [lim, rajesh] = await Promise.all([signIn(LIM), signIn(RAJESH)]);
+describe("a wash at noon", () => {
+  it("puts Lim's Model 3 in W2, since the X50 has W1 until 12:30", async () => {
+    const lim = await signIn(LIM);
     const model3 = await idOf("SELECT id FROM vehicle WHERE plate = $1", ["VMT 3333"]);
-    const myvi = await idOf("SELECT id FROM vehicle WHERE plate = $1", ["BNM 4417"]);
     const [wash] = await serviceIds(lim, cheras, model3, ["premium_car_wash"]);
-    // at 12:00 W1 has the X50 and G1, G2 and F1 are busy: only W2 is left
-    const noon = myt("2026-12-12 12:00");
-
-    const results = await Promise.all([
-      book(lim, { branchId: cheras, vehicleId: model3, serviceIds: [wash], start: noon }),
-      book(rajesh, { branchId: cheras, vehicleId: myvi, serviceIds: [wash], start: noon }),
-    ]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
-    const winner = results.find((r) => r.status === 201)!;
-    const loser = results.find((r) => r.status === 409)!;
-    expect(((await winner.json()) as Booking).bay.code).toBe("W2");
-    expect(await loser.json()).toMatchObject({
-      type: "/problems/just-taken",
-      // W1 is free again once the X50 is done at 12:30
-      nextStarts: [myt("2026-12-12 12:30"), myt("2026-12-12 13:00"), myt("2026-12-12 13:30")],
+    const res = await book(lim, {
+      branchId: cheras,
+      vehicleId: model3,
+      serviceIds: [wash],
+      start: myt("2026-12-12 12:00"),
     });
-
-    const held = await pg.owner.query("SELECT 1 FROM booking WHERE lower(time_range) = $1 AND source = 'online'", [
-      noon,
-    ]);
-    expect(held.rowCount).toBe(1);
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as Booking).bay.code).toBe("W2");
   });
 });
 
@@ -351,10 +336,11 @@ describe("the 15-minute hold", () => {
       { status: "released", claims: 0 },
     ]);
     const audit = await pg.owner.query(
-      "SELECT actor_login_id FROM audit_log WHERE action = 'booking.release' AND demo_at = $1",
+      "SELECT actor_login_id, reason, after FROM audit_log WHERE action = 'booking.release' AND demo_at = $1",
       [myt("2026-12-12 08:45")],
     );
-    expect(audit.rows).toEqual([{ actor_login_id: null }, { actor_login_id: null }]);
+    const released = { actor_login_id: null, reason: "hold_expired", after: { status: "released" } };
+    expect(audit.rows).toEqual([released, released]);
 
     expect(await washAt()).toContain(myt("2026-12-12 12:00"));
     // at 08:45 the 90 minutes' notice the demo runs with rules out 10:00, but G2 is free again from 10:30
