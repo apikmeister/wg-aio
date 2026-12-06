@@ -1,6 +1,6 @@
 // display only: the backend owns the Demo Clock
 const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
-const INTL_LOCALE: Record<string, string> = { en: "en-GB", ms: "ms-MY", "zh-CN": "zh-CN" };
+export const INTL_LOCALE: Record<string, string> = { en: "en-GB", ms: "ms-MY", "zh-CN": "zh-CN" };
 
 export function formatMyt(iso: string, locale: string) {
   return new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", {

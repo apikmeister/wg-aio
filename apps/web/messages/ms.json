@@ -207,5 +207,124 @@
     "submit": "Masuk",
     "wrong-code": "Kod itu tidak betul.",
     "invalid-token": "Pautan ini sudah digunakan atau tamat tempoh. Masukkan kod akses."
+  },
+  "dashboard": {
+    "loading": "Memuatkan papan pemuka",
+    "refused": "Anda tiada akses ke sini",
+    "emptyTitle": "Belum ada apa-apa untuk dipaparkan",
+    "emptyBody": "Sebaik sahaja Cawangan disediakan dan menerima Tempahan, angkanya dipaparkan di sini.",
+    "branch": "Cawangan",
+    "allBranches": "Semua Cawangan",
+    "asOf": "Setakat {time}",
+    "wholeBusiness": "Seluruh perniagaan",
+    "today": {
+      "title": "Hari ini",
+      "bookings": "Tempahan",
+      "bayUse": "Penggunaan Bay"
+    },
+    "yesterday": {
+      "title": "Semalam",
+      "closed": "Tutup",
+      "closedBody": "Cawangan ini tutup, jadi tiada apa untuk disemak.",
+      "nothingTaken": "Tiada bayaran diterima.",
+      "noBranch": "Tanpa Cawangan (jualan kereta)"
+    },
+    "takings": {
+      "method": "Kaedah",
+      "taken": "Diterima",
+      "refunded": "Dipulangkan",
+      "voided": "Dibatalkan",
+      "replaced": "Diganti"
+    },
+    "methods": {
+      "duitnow_qr": "DuitNow QR",
+      "debit_card": "Kad debit",
+      "credit_card": "Kad kredit",
+      "fpx": "FPX",
+      "card": "Kad",
+      "bank_transfer": "Pindahan bank",
+      "financing": "Pembiayaan"
+    },
+    "revenue": {
+      "title": "Hasil",
+      "empty": "Belum ada hasil dalam bulan-bulan ini.",
+      "view": "Tunjukkan hasil sebagai",
+      "chart": "Carta",
+      "table": "Jadual",
+      "byMonth": "Hasil mengikut bulan",
+      "pickHint": "Pilih bulan untuk melihatnya mengikut Servis",
+      "month": "Bulan",
+      "byService": "Mengikut Servis, {month}",
+      "service": "Servis",
+      "noServices": "Tiada kutipan pada bulan itu."
+    },
+    "noShows": {
+      "title": "Tidak hadir minggu ini",
+      "empty": "Tiada yang tidak hadir minggu ini.",
+      "count": "Tidak hadir",
+      "kept": "Deposit disimpan",
+      "refunded": "Deposit dipulangkan"
+    },
+    "bays": {
+      "title": "Bay dan Kerja",
+      "empty": "Belum ada penggunaan Bay bulan ini.",
+      "bayUse": "Penggunaan Bay",
+      "collected": "Kerja diambil",
+      "open": "Kerja masih terbuka",
+      "noneOpen": "Tiada Kerja terbuka."
+    },
+    "steps": {
+      "checked_in": "Didaftar masuk",
+      "in_progress": "Sedang dibuat",
+      "qc": "QC",
+      "ready": "Siap",
+      "collected": "Diambil",
+      "cancelled": "Dibatalkan"
+    },
+    "points": {
+      "title": "Mata terhutang",
+      "empty": "Tiada Mata terhutang.",
+      "points": "Mata",
+      "inRm": "Dalam RM",
+      "flows": "Diperoleh di satu Syarikat, dibelanjakan di syarikat lain",
+      "pointsCount": "{count, plural, other {# Mata}}"
+    },
+    "customers": {
+      "title": "Pelanggan",
+      "new": "Baharu",
+      "returning": "Kembali",
+      "perTier": "Pelanggan mengikut Tahap",
+      "top": "Pelanggan teratas",
+      "noTop": "Belum ada Pelanggan yang membayar."
+    },
+    "tiers": {
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "black": "Black"
+    },
+    "club": {
+      "title": "WG Club",
+      "sinceStart": "Sejak mula",
+      "issued": "Dikeluarkan",
+      "spent": "Dibelanjakan",
+      "expired": "Luput",
+      "clawedBack": "Ditarik balik",
+      "outstanding": "Mata belum ditebus",
+      "outstandingRm": "Masih terhutang dalam RM"
+    },
+    "showroom": {
+      "title": "Bilik pameran",
+      "listings": "Senarai",
+      "draft": "Draf",
+      "available": "Tersedia",
+      "reserved": "Ditempah",
+      "sold": "Terjual",
+      "stockValue": "Nilai stok",
+      "openEnquiries": "Pertanyaan terbuka",
+      "sales": "Jualan kereta",
+      "noSales": "Tiada kereta terjual dalam 13 bulan ini.",
+      "carsSold": "{count, plural, other {# kereta}}"
+    }
   }
 }

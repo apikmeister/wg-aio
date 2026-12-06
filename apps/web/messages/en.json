@@ -206,5 +206,124 @@
     "submit": "Enter",
     "wrong-code": "That code isn’t right.",
     "invalid-token": "This link is used or has expired. Enter the access code instead."
+  },
+  "dashboard": {
+    "loading": "Loading the dashboard",
+    "refused": "You don't have access to this",
+    "emptyTitle": "Nothing to show yet",
+    "emptyBody": "Once a Branch is set up and taking Bookings, its numbers appear here.",
+    "branch": "Branch",
+    "allBranches": "All Branches",
+    "asOf": "As of {time}",
+    "wholeBusiness": "Whole business",
+    "today": {
+      "title": "Today",
+      "bookings": "Bookings",
+      "bayUse": "Bay use"
+    },
+    "yesterday": {
+      "title": "Yesterday",
+      "closed": "Closed",
+      "closedBody": "The Branch was closed, so there's nothing to reconcile.",
+      "nothingTaken": "No payments were taken.",
+      "noBranch": "No Branch (car sales)"
+    },
+    "takings": {
+      "method": "Method",
+      "taken": "Taken",
+      "refunded": "Refunded",
+      "voided": "Voided",
+      "replaced": "Replaced"
+    },
+    "methods": {
+      "duitnow_qr": "DuitNow QR",
+      "debit_card": "Debit card",
+      "credit_card": "Credit card",
+      "fpx": "FPX",
+      "card": "Card",
+      "bank_transfer": "Bank transfer",
+      "financing": "Financing"
+    },
+    "revenue": {
+      "title": "Revenue",
+      "empty": "No revenue in these months yet.",
+      "view": "Show revenue as",
+      "chart": "Chart",
+      "table": "Table",
+      "byMonth": "Revenue by month",
+      "pickHint": "Pick a month to see it by Service",
+      "month": "Month",
+      "byService": "By Service, {month}",
+      "service": "Service",
+      "noServices": "Nothing was collected that month."
+    },
+    "noShows": {
+      "title": "No-shows this week",
+      "empty": "No no-shows this week.",
+      "count": "No-shows",
+      "kept": "Deposits kept",
+      "refunded": "Deposits refunded"
+    },
+    "bays": {
+      "title": "Bays and Jobs",
+      "empty": "No Bay use this month yet.",
+      "bayUse": "Bay use",
+      "collected": "Jobs collected",
+      "open": "Jobs still open",
+      "noneOpen": "No Jobs open."
+    },
+    "steps": {
+      "checked_in": "Checked in",
+      "in_progress": "In progress",
+      "qc": "QC",
+      "ready": "Ready",
+      "collected": "Collected",
+      "cancelled": "Cancelled"
+    },
+    "points": {
+      "title": "Points owed",
+      "empty": "No Points are owed.",
+      "points": "Points",
+      "inRm": "In RM",
+      "flows": "Earned at one Company, spent at the other",
+      "pointsCount": "{count, plural, one {# Point} other {# Points}}"
+    },
+    "customers": {
+      "title": "Customers",
+      "new": "New",
+      "returning": "Returning",
+      "perTier": "Customers per Tier",
+      "top": "Top Customers",
+      "noTop": "No Customers have paid yet."
+    },
+    "tiers": {
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "black": "Black"
+    },
+    "club": {
+      "title": "WG Club",
+      "sinceStart": "Since the start",
+      "issued": "Issued",
+      "spent": "Spent",
+      "expired": "Expired",
+      "clawedBack": "Clawed back",
+      "outstanding": "Points outstanding",
+      "outstandingRm": "Still owed in RM"
+    },
+    "showroom": {
+      "title": "Showroom",
+      "listings": "Listings",
+      "draft": "Draft",
+      "available": "Available",
+      "reserved": "Reserved",
+      "sold": "Sold",
+      "stockValue": "Stock value",
+      "openEnquiries": "Open Enquiries",
+      "sales": "Car sales",
+      "noSales": "No cars sold in these 13 months.",
+      "carsSold": "{count, plural, one {# car} other {# cars}}"
+    }
   }
 }
