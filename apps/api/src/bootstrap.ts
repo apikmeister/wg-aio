@@ -10,6 +10,7 @@ import { createDb } from "./db/client.js";
 import { createDueRunner } from "./due/runner.js";
 import { createKeyRejections } from "./http/key-rejections.js";
 import { createOutbox } from "./messages/outbox.js";
+import { quotationExpiry } from "./quotations/expiry.js";
 import { rollUpFinishedDays } from "./reports/rollups.js";
 import { quarantineCleanup } from "./uploads/cleanup.js";
 import { createS3Storage } from "./uploads/storage.js";
@@ -18,6 +19,7 @@ import type { DueJob } from "./due/runner.js";
 export const dueJobs = (deps: Pick<Deps, "db" | "clock" | "storage" | "audit">, extra: DueJob[] = []): DueJob[] => [
   holdRelease(deps),
   quarantineCleanup(deps),
+  quotationExpiry(deps),
   ...extra,
   // last, so a day is only closed once the other jobs have written into it
   rollUpFinishedDays(deps),

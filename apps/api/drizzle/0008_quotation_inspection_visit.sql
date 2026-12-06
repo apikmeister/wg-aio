@@ -1,0 +1,3 @@
+ALTER TABLE "quotation_request" ADD COLUMN "inspection_booking_id" uuid;--> statement-breakpoint
+ALTER TABLE "quotation_request" ADD CONSTRAINT "quotation_request_inspection_booking_id_booking_id_fk" FOREIGN KEY ("inspection_booking_id") REFERENCES "public"."booking"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "quotation_request_inspection_booking_id_index" ON "quotation_request" USING btree ("inspection_booking_id");

@@ -51,6 +51,8 @@ const PERMISSIONS = {
   "booking.create": { customer: self },
   "club.view": { customer: self },
   "agreedWork.decide": { customer: self },
+  "quotation.view": { customer: self },
+  "quotation.act": { customer: self },
   "booking.staffCreate": { owner: anyBranch, branchManager: own, frontDesk: own },
   "booking.reschedule": { owner: anyBranch, branchManager: own, frontDesk: own },
   "booking.cancel": { owner: anyBranch, branchManager: own, frontDesk: own },

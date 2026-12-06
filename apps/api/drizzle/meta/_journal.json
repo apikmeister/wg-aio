@@ -57,6 +57,13 @@
       "when": 1796552893098,
       "tag": "0007_checkout_open_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796570176108,
+      "tag": "0008_quotation_inspection_visit",
+      "breakpoints": true
     }
   ]
 }

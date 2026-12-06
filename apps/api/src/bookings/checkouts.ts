@@ -9,14 +9,14 @@ import type { Db } from "../db/client.js";
 import { bayClaim, booking, branch, onlineCheckout, payment } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import type { Outbox } from "../messages/outbox.js";
-import { bookingAudit } from "./audit.js";
-import type { BookingAudit } from "./audit.js";
+import { acceptQuotation } from "../quotations/accepted.js";
+import { actorAudit, type ActorAudit } from "../http/actor-audit.js";
 import { sendBookingConfirmed } from "./confirmed.js";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 type OnlineMethod = (typeof ONLINE_METHODS)[number];
 type CheckoutWithBooking = { checkout: typeof onlineCheckout.$inferSelect; booking: typeof booking.$inferSelect };
-type Settling = { found: CheckoutWithBooking; now: Date; record: BookingAudit };
+type Settling = { found: CheckoutWithBooking; now: Date; record: ActorAudit };
 
 // thrown when another call settled the checkout first
 class AlreadySettled extends Error {}
@@ -77,6 +77,7 @@ async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Se
     },
     tx,
   );
+  if (confirmed.quotationId) await acceptQuotation(tx, confirmed.quotationId, record);
   await sendBookingConfirmed(tx, outbox, confirmed.id);
 }
 
@@ -163,7 +164,7 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return problem(c, 409, "checkout-expired");
     }
 
-    const settling = { found, now, record: bookingAudit(c, audit, found.booking) };
+    const settling = { found, now, record: actorAudit(c, audit, found.booking) };
     await db
       .transaction((tx) =>
         outcome === "success" ? confirmDeposit(tx, outbox, settling, method) : releaseUnpaid(tx, settling),
