@@ -7,6 +7,7 @@ export * from "./club.js";
 export * from "./dashboard.js";
 export * from "./demo.js";
 export * from "./health.js";
+export * from "./jobs.js";
 export * from "./public.js";
 export * from "./run-due.js";
 export * from "./staff.js";

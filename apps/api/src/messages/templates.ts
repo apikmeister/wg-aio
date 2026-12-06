@@ -24,6 +24,16 @@ const TEMPLATES = {
     "zh-CN":
       "您的 Wheelersgate 预约 {code} 已确认：{branch}，{start} 送车，预计 {ready} 完成。到店时请出示应用中的二维码。",
   },
+  agreedWorkChanged: {
+    en: "The work agreed for your Wheelersgate job {code} has changed. The new total is {total}, down from {booked}.",
+    ms: "Kerja yang dipersetujui untuk kerja Wheelersgate {code} anda telah berubah. Jumlah baharu ialah {total}, turun daripada {booked}.",
+    "zh-CN": "您的 Wheelersgate 工单 {code} 的约定工作已更改。新总额为 {total}，原为 {booked}。",
+  },
+  agreedWorkApprove: {
+    en: "The work for your Wheelersgate job {code} has changed. The new total is {total}, up from {booked}. Please approve or decline it here: {link}",
+    ms: "Kerja untuk kerja Wheelersgate {code} anda telah berubah. Jumlah baharu ialah {total}, naik daripada {booked}. Sila setuju atau tolak di sini: {link}",
+    "zh-CN": "您的 Wheelersgate 工单 {code} 的工作已更改。新总额为 {total}，原为 {booked}。请在此同意或拒绝：{link}",
+  },
 } satisfies Record<string, Record<Language, string>>;
 
 export type TemplateName = keyof typeof TEMPLATES;

@@ -30,7 +30,17 @@ export type ProblemSlug =
   | "start-not-offered"
   | "just-taken"
   | "terms-not-accepted"
-  | "checkout-expired";
+  | "checkout-expired"
+  | "booking-not-confirmed"
+  | "not-today"
+  | "before-photo-needed"
+  | "agreed-work-closed"
+  | "agreed-work-not-agreed"
+  | "job-closed"
+  | "job-changed"
+  | "bay-time-clash"
+  | "transfer-not-held"
+  | "not-a-detailer";
 
 type Extra = {
   errors?: { path: string; message: string }[];
