@@ -7,6 +7,8 @@ export const Problem = z
     status: z.number().int(),
     traceId: z.string(),
     errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+    attemptsLeft: z.number().int().optional(),
+    retryAfterSeconds: z.number().int().optional(),
   })
   .openapi("Problem");
 

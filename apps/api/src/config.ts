@@ -13,6 +13,8 @@ export type Config = {
   demoMode: boolean;
   databaseUrl: string;
   ipHashSalt: string;
+  // keys sign-in code hashes and rate-limit names; kept apart from the IP salt
+  authSecret: string;
 };
 
 const key = z.string().min(32);
@@ -30,6 +32,7 @@ const Env = z.object({
   DEMO_MODE: z.enum(["true", "false"]).default("false"),
   DATABASE_URL: z.string().startsWith("postgres"),
   IP_HASH_SALT: z.string().min(32),
+  AUTH_SECRET: z.string().min(32),
 });
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
@@ -47,5 +50,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     demoMode: e.DEMO_MODE === "true",
     databaseUrl: e.DATABASE_URL,
     ipHashSalt: e.IP_HASH_SALT,
+    authSecret: e.AUTH_SECRET,
   };
 }

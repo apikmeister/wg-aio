@@ -104,6 +104,8 @@ const PERMISSIONS = {
     owner: anyBranch,
     branchManager: (l, t) => allow(ownBranch(l, t) && (t.staffRole === "frontDesk" || t.staffRole === "detailer")),
   },
+  "managerPin.set": { owner: anyBranch, branchManager: anyBranch },
+  "managerPin.approve": { owner: anyBranch, branchManager: own },
   "settings.edit": { owner: anyBranch, branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closedDates") },
 } satisfies Record<string, Partial<Record<Role, Rule>>>;
 
