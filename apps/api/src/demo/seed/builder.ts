@@ -1,3 +1,4 @@
+import { SEN_PER_POINT } from "../../points.js";
 import { DAY, MINUTE } from "../../time.js";
 import {
   bayId,
@@ -29,7 +30,6 @@ export const TIER_RULES: Record<Tier, { pct: number; mult: number; min: number; 
 const MIGRATED_AT = at("2025-11-01", "09:00");
 const JOB_LOCK = 7 * DAY;
 const CAR_LOCK = 14 * DAY;
-const SEN_PER_POINT = 5;
 
 export type CustomerSpec = {
   key: string;

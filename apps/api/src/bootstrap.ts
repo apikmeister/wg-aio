@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { createApp } from "./app.js";
+import type { Deps } from "./app.js";
 import { createAuditWriter } from "./audit.js";
 import { holdRelease } from "./bookings/holds.js";
 import { createCacheRefresher } from "./cache.js";
@@ -9,8 +10,18 @@ import { createDb } from "./db/client.js";
 import { createDueRunner } from "./due/runner.js";
 import { createKeyRejections } from "./http/key-rejections.js";
 import { createOutbox } from "./messages/outbox.js";
+import { rollUpFinishedDays } from "./reports/rollups.js";
 import { quarantineCleanup } from "./uploads/cleanup.js";
 import { createS3Storage } from "./uploads/storage.js";
+import type { DueJob } from "./due/runner.js";
+
+export const dueJobs = (deps: Pick<Deps, "db" | "clock" | "storage" | "audit">, extra: DueJob[] = []): DueJob[] => [
+  holdRelease(deps),
+  quarantineCleanup(deps),
+  ...extra,
+  // last, so a day is only closed once the other jobs have written into it
+  rollUpFinishedDays(deps),
+];
 
 export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const config = loadConfig(env);
@@ -20,7 +31,7 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const storage = createS3Storage(config.s3);
   const audit = createAuditWriter({ db, clock, ipSalt: config.ipHashSalt });
   return createApp(config, {
-    runDue: createDueRunner(pool, [holdRelease({ db, clock, audit }), quarantineCleanup({ db, clock, storage })]),
+    runDue: createDueRunner(pool, dueJobs({ db, clock, storage, audit })),
     keyRejections: createKeyRejections(),
     db,
     clock,

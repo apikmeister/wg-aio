@@ -2,7 +2,7 @@ import { and, asc, between, eq, gt, inArray, isNull, lt, or, sql } from "drizzle
 import type { BayType } from "../catalogue.js";
 import type { Db } from "../db/client.js";
 import { bay, bayClaim, branchHours, closedDate } from "../db/schema/index.js";
-import { DAY, MINUTE, mytAt, mytDay } from "../time.js";
+import { addDays, DAY, MINUTE, mytAt, mytDay } from "../time.js";
 
 export type Slot = { start: Date; end: Date };
 
@@ -15,9 +15,6 @@ const LONGEST_RUN_DAYS = 90;
 
 export const heaviest = (types: BayType[]) => types.reduce<BayType>((a, b) => (WEIGHT[b] > WEIGHT[a] ? b : a), "wash");
 export const roundToGrid = (minutes: number) => (Math.ceil((minutes * MINUTE) / GRID) * GRID) / MINUTE;
-export const addDays = (day: string, n: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-
 type Reader = Pick<Db, "select">;
 
 // one Branch's calendar and Bays, read once for a request

@@ -23,3 +23,13 @@ export function addMonths(d: Date, n: number) {
 
 // raw SQL hands timestamps back as strings
 export const iso = (value: string | Date) => new Date(value).toISOString();
+
+// n calendar days on from a yyyy-mm-dd day; n can be negative
+export const addDays = (day: string, n: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+
+// the `count` yyyy-mm months that end with the one holding `day`
+export function monthsUpTo(day: string, count: number) {
+  const [y, m] = day.split("-").map(Number) as [number, number];
+  return Array.from({ length: count }, (_, i) => new Date(Date.UTC(y, m - count + i, 1)).toISOString().slice(0, 7));
+}
