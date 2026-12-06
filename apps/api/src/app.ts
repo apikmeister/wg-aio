@@ -30,8 +30,10 @@ import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
 import type { Outbox } from "./messages/outbox.js";
 import { publicRoutes } from "./public/routes.js";
+import { adminQuotationRoutes } from "./quotations/admin.js";
+import { clubQuotationRoutes } from "./quotations/club.js";
 import { reportRoutes } from "./reports/routes.js";
-import { uploadRoutes } from "./uploads/routes.js";
+import { clubUploadRoutes, uploadRoutes } from "./uploads/routes.js";
 import type { Storage } from "./uploads/storage.js";
 
 export type AppEnv = {
@@ -122,6 +124,9 @@ export function createApp(config: Config, deps: Deps) {
   checkInRoutes(app, deps);
   jobRoutes(app, config, deps);
   clubJobRoutes(app, deps);
+  clubUploadRoutes(app, deps);
+  clubQuotationRoutes(app, deps);
+  adminQuotationRoutes(app, deps);
   boardRoutes(app, deps);
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);

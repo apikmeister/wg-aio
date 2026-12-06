@@ -11,6 +11,8 @@ export const SETTING_DEFAULTS = {
   "booking.lead_minutes": 120,
   "deposit.fixed_sen": 10000,
   "deposit.min_booking_sen": 30000,
+  "deposit.quotation_pct": 30,
+  "quotation.expiry_days": 14,
 } as const;
 
 type Key = keyof typeof SETTING_DEFAULTS;

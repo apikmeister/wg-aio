@@ -1,0 +1,133 @@
+import type { Context } from "hono";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import type { AppEnv } from "../app.js";
+import { can } from "../auth/permissions.js";
+import type { Db } from "../db/client.js";
+import { login, quotation, quotationLine, quotationRequest, service } from "../db/schema/index.js";
+import { quotationDepositSen } from "../bookings/pricing.js";
+import { numberSettings } from "../settings.js";
+import { DAY } from "../time.js";
+
+type Reader = Pick<Db, "select">;
+type Writer = Pick<Db, "select" | "insert">;
+type Row = typeof quotation.$inferSelect;
+export type LineInput = { description: string; serviceId?: string | undefined; priceSen: number };
+
+// own Branch only, and never for the actor's own linked Customer
+export function mayManage(c: Context<AppEnv>, target: { branchId: string; customerId: string }) {
+  const { actor } = c.get("auth");
+  return !!actor && can(actor, "quotation.manage", { branchId: target.branchId, customerId: target.customerId }).ok;
+}
+
+// an issued Quotation past its expiry reads as expired before run-due gets to it
+export const statusAt = (q: Pick<Row, "status" | "expiresAt">, now: Date) =>
+  q.status === "issued" && q.expiresAt <= now ? ("expired" as const) : q.status;
+
+export const isOpen = (q: Pick<Row, "status" | "expiresAt">, now: Date) => statusAt(q, now) === "issued";
+
+export async function depositFor(db: Reader, totalSen: number) {
+  const { "deposit.quotation_pct": pct } = await numberSettings(db, ["deposit.quotation_pct"]);
+  return quotationDepositSen(totalSen, pct);
+}
+
+// a line may name a Service, but only one priced by Quotation
+export async function linesPriceable(db: Reader, lines: LineInput[]) {
+  const ids = [...new Set(lines.flatMap((l) => (l.serviceId ? [l.serviceId] : [])))];
+  if (ids.length === 0) return true;
+  const found = await db
+    .select({ id: service.id })
+    .from(service)
+    .where(and(inArray(service.id, ids), eq(service.pricing, "quotation")));
+  return found.length === ids.length;
+}
+
+type NewQuotation = {
+  requestId: string;
+  revision: number;
+  replacesQuotationId: string | null;
+  issuedByLoginId: string;
+  lines: LineInput[];
+  daysNeeded: number;
+  now: Date;
+};
+
+export async function insertQuotation(tx: Writer, q: NewQuotation) {
+  const { "quotation.expiry_days": days } = await numberSettings(tx, ["quotation.expiry_days"]);
+  const [row] = await tx
+    .insert(quotation)
+    .values({
+      requestId: q.requestId,
+      revision: q.revision,
+      replacesQuotationId: q.replacesQuotationId,
+      issuedByLoginId: q.issuedByLoginId,
+      totalSen: q.lines.reduce((sum, l) => sum + l.priceSen, 0),
+      daysNeeded: q.daysNeeded,
+      expiresAt: new Date(q.now.getTime() + days * DAY),
+      status: "issued",
+    })
+    .returning();
+  await tx.insert(quotationLine).values(
+    q.lines.map((l) => ({
+      quotationId: row!.id,
+      description: { en: l.description },
+      serviceId: l.serviceId ?? null,
+      priceSen: l.priceSen,
+    })),
+  );
+  return row!;
+}
+
+export async function quotationView(db: Reader, id: string, now: Date) {
+  const [found] = await db
+    .select({ q: quotation, branchId: quotationRequest.branchId, issuedBy: login.staffDisplayName })
+    .from(quotation)
+    .innerJoin(quotationRequest, eq(quotationRequest.id, quotation.requestId))
+    .leftJoin(login, eq(login.id, quotation.issuedByLoginId))
+    .where(eq(quotation.id, id));
+  if (!found) return undefined;
+  const { q } = found;
+  const lines = await db
+    .select()
+    .from(quotationLine)
+    .where(eq(quotationLine.quotationId, id))
+    .orderBy(asc(quotationLine.id));
+  return {
+    id: q.id,
+    requestId: q.requestId,
+    branchId: found.branchId,
+    revision: q.revision,
+    replacesQuotationId: q.replacesQuotationId,
+    status: statusAt(q, now),
+    lines: lines.map((l) => ({
+      id: l.id,
+      description: l.description as { en: string },
+      serviceId: l.serviceId,
+      priceSen: l.priceSen,
+    })),
+    totalSen: q.totalSen,
+    depositSen: await depositFor(db, q.totalSen),
+    daysNeeded: q.daysNeeded,
+    expiresAt: q.expiresAt.toISOString(),
+    issuedBy: { displayName: found.issuedBy ?? "" },
+  };
+}
+
+export async function latestQuotations(db: Reader, requestIds: string[], now: Date) {
+  if (requestIds.length === 0) return new Map<string, ReturnType<typeof summary>>();
+  const rows = await db
+    .select()
+    .from(quotation)
+    .where(inArray(quotation.requestId, requestIds))
+    .orderBy(desc(quotation.revision));
+  const latest = new Map<string, ReturnType<typeof summary>>();
+  for (const q of rows) if (!latest.has(q.requestId)) latest.set(q.requestId, summary(q, now));
+  return latest;
+}
+
+const summary = (q: Row, now: Date) => ({
+  id: q.id,
+  revision: q.revision,
+  status: statusAt(q, now),
+  totalSen: q.totalSen,
+  expiresAt: q.expiresAt.toISOString(),
+});

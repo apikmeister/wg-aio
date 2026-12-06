@@ -1,13 +1,20 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { and, eq } from "drizzle-orm";
 import { v7 } from "uuid";
-import { completeUploadRoute, createUploadRoute, photoLinkRoute } from "@wg/contract";
+import {
+  clubCompleteUploadRoute,
+  clubCreateUploadRoute,
+  clubPhotoLinkRoute,
+  completeUploadRoute,
+  createUploadRoute,
+  photoLinkRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import type { Permission } from "../auth/permissions.js";
-import type { Auth } from "../auth/sessions.js";
+import type { Login as Actor, Permission, Target } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { job, jobEvent, photo, upload } from "../db/schema/index.js";
+import { job, jobEvent, photo, quotationRequest, upload } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
 import { cleanImage } from "./images.js";
@@ -18,31 +25,46 @@ const LINK_EXPIRY_MS = 5 * MINUTE;
 
 type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Action = "add" | "view";
+type Ctx = Context<AppEnv>;
+type UploadAsk = { purpose: Purpose; ownerId: string; contentType: string; bytes: number };
 
-const PHOTO_PERMISSIONS: Partial<Record<Purpose, Record<Action, Permission>>> = {
-  job_before: { add: "job.addPhoto", view: "job.view" },
-  job_after: { add: "job.addPhoto", view: "job.view" },
-  job_progress: { add: "job.addPhoto", view: "job.view" },
-  job_problem: { add: "job.reportProblem", view: "job.view" },
+// any one of the listed permissions will do, so a Customer and staff can share a photo
+const PHOTO_PERMISSIONS: Partial<Record<Purpose, Record<Action, Permission[]>>> = {
+  job_before: { add: ["job.addPhoto"], view: ["job.view"] },
+  job_after: { add: ["job.addPhoto"], view: ["job.view"] },
+  job_progress: { add: ["job.addPhoto"], view: ["job.view"] },
+  job_problem: { add: ["job.reportProblem"], view: ["job.view"] },
+  quotation_request: { add: ["quotation.request"], view: ["quotation.request", "quotation.manage"] },
 };
 
 const issued = (uploadId: string) => and(eq(upload.id, uploadId), eq(upload.status, "issued"));
 
-// a Job that isn't there is refused just like someone else's
-async function mayActOnPhoto(db: Db, auth: Auth, purpose: Purpose, ownerId: string, action: Action) {
-  const permission = PHOTO_PERMISSIONS[purpose]?.[action];
-  if (!auth.actor || !permission) return false;
+async function photoOwner(db: Db, purpose: Purpose, ownerId: string): Promise<Target | undefined> {
+  if (purpose === "quotation_request") {
+    const [request] = await db
+      .select({ branchId: quotationRequest.branchId, customerId: quotationRequest.customerId })
+      .from(quotationRequest)
+      .where(eq(quotationRequest.id, ownerId));
+    return request;
+  }
   const [owner] = await db
     .select({ branchId: job.branchId, customerId: job.customerId, assignedDetailerId: job.assignedDetailerId })
     .from(job)
     .where(eq(job.id, ownerId));
-  if (!owner) return false;
+  if (!owner) return undefined;
   const { branchId, customerId, assignedDetailerId } = owner;
-  return can(auth.actor, permission, { branchId, customerId, ...(assignedDetailerId ? { assignedDetailerId } : {}) })
-    .ok;
+  return { branchId, customerId, ...(assignedDetailerId ? { assignedDetailerId } : {}) };
 }
 
-export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+// a record that isn't there is refused just like someone else's
+async function mayActOnPhoto(db: Db, actor: Actor | null, purpose: Purpose, ownerId: string, action: Action) {
+  const permissions = PHOTO_PERMISSIONS[purpose]?.[action];
+  if (!actor || !permissions) return false;
+  const target = await photoOwner(db, purpose, ownerId);
+  return !!target && permissions.some((permission) => can(actor, permission, target).ok);
+}
+
+function uploadHandlers(deps: Deps) {
   const { db, clock, storage } = deps;
   const fromNow = (ms: number) => new Date(clock.realNow().getTime() + ms);
 
@@ -53,10 +75,9 @@ export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       db.update(upload).set({ status: "rejected" }).where(issued(uploadId)),
     ]);
 
-  app.openapi(createUploadRoute, async (c) => {
+  async function askUpload(c: Ctx, actor: Actor | null, { purpose, ownerId, contentType, bytes }: UploadAsk) {
     const auth = c.get("auth");
-    const { purpose, ownerId, contentType, bytes } = c.req.valid("json");
-    if (!(await mayActOnPhoto(db, auth, purpose, ownerId, "add"))) return problem(c, 403, "forbidden");
+    if (!(await mayActOnPhoto(db, actor, purpose, ownerId, "add"))) return problem(c, 403, "forbidden");
 
     const expiresAt = fromNow(UPLOAD_EXPIRY_MS);
     const [row] = await db
@@ -71,11 +92,10 @@ export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       expiresIn: UPLOAD_EXPIRY_MS / 1000,
     });
     return c.json({ uploadId: row!.id, ...presigned, expiresAt: expiresAt.toISOString() }, 201);
-  });
+  }
 
-  app.openapi(completeUploadRoute, async (c) => {
+  async function completeUpload(c: Ctx, actor: Actor | null, uploadId: string) {
     const auth = c.get("auth");
-    const { uploadId } = c.req.valid("param");
     const key = quarantineKey(uploadId);
     const photoId = v7();
     const objectKey = cleanKey(photoId);
@@ -86,7 +106,7 @@ export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         // skipping a locked row means a parallel complete already has it
         const [pending] = await tx.select().from(upload).where(issued(uploadId)).for("update", { skipLocked: true });
         if (!pending) return problem(c, 404, "not-found");
-        if (!(await mayActOnPhoto(db, auth, pending.purpose, pending.ownerId, "add"))) {
+        if (!(await mayActOnPhoto(db, actor, pending.purpose, pending.ownerId, "add"))) {
           return problem(c, 403, "forbidden");
         }
         const object = await storage.head(key);
@@ -115,13 +135,15 @@ export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             uploadedByLoginId: auth.login.id,
           })
           .returning();
-        await tx.insert(jobEvent).values({
-          jobId: pending.ownerId,
-          kind: "photo",
-          byLoginId: auth.login.id,
-          at: await clock.now(),
-          data: { photoId, purpose: pending.purpose },
-        });
+        if (pending.purpose.startsWith("job_")) {
+          await tx.insert(jobEvent).values({
+            jobId: pending.ownerId,
+            kind: "photo",
+            byLoginId: auth.login.id,
+            at: await clock.now(),
+            data: { photoId, purpose: pending.purpose },
+          });
+        }
         await tx.update(upload).set({ status: "clean" }).where(eq(upload.id, uploadId));
         await storage.remove(key);
         const { id, purpose, ownerId, width, height } = saved!;
@@ -131,17 +153,34 @@ export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       if (cleaning) await discard(uploadId, [key, objectKey]);
       throw err;
     }
-  });
+  }
 
-  app.openapi(photoLinkRoute, async (c) => {
-    const auth = c.get("auth");
-    const { photoId } = c.req.valid("param");
+  async function photoLink(c: Ctx, actor: Actor | null, photoId: string) {
     const [stored] = await db.select().from(photo).where(eq(photo.id, photoId));
     if (!stored) return problem(c, 404, "not-found");
-    if (!(await mayActOnPhoto(db, auth, stored.purpose, stored.ownerId, "view"))) return problem(c, 403, "forbidden");
+    if (!(await mayActOnPhoto(db, actor, stored.purpose, stored.ownerId, "view"))) return problem(c, 403, "forbidden");
 
     const expiresAt = fromNow(LINK_EXPIRY_MS);
     const url = await storage.presignGet(stored.objectKey, LINK_EXPIRY_MS / 1000);
     return c.json({ url, expiresAt: expiresAt.toISOString() }, 200);
-  });
+  }
+
+  return { askUpload, completeUpload, photoLink };
+}
+
+export function uploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  const { askUpload, completeUpload, photoLink } = uploadHandlers(deps);
+  const staff = (c: Ctx) => c.get("auth").actor;
+  app.openapi(createUploadRoute, (c) => askUpload(c, staff(c), c.req.valid("json")));
+  app.openapi(completeUploadRoute, (c) => completeUpload(c, staff(c), c.req.valid("param").uploadId));
+  app.openapi(photoLinkRoute, (c) => photoLink(c, staff(c), c.req.valid("param").photoId));
+}
+
+// registered after the member check, which sets who the Customer is
+export function clubUploadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  const { askUpload, completeUpload, photoLink } = uploadHandlers(deps);
+  const member = (c: Ctx) => c.get("member");
+  app.openapi(clubCreateUploadRoute, (c) => askUpload(c, member(c), c.req.valid("json")));
+  app.openapi(clubCompleteUploadRoute, (c) => completeUpload(c, member(c), c.req.valid("param").uploadId));
+  app.openapi(clubPhotoLinkRoute, (c) => photoLink(c, member(c), c.req.valid("param").photoId));
 }

@@ -40,7 +40,10 @@ export type ProblemSlug =
   | "job-changed"
   | "bay-time-clash"
   | "transfer-not-held"
-  | "not-a-detailer";
+  | "not-a-detailer"
+  | "no-film-here"
+  | "quotation-expired"
+  | "quotation-closed";
 
 type Extra = {
   errors?: { path: string; message: string }[];

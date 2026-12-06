@@ -84,3 +84,61 @@ export const photoLinkRoute = createRoute({
     404: problemResponse("No such photo"),
   },
 });
+
+// a Customer adds photos only to their own Quotation Requests
+export const CLUB_PHOTO_PURPOSES = ["quotation_request"] as const;
+
+export const ClubUploadRequestBody = z
+  .strictObject({
+    purpose: z.enum(CLUB_PHOTO_PURPOSES),
+    ownerId: z.uuid(),
+    contentType: z.enum(UPLOAD_CONTENT_TYPES),
+    bytes: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
+  })
+  .openapi("ClubUploadRequestBody");
+
+export const clubCreateUploadRoute = createRoute({
+  method: "post",
+  path: "/api/club/uploads",
+  summary: "Ask to upload a photo to the Customer's own record. Returns a presigned POST, good for 5 minutes.",
+  security: [{ apiKey: [] }],
+  request: { body: { required: true, ...json(ClubUploadRequestBody) } },
+  responses: {
+    201: { description: "Presigned upload", ...json(PresignedUpload) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not allowed, or no such record"),
+  },
+});
+
+export const clubCompleteUploadRoute = createRoute({
+  method: "post",
+  path: "/api/club/uploads/{uploadId}/complete",
+  summary: "Check and clean an uploaded photo, then record it",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ uploadId: z.uuid() }) },
+  responses: {
+    201: { description: "Photo recorded", ...json(Photo) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not allowed"),
+    404: problemResponse("No open upload with this id"),
+    409: problemResponse("Nothing has been uploaded yet"),
+    422: problemResponse("Not an allowed image; the file was deleted"),
+  },
+});
+
+export const clubPhotoLinkRoute = createRoute({
+  method: "get",
+  path: "/api/club/photos/{photoId}/link",
+  summary: "A link to one of the Customer's own clean photos, good for 5 minutes",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ photoId: z.uuid() }) },
+  responses: {
+    200: { description: "Link", ...json(PhotoLink) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not allowed"),
+    404: problemResponse("No such photo"),
+  },
+});

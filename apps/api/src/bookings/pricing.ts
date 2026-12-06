@@ -9,6 +9,9 @@ export async function depositRule(db: Pick<Db, "select">): Promise<DepositRule> 
   return { fixedSen: s["deposit.fixed_sen"], minBookingSen: s["deposit.min_booking_sen"] };
 }
 
+// an accepted Quotation's Deposit is a share of its total, to the sen
+export const quotationDepositSen = (totalSen: number, pct: number) => Math.round((totalSen * pct) / 100);
+
 // the Deposit threshold is measured after the Tier discount
 export function totals(items: MenuItem[], tierDiscountPct: number, rule: DepositRule) {
   const totalSen = items.reduce((sum, i) => sum + i.priceSen, 0);

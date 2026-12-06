@@ -41,7 +41,7 @@ class JustTaken extends Error {}
 
 // no 0/O or 1/I, so it reads out loud at the counter
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newBookingCode = () =>
+export const newBookingCode = () =>
   `B${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("")}`;
 
 // the checkout the Customer pays the Deposit through, open as long as the hold
@@ -60,7 +60,7 @@ async function openDepositCheckout(tx: Tx, held: NewBooking & { holdExpiresAt: D
 }
 
 // a held Booking waits for its Deposit; any other is confirmed now
-async function holdOrConfirm(tx: Tx, outbox: Outbox, made: NewBooking) {
+export async function holdOrConfirm(tx: Tx, outbox: Outbox, made: NewBooking) {
   const { holdExpiresAt } = made;
   if (holdExpiresAt) return openDepositCheckout(tx, { ...made, holdExpiresAt });
   await sendBookingConfirmed(tx, outbox, made.id);

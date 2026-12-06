@@ -9,6 +9,7 @@ import type { Db } from "../db/client.js";
 import { bayClaim, booking, branch, onlineCheckout, payment } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import type { Outbox } from "../messages/outbox.js";
+import { acceptQuotation } from "../quotations/accepted.js";
 import { bookingAudit } from "./audit.js";
 import type { BookingAudit } from "./audit.js";
 import { sendBookingConfirmed } from "./confirmed.js";
@@ -77,6 +78,7 @@ async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Se
     },
     tx,
   );
+  if (confirmed.quotationId) await acceptQuotation(tx, confirmed.quotationId, record);
   await sendBookingConfirmed(tx, outbox, confirmed.id);
 }
 

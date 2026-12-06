@@ -317,8 +317,8 @@ describe("who may upload and see Job photos", () => {
       expect((await call("admin", club)).status).toBe(401);
       expect((await call("admin")).status).toBe(401);
     }
-    // and there's no club door to the same thing
-    expect((await t.post("club", "/api/club/uploads", { cookie: club, body })).status).toBe(404);
+    // and the club door takes no Job photos
+    expect((await t.post("club", "/api/club/uploads", { cookie: club, body })).status).toBe(400);
   });
 });
 
