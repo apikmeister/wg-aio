@@ -13,25 +13,32 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission, Target } from "../auth/permissions.js";
-import { bookingAudit } from "../bookings/audit.js";
-import type { BookingAudit } from "../bookings/audit.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
-import type { Db } from "../db/client.js";
 import { agreedWork, bayClaim, booking, job, jobEvent, login, payment, photo } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import { addVersion, bookedLines, latestVersion, lockVersion, replaceLines, totalOf, wasSent } from "./agreed-work.js";
+import {
+  addVersion,
+  bookedLines,
+  latestVersion,
+  lockVersion,
+  replaceLines,
+  repriced,
+  totalOf,
+  wasSent,
+} from "./agreed-work.js";
 import type { WorkLine } from "./agreed-work.js";
+import { fitBayTime } from "./bay-time.js";
+import { commitOrConflict, Conflict, timelineRow } from "./change.js";
+import type { Acting, Writer } from "./change.js";
 import { sendAgreedWorkChanged } from "./messages.js";
 import { adminJobView } from "./view.js";
 
 type Ctx = Context<AppEnv>;
-type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 type JobRow = typeof job.$inferSelect;
 type Step = JobRow["step"];
-
-// thrown inside a transaction when another request changed the Job first
-class Moved extends Error {}
+type VersionStatus = (typeof agreedWork.$inferSelect)["status"];
 
 const STAGE: Partial<Record<Step, NonNullable<Target["jobStage"]>>> = {
   checked_in: "checkIn",
@@ -40,8 +47,6 @@ const STAGE: Partial<Record<Step, NonNullable<Target["jobStage"]>>> = {
   ready: "ready",
   collected: "collected",
 };
-
-const event = (row: JobRow, byLoginId: string, at: Date) => ({ jobId: row.id, byLoginId, at });
 
 export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
@@ -53,19 +58,24 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
     const stage = STAGE[row.step];
     const target = { branchId: row.branchId, customerId: row.customerId, ...(stage ? { jobStage: stage } : {}) };
     if (!actor || !can(actor, permission, target).ok) return { refused: problem(c, 403, "forbidden") };
-    return { row, actor, record: bookingAudit(c, audit, row) };
+    const acting: Acting = { actorId: actor.id, record: actorAudit(c, audit, row), now: await clock.now() };
+    return { row, acting };
+  }
+
+  // a checked-in Job whose latest Agreed Work version is in the given status
+  async function workAt(c: Ctx, id: string, status: VersionStatus) {
+    const found = await jobFor(c, id, "checkin.perform");
+    if ("refused" in found) return { refused: found.refused };
+    if (found.row.step !== "checked_in") return { refused: problem(c, 409, "job-closed") };
+    const latest = await latestVersion(db, found.row.id);
+    if (latest?.status !== status) return { refused: problem(c, 409, "agreed-work-closed") };
+    return { ...found, latest };
   }
 
   // runs the change and answers with the Job as it now is
-  async function settle(c: Ctx, id: string, change: (tx: Tx) => Promise<void>) {
-    const moved = await db
-      .transaction(change)
-      .then(() => false)
-      .catch((e: unknown) => {
-        if (e instanceof Moved) return true;
-        throw e;
-      });
-    if (moved) return problem(c, 409, "agreed-work-closed");
+  async function commitAndShow(c: Ctx, id: string, change: (tx: Writer) => Promise<void>) {
+    const conflict = await commitOrConflict(db, change);
+    if (conflict) return problem(c, 409, conflict);
     const [row] = await db.select().from(job).where(eq(job.id, id));
     return c.json(await adminJobView(db, row!), 200);
   }
@@ -101,23 +111,18 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
   }
 
   app.openapi(agreedWorkEditRoute, async (c) => {
-    const { id } = c.req.valid("param");
-    const found = await jobFor(c, id, "checkin.perform");
+    const found = await workAt(c, c.req.valid("param").id, "proposed");
     if ("refused" in found) return found.refused;
-    const { row, actor } = found;
-    if (row.step !== "checked_in") return problem(c, 409, "job-closed");
-    const latest = await latestVersion(db, row.id);
-    if (latest?.status !== "proposed") return problem(c, 409, "agreed-work-closed");
+    const { row, acting, latest } = found;
     const priced = await priceLines(row, c.req.valid("json").lines);
     if (!priced.lines) {
       return problem(c, 422, priced.slug, { errors: [{ path: "lines", message: priced.message }] });
     }
     const { lines } = priced;
-    const now = await clock.now();
 
-    return settle(c, row.id, async (tx) => {
+    return commitAndShow(c, row.id, async (tx) => {
       const open = await lockVersion(tx, latest.id, "proposed");
-      if (!open) throw new Moved();
+      if (!open) throw new Conflict("agreed-work-closed");
       // what the Customer was sent stays as it was; the edit becomes the next version
       let version = open.version;
       if (await wasSent(tx, row.id, open.version)) {
@@ -126,30 +131,33 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
       } else {
         await replaceLines(tx, open.id, lines);
       }
-      await tx.insert(jobEvent).values({
-        ...event(row, actor.id, now),
-        kind: "agreed_work",
-        data: { action: "edit", version, totalSen: totalOf(lines) },
-      });
+      await tx.insert(jobEvent).values(
+        timelineRow(row.id, acting, {
+          kind: "agreed_work",
+          data: { action: "edit", version, totalSen: totalOf(lines) },
+        }),
+      );
     });
   });
 
   async function agree(
-    tx: Tx,
-    { row, actorId, record, now }: { row: JobRow; actorId: string; record: BookingAudit; now: Date },
+    tx: Writer,
+    row: JobRow,
+    acting: Acting,
     version: { id: string; version: number; totalSen: number },
     approval: "in_person" | "price_down",
   ) {
     await tx
       .update(agreedWork)
-      .set({ status: "agreed", approval, decidedAt: now })
+      .set({ status: "agreed", approval, decidedAt: acting.now })
       .where(eq(agreedWork.id, version.id));
-    await tx.insert(jobEvent).values({
-      ...event(row, actorId, now),
-      kind: "agreed_work",
-      data: { action: "agree", version: version.version, approval },
-    });
-    await record(
+    await tx.insert(jobEvent).values(
+      timelineRow(row.id, acting, {
+        kind: "agreed_work",
+        data: { action: "agree", version: version.version, approval },
+      }),
+    );
+    await acting.record(
       {
         action: "agreed_work.agree",
         targetType: "job",
@@ -159,17 +167,14 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
       },
       tx,
     );
+    await fitBayTime(tx, row, version.id, acting);
   }
 
   app.openapi(agreedWorkSendRoute, async (c) => {
-    const { id } = c.req.valid("param");
     const { mode } = c.req.valid("json");
-    const found = await jobFor(c, id, "checkin.perform");
+    const found = await workAt(c, c.req.valid("param").id, "proposed");
     if ("refused" in found) return found.refused;
-    const { row, actor, record } = found;
-    if (row.step !== "checked_in") return problem(c, 409, "job-closed");
-    const latest = await latestVersion(db, row.id);
-    if (latest?.status !== "proposed") return problem(c, 409, "agreed-work-closed");
+    const { row, acting, latest } = found;
     const [before] = await db
       .select({ id: photo.id })
       .from(photo)
@@ -177,19 +182,23 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
       .limit(1);
     if (!before) return problem(c, 422, "before-photo-needed");
     const bookedTotalSen = totalOf(await bookedLines(db, row.bookingId));
-    const now = await clock.now();
-    const doing = { row, actorId: actor.id, record, now };
 
-    return settle(c, row.id, async (tx) => {
+    return commitAndShow(c, row.id, async (tx) => {
       const open = await lockVersion(tx, latest.id, "proposed");
-      if (!open) throw new Moved();
+      if (!open) throw new Conflict("agreed-work-closed");
+      // already with the Customer: sending again changes nothing, but a yes at the counter still counts
+      if (await wasSent(tx, row.id, open.version)) {
+        if (mode === "confirmed_in_person") await agree(tx, row, acting, open, "in_person");
+        return;
+      }
       const { version, totalSen } = open;
-      await tx.insert(jobEvent).values({
-        ...event(row, actor.id, now),
-        kind: "agreed_work",
-        data: { action: "sent", version, mode, totalSen },
-      });
-      await record(
+      await tx.insert(jobEvent).values(
+        timelineRow(row.id, acting, {
+          kind: "agreed_work",
+          data: { action: "sent", version, mode, totalSen },
+        }),
+      );
+      await acting.record(
         {
           action: "agreed_work.send",
           targetType: "job",
@@ -200,10 +209,10 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
       );
       const change = { job: row, version, totalSen, bookedTotalSen };
       if (totalSen <= bookedTotalSen) {
-        await agree(tx, doing, open, "price_down");
+        await agree(tx, row, acting, open, "price_down");
         if (totalSen < bookedTotalSen) await sendAgreedWorkChanged(tx, outbox, change);
       } else if (mode === "confirmed_in_person") {
-        await agree(tx, doing, open, "in_person");
+        await agree(tx, row, acting, open, "in_person");
       } else {
         const link = `${config.origins.club}/jobs/${row.id}/agreed-work`;
         await sendAgreedWorkChanged(tx, outbox, { ...change, link });
@@ -212,53 +221,55 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
   });
 
   app.openapi(agreedWorkRevertRoute, async (c) => {
-    const { id } = c.req.valid("param");
-    const found = await jobFor(c, id, "checkin.perform");
+    const found = await workAt(c, c.req.valid("param").id, "declined");
     if ("refused" in found) return found.refused;
-    const { row, actor, record } = found;
-    if (row.step !== "checked_in") return problem(c, 409, "job-closed");
-    const latest = await latestVersion(db, row.id);
-    if (latest?.status !== "declined") return problem(c, 409, "agreed-work-closed");
-    const lines = await bookedLines(db, row.bookingId);
-    const now = await clock.now();
+    const { row, acting, latest } = found;
+    // priced like v1, at the Size Class found at check-in
+    const lines = await repriced(db, await bookedLines(db, row.bookingId), row.sizeClass);
 
-    return settle(c, row.id, async (tx) => {
+    return commitAndShow(c, row.id, async (tx) => {
+      // a cancel takes the same lock, so only one of them goes ahead
       const declined = await lockVersion(tx, latest.id, "declined");
       const [newer] = await tx
         .select({ id: agreedWork.id })
         .from(agreedWork)
         .where(and(eq(agreedWork.jobId, row.id), eq(agreedWork.version, latest.version + 1)));
-      if (!declined || newer) throw new Moved();
+      if (!declined || newer) throw new Conflict("agreed-work-closed");
+      const [open] = await tx
+        .update(job)
+        .set({ step: "checked_in" })
+        .where(and(eq(job.id, row.id), eq(job.step, "checked_in")))
+        .returning({ id: job.id });
+      if (!open) throw new Conflict("job-closed");
       const proposed = await addVersion(tx, row.id, latest.version + 1, lines);
-      await agree(tx, { row, actorId: actor.id, record, now }, proposed, "price_down");
+      await agree(tx, row, acting, proposed, "price_down");
     });
   });
 
   app.openapi(jobCancelRoute, async (c) => {
-    const { id } = c.req.valid("param");
     const { reason } = c.req.valid("json");
-    const found = await jobFor(c, id, "checkin.perform");
+    const found = await workAt(c, c.req.valid("param").id, "declined");
     if ("refused" in found) return found.refused;
-    const { row, actor, record } = found;
-    if (row.step !== "checked_in") return problem(c, 409, "job-closed");
-    const latest = await latestVersion(db, row.id);
-    if (latest?.status !== "declined") return problem(c, 409, "agreed-work-closed");
-    const now = await clock.now();
+    const { row, acting, latest } = found;
 
-    return settle(c, row.id, async (tx) => {
+    return commitAndShow(c, row.id, async (tx) => {
+      const declined = await lockVersion(tx, latest.id, "declined");
+      const [newer] = await tx
+        .select({ id: agreedWork.id })
+        .from(agreedWork)
+        .where(and(eq(agreedWork.jobId, row.id), eq(agreedWork.version, latest.version + 1)));
+      if (!declined || newer) throw new Conflict("agreed-work-closed");
       const [cancelled] = await tx
         .update(job)
         .set({ step: "cancelled" })
         .where(and(eq(job.id, row.id), eq(job.step, "checked_in")))
         .returning();
-      // a revert racing this one may have agreed a newer version
-      const still = await latestVersion(tx, row.id);
-      if (!cancelled || still?.id !== latest.id || still.status !== "declined") throw new Moved();
+      if (!cancelled) throw new Conflict("job-closed");
       await tx.delete(bayClaim).where(eq(bayClaim.jobId, row.id));
       await tx
         .insert(jobEvent)
-        .values({ ...event(row, actor.id, now), kind: "step", data: { step: "cancelled", reason } });
-      await record(
+        .values(timelineRow(row.id, acting, { kind: "step", data: { step: "cancelled", reason } }));
+      await acting.record(
         {
           action: "job.cancel",
           targetType: "job",
@@ -269,17 +280,12 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
         },
         tx,
       );
-      if (row.bookingId) await refundDeposit(tx, row, row.bookingId, { actorId: actor.id, record, now });
+      if (row.bookingId) await refundDeposit(tx, row, row.bookingId, acting);
     });
   });
 
   // a declined Agreed Work refunds the Deposit in full, whatever the Booking Terms say
-  async function refundDeposit(
-    tx: Tx,
-    row: JobRow,
-    bookingId: string,
-    { actorId, record, now }: { actorId: string; record: BookingAudit; now: Date },
-  ) {
+  async function refundDeposit(tx: Writer, row: JobRow, bookingId: string, { actorId, record, now }: Acting) {
     const deposits = await tx
       .select()
       .from(payment)
@@ -324,11 +330,10 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
   }
 
   app.openapi(jobAssignRoute, async (c) => {
-    const { id } = c.req.valid("param");
     const { detailerLoginId } = c.req.valid("json");
-    const found = await jobFor(c, id, "job.assignDetailer");
+    const found = await jobFor(c, c.req.valid("param").id, "job.assignDetailer");
     if ("refused" in found) return found.refused;
-    const { row, actor, record } = found;
+    const { row, acting } = found;
     if (row.step !== "checked_in" && row.step !== "in_progress") return problem(c, 409, "job-closed");
     const latest = await latestVersion(db, row.id);
     if (latest?.status !== "agreed") return problem(c, 409, "agreed-work-not-agreed");
@@ -345,20 +350,19 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
         ),
       );
     if (!detailer) return problem(c, 422, "not-a-detailer");
-    const now = await clock.now();
 
-    return settle(c, row.id, async (tx) => {
+    return commitAndShow(c, row.id, async (tx) => {
       const [assigned] = await tx
         .update(job)
         .set({ assignedDetailerId: detailer.id, step: "in_progress" })
         .where(and(eq(job.id, row.id), eq(job.step, row.step)))
         .returning();
-      if (!assigned) throw new Moved();
-      await tx.insert(jobEvent).values({ ...event(row, actor.id, now), kind: "assign", data: { detailerLoginId } });
+      if (!assigned) throw new Conflict("job-changed");
+      await tx.insert(jobEvent).values(timelineRow(row.id, acting, { kind: "assign", data: { detailerLoginId } }));
       if (row.step === "checked_in") {
-        await tx.insert(jobEvent).values({ ...event(row, actor.id, now), kind: "step", data: { step: "in_progress" } });
+        await tx.insert(jobEvent).values(timelineRow(row.id, acting, { kind: "step", data: { step: "in_progress" } }));
       }
-      await record(
+      await acting.record(
         {
           action: "job.assign",
           targetType: "job",

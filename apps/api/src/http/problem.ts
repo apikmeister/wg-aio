@@ -37,6 +37,9 @@ export type ProblemSlug =
   | "agreed-work-closed"
   | "agreed-work-not-agreed"
   | "job-closed"
+  | "job-changed"
+  | "bay-time-clash"
+  | "transfer-not-held"
   | "not-a-detailer";
 
 type Extra = {

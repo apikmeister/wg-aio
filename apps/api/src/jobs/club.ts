@@ -5,10 +5,13 @@ import { agreedWorkDecideRoute, clubAgreedWorkRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
-import { bookingAudit } from "../bookings/audit.js";
 import { agreedWork, job, jobEvent } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { agreedWorkView, latestVersion, lockVersion, wasSent } from "./agreed-work.js";
+import { fitBayTime } from "./bay-time.js";
+import { commitOrConflict, Conflict, timelineRow } from "./change.js";
+import type { Acting } from "./change.js";
 
 const DECIDED = { agree: "agreed", decline: "declined" } as const;
 
@@ -44,24 +47,18 @@ export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const open = latest?.version === version && latest.status === "proposed" && (await wasSent(db, row.id, version));
     if (!open) return problem(c, 409, "agreed-work-closed");
 
-    const now = await clock.now();
-    const memberId = c.get("member").id;
-    const record = bookingAudit(c, audit, row);
+    const acting: Acting = { actorId: c.get("member").id, record: actorAudit(c, audit, row), now: await clock.now() };
     const status = DECIDED[decision];
-    const decided = await db.transaction(async (tx) => {
-      if (!(await lockVersion(tx, latest.id, "proposed"))) return false;
+    const conflict = await commitOrConflict(db, async (tx) => {
+      if (!(await lockVersion(tx, latest.id, "proposed"))) throw new Conflict("agreed-work-closed");
       await tx
         .update(agreedWork)
-        .set({ status, approval: decision === "agree" ? "in_app" : null, decidedAt: now })
+        .set({ status, approval: decision === "agree" ? "in_app" : null, decidedAt: acting.now })
         .where(eq(agreedWork.id, latest.id));
-      await tx.insert(jobEvent).values({
-        jobId: row.id,
-        kind: "agreed_work",
-        byLoginId: memberId,
-        at: now,
-        data: { action: decision, version },
-      });
-      await record(
+      await tx
+        .insert(jobEvent)
+        .values(timelineRow(row.id, acting, { kind: "agreed_work", data: { action: decision, version } }));
+      await acting.record(
         {
           action: `agreed_work.${decision}`,
           targetType: "job",
@@ -71,9 +68,9 @@ export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         },
         tx,
       );
-      return true;
+      if (decision === "agree") await fitBayTime(tx, row, latest.id, acting);
     });
-    if (!decided) return problem(c, 409, "agreed-work-closed");
+    if (conflict) return problem(c, 409, conflict);
     return c.json(await view(row), 200);
   });
 }

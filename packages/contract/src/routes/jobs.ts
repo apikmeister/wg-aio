@@ -72,6 +72,8 @@ export const CheckInBody = z
     sizeClass: z.enum(SIZE_CLASSES).optional(),
     // the Customer accepted these Booking Terms at the counter
     termsAcceptedVersion: z.number().int().positive().optional(),
+    // a held Ownership Transfer of this Vehicle, confirmed after seeing the registration card
+    confirmTransferId: z.uuid().optional(),
   })
   .openapi("CheckInBody");
 
@@ -158,6 +160,10 @@ export const CheckInMatch = z
     }),
     // the Booking Terms version Front Desk must tick at check-in, if any
     termsToAccept: z.number().int().nullable(),
+    // plates other Customers added that wait for Front Desk to confirm the transfer
+    heldTransfers: z.array(
+      z.strictObject({ id: z.uuid(), toCustomer: z.strictObject({ id: z.uuid(), name: z.string() }) }),
+    ),
   })
   .openapi("CheckInMatch");
 
@@ -190,8 +196,10 @@ export const checkInRoute = createRoute({
     201: ok("The Job", AdminJob),
     ...adminRefusals,
     404: problemResponse("No such Booking"),
-    409: problemResponse("The Booking isn't confirmed"),
-    422: problemResponse("The Booking isn't today, or the current Booking Terms weren't accepted"),
+    409: problemResponse("The Booking isn't confirmed, or the transfer was confirmed by another request"),
+    422: problemResponse(
+      "The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle",
+    ),
   },
 });
 
@@ -214,13 +222,13 @@ export const agreedWorkSendRoute = createRoute({
   method: "post",
   path: "/api/admin/jobs/{id}/agreed-work/send",
   summary:
-    "Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person.",
+    "Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person. Sending it again does nothing. Agreed work longer than the Bay time extends the Job's claim.",
   security: [{ apiKey: [] }],
   request: { params: IdParams, body: jsonBody(AgreedWorkSendBody) },
   responses: {
     200: ok("The Job", AdminJob),
     ...adminRefusals,
-    409: problemResponse("No proposed Agreed Work to send"),
+    409: problemResponse("No proposed Agreed Work to send, or the longer work clashes with the next claim on the Bay"),
     422: problemResponse("No before photo yet"),
   },
 });
@@ -234,7 +242,9 @@ export const agreedWorkRevertRoute = createRoute({
   responses: {
     200: ok("The Job", AdminJob),
     ...adminRefusals,
-    409: problemResponse("The Agreed Work wasn't declined"),
+    409: problemResponse(
+      "The Agreed Work wasn't declined, the Job was cancelled, or the longer work clashes with the next claim on the Bay",
+    ),
   },
 });
 
@@ -261,7 +271,7 @@ export const jobAssignRoute = createRoute({
   responses: {
     200: ok("The Job", AdminJob),
     ...adminRefusals,
-    409: problemResponse("The Agreed Work isn't agreed, or the Job is finished"),
+    409: problemResponse("The Agreed Work isn't agreed, the Job is finished, or another request changed it first"),
     422: problemResponse("Not an active Detailer at this Branch"),
   },
 });
@@ -291,6 +301,8 @@ export const agreedWorkDecideRoute = createRoute({
   responses: {
     200: ok("Agreed Work", ClubAgreedWork),
     ...clubRefusals,
-    409: problemResponse("Already decided, or replaced by a newer version"),
+    409: problemResponse(
+      "Already decided, replaced by a newer version, or the longer work clashes with the next claim on the Bay",
+    ),
   },
 });

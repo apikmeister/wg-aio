@@ -500,7 +500,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Already decided, or replaced by a newer version */
+                /** @description Already decided, replaced by a newer version, or the longer work clashes with the next claim on the Bay */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -679,7 +679,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Agreed Work wasn't declined */
+                /** @description The Agreed Work wasn't declined, the Job was cancelled, or the longer work clashes with the next claim on the Bay */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -705,7 +705,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person. */
+        /** Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person. Sending it again does nothing. Agreed work longer than the Bay time extends the Job's claim. */
         post: {
             parameters: {
                 query?: never;
@@ -766,7 +766,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description No proposed Agreed Work to send */
+                /** @description No proposed Agreed Work to send, or the longer work clashes with the next claim on the Bay */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1278,7 +1278,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Booking isn't confirmed */
+                /** @description The Booking isn't confirmed, or the transfer was confirmed by another request */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1287,7 +1287,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Booking isn't today, or the current Booking Terms weren't accepted */
+                /** @description The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -3233,7 +3233,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Agreed Work isn't agreed, or the Job is finished */
+                /** @description The Agreed Work isn't agreed, the Job is finished, or another request changed it first */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4368,6 +4368,11 @@ export interface components {
                  */
                 end: string;
             } | null;
+            /**
+             * @description The latest Agreed Work version's status; null before there is one
+             * @enum {string|null}
+             */
+            agreedWork: "proposed" | "agreed" | "declined" | null;
         };
         BookingAvailability: {
             /** Format: date */
@@ -4503,6 +4508,15 @@ export interface components {
                 sizeClass: "S" | "M" | "L" | "XL";
             };
             termsToAccept: number | null;
+            heldTransfers: {
+                /** Format: uuid */
+                id: string;
+                toCustomer: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+            }[];
         };
         CheckInLookupBody: {
             /** Format: uuid */
@@ -4523,6 +4537,8 @@ export interface components {
             /** @enum {string} */
             sizeClass?: "S" | "M" | "L" | "XL";
             termsAcceptedVersion?: number;
+            /** Format: uuid */
+            confirmTransferId?: string;
         };
         Checkout: {
             /** Format: uuid */

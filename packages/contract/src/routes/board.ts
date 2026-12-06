@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES, BOOKING_STATUSES, JOB_STEPS } from "../enums.js";
+import { AGREED_WORK_STATUSES, BAY_TYPES, BOOKING_STATUSES, JOB_STEPS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 
 export const BoardQuery = z
@@ -33,6 +33,11 @@ export const BoardItem = z
         .strictObject({ id: z.uuid(), end: Myt })
         .nullable()
         .openapi({ description: "The Booking the Job came from and where it was booked to end; null for a Walk-in" }),
+      agreedWork: z
+        .enum(AGREED_WORK_STATUSES)
+        .exclude(["superseded"])
+        .nullable()
+        .openapi({ description: "The latest Agreed Work version's status; null before there is one" }),
     }),
   ])
   .openapi("BoardItem");

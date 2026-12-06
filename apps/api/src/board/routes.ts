@@ -1,11 +1,23 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
 import { BoardBookingStatus, BoardJobStep, boardRoute } from "@wg/contract";
+import type { BoardItem } from "@wg/contract";
+import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { bay, booking, branch, branchHours, closedDate, customer, job, vehicle } from "../db/schema/index.js";
+import {
+  agreedWork,
+  bay,
+  booking,
+  branch,
+  branchHours,
+  closedDate,
+  customer,
+  job,
+  vehicle,
+} from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
 import { DAY, mytAt, mytDay, mytIso } from "../time.js";
@@ -33,6 +45,24 @@ async function openingHours(db: Db, branchId: string, date: string) {
     .from(branchHours)
     .where(and(eq(branchHours.branchId, branchId), eq(branchHours.weekday, weekday)));
   return h?.opensAt && h.closesAt ? { opensAt: h.opensAt.slice(0, 5), closesAt: h.closesAt.slice(0, 5) } : null;
+}
+
+type AgreedWorkState = Extract<z.infer<typeof BoardItem>, { kind: "job" }>["agreedWork"];
+
+// each Job's latest Agreed Work status, for its card
+async function agreedWorkStates(db: Db, jobIds: string[]) {
+  const rows = jobIds.length
+    ? await db
+        .selectDistinctOn([agreedWork.jobId], { jobId: agreedWork.jobId, status: agreedWork.status })
+        .from(agreedWork)
+        .where(inArray(agreedWork.jobId, jobIds))
+        .orderBy(agreedWork.jobId, desc(agreedWork.version))
+    : [];
+  const states = new Map(rows.map((r) => [r.jobId, r.status]));
+  return (jobId: string): AgreedWorkState => {
+    const status = states.get(jobId);
+    return status && status !== "superseded" ? status : null;
+  };
 }
 
 export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
@@ -96,6 +126,10 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       openingHours(db, branchId, date),
     ]);
 
+    const agreedWorkOf = await agreedWorkStates(
+      db,
+      jobs.map((j) => j.id),
+    );
     const view = decision.view === "full" ? "full" : "limited";
     const full = view === "full";
     const shown = (r: Omit<(typeof bookings)[number], "status">) => ({
@@ -117,6 +151,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           ...shown(r),
           status: BoardJobStep.parse(r.status),
           booking: r.bookingId ? { id: r.bookingId, end: mytIso(new Date(r.bookedEnd)) } : null,
+          agreedWork: agreedWorkOf(r.id),
         },
       })),
     ].sort((a, b) => a.item.start.localeCompare(b.item.start));

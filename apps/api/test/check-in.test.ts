@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -180,12 +180,20 @@ beforeAll(async () => {
 // each staff-made Booking gets a Bay of its own, so they never clash
 let nextBay = 0;
 async function staffBooking(
-  opts: { customerId?: string; kind?: "service" | "inspection_visit"; day?: string; services?: string[] } = {},
+  opts: {
+    customerId?: string;
+    kind?: "service" | "inspection_visit";
+    day?: string;
+    services?: string[];
+    hours?: [string, string];
+    bayId?: string;
+  } = {},
 ) {
   const customerId = opts.customerId ?? (await makeCustomer(pg.db)).id;
   const vehicle = await makeVehicle(pg.db, customerId);
-  const timeRange = `[${myt(`${opts.day ?? TODAY} 16:00`)},${myt(`${opts.day ?? TODAY} 17:00`)})`;
-  const bayId = bays[nextBay++]!;
+  const [from, to] = opts.hours ?? ["16:00", "17:00"];
+  const timeRange = `[${myt(`${opts.day ?? TODAY} ${from}`)},${myt(`${opts.day ?? TODAY} ${to}`)})`;
+  const bayId = opts.bayId ?? bays[nextBay++]!;
   const [row] = await pg.db
     .insert(s.booking)
     .values({
@@ -470,6 +478,7 @@ describe("POST /api/admin/checkin/lookup", () => {
           customer: { id: m.customerId, name: expect.any(String), phone: m.phone },
           vehicle: { id: today.vehicleId, plate: "VBA 2026", make: null, model: null, sizeClass: "M" },
           termsToAccept: TERMS_VERSION,
+          heldTransfers: [],
         },
       ],
     });
@@ -753,6 +762,355 @@ describe("assigning a Detailer", () => {
       expect(res.status).toBe(422);
       expect(await problemType(res)).toBe("/problems/not-a-detailer");
     }
+  });
+});
+
+// a Bay with nothing on it over the given MYT hours today
+async function freeBay(from: string, to: string) {
+  const taken = await pg.db
+    .select({ bayId: s.bayClaim.bayId })
+    .from(s.bayClaim)
+    .where(
+      sql`${s.bayClaim.timeRange} && tstzrange(${myt(`${TODAY} ${from}`)}::timestamptz, ${myt(`${TODAY} ${to}`)}::timestamptz)`,
+    );
+  return bays.find((b) => !taken.some((t) => t.bayId === b))!;
+}
+
+const claimOf = async (jobId: string) => {
+  const [claim] = await pg.db.select().from(s.bayClaim).where(eq(s.bayClaim.jobId, jobId));
+  return claim?.timeRange;
+};
+const statuses = (results: Response[]) => results.map((r) => r.status).sort();
+
+// holds a row lock from outside the app, so racing requests queue behind it in the order they're fired
+async function lockedRace(table: string, id: string, calls: (() => Response | Promise<Response>)[]) {
+  const holder = await pg.owner.connect();
+  const waiting = async (count: number) => {
+    for (let i = 0; i < 40; i++) {
+      const { rows } = await pg.owner.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND state = 'active'",
+      );
+      if (rows[0]!.n >= count) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  };
+  try {
+    await holder.query("BEGIN");
+    await holder.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR UPDATE`, [id]);
+    const fired: (Response | Promise<Response>)[] = [];
+    for (const call of calls) {
+      fired.push(call());
+      await waiting(fired.length);
+    }
+    await holder.query("COMMIT");
+    return await Promise.all(fired);
+  } finally {
+    holder.release();
+  }
+}
+
+describe("racing requests", () => {
+  async function declined() {
+    const m = await makeMember();
+    const job = await awaitingDecision(m);
+    expect((await decide(m, job.id, 1, "decline")).status).toBe(200);
+    const [v1] = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id));
+    return { job, v1: v1! };
+  }
+  const refundsOf = (jobId: string) =>
+    pg.db
+      .select()
+      .from(s.payment)
+      .where(and(eq(s.payment.jobId, jobId), eq(s.payment.kind, "refund")));
+
+  it("a revert then a cancel: the revert wins and nothing is refunded", { timeout: 20_000 }, async () => {
+    const { job, v1 } = await declined();
+    const [reverted, cancelled] = await lockedRace("agreed_work", v1.id, [() => revert(job.id), () => cancel(job.id)]);
+    expect(reverted!.status).toBe(200);
+    expect(cancelled!.status).toBe(409);
+    expect(await problemType(cancelled!)).toBe("/problems/agreed-work-closed");
+
+    const [row] = await pg.db.select().from(s.job).where(eq(s.job.id, job.id));
+    expect(row!.step).toBe("checked_in");
+    expect(await refundsOf(job.id)).toEqual([]);
+    expect(await claimOf(job.id)).toBeDefined();
+  });
+
+  it("a cancel then a revert: the cancel wins and no new version is agreed", { timeout: 20_000 }, async () => {
+    const { job, v1 } = await declined();
+    const [cancelled, reverted] = await lockedRace("agreed_work", v1.id, [() => cancel(job.id), () => revert(job.id)]);
+    expect(cancelled!.status).toBe(200);
+    expect(reverted!.status).toBe(409);
+    expect(await problemType(reverted!)).toBe("/problems/job-closed");
+
+    const versions = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id));
+    expect(versions.map((v) => [v.version, v.status])).toEqual([[1, "declined"]]);
+    expect(await refundsOf(job.id)).toHaveLength(1);
+    expect(await claimOf(job.id)).toBeUndefined();
+  });
+
+  it("checks a Booking in once", async () => {
+    const booking = await staffBooking();
+    const body = { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION };
+    expect(statuses(await Promise.all([checkIn(booking.id, body), checkIn(booking.id, body)]))).toEqual([201, 409]);
+    expect(await pg.db.select().from(s.job).where(eq(s.job.bookingId, booking.id))).toHaveLength(1);
+    expect(
+      await pg.db
+        .select()
+        .from(s.agreedWork)
+        .innerJoin(s.job, eq(s.job.id, s.agreedWork.jobId))
+        .where(eq(s.job.bookingId, booking.id)),
+    ).toHaveLength(1);
+  });
+
+  it("takes one decision", async () => {
+    const m = await makeMember();
+    const job = await awaitingDecision(m);
+    const results = await Promise.all([decide(m, job.id, 1, "agree"), decide(m, job.id, 1, "decline")]);
+    expect(statuses(results)).toEqual([200, 409]);
+    const [v1] = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id));
+    const won = results.find((r) => r.status === 200)!;
+    expect(((await won.json()) as AgreedWork).status).toBe(v1!.status);
+    const audit = (await auditFor([job.id])).map((a) => a.action);
+    expect(audit.filter((a) => a === "agreed_work.agree" || a === "agreed_work.decline")).toHaveLength(1);
+  });
+
+  it("cancels and refunds once", async () => {
+    const { job } = await declined();
+    expect(statuses(await Promise.all([cancel(job.id), cancel(job.id)]))).toEqual([200, 409]);
+    expect(await refundsOf(job.id)).toHaveLength(1);
+    expect((await auditFor([job.id])).filter((a) => a.action === "job.cancel")).toHaveLength(1);
+  });
+});
+
+describe("sending Agreed Work again", () => {
+  it("doesn't message the Customer again or write another audit row", async () => {
+    const m = await makeMember();
+    const job = await awaitingDecision(m);
+    const again = await Promise.all([send(job.id), send(job.id)]);
+    for (const res of again) {
+      expect((await jobOf(res)).agreedWork).toMatchObject({ version: 1, status: "proposed", awaitingCustomer: true });
+    }
+    const asked = (await inbox(pg.db, m.phone)).filter((msg) => msg.event === "agreed_work.approve");
+    expect(asked).toHaveLength(1);
+    const bell = await pg.db.select().from(s.notification).where(eq(s.notification.customerId, m.customerId));
+    expect(bell.filter((b) => b.event === "agreed_work.approve")).toHaveLength(1);
+    expect((await auditFor([job.id])).map((a) => a.action)).toEqual(["job.checkin", "agreed_work.send"]);
+  });
+
+  it("still takes a yes the Customer gives at the counter", async () => {
+    const m = await makeMember();
+    const job = await awaitingDecision(m);
+    const agreed = await jobOf(await send(job.id, "confirmed_in_person"));
+    expect(agreed.agreedWork).toMatchObject({ version: 1, status: "agreed", approval: "in_person" });
+    expect((await auditFor([job.id])).map((a) => a.action)).toEqual([
+      "job.checkin",
+      "agreed_work.send",
+      "agreed_work.agree",
+    ]);
+    expect((await inbox(pg.db, m.phone)).filter((msg) => msg.event === "agreed_work.approve")).toHaveLength(1);
+  });
+});
+
+describe("a held Ownership Transfer", () => {
+  async function heldBooking(toCustomerId?: string) {
+    const booking = await staffBooking();
+    await pg.db
+      .update(s.vehicle)
+      .set({ plate: `HT ${++n}` })
+      .where(eq(s.vehicle.id, booking.vehicleId));
+    const buyer = toCustomerId ?? (await makeCustomer(pg.db)).id;
+    const [transfer] = await pg.db
+      .insert(s.ownershipTransfer)
+      .values({ vehicleId: booking.vehicleId, fromCustomerId: booking.customerId, toCustomerId: buyer, status: "held" })
+      .returning();
+    return { booking, transfer: transfer! };
+  }
+
+  it("shows at lookup and is confirmed at check-in", async () => {
+    const { booking, transfer } = await heldBooking();
+    const [buyer] = await pg.db.select().from(s.customer).where(eq(s.customer.id, transfer.toCustomerId));
+    const [car] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, booking.vehicleId));
+    const found = await t.post("admin", "/api/admin/checkin/lookup", {
+      cookie: staff.desk,
+      body: { branchId, plate: car!.plate },
+    });
+    expect(found.status).toBe(200);
+    const { bookings } = (await found.json()) as { bookings: { id: string; heldTransfers: unknown[] }[] };
+    expect(bookings.find((b) => b.id === booking.id)!.heldTransfers).toEqual([
+      { id: transfer.id, toCustomer: { id: buyer!.id, name: buyer!.name } },
+    ]);
+
+    await checkedIn(booking.id, { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION, confirmTransferId: transfer.id });
+    const [after] = await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.id, transfer.id));
+    expect(after).toMatchObject({
+      status: "confirmed",
+      confirmedByLoginId: expect.any(String),
+      confirmedAt: expect.any(Date),
+    });
+    const [owned] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, booking.vehicleId));
+    expect(owned!.ownerCustomerId).toBe(buyer!.id);
+    const audit = await auditFor([transfer.id]);
+    expect(audit).toEqual([
+      expect.objectContaining({ action: "ownership.confirm", customer_id: buyer!.id, branch_id: branchId }),
+    ]);
+  });
+
+  it("refuses another Vehicle's transfer, a missing one, or one already confirmed, all alike", async () => {
+    const { booking } = await heldBooking();
+    const other = await heldBooking();
+    await pg.db
+      .update(s.ownershipTransfer)
+      .set({ vehicleId: booking.vehicleId, status: "confirmed" })
+      .where(eq(s.ownershipTransfer.id, (await heldBooking()).transfer.id));
+    const confirmedId = (
+      await pg.db
+        .select()
+        .from(s.ownershipTransfer)
+        .where(and(eq(s.ownershipTransfer.vehicleId, booking.vehicleId), eq(s.ownershipTransfer.status, "confirmed")))
+    )[0]!.id;
+    for (const id of [other.transfer.id, uuid(), confirmedId]) {
+      const res = await checkIn(booking.id, {
+        mileageKm: 1,
+        termsAcceptedVersion: TERMS_VERSION,
+        confirmTransferId: id,
+      });
+      expect(res.status).toBe(422);
+      expect(await problemType(res)).toBe("/problems/transfer-not-held");
+    }
+    const [still] = await pg.db.select().from(s.booking).where(eq(s.booking.id, booking.id));
+    expect(still!.status).toBe("confirmed");
+    const [theirs] = await pg.db
+      .select()
+      .from(s.ownershipTransfer)
+      .where(eq(s.ownershipTransfer.id, other.transfer.id));
+    expect(theirs!.status).toBe("held");
+    expect((await checkIn(booking.id, { mileageKm: 1, confirmTransferId: "nope" })).status).toBe(400);
+  });
+
+  it("refuses Front Desk confirming a transfer to their own Customer", async () => {
+    const { booking, transfer } = await heldBooking(ownDesk.customerId);
+    const res = await checkIn(
+      booking.id,
+      { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION, confirmTransferId: transfer.id },
+      ownDesk.cookie,
+    );
+    expect(res.status).toBe(403);
+    const [after] = await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.id, transfer.id));
+    expect(after!.status).toBe("held");
+  });
+});
+
+describe("Bay time for longer Agreed Work", () => {
+  // polish booked 10:00 to 13:00, then an engine bay clean agreed on top
+  async function longerWork(next?: [string, string]) {
+    const bayId = await freeBay("10:00", "14:00");
+    const booking = await staffBooking({ hours: ["10:00", "13:00"], bayId });
+    const after = next ? await staffBooking({ hours: next, bayId }) : undefined;
+    const job = await checkedIn(booking.id, { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION });
+    await editWork(job.id, [{ serviceId: SERVICE.polish }, ENGINE_BAY]);
+    await beforePhoto(job.id);
+    return { job, booking, after };
+  }
+
+  it("extends the Job's claim by 30-minute steps when it fits", async () => {
+    const { job } = await longerWork();
+    const agreed = await jobOf(await send(job.id, "confirmed_in_person"));
+    expect(agreed.agreedWork.status).toBe("agreed");
+    const range = `[${myt(`${TODAY} 10:00`)},${myt(`${TODAY} 13:30`)})`;
+    const [row] = await pg.db.select().from(s.job).where(eq(s.job.id, job.id));
+    const same = await pg.owner.query<{ same: boolean }>(
+      "SELECT $1::tstzrange = $2::tstzrange AND $1::tstzrange = $3::tstzrange AS same",
+      [await claimOf(job.id), row!.occupiedRange, range],
+    );
+    expect(same.rows[0]!.same).toBe(true);
+    const events = await pg.db
+      .select()
+      .from(s.jobEvent)
+      .where(and(eq(s.jobEvent.jobId, job.id), eq(s.jobEvent.kind, "extend")));
+    expect(events).toEqual([
+      expect.objectContaining({
+        data: {
+          steps: 1,
+          from: new Date(myt(`${TODAY} 13:00`)).toISOString(),
+          to: new Date(myt(`${TODAY} 13:30`)).toISOString(),
+        },
+      }),
+    ]);
+  });
+
+  it("refuses with a clash when the next claim on the Bay is in the way", async () => {
+    const { job, booking, after } = await longerWork(["13:00", "14:00"]);
+    const res = await send(job.id, "confirmed_in_person");
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/bay-time-clash");
+
+    const [v1] = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id));
+    expect(v1!.status).toBe("proposed");
+    const same = await pg.owner.query<{ same: boolean }>("SELECT $1::tstzrange = $2::tstzrange AS same", [
+      await claimOf(job.id),
+      booking.timeRange,
+    ]);
+    expect(same.rows[0]!.same).toBe(true);
+    const [theirs] = await pg.db.select().from(s.bayClaim).where(eq(s.bayClaim.bookingId, after!.id));
+    expect(theirs!.bayId).toBe(booking.bayId);
+    expect((await auditFor([job.id])).map((a) => a.action)).toEqual(["job.checkin"]);
+  });
+
+  it("refuses the Customer's yes the same way when the work no longer fits", async () => {
+    const m = await makeMember();
+    const bayId = await freeBay("10:00", "14:00");
+    const booking = await staffBooking({ customerId: m.customerId, hours: ["10:00", "13:00"], bayId });
+    await staffBooking({ hours: ["13:00", "14:00"], bayId });
+    const job = await checkedIn(booking.id, { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION });
+    await editWork(job.id, [{ serviceId: SERVICE.polish }, ENGINE_BAY]);
+    await beforePhoto(job.id);
+    await send(job.id);
+    const res = await decide(m, job.id, 1, "agree");
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/bay-time-clash");
+    const [v1] = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id));
+    expect(v1!.status).toBe("proposed");
+  });
+});
+
+describe("going back to the booked work", () => {
+  it("prices it at the Size Class corrected at check-in, like v1", async () => {
+    const m = await makeMember();
+    const booking = await staffBooking({ customerId: m.customerId });
+    const job = await checkedIn(booking.id, { mileageKm: 1, sizeClass: "L", termsAcceptedVersion: TERMS_VERSION });
+    expect(job.agreedWork).toMatchObject({ totalSen: 35000, bookedTotalSen: 30000 });
+    await beforePhoto(job.id);
+    await send(job.id);
+    expect((await decide(m, job.id, 1, "decline")).status).toBe(200);
+
+    const reverted = await jobOf(await revert(job.id));
+    expect(reverted.agreedWork).toMatchObject({
+      version: 2,
+      status: "agreed",
+      totalSen: 35000,
+      lines: [expect.objectContaining({ serviceId: SERVICE.polish, priceSen: 35000, durationMin: 240 })],
+    });
+  });
+});
+
+describe("the board card", () => {
+  type BoardJob = { kind: string; id: string; agreedWork: string | null };
+  async function cardOf(jobId: string) {
+    const res = await t.get("admin", `/api/admin/board?branchId=${branchId}&date=${TODAY}`, { cookie: staff.desk });
+    expect(res.status).toBe(200);
+    const board = (await res.json()) as { bays: { items: BoardJob[] }[] };
+    return board.bays.flatMap((b) => b.items).find((i) => i.kind === "job" && i.id === jobId);
+  }
+
+  it("shows the Customer's decision on the Agreed Work", async () => {
+    const m = await makeMember();
+    const job = await awaitingDecision(m);
+    expect((await cardOf(job.id))!.agreedWork).toBe("proposed");
+    await decide(m, job.id, 1, "decline");
+    expect((await cardOf(job.id))!.agreedWork).toBe("declined");
+    await revert(job.id);
+    expect((await cardOf(job.id))!.agreedWork).toBe("agreed");
   });
 });
 

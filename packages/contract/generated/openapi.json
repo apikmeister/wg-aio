@@ -918,6 +918,19 @@
                 ],
                 "additionalProperties": false,
                 "description": "The Booking the Job came from and where it was booked to end; null for a Walk-in"
+              },
+              "agreedWork": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "proposed",
+                  "agreed",
+                  "declined",
+                  null
+                ],
+                "description": "The latest Agreed Work version's status; null before there is one"
               }
             },
             "required": [
@@ -928,7 +941,8 @@
               "vehicle",
               "customer",
               "status",
-              "booking"
+              "booking",
+              "agreedWork"
             ],
             "additionalProperties": false
           }
@@ -1457,6 +1471,40 @@
               "integer",
               "null"
             ]
+          },
+          "heldTransfers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "toCustomer": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "toCustomer"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -1468,7 +1516,8 @@
           "readyAt",
           "customer",
           "vehicle",
-          "termsToAccept"
+          "termsToAccept",
+          "heldTransfers"
         ],
         "additionalProperties": false
       },
@@ -1556,6 +1605,10 @@
           "termsAcceptedVersion": {
             "type": "integer",
             "exclusiveMinimum": 0
+          },
+          "confirmTransferId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -4409,7 +4462,7 @@
             }
           },
           "409": {
-            "description": "Already decided, or replaced by a newer version",
+            "description": "Already decided, replaced by a newer version, or the longer work clashes with the next claim on the Bay",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4595,7 +4648,7 @@
             }
           },
           "409": {
-            "description": "The Agreed Work wasn't declined",
+            "description": "The Agreed Work wasn't declined, the Job was cancelled, or the longer work clashes with the next claim on the Bay",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4609,7 +4662,7 @@
     },
     "/api/admin/jobs/{id}/agreed-work/send": {
       "post": {
-        "summary": "Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person.",
+        "summary": "Send the proposed Agreed Work. At or below the booked total it's agreed; above it, the Customer approves in the app unless they confirmed in person. Sending it again does nothing. Agreed work longer than the Bay time extends the Job's claim.",
         "security": [
           {
             "apiKey": []
@@ -4688,7 +4741,7 @@
             }
           },
           "409": {
-            "description": "No proposed Agreed Work to send",
+            "description": "No proposed Agreed Work to send, or the longer work clashes with the next claim on the Bay",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5246,7 +5299,7 @@
             }
           },
           "409": {
-            "description": "The Booking isn't confirmed",
+            "description": "The Booking isn't confirmed, or the transfer was confirmed by another request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5256,7 +5309,7 @@
             }
           },
           "422": {
-            "description": "The Booking isn't today, or the current Booking Terms weren't accepted",
+            "description": "The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7028,7 +7081,7 @@
             }
           },
           "409": {
-            "description": "The Agreed Work isn't agreed, or the Job is finished",
+            "description": "The Agreed Work isn't agreed, the Job is finished, or another request changed it first",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -118,7 +118,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     });
   }
 
-  return { slotsOn, withFreeBays };
+  return { slotsOn, withFreeBays, finishAfter };
 }
 
 export type BranchSchedule = Awaited<ReturnType<typeof loadBranch>>;

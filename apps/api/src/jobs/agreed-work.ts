@@ -11,9 +11,9 @@ import {
   service,
   serviceRate,
 } from "../db/schema/index.js";
+import type { Writer } from "./change.js";
 
 type Reader = Pick<Db, "select">;
-type Writer = Pick<Db, "select" | "insert" | "update" | "delete">;
 type SizeClass = (typeof serviceRate.$inferSelect)["sizeClass"];
 type Job = { id: string; bookingId: string | null };
 

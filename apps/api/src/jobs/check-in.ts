@@ -1,17 +1,28 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { randomInt } from "node:crypto";
 import { checkInLookupRoute, checkInRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { bookingAudit } from "../bookings/audit.js";
 import { currentTerms } from "../bookings/terms.js";
 import { resolveCheckInToken } from "../club/check-in-qr.js";
-import { bayClaim, booking, customer, job, jobEvent, termsAcceptance, vehicle } from "../db/schema/index.js";
+import {
+  bayClaim,
+  booking,
+  customer,
+  job,
+  jobEvent,
+  ownershipTransfer,
+  termsAcceptance,
+  vehicle,
+} from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { addDays, mytAt, mytDay } from "../time.js";
 import { addVersion, bookedLines, repriced } from "./agreed-work.js";
+import { commitOrConflict, Conflict, timelineRow } from "./change.js";
+import type { Acting } from "./change.js";
 import { adminJobView } from "./view.js";
 
 // no 0/O or 1/I, so it reads out loud at the counter
@@ -78,6 +89,19 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const allowed = rows.filter(
       (r) => can(actor, "checkin.perform", { branchId: r.booking.branchId, customerId: r.customer.id }).ok,
     );
+    const vehicleIds = allowed.map((r) => r.vehicle.id);
+    const held = vehicleIds.length
+      ? await db
+          .select({
+            id: ownershipTransfer.id,
+            vehicleId: ownershipTransfer.vehicleId,
+            toCustomer: { id: customer.id, name: customer.name },
+          })
+          .from(ownershipTransfer)
+          .innerJoin(customer, eq(customer.id, ownershipTransfer.toCustomerId))
+          .where(and(inArray(ownershipTransfer.vehicleId, vehicleIds), eq(ownershipTransfer.status, "held")))
+          .orderBy(ownershipTransfer.id)
+      : [];
     const bookings = await Promise.all(
       allowed.map(async (r) => {
         const terms = r.booking.termsVersionId ? undefined : await currentTerms(db, r.customer.id, now);
@@ -91,6 +115,9 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           customer: r.customer,
           vehicle: r.vehicle,
           termsToAccept: terms && !terms.acceptedAt ? terms.version : null,
+          heldTransfers: held
+            .filter((h) => h.vehicleId === r.vehicle.id)
+            .map(({ id, toCustomer }) => ({ id, toCustomer })),
         };
       }),
     );
@@ -99,7 +126,7 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   app.openapi(checkInRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const { mileageKm, damageNotes, sizeClass, termsAcceptedVersion } = c.req.valid("json");
+    const { mileageKm, damageNotes, sizeClass, termsAcceptedVersion, confirmTransferId } = c.req.valid("json");
     const actor = c.get("auth").actor;
     const [found] = await db
       .select({ booking, start: sql<string>`lower(${booking.timeRange})` })
@@ -118,17 +145,43 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const accepting = terms && !terms.acceptedAt;
     if (accepting && termsAcceptedVersion !== terms.version) return problem(c, 422, "terms-not-accepted");
 
+    // another Vehicle's transfer looks the same as one that isn't there
+    const [transfer] = confirmTransferId
+      ? await db
+          .select()
+          .from(ownershipTransfer)
+          .where(
+            and(
+              eq(ownershipTransfer.id, confirmTransferId),
+              eq(ownershipTransfer.vehicleId, booked.vehicleId),
+              eq(ownershipTransfer.status, "held"),
+            ),
+          )
+      : [];
+    if (confirmTransferId && !transfer) {
+      return problem(c, 422, "transfer-not-held", {
+        errors: [{ path: "confirmTransferId", message: "Not a held transfer for this Vehicle" }],
+      });
+    }
+    const parties = transfer ? [transfer.toCustomerId, transfer.fromCustomerId] : [];
+    for (const customerId of parties) {
+      if (customerId && !can(actor, "checkin.perform", { branchId: booked.branchId, customerId }).ok) {
+        return problem(c, 403, "forbidden");
+      }
+    }
+
     const size = sizeClass ?? booked.sizeClass;
     const lines = await repriced(db, await bookedLines(db, booked.id), size);
-    const record = bookingAudit(c, audit, target);
+    const acting: Acting = { actorId: actor.id, record: actorAudit(c, audit, target), now };
+    let made: typeof job.$inferSelect | undefined;
 
-    const made = await db.transaction(async (tx) => {
+    const conflict = await commitOrConflict(db, async (tx) => {
       const [checked] = await tx
         .update(booking)
         .set({ status: "checked_in", termsVersionId: booked.termsVersionId ?? terms?.id ?? null })
         .where(and(eq(booking.id, id), eq(booking.status, "confirmed")))
         .returning();
-      if (!checked) return undefined;
+      if (!checked) throw new Conflict("booking-not-confirmed");
       const [row] = await tx
         .insert(job)
         .values({
@@ -159,7 +212,7 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             recordedByLoginId: actor.id,
           })
           .onConflictDoNothing();
-        await record(
+        await acting.record(
           {
             action: "terms.accept",
             targetType: "booking",
@@ -169,10 +222,30 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           tx,
         );
       }
-      await tx
-        .insert(jobEvent)
-        .values({ jobId: row!.id, kind: "step", byLoginId: actor.id, at: now, data: { step: "checked_in" } });
-      await record(
+      if (transfer) {
+        const [confirmed] = await tx
+          .update(ownershipTransfer)
+          .set({ status: "confirmed", confirmedByLoginId: actor.id, confirmedAt: now })
+          .where(and(eq(ownershipTransfer.id, transfer.id), eq(ownershipTransfer.status, "held")))
+          .returning();
+        if (!confirmed) throw new Conflict("transfer-not-held");
+        await tx
+          .update(vehicle)
+          .set({ ownerCustomerId: transfer.toCustomerId, isStock: false })
+          .where(eq(vehicle.id, transfer.vehicleId));
+        await actorAudit(c, audit, { branchId: booked.branchId, customerId: transfer.toCustomerId })(
+          {
+            action: "ownership.confirm",
+            targetType: "ownership_transfer",
+            targetId: transfer.id,
+            before: { status: "held", ownerCustomerId: transfer.fromCustomerId },
+            after: { status: "confirmed", ownerCustomerId: transfer.toCustomerId, vehicleId: transfer.vehicleId },
+          },
+          tx,
+        );
+      }
+      await tx.insert(jobEvent).values(timelineRow(row!.id, acting, { kind: "step", data: { step: "checked_in" } }));
+      await acting.record(
         {
           action: "job.checkin",
           targetType: "job",
@@ -182,9 +255,9 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         },
         tx,
       );
-      return row!;
+      made = row!;
     });
-    if (!made) return problem(c, 409, "booking-not-confirmed");
-    return c.json(await adminJobView(db, made), 201);
+    if (conflict) return problem(c, 409, conflict);
+    return c.json(await adminJobView(db, made!), 201);
   });
 }
