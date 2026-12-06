@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Client } from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createClock } from "../src/clock.js";
 import { createDemoReset } from "../src/demo/reset.js";
@@ -16,13 +17,12 @@ const FARAH = "+601100001006";
 const AHMAD_LOGIN_SQL = "SELECT id FROM login WHERE phone = $1 AND customer_id IS NOT NULL";
 
 let realNow = new Date("2026-12-06T04:00:00Z");
-const reset = (afterLoad?: Parameters<typeof createDemoReset>[0]["afterLoad"]) =>
+const reset = () =>
   createDemoReset({
-    pool: pg.owner,
+    databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
     realNow: () => realNow,
-    ...(afterLoad ? { afterLoad } : {}),
   });
 
 const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
@@ -137,11 +137,12 @@ describe("Reset demo", () => {
     );
     expect(lots).toEqual([{ amount: 1050, remaining: 1050, status: "frozen" }]);
     const refunds = await q(
-      `SELECT r.status, r.amount_sen FROM refund_request r JOIN job j ON j.id = r.job_id
+      `SELECT r.status, r.amount_sen, (r.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date::text AS raised
+       FROM refund_request r JOIN job j ON j.id = r.job_id
        JOIN customer c ON c.id = j.customer_id WHERE c.phone = $1`,
       [FARAH],
     );
-    expect(refunds).toEqual([{ status: "open", amount_sen: 53000 }]);
+    expect(refunds).toEqual([{ status: "open", amount_sen: 53000, raised: "2026-12-03" }]);
   });
 
   it("leaves Bay G2 at Cheras free from 10:00 to 20:30", async () => {
@@ -256,10 +257,13 @@ describe("Reset demo", () => {
 
   it("leaves Siew Ling's +800 Adjustment Request waiting for the Owner", async () => {
     const rows = await q(
-      `SELECT a.points, a.category, a.status, l.staff_display_name AS by FROM adjustment_request a
-       JOIN login l ON l.id = a.requested_by_login_id`,
+      `SELECT a.points, a.category, a.status, l.staff_display_name AS by, a.created_at < $1 AS before_start
+       FROM adjustment_request a JOIN login l ON l.id = a.requested_by_login_id`,
+      [STORY_START],
     );
-    expect(rows).toEqual([{ points: 800, category: "compensation", status: "pending", by: "Siew Ling" }]);
+    expect(rows).toEqual([
+      { points: 800, category: "compensation", status: "pending", by: "Siew Ling", before_start: true },
+    ]);
   });
 
   it("rebuilds the daily rollups for every day before today", async () => {
@@ -290,6 +294,26 @@ describe("Reset demo", () => {
     expect(jobs.all_branches).toBe(jobs.raw);
   });
 
+  it("shares each Job's payments across its services to the sen", async () => {
+    const off = await q(
+      `WITH paid AS (
+         SELECT (j.collected_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date AS day, j.branch_id,
+           sum(CASE WHEN p.kind = 'refund' THEN -p.amount_sen ELSE p.amount_sen END) AS sen
+         FROM job j JOIN payment p ON p.status = 'succeeded'
+           AND (p.job_id = j.id OR (j.booking_id IS NOT NULL AND p.booking_id = j.booking_id))
+         WHERE j.collected_at < '2026-12-12 00:00+08'
+         GROUP BY 1, 2
+       ), rolled AS (
+         SELECT day, branch_id, sum(value) AS sen FROM daily_rollup
+         WHERE metric LIKE 'revenue_sen:service:%' AND branch_id IS NOT NULL GROUP BY 1, 2
+       )
+       SELECT p.day, p.sen AS paid, r.sen AS rolled FROM paid p
+       FULL JOIN rolled r ON r.day = p.day AND r.branch_id = p.branch_id
+       WHERE p.sen IS DISTINCT FROM r.sen`,
+    );
+    expect(off).toEqual([]);
+  });
+
   it("loads the very same rows every time", async () => {
     const before = await rowHashes();
     realNow = new Date(realNow.getTime() + 5 * 60_000);
@@ -302,11 +326,44 @@ describe("Reset demo", () => {
 describe("Reset demo with a wrong seed number", () => {
   it("fails, names the check and changes nothing", async () => {
     const before = await rowHashes();
-    const spoiled = reset(async (client) => {
-      await client.query("UPDATE customer SET points_balance = 3480 WHERE phone = $1", [AHMAD]);
-    });
-    expect(await spoiled({})).toEqual({ ok: false, failedCheck: "Ahmad's start" });
+    // stands in for a seed bug that puts Ahmad 20 Points off
+    await pg.owner.query(
+      `CREATE FUNCTION spoil() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN NEW.points_balance := NEW.points_balance + 20; RETURN NEW; END $$`,
+    );
+    await pg.owner.query(
+      `CREATE TRIGGER spoil BEFORE INSERT ON customer FOR EACH ROW WHEN (NEW.phone = '${AHMAD}') EXECUTE FUNCTION spoil()`,
+    );
+    try {
+      expect(await reset()({})).toEqual({ ok: false, failedCheck: "Ahmad's start" });
+    } finally {
+      await pg.owner.query("DROP TRIGGER spoil ON customer");
+      await pg.owner.query("DROP FUNCTION spoil()");
+    }
     expect(await rowHashes()).toEqual(before);
+  }, 120_000);
+});
+
+describe("the Reset demo login", () => {
+  const asResetLogin = async (sql: string) => {
+    const client = new Client({ connectionString: pg.resetUrl });
+    await client.connect();
+    try {
+      await client.query(sql);
+    } finally {
+      await client.end();
+    }
+  };
+
+  it("can't rewrite history or change the schema, but resets fine", async () => {
+    await expect(asResetLogin("UPDATE audit_log SET action = 'x'")).rejects.toThrow(/permission denied/);
+    await expect(asResetLogin("DELETE FROM points_movement")).rejects.toThrow(/permission denied/);
+    await expect(asResetLogin("DROP TABLE audit_log")).rejects.toThrow(/must be owner/);
+    await expect(asResetLogin("CREATE TABLE extra (id int)")).rejects.toThrow(/permission denied/);
+    await expect(asResetLogin("CREATE ROLE sneaky")).rejects.toThrow(/permission denied/);
+    // once it has switched to the app's role, not even a truncate
+    await expect(asResetLogin("BEGIN; SET LOCAL ROLE wg_app; TRUNCATE audit_log")).rejects.toThrow(/permission denied/);
+    expect((await reset()({})).ok).toBe(true);
   }, 120_000);
 });
 
@@ -347,18 +404,26 @@ describe("Reset demo and who stays signed in", () => {
 
 describe("Reset demo and due jobs", () => {
   it("holds the run-due lock while it works", async () => {
+    // a lock on customer stops the reset at its truncate, part way through
+    const blocker = await pg.owner.connect();
+    await blocker.query("BEGIN");
+    await blocker.query("LOCK TABLE customer IN ACCESS EXCLUSIVE MODE");
+    const running = reset()({});
     let lockFree: boolean | undefined;
-    const service = reset(async () => {
-      const other = await pg.owner.connect();
-      try {
-        const { rows } = await other.query<{ ok: boolean }>("SELECT pg_try_advisory_lock($1) AS ok", [RUN_DUE_LOCK]);
-        lockFree = rows[0]!.ok;
-        if (lockFree) await other.query("SELECT pg_advisory_unlock($1)", [RUN_DUE_LOCK]);
-      } finally {
-        other.release();
+    try {
+      for (let waited = 0; waited < 60_000; waited += 50) {
+        const stuck = await q(
+          "SELECT 1 FROM pg_stat_activity WHERE usename = 'wg_demo_reset' AND wait_event_type = 'Lock'",
+        );
+        if (stuck.length) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
       }
-    });
-    expect((await service({})).ok).toBe(true);
+      lockFree = (await one<{ ok: boolean }>("SELECT pg_try_advisory_xact_lock($1) AS ok", [RUN_DUE_LOCK])).ok;
+    } finally {
+      await blocker.query("COMMIT");
+      blocker.release();
+    }
     expect(lockFree).toBe(false);
+    expect((await running).ok).toBe(true);
   }, 120_000);
 });

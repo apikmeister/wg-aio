@@ -1,9 +1,9 @@
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { Pool } from "pg";
+import type { NodePgClient, NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema/index.js";
 
-export function createDb(pool: Pool) {
-  return drizzle(pool, { schema, casing: "snake_case" });
-}
+export type Db = NodePgDatabase<typeof schema>;
 
-export type Db = ReturnType<typeof createDb>;
+export function createDb(client: NodePgClient): Db {
+  return drizzle(client, { schema, casing: "snake_case" });
+}

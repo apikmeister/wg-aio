@@ -1,9 +1,10 @@
+import type { LANGUAGES, STAFF_ROLES } from "@wg/contract";
 import type { BranchCode } from "./catalogue.js";
 import { seedId } from "./util.js";
 
 // every name here is made up; nobody is the real owner
 
-export type StaffRole = "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
+type StaffRole = (typeof STAFF_ROLES)[number];
 
 export type StaffPersona = {
   key: string;
@@ -65,7 +66,7 @@ export const staffId = (key: string) => seedId(`login:staff:${key}`);
 export const staffIn = (branch: BranchCode, role: StaffRole) =>
   STAFF.filter((p) => p.branch === branch && p.role === role);
 
-export type Language = "en" | "ms" | "zh-CN";
+export type Language = (typeof LANGUAGES)[number];
 
 export type CustomerPersona = {
   key: "ahmad" | "tan" | "nurul" | "rajesh" | "lim" | "farah";

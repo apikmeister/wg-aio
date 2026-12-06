@@ -9,7 +9,6 @@ import type { addStory } from "./story.js";
 import { staffId, staffIn } from "./people.js";
 import { addDays, at, dayOf, daysBetween, plus, rng, seedId } from "./util.js";
 
-// what the history adds up to, from 13 Dec 2025 to 11 Dec 2026
 export const TARGETS = {
   firstDay: "2025-12-13",
   lastDay: "2026-12-11",
@@ -161,18 +160,15 @@ const FILM: { service: ServiceCode; label: string; from: number; to: number; day
   { service: "window_film", label: "SunTek window film, full set", from: 900, to: 2200, days: 1, weight: 15 },
 ];
 
-export const categoryOf = (codes: ServiceCode[]): Category => {
-  if (codes.some((c) => ["partial_ppf", "full_ppf", "headlight_mirror_ppf", "window_film"].includes(c))) return "film";
-  if (
-    codes.some((c) =>
-      ["basic_polish", "fine_polish", "ceramic_coating", "headlight_restoration", "glass_watermark"].includes(c),
-    )
-  )
-    return "polish";
-  if (codes.some((c) => ["leather_cleaning", "fabric_cleaning", "dashboard_trim_carpet", "sanitising"].includes(c)))
-    return "interior";
-  return "wash";
-};
+// a Job counts as the first of these its services fall in, and as a wash otherwise
+export const CATEGORY_SERVICES: [Exclude<Category, "wash">, ServiceCode[]][] = [
+  ["film", ["partial_ppf", "full_ppf", "headlight_mirror_ppf", "window_film"]],
+  ["polish", ["basic_polish", "fine_polish", "ceramic_coating", "headlight_restoration", "glass_watermark"]],
+  ["interior", ["leather_cleaning", "fabric_cleaning", "dashboard_trim_carpet", "sanitising"]],
+];
+
+export const categoryOf = (codes: ServiceCode[]): Category =>
+  CATEGORY_SERVICES.find(([, services]) => codes.some((c) => services.includes(c)))?.[0] ?? "wash";
 
 type Slot = { day: string; branch: BranchCode; category: Category };
 type Plan = Slot & {
@@ -260,7 +256,7 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
     });
   }
 
-  // lapsed: migrated from the old records, never came back, and their Points ran out
+  // migrated from the old records, never came back, and their Points ran out
   const lapsed = new Set(r.shuffle(bg.filter((c) => c.spec.tier === "silver")).slice(0, 40));
 
   const vehiclesOf = new Map<Customer, Vehicle[]>();
@@ -288,7 +284,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
   const active = bg.filter((c) => !lapsed.has(c));
   while (extra-- > 0) newCar(r.pick(active));
 
-  // Job slots: branch per month, category mix
   const days = daysBetween(firstDay, TARGETS.lastDay);
   const storyCount = countStoryJobs(b);
   const total = TARGETS.jobs - storyCount.total;
@@ -299,7 +294,7 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
   );
   const slots: Slot[] = [];
   perMonth.forEach((n, m) => {
-    // Old Klang Road opened last and keeps growing; the others split the rest 45:35
+    // Old Klang Road opened last and keeps growing
     const okr = 0.14 + (0.12 * m) / (months - 1);
     const share = { okr, chr: ((1 - okr) * 45) / 80, kd: ((1 - okr) * 35) / 80 };
     const monthDays = days.slice(Math.floor((m * days.length) / months), Math.floor(((m + 1) * days.length) / months));
@@ -319,13 +314,13 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
   r.shuffle(cats)
     .slice(0, slots.length)
     .forEach((cat, i) => (slots[i]!.category = cat));
-  // no film at Old Klang Road: trade places with a slot elsewhere
+  // Old Klang Road has no film Bay
   for (const s of slots.filter((s) => s.category === "film" && s.branch === "okr")) {
     const other = slots.find((o) => o.branch !== "okr" && o.category !== "film" && o.day >= s.day)!;
     [s.category, other.category] = [other.category, s.category];
   }
 
-  // who comes in for what: big work first, to the Customers who need it for their Tier
+  // big work goes first, to the Customers who need it to reach their Tier
   const order: Category[] = ["film", "polish", "interior", "wash"];
   slots.sort((a, b2) => order.indexOf(a.category) - order.indexOf(b2.category) || (a.day < b2.day ? -1 : 1));
   const plans: Plan[] = [];
@@ -376,7 +371,7 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
     plans.push(p);
   }
 
-  // put them on the board, film first so the long ones get their Bay
+  // film first, so the long jobs get a Bay
   plans.sort((a, b2) =>
     a.day < b2.day ? -1 : a.day > b2.day ? 1 : order.indexOf(a.category) - order.indexOf(b2.category),
   );
@@ -385,7 +380,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
   let n = 0;
   for (const p of plans) {
     let placed: ReturnType<Builder["findSlot"]>;
-    // the planned day, then the days after it, then the days before
     const tryDays = [
       ...Array.from({ length: 21 }, (_, i) => addDays(p.day, i)),
       ...Array.from({ length: 20 }, (_, i) => addDays(p.day, -1 - i)),
@@ -399,7 +393,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
       const prefer = r.int(0, Math.max(0, span - 120));
       placed = b.findSlot(p.branch, day, p.services, p.vehicle.size, prefer, p.quote?.daysNeeded);
       placed ??= b.findSlot(p.branch, day, p.services, p.vehicle.size, 0, p.quote?.daysNeeded);
-      // everything in the history is done before the story day opens
       if (placed && placed.end > lastClose) placed = undefined;
     }
     if (!placed) {
@@ -443,14 +436,13 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
     b.addVisit(visit);
   }
 
-  // how far each Customer may spend before their Qualifying Points leave their Tier's band
+  // what each Customer may spend at checkout without leaving their Tier
   for (const c of bg) {
     const q = plan.get(c)!;
     c.spec.spendBudget =
       c.spec.tier === "black" ? q : c.spec.tier === "silver" ? 3000 : Math.max(0, q - TIER_RULES[c.spec.tier].min - 20);
   }
 
-  // no-shows: about 6% of all Bookings
   const booked = b.visits().filter((v) => v.source !== "walkin").length;
   const noShows = Math.round((booked * TARGETS.noShowRate) / (1 - TARGETS.noShowRate));
   const nsRng = rng("no-shows");
@@ -494,7 +486,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
     });
   }
 
-  // today at Kota Damansara and Old Klang Road: a normal day's Bookings
   const today = rng("today");
   for (const [branch, k] of [
     ["kd", 6],
@@ -532,7 +523,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
     }
   }
 
-  // three of the four car sales went to background Customers
   const buyerPool = r.shuffle(active.filter((c) => c.spec.tier !== "silver" && c.spec.tier !== "black"));
   for (const s of SHOWROOM_BUYERS) {
     const [day, time] = s.soldAt.split(" ") as [string, string];
@@ -545,7 +535,6 @@ export function addBackground(b: Builder, story: ReturnType<typeof addStory>) {
 
   return {
     lapsed: [...lapsed],
-    // the expired Points come from old Lots sized after the rest is settled
     addLapsedLots(target: number) {
       const lr = rng("lapsed");
       const people = [...lapsed];

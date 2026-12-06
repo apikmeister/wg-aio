@@ -19,6 +19,8 @@ export const config: Config = {
   databaseUrl: "postgres://unused",
   ipHashSalt: "test-salt-test-salt-test-salt-te",
   authSecret: "test-auth-secret-test-auth-secret",
+  webUrl: "http://web.test",
+  cacheRefreshKey: "cache-key-cache-key-cache-key-cache-key",
 };
 
 export const headers = (site: string, extra: Record<string, string> = {}) => ({
@@ -39,4 +41,5 @@ export const deps: Deps = {
   clock,
   audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
   outbox: createOutbox({ db, clock }),
+  cache: { refreshAll: async () => {} },
 };

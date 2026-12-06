@@ -5,6 +5,7 @@ import * as contractExports from "./routes/index.js";
 export * from "./routes/index.js";
 export * from "./problem.js";
 export * from "./enums.js";
+export * from "./cache.js";
 
 const isRoute = (value: unknown): value is RouteConfig =>
   typeof value === "object" && value !== null && "method" in value && "path" in value && "responses" in value;

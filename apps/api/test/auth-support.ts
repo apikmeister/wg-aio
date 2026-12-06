@@ -24,8 +24,7 @@ let ipCount = 0;
 // a fresh client IP per test keeps the per-IP limits from leaking between tests
 export const freshIp = () => `198.51.${100 + Math.floor(++ipCount / 250)}.${(ipCount % 250) + 1}`;
 
-// built on first use, once useDb has started the database. The clock is always the Demo Clock;
-// Demo Mode itself (and its access gate) is only on when the overrides say so.
+// built on first use, once useDb has started the database; Demo Mode is on only if the overrides say so
 export function authApp(pg: Pg, overrides: Partial<Config> = {}, extraDeps: (d: Deps) => Partial<Deps> = () => ({})) {
   let now = new Date("2026-12-12T00:30:00Z");
   let built: ReturnType<typeof build> | undefined;

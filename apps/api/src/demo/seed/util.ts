@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { DAY, MINUTE } from "../../time.js";
+import { DAY } from "../../time.js";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
@@ -48,25 +48,11 @@ export function rng(stream: string) {
   };
 }
 
-// business dates are MYT calendar days, written yyyy-mm-dd
-const MYT_MS = 8 * 60 * MINUTE;
-export const at = (day: string, time = "00:00") => new Date(`${day}T${time}:00+08:00`);
-export const dayOf = (d: Date) => new Date(d.getTime() + MYT_MS).toISOString().slice(0, 10);
-export const minuteOfDay = (d: Date) => Math.round(((d.getTime() + MYT_MS) % DAY) / MINUTE);
+export { mytAt as at, mytDay as dayOf, addMonths } from "../../time.js";
+
 export const addDays = (day: string, n: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-export const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 export const plus = (d: Date, ms: number) => new Date(d.getTime() + ms);
-
-// same MYT wall time, n calendar months on; the 31st becomes the month's last day
-export function addMonths(d: Date, n: number) {
-  const local = new Date(d.getTime() + MYT_MS);
-  const y = local.getUTCFullYear();
-  const m = local.getUTCMonth() + n;
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  local.setUTCFullYear(y, m, Math.min(local.getUTCDate(), last));
-  return new Date(local.getTime() - MYT_MS);
-}
 
 export const daysBetween = (from: string, to: string) => {
   const days: string[] = [];

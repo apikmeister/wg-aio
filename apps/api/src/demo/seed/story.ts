@@ -89,16 +89,11 @@ export function addStory(b: Builder) {
     year: number,
   ) => b.addVehicle(owner, { key: `story:${key}`, make, model, size, plate, colour, year });
 
-  // Ahmad Rizal
   const x5Sold = at("2025-11-15", "11:00");
-  const ahmad = personaCustomer("ahmad", {
-    tier: "gold",
-    earlier: { tier: "silver", until: x5Sold },
-    joinedAt: at("2024-10-19"),
-  });
+  const ahmad = personaCustomer("ahmad", { tier: "gold", earlier: { tier: "silver", until: x5Sold } });
   const civic = car(ahmad, "ahmad-civic", "Honda", "Civic FE", "M", "WXY 8812", "Platinum White", 2023);
   const x5 = car(ahmad, "ahmad-x5", "BMW", "X5 xDrive45e M Sport", "L", "VFR 365", "Carbon Black", 2023);
-  // from the old loyalty records, spent long ago
+  // old loyalty records; spends go in steps of 20, so 3,460 is out of reach without this Lot
   b.migrationLot(ahmad, "ahmad-2024", 290, at("2024-10-19", "12:00"));
   const showroom = addShowroom(b, { ahmad, x5, x5Sold });
   b.rows.tierChange.push({
@@ -177,7 +172,6 @@ export function addStory(b: Builder) {
     start: "2026-11-28 09:30",
   });
 
-  // Lim Wei Ken
   const invited = at("2026-03-01", "10:00");
   const lim = personaCustomer("lim", {
     tier: "black",
@@ -249,7 +243,6 @@ export function addStory(b: Builder) {
     status: "active",
   });
 
-  // Rajesh Kumar
   const rajesh = personaCustomer("rajesh", { joinedAt: at("2024-12-20") });
   const myvi = car(rajesh, "rajesh-myvi", "Perodua", "Myvi 1.5 AV", "S", "BNM 4417", "Granite Grey", 2020);
   b.migrationLot(rajesh, "rajesh-2024", 400, at("2024-12-20", "12:00"));
@@ -261,12 +254,10 @@ export function addStory(b: Builder) {
     start: "2026-06-02 10:00",
   });
 
-  // Farah Aziz
   const farah = personaCustomer("farah", { joinedAt: at("2026-11-20") });
   const mazda = car(farah, "farah-mazda3", "Mazda", "3 Sedan 2.0", "M", "VFA 6620", "Soul Red", 2022);
   const farahVisit = visit(farah, mazda, { branch: "chr", bay: "G1", services: polish, start: "2026-11-28 10:00" });
 
-  // Nurul Huda: a Walk-in nobody has claimed
   const nurul = b.addCustomer({
     key: "persona:nurul",
     id: personaCustomerId("nurul"),
@@ -310,6 +301,7 @@ export function addStory(b: Builder) {
     showroom,
     afterSettle() {
       b.freeze(farah, `job:${farahVisit.key}`);
+      const refundRaised = at("2026-12-03", "15:40");
       b.rows.refundRequest.push({
         id: seedId("refund:farah"),
         jobId: seedId(`job:${farahVisit.key}`),
@@ -318,6 +310,8 @@ export function addStory(b: Builder) {
         reason: "Coating haze on the bonnet and roof a few days after collection.",
         raisedByLoginId: staffId("siewling"),
         status: "open",
+        createdAt: refundRaised,
+        updatedAt: refundRaised,
       });
       const reminder = b.rows.careReminder.find((r) => r.vehicleId === myvi.id)!;
       reminder.dueOn = "2026-09-02";

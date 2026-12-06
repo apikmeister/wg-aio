@@ -28,12 +28,11 @@ const codeHash = (config: Config, demo: DemoConfig) =>
 // the hash includes the target site, so a token is useless anywhere else
 const hopHash = (site: Site, token: string) => sha256(`hop:${site}:${token}`);
 
-export function accessGate(config: Config, db: Db, realNow: () => Date): MiddlewareHandler<AppEnv> {
+export function accessGate(config: Config, demo: DemoConfig, db: Db, realNow: () => Date): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (c.req.path.startsWith("/api/internal/") || OPEN_PATHS.has(c.req.path)) return next();
     const token = getCookie(c, ACCESS_COOKIE);
-    const demo = config.demo;
-    if (!token || !demo) return problem(c, 403, "forbidden");
+    if (!token) return problem(c, 403, "forbidden");
     const [row] = await db
       .select({ site: accessToken.site })
       .from(accessToken)
@@ -50,10 +49,10 @@ export function accessGate(config: Config, db: Db, realNow: () => Date): Middlew
   };
 }
 
-export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoConfig | undefined) {
+export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoConfig) {
   const { db, clock, limiter, bucket, config } = kit;
 
-  async function grantAccess(c: Context<AppEnv>, now: Date, demo: DemoConfig) {
+  async function grantAccess(c: Context<AppEnv>, now: Date) {
     const token = newToken();
     await db.insert(accessToken).values({
       tokenHash: sha256(token),
@@ -72,7 +71,6 @@ export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoC
 
   app.openapi(demoEnterRoute, async (c) => {
     const { code } = c.req.valid("json");
-    if (!demo) return problem(c, 404, "not-found");
     const now = clock.realNow();
     const ip = c.get("clientIp");
     const check: Check = [ip && bucket("demo:enter:ip", ip), ENTER_IP];
@@ -82,7 +80,7 @@ export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoC
       await limiter.hitAll([check], now);
       return problem(c, 401, "unauthorized");
     }
-    await grantAccess(c, now, demo);
+    await grantAccess(c, now);
     return c.body(null, 204);
   });
 
@@ -102,7 +100,6 @@ export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoC
 
   app.openapi(demoHopRedeemRoute, async (c) => {
     const { token } = c.req.valid("json");
-    if (!demo) return problem(c, 404, "not-found");
     const now = clock.realNow();
     const [used] = await db
       .update(authToken)
@@ -117,7 +114,7 @@ export function accessRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoC
       )
       .returning({ kind: authToken.kind });
     if (!used) return problem(c, 401, "invalid-token");
-    await grantAccess(c, now, demo);
+    await grantAccess(c, now);
     return c.body(null, 204);
   });
 }

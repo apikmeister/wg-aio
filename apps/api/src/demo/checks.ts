@@ -1,8 +1,8 @@
 import type { PoolClient } from "pg";
-import { TARGETS } from "./seed/background.js";
+import { mytAt } from "../time.js";
+import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
 import { bayId, BRANCHES, COMPANY } from "./seed/catalogue.js";
 import { persona } from "./seed/people.js";
-import { at } from "./seed/util.js";
 
 type Query = Pick<PoolClient, "query">;
 // a failed check says what it found
@@ -40,7 +40,7 @@ export const SEED_CHECKS: Check[] = [
       const row = await one<{ n: number }>(
         q,
         `SELECT count(*)::int AS n FROM bay_claim WHERE bay_id = $1 AND time_range && tstzrange($2, $3)`,
-        [bayId("chr", "G2"), at("2026-12-12", "10:00"), at("2026-12-12", "20:30")],
+        [bayId("chr", "G2"), mytAt("2026-12-12", "10:00"), mytAt("2026-12-12", "20:30")],
       );
       return row.n === 0 ? undefined : `${row.n} claims`;
     },
@@ -106,8 +106,8 @@ function same(found: Record<string, unknown>, want: Record<string, unknown>) {
 const within = (value: number, target: number) => Math.abs(value - target) <= target * 0.05;
 
 async function checkBackground(q: Query) {
-  const from = at(TARGETS.firstDay);
-  const to = at(TARGETS.lastDay, "23:59");
+  const from = mytAt(TARGETS.firstDay);
+  const to = mytAt(TARGETS.lastDay, "23:59");
   const t = await one<Record<string, number>>(
     q,
     `SELECT
@@ -157,9 +157,35 @@ async function checkBackground(q: Query) {
     ["Gold", n("gold"), TARGETS.tiers.gold],
     ["Platinum", n("platinum"), TARGETS.tiers.platinum],
   ];
+  const mix = await jobMix(q, from, to);
+  for (const [category, target] of Object.entries(TARGETS.mix)) {
+    tests.push([`${category} share`, (mix[category] ?? 0) / n("jobs"), target]);
+  }
   const off = tests.filter(([, value, target]) => !within(value, target));
   if (n("black") !== TARGETS.tiers.black) off.push(["Black", n("black"), TARGETS.tiers.black]);
   return off.length ? off.map(([k, v, w]) => `${k} ${round(v)}, target ${round(w)}`).join("; ") : undefined;
+}
+
+async function jobMix(q: Query, from: Date, to: Date) {
+  const params: unknown[] = [from, to];
+  const cases = CATEGORY_SERVICES.map(([category, services]) => {
+    params.push(services, category);
+    return `WHEN bool_or(s.code::text = ANY($${params.length - 1}::text[])) THEN $${params.length}::text`;
+  });
+  const { rows } = await q.query<{ category: string; n: number }>(
+    `SELECT category, count(*)::int AS n FROM (
+       SELECT CASE ${cases.join(" ")} ELSE 'wash' END AS category
+       FROM job j
+       JOIN agreed_work aw ON aw.job_id = j.id AND aw.status = 'agreed'
+       JOIN agreed_work_line l ON l.agreed_work_id = aw.id
+       LEFT JOIN quotation_line ql ON ql.id = l.quotation_line_id
+       JOIN service s ON s.id = COALESCE(l.service_id, ql.service_id)
+       WHERE j.collected_at BETWEEN $1 AND $2
+       GROUP BY j.id
+     ) x GROUP BY 1`,
+    params,
+  );
+  return Object.fromEntries(rows.map((r) => [r.category, r.n]));
 }
 
 const round = (x: number) => (Number.isInteger(x) ? x : Math.round(x * 1000) / 1000);

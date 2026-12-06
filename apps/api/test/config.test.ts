@@ -10,11 +10,13 @@ const base = {
   DATABASE_URL: "postgres://app@db/wg",
   IP_HASH_SALT: "s".repeat(32),
   AUTH_SECRET: "t".repeat(32),
+  WEB_URL: "http://web:3000",
+  CACHE_REFRESH_KEY: "c".repeat(40),
 };
 const demo = {
   DEMO_ACCESS_CODE: "secret-code-1234",
   DEMO_PERSONA_PASSWORD: "persona password",
-  DEMO_RESET_DATABASE_URL: "postgres://owner@db/wg",
+  DEMO_RESET_DATABASE_URL: "postgres://wg_demo_reset@db/wg",
 };
 
 describe("the Demo Mode settings", () => {

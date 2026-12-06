@@ -1,4 +1,4 @@
-import { DAY, HOUR, MINUTE } from "../../time.js";
+import { DAY, MINUTE, MYT_OFFSET } from "../../time.js";
 import type { Builder, Customer, Happening } from "./builder.js";
 import { DETAILERS, FRONT_DESK } from "./builder.js";
 import { BRANCHES, hoursOn } from "./catalogue.js";
@@ -45,9 +45,9 @@ const TEXT = {
 
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
-const clock = (d: Date) => new Date(d.getTime() + 8 * HOUR).toISOString().slice(11, 16);
+const clock = (d: Date) => new Date(d.getTime() + MYT_OFFSET).toISOString().slice(11, 16);
 const shortDay = (d: Date) =>
-  new Date(d.getTime() + 8 * HOUR).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  new Date(d.getTime() + MYT_OFFSET).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 // the last few days' Dev Inbox, audit log and the waiting Adjustment Request
 export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof addStory>) {
@@ -132,6 +132,8 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
     reason: "Car came back with the rear left door panel missed. Customer had to return.",
     requestedByLoginId: staffId("siewling"),
     status: "pending",
+    createdAt: requested,
+    updatedAt: requested,
   });
 
   type Entry = Omit<Rows["auditLog"][number], "id" | "realAt" | "demoAt"> & { at: Date };

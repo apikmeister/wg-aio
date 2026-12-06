@@ -37,12 +37,10 @@ export type CustomerSpec = {
   phone: string;
   language: Language;
   tier: Tier;
-  // the Tier before `until`, for a Customer whose Tier changed inside the history
   earlier?: { tier: Tier; until: Date };
   claimed: boolean;
   blackInvitedUntil?: Date;
   joinedAt: Date;
-  // background Customers may spend Points at checkout, within this many Qualifying Points
   spendBudget?: number;
   id?: string;
   loginId?: string;
@@ -137,7 +135,6 @@ export type Happening = {
 export const tierAt = (c: Customer, t: Date) =>
   c.spec.earlier && t < c.spec.earlier.until ? c.spec.earlier.tier : c.spec.tier;
 
-// the next 00:05 MYT expiry run at or after a Lot's expiry
 const expiryRun = (expiresAt: Date) => {
   const run = at(dayOf(expiresAt), "00:05");
   return run >= expiresAt ? run : at(addDays(dayOf(expiresAt), 1), "00:05");
@@ -154,7 +151,6 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
   const occupancy = new Map<string, [number, number][]>();
   const refRng = rng("referral-codes");
   const methodRng = rng("payment-methods");
-  // exact shares, dealt out in a fixed shuffled order
   const deal = <T>(shares: [T, number][]) => methodRng.shuffle(shares.flatMap(([m, n]) => Array<T>(n).fill(m)));
   const counterDeck = deal<"duitnow_qr" | "credit_card" | "debit_card">([
     ["duitnow_qr", 55],
@@ -275,7 +271,6 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
     throw new Error("seed job never finishes");
   }
 
-  // the close of the nth open day, counting the start day
   function finishAfterDays(branch: BranchCode, start: Date, days: number) {
     let day = dayOf(start);
     let n = 0;
@@ -296,7 +291,6 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
       : finishAfter(branch, start, workMinutes(services, size));
   }
 
-  // the first free Bay that takes the work, from the preferred start onwards that day
   function findSlot(
     branch: BranchCode,
     day: string,
@@ -884,7 +878,6 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
       c.row.firstJobCollectedAt = c.firstCollected ?? null;
     }
     rows.pointsLot.sort((a, b) => (a.id! < b.id! ? -1 : 1));
-    // a reminder that came due before now has gone out
     for (const r of rows.careReminder) if (r.dueOn < dayOf(now) && !r.lastSentAt) r.lastSentAt = at(r.dueOn, "10:00");
     return rows;
   }

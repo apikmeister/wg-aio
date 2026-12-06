@@ -9,7 +9,7 @@ export type KeyPair = { current: string; next?: string | undefined };
 export type DemoConfig = {
   accessCode: string;
   personaPassword: string;
-  // the migration owner's login: only it may clear the append-only tables on Reset demo
+  // the wg_demo_reset login, which may also truncate; used only while a reset runs
   resetDatabaseUrl: string;
 };
 
@@ -22,7 +22,8 @@ export type Config = {
   ipHashSalt: string;
   // keys sign-in code hashes and rate-limit names; kept apart from the IP salt
   authSecret: string;
-  // always set when demoMode is on
+  webUrl: string;
+  cacheRefreshKey: string;
   demo?: DemoConfig | undefined;
 };
 
@@ -44,6 +45,8 @@ const Env = z
     DATABASE_URL: z.string().startsWith("postgres"),
     IP_HASH_SALT: z.string().min(32),
     AUTH_SECRET: z.string().min(32),
+    WEB_URL: z.url().transform((u) => new URL(u).origin),
+    CACHE_REFRESH_KEY: key,
     DEMO_ACCESS_CODE: z.string().min(8).optional(),
     DEMO_PERSONA_PASSWORD: z.string().min(10).optional(),
     DEMO_RESET_DATABASE_URL: z.string().startsWith("postgres").optional(),
@@ -72,6 +75,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     databaseUrl: e.DATABASE_URL,
     ipHashSalt: e.IP_HASH_SALT,
     authSecret: e.AUTH_SECRET,
+    webUrl: e.WEB_URL,
+    cacheRefreshKey: e.CACHE_REFRESH_KEY,
     demo: demoMode
       ? {
           accessCode: e.DEMO_ACCESS_CODE!,

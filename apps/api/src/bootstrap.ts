@@ -1,10 +1,10 @@
 import { Pool } from "pg";
 import { createApp } from "./app.js";
 import { createAuditWriter } from "./audit.js";
+import { createCacheRefresher } from "./cache.js";
 import { createClock } from "./clock.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
-import { createDemoReset } from "./demo/reset.js";
 import { createDueRunner } from "./due/runner.js";
 import { createKeyRejections } from "./http/key-rejections.js";
 import { createOutbox } from "./messages/outbox.js";
@@ -25,13 +25,6 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
     clock,
     audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
     outbox: createOutbox({ db, clock }),
-    demoReset:
-      config.demo &&
-      createDemoReset({
-        pool: new Pool({ connectionString: config.demo.resetDatabaseUrl, max: 2 }),
-        personaPassword: config.demo.personaPassword,
-        ipSalt: config.ipHashSalt,
-        realNow: clock.realNow,
-      }),
+    cache: createCacheRefresher({ webUrl: config.webUrl, key: config.cacheRefreshKey }),
   });
 }

@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
+import { BUSINESS_TZ } from "../time.js";
 
-const TZ = "Asia/Kuala_Lumpur";
-const day = (col: string) => `((${col}) AT TIME ZONE '${TZ}')::date`;
+const day = (col: string) => `((${col}) AT TIME ZONE '${BUSINESS_TZ}')::date`;
 
 // each one yields (day, branch_id, company_id, metric, value) rows at Branch level, or with no Branch
 const METRICS = [
@@ -9,22 +9,30 @@ const METRICS = [
      CASE WHEN p.kind = 'refund' THEN -p.amount_sen ELSE p.amount_sen END
    FROM payment p WHERE p.status = 'succeeded'`,
 
-  // what was paid for a Job, shared across its agreed lines by list price
-  `SELECT ${day("j.collected_at")}, j.branch_id, br.company_id, 'revenue_sen:service:' || s.code,
-     floor(l.price_sen::numeric * paid.sen / aw.total_sen)
-   FROM job j
-   JOIN branch br ON br.id = j.branch_id
-   JOIN agreed_work aw ON aw.job_id = j.id AND aw.status = 'agreed'
-     AND aw.version = (SELECT max(version) FROM agreed_work x WHERE x.job_id = j.id AND x.status = 'agreed')
-   JOIN agreed_work_line l ON l.agreed_work_id = aw.id
-   LEFT JOIN quotation_line ql ON ql.id = l.quotation_line_id
-   JOIN service s ON s.id = COALESCE(l.service_id, ql.service_id)
-   JOIN LATERAL (
-     SELECT COALESCE(sum(CASE WHEN p.kind = 'refund' THEN -p.amount_sen ELSE p.amount_sen END), 0) AS sen
-     FROM payment p
-     WHERE p.status = 'succeeded' AND (p.job_id = j.id OR (j.booking_id IS NOT NULL AND p.booking_id = j.booking_id))
-   ) paid ON true
-   WHERE j.collected_at IS NOT NULL AND aw.total_sen > 0`,
+  // what was paid for a Job, shared across its agreed lines by list price; largest remainders get the odd sen
+  `SELECT d, branch_id, company_id, 'revenue_sen:service:' || code,
+     share + CASE WHEN rank <= paid - sum(share) OVER (PARTITION BY job_id) THEN 1 ELSE 0 END
+   FROM (
+     SELECT ${day("j.collected_at")} AS d, j.branch_id, br.company_id, s.code, j.id AS job_id, paid.sen AS paid,
+       floor(l.price_sen::numeric * paid.sen / aw.total_sen) AS share,
+       row_number() OVER (
+         PARTITION BY j.id
+         ORDER BY l.price_sen::numeric * paid.sen - floor(l.price_sen::numeric * paid.sen / aw.total_sen) * aw.total_sen DESC, l.id
+       ) AS rank
+     FROM job j
+     JOIN branch br ON br.id = j.branch_id
+     JOIN agreed_work aw ON aw.job_id = j.id AND aw.status = 'agreed'
+       AND aw.version = (SELECT max(version) FROM agreed_work x WHERE x.job_id = j.id AND x.status = 'agreed')
+     JOIN agreed_work_line l ON l.agreed_work_id = aw.id
+     LEFT JOIN quotation_line ql ON ql.id = l.quotation_line_id
+     JOIN service s ON s.id = COALESCE(l.service_id, ql.service_id)
+     JOIN LATERAL (
+       SELECT COALESCE(sum(CASE WHEN p.kind = 'refund' THEN -p.amount_sen ELSE p.amount_sen END), 0) AS sen
+       FROM payment p
+       WHERE p.status = 'succeeded' AND (p.job_id = j.id OR (j.booking_id IS NOT NULL AND p.booking_id = j.booking_id))
+     ) paid ON true
+     WHERE j.collected_at IS NOT NULL AND aw.total_sen > 0
+   ) lines`,
 
   `SELECT ${day("j.collected_at")}, j.branch_id, br.company_id, 'jobs', 1
    FROM job j JOIN branch br ON br.id = j.branch_id WHERE j.collected_at IS NOT NULL`,

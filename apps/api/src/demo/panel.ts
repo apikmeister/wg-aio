@@ -8,10 +8,10 @@ import type { Rule } from "../auth/limits.js";
 import type { DemoConfig } from "../config.js";
 import { customer, demoState, devInboxMessage } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { DAY } from "../time.js";
+import { addMonths, DAY } from "../time.js";
+import type { DemoReset } from "./reset.js";
 import { BRANCHES } from "./seed/catalogue.js";
 import { CUSTOMER_PERSONAS, personaCustomerId, STAFF, staffId } from "./seed/people.js";
-import { addMonths } from "./seed/util.js";
 
 const RESET_RULE: Rule = { limit: 1, windowMs: 30_000 };
 const PAGE = 50;
@@ -24,12 +24,11 @@ function decodeCursor(cursor: string) {
   return Number.isNaN(sentAt.getTime()) || !id || !uuid.test(id) ? undefined : { sentAt, id };
 }
 
-export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoConfig | undefined) {
-  const { db, clock, limiter, audit, auditCtx, runDue } = kit;
+export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoConfig, reset: DemoReset) {
+  const { db, clock, limiter, audit, auditCtx, runDue, cache } = kit;
 
   app.openapi(demoPersonasRoute, async (c) => {
     const { site } = c.req.valid("query");
-    if (!demo) return problem(c, 404, "not-found");
     if (site === "admin") {
       return c.json(
         {
@@ -115,6 +114,7 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
       auditCtx(c),
     );
     await runDue();
+    await cache.refreshAll();
     return c.json({ now: target.toISOString() }, 200);
   });
 
@@ -163,14 +163,13 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
 
   app.openapi(demoResetRoute, async (c) => {
     c.req.valid("json");
-    const reset = kit.demoReset;
-    if (!reset) return problem(c, 404, "not-found");
     const now = clock.realNow();
     const wait = await limiter.waitFor([["demo:reset", RESET_RULE]], now);
     if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
     await limiter.hit("demo:reset", RESET_RULE, now);
     const outcome = await reset(auditCtx(c));
     if (!outcome.ok) return problem(c, 500, "seed-check-failed", { check: outcome.failedCheck });
+    await cache.refreshAll();
     return c.json({ now: outcome.now.toISOString(), checks: outcome.checks }, 200);
   });
 }

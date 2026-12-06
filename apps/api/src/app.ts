@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { healthRoute, runDueRoute } from "@wg/contract";
 import type { AuditWriter } from "./audit.js";
+import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
 import type { Auth } from "./auth/sessions.js";
 import type { Clock } from "./clock.js";
@@ -41,7 +42,7 @@ export type Deps = {
   clock: Clock;
   audit: AuditWriter;
   outbox: Outbox;
-  // Demo Mode only
+  cache: CacheRefresher;
   demoReset?: DemoReset | undefined;
 };
 
@@ -91,8 +92,10 @@ export function createApp(config: Config, deps: Deps) {
     await next();
   });
 
-  if (config.demoMode) app.use("/api/*", accessGate(config, deps.db, deps.clock.realNow));
-  demoRoutes(app, config, deps);
+  if (config.demo) {
+    app.use("/api/*", accessGate(config, config.demo, deps.db, deps.clock.realNow));
+    demoRoutes(app, config, config.demo, deps);
+  }
   authRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));

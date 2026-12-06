@@ -1,8 +1,9 @@
-import { createHmac } from "node:crypto";
 import { getTableColumns } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
-import type { Pool, PoolClient } from "pg";
+import { Client, escapeIdentifier } from "pg";
+import { createAuditWriter } from "../audit.js";
 import { hashPassword } from "../auth/password.js";
+import { createClock } from "../clock.js";
+import { createDb } from "../db/client.js";
 import { RUN_DUE_LOCK } from "../due/runner.js";
 import { rebuildRollups } from "../reports/rollups.js";
 import { runSeedChecks } from "./checks.js";
@@ -18,13 +19,11 @@ const KEPT = ["access_token", "rate_limit", "session", "auth_token"];
 const PARAM_LIMIT = 60_000;
 
 export function createDemoReset(opts: {
-  // the owner connection: the app role may not truncate or rewrite the append-only tables
-  pool: Pool;
+  // the wg_demo_reset login: the app's rights plus TRUNCATE
+  databaseUrl: string;
   personaPassword: string;
   ipSalt: string;
   realNow: () => Date;
-  // runs after loading, before the checks; tests use it to spoil a number
-  afterLoad?: (q: Pick<PoolClient, "query">) => Promise<void>;
 }): DemoReset {
   // hashed once, so every reset loads the very same rows
   let seed: Promise<Rows> | undefined;
@@ -32,20 +31,30 @@ export function createDemoReset(opts: {
 
   return async (ctx) => {
     const data = await rows();
-    const client = await opts.pool.connect();
-    let broken: Error | undefined;
+    const client = new Client({ connectionString: opts.databaseUrl });
+    await client.connect();
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock($1)", [RUN_DUE_LOCK]);
       await client.query("CREATE TEMP TABLE kept_session ON COMMIT DROP AS SELECT * FROM session");
       await client.query("CREATE TEMP TABLE kept_auth_token ON COMMIT DROP AS SELECT * FROM auth_token");
+      await client.query("GRANT SELECT ON kept_session, kept_auth_token TO wg_app");
       const { rows: tables } = await client.query<{ name: string }>(
         "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' AND NOT (tablename = ANY($1)) ORDER BY 1",
         [KEPT],
       );
-      await client.query(`TRUNCATE ${tables.map((t) => `"${t.name}"`).join(", ")} RESTART IDENTITY CASCADE`);
+      const names = tables.map((t) => t.name);
+      await client.query(`TRUNCATE ${names.map(escapeIdentifier).join(", ")} CASCADE`);
+      // RESTART IDENTITY would need the owner, so the counters go back by hand
+      await client.query(
+        `SELECT setval(pg_get_serial_sequence(format('%I', table_name), column_name), 1, false)
+         FROM information_schema.columns
+         WHERE table_schema = 'public' AND is_identity = 'YES' AND table_name = ANY($1)`,
+        [names],
+      );
 
-      const db = drizzle(client, { casing: "snake_case" });
+      await client.query("SET LOCAL ROLE wg_app");
+      const db = createDb(client);
       for (const [key, table] of Object.entries(SEED_TABLES)) {
         const list = data[key as keyof Rows] as Record<string, unknown>[];
         const size = Math.max(1, Math.floor(PARAM_LIMIT / Object.keys(getTableColumns(table)).length));
@@ -63,7 +72,6 @@ export function createDemoReset(opts: {
         real,
       ]);
       await rebuildRollups(client, STORY_DAY);
-      await opts.afterLoad?.(client);
 
       const checked = await runSeedChecks(client, STORY_START);
       if (!checked.ok) {
@@ -71,18 +79,15 @@ export function createDemoReset(opts: {
         console.error(`seed check "${checked.failedCheck}" failed: ${checked.detail}`);
         return { ok: false, failedCheck: checked.failedCheck };
       }
-      await client.query(
-        "INSERT INTO audit_log (action, ip_hash, real_at, demo_at) VALUES ('demo.reset', $1, $2, $3)",
-        [ctx.clientIp ? createHmac("sha256", opts.ipSalt).update(ctx.clientIp).digest("hex") : null, real, STORY_START],
-      );
+      const clock = createClock({ db, demoMode: true, realNow: () => real });
+      await createAuditWriter({ db, clock, ipSalt: opts.ipSalt }).write({ action: "demo.reset" }, ctx);
       await client.query("COMMIT");
       return { ok: true, now: STORY_START, checks: checked.results };
     } catch (err) {
-      broken = err as Error;
       await client.query("ROLLBACK").catch(() => undefined);
       throw err;
     } finally {
-      client.release(broken);
+      await client.end().catch(() => undefined);
     }
   };
 }

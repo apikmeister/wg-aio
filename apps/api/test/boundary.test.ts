@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import type { Config } from "../src/config.js";
 import { createKeyRejections } from "../src/http/key-rejections.js";
+import { DEMO } from "./demo-support.js";
 import { config, deps, headers, KEY, NEXT_KEY } from "./support.js";
 
 function testApp(overrides: Partial<Config> = {}) {
@@ -84,7 +85,7 @@ describe("prefix and site binding", () => {
   // past the 404, a request with no access cookie stops at the Access Code gate
   it("hides /api/demo unless Demo Mode is on", async () => {
     expect((await get("/api/demo/echo", "club")).status).toBe(404);
-    expect((await get("/api/demo/echo", "club", { demoMode: true })).status).toBe(403);
+    expect((await get("/api/demo/echo", "club", { demoMode: true, demo: DEMO })).status).toBe(403);
   });
 
   it("refuses any other prefix", async () => {

@@ -1,14 +1,18 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ALL_CACHE_TAGS } from "@wg/contract";
+import { createCacheRefresher } from "../src/cache.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
 import { DAY, freshIp, meOf, sessionCookie } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { both, DEMO, demoApp, enter } from "./demo-support.js";
+import { startFakeWeb } from "./fake-web.js";
 import { config } from "./support.js";
 
 const pg = useDb();
 const STORY_START = "2026-12-12T00:30:00.000Z";
 
+let web: Awaited<ReturnType<typeof startFakeWeb>>;
 let dueRuns = 0;
 let resetService: DemoReset;
 const t = demoApp(pg, {}, () => ({
@@ -17,7 +21,10 @@ const t = demoApp(pg, {}, () => ({
     return "done";
   },
   demoReset: (ctx) => resetService(ctx),
+  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
 }));
+const refreshedEverything = (since: number) =>
+  web.calls.slice(since).some((c) => (c.body as { tags: string[] }).tags.length === ALL_CACHE_TAGS.length);
 
 type Persona = {
   kind: string;
@@ -39,9 +46,12 @@ let root: string;
 let club: string;
 let admin: string;
 
+afterAll(() => web.stop());
+
 beforeAll(async () => {
+  web = await startFakeWeb();
   resetService = createDemoReset({
-    pool: pg.owner,
+    databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
     realNow: () => t.now(),
@@ -132,11 +142,13 @@ describe("the Demo Clock", () => {
   it("moves forward a day, a week or a calendar month, runs the due jobs and audits the move", async () => {
     expect(await clockNow()).toBe(STORY_START);
     const runs = dueRuns;
+    const refreshes = web.calls.length;
     const day = await t.post("admin", "/api/demo/clock", { body: { advance: "1d" }, cookie: admin });
     expect(day.status).toBe(200);
     expect(await day.json()).toEqual({ now: "2026-12-13T00:30:00.000Z" });
     expect(await clockNow()).toBe("2026-12-13T00:30:00.000Z");
     expect(dueRuns).toBe(runs + 1);
+    expect(refreshedEverything(refreshes)).toBe(true);
 
     await t.post("admin", "/api/demo/clock", { body: { advance: "7d" }, cookie: admin });
     expect(await clockNow()).toBe("2026-12-20T00:30:00.000Z");
@@ -264,6 +276,7 @@ describe("the Reset demo route", () => {
 
   it("puts the clock back to the story start and allows one reset per 30 seconds", async () => {
     t.advance(60_000);
+    const refreshes = web.calls.length;
     const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
@@ -271,6 +284,7 @@ describe("the Reset demo route", () => {
     expect(body.checks).toContainEqual({ name: "Ahmad's start", status: "passed" });
     expect(body.checks).toContainEqual({ name: "Overrun", status: "not-built-yet" });
     expect(await clockNow()).toBe(STORY_START);
+    expect(refreshedEverything(refreshes)).toBe(true);
 
     const again = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: root });
     expect(again.status).toBe(429);
@@ -293,5 +307,25 @@ describe("the Reset demo route", () => {
   it("needs the access cookie", async () => {
     t.advance(60_000);
     expect((await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" } })).status).toBe(403);
+  });
+});
+
+describe("a web that can't be refreshed", () => {
+  it("fails neither a reset nor a clock move, and the key stays out of the log", async () => {
+    t.advance(60_000);
+    const real = resetService;
+    resetService = async () => ({ ok: true, now: new Date(STORY_START), checks: [] });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    web.answerWith(503);
+    try {
+      expect((await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: root })).status).toBe(200);
+      expect((await t.post("admin", "/api/demo/clock", { body: { advance: "1d" }, cookie: admin })).status).toBe(200);
+      expect(logged.mock.calls).toEqual([["cache refresh failed: HTTP 503"], ["cache refresh failed: HTTP 503"]]);
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(config.cacheRefreshKey);
+    } finally {
+      web.answerWith(200);
+      logged.mockRestore();
+      resetService = real;
+    }
   });
 });
