@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Mix tokens: each mode overrides HeroUI's variables on <html>, so its derived colours follow. */
+
+/* Everyday (light) */
+.wg-light {
+  --background: #f5f6f8;
+  --foreground: #16181d;
+  --surface: #ffffff;
+  --surface-foreground: #16181d;
+  --surface-secondary: #f0f1f4;
+  --surface-tertiary: #e8eaee;
+  --overlay: #ffffff;
+  --overlay-foreground: #16181d;
+  --muted: #5f6470;
+  --default: #eceef2;
+  --default-foreground: #16181d;
+  --border: #e3e5ea;
+  --separator: #eceef2;
+  --accent: #ffc800;
+  --accent-foreground: #16181d;
+  --focus: #16181d;
+  --field-background: #ffffff;
+  --field-foreground: #16181d;
+  --field-border: #c4c8d0;
+  --link: #16181d;
+}
+
+/* Showroom Noir (dark) */
+.wg-dark {
+  --background: #0b0b0c;
+  --foreground: #efebe2;
+  --surface: #151517;
+  --surface-foreground: #efebe2;
+  --surface-secondary: #1c1c1f;
+  --surface-secondary-foreground: #efebe2;
+  --surface-tertiary: #232327;
+  --surface-tertiary-foreground: #efebe2;
+  --overlay: #1c1c1f;
+  --overlay-foreground: #efebe2;
+  --muted: #a9a397;
+  --default: #232326;
+  --default-foreground: #efebe2;
+  --border: #2a2a2e;
+  --separator: #232326;
+  --accent: #f2c200;
+  --accent-foreground: #0b0b0c;
+  --focus: #f2c200;
+  --field-background: #1c1c1f;
+  --field-foreground: #efebe2;
+  --field-border: #45454b;
+  --link: #efebe2;
+}
+
+/* shape belongs to the side, not the mode */
+.surf-member,
+.surf-public {
+  --radius: 1rem;
+}
+.surf-admin {
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-archivo), var(--font-noto-sc), system-ui, sans-serif;
+  --color-field-border: var(--field-border);
+  --color-field-background: var(--field-background);
+  --color-field-foreground: var(--field-foreground);
+}
+
+html {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  accent-color: var(--accent);
+  caret-color: var(--foreground);
+  scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 55%, transparent);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+/* headings and big numbers run expanded, body text stays normal width */
+.wg-display {
+  font-stretch: 118%;
+  letter-spacing: -0.01em;
+}
+
+.wg-demo-banner {
+  background: #ffc800;
+  color: #16181d;
+}
+
+/* HeroUI draws unselected checkboxes and radios without an edge */
+:is(.wg-light, .wg-dark) :is(.checkbox__control, .radio__control) {
+  border-width: 1.5px;
+  border-color: var(--field-border);
+}
+:is(.wg-light, .wg-dark)
+  :is(.checkbox[data-selected="true"] .checkbox__control, .radio[data-selected="true"] .radio__control) {
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

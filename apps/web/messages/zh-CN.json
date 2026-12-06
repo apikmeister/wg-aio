@@ -1,0 +1,140 @@
+{
+  "_draft": "Draft, needs review by a native speaker",
+  "app": {
+    "root": "WG Detailing",
+    "rootTagline": "日常用车的高端护理",
+    "club": "WG Club",
+    "admin": "WG Admin"
+  },
+  "demo": {
+    "banner": "演示版。这里的所有姓名、电话号码和预约都是虚构的。",
+    "linksTitle": "演示"
+  },
+  "footer": {
+    "credit": "Fiqvis 制作的概念原型，并非 Wheelersgate 官方系统",
+    "companies": "公司"
+  },
+  "theme": {
+    "toLight": "切换到浅色模式",
+    "toDark": "切换到深色模式",
+    "light": "浅色模式",
+    "dark": "深色模式"
+  },
+  "language": {
+    "label": "语言",
+    "en": "English",
+    "ms": "Bahasa Melayu",
+    "zh-CN": "中文"
+  },
+  "nav": {
+    "main": "主菜单",
+    "openMenu": "打开菜单",
+    "closeMenu": "关闭菜单",
+    "signOut": "退出登录",
+    "dashboard": "仪表板",
+    "board": "工位看板",
+    "checkIn": "签到",
+    "walkIns": "临时到店",
+    "jobs": "工单",
+    "quotations": "报价单",
+    "customers": "客户",
+    "adjustmentRequests": "调整申请",
+    "refundRequests": "退款申请",
+    "showroom": "展厅",
+    "listings": "在售车辆",
+    "enquiries": "咨询",
+    "recordSale": "记录销售",
+    "mySales": "我的销售",
+    "reports": "报表",
+    "auditLog": "审计日志",
+    "signInSecurity": "登录安全",
+    "staff": "员工",
+    "settings": "设置",
+    "closedDates": "休息日",
+    "takings": "今日收款",
+    "myJobs": "我的工单",
+    "todaysBoard": "今日看板",
+    "profile": "个人资料",
+    "home": "首页",
+    "demoHub": "演示中心",
+    "devInbox": "开发收件箱",
+    "roadmap": "路线图",
+    "howItsBuilt": "构建与运行方式"
+  },
+  "roles": {
+    "owner": "老板",
+    "branch_manager": "分店经理",
+    "front_desk": "前台",
+    "detailer": "美容技师",
+    "sales": "销售"
+  },
+  "states": {
+    "loading": "加载中",
+    "errorTitle": "出了点问题",
+    "errorBody": "此页面未能加载。请重试；如果问题持续，请提供此代码：",
+    "retry": "重试",
+    "notFoundTitle": "找不到页面",
+    "notFoundBody": "这个地址没有对应的页面。",
+    "goHome": "返回首页",
+    "emptyTitle": "这里还没有内容",
+    "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。"
+  },
+  "root": {
+    "heading": "日常用车的高端护理",
+    "lead": "巴生谷三家分店的汽车护理服务，每次工单都可通过 WG Club 获得积分。",
+    "memberApp": "打开 WG Club",
+    "adminPortal": "员工登录",
+    "emptyTitle": "价格和分店信息即将上线",
+    "emptyBody": "价目表和分店营业时间将在后续版本中提供。"
+  },
+  "club": {
+    "welcome": "欢迎回来",
+    "homeEmptyTitle": "还没有预约",
+    "homeEmptyBody": "完成后，您的积分、车库和下次到店信息会显示在这里。",
+    "signedInAs": "已登录"
+  },
+  "signIn": {
+    "clubTitle": "登录 WG Club",
+    "clubLead": "使用您的手机号码。第一次来？同一个验证码会为您注册。",
+    "adminTitle": "员工登录",
+    "adminLead": "使用您的邮箱或手机号码和密码登录。",
+    "withPhone": "手机号码",
+    "withEmail": "邮箱",
+    "country": "国家代码",
+    "phone": "手机号码",
+    "phonePlaceholder": "11-0000 1001",
+    "sendCode": "发送验证码",
+    "code": "6 位验证码",
+    "codeSent": "我们已将验证码发送至 {phone}。",
+    "verify": "登录",
+    "resendIn": "{seconds} 秒后可重新发送",
+    "resend": "重新发送验证码",
+    "changePhone": "使用其他号码",
+    "email": "邮箱",
+    "password": "密码",
+    "identifier": "邮箱或手机号码",
+    "submit": "登录",
+    "working": "正在登录…"
+  },
+  "errors": {
+    "unauthorized": "请重新登录。",
+    "forbidden": "您无法在此执行该操作。",
+    "not-found": "未找到相关内容。",
+    "validation": "请检查标出的信息。",
+    "bad-request": "无法理解该请求。",
+    "unsupported-media-type": "无法理解该请求。",
+    "internal": "我们这边出了问题。",
+    "sign-in-failed": "这些信息与任何账户都不匹配。",
+    "wrong-code": "验证码错误或已过期。",
+    "attemptsLeft": "{count, plural, =0 {已无剩余次数，请重新获取验证码。} other {还剩 # 次机会。}}",
+    "locked": "尝试次数过多。请在 {minutes} 分钟后重试。",
+    "too-soon": "请等待 {seconds} 秒后再获取新的验证码。",
+    "too-many-requests": "获取验证码次数过多。请在 {minutes} 分钟后重试。",
+    "reauth-required": "请再次输入密码以继续。",
+    "invalid-token": "此链接已被使用或已过期。",
+    "weak-password": "请选择更长、更不常见的密码。",
+    "badGateway": "目前无法连接服务器。",
+    "network": "您似乎已离线。请检查网络连接后重试。",
+    "unknown": "出了点问题，请重试。"
+  }
+}

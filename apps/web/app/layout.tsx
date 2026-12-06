@@ -1,11 +1,56 @@
 import type { ReactNode } from "react";
+import type { Metadata, Viewport } from "next";
+import { Archivo, Noto_Sans_SC } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { QueryProvider } from "@/components/query-provider";
+import { DemoBanner, SiteFooter } from "@/components/site-chrome";
+import { ThemeProvider } from "@/components/theme";
+import { themeClasses } from "@/lib/prefs";
+import { serverEnv } from "@/lib/server/env";
+import { currentMode, currentSite } from "@/lib/server/request";
+import "./globals.css";
 
-export const metadata = { title: "WG Platform", robots: { index: false, follow: false } };
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
+const notoSc = Noto_Sans_SC({ preload: false, variable: "--font-noto-sc" });
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await currentSite();
+  const t = await getTranslations("app");
+  const name = t(site);
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    robots: { index: false, follow: false },
+    icons: { icon: "/assets/icon.svg" },
+  };
+}
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const site = await currentSite();
+  const mode = await currentMode(site);
+  const locale = await getLocale();
+  const { demoMode } = serverEnv();
+
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang={locale}
+      className={`${themeClasses(mode, site)} ${archivo.variable} ${notoSc.variable}`}
+      data-demo={demoMode ? "true" : undefined}
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+        <NextIntlClientProvider>
+          <ThemeProvider initial={mode}>
+            <QueryProvider>
+              {demoMode && <DemoBanner />}
+              <div className="flex flex-1 flex-col">{children}</div>
+              <SiteFooter />
+            </QueryProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

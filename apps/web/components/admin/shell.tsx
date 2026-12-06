@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { Button } from "@heroui/react";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { SignOutButton } from "@/components/sign-out-button";
+import { ThemeToggle } from "@/components/theme";
+import { Wordmark } from "@/components/wordmark";
+import type { StaffRole } from "@/lib/nav";
+import { Sidebar } from "./sidebar";
+
+type Props = {
+  role: StaffRole;
+  displayName: string;
+  demoMode: boolean;
+  rootOrigin: string;
+  children: ReactNode;
+};
+
+// laptop: a fixed sidebar; phone: a top bar that opens it as a drawer
+export function AdminShell({ role, displayName, demoMode, rootOrigin, children }: Props) {
+  const t = useTranslations();
+  const pathname = usePathname();
+  // remembers the page it was opened on, so navigating closes it
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+
+  const panel = (
+    <div className="flex h-full flex-col gap-4 p-3">
+      <div className="flex flex-col gap-0.5 px-3 pt-1">
+        <Wordmark name={t("app.admin")} />
+        <p className="truncate pt-2 text-sm font-medium">{displayName}</p>
+        <p className="text-xs text-muted">{t(`roles.${role}`)}</p>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <Sidebar
+          role={role}
+          demoMode={demoMode}
+          rootOrigin={rootOrigin}
+          footer={
+            <div className="flex flex-col gap-0.5">
+              <ThemeToggle withLabel />
+              <SignOutButton site="admin" />
+            </div>
+          }
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-1">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-separator bg-surface lg:block">
+        {panel}
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface px-4 py-2 lg:hidden">
+          <Wordmark name={t("app.admin")} />
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={open}
+            aria-controls="admin-drawer"
+            onPress={() => setOpenOn(open ? null : pathname)}
+          >
+            {t(open ? "nav.closeMenu" : "nav.openMenu")}
+          </Button>
+        </header>
+        {open && (
+          <div id="admin-drawer" className="border-b border-separator bg-surface lg:hidden">
+            {panel}
+          </div>
+        )}
+        <main className="flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">{children}</main>
+      </div>
+    </div>
+  );
+}
