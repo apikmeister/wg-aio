@@ -10,10 +10,10 @@ import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { bayClaim, booking, bookingLine, branch, customer, ownershipTransfer, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
-import { MINUTE, mytDay } from "../time.js";
+import { addDays, MINUTE, mytDay } from "../time.js";
 import { addOnRules, menuFor, pickServices } from "./menu.js";
 import type { MenuItem } from "./menu.js";
-import { addDays, heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
+import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 
 type Ctx = Context<AppEnv>;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };

@@ -2245,11 +2245,26 @@
                       },
                       "sen": {
                         "type": "integer"
+                      },
+                      "refundedSen": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "voidedSen": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "replacementSen": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     },
                     "required": [
                       "method",
-                      "sen"
+                      "sen",
+                      "refundedSen",
+                      "voidedSen",
+                      "replacementSen"
                     ],
                     "additionalProperties": false
                   }
@@ -2265,11 +2280,65 @@
               ],
               "additionalProperties": false
             }
+          },
+          "noBranch": {
+            "type": "object",
+            "properties": {
+              "takings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "duitnow_qr",
+                        "debit_card",
+                        "credit_card",
+                        "fpx",
+                        "card",
+                        "bank_transfer",
+                        "financing"
+                      ]
+                    },
+                    "sen": {
+                      "type": "integer"
+                    },
+                    "refundedSen": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "voidedSen": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "replacementSen": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "sen",
+                    "refundedSen",
+                    "voidedSen",
+                    "replacementSen"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "takings"
+            ],
+            "additionalProperties": false,
+            "description": "Payments with no Branch, such as car sales"
           }
         },
         "required": [
           "date",
-          "branches"
+          "branches",
+          "noBranch"
         ],
         "additionalProperties": false,
         "description": "Live"

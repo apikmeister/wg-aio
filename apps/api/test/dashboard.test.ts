@@ -8,6 +8,8 @@ import { freshIp, latestCode, sessionCookie } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { both, DEMO, demoApp, enter } from "./demo-support.js";
 import { createDueRunner } from "../src/due/runner.js";
+import type { DueJob } from "../src/due/runner.js";
+import { liveDay } from "../src/reports/rollups.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
@@ -15,11 +17,24 @@ const pg = useDb();
 
 let resetService: DemoReset;
 const bucket = memoryStorage();
+// stands in for a due job that writes into a day the same run is about to roll up
+let recordNext: (() => Promise<unknown>) | undefined;
+const recorder: DueJob = {
+  name: "test recorder",
+  async run() {
+    const record = recordNext;
+    recordNext = undefined;
+    await record?.();
+  },
+};
 // the real due jobs, so a clock move rolls up the days it passes
 const t = demoApp(pg, {}, (d) => ({
   demoReset: (ctx) => resetService(ctx),
   storage: bucket.storage,
-  runDue: createDueRunner(pg.appPool, dueJobs({ db: d.db, clock: d.clock, storage: bucket.storage, audit: d.audit })),
+  runDue: createDueRunner(
+    pg.appPool,
+    dueJobs({ db: d.db, clock: d.clock, storage: bucket.storage, audit: d.audit }, [recorder]),
+  ),
 }));
 
 type Dashboard = z.infer<typeof DashboardSchema>;
@@ -185,6 +200,25 @@ describe("the Owner dashboard at 08:30 on story day", () => {
     expect(JSON.stringify(d.customers)).not.toMatch(/\+60/);
   });
 
+  it("counts each Customer once this month, as new or returning, however often they came", async () => {
+    const d = await read();
+    const { rows } = await pg.owner.query<{ new: number; returning: number; visits: number }>(
+      `SELECT count(DISTINCT j.customer_id) FILTER (WHERE c.first_job_collected_at >= $1)::int AS new,
+         count(DISTINCT j.customer_id) FILTER (WHERE c.first_job_collected_at < $1)::int AS returning,
+         count(DISTINCT (j.customer_id, j.branch_id, (j.collected_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date))::int AS visits
+       FROM job j JOIN customer c ON c.id = j.customer_id
+       WHERE j.collected_at >= $1 AND j.collected_at < $2`,
+      ["2026-12-01T00:00:00+08:00", d.asOf],
+    );
+    const counted = rows[0]!;
+    // someone came back twice this month, so visits and Customers differ
+    expect(counted.visits).toBeGreaterThan(counted.new + counted.returning);
+    expect({ new: d.customers.new, returning: d.customers.returning }).toEqual({
+      new: counted.new,
+      returning: counted.returning,
+    });
+  });
+
   it("shows WG Club Points issued, spent and expired, and what is still owed in RM", async () => {
     const d = await read();
     const { sinceStart, outstanding } = d.club;
@@ -301,13 +335,114 @@ const moveClock = async (body: Record<string, string>) => {
   expect(res.status).toBe(200);
 };
 
+// a counter payment at Old Klang Road voided with a Manager PIN, then taken again by credit card
+async function voidedAndRetakenToday() {
+  const { rows } = await pg.owner.query<Record<string, string>>(
+    `SELECT br.id AS branch, br.company_id AS company, j.bay_id AS bay, j.customer_id AS customer, j.vehicle_id AS vehicle,
+       j.size_class AS size, (SELECT id FROM login ORDER BY id LIMIT 1) AS staff
+     FROM branch br JOIN job j ON j.branch_id = br.id
+     WHERE br.code = 'okr'
+     ORDER BY j.collected_at LIMIT 1`,
+  );
+  const w = rows[0]!;
+  const job = (
+    await pg.owner.query<{ id: string }>(
+      `INSERT INTO job (id, code, branch_id, bay_id, customer_id, vehicle_id, step, size_class, mileage_km, occupied_range)
+       VALUES (gen_random_uuid(), 'J-TEST-2', $1, $2, $3, $4, 'ready', $5, 61000, '[2026-12-12 17:00+08,2026-12-12 19:00+08)')
+       RETURNING id`,
+      [w.branch, w.bay, w.customer, w.vehicle, w.size],
+    )
+  ).rows[0]!.id;
+  const voided = (
+    await pg.owner.query<{ id: string }>(
+      `INSERT INTO payment (id, job_id, company_id, branch_id, kind, channel, method, amount_sen, status, paid_at, source_key,
+         void_by_login_id, void_approver_login_id, void_reason)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'balance', 'counter', 'debit_card', 20000, 'voided', '2026-12-12 19:00+08',
+         'test:voided', $4, $4, 'wrong card')
+       RETURNING id`,
+      [job, w.company, w.branch, w.staff],
+    )
+  ).rows[0]!.id;
+  await pg.owner.query(
+    `INSERT INTO payment (id, job_id, company_id, branch_id, kind, channel, method, amount_sen, status, paid_at, source_key,
+       replaces_payment_id)
+     VALUES (gen_random_uuid(), $1, $2, $3, 'balance', 'counter', 'credit_card', 20000, 'succeeded', '2026-12-12 19:05+08',
+       'test:retaken', $4)`,
+    [job, w.company, w.branch, voided],
+  );
+}
+
+// an Available car sold today for its full price, then RM5,000 of it refunded
+async function carSoldAndPartlyRefundedToday() {
+  const { rows } = await pg.owner.query<Record<string, string | number>>(
+    `SELECT l.id AS listing, l.price_sen AS price, co.id AS company,
+       (SELECT id FROM customer ORDER BY id LIMIT 1) AS buyer, (SELECT id FROM login ORDER BY id LIMIT 1) AS staff
+     FROM listing l CROSS JOIN company co
+     WHERE l.status = 'available' AND co.code = 'wg_automotives'
+     ORDER BY l.price_sen LIMIT 1`,
+  );
+  const s = rows[0]!;
+  await pg.owner.query("UPDATE listing SET status = 'sold' WHERE id = $1", [s.listing]);
+  const sale = (
+    await pg.owner.query<{ id: string }>(
+      `INSERT INTO car_sale (id, listing_id, buyer_customer_id, price_sen, points_discount, net_sen, points_earned,
+         sold_by_login_id, sold_at, status)
+       VALUES (gen_random_uuid(), $1, $2, $3, 0, $3, 0, $4, '2026-12-12 15:00+08', 'partly_refunded') RETURNING id`,
+      [s.listing, s.buyer, s.price, s.staff],
+    )
+  ).rows[0]!.id;
+  const paid = (
+    await pg.owner.query<{ id: string }>(
+      `INSERT INTO payment (id, car_sale_id, company_id, kind, channel, method, amount_sen, status, paid_at, source_key)
+       VALUES (gen_random_uuid(), $1, $2, 'car_sale', 'showroom', 'bank_transfer', $3, 'succeeded', '2026-12-12 15:00+08',
+         'test:car-sale') RETURNING id`,
+      [sale, s.company, s.price],
+    )
+  ).rows[0]!.id;
+  await pg.owner.query(
+    `INSERT INTO payment (id, car_sale_id, company_id, kind, channel, method, amount_sen, refunds_payment_id, status, paid_at,
+       source_key)
+     VALUES (gen_random_uuid(), $1, $2, 'refund', 'showroom', 'bank_transfer', 500000, $3, 'succeeded', '2026-12-12 18:00+08',
+       'test:car-refund')`,
+    [sale, s.company, paid],
+  );
+  return Number(s.price);
+}
+
+let beatDay: Dashboard;
+
 describe("past days from the rollups, today live", () => {
-  it("rolls a day up overnight to exactly what it showed live", async () => {
+  it("shows voided and replacement payments, and car-sale money under no Branch", async () => {
     await moveClock({ setTo: "2026-12-12T20:30:00+08:00" });
+    const start = await read();
+    await voidedAndRetakenToday();
+    const price = await carSoldAndPartlyRefundedToday();
+    const d = await read();
+
+    const okr = d.today.branches.find((b) => b.branchId === branchOf(d, "Old Klang Road"))!;
+    expect(okr.takings).toEqual([
+      { method: "debit_card", sen: 0, refundedSen: 0, voidedSen: 200 * RM, replacementSen: 0 },
+      { method: "credit_card", sen: 200 * RM, refundedSen: 0, voidedSen: 0, replacementSen: 200 * RM },
+    ]);
+    expect(d.today.noBranch.takings).toEqual([
+      { method: "bank_transfer", sen: price - 5000 * RM, refundedSen: 5000 * RM, voidedSen: 0, replacementSen: 0 },
+    ]);
+    expect(start.today.noBranch.takings).toEqual([]);
+
+    // the partly refunded sale still counts, less what went back
+    const dec = (x: Dashboard) => x.showroom.months.at(-1)!;
+    expect(dec(d).sales).toBe(dec(start).sales + 1);
+    expect(dec(d).sen).toBe(dec(start).sen + price - 5000 * RM);
+  });
+
+  it("rolls a day up overnight to exactly what it showed live", async () => {
     await walkInPaidToday();
     const before = await read();
+    beatDay = before;
     const kd = before.today.branches.find((b) => b.branchId === branchOf(before, "Kota Damansara"))!;
-    expect(kd.takings).toEqual([{ method: "credit_card", sen: 45 * RM }]);
+    expect(kd.takings).toEqual([
+      { method: "credit_card", sen: 45 * RM, refundedSen: 0, voidedSen: 0, replacementSen: 0 },
+    ]);
     expect(kd.jobsCollected).toBe(1);
 
     await moveClock({ advance: "1d" });
@@ -325,5 +460,60 @@ describe("past days from the rollups, today live", () => {
       before.customers.returning,
     ]);
     expect(after.showroom.months).toEqual(before.showroom.months);
+  });
+
+  it("rolls a day up only after the other due jobs have written into it", async () => {
+    const expired = async () => {
+      const { rows } = await pg.owner.query<{ value: string }>(
+        "SELECT sum(value) AS value FROM daily_rollup WHERE day = '2026-12-14' AND branch_id IS NULL AND metric = 'points_expired'",
+      );
+      return Number(rows[0]?.value ?? 0);
+    };
+    // as if a Lot ran out at 00:05 on Monday, written by a job that runs in the same pass as the rollups
+    recordNext = () =>
+      pg.owner.query(
+        `INSERT INTO points_movement (id, customer_id, type, category, points, balance_after, company_id, at, source_key)
+         SELECT gen_random_uuid(), c.id, 'expire', 'scheduled_expiry', -50, 0, co.id, '2026-12-14 00:05+08', 'test:expiry'
+         FROM customer c CROSS JOIN company co WHERE co.code = 'wg_detailing' ORDER BY c.id LIMIT 1`,
+      );
+    await moveClock({ setTo: "2026-12-16T20:30:00+08:00" });
+    expect(recordNext).toBeUndefined();
+    expect(await expired()).toBe(50);
+  });
+
+  it("still makes sense at beat 10, a week on from story day", async () => {
+    await moveClock({ setTo: "2026-12-19T20:30:00+08:00" });
+    const d = await read();
+    expect(d.asOf).toBe("2026-12-19T12:30:00.000Z");
+    expect([d.today.date, d.yesterday.date]).toEqual(["2026-12-19", "2026-12-18"]);
+    expect(d.noShows).toMatchObject({ from: "2026-12-14", to: "2026-12-19" });
+    for (const b of d.today.branches) expect(b.bayMinutesOpen).toBeGreaterThan(0);
+
+    // story day was rolled up a week ago and still holds what it showed live that evening
+    const { rows } = await pg.owner.query<{
+      branch_id: string | null;
+      company_id: string;
+      metric: string;
+      value: string;
+    }>("SELECT branch_id, company_id, metric, value FROM daily_rollup WHERE day = '2026-12-12'");
+    const key = (r: { branchId: string | null; companyId: string; metric: string }) =>
+      `${r.branchId}|${r.companyId}|${r.metric}`;
+    const rolled = new Map(
+      rows.map((r) => [key({ branchId: r.branch_id, companyId: r.company_id, metric: r.metric }), Number(r.value)]),
+    );
+    const live = await liveDay(pg.db, "2026-12-12");
+    expect(rolled).toEqual(new Map(live.map((r) => [key(r), r.value])));
+    const kd = branchOf(d, "Kota Damansara");
+    expect(rolled.get(`${kd}|${live.find((r) => r.branchId === kd)!.companyId}|payments_sen:method:credit_card`)).toBe(
+      45 * RM,
+    );
+
+    // nothing has been collected since, so this month's revenue is story day's, the walk-in included
+    expect(d.revenue.months.at(-1)).toEqual(beatDay.revenue.months.at(-1));
+    const kdDec = d.revenue.months.at(-1)!.branches.find((b) => b.branchId === kd)!;
+    expect(kdDec.services.find((s) => s.code === "premium_car_wash")!.sen).toBeGreaterThanOrEqual(45 * RM);
+    expect(d.showroom.months.at(-1)).toEqual(beatDay.showroom.months.at(-1));
+    expect(d.club.thisMonth.issued).toBe(beatDay.club.thisMonth.issued);
+    expect(d.club.thisMonth.expired).toBe(beatDay.club.thisMonth.expired + 50);
   });
 });

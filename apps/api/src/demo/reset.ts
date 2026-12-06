@@ -5,7 +5,7 @@ import { hashPassword } from "../auth/password.js";
 import { createClock } from "../clock.js";
 import { createDb } from "../db/client.js";
 import { RUN_DUE_LOCK } from "../due/runner.js";
-import { rebuildRollups } from "../reports/rollups.js";
+import { rebuildAllRollups } from "../reports/rollups.js";
 import { runSeedChecks } from "./checks.js";
 import { buildSeed, SEED_TABLES, STORY_DAY, STORY_START } from "./seed/index.js";
 import type { Rows } from "./seed/index.js";
@@ -71,7 +71,7 @@ export function createDemoReset(opts: {
         STORY_START.getTime() - real.getTime(),
         real,
       ]);
-      await rebuildRollups(db, STORY_DAY);
+      await rebuildAllRollups(db, STORY_DAY);
 
       const checked = await runSeedChecks(client, STORY_START);
       if (!checked.ok) {

@@ -2,11 +2,21 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { JOB_STEPS, PAYMENT_METHODS, TIERS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 
-// money is always whole sen
 const Sen = z.number().int();
 const Count = z.number().int().nonnegative();
 const Day = z.iso.date();
 const Month = z.string().regex(/^\d{4}-\d{2}$/);
+
+// by payment method; sen is net of refunds and leaves voided payments out
+const Takings = z.array(
+  z.strictObject({
+    method: z.enum(PAYMENT_METHODS),
+    sen: Sen,
+    refundedSen: Count,
+    voidedSen: Count,
+    replacementSen: Count,
+  }),
+);
 
 const DayBranch = z.strictObject({
   branchId: z.uuid(),
@@ -14,11 +24,16 @@ const DayBranch = z.strictObject({
   jobsCollected: Count,
   bayMinutesBooked: Count,
   bayMinutesOpen: Count,
-  // net of refunds, by payment method
-  takings: z.array(z.strictObject({ method: z.enum(PAYMENT_METHODS), sen: Sen })),
+  takings: Takings,
 });
 
-export const DashboardDay = z.strictObject({ date: Day, branches: z.array(DayBranch) }).openapi("DashboardDay");
+export const DashboardDay = z
+  .strictObject({
+    date: Day,
+    branches: z.array(DayBranch),
+    noBranch: z.strictObject({ takings: Takings }).describe("Payments with no Branch, such as car sales"),
+  })
+  .openapi("DashboardDay");
 
 const PointsFlows = z.strictObject({ issued: Count, spent: Count, expired: Count, clawedBack: Count });
 

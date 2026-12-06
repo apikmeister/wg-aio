@@ -3565,8 +3565,22 @@ export interface components {
                     /** @enum {string} */
                     method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
                     sen: number;
+                    refundedSen: number;
+                    voidedSen: number;
+                    replacementSen: number;
                 }[];
             }[];
+            /** @description Payments with no Branch, such as car sales */
+            noBranch: {
+                takings: {
+                    /** @enum {string} */
+                    method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                    sen: number;
+                    refundedSen: number;
+                    voidedSen: number;
+                    replacementSen: number;
+                }[];
+            };
         };
         DemoClock: {
             /** Format: date-time */
