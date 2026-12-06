@@ -1,0 +1,145 @@
+{
+  "app": {
+    "root": "WG Detailing",
+    "rootTagline": "Premium care for everyday cars",
+    "club": "WG Club",
+    "admin": "WG Admin"
+  },
+  "demo": {
+    "banner": "Demo. Every name, phone number and booking here is made up.",
+    "linksTitle": "Demo"
+  },
+  "footer": {
+    "credit": "Concept prototype by Fiqvis, not an official Wheelersgate system",
+    "companies": "Companies"
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode",
+    "light": "Light mode",
+    "dark": "Dark mode"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ms": "Bahasa Melayu",
+    "zh-CN": "中文"
+  },
+  "nav": {
+    "main": "Main",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "signOut": "Sign out",
+    "dashboard": "Dashboard",
+    "board": "Board",
+    "checkIn": "Check-in",
+    "walkIns": "Walk-ins",
+    "jobs": "Jobs",
+    "quotations": "Quotations",
+    "customers": "Customers",
+    "adjustmentRequests": "Adjustment Requests",
+    "refundRequests": "Refund Requests",
+    "showroom": "Showroom",
+    "listings": "Listings",
+    "enquiries": "Enquiries",
+    "recordSale": "Record a sale",
+    "mySales": "My sales",
+    "reports": "Reports",
+    "auditLog": "Audit log",
+    "signInSecurity": "Sign-in security",
+    "staff": "Staff",
+    "settings": "Settings",
+    "closedDates": "Closed dates",
+    "takings": "Today's takings",
+    "myJobs": "My Jobs",
+    "todaysBoard": "Today's board",
+    "profile": "Profile",
+    "home": "Home",
+    "demoHub": "Demo Hub",
+    "devInbox": "Dev Inbox",
+    "roadmap": "Roadmap",
+    "howItsBuilt": "How it's built and run"
+  },
+  "roles": {
+    "owner": "Owner",
+    "branch_manager": "Branch Manager",
+    "front_desk": "Front Desk",
+    "detailer": "Detailer",
+    "sales": "Sales"
+  },
+  "states": {
+    "loading": "Loading",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page didn't load. Try again, and if it keeps happening, quote this code:",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This address doesn't lead anywhere.",
+    "goHome": "Go to the home page",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends."
+  },
+  "root": {
+    "heading": "Premium care for everyday cars",
+    "lead": "Car care at three Branches in the Klang Valley, with Points on every Job through WG Club.",
+    "memberApp": "Open WG Club",
+    "adminPortal": "Staff sign-in",
+    "emptyTitle": "Prices and Branches are on their way",
+    "emptyBody": "The price menu and Branch hours arrive in a later build."
+  },
+  "club": {
+    "welcome": "Welcome back",
+    "homeEmptyTitle": "No Booking yet",
+    "homeEmptyBody": "Your Points, Garage and next visit show here once they're built.",
+    "signedInAs": "Signed in"
+  },
+  "signIn": {
+    "clubTitle": "Sign in to WG Club",
+    "clubLead": "Use your mobile number. New here? The same code signs you up.",
+    "adminTitle": "Staff sign-in",
+    "adminLead": "Sign in with your email or phone and your password.",
+    "method": "Sign in with",
+    "withPhone": "Mobile number",
+    "withEmail": "Email",
+    "country": "Country code",
+    "phone": "Mobile number",
+    "phonePlaceholder": "11-0000 1001",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "codeSent": "We sent a code to {phone}.",
+    "verify": "Sign in",
+    "resendIn": "Send again in {seconds}s",
+    "resend": "Send the code again",
+    "changePhone": "Use a different number",
+    "email": "Email",
+    "password": "Password",
+    "identifier": "Email or phone",
+    "submit": "Sign in",
+    "working": "Signing in…"
+  },
+  "installHint": {
+    "title": "Add {app} to your Home Screen",
+    "body": "Tap Share, then Add to Home Screen.",
+    "dismiss": "Dismiss"
+  },
+  "errors": {
+    "unauthorized": "Please sign in again.",
+    "forbidden": "You can't do that here.",
+    "not-found": "We couldn't find that.",
+    "validation": "Check the highlighted details.",
+    "bad-request": "That request didn't make sense to us.",
+    "unsupported-media-type": "That request didn't make sense to us.",
+    "internal": "Something went wrong on our side.",
+    "sign-in-failed": "That sign-in didn't work. Check your details and try again.",
+    "wrong-code": "That code is wrong or has expired.",
+    "attemptsLeft": "{count, plural, =0 {No tries left. Ask for a new code.} one {# try left.} other {# tries left.}}",
+    "locked": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "too-soon": "Wait {seconds}s before asking for another code.",
+    "too-many-requests": "Too many codes asked for. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "reauth-required": "Enter your password again to continue.",
+    "invalid-token": "This link is used or has expired.",
+    "weak-password": "Choose a longer, less common password.",
+    "badGateway": "We can't reach the server right now.",
+    "network": "You seem to be offline. Check your connection and try again.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

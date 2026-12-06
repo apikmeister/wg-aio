@@ -1,0 +1,11 @@
+{
+  "name": "WG Club",
+  "short_name": "WG Club",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ffc800",
+  "icons": [{ "src": "/assets/club-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

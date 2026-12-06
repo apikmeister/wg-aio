@@ -1,0 +1,26 @@
+import type { ReactNode } from "react";
+import { Skeleton } from "@heroui/react";
+
+export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-dashed border-border bg-surface p-6">
+      <h2 className="wg-display text-lg font-semibold">{title}</h2>
+      {body && <p className="max-w-prose text-sm text-muted">{body}</p>}
+      {action}
+    </div>
+  );
+}
+
+// shaped like a page of rows, never a lone spinner
+export function PageSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-4">
+      <Skeleton className="h-8 w-48 rounded-[var(--radius)]" />
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: rows }, (_, i) => (
+          <Skeleton key={i} className="h-16 w-full rounded-[var(--radius)]" />
+        ))}
+      </div>
+    </div>
+  );
+}

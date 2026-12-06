@@ -1,0 +1,146 @@
+{
+  "_draft": "Draft, needs review by a native speaker",
+  "app": {
+    "root": "WG Detailing",
+    "rootTagline": "Penjagaan premium untuk kereta harian",
+    "club": "WG Club",
+    "admin": "WG Admin"
+  },
+  "demo": {
+    "banner": "Demo. Semua nama, nombor telefon dan tempahan di sini adalah rekaan.",
+    "linksTitle": "Demo"
+  },
+  "footer": {
+    "credit": "Prototaip konsep oleh Fiqvis, bukan sistem rasmi Wheelersgate",
+    "companies": "Syarikat"
+  },
+  "theme": {
+    "toLight": "Tukar ke mod cerah",
+    "toDark": "Tukar ke mod gelap",
+    "light": "Mod cerah",
+    "dark": "Mod gelap"
+  },
+  "language": {
+    "label": "Bahasa",
+    "en": "English",
+    "ms": "Bahasa Melayu",
+    "zh-CN": "中文"
+  },
+  "nav": {
+    "main": "Utama",
+    "openMenu": "Buka menu",
+    "closeMenu": "Tutup menu",
+    "signOut": "Log keluar",
+    "dashboard": "Papan pemuka",
+    "board": "Papan",
+    "checkIn": "Daftar masuk",
+    "walkIns": "Pelanggan tanpa tempahan",
+    "jobs": "Kerja",
+    "quotations": "Sebut harga",
+    "customers": "Pelanggan",
+    "adjustmentRequests": "Permohonan pelarasan",
+    "refundRequests": "Permohonan bayaran balik",
+    "showroom": "Bilik pameran",
+    "listings": "Senarai kereta",
+    "enquiries": "Pertanyaan",
+    "recordSale": "Rekod jualan",
+    "mySales": "Jualan saya",
+    "reports": "Laporan",
+    "auditLog": "Log audit",
+    "signInSecurity": "Keselamatan log masuk",
+    "staff": "Kakitangan",
+    "settings": "Tetapan",
+    "closedDates": "Tarikh tutup",
+    "takings": "Kutipan hari ini",
+    "myJobs": "Kerja saya",
+    "todaysBoard": "Papan hari ini",
+    "profile": "Profil",
+    "home": "Laman utama",
+    "demoHub": "Hab Demo",
+    "devInbox": "Peti Masuk Dev",
+    "roadmap": "Pelan hala tuju",
+    "howItsBuilt": "Cara ia dibina dan dijalankan"
+  },
+  "roles": {
+    "owner": "Pemilik",
+    "branch_manager": "Pengurus Cawangan",
+    "front_desk": "Kaunter Hadapan",
+    "detailer": "Juru Detailing",
+    "sales": "Jualan"
+  },
+  "states": {
+    "loading": "Memuatkan",
+    "errorTitle": "Ada sesuatu yang tidak kena",
+    "errorBody": "Halaman ini tidak dapat dimuatkan. Cuba lagi, dan jika masih berlaku, nyatakan kod ini:",
+    "retry": "Cuba lagi",
+    "notFoundTitle": "Halaman tidak dijumpai",
+    "notFoundBody": "Alamat ini tidak membawa ke mana-mana.",
+    "goHome": "Pergi ke laman utama",
+    "emptyTitle": "Belum ada apa-apa di sini",
+    "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu."
+  },
+  "root": {
+    "heading": "Penjagaan premium untuk kereta harian",
+    "lead": "Penjagaan kereta di tiga Cawangan di Lembah Klang, dengan Mata untuk setiap Kerja melalui WG Club.",
+    "memberApp": "Buka WG Club",
+    "adminPortal": "Log masuk kakitangan",
+    "emptyTitle": "Harga dan Cawangan akan menyusul",
+    "emptyBody": "Menu harga dan waktu operasi Cawangan akan dibina kemudian."
+  },
+  "club": {
+    "welcome": "Selamat kembali",
+    "homeEmptyTitle": "Belum ada Tempahan",
+    "homeEmptyBody": "Mata, Garaj dan lawatan seterusnya anda akan dipaparkan di sini apabila siap dibina.",
+    "signedInAs": "Telah log masuk"
+  },
+  "signIn": {
+    "clubTitle": "Log masuk ke WG Club",
+    "clubLead": "Gunakan nombor telefon bimbit anda. Baru di sini? Kod yang sama akan mendaftarkan anda.",
+    "adminTitle": "Log masuk kakitangan",
+    "adminLead": "Log masuk dengan e-mel atau telefon dan kata laluan anda.",
+    "method": "Log masuk dengan",
+    "withPhone": "Nombor telefon",
+    "withEmail": "E-mel",
+    "country": "Kod negara",
+    "phone": "Nombor telefon bimbit",
+    "phonePlaceholder": "11-0000 1001",
+    "sendCode": "Hantar kod",
+    "code": "Kod 6 digit",
+    "codeSent": "Kami telah menghantar kod ke {phone}.",
+    "verify": "Log masuk",
+    "resendIn": "Hantar semula dalam {seconds}s",
+    "resend": "Hantar kod semula",
+    "changePhone": "Guna nombor lain",
+    "email": "E-mel",
+    "password": "Kata laluan",
+    "identifier": "E-mel atau telefon",
+    "submit": "Log masuk",
+    "working": "Sedang log masuk…"
+  },
+  "installHint": {
+    "title": "Tambah {app} ke Skrin Utama",
+    "body": "Ketik Kongsi, kemudian Tambah ke Skrin Utama.",
+    "dismiss": "Tutup"
+  },
+  "errors": {
+    "unauthorized": "Sila log masuk semula.",
+    "forbidden": "Anda tidak boleh melakukannya di sini.",
+    "not-found": "Kami tidak dapat menemuinya.",
+    "validation": "Semak butiran yang ditandakan.",
+    "bad-request": "Permintaan itu tidak dapat difahami.",
+    "unsupported-media-type": "Permintaan itu tidak dapat difahami.",
+    "internal": "Ada masalah di pihak kami.",
+    "sign-in-failed": "Log masuk itu tidak berjaya. Semak butiran anda dan cuba lagi.",
+    "wrong-code": "Kod itu salah atau telah tamat tempoh.",
+    "attemptsLeft": "{count, plural, =0 {Tiada lagi cubaan. Minta kod baharu.} other {# cubaan lagi.}}",
+    "locked": "Terlalu banyak cubaan. Cuba lagi dalam {minutes} minit.",
+    "too-soon": "Tunggu {seconds}s sebelum meminta kod lain.",
+    "too-many-requests": "Terlalu banyak kod diminta. Cuba lagi dalam {minutes} minit.",
+    "reauth-required": "Masukkan kata laluan anda sekali lagi untuk meneruskan.",
+    "invalid-token": "Pautan ini telah digunakan atau tamat tempoh.",
+    "weak-password": "Pilih kata laluan yang lebih panjang dan jarang digunakan.",
+    "badGateway": "Kami tidak dapat menghubungi pelayan sekarang.",
+    "network": "Anda kelihatan di luar talian. Semak sambungan dan cuba lagi.",
+    "unknown": "Ada sesuatu yang tidak kena. Cuba lagi."
+  }
+}
