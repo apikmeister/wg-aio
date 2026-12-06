@@ -39,6 +39,7 @@ import {
   setSessionCookie,
 } from "./sessions.js";
 import type { SessionSite } from "./sessions.js";
+import { staffRoutes } from "./staff-routes.js";
 import { newOtpCode } from "./tokens.js";
 
 const SIGN_IN_ID: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
@@ -274,4 +275,5 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   recoveryRoutes(app, kit);
   pinRoutes(app, kit);
+  staffRoutes(app, kit);
 }

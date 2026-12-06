@@ -111,11 +111,17 @@ const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 
+const ruleFor = (login: Login, permission: Permission) =>
+  Object.hasOwn(PERMISSIONS, permission)
+    ? (PERMISSIONS[permission] as Partial<Record<Role, Rule>>)[login.role]
+    : undefined;
+
 export function can(login: Login, permission: Permission, target: Target): Decision {
   // nobody acts on their own linked Customer, the Owner included
   if (login.customerId && target.customerId === login.customerId) return no;
-  const rule = Object.hasOwn(PERMISSIONS, permission)
-    ? (PERMISSIONS[permission] as Partial<Record<Role, Rule>>)[login.role]
-    : undefined;
+  const rule = ruleFor(login, permission);
   return rule ? rule(login, target) : no;
 }
+
+// whether the role has the permission for any target at all; can() still decides each one
+export const holdsPermission = (login: Login, permission: Permission) => ruleFor(login, permission) !== undefined;

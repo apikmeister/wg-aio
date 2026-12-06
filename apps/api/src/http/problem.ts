@@ -18,7 +18,9 @@ export type ProblemSlug =
   | "invalid-token"
   | "weak-password"
   | "clock-in-past"
-  | "seed-check-failed";
+  | "seed-check-failed"
+  | "already-staff"
+  | "conflict";
 
 type Extra = {
   errors?: { path: string; message: string }[];
