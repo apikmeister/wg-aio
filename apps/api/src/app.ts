@@ -6,6 +6,7 @@ import { healthRoute, runDueRoute } from "@wg/contract";
 import type { AuditWriter } from "./audit.js";
 import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
+import { bookingRoutes } from "./bookings/routes.js";
 import type { Auth } from "./auth/sessions.js";
 import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
@@ -19,6 +20,7 @@ import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
 import type { Outbox } from "./messages/outbox.js";
+import { publicRoutes } from "./public/routes.js";
 import { uploadRoutes } from "./uploads/routes.js";
 import type { Storage } from "./uploads/storage.js";
 
@@ -101,6 +103,8 @@ export function createApp(config: Config, deps: Deps) {
   }
   authRoutes(app, config, deps);
   uploadRoutes(app, deps);
+  publicRoutes(app, deps);
+  bookingRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

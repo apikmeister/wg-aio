@@ -10,6 +10,8 @@ export const Problem = z
     attemptsLeft: z.number().int().optional(),
     retryAfterSeconds: z.number().int().optional(),
     check: z.string().optional(),
+    // with just-taken: the next free starts after the one asked for
+    nextStarts: z.array(z.iso.datetime()).optional(),
   })
   .openapi("Problem");
 

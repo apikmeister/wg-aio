@@ -22,13 +22,19 @@ export type ProblemSlug =
   | "already-staff"
   | "conflict"
   | "upload-missing"
-  | "upload-rejected";
+  | "upload-rejected"
+  | "vehicle-held"
+  | "service-not-offered"
+  | "add-on-rule"
+  | "start-not-offered"
+  | "just-taken";
 
 type Extra = {
   errors?: { path: string; message: string }[];
   attemptsLeft?: number;
   retryAfterSeconds?: number;
   check?: string;
+  nextStarts?: string[];
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.

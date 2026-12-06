@@ -319,6 +319,8 @@ export const SETTINGS: Record<string, unknown> = {
   "referral.points": 300,
   "voucher.months": 6,
   "voucher_return.days": 90,
+  // the script books 10:00 at 08:30, so the demo runs with less than the usual 2 hours' notice
+  "booking.lead_minutes": 90,
 };
 
 export const TERMS_V1 = seedId("terms:1");

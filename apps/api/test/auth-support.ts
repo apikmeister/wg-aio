@@ -46,7 +46,7 @@ export function authApp(pg: Pg, overrides: Partial<Config> = {}, extraDeps: (d: 
     method: string,
     site: Site,
     path: string,
-    opts: { body?: unknown; cookie?: string | undefined; ip?: string } = {},
+    opts: { body?: unknown; cookie?: string | undefined; ip?: string; headers?: Record<string, string> } = {},
   ) =>
     app().request(path, {
       method,
@@ -57,6 +57,7 @@ export function authApp(pg: Pg, overrides: Partial<Config> = {}, extraDeps: (d: 
         "x-wg-client-ip": opts.ip ?? "203.0.113.7",
         ...(opts.body === undefined ? {} : { "content-type": "application/json" }),
         ...(opts.cookie ? { cookie: opts.cookie } : {}),
+        ...opts.headers,
       },
       ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
     });

@@ -366,6 +366,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/booking/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every start on one day where a suitable Bay is free for the whole duration */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    vehicleId: string;
+                    serviceIds: string[];
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Starts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingAvailability"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch, or not this Customer's Vehicle */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Vehicle has a held Ownership Transfer: confirm it at a branch first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description An Add-on rule is broken, or the Branch doesn't offer a Service */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a start from availability. The Bay is held as a Tentative Booking for 15 minutes. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingCreateBody"];
+                };
+            };
+            responses: {
+                /** @description Held */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Booking"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or no Origin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch, or not this Customer's Vehicle */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Vehicle is held, or the time was just taken: nextStarts lists the next free ones */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/booking/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What this Customer can book for one Vehicle at one Branch, priced for its Size Class */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    vehicleId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Options */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingOptions"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch, or not this Customer's Vehicle */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Vehicle has a held Ownership Transfer: confirm it at a branch first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/forgot": {
         parameters: {
             query?: never;
@@ -1715,6 +1988,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Services the public can see, with price and duration per Size Class */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Catalogue"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The business clock: the Demo Clock in Demo Mode, real time otherwise. Never cached. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClockNow"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/run-due": {
         parameters: {
             query?: never;
@@ -2296,6 +2641,7 @@ export interface components {
             attemptsLeft?: number;
             retryAfterSeconds?: number;
             check?: string;
+            nextStarts?: string[];
         };
         AdminForgotBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
@@ -2333,6 +2679,103 @@ export interface components {
         AdminSignInBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
             password: string;
+        };
+        BookingAvailability: {
+            /** Format: date */
+            date: string;
+            durationMin: number;
+            /** @enum {string} */
+            bayType: "wash" | "general" | "film";
+            starts: components["schemas"]["BookingStart"][];
+            totalSen: number;
+            tierDiscountPct: number;
+            estimatedTotalSen: number;
+            holdMinutes: number;
+        };
+        /** @description Drop off at start, ready around readyAt */
+        BookingStart: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            readyAt: string;
+        };
+        Booking: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                type: "wash" | "general" | "film";
+            };
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            readyAt: string;
+            /** Format: date-time */
+            holdExpiresAt: string | null;
+            lines: components["schemas"]["BookingLine"][];
+            totalSen: number;
+            tierDiscountPct: number;
+            estimatedTotalSen: number;
+        };
+        BookingLine: {
+            /** Format: uuid */
+            serviceId: string;
+            priceSen: number;
+            durationMin: number;
+        };
+        BookingCreateBody: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            serviceIds: string[];
+            /** Format: date-time */
+            start: string;
+        };
+        BookingOptions: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            services: components["schemas"]["BookableService"][];
+            addOnRules: components["schemas"]["AddOnRules"];
+            tierDiscountPct: number;
+        };
+        BookableService: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: components["schemas"]["Translated"];
+            /** @enum {string} */
+            bayType: "wash" | "general" | "film";
+            isAddOn: boolean;
+            priceSen: number;
+            durationMin: number;
+        };
+        Translated: {
+            en: string;
+            ms?: string;
+            "zh-CN"?: string;
+        };
+        AddOnRules: {
+            requires: {
+                /** Format: uuid */
+                serviceId: string;
+                anyOf: string[];
+            }[];
+            atMostOne: string[][];
         };
         ClubForgotBody: {
             email: components["schemas"]["Email"];
@@ -2487,6 +2930,31 @@ export interface components {
             url: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        Catalogue: {
+            services: components["schemas"]["CatalogueService"][];
+        };
+        CatalogueService: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: components["schemas"]["Translated"];
+            /** @enum {string} */
+            bayType: "wash" | "general" | "film";
+            /** @enum {string} */
+            pricing: "size_class" | "quotation";
+            isAddOn: boolean;
+            rates: components["schemas"]["ServiceRate"][];
+        };
+        ServiceRate: {
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            priceSen: number;
+            durationMin: number;
+        };
+        ClockNow: {
+            /** Format: date-time */
+            now: string;
         };
         RunDueResponse: {
             /** @enum {string} */

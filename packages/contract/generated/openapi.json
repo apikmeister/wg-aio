@@ -58,6 +58,13 @@
           },
           "check": {
             "type": "string"
+          },
+          "nextStarts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         },
         "required": [
@@ -233,6 +240,378 @@
         "required": [
           "identifier",
           "password"
+        ],
+        "additionalProperties": false
+      },
+      "BookingAvailability": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "durationMin": {
+            "type": "integer"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingStart"
+            }
+          },
+          "totalSen": {
+            "type": "integer"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "estimatedTotalSen": {
+            "type": "integer"
+          },
+          "holdMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "durationMin",
+          "bayType",
+          "starts",
+          "totalSen",
+          "tierDiscountPct",
+          "estimatedTotalSen",
+          "holdMinutes"
+        ],
+        "additionalProperties": false
+      },
+      "BookingStart": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "start",
+          "readyAt"
+        ],
+        "additionalProperties": false,
+        "description": "Drop off at start, ready around readyAt"
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "confirmed",
+              "checked_in",
+              "cancelled",
+              "no_show",
+              "released"
+            ]
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bay": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "wash",
+                  "general",
+                  "film"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holdExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingLine"
+            }
+          },
+          "totalSen": {
+            "type": "integer"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "estimatedTotalSen": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "branchId",
+          "vehicleId",
+          "bay",
+          "start",
+          "readyAt",
+          "holdExpiresAt",
+          "lines",
+          "totalSen",
+          "tierDiscountPct",
+          "estimatedTotalSen"
+        ],
+        "additionalProperties": false
+      },
+      "BookingLine": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "durationMin": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "serviceId",
+          "priceSen",
+          "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "BookingCreateBody": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "serviceIds",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "BookingOptions": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "sizeClass",
+          "services",
+          "addOnRules",
+          "tierDiscountPct"
+        ],
+        "additionalProperties": false
+      },
+      "BookableService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "isAddOn": {
+            "type": "boolean"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "durationMin": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "bayType",
+          "isAddOn",
+          "priceSen",
+          "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "AddOnRules": {
+        "type": "object",
+        "properties": {
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "serviceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "anyOf": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "required": [
+                "serviceId",
+                "anyOf"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "atMostOne": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        },
+        "required": [
+          "requires",
+          "atMostOne"
         ],
         "additionalProperties": false
       },
@@ -852,6 +1231,109 @@
         ],
         "additionalProperties": false
       },
+      "Catalogue": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogueService"
+            }
+          }
+        },
+        "required": [
+          "services"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogueService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "pricing": {
+            "type": "string",
+            "enum": [
+              "size_class",
+              "quotation"
+            ]
+          },
+          "isAddOn": {
+            "type": "boolean"
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceRate"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "bayType",
+          "pricing",
+          "isAddOn",
+          "rates"
+        ],
+        "additionalProperties": false
+      },
+      "ServiceRate": {
+        "type": "object",
+        "properties": {
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "durationMin": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sizeClass",
+          "priceSen",
+          "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "ClockNow": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now"
+        ],
+        "additionalProperties": false
+      },
       "RunDueResponse": {
         "type": "object",
         "properties": {
@@ -1327,6 +1809,315 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/booking/availability": {
+      "get": {
+        "summary": "Every start on one day where a suitable Bay is free for the whole duration",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 10
+            },
+            "required": true,
+            "name": "serviceIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch, or not this Customer's Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle has a held Ownership Transfer: confirm it at a branch first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An Add-on rule is broken, or the Branch doesn't offer a Service",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/bookings": {
+      "post": {
+        "summary": "Book a start from availability. The Bay is held as a Tentative Booking for 15 minutes.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or no Origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch, or not this Customer's Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle is held, or the time was just taken: nextStarts lists the next free ones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/booking/options": {
+      "get": {
+        "summary": "What this Customer can book for one Vehicle at one Branch, priced for its Size Class",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch, or not this Customer's Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle has a held Ownership Transfer: confirm it at a branch first",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2524,6 +3315,50 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/catalogue": {
+      "get": {
+        "summary": "The Services the public can see, with price and duration per Size Class",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalogue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalogue"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/clock": {
+      "get": {
+        "summary": "The business clock: the Demo Clock in Demo Mode, real time otherwise. Never cached.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockNow"
                 }
               }
             }
