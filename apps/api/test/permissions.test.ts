@@ -34,6 +34,13 @@ describe("can()", () => {
     expect(can(detailer, "job.advanceStep", { branchId: "cheras", assignedDetailerId: "hafiz" }).ok).toBe(false);
   });
 
+  it("gives the board in full to the desk roles and limited to a Detailer", () => {
+    expect(can(owner, "board.view", { branchId: "kd" })).toEqual({ ok: true, view: "full" });
+    expect(can(manager, "board.view", { branchId: "cheras" })).toEqual({ ok: true, view: "full" });
+    expect(can(frontDesk, "board.view", { branchId: "cheras" })).toEqual({ ok: true, view: "full" });
+    expect(can(detailer, "board.view", { branchId: "cheras", isToday: true })).toEqual({ ok: true, view: "limited" });
+  });
+
   it("lets Front Desk assign a Detailer only while the Job is at check-in", () => {
     expect(can(frontDesk, "job.assignDetailer", { branchId: "cheras", jobStage: "checkIn" }).ok).toBe(true);
     expect(can(frontDesk, "job.assignDetailer", { branchId: "cheras", jobStage: "inProgress" }).ok).toBe(false);

@@ -1,12 +1,15 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES } from "../enums.js";
+import { BAY_TYPES, BOOKING_STATUSES, JOB_STEPS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 
-// a MYT calendar day
-export const BoardQuery = z.strictObject({ branchId: z.uuid(), date: z.iso.date() }).openapi("BoardQuery");
+export const BoardQuery = z
+  .strictObject({ branchId: z.uuid(), date: z.iso.date().openapi({ description: "A MYT calendar day" }) })
+  .openapi("BoardQuery");
 
-// times are MYT, written with their +08:00 offset
-const Myt = z.iso.datetime({ offset: true });
+const Myt = z.iso.datetime({ offset: true }).openapi({ description: "MYT, written with its +08:00 offset" });
+
+export const BoardBookingStatus = z.enum(BOOKING_STATUSES).extract(["tentative", "confirmed", "no_show"]);
+export const BoardJobStep = z.enum(JOB_STEPS).exclude(["cancelled"]);
 
 const BoardItemBase = {
   id: z.uuid(),
@@ -14,24 +17,22 @@ const BoardItemBase = {
   end: Myt,
   vehicle: z.strictObject({ make: z.string().nullable(), model: z.string().nullable(), plate: z.string().nullable() }),
   customer: z.strictObject({
-    // only the first name for a Detailer
-    name: z.string(),
-    // masked, and null for a Detailer
-    phone: z.string().nullable(),
+    name: z.string().openapi({ description: "Only the first name for a Detailer" }),
+    phone: z.string().nullable().openapi({ description: "Masked, and null for a Detailer" }),
   }),
 };
 
 export const BoardItem = z
   .discriminatedUnion("kind", [
-    z.strictObject({
-      kind: z.literal("booking"),
-      ...BoardItemBase,
-      status: z.enum(["tentative", "confirmed", "no_show"]),
-    }),
+    z.strictObject({ kind: z.literal("booking"), ...BoardItemBase, status: BoardBookingStatus }),
     z.strictObject({
       kind: z.literal("job"),
       ...BoardItemBase,
-      status: z.enum(["checked_in", "in_progress", "qc", "ready", "collected"]),
+      status: BoardJobStep,
+      booking: z
+        .strictObject({ id: z.uuid(), end: Myt })
+        .nullable()
+        .openapi({ description: "The Booking the Job came from and where it was booked to end; null for a Walk-in" }),
     }),
   ])
   .openapi("BoardItem");
@@ -40,10 +41,18 @@ export const Board = z
   .strictObject({
     date: z.iso.date(),
     now: Myt,
-    // null on a closed day
-    hours: z.strictObject({ opensAt: z.string(), closesAt: z.string() }).nullable(),
+    hours: z
+      .strictObject({ opensAt: z.string(), closesAt: z.string() })
+      .nullable()
+      .openapi({ description: "Null on a closed day" }),
     bays: z.array(
-      z.strictObject({ id: z.uuid(), code: z.string(), type: z.enum(BAY_TYPES), items: z.array(BoardItem) }),
+      z.strictObject({
+        id: z.uuid(),
+        code: z.string(),
+        type: z.enum(BAY_TYPES),
+        active: z.boolean().openapi({ description: "An inactive Bay is listed only on a day it has work" }),
+        items: z.array(BoardItem),
+      }),
     ),
   })
   .openapi("Board");

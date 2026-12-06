@@ -252,7 +252,8 @@
           },
           "now": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
           },
           "hours": {
             "type": [
@@ -271,7 +272,8 @@
               "opensAt",
               "closesAt"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "Null on a closed day"
           },
           "bays": {
             "type": "array",
@@ -293,6 +295,10 @@
                     "film"
                   ]
                 },
+                "active": {
+                  "type": "boolean",
+                  "description": "An inactive Bay is listed only on a day it has work"
+                },
                 "items": {
                   "type": "array",
                   "items": {
@@ -304,6 +310,7 @@
                 "id",
                 "code",
                 "type",
+                "active",
                 "items"
               ],
               "additionalProperties": false
@@ -335,11 +342,13 @@
               },
               "start": {
                 "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
               },
               "end": {
                 "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
               },
               "vehicle": {
                 "type": "object",
@@ -374,13 +383,15 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Only the first name for a Detailer"
                   },
                   "phone": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "Masked, and null for a Detailer"
                   }
                 },
                 "required": [
@@ -424,11 +435,13 @@
               },
               "start": {
                 "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
               },
               "end": {
                 "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
               },
               "vehicle": {
                 "type": "object",
@@ -463,13 +476,15 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Only the first name for a Detailer"
                   },
                   "phone": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "description": "Masked, and null for a Detailer"
                   }
                 },
                 "required": [
@@ -487,6 +502,29 @@
                   "ready",
                   "collected"
                 ]
+              },
+              "booking": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "MYT, written with its +08:00 offset"
+                  }
+                },
+                "required": [
+                  "id",
+                  "end"
+                ],
+                "additionalProperties": false,
+                "description": "The Booking the Job came from and where it was booked to end; null for a Walk-in"
               }
             },
             "required": [
@@ -496,7 +534,8 @@
               "end",
               "vehicle",
               "customer",
-              "status"
+              "status",
+              "booking"
             ],
             "additionalProperties": false
           }
@@ -2100,9 +2139,11 @@
           {
             "schema": {
               "type": "string",
-              "format": "date"
+              "format": "date",
+              "description": "A MYT calendar day"
             },
             "required": true,
+            "description": "A MYT calendar day",
             "name": "date",
             "in": "query"
           }

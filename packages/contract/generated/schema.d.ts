@@ -378,6 +378,7 @@ export interface paths {
             parameters: {
                 query: {
                     branchId: string;
+                    /** @description A MYT calendar day */
                     date: string;
                 };
                 header?: never;
@@ -2758,8 +2759,12 @@ export interface components {
         Board: {
             /** Format: date */
             date: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
             now: string;
+            /** @description Null on a closed day */
             hours: {
                 opensAt: string;
                 closesAt: string;
@@ -2770,6 +2775,8 @@ export interface components {
                 code: string;
                 /** @enum {string} */
                 type: "wash" | "general" | "film";
+                /** @description An inactive Bay is listed only on a day it has work */
+                active: boolean;
                 items: components["schemas"]["BoardItem"][];
             }[];
         };
@@ -2778,9 +2785,15 @@ export interface components {
             kind: "booking";
             /** Format: uuid */
             id: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
             start: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
             end: string;
             vehicle: {
                 make: string | null;
@@ -2788,7 +2801,9 @@ export interface components {
                 plate: string | null;
             };
             customer: {
+                /** @description Only the first name for a Detailer */
                 name: string;
+                /** @description Masked, and null for a Detailer */
                 phone: string | null;
             };
             /** @enum {string} */
@@ -2798,9 +2813,15 @@ export interface components {
             kind: "job";
             /** Format: uuid */
             id: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
             start: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
             end: string;
             vehicle: {
                 make: string | null;
@@ -2808,11 +2829,23 @@ export interface components {
                 plate: string | null;
             };
             customer: {
+                /** @description Only the first name for a Detailer */
                 name: string;
+                /** @description Masked, and null for a Detailer */
                 phone: string | null;
             };
             /** @enum {string} */
             status: "checked_in" | "in_progress" | "qc" | "ready" | "collected";
+            /** @description The Booking the Job came from and where it was booked to end; null for a Walk-in */
+            booking: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                end: string;
+            } | null;
         };
         BookingAvailability: {
             /** Format: date */

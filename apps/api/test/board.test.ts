@@ -22,12 +22,13 @@ type Item = {
   status: string;
   vehicle: { make: string | null; model: string | null; plate: string | null };
   customer: { name: string; phone: string | null };
+  booking?: { id: string; end: string } | null;
 };
 type Board = {
   date: string;
   now: string;
   hours: { opensAt: string; closesAt: string } | null;
-  bays: { id: string; code: string; type: string; items: Item[] }[];
+  bays: { id: string; code: string; type: string; active: boolean; items: Item[] }[];
 };
 
 let access: { root: string; club: string; admin: string };
@@ -47,6 +48,11 @@ async function staff(key: string) {
 const board = (cookie: string | undefined, query: string, site: "admin" | "club" | "root" = "admin") =>
   t.get(site, `/api/admin/board?${query}`, { cookie });
 const at = (branchId: string, date = STORY_DAY) => `branchId=${branchId}&date=${date}`;
+const read = async (cookie: string, query: string) => {
+  const res = await board(cookie, query);
+  expect(res.status).toBe(200);
+  return (await res.json()) as Board;
+};
 
 beforeAll(async () => {
   resetService = createDemoReset({
@@ -124,6 +130,113 @@ describe("GET /api/admin/board", () => {
       ["job", "collected"],
     ]);
     expect(items.filter((i) => i.kind === "booking" && i.status !== "no_show")).toEqual([]);
+  });
+
+  it("tells each Job where its Booking was booked to end, even once it overruns", async () => {
+    const owner = await staff("owner");
+    const farahsJob = async () =>
+      (await read(owner, at(cheras, "2026-11-28"))).bays
+        .flatMap((b) => b.items)
+        .find((i) => i.kind === "job" && i.customer.name === "Farah Aziz")!;
+    const job = await farahsJob();
+    const { rows } = await pg.owner.query<{ id: string; ends: string }>(
+      `SELECT b.id, to_char(upper(b.time_range) AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM-DD"T"HH24:MI:SS"+08:00"') AS ends
+       FROM job j JOIN booking b ON b.id = j.booking_id WHERE j.id = $1`,
+      [job.id],
+    );
+    expect(job.booking).toEqual({ id: rows[0]!.id, end: rows[0]!.ends });
+
+    const stretch = (by: string) =>
+      pg.owner.query(
+        `UPDATE job SET occupied_range = tstzrange(lower(occupied_range), upper(occupied_range) + $2::interval) WHERE id = $1`,
+        [job.id, by],
+      );
+    await stretch("1 hour");
+    try {
+      const overrun = await farahsJob();
+      expect(overrun.booking).toEqual(job.booking);
+      expect(Date.parse(overrun.end) - Date.parse(job.end)).toBe(3_600_000);
+    } finally {
+      await stretch("-1 hour");
+    }
+  });
+
+  it("gives a Walk-in's Job no Booking", async () => {
+    const items = (await read(await staff("owner"), at(cheras, "2026-10-24"))).bays.flatMap((b) => b.items);
+    const walkIn = items.find((i) => i.kind === "job" && i.customer.name === "Ahmad Rizal");
+    expect(walkIn?.booking).toBeNull();
+  });
+
+  it("hides a Tentative Booking once its hold runs out on the Demo Clock, before the release job runs", async () => {
+    const owner = await staff("owner");
+    const alphard = (await read(owner, at(cheras))).bays.find((b) => b.code === "W2")!.items[0]!;
+    const onBoard = async () =>
+      (await read(owner, at(cheras))).bays.flatMap((b) => b.items).find((i) => i.id === alphard.id);
+    const hold = (until: string) =>
+      pg.owner.query("UPDATE booking SET status = 'tentative', hold_expires_at = $2 WHERE id = $1", [
+        alphard.id,
+        until,
+      ]);
+    try {
+      await hold("2026-12-12 08:31+08");
+      expect((await onBoard())?.status).toBe("tentative");
+      await hold("2026-12-12 08:30+08");
+      expect(await onBoard()).toBeUndefined();
+      await hold("2026-12-12 08:15+08");
+      expect(await onBoard()).toBeUndefined();
+    } finally {
+      await pg.owner.query("UPDATE booking SET status = 'confirmed', hold_expires_at = NULL WHERE id = $1", [
+        alphard.id,
+      ]);
+    }
+  });
+
+  it("keeps an inactive Bay on the board, flagged, only on a day it has work", async () => {
+    const owner = await staff("owner");
+    const setActive = (active: boolean) =>
+      pg.owner.query("UPDATE bay SET active = $2 WHERE branch_id = $1 AND code IN ('G1', 'G2')", [cheras, active]);
+    await setActive(false);
+    try {
+      const bays = (await read(owner, at(cheras))).bays;
+      expect(bays.map((b) => [b.code, b.active])).toEqual([
+        ["W1", true],
+        ["W2", true],
+        ["G1", false],
+        ["F1", true],
+      ]);
+      expect(bays.find((b) => b.code === "G1")!.items.map(car)).toEqual(["Perodua Axia", "Mazda CX-5"]);
+    } finally {
+      await setActive(true);
+    }
+  });
+
+  it("still shows the board to an Owner or Branch Manager whose own Customer is booked on it", async () => {
+    const { rows: booked } = await pg.owner.query<{ id: string; plate: string }>(
+      `SELECT DISTINCT ON (b.customer_id) b.customer_id AS id, v.plate FROM booking b
+       JOIN vehicle v ON v.id = b.vehicle_id
+       WHERE b.branch_id = $1 AND b.time_range && tstzrange('2026-12-12 00:00+08', '2026-12-13 00:00+08')
+         AND NOT EXISTS (SELECT 1 FROM login l WHERE l.customer_id = b.customer_id)
+       LIMIT 2`,
+      [cheras],
+    );
+    expect(booked).toHaveLength(2);
+    for (const [i, key] of ["owner", "siewling"].entries()) {
+      const email = `${key}@example.test`;
+      const { rows } = await pg.owner.query<{ phone: string }>("SELECT phone FROM login WHERE email = $1", [email]);
+      await pg.owner.query(
+        "UPDATE login SET phone = c.phone, customer_id = c.id FROM customer c WHERE c.id = $2 AND login.email = $1",
+        [email, booked[i]!.id],
+      );
+      try {
+        const items = (await read(await staff(key), at(cheras))).bays.flatMap((b) => b.items);
+        expect(items.map((it) => it.vehicle.plate)).toContain(booked[i]!.plate);
+      } finally {
+        await pg.owner.query("UPDATE login SET customer_id = NULL, phone = $2 WHERE email = $1", [
+          email,
+          rows[0]!.phone,
+        ]);
+      }
+    }
   });
 
   it("lets the Owner read any Branch on any day", async () => {

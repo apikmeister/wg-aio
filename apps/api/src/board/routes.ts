@@ -1,21 +1,19 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
-import { boardRoute } from "@wg/contract";
+import { BoardBookingStatus, BoardJobStep, boardRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { can, holdsPermission } from "../auth/permissions.js";
+import { can } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
 import { bay, booking, branch, branchHours, closedDate, customer, job, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
 import { DAY, mytAt, mytDay, mytIso } from "../time.js";
 
-const ON_BOARD = ["tentative", "confirmed", "no_show"] as const;
-
 const epochMs = (bound: "lower" | "upper", range: AnyColumn) =>
   sql<number>`(extract(epoch FROM ${sql.raw(bound)}(${range})) * 1000)::float8`;
 
-const people = {
+const vehicleAndCustomer = {
   make: vehicle.make,
   model: vehicle.model,
   plate: vehicle.plate,
@@ -44,9 +42,8 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { actor } = c.get("auth");
     const { branchId, date } = c.req.valid("query");
     const now = await clock.now();
-    if (!actor || !can(actor, "board.view", { branchId, isToday: date === mytDay(now) }).ok) {
-      return problem(c, 403, "forbidden");
-    }
+    const decision = actor ? can(actor, "board.view", { branchId, isToday: date === mytDay(now) }) : null;
+    if (!decision?.ok) return problem(c, 403, "forbidden");
     const [found] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
     if (!found) return problem(c, 404, "not-found");
 
@@ -56,9 +53,9 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
     const [bays, bookings, jobs, hours] = await Promise.all([
       db
-        .select({ id: bay.id, code: bay.code, type: bay.type })
+        .select({ id: bay.id, code: bay.code, type: bay.type, active: bay.active })
         .from(bay)
-        .where(and(eq(bay.branchId, branchId), eq(bay.active, true)))
+        .where(eq(bay.branchId, branchId))
         .orderBy(asc(bay.type), asc(bay.code)),
       db
         .select({
@@ -67,7 +64,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           status: booking.status,
           start: epochMs("lower", booking.timeRange),
           end: epochMs("upper", booking.timeRange),
-          ...people,
+          ...vehicleAndCustomer,
         })
         .from(booking)
         .innerJoin(customer, eq(customer.id, booking.customerId))
@@ -75,7 +72,8 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .where(
           and(
             eq(booking.branchId, branchId),
-            inArray(booking.status, [...ON_BOARD]),
+            inArray(booking.status, BoardBookingStatus.options),
+            or(ne(booking.status, "tentative"), gt(booking.holdExpiresAt, now)),
             sql`${booking.timeRange} && ${day}`,
           ),
         ),
@@ -86,17 +84,19 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           status: job.step,
           start: epochMs("lower", job.occupiedRange),
           end: epochMs("upper", job.occupiedRange),
-          ...people,
+          bookingId: job.bookingId,
+          bookedEnd: epochMs("upper", booking.timeRange),
+          ...vehicleAndCustomer,
         })
         .from(job)
         .innerJoin(customer, eq(customer.id, job.customerId))
         .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
+        .leftJoin(booking, eq(booking.id, job.bookingId))
         .where(and(eq(job.branchId, branchId), ne(job.step, "cancelled"), sql`${job.occupiedRange} && ${day}`)),
       openingHours(db, branchId, date),
     ]);
 
-    // a Detailer gets the first name and never a phone
-    const full = holdsPermission(actor, "customer.view");
+    const full = decision.view === "full";
     const shown = (r: Omit<(typeof bookings)[number], "status">) => ({
       id: r.id,
       start: mytIso(new Date(r.start)),
@@ -107,15 +107,21 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const placed = [
       ...bookings.map((r) => ({
         bayId: r.bayId,
-        item: { kind: "booking" as const, ...shown(r), status: r.status as (typeof ON_BOARD)[number] },
+        item: { kind: "booking" as const, ...shown(r), status: BoardBookingStatus.parse(r.status) },
       })),
       ...jobs.map((r) => ({
         bayId: r.bayId,
-        item: { kind: "job" as const, ...shown(r), status: r.status as Exclude<typeof r.status, "cancelled"> },
+        item: {
+          kind: "job" as const,
+          ...shown(r),
+          status: BoardJobStep.parse(r.status),
+          booking: r.bookingId ? { id: r.bookingId, end: mytIso(new Date(r.bookedEnd)) } : null,
+        },
       })),
     ].sort((a, b) => a.item.start.localeCompare(b.item.start));
     const itemsOn = (bayId: string) => placed.filter((p) => p.bayId === bayId).map((p) => p.item);
 
-    return c.json({ date, now: mytIso(now), hours, bays: bays.map((b) => ({ ...b, items: itemsOn(b.id) })) }, 200);
+    const shownBays = bays.map((b) => ({ ...b, items: itemsOn(b.id) })).filter((b) => b.active || b.items.length > 0);
+    return c.json({ date, now: mytIso(now), hours, bays: shownBays }, 200);
   });
 }
