@@ -29,7 +29,7 @@ describe("PUT /api/club/profile/preferences", () => {
     expect((await save(someone.cookie, { uiLanguage: "ms" })).status).toBe(200);
     const { rows } = await pg.owner.query(
       `SELECT actor_login_id, customer_id, target_type, target_id, before, after, ip_hash
-         FROM audit_log WHERE action = 'profile.preferences_changed' AND actor_login_id = $1`,
+         FROM audit_log WHERE action = 'profile.update' AND actor_login_id = $1`,
       [someone.me.id],
     );
     expect(rows).toEqual([
@@ -66,7 +66,7 @@ describe("PUT /api/club/profile/preferences", () => {
     expect(res.status).toBe(200);
     expect(await meOf(res)).toEqual(someone.me);
     const { rows } = await pg.owner.query(
-      "SELECT 1 FROM audit_log WHERE action = 'profile.preferences_changed' AND actor_login_id = $1",
+      "SELECT 1 FROM audit_log WHERE action = 'profile.update' AND actor_login_id = $1",
       [someone.me.id],
     );
     expect(rows).toEqual([]);

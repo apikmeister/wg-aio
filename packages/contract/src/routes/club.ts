@@ -155,9 +155,12 @@ export const clubHomeRoute = createRoute({
   },
 });
 
-export const PreferencesBody = z
-  .strictObject({ uiLanguage: z.enum(LANGUAGES).optional(), theme: z.enum(THEMES).optional() })
-  .refine((b) => b.uiLanguage !== undefined || b.theme !== undefined, { message: "Nothing to save" })
+const preferences = z.strictObject({ uiLanguage: z.enum(LANGUAGES).optional(), theme: z.enum(THEMES).optional() });
+
+export const PREFERENCE_FIELDS = preferences.keyof().options;
+
+export const PreferencesBody = preferences
+  .refine((b) => PREFERENCE_FIELDS.some((k) => b[k] !== undefined), { message: "Nothing to save" })
   .openapi("PreferencesBody");
 
 export const clubPreferencesRoute = createRoute({
