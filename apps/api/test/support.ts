@@ -18,6 +18,7 @@ export const config: Config = {
   demoMode: false,
   databaseUrl: "postgres://unused",
   ipHashSalt: "test-salt-test-salt-test-salt-te",
+  authSecret: "test-auth-secret-test-auth-secret",
 };
 
 export const headers = (site: string, extra: Record<string, string> = {}) => ({

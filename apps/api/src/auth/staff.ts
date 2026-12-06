@@ -1,24 +1,26 @@
-import { eq, or, sql } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
 import { authToken, login } from "../db/schema/index.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
+import { HOUR } from "../time.js";
+import { byIdentifier } from "./logins.js";
+import type { LoginRow } from "./logins.js";
 import { can } from "./permissions.js";
 import type { Login as Actor } from "./permissions.js";
 import { recentlyReauthed, revokeSessions, toRole } from "./sessions.js";
 import { newToken, sha256 } from "./tokens.js";
 
-type LoginRow = typeof login.$inferSelect;
 type StaffRole = NonNullable<LoginRow["staffRole"]>;
 type Placement = { role: StaffRole; branchId: string | null };
-export type By = { actor: Actor; reauthAt: Date | null };
+export type ActingStaff = { actor: Actor; reauthAt: Date | null; clientIp?: string | undefined };
 
 type Refusal = { ok: false; reason: "forbidden" | "reauth-required" | "already-staff" | "conflict" | "not-found" };
 const refuse = (reason: Refusal["reason"]): Refusal => ({ ok: false, reason });
 
-const INVITE_TTL_MS = 72 * 60 * 60_000;
+const INVITE_TTL_MS = 72 * HOUR;
 const BRANCH_ROLES = new Set<StaffRole>(["branch_manager", "front_desk", "detailer"]);
 
 function mayManage(actor: Actor, p: Placement) {
@@ -35,7 +37,7 @@ export function createStaffService(deps: {
 }) {
   const { db, clock, audit, outbox } = deps;
 
-  async function managedTarget(by: By, loginId: string) {
+  async function managedTarget(by: ActingStaff, loginId: string) {
     const [target] = await db.select().from(login).where(eq(login.id, loginId));
     if (!target?.staffRole) return refuse("not-found");
     if (target.id === by.actor.id) return refuse("forbidden");
@@ -45,7 +47,7 @@ export function createStaffService(deps: {
 
   return {
     async invite(
-      by: By,
+      by: ActingStaff,
       input: Placement & {
         displayName: string;
         email?: string;
@@ -60,12 +62,7 @@ export function createStaffService(deps: {
       const matches = await db
         .select()
         .from(login)
-        .where(
-          or(
-            email ? sql`lower(${login.email}) = lower(${email})` : undefined,
-            phone ? eq(login.phone, phone) : undefined,
-          ),
-        );
+        .where(or(email ? byIdentifier(email) : undefined, phone ? byIdentifier(phone) : undefined));
       if (matches.length > 1) return refuse("conflict");
       const existing = matches[0];
       if (existing?.staffRole) return refuse("already-staff");
@@ -117,13 +114,13 @@ export function createStaffService(deps: {
           branchId: input.branchId,
           after: { role: input.role, branchId: input.branchId },
         },
-        {},
+        { clientIp: by.clientIp },
       );
       return { ok: true, loginId: row.id };
     },
 
     // ends every session the person has, so the new role applies from their next sign-in
-    async changeRole(by: By, loginId: string, to: Placement): Promise<{ ok: true } | Refusal> {
+    async changeRole(by: ActingStaff, loginId: string, to: Placement): Promise<{ ok: true } | Refusal> {
       const found = await managedTarget(by, loginId);
       if (!found.ok) return found;
       if (!mayManage(by.actor, to)) return refuse("forbidden");
@@ -145,13 +142,13 @@ export function createStaffService(deps: {
           before: { role: target.staffRole, branchId: target.staffBranchId },
           after: { role: to.role, branchId: to.branchId },
         },
-        {},
+        { clientIp: by.clientIp },
       );
       return { ok: true };
     },
 
     // Admin access ends; the Member App and past audit entries stay
-    async deactivate(by: By, loginId: string): Promise<{ ok: true } | Refusal> {
+    async deactivate(by: ActingStaff, loginId: string): Promise<{ ok: true } | Refusal> {
       const found = await managedTarget(by, loginId);
       if (!found.ok) return found;
       const { target } = found;
@@ -172,7 +169,7 @@ export function createStaffService(deps: {
           branchId: target.staffBranchId,
           before: { role: target.staffRole, branchId: target.staffBranchId },
         },
-        {},
+        { clientIp: by.clientIp },
       );
       return { ok: true };
     },

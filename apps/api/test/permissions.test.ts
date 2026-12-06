@@ -86,4 +86,14 @@ describe("can()", () => {
     expect(can(manager, "settings.edit", { branchId: "cheras", setting: "closedDates" }).ok).toBe(true);
     expect(can(manager, "settings.edit", { branchId: "cheras", setting: "prices" }).ok).toBe(false);
   });
+
+  it("lets only Branch Managers and the Owner hold a Manager PIN, approving at their own Branch", () => {
+    expect(can(owner, "managerPin.set", {}).ok).toBe(true);
+    expect(can(manager, "managerPin.set", {}).ok).toBe(true);
+    expect(can(frontDesk, "managerPin.set", {}).ok).toBe(false);
+    expect(can(owner, "managerPin.approve", { branchId: "kd" }).ok).toBe(true);
+    expect(can(manager, "managerPin.approve", { branchId: "cheras" }).ok).toBe(true);
+    expect(can(manager, "managerPin.approve", { branchId: "kd" }).ok).toBe(false);
+    expect(can(detailer, "managerPin.approve", { branchId: "cheras" }).ok).toBe(false);
+  });
 });

@@ -1,13 +1,20 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { setPinRoute } from "@wg/contract";
+import type { AppEnv } from "../app.js";
 import type { AuditWriter } from "../audit.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
 import { login } from "../db/schema/index.js";
-import { verifyPassword } from "./password.js";
-import { actorFor } from "./sessions.js";
+import { problem } from "../http/problem.js";
+import { MINUTE } from "../time.js";
+import type { AuthKit } from "./kit.js";
+import { hashPassword, verifyPassword } from "./password.js";
+import { can } from "./permissions.js";
+import { actorFor, recentlyReauthed } from "./sessions.js";
 
 const MAX_TRIES = 5;
-const LOCK_MS = 15 * 60_000;
+const LOCK_MS = 15 * MINUTE;
 
 export type PinResult =
   { ok: true } | { ok: false; reason: "not-allowed" | "locked" } | { ok: false; reason: "wrong"; triesLeft: number };
@@ -15,15 +22,15 @@ export type PinResult =
 // approves one action at a counter; it never becomes a session
 export async function verifyManagerPin(
   deps: { db: Db; clock: Clock; audit: AuditWriter },
-  opts: { managerLoginId: string; pin: string; branchId: string },
+  opts: { managerLoginId: string; pin: string; branchId: string; clientIp?: string | undefined },
 ): Promise<PinResult> {
   const { db, clock, audit } = deps;
   const now = clock.realNow();
   const [row] = await db.select().from(login).where(eq(login.id, opts.managerLoginId));
   const actor = row && actorFor(row);
-  const allowed =
-    actor && (actor.role === "owner" || (actor.role === "branchManager" && actor.branchId === opts.branchId));
-  if (!allowed || !row.pinHash) return { ok: false, reason: "not-allowed" };
+  if (!actor || !row.pinHash || !can(actor, "managerPin.approve", { branchId: opts.branchId }).ok) {
+    return { ok: false, reason: "not-allowed" };
+  }
 
   // count the try first, so parallel guesses can't slip past the limit
   const [counted] = await db
@@ -43,6 +50,31 @@ export async function verifyManagerPin(
     .update(login)
     .set({ pinFailedCount: 0, pinLockedUntil: new Date(now.getTime() + LOCK_MS) })
     .where(eq(login.id, row.id));
-  await audit.write({ action: "auth.pin_locked", actorLoginId: row.id, branchId: opts.branchId }, {});
-  return { ok: false, reason: "wrong", triesLeft: 0 };
+  await audit.write(
+    { action: "auth.pin_locked", actorLoginId: row.id, branchId: opts.branchId },
+    { clientIp: opts.clientIp },
+  );
+  return { ok: false, reason: "locked" };
+}
+
+export function pinRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
+  const { db, clock, audit, auditCtx } = kit;
+
+  app.openapi(setPinRoute, async (c) => {
+    const auth = c.get("auth");
+    const { pin } = c.req.valid("json");
+    const now = clock.realNow();
+    if (!auth.actor || !can(auth.actor, "managerPin.set", {}).ok) return problem(c, 403, "forbidden");
+    if (!recentlyReauthed(auth.reauthAt, now)) return problem(c, 403, "reauth-required");
+
+    await db
+      .update(login)
+      .set({ pinHash: await hashPassword(pin), pinFailedCount: 0, pinLockedUntil: null })
+      .where(eq(login.id, auth.login.id));
+    await audit.write(
+      { action: "auth.pin_set", actorLoginId: auth.login.id, branchId: auth.login.staffBranchId },
+      auditCtx(c),
+    );
+    return c.body(null, 204);
+  });
 }

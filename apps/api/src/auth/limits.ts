@@ -4,6 +4,8 @@ import { rateLimit } from "../db/schema/index.js";
 
 // lockout: once the limit is reached the window restarts, so the lock lasts a full window
 export type Rule = { limit: number; windowMs: number; lockout?: boolean };
+// a bucket with no key (no client IP, say) is skipped
+export type Check = readonly [bucket: string | null | undefined, rule: Rule];
 
 export type Limiter = ReturnType<typeof createLimiter>;
 
@@ -44,6 +46,21 @@ export function createLimiter(db: Db) {
           .where(and(eq(rateLimit.bucket, bucket), eq(rateLimit.windowStart, row.windowStart)));
         return count;
       });
+    },
+
+    // seconds until every bucket is open again, 0 when they all are
+    async waitFor(checks: Check[], now: Date) {
+      for (const [key, rule] of checks) {
+        const wait = key ? await this.blockedFor(key, rule, now) : 0;
+        if (wait > 0) return wait;
+      }
+      return 0;
+    },
+
+    async hitAll(checks: Check[], now: Date) {
+      const counts: number[] = [];
+      for (const [key, rule] of checks) counts.push(key ? await this.hit(key, rule, now) : 0);
+      return counts;
     },
 
     async clear(bucket: string) {

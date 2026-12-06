@@ -768,61 +768,6 @@
         }
       }
     },
-    "/api/club/auth/reauth": {
-      "post": {
-        "summary": "Re-enter the password before a sensitive action. Good for 5 minutes.",
-        "security": [
-          {
-            "apiKey": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReauthBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Confirmed"
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Wrong password or not signed in",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Locked",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/club/auth/reset": {
       "post": {
         "summary": "Set a new password from a reset link. Ends every session.",

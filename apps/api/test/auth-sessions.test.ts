@@ -101,6 +101,10 @@ describe("Staff sign-in", () => {
     for (let i = 0; i < 20; i++) await adminSignIn(`spray${i}@example.test`, "wrong password here", ip);
     const staff = await makeStaff(pg.db, "front_desk", org.branch.id);
     expect((await adminSignIn(staff.email!, PASSWORD, ip)).status).toBe(429);
+    const { rows } = await pg.owner.query(
+      "SELECT 1 FROM audit_log WHERE action = 'auth.locked' AND after->>'scope' = 'ip' AND ip_hash IS NOT NULL",
+    );
+    expect(rows.length).toBeGreaterThan(0);
   });
 
   it("refuses a Customer-only Login, a deactivated Staff member and a disabled Login", async () => {
@@ -258,6 +262,14 @@ describe("sessions", () => {
     expect((await me("club", cookie)).status).toBe(401);
   });
 
+  it("sends the club cookie again on each visit, so the browser keeps it rolling too", async () => {
+    const { cookie } = await signInByOtp(t, pg.db);
+    t.advance(2 * MINUTE);
+    const res = await me("club", cookie);
+    expect(res.headers.get("set-cookie")).toMatch(/^__Host-wg_session=[^;]+; Max-Age=2592000;/);
+    expect(sessionCookie(res)).toBe(cookie);
+  });
+
   it("survives a Demo Clock jump of 7 days, because sessions run on real time", async () => {
     const staff = await makeStaff(pg.db, "owner", null);
     const admin = await signInStaff(t, staff.email!);
@@ -307,6 +319,12 @@ describe("signing out", () => {
 });
 
 describe("password re-entry", () => {
+  it("isn't offered on club, where nothing needs it", async () => {
+    const { cookie } = await signInByOtp(t, pg.db);
+    const res = await t.post("club", "/api/club/auth/reauth", { cookie, body: { password: PASSWORD } });
+    expect(res.status).toBe(404);
+  });
+
   const reauth = (cookie: string, password: string) =>
     t.post("admin", "/api/admin/auth/reauth", { cookie, body: { password } });
 

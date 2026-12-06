@@ -165,6 +165,22 @@ describe("inviting Staff", () => {
   });
 });
 
+describe("audit entries from the Staff services", () => {
+  it("keep the hashed client IP", async () => {
+    const owner = await makeStaff(pg.db, "owner", null);
+    const r = await staff().invite(
+      { ...by(owner), clientIp: "203.0.113.9" },
+      { role: "sales", branchId: null, displayName: "Ip", email: newEmail(), language: "en" },
+    );
+    expect(r.ok).toBe(true);
+    const { rows } = await pg.owner.query(
+      "SELECT ip_hash FROM audit_log WHERE action = 'staff.invited' AND actor_login_id = $1",
+      [owner.id],
+    );
+    expect(rows[0].ip_hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
 describe("changing a Staff role", () => {
   it("revokes every session the person has, on both sites", async () => {
     const owner = await makeStaff(pg.db, "owner", null);
@@ -318,8 +334,9 @@ describe("Manager PIN", () => {
 
   it("locks for 15 minutes after 5 wrong tries, on real time, and audits the lock", async () => {
     const manager = await managerWithPin();
-    for (let i = 4; i >= 0; i--)
+    for (let i = 4; i >= 1; i--)
       expect(await check(manager.id, "000000")).toEqual({ ok: false, reason: "wrong", triesLeft: i });
+    expect(await check(manager.id, "000000")).toEqual({ ok: false, reason: "locked" });
     expect(await check(manager.id, "246810")).toEqual({ ok: false, reason: "locked" });
     const { rows } = await pg.owner.query(
       "SELECT 1 FROM audit_log WHERE action = 'auth.pin_locked' AND actor_login_id = $1",

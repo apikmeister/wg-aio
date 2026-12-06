@@ -131,22 +131,19 @@ export const adminSignOutEverywhereRoute = signOutEverywhereRoute("admin");
 
 export const ReauthBody = z.strictObject({ password: Password }).openapi("ReauthBody");
 
-const reauthRoute = (site: "club" | "admin") =>
-  createRoute({
-    method: "post",
-    path: `/api/${site}/auth/reauth`,
-    summary: "Re-enter the password before a sensitive action. Good for 5 minutes.",
-    security: [{ apiKey: [] }],
-    request: { body: json(ReauthBody) },
-    responses: {
-      204: noContent("Confirmed"),
-      400: problemResponse("Invalid input"),
-      401: problemResponse("Wrong password or not signed in"),
-      429: problemResponse("Locked"),
-    },
-  });
-export const clubReauthRoute = reauthRoute("club");
-export const adminReauthRoute = reauthRoute("admin");
+export const adminReauthRoute = createRoute({
+  method: "post",
+  path: "/api/admin/auth/reauth",
+  summary: "Re-enter the password before a sensitive action. Good for 5 minutes.",
+  security: [{ apiKey: [] }],
+  request: { body: json(ReauthBody) },
+  responses: {
+    204: noContent("Confirmed"),
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Wrong password or not signed in"),
+    429: problemResponse("Locked"),
+  },
+});
 
 export const ClubForgotBody = z.strictObject({ email: Email }).openapi("ClubForgotBody");
 export const AdminForgotBody = z.strictObject({ identifier: z.union([Email, Phone]) }).openapi("AdminForgotBody");

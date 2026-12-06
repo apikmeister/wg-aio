@@ -3,17 +3,14 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { login, session } from "../db/schema/index.js";
+import { DAY, HOUR, MINUTE } from "../time.js";
+import type { LoginRow } from "./logins.js";
 import type { Login as Actor, Role } from "./permissions.js";
 import { newToken, sha256 } from "./tokens.js";
 
 export const SESSION_COOKIE = "__Host-wg_session";
 
 export type SessionSite = "club" | "admin";
-type LoginRow = typeof login.$inferSelect;
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 // club rolls on every use; admin has a hard cap plus an idle limit
 const LIFETIME = { club: 30 * DAY, admin: 12 * HOUR } as const;
 const ADMIN_IDLE = 30 * MINUTE;

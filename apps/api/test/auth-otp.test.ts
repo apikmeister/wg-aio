@@ -145,6 +145,23 @@ describe("checking a sign-in code", () => {
     expect((await verify(phone, code)).status).toBe(401);
   });
 
+  it("locks the phone after 5 wrong codes, across codes", async () => {
+    const phone = fakePhone();
+    const wrongFor = (code: string) => (code === "000000" ? "111111" : "000000");
+    await askCode(phone);
+    let code = await latestCode(pg.db, phone);
+    for (let i = 0; i < 3; i++) await verify(phone, wrongFor(code));
+    t.advance(MINUTE);
+    await askCode(phone);
+    code = await latestCode(pg.db, phone);
+    for (let i = 0; i < 2; i++) await verify(phone, wrongFor(code));
+    t.advance(MINUTE);
+    await askCode(phone);
+    const res = await verify(phone, await latestCode(pg.db, phone));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ type: "/problems/locked" });
+  });
+
   it("uses a code only once", async () => {
     const phone = fakePhone();
     await askCode(phone);
