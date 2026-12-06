@@ -4,6 +4,16 @@ import { z } from "zod";
 export type Site = (typeof SITES)[number];
 export const isSite = (value: unknown): value is Site => SITES.includes(value as Site);
 
+export type S3Settings = {
+  // left out for AWS itself
+  endpoint?: string | undefined;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  forcePathStyle: boolean;
+};
+
 export type KeyPair = { current: string; next?: string | undefined };
 
 export type DemoConfig = {
@@ -25,6 +35,7 @@ export type Config = {
   webUrl: string;
   cacheRefreshKey: string;
   demo?: DemoConfig | undefined;
+  s3: S3Settings;
 };
 
 const key = z.string().min(32);
@@ -47,6 +58,12 @@ const Env = z
     AUTH_SECRET: z.string().min(32),
     WEB_URL: z.url().transform((u) => new URL(u).origin),
     CACHE_REFRESH_KEY: key,
+    S3_ENDPOINT: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
+    S3_REGION: z.string().min(1),
+    S3_BUCKET: z.string().min(3),
+    S3_ACCESS_KEY_ID: z.string().min(1),
+    S3_SECRET_ACCESS_KEY: z.string().min(1),
+    S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).default("false"),
     DEMO_ACCESS_CODE: z.string().min(8).optional(),
     DEMO_PERSONA_PASSWORD: z.string().min(10).optional(),
     DEMO_RESET_DATABASE_URL: z.string().startsWith("postgres").optional(),
@@ -84,5 +101,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
           resetDatabaseUrl: e.DEMO_RESET_DATABASE_URL!,
         }
       : undefined,
+    s3: {
+      endpoint: e.S3_ENDPOINT,
+      region: e.S3_REGION,
+      bucket: e.S3_BUCKET,
+      accessKeyId: e.S3_ACCESS_KEY_ID,
+      secretAccessKey: e.S3_SECRET_ACCESS_KEY,
+      forcePathStyle: e.S3_FORCE_PATH_STYLE === "true",
+    },
   };
 }

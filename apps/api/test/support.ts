@@ -6,6 +6,7 @@ import type { Config } from "../src/config.js";
 import { createDb } from "../src/db/client.js";
 import { createKeyRejections } from "../src/http/key-rejections.js";
 import { createOutbox } from "../src/messages/outbox.js";
+import { createS3Storage } from "../src/uploads/storage.js";
 
 export const KEY = "current-key-current-key-current-key-curren";
 export const NEXT_KEY = "next-key-next-key-next-key-next-key-next-k";
@@ -21,6 +22,14 @@ export const config: Config = {
   authSecret: "test-auth-secret-test-auth-secret",
   webUrl: "http://web.test",
   cacheRefreshKey: "cache-key-cache-key-cache-key-cache-key",
+  s3: {
+    endpoint: "http://127.0.0.1:1",
+    region: "us-east-1",
+    bucket: "unused",
+    accessKeyId: "unused",
+    secretAccessKey: "unused",
+    forcePathStyle: true,
+  },
 };
 
 export const headers = (site: string, extra: Record<string, string> = {}) => ({
@@ -30,7 +39,7 @@ export const headers = (site: string, extra: Record<string, string> = {}) => ({
   ...extra,
 });
 
-// no database behind these: tests that need one build their own
+// no database or bucket behind these: tests that need one build their own
 const db = createDb(new Pool({ connectionString: "postgres://unused@127.0.0.1:1/none" }));
 const clock = createClock({ db, demoMode: false });
 
@@ -42,4 +51,5 @@ export const deps: Deps = {
   audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
   outbox: createOutbox({ db, clock }),
   cache: { refreshAll: async () => {} },
+  storage: createS3Storage(config.s3),
 };
