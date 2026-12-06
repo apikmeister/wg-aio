@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { Clock } from "./clock.js";
 import type { Db } from "./db/client.js";
-import { auditLog } from "./db/schema.js";
+import { auditLog } from "./db/schema/index.js";
 
 // before/after must never hold secrets or full phone numbers
 export type AuditEntry = Pick<
