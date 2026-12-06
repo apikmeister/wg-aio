@@ -1,7 +1,14 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { demoClockRoute, demoLatestCodeRoute, demoPersonasRoute, demoResetRoute, devInboxRoute } from "@wg/contract";
+import {
+  demoClockReadRoute,
+  demoClockRoute,
+  demoLatestCodeRoute,
+  demoPersonasRoute,
+  demoResetRoute,
+  devInboxRoute,
+} from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import type { AuthKit } from "../auth/kit.js";
 import type { Rule } from "../auth/limits.js";
@@ -93,6 +100,8 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
     return c.json({ code }, 200);
   });
 
+  app.openapi(demoClockReadRoute, async (c) => c.json({ now: (await clock.now()).toISOString() }, 200));
+
   app.openapi(demoClockRoute, async (c) => {
     const body = c.req.valid("json");
     const before = await clock.now();
@@ -119,13 +128,22 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
   });
 
   app.openapi(devInboxRoute, async (c) => {
-    const { customerId, channel, cursor } = c.req.valid("query");
+    const { customerId, phone, channel, cursor } = c.req.valid("query");
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
     if (cursor !== undefined && !after) {
       return problem(c, 400, "validation", { errors: [{ path: "cursor", message: "Not a cursor from this list" }] });
     }
     const where: (SQL | undefined)[] = [
       customerId ? eq(devInboxMessage.toCustomerId, customerId) : undefined,
+      phone
+        ? or(
+            eq(devInboxMessage.toAddress, phone),
+            inArray(
+              devInboxMessage.toCustomerId,
+              db.select({ id: customer.id }).from(customer).where(eq(customer.phone, phone)),
+            ),
+          )
+        : undefined,
       channel ? eq(devInboxMessage.channel, channel) : undefined,
       after
         ? or(

@@ -11,5 +11,5 @@ export default defineConfig({
       { find: /^server-only$/, replacement: here("./test/support/empty.ts") },
     ],
   },
-  test: { include: ["test/**/*.test.{ts,tsx}"] },
+  test: { include: ["test/**/*.test.{ts,tsx}"], setupFiles: ["test/support/browser-setup.ts"] },
 });

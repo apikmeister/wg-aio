@@ -130,6 +130,14 @@ export const DemoClockBody = z
   .openapi("DemoClockBody");
 export const DemoClock = z.strictObject({ now: z.iso.datetime({ offset: true }) }).openapi("DemoClock");
 
+export const demoClockReadRoute = createRoute({
+  method: "get",
+  path: "/api/demo/clock",
+  summary: "The Demo Clock's current time, for the Demo Panel",
+  security: [{ apiKey: [] }],
+  responses: { 200: ok("The Demo Clock time", DemoClock), 403: gated, 404: gated },
+});
+
 export const demoClockRoute = createRoute({
   method: "post",
   path: "/api/demo/clock",
@@ -147,6 +155,8 @@ export const demoClockRoute = createRoute({
 export const DevInboxQuery = z
   .strictObject({
     customerId: z.uuid().optional(),
+    // any Customer's, or a number that isn't a Customer yet
+    phone: Phone.optional(),
     channel: z.enum(MESSAGE_CHANNELS).optional(),
     cursor: z.string().max(200).optional(),
   })
