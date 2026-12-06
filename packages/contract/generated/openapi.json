@@ -925,6 +925,391 @@
         ],
         "additionalProperties": false
       },
+      "ClubHome": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "points": {
+            "$ref": "#/components/schemas/PointsSummary"
+          },
+          "nextVisit": {
+            "$ref": "#/components/schemas/NextVisit"
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleSummary"
+            }
+          }
+        },
+        "required": [
+          "tier",
+          "points",
+          "nextVisit",
+          "vehicles"
+        ],
+        "additionalProperties": false
+      },
+      "PointsSummary": {
+        "type": "object",
+        "properties": {
+          "spendable": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "qualifying": {
+            "type": "integer"
+          },
+          "soonestExpiry": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "points": {
+                "type": "integer"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "points",
+              "expiresAt"
+            ],
+            "additionalProperties": false
+          },
+          "soonestAvailable": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "points": {
+                "type": "integer"
+              },
+              "availableAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "points",
+              "availableAt"
+            ],
+            "additionalProperties": false
+          },
+          "nextTier": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              },
+              "qualifying": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tier",
+              "qualifying"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "spendable",
+          "pending",
+          "qualifying",
+          "soonestExpiry",
+          "soonestAvailable",
+          "nextTier"
+        ],
+        "additionalProperties": false
+      },
+      "NextVisit": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "confirmed",
+              "checked_in",
+              "cancelled",
+              "no_show",
+              "released"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "start",
+          "end",
+          "branch",
+          "vehicle"
+        ],
+        "additionalProperties": false
+      },
+      "BranchRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalText"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "LocalText": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "VehicleSummary": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicle"
+          },
+          {
+            "$ref": "#/components/schemas/HeldVehicle"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "ownership",
+          "mapping": {
+            "owned": "#/components/schemas/OwnedVehicle",
+            "held": "#/components/schemas/HeldVehicle"
+          }
+        }
+      },
+      "OwnedVehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "make": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "colour": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "owned"
+            ],
+            "description": "discriminator enum property added by openapi-typescript"
+          },
+          "warranties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Warranty"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "plate",
+          "make",
+          "model",
+          "colour",
+          "year",
+          "sizeClass",
+          "ownership",
+          "warranties"
+        ],
+        "additionalProperties": false
+      },
+      "Warranty": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "product",
+          "coverage",
+          "startsOn",
+          "endsOn"
+        ],
+        "additionalProperties": false
+      },
+      "HeldVehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "held"
+            ],
+            "description": "discriminator enum property added by openapi-typescript"
+          }
+        },
+        "required": [
+          "id",
+          "plate",
+          "ownership"
+        ],
+        "additionalProperties": false
+      },
       "OtpSent": {
         "type": "object",
         "properties": {
@@ -964,6 +1349,149 @@
         "required": [
           "email",
           "password"
+        ],
+        "additionalProperties": false
+      },
+      "VehicleDetail": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicleDetail"
+          },
+          {
+            "$ref": "#/components/schemas/HeldVehicle"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "ownership",
+          "mapping": {
+            "owned": "#/components/schemas/OwnedVehicleDetail",
+            "held": "#/components/schemas/HeldVehicle"
+          }
+        }
+      },
+      "OwnedVehicleDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicle"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GarageJob"
+                }
+              },
+              "careReminder": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "dueOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "paused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "dueOn",
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "jobs",
+              "careReminder"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "ownership"
+            ],
+            "properties": {
+              "ownership": {
+                "type": "string",
+                "enum": [
+                  "owned"
+                ],
+                "description": "discriminator enum property added by openapi-typescript"
+              }
+            }
+          }
+        ]
+      },
+      "GarageJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "collectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalText"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "start",
+          "collectedAt",
+          "services"
+        ],
+        "additionalProperties": false
+      },
+      "Garage": {
+        "type": "object",
+        "properties": {
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleSummary"
+            }
+          }
+        },
+        "required": [
+          "vehicles"
         ],
         "additionalProperties": false
       },
@@ -2511,6 +3039,79 @@
         }
       }
     },
+    "/api/club/bookings/{bookingId}/qr": {
+      "get": {
+        "summary": "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "bookingId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "QR code",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this Customer's Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Booking isn't waiting for check-in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/auth/forgot": {
       "post": {
         "summary": "Send a password reset link. Same answer whether or not the email is known.",
@@ -2545,6 +3146,48 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/home": {
+      "get": {
+        "summary": "The signed-in Customer's Tier, Points summary, next visit and Garage",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Home",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubHome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2773,6 +3416,111 @@
         "responses": {
           "204": {
             "description": "Signed out"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/vehicles/{vehicleId}": {
+      "get": {
+        "summary": "One Vehicle in the Garage, with its Jobs, Warranties and Care Reminder",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vehicle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not in this Customer's Garage",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/vehicles": {
+      "get": {
+        "summary": "The signed-in Customer's Garage, held plates included",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Garage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Garage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401": {
             "description": "Not signed in",

@@ -8,6 +8,8 @@ import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
 import { bookingRoutes } from "./bookings/routes.js";
 import type { Login as Actor } from "./auth/permissions.js";
+import { clubRoutes } from "./club/routes.js";
+import { memberRoutes } from "./club/member.js";
 import type { Auth } from "./auth/sessions.js";
 import { boardRoutes } from "./board/routes.js";
 import type { Clock } from "./clock.js";
@@ -33,7 +35,7 @@ export type AppEnv = {
     clientIp: string | undefined;
     // set by the session check on club and admin routes
     auth: Auth;
-    // set on club booking routes
+    // set on signed-in club routes
     member: Actor;
   };
 };
@@ -108,8 +110,10 @@ export function createApp(config: Config, deps: Deps) {
   authRoutes(app, config, deps);
   uploadRoutes(app, deps);
   publicRoutes(app, deps);
+  memberRoutes(app);
   bookingRoutes(app, deps);
   boardRoutes(app, deps);
+  clubRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

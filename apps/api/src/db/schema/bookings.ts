@@ -152,6 +152,8 @@ export const booking = pgTable(
     source: bookingSource().notNull(),
     createdByLoginId: uuid().notNull(),
     qrTokenHash: bytea().notNull().unique("booking_qr_token_hash"),
+    // bumped to revoke the check-in QR
+    qrVersion: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [

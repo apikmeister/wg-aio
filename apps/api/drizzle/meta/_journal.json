@@ -43,6 +43,13 @@
       "when": 1796530425436,
       "tag": "0005_demo_reset_role",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796541935660,
+      "tag": "0006_check_in_qr_version",
+      "breakpoints": true
     }
   ]
 }

@@ -715,6 +715,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/bookings/{bookingId}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description QR code */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/svg+xml": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not this Customer's Booking */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Booking isn't waiting for check-in */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/forgot": {
         parameters: {
             query?: never;
@@ -765,6 +839,60 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Tier, Points summary, next visit and Garage */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Home */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubHome"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1068,6 +1196,125 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Vehicle in the Garage, with its Jobs, Warranties and Care Reminder */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Vehicle */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VehicleDetail"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not in this Customer's Garage */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Garage, held plates included */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Garage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Garage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2947,6 +3194,99 @@ export interface components {
         ClubForgotBody: {
             email: components["schemas"]["Email"];
         };
+        ClubHome: {
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            points: components["schemas"]["PointsSummary"];
+            nextVisit: components["schemas"]["NextVisit"];
+            vehicles: components["schemas"]["VehicleSummary"][];
+        };
+        PointsSummary: {
+            spendable: number;
+            pending: number;
+            qualifying: number;
+            soonestExpiry: {
+                points: number;
+                /** Format: date-time */
+                expiresAt: string;
+            } | null;
+            soonestAvailable: {
+                points: number;
+                /** Format: date-time */
+                availableAt: string;
+            } | null;
+            nextTier: {
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+                qualifying: number;
+            } | null;
+        };
+        NextVisit: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+        } | null;
+        BranchRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: components["schemas"]["LocalText"];
+        };
+        LocalText: {
+            en: string;
+            ms?: string;
+            "zh-CN"?: string;
+        };
+        VehicleSummary: components["schemas"]["OwnedVehicle"] | components["schemas"]["HeldVehicle"];
+        OwnedVehicle: {
+            /** Format: uuid */
+            id: string;
+            plate: string | null;
+            make: string | null;
+            model: string | null;
+            colour: string | null;
+            year: number | null;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "owned";
+            warranties: components["schemas"]["Warranty"][];
+        };
+        Warranty: {
+            product: string;
+            coverage: string;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+        };
+        HeldVehicle: {
+            /** Format: uuid */
+            id: string;
+            plate: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "held";
+        };
         OtpSent: {
             resendInSeconds: number;
         };
@@ -2956,6 +3296,37 @@ export interface components {
         ClubSignInBody: {
             email: components["schemas"]["Email"];
             password: string;
+        };
+        VehicleDetail: components["schemas"]["OwnedVehicleDetail"] | components["schemas"]["HeldVehicle"];
+        OwnedVehicleDetail: components["schemas"]["OwnedVehicle"] & {
+            jobs: components["schemas"]["GarageJob"][];
+            careReminder: {
+                /** Format: date */
+                dueOn: string;
+                paused: boolean;
+            } | null;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "owned";
+        };
+        GarageJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            collectedAt: string | null;
+            services: components["schemas"]["LocalText"][];
+        };
+        Garage: {
+            vehicles: components["schemas"]["VehicleSummary"][];
         };
         OtpVerifyBody: {
             phone: components["schemas"]["Phone"];

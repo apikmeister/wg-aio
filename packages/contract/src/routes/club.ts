@@ -1,0 +1,154 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { BOOKING_STATUSES, JOB_STEPS, SIZE_CLASSES, TIERS } from "../enums.js";
+import { problemResponse } from "../problem.js";
+
+const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+const noQuery = z.strictObject({});
+
+// owner-edited text, one field per language; English is always there
+export const LocalText = z
+  .strictObject({ en: z.string(), ms: z.string().optional(), "zh-CN": z.string().optional() })
+  .openapi("LocalText");
+
+export const BranchRef = z.strictObject({ id: z.uuid(), code: z.string(), name: LocalText }).openapi("BranchRef");
+
+export const Warranty = z
+  .strictObject({ product: z.string(), coverage: z.string(), startsOn: z.iso.date(), endsOn: z.iso.date() })
+  .openapi("Warranty");
+
+export const OwnedVehicle = z
+  .strictObject({
+    id: z.uuid(),
+    plate: z.string().nullable(),
+    make: z.string().nullable(),
+    model: z.string().nullable(),
+    colour: z.string().nullable(),
+    year: z.number().int().nullable(),
+    sizeClass: z.enum(SIZE_CLASSES),
+    ownership: z.literal("owned"),
+    warranties: z.array(Warranty),
+  })
+  .openapi("OwnedVehicle");
+
+// a plate this Customer added that is still in someone else's Garage, so nothing else about the car
+export const HeldVehicle = z
+  .strictObject({ id: z.uuid(), plate: z.string().nullable(), ownership: z.literal("held") })
+  .openapi("HeldVehicle");
+
+export const VehicleSummary = z.discriminatedUnion("ownership", [OwnedVehicle, HeldVehicle]).openapi("VehicleSummary");
+
+export const PointsSummary = z
+  .strictObject({
+    spendable: z.number().int(),
+    pending: z.number().int(),
+    qualifying: z.number().int(),
+    soonestExpiry: z.strictObject({ points: z.number().int(), expiresAt: z.iso.datetime() }).nullable(),
+    soonestAvailable: z.strictObject({ points: z.number().int(), availableAt: z.iso.datetime() }).nullable(),
+    nextTier: z.strictObject({ tier: z.enum(TIERS), qualifying: z.number().int() }).nullable(),
+  })
+  .openapi("PointsSummary");
+
+export const NextVisit = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    status: z.enum(BOOKING_STATUSES),
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+    branch: BranchRef,
+    vehicle: z.strictObject({
+      id: z.uuid(),
+      plate: z.string().nullable(),
+      make: z.string().nullable(),
+      model: z.string().nullable(),
+    }),
+  })
+  .openapi("NextVisit");
+
+export const ClubHome = z
+  .strictObject({
+    tier: z.enum(TIERS),
+    points: PointsSummary,
+    nextVisit: NextVisit.nullable(),
+    vehicles: z.array(VehicleSummary),
+  })
+  .openapi("ClubHome");
+
+export const GarageJob = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    step: z.enum(JOB_STEPS),
+    branch: BranchRef,
+    start: z.iso.datetime(),
+    collectedAt: z.iso.datetime().nullable(),
+    services: z.array(LocalText),
+  })
+  .openapi("GarageJob");
+
+export const OwnedVehicleDetail = OwnedVehicle.extend({
+  jobs: z.array(GarageJob),
+  careReminder: z.strictObject({ dueOn: z.iso.date(), paused: z.boolean() }).nullable(),
+}).openapi("OwnedVehicleDetail");
+
+export const VehicleDetail = z
+  .discriminatedUnion("ownership", [OwnedVehicleDetail, HeldVehicle])
+  .openapi("VehicleDetail");
+
+export const Garage = z.strictObject({ vehicles: z.array(VehicleSummary) }).openapi("Garage");
+
+export const clubVehiclesRoute = createRoute({
+  method: "get",
+  path: "/api/club/vehicles",
+  summary: "The signed-in Customer's Garage, held plates included",
+  security: [{ apiKey: [] }],
+  request: { query: noQuery },
+  responses: {
+    200: { description: "Garage", ...json(Garage) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+  },
+});
+
+export const clubVehicleRoute = createRoute({
+  method: "get",
+  path: "/api/club/vehicles/{vehicleId}",
+  summary: "One Vehicle in the Garage, with its Jobs, Warranties and Care Reminder",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ vehicleId: z.uuid() }), query: noQuery },
+  responses: {
+    200: { description: "Vehicle", ...json(VehicleDetail) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    404: problemResponse("Not in this Customer's Garage"),
+  },
+});
+
+export const clubBookingQrRoute = createRoute({
+  method: "get",
+  path: "/api/club/bookings/{bookingId}/qr",
+  summary:
+    "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked.",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ bookingId: z.uuid() }), query: noQuery },
+  responses: {
+    200: { description: "QR code", content: { "image/svg+xml": { schema: z.string() } } },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    404: problemResponse("Not this Customer's Booking"),
+    409: problemResponse("The Booking isn't waiting for check-in"),
+  },
+});
+
+export const clubHomeRoute = createRoute({
+  method: "get",
+  path: "/api/club/home",
+  summary: "The signed-in Customer's Tier, Points summary, next visit and Garage",
+  security: [{ apiKey: [] }],
+  request: { query: noQuery },
+  responses: {
+    200: { description: "Home", ...json(ClubHome) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+  },
+});

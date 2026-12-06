@@ -20,3 +20,6 @@ export function addMonths(d: Date, n: number) {
   local.setUTCFullYear(y, m, Math.min(local.getUTCDate(), last));
   return new Date(local.getTime() - MYT_OFFSET);
 }
+
+// raw SQL hands timestamps back as strings
+export const iso = (value: string | Date) => new Date(value).toISOString();
