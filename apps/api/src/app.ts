@@ -25,6 +25,7 @@ import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
 import type { Outbox } from "./messages/outbox.js";
 import { publicRoutes } from "./public/routes.js";
+import { reportRoutes } from "./reports/routes.js";
 import { uploadRoutes } from "./uploads/routes.js";
 import type { Storage } from "./uploads/storage.js";
 
@@ -114,6 +115,7 @@ export function createApp(config: Config, deps: Deps) {
   bookingRoutes(app, deps);
   boardRoutes(app, deps);
   clubRoutes(app, config, deps);
+  reportRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

@@ -1547,6 +1547,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Owner dashboard: past days from the daily rollups, today live */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dashboard */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dashboard"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/access-check": {
         parameters: {
             query?: never;
@@ -3363,6 +3426,147 @@ export interface components {
             /** @enum {string} */
             contentType: "image/jpeg" | "image/png" | "image/webp";
             bytes: number;
+        };
+        Dashboard: {
+            /** Format: date-time */
+            asOf: string;
+            branches: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+            }[];
+            today: components["schemas"]["DashboardDay"];
+            yesterday: components["schemas"]["DashboardDay"] & unknown;
+            noShows: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                branches: {
+                    /** Format: uuid */
+                    branchId: string;
+                    noShows: number;
+                    depositsKeptSen: number;
+                    depositsRefundedSen: number;
+                }[];
+            };
+            pointsOwed: {
+                companies: {
+                    /** Format: uuid */
+                    companyId: string;
+                    code: string;
+                    name: string;
+                    points: number;
+                    sen: number;
+                }[];
+                flows: {
+                    from: string;
+                    to: string;
+                    points: number;
+                }[];
+            };
+            revenue: {
+                months: {
+                    month: string;
+                    branches: {
+                        /** Format: uuid */
+                        branchId: string;
+                        sen: number;
+                        jobs: number;
+                        services: {
+                            code: string;
+                            sen: number;
+                        }[];
+                    }[];
+                }[];
+            };
+            baysAndJobs: {
+                month: string;
+                branches: {
+                    /** Format: uuid */
+                    branchId: string;
+                    bayMinutesBooked: number;
+                    bayMinutesOpen: number;
+                    jobsCollected: number;
+                    open: {
+                        /** @enum {string} */
+                        step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+                        jobs: number;
+                    }[];
+                }[];
+            };
+            customers: {
+                month: string;
+                new: number;
+                returning: number;
+                perTier: {
+                    silver: number;
+                    gold: number;
+                    platinum: number;
+                    black: number;
+                };
+                top: {
+                    /** Format: uuid */
+                    customerId: string;
+                    name: string;
+                    /** @enum {string} */
+                    tier: "silver" | "gold" | "platinum" | "black";
+                    paidSen: number;
+                }[];
+            };
+            club: {
+                month: string;
+                thisMonth: {
+                    issued: number;
+                    spent: number;
+                    expired: number;
+                    clawedBack: number;
+                };
+                sinceStart: {
+                    issued: number;
+                    spent: number;
+                    expired: number;
+                    clawedBack: number;
+                };
+                outstanding: {
+                    points: number;
+                    sen: number;
+                };
+            };
+            showroom: {
+                listings: {
+                    draft: number;
+                    available: number;
+                    reserved: number;
+                    sold: number;
+                };
+                stockValueSen: number;
+                openEnquiries: number;
+                months: {
+                    month: string;
+                    sales: number;
+                    sen: number;
+                }[];
+            };
+        };
+        /** @description Live */
+        DashboardDay: {
+            /** Format: date */
+            date: string;
+            branches: {
+                /** Format: uuid */
+                branchId: string;
+                bookings: number;
+                jobsCollected: number;
+                bayMinutesBooked: number;
+                bayMinutesOpen: number;
+                takings: {
+                    /** @enum {string} */
+                    method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                    sen: number;
+                }[];
+            }[];
         };
         DemoClock: {
             /** Format: date-time */

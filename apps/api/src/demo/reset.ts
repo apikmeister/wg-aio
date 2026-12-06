@@ -71,7 +71,7 @@ export function createDemoReset(opts: {
         STORY_START.getTime() - real.getTime(),
         real,
       ]);
-      await rebuildRollups(client, STORY_DAY);
+      await rebuildRollups(db, STORY_DAY);
 
       const checked = await runSeedChecks(client, STORY_START);
       if (!checked.ok) {
