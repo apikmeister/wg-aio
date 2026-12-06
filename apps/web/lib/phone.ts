@@ -1,4 +1,3 @@
-// country codes offered on the Member sign-in, +60 first
 export const COUNTRY_CODES = ["+60", "+65", "+62", "+66", "+673"] as const;
 
 // shapes what was typed into E.164; the backend still validates it

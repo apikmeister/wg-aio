@@ -15,6 +15,10 @@ const Env = z.object({
   ORIGIN_CLUB: origin,
   ORIGIN_ADMIN: origin,
   DEMO_MODE: z.enum(["true", "false"]).default("false"),
+  TRUSTED_PROXY_HOPS: z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .transform(Number),
 });
 
 export type ServerEnv = {
@@ -23,6 +27,7 @@ export type ServerEnv = {
   cacheRefreshKeys: { current: string; next?: string | undefined };
   origins: Record<Site, string>;
   demoMode: boolean;
+  trustedProxyHops: number;
 };
 
 export function serverEnv(): ServerEnv {
@@ -39,6 +44,7 @@ export function serverEnv(): ServerEnv {
     cacheRefreshKeys: { current: e.CACHE_REFRESH_KEY, next: e.CACHE_REFRESH_KEY_NEXT },
     origins: { root: e.ORIGIN_ROOT, club: e.ORIGIN_CLUB, admin: e.ORIGIN_ADMIN },
     demoMode: e.DEMO_MODE === "true",
+    trustedProxyHops: e.TRUSTED_PROXY_HOPS,
   };
 }
 

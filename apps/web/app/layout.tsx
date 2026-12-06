@@ -8,7 +8,7 @@ import { DemoBanner, SiteFooter } from "@/components/site-chrome";
 import { ThemeProvider } from "@/components/theme";
 import { themeClasses } from "@/lib/prefs";
 import { serverEnv } from "@/lib/server/env";
-import { currentMode, currentSite } from "@/lib/server/request";
+import { currentSite, currentTheme } from "@/lib/server/request";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
@@ -29,20 +29,20 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const site = await currentSite();
-  const mode = await currentMode(site);
+  const theme = await currentTheme(site);
   const locale = await getLocale();
   const { demoMode } = serverEnv();
 
   return (
     <html
       lang={locale}
-      className={`${themeClasses(mode, site)} ${archivo.variable} ${notoSc.variable}`}
+      className={`${themeClasses(theme, site)} ${archivo.variable} ${notoSc.variable}`}
       data-demo={demoMode ? "true" : undefined}
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
-          <ThemeProvider initial={mode}>
+          <ThemeProvider initial={theme}>
             <QueryProvider>
               {demoMode && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { serverEnv, siteForHost } from "@/lib/server/env";
-import { connectingIp, forwardToBackend } from "@/lib/server/forward";
+import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
 import { contentSecurityPolicy, newNonce, withSecurityHeaders } from "@/lib/server/security";
 import { SITE_HEADER } from "@/lib/site";
 
-export const REVALIDATE_PATH = "/_internal/revalidate";
+const REVALIDATE_PATH = "/_internal/revalidate";
 
 const notFound = () => withSecurityHeaders(new NextResponse(null, { status: 404 }));
 
@@ -35,24 +35,20 @@ export async function proxy(request: NextRequest): Promise<Response> {
   // files in public/assets, the same on every site
   if (path.startsWith("/assets/")) return withSecurityHeaders(NextResponse.next());
 
+  const ip = clientIp(request.headers, env.trustedProxyHops);
+  if (!ip) return withSecurityHeaders(problem(400, "bad-request", "errors.bad-request"));
+
   if (path.startsWith("/api/")) {
-    const res = await forwardToBackend(request, {
-      backendUrl: env.backendUrl,
-      apiKey: env.apiKey,
-      site,
-      clientIp: connectingIp(request.headers),
-    });
+    const res = await forwardToBackend(request, { backendUrl: env.backendUrl, apiKey: env.apiKey, site, clientIp: ip });
     return withSecurityHeaders(res);
   }
 
   const nonce = newNonce();
   const csp = contentSecurityPolicy(nonce, { https: env.origins[site].startsWith("https:") });
 
-  const headers = new Headers();
-  for (const [name, value] of request.headers) {
-    if (!name.startsWith("x-wg-")) headers.set(name, value);
-  }
+  const headers = withoutVisitorHeaders(request.headers);
   headers.set(SITE_HEADER, site);
+  headers.set(CLIENT_IP_HEADER, ip);
   // Next reads the nonce for its own scripts from the request's CSP
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", csp);

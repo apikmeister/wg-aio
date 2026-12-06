@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, Input, Label, ListBox, Select, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/browser";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { isLocale } from "@/lib/prefs";
-import { ProblemAlert, rememberLanguage, useCountdown, useProblem } from "./shared";
+import { ProblemAlert, useCountdown, useProblem, useSignedIn } from "./shared";
 
 type Method = "phone" | "email";
 
@@ -19,31 +18,23 @@ export function ClubSignIn() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-1 rounded-[var(--radius)] bg-default p-1">
-        {(["phone", "email"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={method === m}
-            onClick={() => setMethod(m)}
-            className="rounded-[calc(var(--radius)*0.75)] px-3 py-2 text-sm font-medium text-muted aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-sm"
-          >
-            {t(m === "phone" ? "withPhone" : "withEmail")}
-          </button>
-        ))}
-      </div>
+      <ToggleButtonGroup
+        aria-label={t("method")}
+        selectionMode="single"
+        disallowEmptySelection
+        fullWidth
+        selectedKeys={[method]}
+        onSelectionChange={(keys) => {
+          const [picked] = keys;
+          if (picked === "phone" || picked === "email") setMethod(picked);
+        }}
+      >
+        <ToggleButton id="phone">{t("withPhone")}</ToggleButton>
+        <ToggleButton id="email">{t("withEmail")}</ToggleButton>
+      </ToggleButtonGroup>
       {method === "phone" ? <PhoneFlow /> : <EmailForm />}
     </div>
   );
-}
-
-function useSignedIn() {
-  const router = useRouter();
-  return (me: { uiLanguage: string }) => {
-    if (isLocale(me.uiLanguage)) rememberLanguage(me.uiLanguage);
-    router.replace("/");
-    router.refresh();
-  };
 }
 
 function PhoneFlow() {
@@ -60,9 +51,8 @@ function PhoneFlow() {
 
   const send = useMutation({
     mutationFn: async (phone: string) => {
-      const { data, error } = await api.POST("/api/club/auth/otp", { body: { phone } });
-      if (error) throw error;
-      return { phone, resendInSeconds: data.resendInSeconds };
+      const { resendInSeconds } = await dataOrThrow(api.POST("/api/club/auth/otp", { body: { phone } }));
+      return { phone, resendInSeconds };
     },
     onMutate: clear,
     onSuccess: ({ phone, resendInSeconds }) => {
@@ -76,11 +66,9 @@ function PhoneFlow() {
   });
 
   const verify = useMutation({
-    mutationFn: async (phone: string) => {
+    mutationFn: (phone: string) => {
       const language = isLocale(locale) ? locale : "en";
-      const { data, error } = await api.POST("/api/club/auth/verify", { body: { phone, code, language } });
-      if (error) throw error;
-      return data;
+      return dataOrThrow(api.POST("/api/club/auth/verify", { body: { phone, code, language } }));
     },
     onMutate: clear,
     onSuccess: signedIn,
@@ -99,18 +87,29 @@ function PhoneFlow() {
             {t("phone")}
           </span>
           <div className="flex gap-2">
-            <select
+            <Select
               aria-label={t("country")}
+              className="w-28 shrink-0"
               value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value)}
-              className="rounded-[calc(var(--radius)*0.75)] border border-field-border bg-field-background px-2 text-field-foreground"
+              onChange={(key) => {
+                if (key !== null) setCountryCode(String(key));
+              }}
             >
-              {COUNTRY_CODES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox>
+                  {COUNTRY_CODES.map((c) => (
+                    <ListBox.Item key={c} id={c} textValue={c}>
+                      {c}
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
+                  ))}
+                </ListBox>
+              </Select.Popover>
+            </Select>
             <TextField aria-labelledby="phone-label" className="min-w-0 flex-1" value={local} onChange={setLocal}>
               <Input type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t("phonePlaceholder")} />
             </TextField>
@@ -180,11 +179,7 @@ function EmailForm() {
   const [password, setPassword] = useState("");
 
   const signIn = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.POST("/api/club/auth/sign-in", { body: { email: email.trim(), password } });
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: () => dataOrThrow(api.POST("/api/club/auth/sign-in", { body: { email: email.trim(), password } })),
     onMutate: clear,
     onSuccess: signedIn,
     onError: fail,

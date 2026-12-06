@@ -1,5 +1,6 @@
 "use client";
 
+import { Label, ListBox, Select } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -12,24 +13,31 @@ export function LanguageSelect() {
   const [pending, startTransition] = useTransition();
 
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
-      <span className="text-muted">{t("label")}</span>
-      <select
-        value={locale}
-        disabled={pending}
-        onChange={(e) => {
-          if (!isLocale(e.target.value)) return;
-          writePrefCookie(LANG_COOKIE, e.target.value);
-          startTransition(() => router.refresh());
-        }}
-        className="rounded-[calc(var(--radius)*0.75)] border border-field-border bg-field-background px-2 py-1 text-field-foreground"
-      >
-        {LOCALES.map((l) => (
-          <option key={l} value={l} lang={l}>
-            {t(l)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      className="flex-row items-center gap-2"
+      value={locale}
+      isDisabled={pending}
+      onChange={(key) => {
+        if (!isLocale(key)) return;
+        writePrefCookie(LANG_COOKIE, key);
+        startTransition(() => router.refresh());
+      }}
+    >
+      <Label className="text-sm text-muted">{t("label")}</Label>
+      <Select.Trigger className="min-w-36">
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {LOCALES.map((l) => (
+            <ListBox.Item key={l} id={l} textValue={t(l)} lang={l}>
+              {t(l)}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
   );
 }

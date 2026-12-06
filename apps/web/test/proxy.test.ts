@@ -62,6 +62,29 @@ describe("host routing", () => {
     const res = await proxy(fakeRequest("http://club.localhost:3000/", { headers: { "x-wg-site": "admin" } }));
     expect(res.headers.get("x-middleware-request-x-wg-site")).toBe("club");
   });
+
+  it("strips the same visitor headers from a page request as from an /api call", async () => {
+    const res = await proxy(
+      fakeRequest("http://club.localhost:3000/", {
+        headers: {
+          "x-wg-anything": "nope",
+          "x-forwarded-host": "admin.localhost:3000",
+          "x-forwarded-proto": "https",
+          "x-middleware-subrequest": "proxy",
+          forwarded: "for=198.51.100.66",
+          "x-real-ip": "198.51.100.66",
+          "x-nextjs-request-id": "abc",
+          accept: "text/html",
+        },
+      }),
+    );
+    const kept = res.headers.get("x-middleware-override-headers")!.split(",");
+    expect(kept.filter((n) => /^x-(forwarded|middleware)-/.test(n))).toEqual([]);
+    expect(kept).not.toContain("forwarded");
+    expect(kept).not.toContain("x-real-ip");
+    expect(kept.filter((n) => n.startsWith("x-wg-")).sort()).toEqual(["x-wg-client-ip", "x-wg-site"]);
+    expect(kept).toEqual(expect.arrayContaining(["accept", "host", "x-nextjs-request-id"]));
+  });
 });
 
 describe("security headers", () => {

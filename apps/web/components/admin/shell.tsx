@@ -24,8 +24,8 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
   const t = useTranslations();
   const pathname = usePathname();
   // remembers the page it was opened on, so navigating closes it
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
+  const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const open = drawerPath === pathname;
 
   const panel = (
     <div className="flex h-full flex-col gap-4 p-3">
@@ -64,7 +64,7 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
             size="sm"
             aria-expanded={open}
             aria-controls="admin-drawer"
-            onPress={() => setOpenOn(open ? null : pathname)}
+            onPress={() => setDrawerPath(open ? null : pathname)}
           >
             {t(open ? "nav.closeMenu" : "nav.openMenu")}
           </Button>

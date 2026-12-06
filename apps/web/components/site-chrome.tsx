@@ -1,8 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { LanguageSelect } from "@/components/language-select";
-
-// the legal names, never translated
-export const COMPANIES = ["WG Detailing Sdn Bhd", "Wheelersgate Automotives (M) Sdn Bhd"] as const;
+import { COMPANIES } from "@/lib/companies";
 
 export async function DemoBanner() {
   const t = await getTranslations("demo");

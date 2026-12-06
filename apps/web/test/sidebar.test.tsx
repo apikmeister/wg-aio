@@ -2,14 +2,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import { Sidebar } from "@/components/admin/sidebar";
+import { labelForPath } from "@/lib/nav";
 import en from "@/messages/en.json";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: () => {} }) }));
 
 type Role = "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
 
-// the sidebar labels per role, as written in the spec's sidebar table, plus Profile for every role
-const SPEC: Record<Role, string[]> = {
+const SIDEBARS: Record<Role, string[]> = {
   owner: [
     "Dashboard",
     "Board",
@@ -73,9 +73,9 @@ function demoLinks(html: string) {
 }
 
 describe("admin sidebar", () => {
-  for (const role of Object.keys(SPEC) as Role[]) {
-    it(`matches the spec for ${role}`, () => {
-      expect(mainEntries(render(role))).toEqual(SPEC[role]);
+  for (const role of Object.keys(SIDEBARS) as Role[]) {
+    it(`shows the right entries for ${role}`, () => {
+      expect(mainEntries(render(role))).toEqual(SIDEBARS[role]);
     });
 
     it(`gives ${role} a Profile link`, () => {
@@ -99,5 +99,12 @@ describe("admin sidebar", () => {
       ["Roadmap", "http://localhost:3000/demo/roadmap"],
       ["How it's built and run", "http://localhost:3000/demo/how-its-built"],
     ]);
+  });
+
+  it("titles a page from the signed-in role's own sidebar", () => {
+    expect(labelForPath("/board", "detailer")).toBe("todaysBoard");
+    expect(labelForPath("/board", "owner")).toBe("board");
+    expect(labelForPath("/profile", "sales")).toBe("profile");
+    expect(labelForPath("/reports", "detailer")).toBeUndefined();
   });
 });

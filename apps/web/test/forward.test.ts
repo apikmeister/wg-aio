@@ -29,6 +29,9 @@ const visitorHeaders = {
   "x-forwarded-proto": "https",
   "X-Forwarded-Whatever": "nope",
   forwarded: "for=198.51.100.66",
+  "x-real-ip": "198.51.100.66",
+  "x-middleware-subrequest": "proxy",
+  "x-nextjs-data": "1",
 };
 
 describe("the /api forwarder", () => {
@@ -41,7 +44,7 @@ describe("the /api forwarder", () => {
     expect(echo.headers["x-wg-key"]).toBe(API_KEY);
   });
 
-  it("strips every visitor x-wg-* and x-forwarded-* header", async () => {
+  it("strips every visitor x-wg-*, x-forwarded-*, x-middleware-* and x-nextjs-* header", async () => {
     const { echo } = await forwarded("http://club.localhost:3000/api/club/auth/otp", {
       method: "POST",
       headers: visitorHeaders,
@@ -50,6 +53,8 @@ describe("the /api forwarder", () => {
     const names = Object.keys(echo.headers);
     expect(names.filter((n) => n.startsWith("x-forwarded-"))).toEqual([]);
     expect(names).not.toContain("forwarded");
+    expect(names).not.toContain("x-real-ip");
+    expect(names.filter((n) => n.startsWith("x-middleware-") || n.startsWith("x-nextjs-"))).toEqual([]);
     expect(names).not.toContain("x-wg-anything");
     expect(names.filter((n) => n.startsWith("x-wg-")).sort()).toEqual(["x-wg-client-ip", "x-wg-key", "x-wg-site"]);
   });
@@ -61,7 +66,6 @@ describe("the /api forwarder", () => {
       body: "{}",
     });
     expect(echo.headers["x-wg-site"]).toBe("club");
-    // the nearest proxy appends the address it saw, anything to its left came from the visitor
     expect(echo.headers["x-wg-client-ip"]).toBe("203.0.113.9");
   });
 
@@ -75,11 +79,6 @@ describe("the /api forwarder", () => {
       expect(echo.headers["x-wg-site"]).toBe(site);
     });
   }
-
-  it("leaves the client IP out when it has none", async () => {
-    const { echo } = await forwarded("http://club.localhost:3000/api/public/clock");
-    expect(echo.headers["x-wg-client-ip"]).toBeUndefined();
-  });
 
   it("passes the method, path, query, body, cookie and origin through", async () => {
     const { echo } = await forwarded("http://admin.localhost:3000/api/admin/auth/sign-in?x=1&y=%20z", {

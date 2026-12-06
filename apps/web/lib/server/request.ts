@@ -1,8 +1,8 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { THEME_COOKIE, defaultMode, isMode } from "@/lib/prefs";
-import type { Mode } from "@/lib/prefs";
+import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/prefs";
+import type { Theme } from "@/lib/prefs";
 import { SITES, SITE_HEADER } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
@@ -13,7 +13,7 @@ export async function currentSite(): Promise<Site> {
   return site as Site;
 }
 
-export async function currentMode(site: Site): Promise<Mode> {
+export async function currentTheme(site: Site): Promise<Theme> {
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
-  return isMode(saved) ? saved : defaultMode(site);
+  return isTheme(saved) ? saved : defaultTheme(site);
 }

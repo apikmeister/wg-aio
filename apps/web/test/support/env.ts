@@ -11,6 +11,7 @@ export function setTestEnv(overrides: Record<string, string> = {}) {
     ORIGIN_CLUB: "http://club.localhost:3000",
     ORIGIN_ADMIN: "http://admin.localhost:3000",
     DEMO_MODE: "false",
+    TRUSTED_PROXY_HOPS: "1",
     ...overrides,
   });
 }

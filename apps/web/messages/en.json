@@ -97,6 +97,7 @@
     "clubLead": "Use your mobile number. New here? The same code signs you up.",
     "adminTitle": "Staff sign-in",
     "adminLead": "Sign in with your email or phone and your password.",
+    "method": "Sign in with",
     "withPhone": "Mobile number",
     "withEmail": "Email",
     "country": "Country code",
@@ -115,6 +116,11 @@
     "submit": "Sign in",
     "working": "Signing in…"
   },
+  "installHint": {
+    "title": "Add {app} to your Home Screen",
+    "body": "Tap Share, then Add to Home Screen.",
+    "dismiss": "Dismiss"
+  },
   "errors": {
     "unauthorized": "Please sign in again.",
     "forbidden": "You can't do that here.",
@@ -123,7 +129,7 @@
     "bad-request": "That request didn't make sense to us.",
     "unsupported-media-type": "That request didn't make sense to us.",
     "internal": "Something went wrong on our side.",
-    "sign-in-failed": "Those details don't match an account.",
+    "sign-in-failed": "That sign-in didn't work. Check your details and try again.",
     "wrong-code": "That code is wrong or has expired.",
     "attemptsLeft": "{count, plural, =0 {No tries left. Ask for a new code.} one {# try left.} other {# tries left.}}",
     "locked": "Too many tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",

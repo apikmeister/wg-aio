@@ -98,6 +98,7 @@
     "clubLead": "使用您的手机号码。第一次来？同一个验证码会为您注册。",
     "adminTitle": "员工登录",
     "adminLead": "使用您的邮箱或手机号码和密码登录。",
+    "method": "登录方式",
     "withPhone": "手机号码",
     "withEmail": "邮箱",
     "country": "国家代码",
@@ -116,6 +117,11 @@
     "submit": "登录",
     "working": "正在登录…"
   },
+  "installHint": {
+    "title": "将 {app} 添加到主屏幕",
+    "body": "轻点“分享”，然后选择“添加到主屏幕”。",
+    "dismiss": "关闭"
+  },
   "errors": {
     "unauthorized": "请重新登录。",
     "forbidden": "您无法在此执行该操作。",
@@ -124,7 +130,7 @@
     "bad-request": "无法理解该请求。",
     "unsupported-media-type": "无法理解该请求。",
     "internal": "我们这边出了问题。",
-    "sign-in-failed": "这些信息与任何账户都不匹配。",
+    "sign-in-failed": "登录未成功。请检查您的信息后重试。",
     "wrong-code": "验证码错误或已过期。",
     "attemptsLeft": "{count, plural, =0 {已无剩余次数，请重新获取验证码。} other {还剩 # 次机会。}}",
     "locked": "尝试次数过多。请在 {minutes} 分钟后重试。",

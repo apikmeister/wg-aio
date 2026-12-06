@@ -5,33 +5,22 @@ import type { FormEvent } from "react";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/browser";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
-import { isLocale } from "@/lib/prefs";
-import { ProblemAlert, rememberLanguage, useProblem } from "./shared";
+import { ProblemAlert, useProblem, useSignedIn } from "./shared";
 
 export function AdminSignIn() {
   const t = useTranslations("signIn");
-  const router = useRouter();
+  const signedIn = useSignedIn();
   const { problem, locked, clear, fail } = useProblem();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
 
   const signIn = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.POST("/api/admin/auth/sign-in", {
-        body: { identifier: toIdentifier(identifier), password },
-      });
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/admin/auth/sign-in", { body: { identifier: toIdentifier(identifier), password } })),
     onMutate: clear,
-    onSuccess: (me) => {
-      if (isLocale(me.uiLanguage)) rememberLanguage(me.uiLanguage);
-      router.replace("/");
-      router.refresh();
-    },
+    onSuccess: signedIn,
     onError: fail,
   });
 

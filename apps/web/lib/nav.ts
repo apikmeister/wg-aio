@@ -31,7 +31,7 @@ const takings = link("takings", "/takings");
 const myJobs = link("myJobs", "/my-jobs");
 const todaysBoard = link("todaysBoard", "/board");
 const mySales = link("mySales", "/showroom/my-sales");
-export const PROFILE = link("profile", "/profile");
+const PROFILE = link("profile", "/profile");
 
 const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
   owner: [
@@ -78,7 +78,6 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
   ],
 };
 
-// every role also has Profile
 export const sidebarFor = (role: StaffRole): NavEntry[] => [...ROLE_NAV[role], PROFILE];
 
 export const homeFor = (role: StaffRole): string => {
@@ -93,12 +92,10 @@ export const DEMO_LINKS: NavLink[] = [
   link("howItsBuilt", "/demo/how-its-built"),
 ];
 
-// the label of a page some sidebar links to, for the placeholder screens
-export const labelForPath = (path: string): string | undefined => {
-  for (const entries of Object.values(ROLE_NAV)) {
-    for (const e of [...entries, PROFILE]) {
-      for (const l of isGroup(e) ? e.items : [e]) if (l.href === path) return l.label;
-    }
+// the label of a page in this role's own sidebar, for the placeholder screens
+export const labelForPath = (path: string, role: StaffRole): string | undefined => {
+  for (const e of sidebarFor(role)) {
+    for (const l of isGroup(e) ? e.items : [e]) if (l.href === path) return l.label;
   }
   return undefined;
 };

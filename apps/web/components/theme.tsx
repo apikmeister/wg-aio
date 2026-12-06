@@ -4,28 +4,30 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { THEME_COOKIE, writePrefCookie } from "@/lib/prefs";
-import type { Mode } from "@/lib/prefs";
+import { applyTheme } from "@/lib/prefs";
+import type { Theme } from "@/lib/prefs";
 
-const ThemeContext = createContext<{ mode: Mode; toggle: () => void }>({ mode: "light", toggle: () => {} });
+const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
+  theme: "light",
+  setTheme: () => {},
+});
 
-export function ThemeProvider({ initial, children }: { initial: Mode; children: ReactNode }) {
-  const [mode, setMode] = useState(initial);
-  const toggle = () => {
-    const next: Mode = mode === "dark" ? "light" : "dark";
-    const html = document.documentElement;
-    html.classList.remove(mode, `wg-${mode}`);
-    html.classList.add(next, `wg-${next}`);
-    writePrefCookie(THEME_COOKIE, next);
-    setMode(next);
+export const useTheme = () => useContext(ThemeContext);
+
+export function ThemeProvider({ initial, children }: { initial: Theme; children: ReactNode }) {
+  const [theme, setThemeState] = useState(initial);
+  const setTheme = (next: Theme) => {
+    applyTheme(next);
+    setThemeState(next);
   };
-  return <ThemeContext value={{ mode, toggle }}>{children}</ThemeContext>;
+  return <ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>;
 }
 
 export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
   const t = useTranslations("theme");
-  const { mode, toggle } = useContext(ThemeContext);
-  const toDark = mode === "light";
+  const { theme, setTheme } = useTheme();
+  const toDark = theme === "light";
+  const toggle = () => setTheme(toDark ? "dark" : "light");
   const Icon = toDark ? MoonIcon : SunIcon;
 
   if (withLabel) {

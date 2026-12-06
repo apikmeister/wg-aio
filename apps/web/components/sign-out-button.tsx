@@ -6,8 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/browser";
+import { AUTH_ROUTES } from "@/lib/site";
+import type { SignedInSite } from "@/lib/site";
 
-export function SignOutButton({ site }: { site: "club" | "admin" }) {
+export function SignOutButton({ site }: { site: SignedInSite }) {
   const t = useTranslations("nav");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -15,9 +17,8 @@ export function SignOutButton({ site }: { site: "club" | "admin" }) {
 
   const signOut = async () => {
     setBusy(true);
-    const path = site === "club" ? "/api/club/auth/sign-out" : "/api/admin/auth/sign-out";
     // a 401 means the session had already ended, which is the goal anyway
-    await api.POST(path).catch(() => undefined);
+    await api.POST(AUTH_ROUTES[site].signOut).catch(() => undefined);
     queryClient.clear();
     router.replace("/sign-in");
     router.refresh();
