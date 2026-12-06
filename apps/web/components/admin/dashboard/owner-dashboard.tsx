@@ -8,13 +8,13 @@ import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatShare } from "@/lib/format";
+import { formatCount, formatPercent } from "@/lib/format";
 import { BaysAndJobs, Club, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
-import { Block, Panel, Quiet, Stat } from "./parts";
+import { Block, MutedText, Panel, Stat } from "./parts";
 import { Revenue } from "./revenue";
 import { DashboardSkeleton } from "./skeleton";
 import { TakingsTable } from "./takings-table";
-import type { Dashboard } from "./types";
+import type { Dashboard, DashboardView, ViewProps } from "./types";
 
 export function OwnerDashboard() {
   const t = useTranslations("dashboard");
@@ -36,12 +36,17 @@ function Loaded({ data }: { data: Dashboard }) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
   const [branch, setBranch] = useState<string>(ALL);
-  const name = (id: string) => data.branches.find((b) => b.id === id)?.name ?? "";
+  const isAllBranches = branch === ALL;
   // only narrows what's shown; the numbers are the backend's
-  const shown = <T extends { branchId: string }>(rows: T[]) =>
-    branch === ALL ? rows : rows.filter((r) => r.branchId === branch);
-  const props = { data, name, shown, all: branch === ALL };
-  const shownBranches = branch === ALL ? data.branches : data.branches.filter((b) => b.id === branch);
+  const branches = isAllBranches ? data.branches : data.branches.filter((b) => b.id === branch);
+  const shownIds = new Set(branches.map((b) => b.id));
+  const view: DashboardView = {
+    data,
+    branches,
+    isAllBranches,
+    branchName: (id) => data.branches.find((b) => b.id === id)?.name ?? "",
+    pickBranches: (rows) => rows.filter((r) => shownIds.has(r.branchId)),
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -71,16 +76,16 @@ function Loaded({ data }: { data: Dashboard }) {
           ))}
         </ToggleButtonGroup>
       </div>
-      <Today {...props} />
-      <Yesterday {...props} />
-      <Revenue data={data} shown={shownBranches} />
+      <Today view={view} />
+      <Yesterday view={view} />
+      <Revenue view={view} />
       <div className="grid gap-8 lg:grid-cols-2">
-        <NoShows {...props} />
-        <BaysAndJobs {...props} />
-        <PointsOwed {...props} />
-        <Club {...props} />
-        <Customers {...props} />
-        <Showroom {...props} />
+        <NoShows view={view} />
+        <BaysAndJobs view={view} />
+        <PointsOwed view={view} />
+        <Club view={view} />
+        <Customers view={view} />
+        <Showroom view={view} />
       </div>
     </div>
   );
@@ -88,58 +93,55 @@ function Loaded({ data }: { data: Dashboard }) {
 
 const ALL = "all";
 
-type BlockProps = {
-  data: Dashboard;
-  name: (branchId: string) => string;
-  shown: <T extends { branchId: string }>(rows: T[]) => T[];
-  all: boolean;
-};
+function ClosedChip() {
+  const t = useTranslations("dashboard");
+  return (
+    <Chip size="sm" variant="soft">
+      {t("closed")}
+    </Chip>
+  );
+}
 
-function Today({ data, name, shown }: BlockProps) {
+function Today({ view }: ViewProps) {
   const t = useTranslations("dashboard.today");
   const locale = useLocale();
+  const rows = view.pickBranches(view.data.today.branches);
   return (
     <Block title={t("title")}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {shown(data.today.branches).map((b) => (
-          <Panel key={b.branchId} name={name(b.branchId)}>
-            <dl className="flex flex-wrap gap-x-6 gap-y-3">
-              <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
-              <Stat label={t("bayUse")} value={formatShare(b.bayMinutesBooked, b.bayMinutesOpen, locale)} />
-            </dl>
-          </Panel>
-        ))}
-      </div>
+      {rows.length === 0 ? (
+        <MutedText>{t("empty")}</MutedText>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {rows.map((b) => (
+            <Panel key={b.branchId} name={view.branchName(b.branchId)} aside={b.closed ? <ClosedChip /> : undefined}>
+              <dl className="flex flex-wrap gap-x-6 gap-y-3">
+                <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
+                <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
+              </dl>
+            </Panel>
+          ))}
+        </div>
+      )}
     </Block>
   );
 }
 
-function Yesterday({ data, name, shown, all }: BlockProps) {
+function Yesterday({ view }: ViewProps) {
   const t = useTranslations("dashboard.yesterday");
-  const { yesterday } = data;
+  const { yesterday } = view.data;
   return (
     <Block title={t("title")}>
       <div className="grid gap-3 xl:grid-cols-2">
-        {shown(yesterday.branches).map((b) => (
-          <Panel
-            key={b.branchId}
-            name={name(b.branchId)}
-            aside={
-              b.bayMinutesOpen === 0 ? (
-                <Chip size="sm" variant="soft">
-                  {t("closed")}
-                </Chip>
-              ) : undefined
-            }
-          >
+        {view.pickBranches(yesterday.branches).map((b) => (
+          <Panel key={b.branchId} name={view.branchName(b.branchId)} aside={b.closed ? <ClosedChip /> : undefined}>
             {b.takings.length > 0 ? (
-              <TakingsTable label={name(b.branchId)} takings={b.takings} />
+              <TakingsTable label={view.branchName(b.branchId)} takings={b.takings} />
             ) : (
-              <Quiet>{b.bayMinutesOpen === 0 ? t("closedBody") : t("nothingTaken")}</Quiet>
+              <MutedText>{b.closed ? t("closedBody") : t("nothingTaken")}</MutedText>
             )}
           </Panel>
         ))}
-        {all && yesterday.noBranch.takings.length > 0 && (
+        {view.isAllBranches && yesterday.noBranch.takings.length > 0 && (
           <Panel name={t("noBranch")}>
             <TakingsTable label={t("noBranch")} takings={yesterday.noBranch.takings} />
           </Panel>

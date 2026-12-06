@@ -1,44 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Table, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ToggleButton as AriaToggleButton } from "react-aria-components";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { formatMonth, formatRm } from "@/lib/format";
+import { formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
 import { isLocale } from "@/lib/prefs";
-import { Block, Quiet } from "./parts";
-import type { Dashboard } from "./types";
+import { Block, MutedText, NUM_CELL } from "./parts";
+import type { Branch, Dashboard, ViewProps } from "./types";
 
-type Branch = Dashboard["branches"][number];
 type Month = Dashboard["revenue"]["months"][number];
 
-const num = "text-end tabular-nums whitespace-nowrap";
-
 // series colour follows the Branch's place in the full list, never the filtered one
-export const seriesOf = (all: Branch[], id: string) => String(all.findIndex((b) => b.id === id) + 1);
+const seriesOf = (all: Branch[], id: string) => String(all.findIndex((b) => b.id === id) + 1);
 
-export function Revenue({ data, shown }: { data: Dashboard; shown: Branch[] }) {
+const branchIn = (m: Month, branchId: string) => m.branches.find((b) => b.branchId === branchId);
+const senOf = (m: Month, branchId: string) => branchIn(m, branchId)?.sen ?? 0;
+
+export function Revenue({ view }: ViewProps) {
   const t = useTranslations("dashboard.revenue");
   const locale = useLocale();
+  const { data, branches: shown } = view;
   const months = data.revenue.months;
-  const [view, setView] = useState<"chart" | "table">("chart");
+  const [chartOrTable, setChartOrTable] = useState<"chart" | "table">("chart");
   const [picked, setPicked] = useState<string | null>(null);
-  const month = months.find((m) => m.month === picked) ?? months.at(-1);
+  const pickedMonth = (months.find((m) => m.month === picked) ?? months.at(-1))?.month;
   const hasAny = months.some((m) => m.branches.length > 0);
-
-  const senFor = (m: Month, branchId: string) => m.branches.find((b) => b.branchId === branchId)?.sen ?? 0;
-  const rm = (sen: number) => (sen === 0 ? "—" : formatRm(sen, locale));
   const range =
     months.length > 0 ? `${formatMonth(months[0]!.month, locale)} – ${formatMonth(months.at(-1)!.month, locale)}` : "";
 
   return (
     <Block title={t("title")} note={range}>
       {!hasAny ? (
-        <Quiet>{t("empty")}</Quiet>
+        <MutedText>{t("empty")}</MutedText>
       ) : (
-        <div className="flex flex-col gap-5 rounded-[var(--radius)] bg-surface p-4">
+        <div className="flex min-w-0 flex-col gap-5 rounded-[var(--radius)] bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Legend all={data.branches} shown={shown} />
             <ToggleButtonGroup
@@ -46,10 +44,10 @@ export function Revenue({ data, shown }: { data: Dashboard; shown: Branch[] }) {
               size="sm"
               selectionMode="single"
               disallowEmptySelection
-              selectedKeys={[view]}
+              selectedKeys={[chartOrTable]}
               onSelectionChange={(keys) => {
                 const [next] = keys;
-                if (next === "chart" || next === "table") setView(next);
+                if (next === "chart" || next === "table") setChartOrTable(next);
               }}
             >
               <ToggleButton id="chart">{t("chart")}</ToggleButton>
@@ -57,12 +55,12 @@ export function Revenue({ data, shown }: { data: Dashboard; shown: Branch[] }) {
             </ToggleButtonGroup>
           </div>
 
-          {view === "chart" ? (
+          {chartOrTable === "chart" ? (
             <Bars
               months={months}
               all={data.branches}
               shown={shown}
-              picked={month?.month}
+              picked={pickedMonth}
               onPick={setPicked}
               label={t("byMonth")}
               pickHint={t("pickHint")}
@@ -85,8 +83,8 @@ export function Revenue({ data, shown }: { data: Dashboard; shown: Branch[] }) {
                         {[
                           <Table.Cell key="month">{formatMonth(m.month, locale)}</Table.Cell>,
                           ...shown.map((b) => (
-                            <Table.Cell key={b.id} className={num}>
-                              {rm(senFor(m, b.id))}
+                            <Table.Cell key={b.id} className={NUM_CELL}>
+                              {formatRmOrDash(senOf(m, b.id), locale)}
                             </Table.Cell>
                           )),
                         ]}
@@ -98,7 +96,7 @@ export function Revenue({ data, shown }: { data: Dashboard; shown: Branch[] }) {
             </Table>
           )}
 
-          {month && <ByService month={month} shown={shown} />}
+          <ByService months={months} shown={shown} picked={pickedMonth} />
         </div>
       )}
     </Block>
@@ -130,8 +128,7 @@ type BarsProps = {
 
 function Bars({ months, all, shown, picked, onPick, label, pickHint }: BarsProps) {
   const locale = useLocale();
-  const segments = (m: Month) =>
-    shown.map((b) => ({ branch: b, sen: m.branches.find((x) => x.branchId === b.id)?.sen ?? 0 }));
+  const segments = (m: Month) => shown.map((b) => ({ branch: b, sen: senOf(m, b.id) }));
   // scale only: the tallest stack fills the plot
   const tallest = Math.max(1, ...months.map((m) => segments(m).reduce((s, x) => s + Math.max(0, x.sen), 0)));
 
@@ -147,14 +144,14 @@ function Bars({ months, all, shown, picked, onPick, label, pickHint }: BarsProps
           const parts = segments(m);
           const name = formatMonth(m.month, locale);
           const detail = parts.map((p) => `${p.branch.name} ${formatRm(p.sen, locale)}`).join(", ");
-          const on = m.month === picked;
+          const isPicked = m.month === picked;
           return (
             <Tooltip key={m.month} delay={150} closeDelay={0}>
               <AriaToggleButton
                 aria-label={`${name}: ${detail}`}
-                isSelected={on}
+                isSelected={isPicked}
                 onChange={() => onPick(m.month)}
-                className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] rounded-t-[4px] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus ${on ? "bg-default/70" : "hover:bg-default/40"}`}
+                className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] rounded-t-[4px] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus ${isPicked ? "bg-default/70" : "hover:bg-default/40"}`}
               >
                 {parts.map((p) => (
                   <span
@@ -191,7 +188,7 @@ function Bars({ months, all, shown, picked, onPick, label, pickHint }: BarsProps
   );
 }
 
-function ByService({ month, shown }: { month: Month; shown: Branch[] }) {
+function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]; picked: string | undefined }) {
   const t = useTranslations("dashboard.revenue");
   const locale = useLocale();
   const catalogue = useQuery({
@@ -204,42 +201,67 @@ function ByService({ month, shown }: { month: Month; shown: Branch[] }) {
     if (!found) return code;
     return (isLocale(locale) ? found.name[locale] : undefined) ?? found.name.en;
   };
-  const rows = shown.flatMap((b) => month.branches.find((x) => x.branchId === b.id)?.services ?? []);
-  const codes = [...new Set(rows.map((s) => s.code))];
-  const senFor = (branchId: string, code: string) =>
-    month.branches.find((x) => x.branchId === branchId)?.services.find((s) => s.code === code)?.sen ?? 0;
-  const label = t("byService", { month: formatMonth(month.month, locale) });
+  // a row for every Service a Branch took money for in any of the months
+  const rows = shown.flatMap((branch) =>
+    [...new Set(months.flatMap((m) => branchIn(m, branch.id)?.services.map((s) => s.code) ?? []))].map((code) => ({
+      branch,
+      code,
+    })),
+  );
+  const senFor = (m: Month, branchId: string, code: string) =>
+    branchIn(m, branchId)?.services.find((s) => s.code === code)?.sen ?? 0;
+  const pickedAt = months.findIndex((m) => m.month === picked);
+  const box = useRef<HTMLDivElement>(null);
+
+  // keep the picked month's column in sight
+  useEffect(() => {
+    const cell = box.current?.querySelectorAll<HTMLElement>("thead th")[pickedAt + 2];
+    let scroller = cell?.parentElement;
+    while (scroller && scroller !== box.current && scroller.scrollWidth <= scroller.clientWidth) {
+      scroller = scroller.parentElement;
+    }
+    if (!cell || !scroller || scroller === box.current) return;
+    const left = cell.offsetLeft;
+    const right = left + cell.offsetWidth;
+    if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
+    else if (left < scroller.scrollLeft) scroller.scrollLeft = left;
+  }, [pickedAt, rows.length]);
+
+  const pickedCell = (i: number) => (i === pickedAt ? "bg-default/60" : "");
 
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{label}</h3>
-      {codes.length === 0 ? (
-        <Quiet>{t("noServices")}</Quiet>
+    <div ref={box} className="flex min-w-0 flex-col gap-2">
+      <h3 className="text-sm font-semibold">{t("byService")}</h3>
+      {rows.length === 0 ? (
+        <MutedText>{t("noServices")}</MutedText>
       ) : (
         <Table variant="secondary">
           <Table.ScrollContainer>
-            <Table.Content aria-label={label} className="min-w-[24rem]">
+            <Table.Content aria-label={t("byService")} className="min-w-[24rem]">
               <Table.Header>
+                <Table.Column isRowHeader>{t("branch")}</Table.Column>
                 <Table.Column isRowHeader>{t("service")}</Table.Column>
-                {shown.map((b) => (
-                  <Table.Column key={b.id} className="text-end">
-                    {b.name}
+                {months.map((m, i) => (
+                  <Table.Column key={m.month} className={`text-end whitespace-nowrap ${pickedCell(i)}`}>
+                    {formatMonth(m.month, locale)}
                   </Table.Column>
                 ))}
               </Table.Header>
               <Table.Body>
-                {codes.map((code) => (
-                  <Table.Row key={code} id={code}>
+                {rows.map(({ branch, code }) => (
+                  <Table.Row key={`${branch.id}-${code}`} id={`${branch.id}-${code}`}>
                     {[
-                      <Table.Cell key="service">{serviceName(code)}</Table.Cell>,
-                      ...shown.map((b) => {
-                        const sen = senFor(b.id, code);
-                        return (
-                          <Table.Cell key={b.id} className={num}>
-                            {sen === 0 ? "—" : formatRm(sen, locale)}
-                          </Table.Cell>
-                        );
-                      }),
+                      <Table.Cell key="branch" className="whitespace-nowrap">
+                        {branch.name}
+                      </Table.Cell>,
+                      <Table.Cell key="service" className="whitespace-nowrap">
+                        {serviceName(code)}
+                      </Table.Cell>,
+                      ...months.map((m, i) => (
+                        <Table.Cell key={m.month} className={`${NUM_CELL} ${pickedCell(i)}`}>
+                          {formatRmOrDash(senFor(m, branch.id, code), locale)}
+                        </Table.Cell>
+                      )),
                     ]}
                   </Table.Row>
                 ))}

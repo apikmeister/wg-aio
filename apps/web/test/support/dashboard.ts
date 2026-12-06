@@ -1,3 +1,5 @@
+import type { Dashboard } from "@/components/admin/dashboard/types";
+
 // shaped like GET /api/admin/dashboard on story morning, with made-up numbers
 export const BRANCH = {
   chr: "0193b6c0-0000-7000-8000-000000000901",
@@ -10,13 +12,13 @@ const months = Array.from({ length: 13 }, (_, i) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 });
 
-const emptyDay = (date: string) => ({
+const emptyDay = (date: string): Dashboard["today"] => ({
   date,
   branches: [],
   noBranch: { takings: [] },
 });
 
-export function dashboardBody() {
+export function dashboardBody(): Dashboard {
   return {
     asOf: "2026-12-12T00:30:00.000Z",
     branches: [
@@ -29,26 +31,32 @@ export function dashboardBody() {
       branches: [
         {
           branchId: BRANCH.chr,
+          closed: false,
           bookings: 7,
           jobsCollected: 0,
           bayMinutesBooked: 780,
           bayMinutesOpen: 3300,
+          bayUsePercent: 24,
           takings: [],
         },
         {
           branchId: BRANCH.kd,
+          closed: false,
           bookings: 5,
           jobsCollected: 0,
           bayMinutesBooked: 600,
           bayMinutesOpen: 3000,
+          bayUsePercent: 20,
           takings: [],
         },
         {
           branchId: BRANCH.okr,
+          closed: false,
           bookings: 3,
           jobsCollected: 0,
           bayMinutesBooked: 330,
           bayMinutesOpen: 2640,
+          bayUsePercent: 13,
           takings: [],
         },
       ],
@@ -59,22 +67,35 @@ export function dashboardBody() {
       branches: [
         {
           branchId: BRANCH.chr,
+          closed: false,
           bookings: 9,
           jobsCollected: 8,
           bayMinutesBooked: 1500,
           bayMinutesOpen: 3300,
+          bayUsePercent: 45,
           takings: [
             { method: "duitnow_qr", sen: 123456, refundedSen: 5000, voidedSen: 0, replacementSen: 0 },
             { method: "credit_card", sen: 99750, refundedSen: 0, voidedSen: 40000, replacementSen: 40000 },
           ],
         },
-        { branchId: BRANCH.kd, bookings: 0, jobsCollected: 0, bayMinutesBooked: 0, bayMinutesOpen: 0, takings: [] },
+        {
+          branchId: BRANCH.kd,
+          closed: true,
+          bookings: 0,
+          jobsCollected: 0,
+          bayMinutesBooked: 0,
+          bayMinutesOpen: 0,
+          bayUsePercent: null,
+          takings: [],
+        },
         {
           branchId: BRANCH.okr,
+          closed: false,
           bookings: 4,
           jobsCollected: 4,
           bayMinutesBooked: 720,
           bayMinutesOpen: 2640,
+          bayUsePercent: 27,
           takings: [{ method: "fpx", sen: 61000, refundedSen: 0, voidedSen: 0, replacementSen: 0 }],
         },
       ],
@@ -138,11 +159,26 @@ export function dashboardBody() {
           branchId: BRANCH.chr,
           bayMinutesBooked: 20000,
           bayMinutesOpen: 36300,
+          bayUsePercent: 55,
           jobsCollected: 140,
           open: [{ step: "in_progress", jobs: 2 }],
         },
-        { branchId: BRANCH.kd, bayMinutesBooked: 15000, bayMinutesOpen: 33000, jobsCollected: 110, open: [] },
-        { branchId: BRANCH.okr, bayMinutesBooked: 9000, bayMinutesOpen: 29040, jobsCollected: 60, open: [] },
+        {
+          branchId: BRANCH.kd,
+          bayMinutesBooked: 15000,
+          bayMinutesOpen: 33000,
+          bayUsePercent: 45,
+          jobsCollected: 110,
+          open: [],
+        },
+        {
+          branchId: BRANCH.okr,
+          bayMinutesBooked: 9000,
+          bayMinutesOpen: 29040,
+          bayUsePercent: 31,
+          jobsCollected: 60,
+          open: [],
+        },
       ],
     },
     customers: {
@@ -187,7 +223,7 @@ export function dashboardBody() {
 export type DashboardBody = ReturnType<typeof dashboardBody>;
 
 // a business with nothing in it yet
-export function emptyDashboardBody() {
+export function emptyDashboardBody(): Dashboard {
   return {
     ...dashboardBody(),
     branches: [],

@@ -2,28 +2,25 @@
 
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCount, formatDay, formatMonth, formatRm, formatShare } from "@/lib/format";
-import { Block, Panel, Quiet, Stat } from "./parts";
-import type { Dashboard } from "./types";
-
-type Shown = <T extends { branchId: string }>(rows: T[]) => T[];
-type Props = { data: Dashboard; name: (branchId: string) => string; shown: Shown; all: boolean };
+import { formatCount, formatDay, formatMonth, formatPercent, formatRm } from "@/lib/format";
+import { Block, MutedText, Panel, Stat } from "./parts";
+import type { Dashboard, ViewProps } from "./types";
 
 const TIERS = ["silver", "gold", "platinum", "black"] as const;
 
-export function NoShows({ data, name, shown }: Props) {
+export function NoShows({ view }: ViewProps) {
   const t = useTranslations("dashboard.noShows");
   const locale = useLocale();
-  const { from, to, branches } = data.noShows;
-  const rows = shown(branches);
+  const { from, to, branches } = view.data.noShows;
+  const rows = view.pickBranches(branches);
   return (
     <Block title={t("title")} note={`${formatDay(from, locale)} – ${formatDay(to, locale)}`}>
       {rows.length === 0 ? (
-        <Quiet>{t("empty")}</Quiet>
+        <MutedText>{t("empty")}</MutedText>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
-            <Panel key={b.branchId} name={name(b.branchId)}>
+            <Panel key={b.branchId} name={view.branchName(b.branchId)}>
               <dl className="flex flex-wrap gap-x-6 gap-y-3">
                 <Stat label={t("count")} value={formatCount(b.noShows, locale)} />
                 <Stat label={t("kept")} value={formatRm(b.depositsKeptSen, locale)} />
@@ -37,25 +34,25 @@ export function NoShows({ data, name, shown }: Props) {
   );
 }
 
-export function BaysAndJobs({ data, name, shown }: Props) {
+export function BaysAndJobs({ view }: ViewProps) {
   const t = useTranslations("dashboard.bays");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
-  const rows = shown(data.baysAndJobs.branches);
+  const rows = view.pickBranches(view.data.baysAndJobs.branches);
   return (
-    <Block title={t("title")} note={formatMonth(data.baysAndJobs.month, locale)}>
+    <Block title={t("title")} note={formatMonth(view.data.baysAndJobs.month, locale)}>
       {rows.length === 0 ? (
-        <Quiet>{t("empty")}</Quiet>
+        <MutedText>{t("empty")}</MutedText>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
-            <Panel key={b.branchId} name={name(b.branchId)}>
+            <Panel key={b.branchId} name={view.branchName(b.branchId)}>
               <dl className="flex flex-wrap gap-x-6 gap-y-3">
-                <Stat label={t("bayUse")} value={formatShare(b.bayMinutesBooked, b.bayMinutesOpen, locale)} />
+                <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
                 <Stat label={t("collected")} value={formatCount(b.jobsCollected, locale)} />
               </dl>
               {b.open.length === 0 ? (
-                <Quiet>{t("noneOpen")}</Quiet>
+                <MutedText>{t("noneOpen")}</MutedText>
               ) : (
                 <ul aria-label={t("open")} className="flex flex-wrap gap-1.5">
                   {b.open.map((o) => (
@@ -75,16 +72,16 @@ export function BaysAndJobs({ data, name, shown }: Props) {
   );
 }
 
-export function PointsOwed({ data, all }: Props) {
+export function PointsOwed({ view }: ViewProps) {
   const t = useTranslations("dashboard.points");
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const { companies, flows } = data.pointsOwed;
+  const { companies, flows } = view.data.pointsOwed;
   const company = (code: string) => companies.find((c) => c.code === code)?.name ?? code;
   return (
-    <Block title={t("title")} note={all ? undefined : tWhole("wholeBusiness")}>
+    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       {companies.length === 0 ? (
-        <Quiet>{t("empty")}</Quiet>
+        <MutedText>{t("empty")}</MutedText>
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -118,16 +115,18 @@ export function PointsOwed({ data, all }: Props) {
   );
 }
 
-export function Customers({ data, all }: Props) {
+export function Customers({ view }: ViewProps) {
   const t = useTranslations("dashboard.customers");
   const tTier = useTranslations("dashboard.tiers");
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const c = data.customers;
+  const c = view.data.customers;
   return (
     <Block
       title={t("title")}
-      note={[formatMonth(c.month, locale), all ? null : tWhole("wholeBusiness")].filter(Boolean).join(" · ")}
+      note={[formatMonth(c.month, locale), view.isAllBranches ? null : tWhole("wholeBusiness")]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <div className="flex flex-col gap-4 rounded-[var(--radius)] bg-surface p-4">
         <dl className="flex flex-wrap gap-x-6 gap-y-3">
@@ -147,7 +146,7 @@ export function Customers({ data, all }: Props) {
         <div className="flex flex-col gap-1.5">
           <h3 className="text-sm font-semibold">{t("top")}</h3>
           {c.top.length === 0 ? (
-            <Quiet>{t("noTop")}</Quiet>
+            <MutedText>{t("noTop")}</MutedText>
           ) : (
             <ol aria-label={t("top")} className="flex flex-col divide-y divide-separator text-sm">
               {c.top.map((p) => (
@@ -169,26 +168,33 @@ export function Customers({ data, all }: Props) {
   );
 }
 
-export function Club({ data, all }: Props) {
+type PointsMoved = Dashboard["club"]["thisMonth"];
+
+function PointsMovedPanel({ label, moved }: { label: string; moved: PointsMoved }) {
   const t = useTranslations("dashboard.club");
-  const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const { thisMonth, sinceStart, outstanding, month } = data.club;
-  const flows = (label: string, f: typeof thisMonth) => (
+  return (
     <Panel name={label}>
       <dl className="flex flex-wrap gap-x-6 gap-y-3">
-        <Stat label={t("issued")} value={formatCount(f.issued, locale)} />
-        <Stat label={t("spent")} value={formatCount(f.spent, locale)} />
-        <Stat label={t("expired")} value={formatCount(f.expired, locale)} />
-        <Stat label={t("clawedBack")} value={formatCount(f.clawedBack, locale)} />
+        <Stat label={t("issued")} value={formatCount(moved.issued, locale)} />
+        <Stat label={t("spent")} value={formatCount(moved.spent, locale)} />
+        <Stat label={t("expired")} value={formatCount(moved.expired, locale)} />
+        <Stat label={t("clawedBack")} value={formatCount(moved.clawedBack, locale)} />
       </dl>
     </Panel>
   );
+}
+
+export function Club({ view }: ViewProps) {
+  const t = useTranslations("dashboard.club");
+  const tWhole = useTranslations("dashboard");
+  const locale = useLocale();
+  const { thisMonth, sinceStart, outstanding, month } = view.data.club;
   return (
-    <Block title={t("title")} note={all ? undefined : tWhole("wholeBusiness")}>
+    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       <div className="grid gap-3 sm:grid-cols-2">
-        {flows(formatMonth(month, locale), thisMonth)}
-        {flows(t("sinceStart"), sinceStart)}
+        <PointsMovedPanel label={formatMonth(month, locale)} moved={thisMonth} />
+        <PointsMovedPanel label={t("sinceStart")} moved={sinceStart} />
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-[var(--radius)] bg-surface p-4">
         <Stat label={t("outstanding")} value={formatCount(outstanding.points, locale)} />
@@ -198,14 +204,14 @@ export function Club({ data, all }: Props) {
   );
 }
 
-export function Showroom({ data, all }: Props) {
+export function Showroom({ view }: ViewProps) {
   const t = useTranslations("dashboard.showroom");
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const s = data.showroom;
+  const s = view.data.showroom;
   const sold = s.months.filter((m) => m.sales > 0);
   return (
-    <Block title={t("title")} note={all ? undefined : tWhole("wholeBusiness")}>
+    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       <Panel name={t("listings")}>
         <dl className="flex flex-wrap gap-x-6 gap-y-3">
           <Stat label={t("draft")} value={formatCount(s.listings.draft, locale)} />
@@ -221,7 +227,7 @@ export function Showroom({ data, all }: Props) {
       <div className="flex flex-col gap-1.5">
         <h3 className="text-sm font-semibold">{t("sales")}</h3>
         {sold.length === 0 ? (
-          <Quiet>{t("noSales")}</Quiet>
+          <MutedText>{t("noSales")}</MutedText>
         ) : (
           <ul className="flex flex-col divide-y divide-separator text-sm">
             {sold.map((m) => (

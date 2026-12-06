@@ -41,6 +41,46 @@ describe("the Owner dashboard", () => {
     expect(within(today).getByRole("group", { name: "Old Klang Road" })).toBeTruthy();
   });
 
+  it("shows the Bay use the server worked out, and a dash for a Branch that's closed today", async () => {
+    const body = dashboardBody();
+    const [cheras, , okr] = body.today.branches;
+    cheras!.bayUsePercent = 31;
+    Object.assign(okr!, { closed: true, bayMinutesOpen: 0, bayMinutesBooked: 0, bayUsePercent: null });
+    backend.on("GET /api/admin/dashboard", { status: 200, body });
+    renderInApp(<OwnerDashboard />);
+    const today = await block("Today");
+    expect(within(within(today).getByRole("group", { name: "Cheras" })).getByText("31%")).toBeTruthy();
+    const closed = within(today).getByRole("group", { name: "Old Klang Road" });
+    expect(within(closed).getByText("Closed")).toBeTruthy();
+    expect(within(closed).getByText("—")).toBeTruthy();
+  });
+
+  it("says so when there are no Branch figures for today", async () => {
+    const body = dashboardBody();
+    body.today.branches = [];
+    backend.on("GET /api/admin/dashboard", { status: 200, body });
+    renderInApp(<OwnerDashboard />);
+    const today = await block("Today");
+    expect(within(today).getByText("No figures for today yet.")).toBeTruthy();
+    expect(within(today).queryByRole("group")).toBeNull();
+  });
+
+  it("only calls a Branch closed when the server says so", async () => {
+    const body = dashboardBody();
+    Object.assign(body.yesterday.branches[2]!, {
+      bayMinutesOpen: 0,
+      bayMinutesBooked: 0,
+      bayUsePercent: null,
+      takings: [],
+    });
+    backend.on("GET /api/admin/dashboard", { status: 200, body });
+    renderInApp(<OwnerDashboard />);
+    const yesterday = await block("Yesterday");
+    const okr = within(yesterday).getByRole("group", { name: "Old Klang Road" });
+    expect(within(okr).queryByText("Closed")).toBeNull();
+    expect(within(okr).getByText("No payments were taken.")).toBeTruthy();
+  });
+
   it("reconciles yesterday's takings per Branch and method, refunds, voids and replacements included", async () => {
     renderInApp(<OwnerDashboard />);
     const yesterday = await block("Yesterday");
@@ -93,17 +133,53 @@ describe("revenue", () => {
     ]);
     expect(bars.at(-1)!.getAttribute("aria-pressed")).toBe("true");
 
-    const services = await within(revenue).findByRole("grid", { name: "By Service, Dec 26" });
-    expect(cells(services)).toEqual([
-      ["Service", "Cheras", "Kota Damansara", "Old Klang Road"],
-      ["Fine Polish", "RM 26,200.00", "—", "—"],
-      ["Car Wash", "RM 15,000.00", "—", "RM 18,000.00"],
-      ["Full Car PPF", "—", "RM 30,000.00", "—"],
-    ]);
-
     fireEvent.click(bars[3]!);
-    const march = within(revenue).getByRole("grid", { name: "By Service, Mar 26" });
-    expect(cells(march)[1]).toEqual(["Fine Polish", "RM 25,300.00", "—", "—"]);
+    expect(bars[3]!.getAttribute("aria-pressed")).toBe("true");
+    expect(bars.at(-1)!.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("shows each Branch's Services month on month", async () => {
+    const body = dashboardBody();
+    body.revenue.months[0]!.branches[2]!.services = [];
+    backend.on("GET /api/admin/dashboard", { status: 200, body });
+    renderInApp(<OwnerDashboard />);
+    const revenue = await block("Revenue");
+    const services = within(revenue).getByRole("grid", { name: "By Service, month on month" });
+    await waitFor(() => expect(text(services)).toContain("Full Car PPF"));
+    const rows = cells(services);
+    expect(rows[0]).toEqual([
+      "Branch",
+      "Service",
+      "Dec 25",
+      "Jan 26",
+      "Feb 26",
+      "Mar 26",
+      "Apr 26",
+      "May 26",
+      "Jun 26",
+      "Jul 26",
+      "Aug 26",
+      "Sept 26",
+      "Oct 26",
+      "Nov 26",
+      "Dec 26",
+    ]);
+    expect(rows.slice(1).map((r) => r.slice(0, 2))).toEqual([
+      ["Cheras", "Fine Polish"],
+      ["Cheras", "Car Wash"],
+      ["Kota Damansara", "Full Car PPF"],
+      ["Old Klang Road", "Car Wash"],
+    ]);
+    expect(rows[1]!.slice(2, 5)).toEqual(["RM 25,000.00", "RM 25,100.00", "RM 25,200.00"]);
+    expect(rows[1]!.at(-1)).toBe("RM 26,200.00");
+    expect(rows[4]!.slice(2, 4)).toEqual(["—", "RM 18,000.00"]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
+    expect(
+      cells(services)
+        .slice(1)
+        .map((r) => r.slice(0, 2)),
+    ).toEqual([["Kota Damansara", "Full Car PPF"]]);
   });
 
   it("has a table view of the same months", async () => {

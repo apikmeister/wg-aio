@@ -216,14 +216,15 @@
     "allBranches": "All Branches",
     "asOf": "As of {time}",
     "wholeBusiness": "Whole business",
+    "closed": "Closed",
     "today": {
       "title": "Today",
       "bookings": "Bookings",
-      "bayUse": "Bay use"
+      "bayUse": "Bay use",
+      "empty": "No figures for today yet."
     },
     "yesterday": {
       "title": "Yesterday",
-      "closed": "Closed",
       "closedBody": "The Branch was closed, so there's nothing to reconcile.",
       "nothingTaken": "No payments were taken.",
       "noBranch": "No Branch (car sales)"
@@ -251,11 +252,12 @@
       "chart": "Chart",
       "table": "Table",
       "byMonth": "Revenue by month",
-      "pickHint": "Pick a month to see it by Service",
+      "pickHint": "Pick a month to mark it in the Service table",
       "month": "Month",
-      "byService": "By Service, {month}",
+      "byService": "By Service, month on month",
+      "branch": "Branch",
       "service": "Service",
-      "noServices": "Nothing was collected that month."
+      "noServices": "No Service revenue in these months."
     },
     "noShows": {
       "title": "No-shows this week",

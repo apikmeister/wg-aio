@@ -2,20 +2,12 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import { Card } from "@heroui/react";
 
-export function Block({
-  title,
-  note,
-  children,
-  className = "",
-}: {
-  title: string;
-  note?: string | undefined;
-  children: ReactNode;
-  className?: string;
-}) {
+export const NUM_CELL = "text-end tabular-nums whitespace-nowrap";
+
+export function Block({ title, note, children }: { title: string; note?: string | undefined; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={`flex min-w-0 flex-col gap-3 ${className}`}>
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id={id} className="wg-display text-lg font-semibold">
           {title}
@@ -43,16 +35,15 @@ export function Panel({ name, children, aside }: { name: string; children: React
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: string; hint?: string | undefined }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="wg-display text-xl font-semibold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{value}</dd>
-      {hint && <dd className="text-xs text-muted tabular-nums">{hint}</dd>}
     </div>
   );
 }
 
-export function Quiet({ children }: { children: ReactNode }) {
+export function MutedText({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted">{children}</p>;
 }

@@ -217,14 +217,15 @@
     "allBranches": "全部分店",
     "asOf": "截至 {time}",
     "wholeBusiness": "整体业务",
+    "closed": "休息",
     "today": {
       "title": "今天",
       "bookings": "预约",
-      "bayUse": "工位使用率"
+      "bayUse": "工位使用率",
+      "empty": "今天还没有数据。"
     },
     "yesterday": {
       "title": "昨天",
-      "closed": "休息",
       "closedBody": "该分店休息，没有需要对账的款项。",
       "nothingTaken": "没有收到付款。",
       "noBranch": "无分店（汽车销售）"
@@ -252,11 +253,12 @@
       "chart": "图表",
       "table": "表格",
       "byMonth": "每月营业额",
-      "pickHint": "选择月份以按服务查看",
+      "pickHint": "选择月份，在服务表中标出",
       "month": "月份",
-      "byService": "按服务，{month}",
+      "byService": "按服务逐月",
+      "branch": "分店",
       "service": "服务",
-      "noServices": "该月没有收款。"
+      "noServices": "这些月份没有服务营业额。"
     },
     "noShows": {
       "title": "本周爽约",

@@ -217,14 +217,15 @@
     "allBranches": "Semua Cawangan",
     "asOf": "Setakat {time}",
     "wholeBusiness": "Seluruh perniagaan",
+    "closed": "Tutup",
     "today": {
       "title": "Hari ini",
       "bookings": "Tempahan",
-      "bayUse": "Penggunaan Bay"
+      "bayUse": "Penggunaan Bay",
+      "empty": "Belum ada angka untuk hari ini."
     },
     "yesterday": {
       "title": "Semalam",
-      "closed": "Tutup",
       "closedBody": "Cawangan ini tutup, jadi tiada apa untuk disemak.",
       "nothingTaken": "Tiada bayaran diterima.",
       "noBranch": "Tanpa Cawangan (jualan kereta)"
@@ -252,11 +253,12 @@
       "chart": "Carta",
       "table": "Jadual",
       "byMonth": "Hasil mengikut bulan",
-      "pickHint": "Pilih bulan untuk melihatnya mengikut Servis",
+      "pickHint": "Pilih bulan untuk menandanya dalam jadual Servis",
       "month": "Bulan",
-      "byService": "Mengikut Servis, {month}",
+      "byService": "Mengikut Servis, bulan ke bulan",
+      "branch": "Cawangan",
       "service": "Servis",
-      "noServices": "Tiada kutipan pada bulan itu."
+      "noServices": "Tiada hasil Servis dalam bulan-bulan ini."
     },
     "noShows": {
       "title": "Tidak hadir minggu ini",
