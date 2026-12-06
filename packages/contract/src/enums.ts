@@ -3,6 +3,12 @@ export const THEMES = ["light", "dark"] as const;
 export const SIZE_CLASSES = ["S", "M", "L", "XL"] as const;
 export const TIERS = ["silver", "gold", "platinum", "black"] as const;
 export const STAFF_ROLES = ["owner", "branch_manager", "front_desk", "detailer", "sales"] as const;
+// the Staff roles that belong to one Branch
+export const BRANCH_ROLES = [
+  "branch_manager",
+  "front_desk",
+  "detailer",
+] as const satisfies readonly (typeof STAFF_ROLES)[number][];
 export const SITES = ["root", "club", "admin"] as const;
 export const SESSION_SITES = ["club", "admin"] as const;
 

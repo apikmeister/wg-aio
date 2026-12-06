@@ -3,24 +3,21 @@ import type { Context } from "hono";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { adminForgotRoute, adminResetRoute, clubForgotRoute, clubResetRoute, inviteAcceptRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
-import type { Db } from "../db/client.js";
 import { authToken, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import type { Outbox } from "../messages/outbox.js";
-import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
 import type { AuthKit } from "./kit.js";
 import type { Check, Rule } from "./limits.js";
 import { byIdentifier } from "./logins.js";
-import type { LoginRow } from "./logins.js";
 import { hashPassword, passwordProblem } from "./password.js";
+import { sendResetLink } from "./reset-links.js";
 import { mayUseSite, revokeSessions } from "./sessions.js";
 import type { SessionSite } from "./sessions.js";
-import { newToken, sha256 } from "./tokens.js";
+import { spendInvites } from "./staff.js";
+import { sha256 } from "./tokens.js";
 
 const FORGOT_ID: Rule = { limit: 3, windowMs: HOUR };
 const FORGOT_IP: Rule = { limit: 20, windowMs: HOUR };
-const RESET_TTL_MS = HOUR;
 // forgot-password answers never come back faster than this, found or not
 const FORGOT_FLOOR_MS = 250;
 
@@ -35,36 +32,8 @@ export const OPEN_RECOVERY_PATHS = [
 type Ctx = Context<AppEnv>;
 type TokenKind = (typeof authToken.$inferSelect)["kind"];
 
-export async function sendResetLink(
-  deps: { db: Db; outbox: Outbox },
-  row: LoginRow,
-  to: { channel: "email" | "whatsapp"; site: SessionSite; origin: string },
-  now: Date,
-) {
-  const token = newToken();
-  await deps.db.insert(authToken).values({
-    tokenHash: sha256(token),
-    kind: "password_reset",
-    loginId: row.id,
-    expiresAt: new Date(now.getTime() + RESET_TTL_MS),
-  });
-  const link = `${to.origin}/${to.site === "club" ? "set-password" : "reset"}?t=${token}`;
-  await deps.outbox.send({
-    channel: to.channel,
-    toAddress: to.channel === "email" ? row.email! : row.phone!,
-    toLoginId: row.id,
-    toCustomerId: row.customerId,
-    language: row.uiLanguage,
-    event: "auth.password_reset",
-    body: render("passwordReset", row.uiLanguage, { link }),
-  });
-}
-
 export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   const { db, clock, audit, outbox, limiter, bucket, auditCtx, config } = kit;
-
-  const sendReset = (row: LoginRow, channel: "email" | "whatsapp", site: SessionSite, now: Date) =>
-    sendResetLink({ db, outbox }, row, { channel, site, origin: config.origins[site] }, now);
 
   // seconds to wait when rate-limited, otherwise 0
   async function forgot(c: Ctx, site: SessionSite, identifier: string) {
@@ -82,7 +51,9 @@ export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const work = (async () => {
       const [row] = await db.select().from(login).where(byIdentifier(identifier));
       const eligible = row && mayUseSite(row, site) && (site === "admin" || row.emailVerifiedAt !== null);
-      if (eligible) await sendReset(row, identifier.includes("@") ? "email" : "whatsapp", site, now);
+      if (!eligible) return;
+      const channel = identifier.includes("@") ? "email" : "whatsapp";
+      await sendResetLink({ db, outbox }, row, { channel, site, origin: config.origins[site] }, now);
     })();
     await Promise.all([floor, work]);
     return 0;
@@ -121,6 +92,8 @@ export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const passwordHash = await hashPassword(body.password);
     const revoked = await db.transaction(async (tx) => {
       await tx.update(login).set({ passwordHash }).where(eq(login.id, loginId));
+      // a password chosen from any link takes up the invite, so an old invite link can't overwrite it
+      await spendInvites(tx, loginId, now);
       return revokeSessions(tx, loginId, now);
     });
     await limiter.clear(bucket("reauth:login", loginId));

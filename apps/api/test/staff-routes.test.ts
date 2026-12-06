@@ -644,3 +644,66 @@ describe("POST /api/admin/staff/{id}/password-reset", () => {
     expect((await signIn(desk.email!)).status).toBe(200);
   });
 });
+
+const statusOf = async (cookie: string, id: string) => {
+  const { staff } = (await (await list(cookie)).json()) as { staff: { id: string; status: string }[] };
+  return staff.find((s) => s.id === id)?.status;
+};
+
+const inviteToken = async (address: string) =>
+  /\/invite\?t=([A-Za-z0-9_-]+)/.exec(
+    (await inbox(pg.db, address)).find((m) => m.event === "auth.staff_invite")!.body,
+  )![1]!;
+
+describe("Staff list status", () => {
+  it("keeps an active member active after a forced reset", async () => {
+    const { cookie } = await signedIn("owner");
+    const desk = await makeStaff(pg.db, "front_desk", org.branch.id);
+    expect((await forceReset(cookie, desk.id)).status).toBe(204);
+    expect(await statusOf(cookie, desk.id)).toBe("active");
+  });
+
+  it("shows an invited Customer who already has a password as invited until they accept", async () => {
+    const { cookie } = await signedIn("owner");
+    const club = await signInByOtp(t, pg.db);
+    await pg.owner.query(
+      "UPDATE login SET password_hash = (SELECT password_hash FROM login WHERE password_hash IS NOT NULL LIMIT 1) WHERE id = $1",
+      [club.me.id],
+    );
+    const body = inviteBody({ role: "sales", branchId: null, email: undefined, phone: club.phone });
+    expect((await invite(cookie, body)).status).toBe(201);
+    expect(await statusOf(cookie, club.me.id)).toBe("invited");
+
+    const token = await inviteToken(club.phone);
+    const accept = await t.post("admin", "/api/admin/auth/invite/accept", {
+      body: { token, password: "a brand new password" },
+    });
+    expect(accept.status).toBe(204);
+    expect(await statusOf(cookie, club.me.id)).toBe("active");
+  });
+
+  it("stays invited after the invite expires", async () => {
+    const { cookie } = await signedIn("owner");
+    const email = newEmail();
+    const { id } = (await (await invite(cookie, inviteBody({ email }))).json()) as { id: string };
+    await pg.owner.query("UPDATE auth_token SET expires_at = now() - interval '1 hour' WHERE login_id = $1", [id]);
+    expect(await statusOf(cookie, id)).toBe("invited");
+  });
+
+  it("counts a password set from a reset link as taking up the invite, and spends the invite link", async () => {
+    const { cookie } = await signedIn("owner");
+    const email = newEmail();
+    const { id } = (await (await invite(cookie, inviteBody({ email }))).json()) as { id: string };
+    const invited = await inviteToken(email);
+    expect((await forceReset(cookie, id)).status).toBe(204);
+    const { token } = await resetLink(email);
+    const reset = await t.post("admin", "/api/admin/auth/reset", { body: { token, password: "a brand new password" } });
+    expect(reset.status).toBe(204);
+    expect(await statusOf(cookie, id)).toBe("active");
+
+    const accept = await t.post("admin", "/api/admin/auth/invite/accept", {
+      body: { token: invited, password: "another new password" },
+    });
+    expect(accept.status).toBe(400);
+  });
+});

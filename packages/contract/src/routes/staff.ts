@@ -1,14 +1,14 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { LANGUAGES, STAFF_ROLES } from "../enums.js";
+import { BRANCH_ROLES, LANGUAGES, STAFF_ROLES } from "../enums.js";
 import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
 import { Email, Phone } from "./auth.js";
 
-const BRANCH_ROLES: readonly string[] = ["branch_manager", "front_desk", "detailer"];
 const StaffRole = z.enum(STAFF_ROLES);
 
 // Branch Managers, Front Desk and Detailers belong to one Branch; the Owner and Sales to none
 const placed = <T extends { role: string; branchId: string | null }>(p: T) =>
-  BRANCH_ROLES.includes(p.role) === (p.branchId !== null);
+  (BRANCH_ROLES as readonly string[]).includes(p.role) === (p.branchId !== null);
 const placementError = { message: "Branch roles need a Branch, the Owner and Sales have none", path: ["branchId"] };
 
 export const StaffMember = z
@@ -53,8 +53,7 @@ export const StaffBranchBody = z.strictObject({ branchId: z.uuid() }).openapi("S
 
 const StaffParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
 
-const json = <T extends z.ZodType>(schema: T) => ({ required: true, content: { "application/json": { schema } } });
-const refused = {
+const signedOutOrDenied = {
   401: problemResponse("Not signed in"),
   403: problemResponse("Outside the actor's scope"),
 };
@@ -66,7 +65,7 @@ export const staffListRoute = createRoute({
   security: [{ apiKey: [] }],
   responses: {
     200: { description: "Staff", content: { "application/json": { schema: StaffList } } },
-    ...refused,
+    ...signedOutOrDenied,
   },
 });
 
@@ -75,11 +74,11 @@ export const staffInviteRoute = createRoute({
   path: "/api/admin/staff",
   summary: "Invite a Staff member. The link goes by email, or WhatsApp when there's no email.",
   security: [{ apiKey: [] }],
-  request: { body: json(StaffInviteBody) },
+  request: { body: jsonBody(StaffInviteBody) },
   responses: {
     201: { description: "Invited", content: { "application/json": { schema: StaffInvited } } },
     400: problemResponse("Invalid input or an unknown Branch"),
-    ...refused,
+    ...signedOutOrDenied,
     409: problemResponse("Already Staff, or the email and phone belong to different people"),
   },
 });
@@ -89,11 +88,11 @@ export const staffRoleRoute = createRoute({
   path: "/api/admin/staff/{id}/role",
   summary: "Change a Staff role, after password re-entry. Ends every session the person has.",
   security: [{ apiKey: [] }],
-  request: { params: StaffParams, body: json(StaffRoleBody) },
+  request: { params: StaffParams, body: jsonBody(StaffRoleBody) },
   responses: {
     204: { description: "Changed" },
     400: problemResponse("Invalid input or an unknown Branch"),
-    ...refused,
+    ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
   },
@@ -104,11 +103,11 @@ export const staffBranchRoute = createRoute({
   path: "/api/admin/staff/{id}/branch",
   summary: "Move a Branch Manager, Front Desk or Detailer to another Branch",
   security: [{ apiKey: [] }],
-  request: { params: StaffParams, body: json(StaffBranchBody) },
+  request: { params: StaffParams, body: jsonBody(StaffBranchBody) },
   responses: {
     204: { description: "Moved" },
     400: problemResponse("Invalid input, an unknown Branch, or a role without a Branch"),
-    ...refused,
+    ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
   },
@@ -123,7 +122,7 @@ export const staffDeactivateRoute = createRoute({
   responses: {
     204: { description: "Deactivated" },
     400: problemResponse("Invalid input"),
-    ...refused,
+    ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
   },
@@ -138,7 +137,7 @@ export const staffPasswordResetRoute = createRoute({
   responses: {
     204: { description: "Reset link sent" },
     400: problemResponse("Invalid input"),
-    ...refused,
+    ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
   },

@@ -1,5 +1,6 @@
-import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
-import type { AuditWriter } from "../audit.js";
+import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { BRANCH_ROLES } from "@wg/contract";
+import type { AuditEntry, AuditWriter } from "../audit.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
 import { authToken, branch, login } from "../db/schema/index.js";
@@ -8,14 +9,15 @@ import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
 import { byIdentifier } from "./logins.js";
 import type { LoginRow } from "./logins.js";
-import { can } from "./permissions.js";
+import { can, holdsPermission } from "./permissions.js";
 import type { Login as Actor } from "./permissions.js";
-import { sendResetLink } from "./recovery.js";
+import { linkChannel, sendResetLink } from "./reset-links.js";
 import { recentlyReauthed, revokeSessions, toRole } from "./sessions.js";
 import { newToken, sha256 } from "./tokens.js";
 
 type StaffRole = NonNullable<LoginRow["staffRole"]>;
 type Placement = { role: StaffRole; branchId: string | null };
+type Managed = Placement & { customerId?: string | null };
 export type ActingStaff = { actor: Actor; reauthAt: Date | null; clientIp?: string | undefined };
 
 export type Refusal = {
@@ -25,10 +27,10 @@ export type Refusal = {
 const refuse = (reason: Refusal["reason"]): Refusal => ({ ok: false, reason });
 
 const INVITE_TTL_MS = 72 * HOUR;
-const BRANCH_ROLES = new Set<StaffRole>(["branch_manager", "front_desk", "detailer"]);
+const isBranchRole = (role: StaffRole) => (BRANCH_ROLES as readonly StaffRole[]).includes(role);
 
-function mayManage(actor: Actor, p: Placement & { customerId?: string | null }) {
-  if (BRANCH_ROLES.has(p.role) !== (p.branchId !== null)) return false;
+function mayManage(actor: Actor, p: Managed) {
+  if (isBranchRole(p.role) !== (p.branchId !== null)) return false;
   return can(actor, "staff.manage", {
     staffRole: toRole(p.role),
     ...(p.branchId ? { branchId: p.branchId } : {}),
@@ -41,9 +43,14 @@ const isUniqueViolation = (e: unknown) =>
   ((e as { cause?: { code?: string } }).cause ?? (e as { code?: string })).code === "23505";
 class Taken extends Error {}
 
-// may this actor manage anyone at all
-const managesStaff = (actor: Actor) =>
-  can(actor, "staff.manage", { staffRole: "detailer", ...(actor.branchId ? { branchId: actor.branchId } : {}) }).ok;
+export const spendInvites = (db: Pick<Db, "update">, loginId: string, now: Date) =>
+  db
+    .update(authToken)
+    .set({ consumedAt: now })
+    .where(and(eq(authToken.loginId, loginId), eq(authToken.kind, "staff_invite"), isNull(authToken.consumedAt)));
+
+const placementOf = (row: LoginRow): Managed | undefined =>
+  row.staffRole ? { role: row.staffRole, branchId: row.staffBranchId, customerId: row.customerId } : undefined;
 
 export function createStaffService(deps: {
   db: Db;
@@ -61,10 +68,10 @@ export function createStaffService(deps: {
   }
 
   // lands only if nobody changed the person's role or Branch since the scope check
-  async function updateTarget(
+  async function updateIfUnchanged(
     target: LoginRow,
     set: Partial<LoginRow>,
-    alongside: (tx: Pick<Db, "update">) => Promise<unknown>,
+    alongside?: (tx: Pick<Db, "update" | "insert">) => Promise<unknown>,
   ) {
     return db.transaction(async (tx) => {
       const rows = await tx
@@ -79,35 +86,47 @@ export function createStaffService(deps: {
         )
         .returning({ id: login.id });
       if (rows.length === 0) return false;
-      await alongside(tx);
+      await alongside?.(tx);
       return true;
     });
   }
 
   async function managedTarget(by: ActingStaff, loginId: string) {
     const [target] = await db.select().from(login).where(eq(login.id, loginId));
-    if (!target?.staffRole) return refuse("not-found");
+    const placement = target && placementOf(target);
+    if (!placement) return refuse("not-found");
     if (target.id === by.actor.id) return refuse("forbidden");
-    const placement = { role: target.staffRole, branchId: target.staffBranchId, customerId: target.customerId };
     if (!mayManage(by.actor, placement)) return refuse("forbidden");
     return { ok: true as const, target };
   }
 
+  const auditOn = (
+    by: ActingStaff,
+    targetId: string,
+    entry: Omit<AuditEntry, "actorLoginId" | "targetType" | "targetId">,
+  ) => audit.write({ ...entry, actorLoginId: by.actor.id, targetType: "login", targetId }, { clientIp: by.clientIp });
+
   return {
-    async list(actor: Actor): Promise<{ ok: true; staff: LoginRow[] } | Refusal> {
-      if (!managesStaff(actor)) return refuse("forbidden");
+    // invited means an invite link is still unused, expired or not: they haven't taken up the role yet
+    async list(actor: Actor): Promise<{ ok: true; staff: (LoginRow & { invited: boolean })[] } | Refusal> {
+      if (!holdsPermission(actor, "staff.manage")) return refuse("forbidden");
       const rows = await db
         .select()
         .from(login)
         .where(actor.branchId ? eq(login.staffBranchId, actor.branchId) : isNotNull(login.staffRole))
         .orderBy(asc(login.staffDisplayName), asc(login.id));
-      const staff = rows.filter(
-        (r) =>
-          r.staffRole &&
-          r.id !== actor.id &&
-          mayManage(actor, { role: r.staffRole, branchId: r.staffBranchId, customerId: r.customerId }),
-      );
-      return { ok: true, staff };
+      const managed = rows.filter((r) => {
+        const placement = placementOf(r);
+        return placement && r.id !== actor.id && mayManage(actor, placement);
+      });
+      if (managed.length === 0) return { ok: true, staff: [] };
+      const ids = managed.map((r) => r.id);
+      const pending = await db
+        .selectDistinct({ loginId: authToken.loginId })
+        .from(authToken)
+        .where(and(inArray(authToken.loginId, ids), eq(authToken.kind, "staff_invite"), isNull(authToken.consumedAt)));
+      const invited = new Set(pending.map((p) => p.loginId));
+      return { ok: true, staff: managed.map((r) => ({ ...r, invited: invited.has(r.id) })) };
     },
 
     async invite(
@@ -171,7 +190,7 @@ export function createStaffService(deps: {
 
       const link = `${deps.adminOrigin}/invite?t=${token}`;
       await outbox.send({
-        channel: email ? "email" : "whatsapp",
+        channel: linkChannel(email),
         toAddress: (email ?? phone)!,
         toLoginId: row.id,
         toCustomerId: row.customerId,
@@ -179,17 +198,11 @@ export function createStaffService(deps: {
         event: "auth.staff_invite",
         body: render("staffInvite", input.language, { link }),
       });
-      await audit.write(
-        {
-          action: "staff.invited",
-          actorLoginId: by.actor.id,
-          targetType: "login",
-          targetId: row.id,
-          branchId: input.branchId,
-          after: { role: input.role, branchId: input.branchId },
-        },
-        { clientIp: by.clientIp },
-      );
+      await auditOn(by, row.id, {
+        action: "staff.invited",
+        branchId: input.branchId,
+        after: { role: input.role, branchId: input.branchId },
+      });
       return { ok: true, loginId: row.id };
     },
 
@@ -203,22 +216,16 @@ export function createStaffService(deps: {
       if (!recentlyReauthed(by.reauthAt, now)) return refuse("reauth-required");
 
       const { target } = found;
-      const changed = await updateTarget(target, { staffRole: to.role, staffBranchId: to.branchId }, (tx) =>
+      const changed = await updateIfUnchanged(target, { staffRole: to.role, staffBranchId: to.branchId }, (tx) =>
         revokeSessions(tx, target.id, now),
       );
       if (!changed) return refuse("conflict");
-      await audit.write(
-        {
-          action: "staff.role_changed",
-          actorLoginId: by.actor.id,
-          targetType: "login",
-          targetId: target.id,
-          branchId: to.branchId ?? target.staffBranchId,
-          before: { role: target.staffRole, branchId: target.staffBranchId },
-          after: { role: to.role, branchId: to.branchId },
-        },
-        { clientIp: by.clientIp },
-      );
+      await auditOn(by, target.id, {
+        action: "staff.role_changed",
+        branchId: to.branchId ?? target.staffBranchId,
+        before: { role: target.staffRole, branchId: target.staffBranchId },
+        after: { role: to.role, branchId: to.branchId },
+      });
       return { ok: true };
     },
 
@@ -228,24 +235,18 @@ export function createStaffService(deps: {
       if (!found.ok) return found;
       const { target } = found;
       const role = target.staffRole!;
-      if (!BRANCH_ROLES.has(role)) return refuse("no-branch");
+      if (!isBranchRole(role)) return refuse("no-branch");
       if (!mayManage(by.actor, { role, branchId })) return refuse("forbidden");
       if (!(await branchExists(branchId))) return refuse("unknown-branch");
 
-      const moved = await updateTarget(target, { staffBranchId: branchId }, async () => {});
+      const moved = await updateIfUnchanged(target, { staffBranchId: branchId });
       if (!moved) return refuse("conflict");
-      await audit.write(
-        {
-          action: "staff.branch_changed",
-          actorLoginId: by.actor.id,
-          targetType: "login",
-          targetId: target.id,
-          branchId,
-          before: { role, branchId: target.staffBranchId },
-          after: { role, branchId },
-        },
-        { clientIp: by.clientIp },
-      );
+      await auditOn(by, target.id, {
+        action: "staff.branch_changed",
+        branchId,
+        before: { role, branchId: target.staffBranchId },
+        after: { role, branchId },
+      });
       return { ok: true };
     },
 
@@ -255,22 +256,17 @@ export function createStaffService(deps: {
       if (!found.ok) return found;
       const { target } = found;
       const now = clock.realNow();
-      const done = await updateTarget(target, { passwordHash: null }, (tx) => revokeSessions(tx, target.id, now));
+      const channel = linkChannel(target.email);
+      const done = await updateIfUnchanged(target, { passwordHash: null }, async (tx) => {
+        await revokeSessions(tx, target.id, now);
+        await sendResetLink({ db: tx, outbox }, target, { channel, site: "admin", origin: deps.adminOrigin }, now);
+      });
       if (!done) return refuse("conflict");
-
-      const channel = target.email ? "email" : "whatsapp";
-      await sendResetLink(deps, target, { channel, site: "admin", origin: deps.adminOrigin }, now);
-      await audit.write(
-        {
-          action: "staff.password_reset_forced",
-          actorLoginId: by.actor.id,
-          targetType: "login",
-          targetId: target.id,
-          branchId: target.staffBranchId,
-          after: { channel },
-        },
-        { clientIp: by.clientIp },
-      );
+      await auditOn(by, target.id, {
+        action: "staff.password_reset_forced",
+        branchId: target.staffBranchId,
+        after: { channel },
+      });
       return { ok: true };
     },
 
@@ -280,31 +276,20 @@ export function createStaffService(deps: {
       if (!found.ok) return found;
       const { target } = found;
       const now = clock.realNow();
-      const done = await updateTarget(
+      const done = await updateIfUnchanged(
         target,
         { staffRole: null, staffBranchId: null, staffActive: false },
         async (tx) => {
           await revokeSessions(tx, target.id, now, { site: "admin" });
-          await tx
-            .update(authToken)
-            .set({ consumedAt: now })
-            .where(
-              and(eq(authToken.loginId, target.id), eq(authToken.kind, "staff_invite"), isNull(authToken.consumedAt)),
-            );
+          await spendInvites(tx, target.id, now);
         },
       );
       if (!done) return refuse("conflict");
-      await audit.write(
-        {
-          action: "staff.deactivated",
-          actorLoginId: by.actor.id,
-          targetType: "login",
-          targetId: target.id,
-          branchId: target.staffBranchId,
-          before: { role: target.staffRole, branchId: target.staffBranchId },
-        },
-        { clientIp: by.clientIp },
-      );
+      await auditOn(by, target.id, {
+        action: "staff.deactivated",
+        branchId: target.staffBranchId,
+        before: { role: target.staffRole, branchId: target.staffBranchId },
+      });
       return { ok: true };
     },
   };

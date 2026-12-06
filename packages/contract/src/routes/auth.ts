@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES, SESSION_SITES, STAFF_ROLES, THEMES } from "../enums.js";
 import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
 
 export const Phone = z
   .string()
@@ -24,7 +25,6 @@ export const Me = z
   })
   .openapi("Me");
 
-const json = <T extends z.ZodType>(schema: T) => ({ required: true, content: { "application/json": { schema } } });
 const meResponse = { description: "Signed in", content: { "application/json": { schema: Me } } };
 const noContent = (description: string) => ({ description });
 
@@ -36,7 +36,7 @@ export const clubOtpRoute = createRoute({
   path: "/api/club/auth/otp",
   summary: "Send a sign-in code by SMS. Same answer whether or not the phone is known.",
   security: [{ apiKey: [] }],
-  request: { body: json(OtpRequestBody) },
+  request: { body: jsonBody(OtpRequestBody) },
   responses: {
     202: { description: "Code sent", content: { "application/json": { schema: OtpSent } } },
     400: problemResponse("Invalid input"),
@@ -53,7 +53,7 @@ export const clubVerifyRoute = createRoute({
   path: "/api/club/auth/verify",
   summary: "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one.",
   security: [{ apiKey: [] }],
-  request: { body: json(OtpVerifyBody) },
+  request: { body: jsonBody(OtpVerifyBody) },
   responses: {
     200: meResponse,
     400: problemResponse("Invalid input"),
@@ -69,7 +69,7 @@ export const clubSignInRoute = createRoute({
   path: "/api/club/auth/sign-in",
   summary: "Sign in with a verified email and password",
   security: [{ apiKey: [] }],
-  request: { body: json(ClubSignInBody) },
+  request: { body: jsonBody(ClubSignInBody) },
   responses: {
     200: meResponse,
     400: problemResponse("Invalid input"),
@@ -87,7 +87,7 @@ export const adminSignInRoute = createRoute({
   path: "/api/admin/auth/sign-in",
   summary: "Staff sign-in with email or phone and a password",
   security: [{ apiKey: [] }],
-  request: { body: json(AdminSignInBody) },
+  request: { body: jsonBody(AdminSignInBody) },
   responses: {
     200: meResponse,
     400: problemResponse("Invalid input"),
@@ -136,7 +136,7 @@ export const adminReauthRoute = createRoute({
   path: "/api/admin/auth/reauth",
   summary: "Re-enter the password before a sensitive action. Good for 5 minutes.",
   security: [{ apiKey: [] }],
-  request: { body: json(ReauthBody) },
+  request: { body: jsonBody(ReauthBody) },
   responses: {
     204: noContent("Confirmed"),
     400: problemResponse("Invalid input"),
@@ -155,7 +155,7 @@ export const clubForgotRoute = createRoute({
   path: "/api/club/auth/forgot",
   summary: "Send a password reset link. Same answer whether or not the email is known.",
   security: [{ apiKey: [] }],
-  request: { body: json(ClubForgotBody) },
+  request: { body: jsonBody(ClubForgotBody) },
   responses: { 202: accepted, 400: problemResponse("Invalid input"), 429: problemResponse("Too many requests") },
 });
 
@@ -164,7 +164,7 @@ export const adminForgotRoute = createRoute({
   path: "/api/admin/auth/forgot",
   summary: "Send a password reset link. Same answer whether or not the account is known.",
   security: [{ apiKey: [] }],
-  request: { body: json(AdminForgotBody) },
+  request: { body: jsonBody(AdminForgotBody) },
   responses: { 202: accepted, 400: problemResponse("Invalid input"), 429: problemResponse("Too many requests") },
 });
 
@@ -176,7 +176,7 @@ const resetRoute = (site: "club" | "admin") =>
     path: `/api/${site}/auth/reset`,
     summary: "Set a new password from a reset link. Ends every session.",
     security: [{ apiKey: [] }],
-    request: { body: json(SetPasswordBody) },
+    request: { body: jsonBody(SetPasswordBody) },
     responses: {
       204: noContent("Password set"),
       400: problemResponse("Invalid input, weak password, or a used or expired link"),
@@ -190,7 +190,7 @@ export const inviteAcceptRoute = createRoute({
   path: "/api/admin/auth/invite/accept",
   summary: "Set the first password from a Staff invite",
   security: [{ apiKey: [] }],
-  request: { body: json(SetPasswordBody) },
+  request: { body: jsonBody(SetPasswordBody) },
   responses: {
     204: noContent("Password set"),
     400: problemResponse("Invalid input, weak password, or a used or expired link"),
@@ -204,7 +204,7 @@ export const setPinRoute = createRoute({
   path: "/api/admin/profile/pin",
   summary: "Set the Manager PIN. Branch Managers and the Owner, after password re-entry.",
   security: [{ apiKey: [] }],
-  request: { body: json(SetPinBody) },
+  request: { body: jsonBody(SetPinBody) },
   responses: {
     204: noContent("PIN set"),
     400: problemResponse("Invalid input"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can } from "../src/auth/permissions.js";
+import { can, holdsPermission } from "../src/auth/permissions.js";
 import type { Login } from "../src/auth/permissions.js";
 
 const owner: Login = { id: "owner", role: "owner", branchId: null, customerId: "c-owner" };
@@ -95,5 +95,13 @@ describe("can()", () => {
     expect(can(manager, "managerPin.approve", { branchId: "cheras" }).ok).toBe(true);
     expect(can(manager, "managerPin.approve", { branchId: "kd" }).ok).toBe(false);
     expect(can(detailer, "managerPin.approve", { branchId: "cheras" }).ok).toBe(false);
+  });
+});
+
+describe("holdsPermission()", () => {
+  it("says whether a role has a permission at all, whatever the target", () => {
+    expect(holdsPermission(owner, "staff.manage")).toBe(true);
+    expect(holdsPermission(manager, "staff.manage")).toBe(true);
+    for (const login of [frontDesk, detailer, sales]) expect(holdsPermission(login, "staff.manage")).toBe(false);
   });
 });
