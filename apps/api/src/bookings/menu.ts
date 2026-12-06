@@ -12,15 +12,24 @@ export type MenuItem = ReturnType<typeof serviceSummary> & {
   durationMin: number;
 };
 
-// what a Customer can book online at a Branch, priced for one Size Class
-export async function menuFor(db: Pick<Db, "select">, branchId: string, sizeClass: SizeClass): Promise<MenuItem[]> {
+// what a Customer can book online at a Branch, priced for one Size Class; staff can add the rest at check-in
+export async function menuFor(
+  db: Pick<Db, "select">,
+  branchId: string,
+  sizeClass: SizeClass,
+  { onlineOnly = true } = {},
+): Promise<MenuItem[]> {
   const rows = await db
     .select({ svc: service, rate: serviceRate })
     .from(branchService)
     .innerJoin(service, eq(service.id, branchService.serviceId))
     .innerJoin(serviceRate, and(eq(serviceRate.serviceId, service.id), eq(serviceRate.sizeClass, sizeClass)))
     .where(
-      and(eq(branchService.branchId, branchId), eq(service.bookableOnline, true), eq(service.pricing, "size_class")),
+      and(
+        eq(branchService.branchId, branchId),
+        onlineOnly ? eq(service.bookableOnline, true) : undefined,
+        eq(service.pricing, "size_class"),
+      ),
     )
     .orderBy(asc(service.sort), asc(service.code));
   return rows.map(({ svc, rate }) => ({
