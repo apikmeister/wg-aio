@@ -4,12 +4,16 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { healthRoute, runDueRoute } from "@wg/contract";
 import type { AuditWriter } from "./audit.js";
+import type { CacheRefresher } from "./cache.js";
 import { authRoutes } from "./auth/routes.js";
 import type { Auth } from "./auth/sessions.js";
 import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
 import type { Db } from "./db/client.js";
+import { accessGate } from "./demo/access.js";
+import type { DemoReset } from "./demo/reset.js";
+import { demoRoutes } from "./demo/routes.js";
 import type { RunDue } from "./due/runner.js";
 import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
@@ -38,6 +42,8 @@ export type Deps = {
   clock: Clock;
   audit: AuditWriter;
   outbox: Outbox;
+  cache: CacheRefresher;
+  demoReset?: DemoReset | undefined;
 };
 
 export function createApp(config: Config, deps: Deps) {
@@ -86,6 +92,10 @@ export function createApp(config: Config, deps: Deps) {
     await next();
   });
 
+  if (config.demo) {
+    app.use("/api/*", accessGate(config, config.demo, deps.db, deps.clock.realNow));
+    demoRoutes(app, config, config.demo, deps);
+  }
   authRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));

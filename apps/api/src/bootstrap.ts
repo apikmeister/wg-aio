@@ -1,6 +1,7 @@
 import { Pool } from "pg";
 import { createApp } from "./app.js";
 import { createAuditWriter } from "./audit.js";
+import { createCacheRefresher } from "./cache.js";
 import { createClock } from "./clock.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
@@ -24,5 +25,6 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
     clock,
     audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
     outbox: createOutbox({ db, clock }),
+    cache: createCacheRefresher({ webUrl: config.webUrl, key: config.cacheRefreshKey }),
   });
 }

@@ -1,3 +1,21 @@
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
+
+// the business runs on MYT, UTC+8 all year
+export const BUSINESS_TZ = "Asia/Kuala_Lumpur";
+export const MYT_OFFSET = 8 * HOUR;
+
+// a MYT calendar day is written yyyy-mm-dd
+export const mytAt = (day: string, time = "00:00") => new Date(`${day}T${time}:00+08:00`);
+export const mytDay = (d: Date) => new Date(d.getTime() + MYT_OFFSET).toISOString().slice(0, 10);
+
+// same MYT wall time, n calendar months on; the 31st becomes the month's last day
+export function addMonths(d: Date, n: number) {
+  const local = new Date(d.getTime() + MYT_OFFSET);
+  const y = local.getUTCFullYear();
+  const m = local.getUTCMonth() + n;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  local.setUTCFullYear(y, m, Math.min(local.getUTCDate(), last));
+  return new Date(local.getTime() - MYT_OFFSET);
+}
