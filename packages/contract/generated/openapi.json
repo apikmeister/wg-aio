@@ -5071,6 +5071,14 @@
           },
           {
             "schema": {
+              "$ref": "#/components/schemas/Phone"
+            },
+            "required": false,
+            "name": "phone",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "whatsapp",

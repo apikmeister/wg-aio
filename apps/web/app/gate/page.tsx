@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/demo/access-gate";
 import type { GateError } from "@/components/demo/access-gate";
-import { GATE_HEADER } from "@/lib/site";
+import { onGate } from "@/lib/server/request";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -18,6 +17,6 @@ function gateError(search: Search): GateError | null {
 }
 
 export default async function GatePage({ searchParams }: { searchParams: Promise<Search> }) {
-  if ((await headers()).get(GATE_HEADER) !== "1") notFound();
+  if (!(await onGate())) notFound();
   return <AccessGate initialError={gateError(await searchParams)} />;
 }

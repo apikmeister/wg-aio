@@ -3,14 +3,23 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/prefs";
 import type { Theme } from "@/lib/prefs";
-import { SITES, SITE_HEADER } from "@/lib/site";
+import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 // proxy.ts always sets this from the host, after removing any visitor-sent copy
 export async function currentSite(): Promise<Site> {
   const site = (await headers()).get(SITE_HEADER);
-  if (!SITES.includes(site as Site)) notFound();
-  return site as Site;
+  if (!isSite(site)) notFound();
+  return site;
+}
+
+export const onGate = async () => (await headers()).get(GATE_HEADER) === "1";
+
+export type PersonaSearch = { searchParams: Promise<{ persona?: string | string[] }> };
+
+export async function pickedPersona({ searchParams }: PersonaSearch) {
+  const { persona } = await searchParams;
+  return typeof persona === "string" ? persona : null;
 }
 
 export async function currentTheme(site: Site): Promise<Theme> {

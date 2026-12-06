@@ -113,6 +113,37 @@ describe("Customer persona cards on the Member sign-in page", () => {
   });
 });
 
+describe("the OTP hint on the Member sign-in page", () => {
+  const sendByHand = () => {
+    fireEvent.change(field("Mobile number"), { target: { value: "11-0000 1004" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+  };
+
+  it("points to the Dev Inbox when the number was typed by hand", async () => {
+    backend.on("POST /api/club/auth/otp", { status: 202, body: { resendInSeconds: 30 } });
+    renderInApp(<ClubSignIn demo />);
+    sendByHand();
+    expect(await screen.findByText(/Read the code in the Dev Inbox\./)).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/auth/otp")[0]?.body).toEqual({ phone: "+601100001004" });
+  });
+
+  it("speaks the visitor's language", async () => {
+    backend.on("POST /api/club/auth/otp", { status: 202, body: { resendInSeconds: 30 } });
+    renderInApp(<ClubSignIn demo />, "ms");
+    fireEvent.change(screen.getByLabelText("Nombor telefon bimbit"), { target: { value: "11-0000 1004" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hantar kod" }));
+    expect(await screen.findByText(/Baca kod dalam Peti Dev\./)).toBeTruthy();
+  });
+
+  it("isn't there outside Demo Mode", async () => {
+    backend.on("POST /api/club/auth/otp", { status: 202, body: { resendInSeconds: 30 } });
+    renderInApp(<ClubSignIn />);
+    sendByHand();
+    expect(await screen.findByText(/We sent a code/)).toBeTruthy();
+    expect(screen.queryByText(/Dev Inbox/)).toBeNull();
+  });
+});
+
 describe("persona cards on the Demo Hub", () => {
   const origins = { club: "http://club.localhost:3000", admin: "http://admin.localhost:3000" };
 

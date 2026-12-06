@@ -60,6 +60,15 @@ describe("the Access Code gate", () => {
     });
   });
 
+  it("never lets an encoded access cookie smuggle other cookies to the backend", async () => {
+    const smuggled = encodeURIComponent(`${valid}; __Host-wg_session=session-session-session`);
+    const res = await proxy(fakeRequest("http://localhost:3000/", withCookie(smuggled)));
+    expect(rewrittenTo(res)).toBe("/gate");
+    for (const check of backend.callsTo("POST /api/demo/access-check")) {
+      expect(check.headers.cookie).toMatch(/^__Host-wg_access=[\w-]+$/);
+    }
+  });
+
   it("serves the page with a cookie the backend accepts", async () => {
     const res = await proxy(fakeRequest("http://club.localhost:3000/sign-in?persona=x", withCookie(valid)));
     expect(rewrittenTo(res)).toBe("/club/sign-in?persona=x");
@@ -69,6 +78,19 @@ describe("the Access Code gate", () => {
   it("keeps the query, so the gate can say why the code failed", async () => {
     const res = await proxy(fakeRequest("http://localhost:3000/?error=wrong-code"));
     expect(rewrittenTo(res)).toBe("/gate?error=wrong-code");
+  });
+
+  it("shows the gate after a wrong /enter code even to a visitor who already has access", async () => {
+    for (const query of ["?error=wrong-code", "?error=locked&retry=1800", "?error=invalid-token"]) {
+      const res = await proxy(fakeRequest(`http://localhost:3000/${query}`, withCookie(valid)));
+      expect(rewrittenTo(res), query).toBe(`/gate${query}`);
+      expect(gateFlag(res), query).toBe("1");
+    }
+  });
+
+  it("serves the page for any other query", async () => {
+    const res = await proxy(fakeRequest("http://localhost:3000/?error=something-else", withCookie(valid)));
+    expect(rewrittenTo(res)).toBe("/root?error=something-else");
   });
 
   it("remembers a good cookie for a minute, then asks again", async () => {

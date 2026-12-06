@@ -155,6 +155,8 @@ export const demoClockRoute = createRoute({
 export const DevInboxQuery = z
   .strictObject({
     customerId: z.uuid().optional(),
+    // any Customer's, or a number that isn't a Customer yet
+    phone: Phone.optional(),
     channel: z.enum(MESSAGE_CHANNELS).optional(),
     cursor: z.string().max(200).optional(),
   })

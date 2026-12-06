@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Alert } from "@heroui/react";
-import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { useProblemText } from "@/components/problem-state";
 import { useTheme } from "@/components/theme";
 import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
@@ -44,28 +44,13 @@ export function useProblem() {
 }
 
 export function ProblemAlert({ problem }: { problem: ProblemInfo | null }) {
-  const t = useTranslations("errors");
+  const problemText = useProblemText();
   if (!problem) return null;
-
-  const minutes = Math.max(1, Math.ceil((problem.retryAfterSeconds ?? 60) / 60));
-  let text: string;
-  if (problem.slug === "wrong-code") {
-    text = `${t("wrong-code")} ${t("attemptsLeft", { count: problem.attemptsLeft ?? 0 })}`;
-  } else if (problem.slug === "locked" || problem.slug === "too-many-requests") {
-    text = t(problem.slug, { minutes });
-  } else if (problem.slug === "too-soon") {
-    text = t("too-soon", { seconds: problem.retryAfterSeconds ?? 60 });
-  } else if (t.has(problem.slug as "unknown")) {
-    text = t(problem.slug as "unknown");
-  } else {
-    text = t("unknown");
-  }
-
   return (
     <Alert status="danger">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Description>{text}</Alert.Description>
+        <Alert.Description>{problemText(problem)}</Alert.Description>
       </Alert.Content>
     </Alert>
   );

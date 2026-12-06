@@ -26,6 +26,11 @@ const isInternalApi = (path: string) => path === "/api/internal" || path.startsW
 const opensTheGate = (site: Site, path: string) =>
   path === "/enter/hop" || (site === "root" && /^\/enter\/[^/]+$/.test(path));
 
+// where /enter sends a failed code, which has to show the gate even to a visitor who already has access
+const GATE_ERRORS = ["wrong-code", "locked", "invalid-token"];
+const sentBackFromEnter = (path: string, query: URLSearchParams) =>
+  path === "/" && GATE_ERRORS.includes(query.get("error") ?? "");
+
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname, search } = request.nextUrl;
   // the backend calls this from inside the network, under whatever host it uses
@@ -68,7 +73,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
 
   if (env.demoMode && !opensTheGate(site, path)) {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
-    if (!(await hasDemoAccess(token, site, ip, env))) {
+    if (sentBackFromEnter(path, request.nextUrl.searchParams) || !(await hasDemoAccess(token, { env, site, ip }))) {
       headers.set(GATE_HEADER, "1");
       const gate = new URL(`/gate${search}`, request.url);
       return withSecurityHeaders(NextResponse.rewrite(gate, { request: { headers } }), csp);

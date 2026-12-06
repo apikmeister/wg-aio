@@ -75,6 +75,20 @@ describe("the Dev Inbox", () => {
     await waitFor(() => expect(backend.callsTo("GET /api/demo/dev-inbox").at(-1)?.query.get("channel")).toBe("sms"));
   });
 
+  it("filters by any Customer's phone, typed in", async () => {
+    backend.on("GET /api/demo/dev-inbox", { status: 200, body: { messages: [], nextCursor: null } });
+    renderInApp(<DevInbox />);
+    await screen.findByText("Nothing sent yet");
+
+    const search = screen.getByRole("searchbox", { name: "Customer phone" });
+    fireEvent.change(search, { target: { value: "011-0000 3001" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() =>
+      expect(backend.callsTo("GET /api/demo/dev-inbox").at(-1)?.query.get("phone")).toBe("+601100003001"),
+    );
+    expect(backend.callsTo("GET /api/demo/dev-inbox").at(-1)?.query.has("customerId")).toBe(false);
+  });
+
   it("says when nothing has been sent", async () => {
     backend.on("GET /api/demo/dev-inbox", { status: 200, body: { messages: [], nextCursor: null } });
     renderInApp(<DevInbox />);

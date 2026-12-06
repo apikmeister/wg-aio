@@ -6,6 +6,7 @@ import { Alert, Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { useProblemText } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
 
@@ -13,7 +14,7 @@ export type GateError = { slug: "wrong-code" | "locked" | "invalid-token"; retry
 
 export function AccessGate({ initialError }: { initialError: GateError | null }) {
   const t = useTranslations("gate");
-  const tErr = useTranslations("errors");
+  const problemText = useProblemText();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<ProblemInfo | null>(initialError);
@@ -34,12 +35,11 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
   };
 
   let message: string | null = null;
-  if (error?.slug === "locked") {
-    message = tErr("locked", { minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 3600) / 60)) });
-  } else if (error?.slug === "invalid-token") {
+  if (error?.slug === "invalid-token") {
     message = t("invalid-token");
-  } else if (error?.slug === "network" || error?.slug === "bad-gateway") {
-    message = tErr("badGateway");
+  } else if (error && ["locked", "network", "bad-gateway"].includes(error.slug)) {
+    // a lockout lasts the hour unless the backend says otherwise
+    message = problemText({ retryAfterSeconds: 3600, ...error });
   } else if (error) {
     // the same words for every wrong code
     message = t("wrong-code");

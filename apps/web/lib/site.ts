@@ -3,6 +3,7 @@ import type { SITES as CONTRACT_SITES } from "@wg/contract";
 // kept local so browser bundles don't pull in the contract's zod schemas
 export const SITES = ["root", "club", "admin"] as const satisfies typeof CONTRACT_SITES;
 export type Site = (typeof SITES)[number];
+export const isSite = (v: unknown): v is Site => SITES.some((s) => s === v);
 
 export type SignedInSite = Exclude<Site, "root">;
 export const isSignedInSite = (v: unknown): v is SignedInSite => v === "club" || v === "admin";

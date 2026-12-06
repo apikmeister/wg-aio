@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { useQuery } from "@tanstack/react-query";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DemoPanel } from "@/components/demo/demo-panel";
 import { ResetDemo } from "@/components/demo/reset-demo";
@@ -27,8 +28,20 @@ beforeEach(() => {
   backend.on("GET /api/demo/clock", { status: 200, body: { now: "2026-12-12T00:30:00.000Z" } });
 });
 
+// any other screen's data, which has to be fetched again after the clock moves
+let probeFetches = 0;
+function Probe() {
+  useQuery({ queryKey: ["club", "points"], queryFn: () => ++probeFetches, staleTime: Infinity });
+  return null;
+}
+
 const openPanel = async () => {
-  renderInApp(<DemoPanel />);
+  renderInApp(
+    <>
+      <DemoPanel />
+      <Probe />
+    </>,
+  );
   fireEvent.click(screen.getByRole("button", { name: /Demo Panel/ }));
   return screen.findByRole("region", { name: "Demo Panel" });
 };
@@ -50,6 +63,18 @@ describe("the Demo Panel", () => {
     expect(await within(panel).findByText(/Now .*19 Dec 2026, 08:30/)).toBeTruthy();
     expect(backend.callsTo("POST /api/demo/clock")[0]?.body).toEqual({ advance: "7d" });
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("clears every cached query once the clock has moved", async () => {
+    backend.on("POST /api/demo/clock", { status: 200, body: { now: "2026-12-13T00:30:00.000Z" } });
+    probeFetches = 0;
+    const panel = await openPanel();
+    await waitFor(() => expect(probeFetches).toBe(1));
+    fireEvent.click(within(panel).getByRole("button", { name: "+1 day" }));
+
+    await waitFor(() => expect(probeFetches).toBe(2));
+    expect(within(panel).getByText(/Now .*13 Dec 2026, 08:30/)).toBeTruthy();
+    expect(backend.callsTo("GET /api/demo/clock")).toHaveLength(1);
   });
 
   it("sets a time in Malaysia time", async () => {

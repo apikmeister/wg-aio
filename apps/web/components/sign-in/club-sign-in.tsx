@@ -14,7 +14,7 @@ import { ProblemAlert, useCountdown, useProblem, useSignedIn } from "./shared";
 
 type Method = "phone" | "email";
 // a code a persona card already asked for and read back
-type Prefill = { phone: string; code: string; resendInSeconds: number; n: number };
+type Prefill = { phone: string; code: string; resendInSeconds: number; remounts: number };
 
 export function ClubSignIn({ demo = false, persona = null }: { demo?: boolean; persona?: string | null }) {
   const t = useTranslations("signIn");
@@ -37,13 +37,13 @@ export function ClubSignIn({ demo = false, persona = null }: { demo?: boolean; p
         <ToggleButton id="phone">{t("withPhone")}</ToggleButton>
         <ToggleButton id="email">{t("withEmail")}</ToggleButton>
       </ToggleButtonGroup>
-      {method === "phone" ? <PhoneFlow key={prefill?.n ?? 0} prefill={prefill} /> : <EmailForm />}
+      {method === "phone" ? <PhoneFlow key={prefill?.remounts ?? 0} demo={demo} prefill={prefill} /> : <EmailForm />}
       {demo && (
         <CustomerCards
           initial={persona}
           onFilled={(filled) => {
             setMethod("phone");
-            setPrefill({ ...filled, n: (prefill?.n ?? 0) + 1 });
+            setPrefill({ ...filled, remounts: (prefill?.remounts ?? 0) + 1 });
           }}
         />
       )}
@@ -56,7 +56,7 @@ function CustomerCards({
   onFilled,
 }: {
   initial: string | null;
-  onFilled: (filled: Omit<Prefill, "n">) => void;
+  onFilled: (filled: Omit<Prefill, "remounts">) => void;
 }) {
   const t = useTranslations("demo");
   const { problem, clear, fail } = useProblem();
@@ -95,7 +95,7 @@ function CustomerCards({
   );
 }
 
-function PhoneFlow({ prefill = null }: { prefill?: Prefill | null }) {
+function PhoneFlow({ demo, prefill = null }: { demo: boolean; prefill?: Prefill | null }) {
   const t = useTranslations("signIn");
   const tDemo = useTranslations("demo");
   const locale = useLocale();
@@ -192,7 +192,8 @@ function PhoneFlow({ prefill = null }: { prefill?: Prefill | null }) {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <p className="text-sm text-muted" role="status">
         {t("codeSent", { phone: sentTo })}
-        {prefill && prefill.phone === sentTo && ` ${tDemo("codeFromInbox", { code: prefill.code })}`}
+        {demo &&
+          ` ${prefill?.phone === sentTo ? tDemo("codeFromInbox", { code: prefill.code }) : tDemo("codeInInbox")}`}
       </p>
       <TextField value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} isDisabled={locked}>
         <Label>{t("code")}</Label>

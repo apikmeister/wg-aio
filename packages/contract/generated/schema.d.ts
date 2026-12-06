@@ -2200,6 +2200,7 @@ export interface paths {
             parameters: {
                 query?: {
                     customerId?: string;
+                    phone?: components["schemas"]["Phone"];
                     channel?: "whatsapp" | "sms" | "email";
                     cursor?: string;
                 };

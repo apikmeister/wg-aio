@@ -270,6 +270,29 @@ describe("the Dev Inbox", () => {
     expect(his.messages.every((m) => m.toCustomerId === rajesh.id)).toBe(true);
   });
 
+  it("filters by any Customer's phone, including codes sent before they exist", async () => {
+    const someone = (
+      await pg.owner.query<{ id: string; phone: string }>(
+        `SELECT c.id, c.phone FROM customer c
+         WHERE c.phone NOT LIKE '+6011000010%'
+           AND EXISTS (SELECT 1 FROM dev_inbox_message m WHERE m.to_customer_id = c.id)
+         ORDER BY c.phone LIMIT 1`,
+      )
+    ).rows[0]!;
+    const theirs = await page(`?phone=${encodeURIComponent(someone.phone)}`);
+    expect(theirs.messages.length).toBeGreaterThan(0);
+    expect(theirs.messages.every((m) => m.toCustomerId === someone.id)).toBe(true);
+
+    const stranger = "+601100009901";
+    const sent = await t.post("club", "/api/club/auth/otp", { body: { phone: stranger }, cookie: club, ip: freshIp() });
+    expect(sent.status).toBe(202);
+    const codes = await page(`?phone=${encodeURIComponent(stranger)}&channel=sms`);
+    expect(codes.messages).toHaveLength(1);
+    expect(codes.messages[0]).toMatchObject({ toCustomerId: null });
+
+    expect((await t.get("root", "/api/demo/dev-inbox?phone=12345", { cookie: root })).status).toBe(400);
+  });
+
   it("rejects a made-up cursor and unknown filters", async () => {
     expect((await t.get("root", "/api/demo/dev-inbox?cursor=bm9wZQ", { cookie: root })).status).toBe(400);
     expect((await t.get("root", "/api/demo/dev-inbox?channel=pigeon", { cookie: root })).status).toBe(400);

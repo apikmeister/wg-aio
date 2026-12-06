@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Chip, Label, ListBox, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Chip, Label, ListBox, SearchField, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { usePersonas } from "@/components/demo/personas";
@@ -9,6 +9,7 @@ import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { toIdentifier } from "@/lib/phone";
 
 const CHANNELS = ["whatsapp", "sms", "email"] as const;
 type Channel = (typeof CHANNELS)[number];
@@ -27,10 +28,13 @@ export function DevInbox() {
   const locale = useLocale();
   const [channel, setChannel] = useState<Channel | typeof ALL>(ALL);
   const [customerId, setCustomerId] = useState<string>(ALL);
+  // any Customer, not only the personas: the backend matches the number
+  const [typedPhone, setTypedPhone] = useState("");
+  const [phone, setPhone] = useState<string | null>(null);
   const customers = usePersonas("club");
 
   const inbox = useInfiniteQuery({
-    queryKey: ["demo", "inbox", channel, customerId],
+    queryKey: ["demo", "inbox", channel, customerId, phone],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       dataOrThrow(
@@ -39,6 +43,7 @@ export function DevInbox() {
             query: {
               ...(channel === ALL ? {} : { channel }),
               ...(customerId === ALL ? {} : { customerId }),
+              ...(phone ? { phone } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
             },
           },
@@ -80,7 +85,10 @@ export function DevInbox() {
           className="w-full sm:w-56"
           value={customerId}
           onChange={(key) => {
-            if (key !== null) setCustomerId(String(key));
+            if (key === null) return;
+            setCustomerId(String(key));
+            setTypedPhone("");
+            setPhone(null);
           }}
         >
           <Label>{t("filterCustomer")}</Label>
@@ -103,6 +111,23 @@ export function DevInbox() {
             </ListBox>
           </Select.Popover>
         </Select>
+        <SearchField
+          className="w-full sm:w-56"
+          value={typedPhone}
+          onChange={setTypedPhone}
+          onSubmit={(value) => {
+            setCustomerId(ALL);
+            setPhone(value.trim() ? toIdentifier(value) : null);
+          }}
+          onClear={() => setPhone(null)}
+        >
+          <Label>{t("filterPhone")}</Label>
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input inputMode="tel" placeholder={t("filterPhoneHint")} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
       </div>
 
       {inbox.isPending ? (

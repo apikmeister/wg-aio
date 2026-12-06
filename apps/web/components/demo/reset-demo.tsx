@@ -6,17 +6,28 @@ import { Alert, Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { useProblemText } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 
 const WORD = "RESET";
 
-export function ResetDemo({ compact = false }: { compact?: boolean }) {
-  const t = useTranslations("demo");
-  const tErr = useTranslations("errors");
-  const locale = useLocale();
+// every clock move clears every cache, apart from the clock we were just told
+export function useClockMoved() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  return (now: string) => {
+    queryClient.setQueryData(["demo", "clock"], { now });
+    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "demo" || q.queryKey[1] !== "clock" });
+    router.refresh();
+  };
+}
+
+export function ResetDemo({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations("demo");
+  const problemText = useProblemText();
+  const locale = useLocale();
+  const clockMoved = useClockMoved();
   const [confirming, setConfirming] = useState(false);
   const [word, setWord] = useState("");
 
@@ -25,9 +36,7 @@ export function ResetDemo({ compact = false }: { compact?: boolean }) {
     onSuccess: (result) => {
       setConfirming(false);
       setWord("");
-      queryClient.setQueryData(["demo", "clock"], { now: result.now });
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "demo" || q.queryKey[1] !== "clock" });
-      router.refresh();
+      clockMoved(result.now);
     },
   });
 
@@ -41,7 +50,7 @@ export function ResetDemo({ compact = false }: { compact?: boolean }) {
     const p = problemInfo(reset.error);
     if (p.slug === "seed-check-failed") failure = t("resetFailed", { check: p.check ?? "?" });
     else if (p.slug === "too-many-requests") failure = t("resetTooSoon", { seconds: p.retryAfterSeconds ?? 30 });
-    else failure = tErr.has(p.slug as "unknown") ? tErr(p.slug as "unknown") : tErr("unknown");
+    else failure = problemText(p);
   }
 
   return (

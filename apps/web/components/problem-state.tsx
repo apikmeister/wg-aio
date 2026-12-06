@@ -3,19 +3,35 @@
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { problemInfo } from "@/lib/api/browser";
+import type { ProblemInfo } from "@/lib/api/browser";
+
+// the words for a backend problem, in the visitor's language
+export function useProblemText() {
+  const t = useTranslations("errors");
+  return ({ slug, attemptsLeft, retryAfterSeconds }: ProblemInfo): string => {
+    const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? 60) / 60));
+    if (slug === "wrong-code") return `${t("wrong-code")} ${t("attemptsLeft", { count: attemptsLeft ?? 0 })}`;
+    if (slug === "locked" || slug === "too-many-requests") return t(slug, { minutes });
+    if (slug === "too-soon") return t("too-soon", { seconds: retryAfterSeconds ?? 60 });
+    if (slug === "bad-gateway") return t("badGateway");
+    return t.has(slug as "unknown") ? t(slug as "unknown") : t("unknown");
+  };
+}
 
 export function ProblemState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const t = useTranslations("errors");
   const tStates = useTranslations("states");
-  const { slug, traceId } = problemInfo(error);
-  const title = slug === "network" ? t("network") : t.has(slug as "unknown") ? t(slug as "unknown") : t("unknown");
+  const problemText = useProblemText();
+  const problem = problemInfo(error);
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-[var(--radius)] bg-surface p-5">
-      <p className="font-semibold">{title}</p>
+      <p className="font-semibold">{problemText(problem)}</p>
       <Button variant="secondary" size="sm" onPress={onRetry}>
         {tStates("retry")}
       </Button>
-      {traceId && <p className="font-mono text-xs break-all text-muted">{t("traceId", { id: traceId })}</p>}
+      {problem.traceId && (
+        <p className="font-mono text-xs break-all text-muted">{t("traceId", { id: problem.traceId })}</p>
+      )}
     </div>
   );
 }

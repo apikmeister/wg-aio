@@ -128,13 +128,22 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
   });
 
   app.openapi(devInboxRoute, async (c) => {
-    const { customerId, channel, cursor } = c.req.valid("query");
+    const { customerId, phone, channel, cursor } = c.req.valid("query");
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
     if (cursor !== undefined && !after) {
       return problem(c, 400, "validation", { errors: [{ path: "cursor", message: "Not a cursor from this list" }] });
     }
     const where: (SQL | undefined)[] = [
       customerId ? eq(devInboxMessage.toCustomerId, customerId) : undefined,
+      phone
+        ? or(
+            eq(devInboxMessage.toAddress, phone),
+            inArray(
+              devInboxMessage.toCustomerId,
+              db.select({ id: customer.id }).from(customer).where(eq(customer.phone, phone)),
+            ),
+          )
+        : undefined,
       channel ? eq(devInboxMessage.channel, channel) : undefined,
       after
         ? or(

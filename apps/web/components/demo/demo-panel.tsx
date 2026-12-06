@@ -3,11 +3,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Alert, Button, Input, Label, Separator, Skeleton, TextField } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { ProblemState } from "@/components/problem-state";
-import { ResetDemo } from "@/components/demo/reset-demo";
+import { ProblemState, useProblemText } from "@/components/problem-state";
+import { ResetDemo, useClockMoved } from "@/components/demo/reset-demo";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt, fromMytInput, toMytInput } from "@/lib/demo-time";
 
@@ -21,10 +20,9 @@ const ADVANCES = [
 
 export function DemoPanel() {
   const t = useTranslations("demo");
-  const tErr = useTranslations("errors");
+  const problemText = useProblemText();
   const locale = useLocale();
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const clockMoved = useClockMoved();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
   const [movedTo, setMovedTo] = useState<string | null>(null);
@@ -38,10 +36,9 @@ export function DemoPanel() {
     mutationFn: (body: Move) => dataOrThrow(api.POST("/api/demo/clock", { body })),
     onMutate: () => setMovedTo(null),
     onSuccess: ({ now }) => {
-      queryClient.setQueryData(["demo", "clock"], { now });
+      clockMoved(now);
       setMovedTo(now);
       setTyped(null);
-      router.refresh();
     },
   });
 
@@ -52,7 +49,7 @@ export function DemoPanel() {
 
   const now = clock.data?.now;
   const setValue = typed ?? (now ? toMytInput(now) : "");
-  const failure = move.isError ? problemInfo(move.error).slug : null;
+  const failure = move.isError ? problemText(problemInfo(move.error)) : null;
 
   return (
     <div className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-80">
@@ -101,9 +98,7 @@ export function DemoPanel() {
             <Alert status="danger">
               <Alert.Indicator />
               <Alert.Content>
-                <Alert.Description>
-                  {tErr.has(failure as "unknown") ? tErr(failure as "unknown") : tErr("unknown")}
-                </Alert.Description>
+                <Alert.Description>{failure}</Alert.Description>
               </Alert.Content>
             </Alert>
           )}
