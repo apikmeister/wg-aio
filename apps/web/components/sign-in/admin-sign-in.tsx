@@ -6,9 +6,10 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { PersonaList, usePersonas } from "@/components/demo/personas";
+import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
-import { ProblemAlert, useProblem, useSignedIn } from "./shared";
+import { useProblem, useSignedIn } from "./shared";
 
 type Props = { demo?: boolean; persona?: string | null };
 

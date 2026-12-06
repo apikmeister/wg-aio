@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
+import { Alert, Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
@@ -33,5 +33,46 @@ export function ProblemState({ error, onRetry }: { error: unknown; onRetry: () =
         <p className="font-mono text-xs break-all text-muted">{t("traceId", { id: problem.traceId })}</p>
       )}
     </div>
+  );
+}
+
+// failures worth trying again as they are; refusals and bad input aren't
+export const isRetryable = ({ slug }: ProblemInfo) => ["internal", "bad-gateway", "network", "unknown"].includes(slug);
+
+export function ProblemAlert({
+  problem,
+  text,
+  details = [],
+  onRetry,
+}: {
+  problem: ProblemInfo | null;
+  text?: string | undefined;
+  details?: string[];
+  onRetry?: (() => void) | undefined;
+}) {
+  const t = useTranslations("errors");
+  const tStates = useTranslations("states");
+  const problemText = useProblemText();
+  if (!problem) return null;
+  return (
+    <Alert status="danger">
+      <Alert.Indicator />
+      <Alert.Content className="flex flex-col items-start gap-1">
+        <Alert.Title>{text ?? problemText(problem)}</Alert.Title>
+        {details.map((d) => (
+          <Alert.Description key={d}>{d}</Alert.Description>
+        ))}
+        {problem.traceId && (
+          <Alert.Description className="font-mono text-xs break-all">
+            {t("traceId", { id: problem.traceId })}
+          </Alert.Description>
+        )}
+        {onRetry && (
+          <Button variant="secondary" size="sm" className="mt-1" onPress={onRetry}>
+            {tStates("retry")}
+          </Button>
+        )}
+      </Alert.Content>
+    </Alert>
   );
 }

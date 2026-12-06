@@ -4,14 +4,18 @@ import Link from "next/link";
 import { buttonVariants } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/states";
-import { StaffLoadState, StatusChip, useStaff } from "./shared";
+import { StaffLoadState } from "./problems";
+import { useBranches, useStaff } from "./queries";
+import { RoleLine, StatusChip } from "./widgets";
 
 export function StaffList() {
   const t = useTranslations("staff");
-  const tRoles = useTranslations("roles");
   const staff = useStaff();
+  const branches = useBranches();
 
-  const invite = (
+  const ready = staff.isSuccess && branches.isSuccess;
+  const canInvite = ready && staff.data.assignableRoles.length > 0;
+  const invite = canInvite && (
     <Link href="/staff/invite" className={buttonVariants({ variant: "primary", size: "sm" })}>
       {t("invite")}
     </Link>
@@ -24,13 +28,13 @@ export function StaffList() {
           <h1 className="wg-display text-2xl font-bold">{t("listTitle")}</h1>
           <p className="max-w-prose text-sm text-muted">{t("listLead")}</p>
         </div>
-        {staff.isSuccess && staff.data.staff.length > 0 && invite}
+        {ready && staff.data.staff.length > 0 && invite}
       </div>
 
-      {!staff.isSuccess ? (
-        <StaffLoadState staff={staff} />
+      {!ready ? (
+        <StaffLoadState queries={[staff, branches]} />
       ) : staff.data.staff.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} body={t("emptyBody")} action={invite} />
+        <EmptyState title={t("emptyTitle")} body={t("emptyBody")} action={invite || undefined} />
       ) : (
         <ul aria-label={t("listTitle")} className="flex flex-col gap-2">
           {staff.data.staff.map((m) => (
@@ -42,7 +46,9 @@ export function StaffList() {
                 <Link href={`/staff/${m.id}`} className="truncate font-semibold hover:underline">
                   {m.displayName}
                 </Link>
-                <span className="text-sm text-muted">{tRoles(m.role)}</span>
+                <span className="text-sm text-muted">
+                  <RoleLine member={m} branches={branches.data.branches} />
+                </span>
               </div>
               <div className="flex min-w-0 flex-col gap-0.5 text-sm text-muted sm:items-end">
                 {m.email && <span className="break-all">{m.email}</span>}

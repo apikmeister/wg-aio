@@ -48,6 +48,9 @@ export function serverEnv(): ServerEnv {
   };
 }
 
+// the Dev Inbox exists only in Demo Mode
+export const devInboxHref = (env: ServerEnv) => (env.demoMode ? `${env.origins.root}/demo/inbox` : null);
+
 export function siteForHost(host: string | null, origins: Record<Site, string>): Site | null {
   if (!host) return null;
   const wanted = host.toLowerCase();
