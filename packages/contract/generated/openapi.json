@@ -243,6 +243,304 @@
         ],
         "additionalProperties": false
       },
+      "Board": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string"
+              },
+              "closesAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false,
+            "description": "Null on a closed day"
+          },
+          "bays": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "wash",
+                    "general",
+                    "film"
+                  ]
+                },
+                "active": {
+                  "type": "boolean",
+                  "description": "An inactive Bay is listed only on a day it has work"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoardItem"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "type",
+                "active",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "date",
+          "now",
+          "hours",
+          "bays"
+        ],
+        "additionalProperties": false
+      },
+      "BoardItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "booking"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              },
+              "vehicle": {
+                "type": "object",
+                "properties": {
+                  "make": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "plate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "make",
+                  "model",
+                  "plate"
+                ],
+                "additionalProperties": false
+              },
+              "customer": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Only the first name for a Detailer"
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Masked, and null for a Detailer"
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "tentative",
+                  "confirmed",
+                  "no_show"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "start",
+              "end",
+              "vehicle",
+              "customer",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "job"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              },
+              "vehicle": {
+                "type": "object",
+                "properties": {
+                  "make": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "plate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "make",
+                  "model",
+                  "plate"
+                ],
+                "additionalProperties": false
+              },
+              "customer": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Only the first name for a Detailer"
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Masked, and null for a Detailer"
+                  }
+                },
+                "required": [
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "checked_in",
+                  "in_progress",
+                  "qc",
+                  "ready",
+                  "collected"
+                ]
+              },
+              "booking": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "MYT, written with its +08:00 offset"
+                  }
+                },
+                "required": [
+                  "id",
+                  "end"
+                ],
+                "additionalProperties": false,
+                "description": "The Booking the Job came from and where it was booked to end; null for a Walk-in"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "start",
+              "end",
+              "vehicle",
+              "customer",
+              "status",
+              "booking"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "BookingAvailability": {
         "type": "object",
         "properties": {
@@ -1809,6 +2107,90 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/board": {
+      "get": {
+        "summary": "One Branch's Bays for one day, with the Bookings and Jobs on each. A Detailer sees today only.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "A MYT calendar day"
+            },
+            "required": true,
+            "description": "A MYT calendar day",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Board",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not this actor's Branch or day",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch",
             "content": {
               "application/problem+json": {
                 "schema": {

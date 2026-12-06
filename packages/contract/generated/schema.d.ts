@@ -366,6 +366,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Branch's Bays for one day, with the Bookings and Jobs on each. A Detailer sees today only. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    /** @description A MYT calendar day */
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Board */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Board"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not this actor's Branch or day */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/booking/availability": {
         parameters: {
             query?: never;
@@ -2679,6 +2755,97 @@ export interface components {
         AdminSignInBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
             password: string;
+        };
+        Board: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            now: string;
+            /** @description Null on a closed day */
+            hours: {
+                opensAt: string;
+                closesAt: string;
+            } | null;
+            bays: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                type: "wash" | "general" | "film";
+                /** @description An inactive Bay is listed only on a day it has work */
+                active: boolean;
+                items: components["schemas"]["BoardItem"][];
+            }[];
+        };
+        BoardItem: {
+            /** @enum {string} */
+            kind: "booking";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            end: string;
+            vehicle: {
+                make: string | null;
+                model: string | null;
+                plate: string | null;
+            };
+            customer: {
+                /** @description Only the first name for a Detailer */
+                name: string;
+                /** @description Masked, and null for a Detailer */
+                phone: string | null;
+            };
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "no_show";
+        } | {
+            /** @enum {string} */
+            kind: "job";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            end: string;
+            vehicle: {
+                make: string | null;
+                model: string | null;
+                plate: string | null;
+            };
+            customer: {
+                /** @description Only the first name for a Detailer */
+                name: string;
+                /** @description Masked, and null for a Detailer */
+                phone: string | null;
+            };
+            /** @enum {string} */
+            status: "checked_in" | "in_progress" | "qc" | "ready" | "collected";
+            /** @description The Booking the Job came from and where it was booked to end; null for a Walk-in */
+            booking: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                end: string;
+            } | null;
         };
         BookingAvailability: {
             /** Format: date */
