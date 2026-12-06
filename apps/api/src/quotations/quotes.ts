@@ -1,23 +1,47 @@
 import type { Context } from "hono";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, or } from "drizzle-orm";
 import type { AppEnv } from "../app.js";
-import { can } from "../auth/permissions.js";
+import { can, holdsPermission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { login, quotation, quotationLine, quotationRequest, service } from "../db/schema/index.js";
+import { booking, login, quotation, quotationLine, quotationRequest, service } from "../db/schema/index.js";
 import { quotationDepositSen } from "../bookings/pricing.js";
+import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { DAY } from "../time.js";
 
 type Reader = Pick<Db, "select">;
 type Writer = Pick<Db, "select" | "insert">;
 type Row = typeof quotation.$inferSelect;
+type Owner = { branchId: string; customerId: string };
 export type LineInput = { description: string; serviceId?: string | undefined; priceSen: number };
 
+const VALID_DAYS = 14;
+
 // own Branch only, and never for the actor's own linked Customer
-export function mayManage(c: Context<AppEnv>, target: { branchId: string; customerId: string }) {
+export function mayManage(c: Context<AppEnv>, target: Owner) {
   const { actor } = c.get("auth");
   return !!actor && can(actor, "quotation.manage", { branchId: target.branchId, customerId: target.customerId }).ok;
 }
+
+// another Branch's record looks the same as a missing one
+export function manageRefusal(c: Context<AppEnv>, target: Owner | undefined) {
+  const { actor } = c.get("auth");
+  if (!actor || !holdsPermission(actor, "quotation.manage")) return problem(c, 403, "forbidden");
+  if (!target || !can(actor, "quotation.manage", { branchId: target.branchId }).ok) {
+    return problem(c, 404, "not-found");
+  }
+  return mayManage(c, target) ? undefined : problem(c, 403, "forbidden");
+}
+
+// a live hold or a Booking already made from this Quotation
+export const takenUp = (quotationId: string, now: Date) =>
+  and(
+    eq(booking.quotationId, quotationId),
+    or(
+      and(eq(booking.status, "tentative"), gt(booking.holdExpiresAt, now)),
+      inArray(booking.status, ["confirmed", "checked_in"]),
+    ),
+  );
 
 // an issued Quotation past its expiry reads as expired before run-due gets to it
 export const statusAt = (q: Pick<Row, "status" | "expiresAt">, now: Date) =>
@@ -52,7 +76,6 @@ type NewQuotation = {
 };
 
 export async function insertQuotation(tx: Writer, q: NewQuotation) {
-  const { "quotation.expiry_days": days } = await numberSettings(tx, ["quotation.expiry_days"]);
   const [row] = await tx
     .insert(quotation)
     .values({
@@ -62,7 +85,7 @@ export async function insertQuotation(tx: Writer, q: NewQuotation) {
       issuedByLoginId: q.issuedByLoginId,
       totalSen: q.lines.reduce((sum, l) => sum + l.priceSen, 0),
       daysNeeded: q.daysNeeded,
-      expiresAt: new Date(q.now.getTime() + days * DAY),
+      expiresAt: new Date(q.now.getTime() + VALID_DAYS * DAY),
       status: "issued",
     })
     .returning();
@@ -112,14 +135,16 @@ export async function quotationView(db: Reader, id: string, now: Date) {
   };
 }
 
+export type QuotationSummary = ReturnType<typeof summary>;
+
 export async function latestQuotations(db: Reader, requestIds: string[], now: Date) {
-  if (requestIds.length === 0) return new Map<string, ReturnType<typeof summary>>();
+  if (requestIds.length === 0) return new Map<string, QuotationSummary>();
   const rows = await db
     .select()
     .from(quotation)
     .where(inArray(quotation.requestId, requestIds))
     .orderBy(desc(quotation.revision));
-  const latest = new Map<string, ReturnType<typeof summary>>();
+  const latest = new Map<string, QuotationSummary>();
   for (const q of rows) if (!latest.has(q.requestId)) latest.set(q.requestId, summary(q, now));
   return latest;
 }

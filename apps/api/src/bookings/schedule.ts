@@ -61,6 +61,19 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     return undefined;
   }
 
+  // the opening minutes of the first `days` open days from this one, each by its own hours
+  function openMinutes(day: string, days: number) {
+    let total = 0;
+    let left = days;
+    for (let i = 0; i < LONGEST_RUN_DAYS && left > 0; i++, day = addDays(day, 1)) {
+      const h = hoursOn(day);
+      if (!h) continue;
+      total += (h.close.getTime() - h.open.getTime()) / MINUTE;
+      left--;
+    }
+    return total;
+  }
+
   // the starts a day allows before looking at Bays: grid, opening hours and the booking window
   function slotsOn(day: string, workMin: number, leadMs: number): Slot[] {
     const h = hoursOn(day);
@@ -118,7 +131,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     });
   }
 
-  return { slotsOn, withFreeBays, finishAfter };
+  return { slotsOn, withFreeBays, finishAfter, openMinutes };
 }
 
 export type BranchSchedule = Awaited<ReturnType<typeof loadBranch>>;

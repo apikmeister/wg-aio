@@ -184,7 +184,8 @@ export const QuotationBooking = z
 
 const notTheirs = problemResponse("No such Quotation, or not this Customer's");
 const notOpen = problemResponse("The Quotation has expired, or is no longer open");
-const outsideScope = problemResponse("Not the admin site, or outside the actor's Branch, role or own Customer");
+const outsideScope = problemResponse("Not the admin site, a role without Quotations, or the actor's own Customer");
+const otherBranch = problemResponse("Not the admin site, or outside the actor's Branch, role or own Customer");
 
 export const clubQuotationRequestCreateRoute = createRoute({
   method: "post",
@@ -212,6 +213,7 @@ export const clubQuotationRequestsRoute = createRoute({
     200: { description: "Requests", ...json(ClubQuotationRequestList) },
     401: signedOut,
     403: problemResponse("Not the club site"),
+    404: problemResponse("No Customer behind this session"),
   },
 });
 
@@ -292,7 +294,22 @@ export const adminQuotationRequestsRoute = createRoute({
     200: { description: "Requests", ...json(AdminQuotationRequestList) },
     400: invalid,
     401: signedOut,
+    403: otherBranch,
+  },
+});
+
+export const adminQuotationRoute = createRoute({
+  method: "get",
+  path: "/api/admin/quotations/{id}",
+  summary: "One Quotation with its lines, to revise from",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: { description: "Quotation", ...json(Quotation) },
+    400: invalid,
+    401: signedOut,
     403: outsideScope,
+    404: problemResponse("No such Quotation, or another Branch's"),
   },
 });
 
@@ -307,7 +324,7 @@ export const adminQuotationIssueRoute = createRoute({
     400: invalid,
     401: signedOut,
     403: outsideScope,
-    404: problemResponse("No such Quotation Request"),
+    404: problemResponse("No such Quotation Request, or another Branch's"),
     409: problemResponse("The request already has a Quotation: revise that one"),
     422: problemResponse("A line names a Service that isn't priced by Quotation"),
   },
@@ -324,8 +341,10 @@ export const adminQuotationReviseRoute = createRoute({
     400: invalid,
     401: signedOut,
     403: outsideScope,
-    404: problemResponse("No such Quotation"),
-    409: problemResponse("The Quotation was accepted, declined or already replaced"),
+    404: problemResponse("No such Quotation, or another Branch's"),
+    409: problemResponse(
+      "The Quotation was accepted, declined or already replaced, or its Deposit is being paid right now",
+    ),
     422: problemResponse("A line names a Service that isn't priced by Quotation"),
   },
 });
@@ -341,7 +360,7 @@ export const adminInspectionVisitRoute = createRoute({
     400: invalid,
     401: signedOut,
     403: outsideScope,
-    404: problemResponse("No such Quotation Request"),
+    404: problemResponse("No such Quotation Request, or another Branch's"),
     409: problemResponse(
       "The request is past waiting, or the time was just taken: nextStarts lists the next free ones",
     ),

@@ -76,9 +76,17 @@ export const quotationRequest = pgTable(
       .references(() => vehicle.id),
     coverage: text().notNull(),
     status: quotationRequestStatus().notNull(),
+    // the latest Inspection Visit; another can be booked if it was missed or cancelled
+    inspectionBookingId: uuid().references((): AnyPgColumn => booking.id),
     ...timestamps,
   },
-  (t) => [index().on(t.branchId), index().on(t.customerId), index().on(t.vehicleId), index().on(t.status)],
+  (t) => [
+    index().on(t.branchId),
+    index().on(t.customerId),
+    index().on(t.vehicleId),
+    index().on(t.status),
+    index().on(t.inspectionBookingId),
+  ],
 );
 
 export const quotation = pgTable(

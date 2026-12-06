@@ -50,6 +50,7 @@ export const createUploadRoute = createRoute({
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
     403: problemResponse("Not allowed, or no such Job"),
+    409: problemResponse("The record takes no more photos"),
   },
 });
 
@@ -108,6 +109,7 @@ export const clubCreateUploadRoute = createRoute({
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
     403: problemResponse("Not allowed, or no such record"),
+    409: problemResponse("The Quotation Request is closed"),
   },
 });
 
@@ -123,7 +125,7 @@ export const clubCompleteUploadRoute = createRoute({
     401: problemResponse("Not signed in"),
     403: problemResponse("Not allowed"),
     404: problemResponse("No open upload with this id"),
-    409: problemResponse("Nothing has been uploaded yet"),
+    409: problemResponse("Nothing has been uploaded yet, or the Quotation Request is closed"),
     422: problemResponse("Not an allowed image; the file was deleted"),
   },
 });

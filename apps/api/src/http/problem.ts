@@ -43,7 +43,8 @@ export type ProblemSlug =
   | "not-a-detailer"
   | "no-film-here"
   | "quotation-expired"
-  | "quotation-closed";
+  | "quotation-closed"
+  | "request-closed";
 
 type Extra = {
   errors?: { path: string; message: string }[];

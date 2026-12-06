@@ -27,41 +27,63 @@ type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Action = "add" | "view";
 type Ctx = Context<AppEnv>;
 type UploadAsk = { purpose: Purpose; ownerId: string; contentType: string; bytes: number };
+type Saved = { id: string; purpose: Purpose; ownerId: string; byLoginId: string; at: Date };
 
 // any one of the listed permissions will do, so a Customer and staff can share a photo
-const PHOTO_PERMISSIONS: Partial<Record<Purpose, Record<Action, Permission[]>>> = {
-  job_before: { add: ["job.addPhoto"], view: ["job.view"] },
-  job_after: { add: ["job.addPhoto"], view: ["job.view"] },
-  job_progress: { add: ["job.addPhoto"], view: ["job.view"] },
-  job_problem: { add: ["job.reportProblem"], view: ["job.view"] },
-  quotation_request: { add: ["quotation.request"], view: ["quotation.request", "quotation.manage"] },
+type PhotoRules = Record<Action, Permission[]> & {
+  owner: (db: Db, ownerId: string) => Promise<{ target: Target; closed: boolean } | undefined>;
+  saved?: (tx: Pick<Db, "insert">, photo: Saved) => Promise<unknown>;
 };
 
-const issued = (uploadId: string) => and(eq(upload.id, uploadId), eq(upload.status, "issued"));
-
-async function photoOwner(db: Db, purpose: Purpose, ownerId: string): Promise<Target | undefined> {
-  if (purpose === "quotation_request") {
-    const [request] = await db
-      .select({ branchId: quotationRequest.branchId, customerId: quotationRequest.customerId })
-      .from(quotationRequest)
-      .where(eq(quotationRequest.id, ownerId));
-    return request;
-  }
+async function jobOwner(db: Db, ownerId: string) {
   const [owner] = await db
     .select({ branchId: job.branchId, customerId: job.customerId, assignedDetailerId: job.assignedDetailerId })
     .from(job)
     .where(eq(job.id, ownerId));
   if (!owner) return undefined;
   const { branchId, customerId, assignedDetailerId } = owner;
-  return { branchId, customerId, ...(assignedDetailerId ? { assignedDetailerId } : {}) };
+  return { target: { branchId, customerId, ...(assignedDetailerId ? { assignedDetailerId } : {}) }, closed: false };
 }
 
+async function requestOwner(db: Db, ownerId: string) {
+  const [request] = await db
+    .select({
+      branchId: quotationRequest.branchId,
+      customerId: quotationRequest.customerId,
+      status: quotationRequest.status,
+    })
+    .from(quotationRequest)
+    .where(eq(quotationRequest.id, ownerId));
+  if (!request) return undefined;
+  const { branchId, customerId, status } = request;
+  return { target: { branchId, customerId }, closed: status === "closed" };
+}
+
+const jobPhoto = (add: Permission): PhotoRules => ({
+  add: [add],
+  view: ["job.view"],
+  owner: jobOwner,
+  saved: (tx, { id, purpose, ownerId, byLoginId, at }) =>
+    tx.insert(jobEvent).values({ jobId: ownerId, kind: "photo", byLoginId, at, data: { photoId: id, purpose } }),
+});
+
+const PHOTO_RULES: Partial<Record<Purpose, PhotoRules>> = {
+  job_before: jobPhoto("job.addPhoto"),
+  job_after: jobPhoto("job.addPhoto"),
+  job_progress: jobPhoto("job.addPhoto"),
+  job_problem: jobPhoto("job.reportProblem"),
+  quotation_request: { add: ["quotation.act"], view: ["quotation.view", "quotation.manage"], owner: requestOwner },
+};
+
+const issued = (uploadId: string) => and(eq(upload.id, uploadId), eq(upload.status, "issued"));
+
 // a record that isn't there is refused just like someone else's
-async function mayActOnPhoto(db: Db, actor: Actor | null, purpose: Purpose, ownerId: string, action: Action) {
-  const permissions = PHOTO_PERMISSIONS[purpose]?.[action];
-  if (!actor || !permissions) return false;
-  const target = await photoOwner(db, purpose, ownerId);
-  return !!target && permissions.some((permission) => can(actor, permission, target).ok);
+async function photoAccess(db: Db, actor: Actor | null, purpose: Purpose, ownerId: string, action: Action) {
+  const rules = PHOTO_RULES[purpose];
+  if (!actor || !rules) return "refused";
+  const owner = await rules.owner(db, ownerId);
+  if (!owner || !rules[action].some((permission) => can(actor, permission, owner.target).ok)) return "refused";
+  return action === "add" && owner.closed ? "closed" : "ok";
 }
 
 function uploadHandlers(deps: Deps) {
@@ -77,7 +99,9 @@ function uploadHandlers(deps: Deps) {
 
   async function askUpload(c: Ctx, actor: Actor | null, { purpose, ownerId, contentType, bytes }: UploadAsk) {
     const auth = c.get("auth");
-    if (!(await mayActOnPhoto(db, actor, purpose, ownerId, "add"))) return problem(c, 403, "forbidden");
+    const access = await photoAccess(db, actor, purpose, ownerId, "add");
+    if (access === "refused") return problem(c, 403, "forbidden");
+    if (access === "closed") return problem(c, 409, "request-closed");
 
     const expiresAt = fromNow(UPLOAD_EXPIRY_MS);
     const [row] = await db
@@ -106,9 +130,9 @@ function uploadHandlers(deps: Deps) {
         // skipping a locked row means a parallel complete already has it
         const [pending] = await tx.select().from(upload).where(issued(uploadId)).for("update", { skipLocked: true });
         if (!pending) return problem(c, 404, "not-found");
-        if (!(await mayActOnPhoto(db, actor, pending.purpose, pending.ownerId, "add"))) {
-          return problem(c, 403, "forbidden");
-        }
+        const access = await photoAccess(db, actor, pending.purpose, pending.ownerId, "add");
+        if (access === "refused") return problem(c, 403, "forbidden");
+        if (access === "closed") return problem(c, 409, "request-closed");
         const object = await storage.head(key);
         if (!object) return problem(c, 409, "upload-missing");
         if (object.metadata.uploader !== auth.login.id) return problem(c, 403, "forbidden");
@@ -135,15 +159,13 @@ function uploadHandlers(deps: Deps) {
             uploadedByLoginId: auth.login.id,
           })
           .returning();
-        if (pending.purpose.startsWith("job_")) {
-          await tx.insert(jobEvent).values({
-            jobId: pending.ownerId,
-            kind: "photo",
-            byLoginId: auth.login.id,
-            at: await clock.now(),
-            data: { photoId, purpose: pending.purpose },
-          });
-        }
+        await PHOTO_RULES[pending.purpose]?.saved?.(tx, {
+          id: photoId,
+          purpose: pending.purpose,
+          ownerId: pending.ownerId,
+          byLoginId: auth.login.id,
+          at: await clock.now(),
+        });
         await tx.update(upload).set({ status: "clean" }).where(eq(upload.id, uploadId));
         await storage.remove(key);
         const { id, purpose, ownerId, width, height } = saved!;
@@ -158,7 +180,9 @@ function uploadHandlers(deps: Deps) {
   async function photoLink(c: Ctx, actor: Actor | null, photoId: string) {
     const [stored] = await db.select().from(photo).where(eq(photo.id, photoId));
     if (!stored) return problem(c, 404, "not-found");
-    if (!(await mayActOnPhoto(db, actor, stored.purpose, stored.ownerId, "view"))) return problem(c, 403, "forbidden");
+    if ((await photoAccess(db, actor, stored.purpose, stored.ownerId, "view")) !== "ok") {
+      return problem(c, 403, "forbidden");
+    }
 
     const expiresAt = fromNow(LINK_EXPIRY_MS);
     const url = await storage.presignGet(stored.objectKey, LINK_EXPIRY_MS / 1000);

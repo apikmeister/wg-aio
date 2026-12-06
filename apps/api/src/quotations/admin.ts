@@ -1,13 +1,25 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
-import { adminQuotationIssueRoute, adminQuotationRequestsRoute, adminQuotationReviseRoute } from "@wg/contract";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import {
+  adminQuotationIssueRoute,
+  adminQuotationRequestsRoute,
+  adminQuotationReviseRoute,
+  adminQuotationRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { bookingAudit } from "../bookings/audit.js";
 import { can } from "../auth/permissions.js";
 import { booking, customer, photo, quotation, quotationRequest, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { inspectionVisitRoutes } from "./inspection.js";
-import { insertQuotation, latestQuotations, linesPriceable, mayManage, quotationView } from "./quotes.js";
+import {
+  insertQuotation,
+  latestQuotations,
+  linesPriceable,
+  manageRefusal,
+  mayManage,
+  quotationView,
+  takenUp,
+} from "./quotes.js";
 
 class Conflict extends Error {}
 
@@ -64,12 +76,12 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   app.openapi(adminQuotationIssueRoute, async (c) => {
     const { requestId, lines, daysNeeded } = c.req.valid("json");
     const [request] = await db.select().from(quotationRequest).where(eq(quotationRequest.id, requestId));
-    if (!request) return problem(c, 404, "not-found");
-    if (!mayManage(c, request)) return problem(c, 403, "forbidden");
+    const refused = manageRefusal(c, request);
+    if (refused) return refused;
     if (!(await linesPriceable(db, lines))) return problem(c, 422, "service-not-offered");
 
     const now = await clock.now();
-    const record = bookingAudit(c, audit, request);
+    const record = bookingAudit(c, audit, request!);
     const made = await db
       .transaction(async (tx) => {
         const [locked] = await tx
@@ -107,39 +119,45 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return c.json((await quotationView(db, made.id, now))!, 201);
   });
 
+  async function requestOf(quotationId: string) {
+    const [found] = await db
+      .select({ request: quotationRequest })
+      .from(quotation)
+      .innerJoin(quotationRequest, eq(quotationRequest.id, quotation.requestId))
+      .where(eq(quotation.id, quotationId));
+    return found?.request;
+  }
+
+  app.openapi(adminQuotationRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const refused = manageRefusal(c, await requestOf(id));
+    if (refused) return refused;
+    return c.json((await quotationView(db, id, await clock.now()))!, 200);
+  });
+
   app.openapi(adminQuotationReviseRoute, async (c) => {
     const { id } = c.req.valid("param");
     const { lines, daysNeeded } = c.req.valid("json");
-    const [found] = await db
-      .select({ old: quotation, request: quotationRequest })
-      .from(quotation)
-      .innerJoin(quotationRequest, eq(quotationRequest.id, quotation.requestId))
-      .where(eq(quotation.id, id));
-    if (!found) return problem(c, 404, "not-found");
-    if (!mayManage(c, found.request)) return problem(c, 403, "forbidden");
+    const request = await requestOf(id);
+    const refused = manageRefusal(c, request);
+    if (refused) return refused;
     if (!(await linesPriceable(db, lines))) return problem(c, 422, "service-not-offered");
 
     const now = await clock.now();
-    const record = bookingAudit(c, audit, found.request);
+    const record = bookingAudit(c, audit, request!);
     const made = await db
       .transaction(async (tx) => {
-        await tx.select().from(quotationRequest).where(eq(quotationRequest.id, found.request.id)).for("update");
+        // the same lock an accept takes, so one waits for the other
+        const [old] = await tx.select().from(quotation).where(eq(quotation.id, id)).for("update");
+        if (old?.status !== "issued" && old?.status !== "expired") throw new Conflict();
         // a Customer part way through paying the Deposit keeps the price they saw
-        const [paying] = await tx
-          .select({ id: booking.id })
-          .from(booking)
-          .where(and(eq(booking.quotationId, id), eq(booking.status, "tentative"), gt(booking.holdExpiresAt, now)));
+        const [paying] = await tx.select({ id: booking.id }).from(booking).where(takenUp(id, now)).limit(1);
         if (paying) throw new Conflict();
-        const [replaced] = await tx
-          .update(quotation)
-          .set({ status: "replaced" })
-          .where(and(eq(quotation.id, id), inArray(quotation.status, ["issued", "expired"])))
-          .returning();
-        if (!replaced) throw new Conflict();
+        await tx.update(quotation).set({ status: "replaced" }).where(eq(quotation.id, id));
         const row = await insertQuotation(tx, {
-          requestId: replaced.requestId,
-          revision: replaced.revision + 1,
-          replacesQuotationId: replaced.id,
+          requestId: old.requestId,
+          revision: old.revision + 1,
+          replacesQuotationId: old.id,
           issuedByLoginId: c.get("auth").login.id,
           lines,
           daysNeeded,
@@ -150,7 +168,7 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             action: "quotation.issue",
             targetType: "quotation",
             targetId: row.id,
-            before: { quotationId: replaced.id, revision: replaced.revision, totalSen: replaced.totalSen },
+            before: { quotationId: old.id, revision: old.revision, totalSen: old.totalSen },
             after: { revision: row.revision, totalSen: row.totalSen, daysNeeded, expiresAt: row.expiresAt },
           },
           tx,
@@ -164,6 +182,4 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (!made) return problem(c, 409, "quotation-closed");
     return c.json((await quotationView(db, made.id, now))!, 201);
   });
-
-  inspectionVisitRoutes(app, deps);
 }

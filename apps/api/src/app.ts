@@ -32,6 +32,7 @@ import type { Outbox } from "./messages/outbox.js";
 import { publicRoutes } from "./public/routes.js";
 import { adminQuotationRoutes } from "./quotations/admin.js";
 import { clubQuotationRoutes } from "./quotations/club.js";
+import { inspectionVisitRoutes } from "./quotations/inspection.js";
 import { reportRoutes } from "./reports/routes.js";
 import { clubUploadRoutes, uploadRoutes } from "./uploads/routes.js";
 import type { Storage } from "./uploads/storage.js";
@@ -127,6 +128,7 @@ export function createApp(config: Config, deps: Deps) {
   clubUploadRoutes(app, deps);
   clubQuotationRoutes(app, deps);
   adminQuotationRoutes(app, deps);
+  inspectionVisitRoutes(app, deps);
   boardRoutes(app, deps);
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);

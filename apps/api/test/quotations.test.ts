@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { dueJobs } from "../src/bootstrap.js";
@@ -19,7 +19,7 @@ const t = authApp(pg, {}, (d) => ({
 }));
 
 let companyId: string;
-const branch = { cheras: "", kd: "", okr: "" };
+const branch = { cheras: "", kd: "", okr: "", race: "" };
 let PPF: string;
 let WASH: string;
 let INSPECTION: string;
@@ -108,6 +108,7 @@ async function staffAt(role: StaffRole, branchId: string | null, over: { phone?:
 }
 type Staff = Awaited<ReturnType<typeof staffAt>>;
 const desk = {} as { cheras: Staff; kd: Staff };
+let boss: Staff;
 
 const LINES = [
   { description: "SunTek PPF, bonnet and bumper", priceSen: 199_900 },
@@ -159,11 +160,17 @@ beforeAll(async () => {
   branch.okr = await makeBranch("Old Klang Road", false);
   desk.cheras = await staffAt("front_desk", branch.cheras);
   desk.kd = await staffAt("front_desk", branch.kd);
+  // three Film Bays, so races don't collide with the other tests
+  branch.race = await makeBranch("Race", true);
+  await pg.db
+    .insert(s.bay)
+    .values(["F2", "F3"].map((code) => ({ branchId: branch.race, code, type: "film" as const, active: true })));
+  boss = await staffAt("owner", null);
 });
 
 // moving the clock idles out admin sessions, so each test signs in afresh
 beforeEach(async () => {
-  for (const staff of [desk.cheras, desk.kd]) staff.cookie = await signInStaff(t, staff.email);
+  for (const staff of [desk.cheras, desk.kd, boss]) staff.cookie = await signInStaff(t, staff.email);
 });
 
 describe("POST /api/club/quotation-requests", () => {
@@ -265,6 +272,25 @@ describe("photos on a Quotation Request", () => {
     });
     expect(jobPhoto.status).toBe(400);
   });
+
+  it("can't be added once the request is closed", async () => {
+    const m = await makeMember();
+    const { requestId, quote } = await issued(m);
+    const file = await photoFile();
+    const asked = await ask(m.cookie, requestId, file.length);
+    expect(asked.status).toBe(201);
+    const presigned = (await asked.json()) as { uploadId: string; url: string; fields: Record<string, string> };
+    expect((await postToBucket(presigned, file)).status).toBe(204);
+    expect((await decline(m, quote.id)).status).toBe(200);
+
+    const done = await t.post("club", `/api/club/uploads/${presigned.uploadId}/complete`, { cookie: m.cookie });
+    expect(done.status).toBe(409);
+    expect(await typeOf(done)).toBe("/problems/request-closed");
+    const late = await ask(m.cookie, requestId, file.length);
+    expect(late.status).toBe(409);
+    expect(await typeOf(late)).toBe("/problems/request-closed");
+    expect(await pg.db.select().from(s.photo).where(eq(s.photo.ownerId, requestId))).toEqual([]);
+  });
 });
 
 describe("POST /api/admin/quotations", () => {
@@ -323,6 +349,23 @@ describe("POST /api/admin/quotations", () => {
     const again = await issue(desk.cheras, requestId);
     expect(again.status).toBe(409);
     expect(await pg.db.select().from(s.quotation).where(eq(s.quotation.requestId, requestId))).toHaveLength(1);
+  });
+});
+
+const staffRead = (by: Staff, id: string) => t.get("admin", `/api/admin/quotations/${id}`, { cookie: by.cookie });
+
+describe("GET /api/admin/quotations/{id}", () => {
+  it("gives staff the Quotation with its lines, to revise from", async () => {
+    const m = await makeMember();
+    const { quote } = await issued(m);
+    const res = await staffRead(desk.cheras, quote.id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(
+      await (await t.get("club", `/api/club/quotations/${quote.id}`, { cookie: m.cookie })).json(),
+    );
+    expect(await (await staffRead(desk.cheras, quote.id)).json()).toMatchObject({
+      lines: [{ description: { en: LINES[0]!.description } }, { description: { en: LINES[1]!.description } }],
+    });
   });
 });
 
@@ -411,14 +454,43 @@ describe("POST /api/admin/quotation-requests/{id}/inspection-visit", () => {
     expect((await issue(desk.cheras, requestId)).status).toBe(201);
   });
 
-  it("takes only a start on the grid inside opening hours", async () => {
+  it("takes only a start on the grid inside opening hours, at least 2 hours ahead", async () => {
     const m = await makeMember();
     const requestId = await requested(m);
-    for (const start of [myt("2026-12-14 11:10"), myt("2026-12-14 21:00"), myt("2026-12-11 11:00")]) {
+    // the clock reads 08:30 on some day
+    const today = new Date(t.now().getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+    const tooSoon = myt(`${today} 10:00`);
+    for (const start of [myt("2026-12-14 11:10"), myt("2026-12-14 21:00"), myt("2026-12-11 11:00"), tooSoon]) {
       const res = await visit(desk.cheras, requestId, start);
       expect(res.status, start).toBe(422);
       expect(await typeOf(res)).toBe("/problems/start-not-offered");
     }
+    expect((await visit(desk.cheras, requestId, myt(`${today} 10:30`))).status).toBe(201);
+  });
+
+  it("books another visit after a no-show or a cancel, until the Quotation is sent", async () => {
+    const m = await makeMember();
+    const requestId = await requested(m);
+    const book = async (start: string) => {
+      const res = await visit(desk.cheras, requestId, myt(start));
+      expect(res.status, start).toBe(201);
+      return ((await res.json()) as { id: string }).id;
+    };
+    const setStatus = (id: string, status: "no_show" | "cancelled") =>
+      pg.db.update(s.booking).set({ status }).where(eq(s.booking.id, id));
+
+    const first = await book("2026-12-15 11:00");
+    expect((await visit(desk.cheras, requestId, myt("2026-12-15 12:00"))).status).toBe(409);
+    await setStatus(first, "no_show");
+    const second = await book("2026-12-15 12:00");
+    expect((await visit(desk.cheras, requestId, myt("2026-12-15 13:00"))).status).toBe(409);
+    await setStatus(second, "cancelled");
+    const third = await book("2026-12-15 13:00");
+    expect((await requestRow(requestId)).status).toBe("inspection_booked");
+
+    expect((await issue(desk.cheras, requestId)).status).toBe(201);
+    await setStatus(third, "cancelled");
+    expect((await visit(desk.cheras, requestId, myt("2026-12-15 14:00"))).status).toBe(409);
   });
 });
 
@@ -461,6 +533,31 @@ describe("accepting a Quotation", () => {
     // two days of 10:00–21:00
     expect(body.starts[0]).toEqual({ start: myt("2026-12-14 10:00"), readyAt: myt("2026-12-15 21:00") });
     expect(body.starts).toContainEqual({ start: myt("2026-12-14 15:00"), readyAt: myt("2026-12-16 15:00") });
+  });
+
+  it("counts each day by its own opening hours, skipping closed dates", async () => {
+    const varied = await makeBranch("Varied", true);
+    const closesAt = (weekday: number, time: string) =>
+      pg.db
+        .update(s.branchHours)
+        .set({ closesAt: time })
+        .where(and(eq(s.branchHours.branchId, varied), eq(s.branchHours.weekday, weekday)));
+    // Mon 10–21, Tue 10–14, Wed 10–18
+    await closesAt(2, "14:00");
+    await closesAt(3, "18:00");
+    await pg.db
+      .insert(s.closedDate)
+      .values({ branchId: varied, date: "2026-12-22", kind: "branch", reason: { en: "Stocktake" } });
+    const m = await makeMember();
+    const requestId = await requested(m, { branchId: varied });
+    const quote = (await (await issue(boss, requestId)).json()) as Quote;
+
+    const firstOn = async (date: string) =>
+      ((await (await startsOn(m, quote.id, date)).json()) as { starts: { start: string; readyAt: string }[] })
+        .starts[0];
+    expect(await firstOn("2026-12-14")).toEqual({ start: myt("2026-12-14 10:00"), readyAt: myt("2026-12-15 14:00") });
+    // Tuesday the 22nd is closed, so Monday and Wednesday
+    expect(await firstOn("2026-12-21")).toEqual({ start: myt("2026-12-21 10:00"), readyAt: myt("2026-12-23 18:00") });
   });
 
   it("holds the Film Bay for 15 minutes, takes 30% on the mock payment page, then marks it accepted", async () => {
@@ -613,13 +710,20 @@ describe("refusals", () => {
       cookie: by.cookie,
     });
 
-  it("keeps staff to their own Branch", async () => {
+  it("keeps staff to their own Branch, where another Branch's records look missing", async () => {
     const m = await makeMember();
     const { requestId, quote } = await issued(m);
     const other = await requested(m);
-    expect(await status(issue(desk.kd, other))).toBe(403);
-    expect(await status(revise(desk.kd, quote.id))).toBe(403);
-    expect(await status(visit(desk.kd, other))).toBe(403);
+    const calls = [
+      issue(desk.kd, other),
+      revise(desk.kd, quote.id),
+      visit(desk.kd, other),
+      staffRead(desk.kd, quote.id),
+    ];
+    for (const res of await Promise.all(calls)) {
+      expect(res.status).toBe(404);
+      expect(await typeOf(res)).toBe("/problems/not-found");
+    }
     expect(await status(inboxOf(desk.kd, branch.cheras))).toBe(403);
     expect((await quotationRow(quote.id)).status).toBe("issued");
     expect((await requestRow(requestId)).status).toBe("quoted");
@@ -638,6 +742,7 @@ describe("refusals", () => {
     expect(await status(issue(self, mine))).toBe(403);
     expect(await status(revise(self, quote.id))).toBe(403);
     expect(await status(visit(self, mine))).toBe(403);
+    expect(await status(staffRead(self, quote.id))).toBe(403);
     const { requests } = (await (await inboxOf(self, branch.cheras)).json()) as Inbox;
     expect(requests.map((r) => r.id)).not.toContain(mine);
 
@@ -657,7 +762,10 @@ describe("refusals", () => {
       expect(await status(issue(by, other))).toBe(403);
       expect(await status(revise(by, quote.id))).toBe(403);
       expect(await status(visit(by, other))).toBe(403);
+      expect(await status(staffRead(by, quote.id))).toBe(403);
       expect(await status(inboxOf(by, branch.cheras))).toBe(403);
+      // a role with no Quotations at all is refused before anything is looked up
+      expect(await status(revise(by, crypto.randomUUID()))).toBe(403);
     }
   });
 
@@ -671,6 +779,12 @@ describe("refusals", () => {
         t.post(site, `/api/admin/quotations/${quote.id}/revise`, { body: { lines: LINES, daysNeeded: 1 }, cookie }),
       (site: "club" | "admin", cookie?: string) =>
         t.get(site, `/api/admin/quotation-requests?branchId=${branch.cheras}`, { cookie }),
+      (site: "club" | "admin", cookie?: string) => t.get(site, `/api/admin/quotations/${quote.id}`, { cookie }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.post(site, `/api/admin/quotation-requests/${requestId}/inspection-visit`, {
+          body: { start: myt("2026-12-30 12:00") },
+          cookie,
+        }),
     ];
     for (const call of staffCalls) {
       expect(await status(call("club", desk.cheras.cookie))).toBe(403);
@@ -679,6 +793,23 @@ describe("refusals", () => {
     }
     const memberCalls = [
       (site: "club" | "admin", cookie?: string) => t.get(site, `/api/club/quotations/${quote.id}`, { cookie }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.get(site, `/api/club/quotations/${quote.id}/availability?date=2026-12-30`, { cookie }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.post(site, `/api/club/quotations/${quote.id}/accept`, {
+          body: { start: myt("2026-12-30 10:00"), acceptTermsVersion: 1 },
+          cookie,
+        }),
+      (site: "club" | "admin", cookie?: string) => t.get(site, "/api/club/quotation-requests", { cookie }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.post(site, "/api/club/uploads", {
+          body: { purpose: "quotation_request", ownerId: requestId, contentType: "image/jpeg", bytes: 1000 },
+          cookie,
+        }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.post(site, `/api/club/uploads/${crypto.randomUUID()}/complete`, { cookie }),
+      (site: "club" | "admin", cookie?: string) =>
+        t.get(site, `/api/club/photos/${crypto.randomUUID()}/link`, { cookie }),
       (site: "club" | "admin", cookie?: string) => t.post(site, `/api/club/quotations/${quote.id}/decline`, { cookie }),
       (site: "club" | "admin", cookie?: string) =>
         t.post(site, "/api/club/quotation-requests", {
@@ -692,6 +823,8 @@ describe("refusals", () => {
       expect(await status(call("club"))).toBe(401);
     }
     expect((await quotationRow(quote.id)).status).toBe("issued");
+    expect(await pg.db.select().from(s.booking).where(eq(s.booking.quotationId, quote.id))).toEqual([]);
+    expect((await requestRow(requestId)).status).toBe("quoted");
   });
 
   it("treats another Customer's Quotation the same as a missing one", async () => {
@@ -726,6 +859,98 @@ describe("refusals", () => {
   });
 });
 
+// a day of work at the Race Branch
+async function raceQuote() {
+  const m = await makeMember();
+  const requestId = await requested(m, { branchId: branch.race });
+  const res = await issue(boss, requestId, { daysNeeded: 1 });
+  expect(res.status).toBe(201);
+  return { m, requestId, quote: (await res.json()) as Quote };
+}
+const liveBookings = async (quotationId: string) =>
+  (await pg.db.select().from(s.booking).where(eq(s.booking.quotationId, quotationId))).filter(
+    (b) => b.status === "tentative" || b.status === "confirmed",
+  );
+
+describe("two things at once on one Quotation", () => {
+  it("holds it once when it's accepted twice", async () => {
+    const { m, quote } = await raceQuote();
+    const both = await Promise.all([
+      accept(m, quote.id, myt("2026-12-15 10:00")),
+      accept(m, quote.id, myt("2026-12-16 10:00")),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await typeOf(both.find((r) => r.status === 409)!)).toBe("/problems/quotation-closed");
+    expect(await liveBookings(quote.id)).toHaveLength(1);
+  });
+
+  it("makes a revise wait for an accept that's part way through", async () => {
+    const { quote } = await raceQuote();
+    const accepting = await pg.owner.connect();
+    try {
+      await accepting.query("BEGIN");
+      await accepting.query("SELECT 1 FROM quotation WHERE id = $1 FOR UPDATE", [quote.id]);
+      const revising = revise(boss, quote.id);
+      // until the revise is stuck behind the lock
+      for (let i = 0; i < 200; i++) {
+        const { rows } = await pg.owner.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted",
+        );
+        if (rows[0]!.n > 0) break;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      await accepting.query(
+        `INSERT INTO booking (id, code, branch_id, bay_id, time_range, customer_id, vehicle_id, kind, status, hold_expires_at,
+           size_class, quotation_id, deposit_required_sen, source, created_by_login_id, qr_token_hash)
+         SELECT gen_random_uuid(), 'R' || substr(md5(random()::text), 1, 8), r.branch_id, b.id, tstzrange($2, $3), r.customer_id,
+           r.vehicle_id, 'quotation_work', 'tentative', $4, 'M', q.id, 1000, 'online', $5, decode(md5(random()::text), 'hex')
+         FROM quotation q JOIN quotation_request r ON r.id = q.request_id
+         JOIN bay b ON b.branch_id = r.branch_id AND b.code = 'F3'
+         WHERE q.id = $1`,
+        [
+          quote.id,
+          myt("2026-12-25 10:00"),
+          myt("2026-12-25 21:00"),
+          new Date(t.now().getTime() + 15 * 60_000),
+          boss.id,
+        ],
+      );
+      await accepting.query("COMMIT");
+      const revised = await revising;
+      expect(revised.status).toBe(409);
+      expect(await typeOf(revised)).toBe("/problems/quotation-closed");
+    } finally {
+      accepting.release();
+    }
+    expect((await quotationRow(quote.id)).status).toBe("issued");
+  });
+
+  it("lets an accept or a revise win, never both", async () => {
+    for (const day of ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]) {
+      const { m, quote } = await raceQuote();
+      const [accepted, revised] = await Promise.all([accept(m, quote.id, myt(`${day} 10:00`)), revise(boss, quote.id)]);
+      expect([accepted.status, revised.status].sort(), day).toEqual([201, 409]);
+      const outcome = [(await quotationRow(quote.id)).status, (await liveBookings(quote.id)).length];
+      expect(outcome, day).toEqual(accepted.status === 201 ? ["issued", 1] : ["replaced", 0]);
+    }
+  });
+
+  it("lets an accept or a decline win, never both", async () => {
+    for (const day of ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]) {
+      const { m, requestId, quote } = await raceQuote();
+      const [accepted, declined] = await Promise.all([accept(m, quote.id, myt(`${day} 10:00`)), decline(m, quote.id)]);
+      const won = accepted.status === 201;
+      expect([accepted.status, declined.status], day).toEqual(won ? [201, 409] : [409, 200]);
+      const outcome = [
+        (await quotationRow(quote.id)).status,
+        (await requestRow(requestId)).status,
+        (await liveBookings(quote.id)).length,
+      ];
+      expect(outcome, day).toEqual(won ? ["issued", "quoted", 1] : ["declined", "closed", 0]);
+    }
+  });
+});
+
 // last, because it moves the clock two weeks on
 describe("expiry", () => {
   const runDue = () =>
@@ -757,5 +982,31 @@ describe("expiry", () => {
     const fresh = await revise(desk.cheras, quote.id);
     expect(fresh.status).toBe(201);
     expect(await fresh.json()).toMatchObject({ status: "issued", revision: 2 });
+  });
+
+  it("lets a Deposit already being paid finish after the expiry, whatever run-due does meanwhile", async () => {
+    const early = await raceQuote();
+    const late = await raceQuote();
+    t.advance(14 * DAY - 60_000);
+    const [held] = await Promise.all([accept(early.m, early.quote.id, myt("2027-01-12 10:00")), runDue()]);
+    expect(held.status).toBe(201);
+    expect((await quotationRow(early.quote.id)).status).toBe("issued");
+    const { checkoutId } = (await held.json()) as Held;
+
+    t.advance(60_000);
+    const [tooLate] = await Promise.all([accept(late.m, late.quote.id, myt("2027-01-13 10:00")), runDue()]);
+    expect(tooLate.status).toBe(409);
+    expect(await typeOf(tooLate)).toBe("/problems/quotation-expired");
+    expect((await quotationRow(late.quote.id)).status).toBe("expired");
+    expect((await quotationRow(early.quote.id)).status).toBe("expired");
+    // the hold came before the expiry; a new one can't
+    const again = await accept(early.m, early.quote.id, myt("2027-01-14 10:00"));
+    expect(again.status).toBe(409);
+    expect(await typeOf(again)).toBe("/problems/quotation-expired");
+
+    const [paid] = await Promise.all([simulate(early.m, checkoutId, "success"), runDue()]);
+    expect(paid.status).toBe(200);
+    expect((await quotationRow(early.quote.id)).status).toBe("accepted");
+    expect((await requestRow(early.requestId)).status).toBe("closed");
   });
 });
