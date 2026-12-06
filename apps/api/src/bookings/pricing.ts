@@ -1,0 +1,18 @@
+import type { Db } from "../db/client.js";
+import { numberSettings } from "../settings.js";
+import type { MenuItem } from "./menu.js";
+
+export type DepositRule = { fixedSen: number; minBookingSen: number };
+
+export async function depositRule(db: Pick<Db, "select">): Promise<DepositRule> {
+  const s = await numberSettings(db, ["deposit.fixed_sen", "deposit.min_booking_sen"]);
+  return { fixedSen: s["deposit.fixed_sen"], minBookingSen: s["deposit.min_booking_sen"] };
+}
+
+// the Deposit threshold is measured after the Tier discount
+export function totals(items: MenuItem[], tierDiscountPct: number, rule: DepositRule) {
+  const totalSen = items.reduce((sum, i) => sum + i.priceSen, 0);
+  const estimatedTotalSen = totalSen - Math.round((totalSen * tierDiscountPct) / 100);
+  const depositSen = estimatedTotalSen >= rule.minBookingSen ? Math.min(rule.fixedSen, estimatedTotalSen) : 0;
+  return { totalSen, tierDiscountPct, estimatedTotalSen, depositSen };
+}

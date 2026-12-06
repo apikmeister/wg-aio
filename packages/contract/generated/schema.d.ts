@@ -609,7 +609,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Book a start from availability. The Bay is held as a Tentative Booking for 15 minutes. */
+        /** Book a start from availability. With a Deposit due the Bay is held as a Tentative Booking for 15 minutes; without one it's confirmed at once. */
         post: {
             parameters: {
                 query?: never;
@@ -623,7 +623,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Held */
+                /** @description Held, or confirmed */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -677,7 +677,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered */
+                /** @description An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the current Booking Terms weren't accepted */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -772,6 +772,167 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/checkouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The mock payment page: the amount, the hold countdown and the online methods */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Checkout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Checkout"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such checkout, or not this Customer's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/checkouts/{id}/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckoutSimulateBody"];
+                };
+            };
+            responses: {
+                /** @description The outcome */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSimulateResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or no Origin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such checkout, or not this Customer's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The hold has run out */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3290,6 +3451,7 @@ export interface components {
             totalSen: number;
             tierDiscountPct: number;
             estimatedTotalSen: number;
+            depositSen: number;
             holdMinutes: number;
         };
         /** @description Drop off at start, ready around readyAt */
@@ -3326,6 +3488,10 @@ export interface components {
             totalSen: number;
             tierDiscountPct: number;
             estimatedTotalSen: number;
+            depositSen: number;
+            /** Format: uuid */
+            checkoutId: string | null;
+            termsVersion: number | null;
         };
         BookingLine: {
             /** Format: uuid */
@@ -3341,6 +3507,7 @@ export interface components {
             serviceIds: string[];
             /** Format: date-time */
             start: string;
+            acceptTermsVersion?: number;
         };
         BookingOptions: {
             /** Format: uuid */
@@ -3352,6 +3519,11 @@ export interface components {
             services: components["schemas"]["BookableService"][];
             addOnRules: components["schemas"]["AddOnRules"];
             tierDiscountPct: number;
+            terms: {
+                version: number;
+                /** Format: date-time */
+                acceptedAt: string | null;
+            } | null;
         };
         BookableService: {
             /** Format: uuid */
@@ -3371,6 +3543,37 @@ export interface components {
                 anyOf: string[];
             }[];
             atMostOne: string[][];
+        };
+        Checkout: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            purpose: "deposit" | "job_balance";
+            amountSen: number;
+            /** @enum {string} */
+            status: "open" | "succeeded" | "failed" | "expired";
+            /** Format: date-time */
+            expiresAt: string;
+            secondsLeft: number;
+            methods: ("duitnow_qr" | "fpx" | "card")[];
+            booking: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
+            };
+        };
+        CheckoutSimulateResult: {
+            /** @enum {string} */
+            outcome: "succeeded" | "failed";
+            checkout: components["schemas"]["Checkout"];
+        };
+        CheckoutSimulateBody: {
+            /** @enum {string} */
+            method: "duitnow_qr" | "fpx" | "card";
+            /** @enum {string} */
+            outcome: "success" | "failure";
         };
         ClubForgotBody: {
             email: components["schemas"]["Email"];

@@ -67,6 +67,8 @@ export const PAYMENT_METHODS = [
   "bank_transfer",
   "financing",
 ] as const;
+// what the mock payment page offers
+export const ONLINE_METHODS = ["duitnow_qr", "fpx", "card"] as const;
 export const PAYMENT_STATUSES = ["succeeded", "voided"] as const;
 export const CHECKOUT_PURPOSES = ["deposit", "job_balance"] as const;
 export const CHECKOUT_STATUSES = ["open", "succeeded", "failed", "expired"] as const;

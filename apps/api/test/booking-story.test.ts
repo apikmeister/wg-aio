@@ -229,12 +229,14 @@ type Booking = {
   lines: { serviceId: string; priceSen: number; durationMin: number }[];
   totalSen: number;
   estimatedTotalSen: number;
+  depositSen: number;
+  checkoutId: string | null;
 };
 
 const book = (cookie: string, body: Record<string, unknown>) => t.post("club", "/api/club/bookings", { body, cookie });
 
 describe("POST /api/club/bookings", () => {
-  it("holds G2 10:00–20:30 for Ahmad as a Tentative Booking for 15 minutes, priced by the server", async () => {
+  it("holds G2 10:00–20:30 for Ahmad as a Tentative Booking for 15 minutes while the RM100 Deposit is paid", async () => {
     const ahmad = await signIn(AHMAD);
     const [fine, ceramic] = await serviceIds(ahmad, cheras, civic, ["fine_polish", "ceramic_coating"]);
     const res = await book(ahmad, {
@@ -253,7 +255,9 @@ describe("POST /api/club/bookings", () => {
       holdExpiresAt: myt("2026-12-12 08:45"),
       totalSen: 105000,
       estimatedTotalSen: 99750,
+      depositSen: 10000,
     });
+    expect(booking.checkoutId).toEqual(expect.any(String));
     // the polish runs first, then the coating
     expect(booking.lines).toEqual([
       { serviceId: fine, priceSen: 52000, durationMin: 420 },
@@ -279,7 +283,7 @@ describe("POST /api/club/bookings", () => {
 });
 
 describe("a wash at noon", () => {
-  it("puts Lim's Model 3 in W2, since the X50 has W1 until 12:30", async () => {
+  it("puts Lim's Model 3 in W2, since the X50 has W1 until 12:30, confirmed at once with no Deposit", async () => {
     const lim = await signIn(LIM);
     const model3 = await idOf("SELECT id FROM vehicle WHERE plate = $1", ["VMT 3333"]);
     const [wash] = await serviceIds(lim, cheras, model3, ["premium_car_wash"]);
@@ -290,7 +294,12 @@ describe("a wash at noon", () => {
       start: myt("2026-12-12 12:00"),
     });
     expect(res.status).toBe(201);
-    expect(((await res.json()) as Booking).bay.code).toBe("W2");
+    expect(await res.json()).toMatchObject({
+      bay: { code: "W2" },
+      status: "confirmed",
+      depositSen: 0,
+      checkoutId: null,
+    });
   });
 });
 
@@ -312,8 +321,9 @@ describe("the 15-minute hold", () => {
       ).starts.map((s) => s.start);
     const holds = async () =>
       (
-        await pg.owner.query<{ status: string; claims: number }>(
-          `SELECT b.status, (SELECT count(*)::int FROM bay_claim c WHERE c.booking_id = b.id) AS claims
+        await pg.owner.query<{ status: string; claims: number; checkout: string }>(
+          `SELECT b.status, (SELECT count(*)::int FROM bay_claim c WHERE c.booking_id = b.id) AS claims,
+                  (SELECT o.status FROM online_checkout o WHERE o.booking_id = b.id) AS checkout
            FROM booking b WHERE b.hold_expires_at = $1 ORDER BY lower(b.time_range)`,
           [myt("2026-12-12 08:45")],
         )
@@ -324,24 +334,18 @@ describe("the 15-minute hold", () => {
     // 14 minutes in, nothing is due yet
     t.advance(14 * MINUTE);
     expect((await runDue()).status).toBe(200);
-    expect(await holds()).toEqual([
-      { status: "tentative", claims: 1 },
-      { status: "tentative", claims: 1 },
-    ]);
+    expect(await holds()).toEqual([{ status: "tentative", claims: 1, checkout: "open" }]);
 
     t.advance(MINUTE);
     expect((await runDue()).status).toBe(200);
-    expect(await holds()).toEqual([
-      { status: "released", claims: 0 },
-      { status: "released", claims: 0 },
-    ]);
+    expect(await holds()).toEqual([{ status: "released", claims: 0, checkout: "expired" }]);
     const audit = await pg.owner.query(
       "SELECT actor_login_id, reason, after FROM audit_log WHERE action = 'booking.release' AND demo_at = $1",
       [myt("2026-12-12 08:45")],
     );
-    const released = { actor_login_id: null, reason: "hold_expired", after: { status: "released" } };
-    expect(audit.rows).toEqual([released, released]);
+    expect(audit.rows).toEqual([{ actor_login_id: null, reason: "hold_expired", after: { status: "released" } }]);
 
+    // Lim's wash stays in W2, but a wash can take G2 again
     expect(await washAt()).toContain(myt("2026-12-12 12:00"));
     // at 08:45 the 90 minutes' notice the demo runs with rules out 10:00, but G2 is free again from 10:30
     const res = await availability(ahmad, {

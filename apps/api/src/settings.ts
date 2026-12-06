@@ -9,6 +9,8 @@ export const SETTING_DEFAULTS = {
   "tier.platinum.discount_pct": 10,
   "tier.black.discount_pct": 15,
   "booking.lead_minutes": 120,
+  "deposit.fixed_sen": 10000,
+  "deposit.min_booking_sen": 30000,
 } as const;
 
 type Key = keyof typeof SETTING_DEFAULTS;

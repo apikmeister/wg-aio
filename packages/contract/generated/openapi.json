@@ -642,6 +642,9 @@
           "estimatedTotalSen": {
             "type": "integer"
           },
+          "depositSen": {
+            "type": "integer"
+          },
           "holdMinutes": {
             "type": "integer"
           }
@@ -654,6 +657,7 @@
           "totalSen",
           "tierDiscountPct",
           "estimatedTotalSen",
+          "depositSen",
           "holdMinutes"
         ],
         "additionalProperties": false
@@ -761,6 +765,22 @@
           },
           "estimatedTotalSen": {
             "type": "integer"
+          },
+          "depositSen": {
+            "type": "integer"
+          },
+          "checkoutId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "termsVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -776,7 +796,10 @@
           "lines",
           "totalSen",
           "tierDiscountPct",
-          "estimatedTotalSen"
+          "estimatedTotalSen",
+          "depositSen",
+          "checkoutId",
+          "termsVersion"
         ],
         "additionalProperties": false
       },
@@ -824,6 +847,10 @@
           "start": {
             "type": "string",
             "format": "date-time"
+          },
+          "acceptTermsVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0
           }
         },
         "required": [
@@ -865,6 +892,29 @@
           },
           "tierDiscountPct": {
             "type": "number"
+          },
+          "terms": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "acceptedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "version",
+              "acceptedAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -873,7 +923,8 @@
           "sizeClass",
           "services",
           "addOnRules",
-          "tierDiscountPct"
+          "tierDiscountPct",
+          "terms"
         ],
         "additionalProperties": false
       },
@@ -960,6 +1011,137 @@
         "required": [
           "requires",
           "atMostOne"
+        ],
+        "additionalProperties": false
+      },
+      "Checkout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "job_balance"
+            ]
+          },
+          "amountSen": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "succeeded",
+              "failed",
+              "expired"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsLeft": {
+            "type": "integer"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "duitnow_qr",
+                "fpx",
+                "card"
+              ]
+            }
+          },
+          "booking": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "tentative",
+                  "confirmed",
+                  "checked_in",
+                  "cancelled",
+                  "no_show",
+                  "released"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "amountSen",
+          "status",
+          "expiresAt",
+          "secondsLeft",
+          "methods",
+          "booking"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutSimulateResult": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed"
+            ]
+          },
+          "checkout": {
+            "$ref": "#/components/schemas/Checkout"
+          }
+        },
+        "required": [
+          "outcome",
+          "checkout"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutSimulateBody": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "duitnow_qr",
+              "fpx",
+              "card"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "outcome"
         ],
         "additionalProperties": false
       },
@@ -3699,7 +3881,7 @@
     },
     "/api/club/bookings": {
       "post": {
-        "summary": "Book a start from availability. The Bay is held as a Tentative Booking for 15 minutes.",
+        "summary": "Book a start from availability. With a Deposit due the Bay is held as a Tentative Booking for 15 minutes; without one it's confirmed at once.",
         "security": [
           {
             "apiKey": []
@@ -3717,7 +3899,7 @@
         },
         "responses": {
           "201": {
-            "description": "Held",
+            "description": "Held, or confirmed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3777,7 +3959,7 @@
             }
           },
           "422": {
-            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered",
+            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the current Booking Terms weren't accepted",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3870,6 +4052,172 @@
           },
           "409": {
             "description": "The Vehicle has a held Ownership Transfer: confirm it at a branch first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/checkouts/{id}": {
+      "get": {
+        "summary": "The mock payment page: the amount, the hold countdown and the online methods",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checkout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such checkout, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/checkouts/{id}/simulate": {
+      "post": {
+        "summary": "Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSimulateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSimulateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or no Origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such checkout, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The hold has run out",
             "content": {
               "application/problem+json": {
                 "schema": {
