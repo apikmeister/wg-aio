@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { BRANCH_ROLES } from "@wg/contract";
+import { BRANCH_ROLES, STAFF_ROLES } from "@wg/contract";
 import type { AuditEntry, AuditWriter } from "../audit.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
@@ -50,6 +50,15 @@ export const spendInvites = (db: Pick<Db, "update">, loginId: string, now: Date)
 const placementOf = (row: LoginRow): Managed | undefined =>
   row.staffRole ? { role: row.staffRole, branchId: row.staffBranchId, customerId: row.customerId } : undefined;
 
+const isManaged = (actor: Actor, row: LoginRow) => {
+  const placement = placementOf(row);
+  return !!placement && row.id !== actor.id && mayManage(actor, placement);
+};
+
+export type StaffActions = { changeRole: boolean; changeBranch: boolean; resetPassword: boolean; deactivate: boolean };
+export type Described = LoginRow & { invited: boolean; actions: StaffActions };
+export type AssignableRole = { role: StaffRole; needsBranch: boolean };
+
 export function createStaffService(deps: {
   db: Db;
   clock: Clock;
@@ -98,6 +107,47 @@ export function createStaffService(deps: {
     return { ok: true as const, target };
   }
 
+  // what the actor may do, worked out with can() over every role and Branch
+  async function powersOf(actor: Actor) {
+    const branchIds = (await db.select({ id: branch.id }).from(branch)).map((b) => b.id);
+    const placesFor = (role: StaffRole) => (isBranchRole(role) ? branchIds : [null]);
+    const roles = STAFF_ROLES.filter((role) =>
+      placesFor(role).some((branchId) => mayManage(actor, { role, branchId })),
+    );
+    return {
+      assignableRoles: roles.map((role): AssignableRole => ({ role, needsBranch: isBranchRole(role) })),
+      actionsOn: (p: Managed): StaffActions => ({
+        changeRole: roles.some((r) => r !== p.role),
+        changeBranch:
+          isBranchRole(p.role) && branchIds.some((b) => b !== p.branchId && mayManage(actor, { ...p, branchId: b })),
+        resetPassword: true,
+        deactivate: true,
+      }),
+    };
+  }
+
+  // invited means an invite link is still unused, expired or not: they haven't taken up the role yet
+  async function describe(actor: Actor, rows: LoginRow[]) {
+    const powers = await powersOf(actor);
+    const ids = rows.map((r) => r.id);
+    const pending =
+      ids.length === 0
+        ? []
+        : await db
+            .selectDistinct({ loginId: authToken.loginId })
+            .from(authToken)
+            .where(
+              and(inArray(authToken.loginId, ids), eq(authToken.kind, "staff_invite"), isNull(authToken.consumedAt)),
+            );
+    const invited = new Set(pending.map((p) => p.loginId));
+    const staff = rows.map((r): Described => ({
+      ...r,
+      invited: invited.has(r.id),
+      actions: powers.actionsOn(placementOf(r)!),
+    }));
+    return { staff, assignableRoles: powers.assignableRoles };
+  }
+
   const auditOn = (
     by: ActingStaff,
     targetId: string,
@@ -105,26 +155,32 @@ export function createStaffService(deps: {
   ) => audit.write({ ...entry, actorLoginId: by.actor.id, targetType: "login", targetId }, { clientIp: by.clientIp });
 
   return {
-    // invited means an invite link is still unused, expired or not: they haven't taken up the role yet
-    async list(actor: Actor): Promise<{ ok: true; staff: (LoginRow & { invited: boolean })[] } | Refusal> {
+    async list(actor: Actor): Promise<{ ok: true; staff: Described[]; assignableRoles: AssignableRole[] } | Refusal> {
       if (!holdsPermission(actor, "staff.manage")) return refuse("forbidden");
       const rows = await db
         .select()
         .from(login)
         .where(actor.branchId ? eq(login.staffBranchId, actor.branchId) : isNotNull(login.staffRole))
         .orderBy(asc(login.staffDisplayName), asc(login.id));
-      const managed = rows.filter((r) => {
-        const placement = placementOf(r);
-        return placement && r.id !== actor.id && mayManage(actor, placement);
-      });
-      if (managed.length === 0) return { ok: true, staff: [] };
-      const ids = managed.map((r) => r.id);
-      const pending = await db
-        .selectDistinct({ loginId: authToken.loginId })
-        .from(authToken)
-        .where(and(inArray(authToken.loginId, ids), eq(authToken.kind, "staff_invite"), isNull(authToken.consumedAt)));
-      const invited = new Set(pending.map((p) => p.loginId));
-      return { ok: true, staff: managed.map((r) => ({ ...r, invited: invited.has(r.id) })) };
+      return {
+        ok: true,
+        ...(await describe(
+          actor,
+          rows.filter((r) => isManaged(actor, r)),
+        )),
+      };
+    },
+
+    // anyone outside the actor's scope looks the same as a missing id
+    async read(
+      actor: Actor,
+      loginId: string,
+    ): Promise<{ ok: true; member: Described; assignableRoles: AssignableRole[] } | Refusal> {
+      if (!holdsPermission(actor, "staff.manage")) return refuse("forbidden");
+      const [row] = await db.select().from(login).where(eq(login.id, loginId));
+      if (!row || !isManaged(actor, row)) return refuse("not-found");
+      const { staff, assignableRoles } = await describe(actor, [row]);
+      return { ok: true, member: staff[0]!, assignableRoles };
     },
 
     async invite(

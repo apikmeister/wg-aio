@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { useProblemText } from "@/components/problem-state";
 import { useTheme } from "@/components/theme";
 import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
@@ -41,19 +39,6 @@ export function useProblem() {
       return p;
     },
   };
-}
-
-export function ProblemAlert({ problem }: { problem: ProblemInfo | null }) {
-  const problemText = useProblemText();
-  if (!problem) return null;
-  return (
-    <Alert status="danger">
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Description>{problemText(problem)}</Alert.Description>
-      </Alert.Content>
-    </Alert>
-  );
 }
 
 // the Login's own language and theme replace whatever the cookies said before

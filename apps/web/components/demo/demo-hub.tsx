@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { PersonaList } from "@/components/demo/personas";
 import type { Persona, PersonaSite } from "@/components/demo/personas";
-import { ProblemAlert, useProblem } from "@/components/sign-in/shared";
+import { ProblemAlert } from "@/components/problem-state";
+import { useProblem } from "@/components/sign-in/shared";
 import { api, dataOrThrow } from "@/lib/api/browser";
 
 type Hop = { site: PersonaSite; persona?: Persona };

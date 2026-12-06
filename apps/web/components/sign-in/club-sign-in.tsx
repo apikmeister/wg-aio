@@ -7,10 +7,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PersonaList } from "@/components/demo/personas";
 import type { CustomerPersona } from "@/components/demo/personas";
+import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { isLocale } from "@/lib/prefs";
-import { ProblemAlert, useCountdown, useProblem, useSignedIn } from "./shared";
+import { useCountdown, useProblem, useSignedIn } from "./shared";
 
 type Method = "phone" | "email";
 // a code a persona card already asked for and read back

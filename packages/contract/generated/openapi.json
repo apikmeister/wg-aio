@@ -3243,10 +3243,14 @@
             "items": {
               "$ref": "#/components/schemas/StaffMember"
             }
+          },
+          "assignableRoles": {
+            "$ref": "#/components/schemas/AssignableRoles"
           }
         },
         "required": [
-          "staff"
+          "staff",
+          "assignableRoles"
         ],
         "additionalProperties": false
       },
@@ -3295,6 +3299,30 @@
               "invited",
               "active"
             ]
+          },
+          "actions": {
+            "type": "object",
+            "properties": {
+              "changeRole": {
+                "type": "boolean"
+              },
+              "changeBranch": {
+                "type": "boolean"
+              },
+              "resetPassword": {
+                "type": "boolean"
+              },
+              "deactivate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "changeRole",
+              "changeBranch",
+              "resetPassword",
+              "deactivate"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -3304,7 +3332,50 @@
           "branchId",
           "email",
           "phone",
-          "status"
+          "status",
+          "actions"
+        ],
+        "additionalProperties": false
+      },
+      "AssignableRoles": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "branch_manager",
+                "front_desk",
+                "detailer",
+                "sales"
+              ]
+            },
+            "needsBranch": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "role",
+            "needsBranch"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "StaffMemberRead": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/StaffMember"
+          },
+          "assignableRoles": {
+            "$ref": "#/components/schemas/AssignableRoles"
+          }
+        },
+        "required": [
+          "member",
+          "assignableRoles"
         ],
         "additionalProperties": false
       },
@@ -5917,7 +5988,7 @@
             "description": "Moved"
           },
           "400": {
-            "description": "Invalid input, an unknown Branch, or a role without a Branch",
+            "description": "Invalid input, an unknown Branch (unknown-branch), or a role without a Branch",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6075,7 +6146,7 @@
             }
           },
           "400": {
-            "description": "Invalid input or an unknown Branch",
+            "description": "Invalid input, or an unknown Branch (unknown-branch)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6233,6 +6304,79 @@
         }
       }
     },
+    "/api/admin/staff/{id}": {
+      "get": {
+        "summary": "One Staff member the actor manages. Anyone else answers 404, like a missing id.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Staff member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMemberRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the actor's scope",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Staff member, or not one the actor manages",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/staff/{id}/role": {
       "put": {
         "summary": "Change a Staff role, after password re-entry. Ends every session the person has.",
@@ -6267,7 +6411,7 @@
             "description": "Changed"
           },
           "400": {
-            "description": "Invalid input or an unknown Branch",
+            "description": "Invalid input, or an unknown Branch (unknown-branch)",
             "content": {
               "application/problem+json": {
                 "schema": {

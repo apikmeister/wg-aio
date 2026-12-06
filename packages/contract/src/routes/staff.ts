@@ -21,10 +21,28 @@ export const StaffMember = z
     // always masked
     phone: z.string().nullable(),
     status: z.enum(["invited", "active"]),
+    // what the actor may do to this person
+    actions: z.strictObject({
+      changeRole: z.boolean(),
+      changeBranch: z.boolean(),
+      resetPassword: z.boolean(),
+      deactivate: z.boolean(),
+    }),
   })
   .openapi("StaffMember");
 
-export const StaffList = z.strictObject({ staff: z.array(StaffMember) }).openapi("StaffList");
+// the roles the actor may give, and whether each needs a Branch
+export const AssignableRoles = z
+  .array(z.strictObject({ role: StaffRole, needsBranch: z.boolean() }))
+  .openapi("AssignableRoles");
+
+export const StaffList = z
+  .strictObject({ staff: z.array(StaffMember), assignableRoles: AssignableRoles })
+  .openapi("StaffList");
+
+export const StaffMemberRead = z
+  .strictObject({ member: StaffMember, assignableRoles: AssignableRoles })
+  .openapi("StaffMemberRead");
 
 export const StaffInviteBody = z
   .strictObject({
@@ -69,6 +87,20 @@ export const staffListRoute = createRoute({
   },
 });
 
+export const staffReadRoute = createRoute({
+  method: "get",
+  path: "/api/admin/staff/{id}",
+  summary: "One Staff member the actor manages. Anyone else answers 404, like a missing id.",
+  security: [{ apiKey: [] }],
+  request: { params: StaffParams },
+  responses: {
+    200: { description: "The Staff member", content: { "application/json": { schema: StaffMemberRead } } },
+    400: problemResponse("Invalid input"),
+    ...signedOutOrDenied,
+    404: problemResponse("No such Staff member, or not one the actor manages"),
+  },
+});
+
 export const staffInviteRoute = createRoute({
   method: "post",
   path: "/api/admin/staff",
@@ -77,7 +109,7 @@ export const staffInviteRoute = createRoute({
   request: { body: jsonBody(StaffInviteBody) },
   responses: {
     201: { description: "Invited", content: { "application/json": { schema: StaffInvited } } },
-    400: problemResponse("Invalid input or an unknown Branch"),
+    400: problemResponse("Invalid input, or an unknown Branch (unknown-branch)"),
     ...signedOutOrDenied,
     409: problemResponse("Already Staff, or the email and phone belong to different people"),
   },
@@ -91,7 +123,7 @@ export const staffRoleRoute = createRoute({
   request: { params: StaffParams, body: jsonBody(StaffRoleBody) },
   responses: {
     204: { description: "Changed" },
-    400: problemResponse("Invalid input or an unknown Branch"),
+    400: problemResponse("Invalid input, or an unknown Branch (unknown-branch)"),
     ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
@@ -106,7 +138,7 @@ export const staffBranchRoute = createRoute({
   request: { params: StaffParams, body: jsonBody(StaffBranchBody) },
   responses: {
     204: { description: "Moved" },
-    400: problemResponse("Invalid input, an unknown Branch, or a role without a Branch"),
+    400: problemResponse("Invalid input, an unknown Branch (unknown-branch), or a role without a Branch"),
     ...signedOutOrDenied,
     404: problemResponse("No such Staff member"),
     409: problemResponse("Changed by someone else meanwhile"),
