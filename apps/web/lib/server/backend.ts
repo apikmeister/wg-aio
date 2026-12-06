@@ -10,7 +10,7 @@ import { AUTH_ROUTES, isSignedInSite } from "@/lib/site";
 import type { SignedInSite } from "@/lib/site";
 
 // server-drawn pages call the backend directly, never through our own /api
-async function backendFor(site: SignedInSite) {
+export async function backendFor(site: SignedInSite) {
   const incoming = await headers();
   const ip = incoming.get(CLIENT_IP_HEADER);
   if (!ip) throw new Error("page request without a client IP");
