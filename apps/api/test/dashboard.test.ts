@@ -91,6 +91,27 @@ describe("the Owner dashboard at 08:30 on story day", () => {
     expect(cheras).toMatchObject({ bookings: 7, bayMinutesBooked: 780, bayMinutesOpen: 5 * 660 });
   });
 
+  it("sends today's Bay use at Cheras as a whole percentage", async () => {
+    const d = await read();
+    const { rows } = await pg.owner.query<{ pct: string }>(
+      `SELECT round(100 * sum(extract(epoch FROM upper(r) - lower(r)) / 60)
+         / ((SELECT count(*) FROM bay WHERE branch_id = br.id AND active) * 660)) AS pct
+       FROM branch br
+       JOIN bay ba ON ba.branch_id = br.id
+       JOIN bay_claim bc ON bc.bay_id = ba.id
+       CROSS JOIN LATERAL (SELECT bc.time_range * tstzrange('2026-12-12 10:00+08', '2026-12-12 21:00+08') AS r) x
+       WHERE br.code = 'chr' AND NOT isempty(r)
+       GROUP BY br.id`,
+    );
+    expect(Number(rows[0]!.pct)).toBe(24);
+    const cheras = d.today.branches.find((b) => b.branchId === branchOf(d, "Cheras"))!;
+    expect(cheras).toMatchObject({ bayUsePercent: 24, closed: false });
+    for (const b of d.today.branches) {
+      expect(b.closed).toBe(false);
+      expect(b.bayUsePercent).toBe(Math.round((100 * b.bayMinutesBooked) / b.bayMinutesOpen));
+    }
+  });
+
   it("never books a Bay for more of the day than the Branch is open", async () => {
     const d = await read();
     for (const b of [...d.today.branches, ...d.yesterday.branches, ...d.baysAndJobs.branches]) {
@@ -102,17 +123,25 @@ describe("the Owner dashboard at 08:30 on story day", () => {
   it("shows yesterday's takings by Branch and method, with Kota Damansara shut for the Selangor holiday", async () => {
     const d = await read();
     expect(d.yesterday.date).toBe("2026-12-11");
+    const { rows } = await pg.owner.query(
+      "SELECT 1 FROM closed_date cd JOIN branch br ON br.id = cd.branch_id WHERE br.code = 'kd' AND cd.date = '2026-12-11'",
+    );
+    expect(rows).toHaveLength(1);
     const kd = d.yesterday.branches.find((b) => b.branchId === branchOf(d, "Kota Damansara"))!;
     expect(kd).toEqual({
       branchId: kd.branchId,
+      closed: true,
       bookings: 0,
       jobsCollected: 0,
       bayMinutesBooked: 0,
       bayMinutesOpen: 0,
+      bayUsePercent: null,
       takings: [],
     });
     for (const name of ["Cheras", "Old Klang Road"]) {
       const b = d.yesterday.branches.find((x) => x.branchId === branchOf(d, name))!;
+      expect(b.closed).toBe(false);
+      expect(b.bayUsePercent).toBe(Math.round((100 * b.bayMinutesBooked) / b.bayMinutesOpen));
       expect(total(b.takings, (t) => t.sen)).toBeGreaterThan(0);
       for (const t of b.takings) expect(Number.isInteger(t.sen) && t.sen > 0).toBe(true);
     }
@@ -177,6 +206,7 @@ describe("the Owner dashboard at 08:30 on story day", () => {
     const d = await read();
     expect(d.baysAndJobs.month).toBe("2026-12");
     for (const b of d.baysAndJobs.branches) {
+      expect(b.bayUsePercent).toBe(Math.round((100 * b.bayMinutesBooked) / b.bayMinutesOpen));
       expect(b.bayMinutesBooked).toBeGreaterThan(0);
       expect(b.jobsCollected).toBeGreaterThan(0);
       expect(b.open).toEqual([]);
@@ -449,6 +479,14 @@ describe("past days from the rollups, today live", () => {
     const after = await read();
     expect(after.asOf).toBe("2026-12-13T12:30:00.000Z");
     expect(after.yesterday).toEqual(before.today);
+    // Kota Damansara doesn't open on a Sunday
+    const { rows: sunday } = await pg.owner.query(
+      "SELECT 1 FROM branch_hours h JOIN branch br ON br.id = h.branch_id WHERE br.code = 'kd' AND h.weekday = 0 AND h.opens_at IS NULL",
+    );
+    expect(sunday).toHaveLength(1);
+    expect(after.today.branches.map((b) => [b.branchId, b.closed])).toEqual(
+      after.branches.map((b) => [b.id, b.name === "Kota Damansara"]),
+    );
     // still the same week and month, and nothing has happened on the 13th
     expect(after.noShows.branches).toEqual(before.noShows.branches);
     expect(after.revenue).toEqual(before.revenue);

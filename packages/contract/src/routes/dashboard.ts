@@ -18,12 +18,18 @@ const Takings = z.array(
   }),
 );
 
+const BayUsePercent = Count.nullable().openapi({
+  description: "Booked Bay minutes over open Bay minutes, rounded to a whole percent; null when no Bay was open",
+});
+
 const DayBranch = z.strictObject({
   branchId: z.uuid(),
+  closed: z.boolean().openapi({ description: "Shut all day, by its opening hours or a closed date" }),
   bookings: Count,
   jobsCollected: Count,
   bayMinutesBooked: Count,
   bayMinutesOpen: Count,
+  bayUsePercent: BayUsePercent,
   takings: Takings,
 });
 
@@ -79,6 +85,7 @@ export const Dashboard = z
           branchId: z.uuid(),
           bayMinutesBooked: Count,
           bayMinutesOpen: Count,
+          bayUsePercent: BayUsePercent,
           jobsCollected: Count,
           // Jobs not yet collected, by step
           open: z.array(z.strictObject({ step: z.enum(JOB_STEPS), jobs: Count })),

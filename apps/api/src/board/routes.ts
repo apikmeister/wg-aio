@@ -96,7 +96,8 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       openingHours(db, branchId, date),
     ]);
 
-    const full = decision.view === "full";
+    const view = decision.view === "full" ? "full" : "limited";
+    const full = view === "full";
     const shown = (r: Omit<(typeof bookings)[number], "status">) => ({
       id: r.id,
       start: mytIso(new Date(r.start)),
@@ -122,6 +123,6 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const itemsOn = (bayId: string) => placed.filter((p) => p.bayId === bayId).map((p) => p.item);
 
     const shownBays = bays.map((b) => ({ ...b, items: itemsOn(b.id) })).filter((b) => b.active || b.items.length > 0);
-    return c.json({ date, now: mytIso(now), hours, bays: shownBays }, 200);
+    return c.json({ view, pickDay: !decision.todayOnly, date, now: mytIso(now), hours, bays: shownBays }, 200);
   });
 }

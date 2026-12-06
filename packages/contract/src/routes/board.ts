@@ -39,6 +39,10 @@ export const BoardItem = z
 
 export const Board = z
   .strictObject({
+    view: z
+      .enum(["full", "limited"])
+      .openapi({ description: "Limited for a Detailer: first names only and no phones" }),
+    pickDay: z.boolean().openapi({ description: "False when the actor sees today only, as a Detailer does" }),
     date: z.iso.date(),
     now: Myt,
     hours: z
