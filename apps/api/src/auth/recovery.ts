@@ -3,8 +3,10 @@ import type { Context } from "hono";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { adminForgotRoute, adminResetRoute, clubForgotRoute, clubResetRoute, inviteAcceptRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
+import type { Db } from "../db/client.js";
 import { authToken, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
 import type { AuthKit } from "./kit.js";
@@ -33,28 +35,36 @@ export const OPEN_RECOVERY_PATHS = [
 type Ctx = Context<AppEnv>;
 type TokenKind = (typeof authToken.$inferSelect)["kind"];
 
+export async function sendResetLink(
+  deps: { db: Db; outbox: Outbox },
+  row: LoginRow,
+  to: { channel: "email" | "whatsapp"; site: SessionSite; origin: string },
+  now: Date,
+) {
+  const token = newToken();
+  await deps.db.insert(authToken).values({
+    tokenHash: sha256(token),
+    kind: "password_reset",
+    loginId: row.id,
+    expiresAt: new Date(now.getTime() + RESET_TTL_MS),
+  });
+  const link = `${to.origin}/${to.site === "club" ? "set-password" : "reset"}?t=${token}`;
+  await deps.outbox.send({
+    channel: to.channel,
+    toAddress: to.channel === "email" ? row.email! : row.phone!,
+    toLoginId: row.id,
+    toCustomerId: row.customerId,
+    language: row.uiLanguage,
+    event: "auth.password_reset",
+    body: render("passwordReset", row.uiLanguage, { link }),
+  });
+}
+
 export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   const { db, clock, audit, outbox, limiter, bucket, auditCtx, config } = kit;
 
-  async function sendReset(row: LoginRow, channel: "email" | "whatsapp", site: SessionSite, now: Date) {
-    const token = newToken();
-    await db.insert(authToken).values({
-      tokenHash: sha256(token),
-      kind: "password_reset",
-      loginId: row.id,
-      expiresAt: new Date(now.getTime() + RESET_TTL_MS),
-    });
-    const link = `${config.origins[site]}/${site === "club" ? "set-password" : "reset"}?t=${token}`;
-    await outbox.send({
-      channel,
-      toAddress: channel === "email" ? row.email! : row.phone!,
-      toLoginId: row.id,
-      toCustomerId: row.customerId,
-      language: row.uiLanguage,
-      event: "auth.password_reset",
-      body: render("passwordReset", row.uiLanguage, { link }),
-    });
-  }
+  const sendReset = (row: LoginRow, channel: "email" | "whatsapp", site: SessionSite, now: Date) =>
+    sendResetLink({ db, outbox }, row, { channel, site, origin: config.origins[site] }, now);
 
   // seconds to wait when rate-limited, otherwise 0
   async function forgot(c: Ctx, site: SessionSite, identifier: string) {
