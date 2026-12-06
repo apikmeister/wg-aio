@@ -2859,7 +2859,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Invalid input, an unknown Branch, or a role without a Branch */
+                /** @description Invalid input, an unknown Branch (unknown-branch), or a role without a Branch */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3064,7 +3064,7 @@ export interface paths {
                         "application/json": components["schemas"]["StaffInvited"];
                     };
                 };
-                /** @description Invalid input or an unknown Branch */
+                /** @description Invalid input, or an unknown Branch (unknown-branch) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3189,6 +3189,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/staff/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Staff member the actor manages. Anyone else answers 404, like a missing id. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Staff member */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffMemberRead"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Outside the actor's scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Staff member, or not one the actor manages */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/staff/{id}/role": {
         parameters: {
             query?: never;
@@ -3220,7 +3294,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Invalid input or an unknown Branch */
+                /** @description Invalid input, or an unknown Branch (unknown-branch) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4067,6 +4141,7 @@ export interface components {
         };
         StaffList: {
             staff: components["schemas"]["StaffMember"][];
+            assignableRoles: components["schemas"]["AssignableRoles"];
         };
         StaffMember: {
             /** Format: uuid */
@@ -4080,6 +4155,21 @@ export interface components {
             phone: string | null;
             /** @enum {string} */
             status: "invited" | "active";
+            actions: {
+                changeRole: boolean;
+                changeBranch: boolean;
+                resetPassword: boolean;
+                deactivate: boolean;
+            };
+        };
+        AssignableRoles: {
+            /** @enum {string} */
+            role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
+            needsBranch: boolean;
+        }[];
+        StaffMemberRead: {
+            member: components["schemas"]["StaffMember"];
+            assignableRoles: components["schemas"]["AssignableRoles"];
         };
         StaffRoleBody: {
             /** @enum {string} */

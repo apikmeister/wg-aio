@@ -20,6 +20,7 @@ export type ProblemSlug =
   | "clock-in-past"
   | "seed-check-failed"
   | "already-staff"
+  | "unknown-branch"
   | "conflict"
   | "upload-missing"
   | "upload-rejected"

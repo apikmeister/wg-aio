@@ -48,6 +48,7 @@ describe("GET /api/admin/staff", () => {
       email: desk.email,
       phone: "+60 11-•••• 1001",
       status: "active",
+      actions: { changeRole: true, changeBranch: true, resetPassword: true, deactivate: true },
     });
     expect(JSON.stringify(staff)).not.toContain("+601100001001");
   });
@@ -67,6 +68,36 @@ describe("GET /api/admin/staff", () => {
     expect(staff.map((s) => s.id)).not.toContain(manager.id);
   });
 
+  it("says which roles the actor may give, and what they may do to each person", async () => {
+    const all = [
+      { role: "owner", needsBranch: false },
+      { role: "branch_manager", needsBranch: true },
+      { role: "front_desk", needsBranch: true },
+      { role: "detailer", needsBranch: true },
+      { role: "sales", needsBranch: false },
+    ];
+    const owner = await signedIn("owner");
+    const desk = await makeStaff(pg.db, "front_desk", org.branch.id);
+    const sales = await makeStaff(pg.db, "sales", null);
+    const ownerView = (await (await list(owner.cookie)).json()) as Listed;
+    expect(ownerView.assignableRoles).toEqual(all);
+    expect(ownerView.staff.find((s) => s.id === sales.id)?.actions.changeBranch).toBe(false);
+
+    const manager = await signedIn("branch_manager");
+    const managerView = (await (await list(manager.cookie)).json()) as Listed;
+    expect(managerView.assignableRoles).toEqual([
+      { role: "front_desk", needsBranch: true },
+      { role: "detailer", needsBranch: true },
+    ]);
+    // a Branch Manager can't send anyone to another Branch
+    expect(managerView.staff.find((s) => s.id === desk.id)?.actions).toEqual({
+      changeRole: true,
+      changeBranch: false,
+      resetPassword: true,
+      deactivate: true,
+    });
+  });
+
   it("is refused to Front Desk, Detailers and Sales", async () => {
     for (const role of ["front_desk", "detailer", "sales"] as const) {
       const { cookie } = await signedIn(role);
@@ -81,6 +112,80 @@ describe("GET /api/admin/staff", () => {
     expect((await list(cookie, "club")).status).toBe(403);
     const owner = await signedIn("owner");
     expect((await list(owner.cookie, "club")).status).toBe(403);
+  });
+});
+
+type Listed = {
+  staff: { id: string; actions: Record<string, boolean> }[];
+  assignableRoles: { role: Role; needsBranch: boolean }[];
+};
+
+const read = (cookie: string, id: string, site: "admin" | "club" = "admin") =>
+  t.get(site, `/api/admin/staff/${id}`, { cookie });
+
+describe("GET /api/admin/staff/{id}", () => {
+  it("shows one person the actor manages, with what may be done", async () => {
+    const { cookie } = await signedIn("owner");
+    const desk = await makeStaff(pg.db, "front_desk", org.branch.id, { phone: "+601100001002" });
+    const res = await read(cookie, desk.id);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { member: unknown; assignableRoles: { role: Role }[] };
+    expect(body.member).toEqual({
+      id: desk.id,
+      displayName: desk.staffDisplayName,
+      role: "front_desk",
+      branchId: org.branch.id,
+      email: desk.email,
+      phone: "+60 11-•••• 1002",
+      status: "active",
+      actions: { changeRole: true, changeBranch: true, resetPassword: true, deactivate: true },
+    });
+    expect(body.assignableRoles.map((r) => r.role)).toHaveLength(5);
+  });
+
+  it("gives a Branch Manager their own Front Desk and Detailers, and a 404 for anyone else", async () => {
+    const { row: manager, cookie } = await signedIn("branch_manager");
+    const desk = await makeStaff(pg.db, "detailer", org.branch.id);
+    const res = await read(cookie, desk.id);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as Listed).assignableRoles.map((r) => r.role)).toEqual(["front_desk", "detailer"]);
+
+    const away = await makeStaff(pg.db, "front_desk", other.branch.id);
+    const peer = await makeStaff(pg.db, "branch_manager", org.branch.id);
+    const sales = await makeStaff(pg.db, "sales", null);
+    const customer = await signInByOtp(t, pg.db);
+    for (const id of [away.id, peer.id, sales.id, manager.id, customer.me.id, UNKNOWN_ID]) {
+      const refused = await read(cookie, id);
+      expect(refused.status, id).toBe(404);
+      expect(await refused.json()).toMatchObject({ type: "/problems/not-found" });
+    }
+  });
+
+  it("is refused to Front Desk, Detailers and Sales", async () => {
+    const desk = await makeStaff(pg.db, "detailer", org.branch.id);
+    for (const role of ["front_desk", "detailer", "sales"] as const) {
+      const { cookie } = await signedIn(role);
+      expect((await read(cookie, desk.id)).status).toBe(403);
+    }
+  });
+
+  it("is refused on oneself, the actor's own linked Customer included", async () => {
+    const owner = await customerStaff("owner");
+    expect((await read(owner.admin, owner.me.id)).status).toBe(404);
+  });
+
+  it("is refused with no session, a club session, and on the club site", async () => {
+    const desk = await makeStaff(pg.db, "front_desk", org.branch.id);
+    expect((await t.get("admin", `/api/admin/staff/${desk.id}`)).status).toBe(401);
+    const club = await signInByOtp(t, pg.db);
+    expect((await read(club.cookie, desk.id)).status).toBe(401);
+    const { cookie } = await signedIn("owner");
+    expect((await read(cookie, desk.id, "club")).status).toBe(403);
+  });
+
+  it("rejects an invalid id", async () => {
+    const { cookie } = await signedIn("owner");
+    expect((await read(cookie, "nope")).status).toBe(400);
   });
 });
 
@@ -209,6 +314,13 @@ describe("POST /api/admin/staff", () => {
       const res = await invite(cookie, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
     }
+  });
+
+  it("names an unknown Branch as its own problem", async () => {
+    const { cookie } = await signedIn("owner");
+    const res = await invite(cookie, inviteBody({ branchId: UNKNOWN_ID }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ type: "/problems/unknown-branch" });
   });
 
   it("invites a person once when two invites race", async () => {
