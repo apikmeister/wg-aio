@@ -10,6 +10,9 @@ import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
 import type { Db } from "./db/client.js";
+import { accessGate } from "./demo/access.js";
+import type { DemoReset } from "./demo/reset.js";
+import { demoRoutes } from "./demo/routes.js";
 import type { RunDue } from "./due/runner.js";
 import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
@@ -38,6 +41,8 @@ export type Deps = {
   clock: Clock;
   audit: AuditWriter;
   outbox: Outbox;
+  // Demo Mode only
+  demoReset?: DemoReset | undefined;
 };
 
 export function createApp(config: Config, deps: Deps) {
@@ -86,6 +91,8 @@ export function createApp(config: Config, deps: Deps) {
     await next();
   });
 
+  if (config.demoMode) app.use("/api/*", accessGate(config, deps.db, deps.clock.realNow));
+  demoRoutes(app, config, deps);
   authRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));

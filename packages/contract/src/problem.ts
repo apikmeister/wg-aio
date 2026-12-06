@@ -9,6 +9,7 @@ export const Problem = z
     errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
     attemptsLeft: z.number().int().optional(),
     retryAfterSeconds: z.number().int().optional(),
+    check: z.string().optional(),
   })
   .openapi("Problem");
 

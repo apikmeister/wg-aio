@@ -81,9 +81,10 @@ describe("prefix and site binding", () => {
     expect((await post("club")).status).toBe(403);
   });
 
+  // past the 404, a request with no access cookie stops at the Access Code gate
   it("hides /api/demo unless Demo Mode is on", async () => {
     expect((await get("/api/demo/echo", "club")).status).toBe(404);
-    expect((await get("/api/demo/echo", "club", { demoMode: true })).status).toBe(200);
+    expect((await get("/api/demo/echo", "club", { demoMode: true })).status).toBe(403);
   });
 
   it("refuses any other prefix", async () => {

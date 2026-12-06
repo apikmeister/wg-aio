@@ -16,12 +16,15 @@ export type ProblemSlug =
   | "too-many-requests"
   | "reauth-required"
   | "invalid-token"
-  | "weak-password";
+  | "weak-password"
+  | "clock-in-past"
+  | "seed-check-failed";
 
 type Extra = {
   errors?: { path: string; message: string }[];
   attemptsLeft?: number;
   retryAfterSeconds?: number;
+  check?: string;
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.
