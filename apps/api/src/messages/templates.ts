@@ -1,0 +1,27 @@
+import type { LANGUAGES } from "@wg/contract";
+
+type Language = (typeof LANGUAGES)[number];
+
+const TEMPLATES = {
+  otp: {
+    en: "Your Wheelersgate code is {code}. It expires in 5 minutes. Never share it with anyone.",
+    ms: "Kod Wheelersgate anda ialah {code}. Sah selama 5 minit. Jangan kongsi dengan sesiapa.",
+    "zh-CN": "您的 Wheelersgate 验证码是 {code}，5 分钟内有效。请勿告诉任何人。",
+  },
+  staffInvite: {
+    en: "You've been invited to the Wheelersgate Admin Portal. Set your password here: {link}",
+    ms: "Anda dijemput ke Portal Admin Wheelersgate. Tetapkan kata laluan anda di sini: {link}",
+    "zh-CN": "您已受邀加入 Wheelersgate 管理后台。请在此设置密码：{link}",
+  },
+  passwordReset: {
+    en: "Reset your Wheelersgate password here: {link}. The link works for 1 hour.",
+    ms: "Tetapkan semula kata laluan Wheelersgate anda di sini: {link}. Pautan sah selama 1 jam.",
+    "zh-CN": "请在此重设您的 Wheelersgate 密码：{link}。链接 1 小时内有效。",
+  },
+} satisfies Record<string, Record<Language, string>>;
+
+export type TemplateName = keyof typeof TEMPLATES;
+
+export function render(name: TemplateName, language: Language, values: Record<string, string>) {
+  return TEMPLATES[name][language].replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+}

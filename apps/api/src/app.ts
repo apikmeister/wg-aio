@@ -3,18 +3,26 @@ import { isIP } from "node:net";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { healthRoute, runDueRoute } from "@wg/contract";
+import type { AuditWriter } from "./audit.js";
+import { authRoutes } from "./auth/routes.js";
+import type { Auth } from "./auth/sessions.js";
+import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
+import type { Db } from "./db/client.js";
 import type { RunDue } from "./due/runner.js";
 import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
+import type { Outbox } from "./messages/outbox.js";
 
 export type AppEnv = {
   Variables: {
     traceId: string;
     site: Site;
     clientIp: string | undefined;
+    // set by the session check on club and admin routes
+    auth: Auth;
   };
 };
 
@@ -23,7 +31,14 @@ const SITE_FOR_AREA = { public: "root", demo: "any", club: "club", admin: "admin
 type Area = keyof typeof SITE_FOR_AREA;
 const isArea = (value: string | undefined): value is Area => !!value && Object.hasOwn(SITE_FOR_AREA, value);
 
-export type Deps = { runDue: RunDue; keyRejections: KeyRejections };
+export type Deps = {
+  runDue: RunDue;
+  keyRejections: KeyRejections;
+  db: Db;
+  clock: Clock;
+  audit: AuditWriter;
+  outbox: Outbox;
+};
 
 export function createApp(config: Config, deps: Deps) {
   const app = new OpenAPIHono<AppEnv>({
@@ -70,6 +85,8 @@ export function createApp(config: Config, deps: Deps) {
     c.set("clientIp", ip && isIP(ip) ? ip : undefined);
     await next();
   });
+
+  authRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

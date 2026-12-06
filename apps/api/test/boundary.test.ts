@@ -24,7 +24,7 @@ describe("API key", () => {
   });
 
   it("accepts the next key so keys rotate without downtime", async () => {
-    const res = await testApp().request("/api/club/echo", { headers: { ...headers("club"), "x-wg-key": NEXT_KEY } });
+    const res = await testApp().request("/api/public/echo", { headers: { ...headers("club"), "x-wg-key": NEXT_KEY } });
     expect(res.status).toBe(200);
   });
 
@@ -34,7 +34,7 @@ describe("API key", () => {
   });
 
   it("trusts the site and client IP once the key checks out", async () => {
-    const res = await testApp().request("/api/club/echo", { headers: headers("club") });
+    const res = await testApp().request("/api/public/echo", { headers: headers("club") });
     expect(await res.json()).toEqual({ site: "club", clientIp: "203.0.113.7" });
   });
 
@@ -54,14 +54,15 @@ describe("prefix and site binding", () => {
   const get = (path: string, site: string, overrides: Partial<Config> = {}) =>
     testApp(overrides).request(path, { headers: headers(site) });
 
+  // past the site check, a request with no session stops at 401
   it("serves /api/admin only to the admin site", async () => {
-    expect((await get("/api/admin/echo", "admin")).status).toBe(200);
+    expect((await get("/api/admin/echo", "admin")).status).toBe(401);
     expect((await get("/api/admin/echo", "club")).status).toBe(403);
     expect((await get("/api/admin/echo", "root")).status).toBe(403);
   });
 
   it("serves /api/club only to the club site", async () => {
-    expect((await get("/api/club/echo", "club")).status).toBe(200);
+    expect((await get("/api/club/echo", "club")).status).toBe(401);
     expect((await get("/api/club/echo", "admin")).status).toBe(403);
   });
 
@@ -92,8 +93,8 @@ describe("prefix and site binding", () => {
 
 describe("state-changing requests", () => {
   const send = (method: string, extra: Record<string, string>) =>
-    testApp().request("/api/club/echo", { method, headers: headers("club", extra) });
-  const good = { origin: "https://club.wg.test", "x-requested-with": "wg-web" };
+    testApp().request("/api/public/echo", { method, headers: headers("root", extra) });
+  const good = { origin: "https://wg.test", "x-requested-with": "wg-web" };
 
   it("go through with the site's own Origin and X-Requested-With", async () => {
     expect((await send("POST", good)).status).toBe(200);
@@ -105,7 +106,7 @@ describe("state-changing requests", () => {
   });
 
   it("are refused from another site's Origin", async () => {
-    expect((await send("PUT", { ...good, origin: "https://admin.wg.test" })).status).toBe(403);
+    expect((await send("PUT", { ...good, origin: "https://club.wg.test" })).status).toBe(403);
     expect((await send("PATCH", { ...good, origin: "https://evil.test" })).status).toBe(403);
   });
 
@@ -142,10 +143,10 @@ describe("responses", () => {
 
   it("hide what went wrong inside a crash", async () => {
     const app = testApp();
-    app.get("/api/club/boom", () => {
+    app.get("/api/public/boom", () => {
       throw new Error("db password is hunter2");
     });
-    const res = await app.request("/api/club/boom", { headers: headers("club") });
+    const res = await app.request("/api/public/boom", { headers: headers("club") });
     expect(res.status).toBe(500);
     const text = await res.text();
     expect(text).toContain("/problems/internal");
@@ -157,17 +158,17 @@ describe("responses", () => {
     const Car = z.strictObject({ plate: z.string().min(2), year: z.number() });
     const route = createRoute({
       method: "post",
-      path: "/api/club/cars",
+      path: "/api/public/cars",
       request: { body: { content: { "application/json": { schema: Car } }, required: true } },
       responses: { 204: { description: "saved" } },
     });
     const send = (body: string, contentType = "application/json") => {
       const app = testApp();
       app.openapi(route, (c) => c.body(null, 204));
-      return app.request("/api/club/cars", {
+      return app.request("/api/public/cars", {
         method: "POST",
         headers: {
-          ...headers("club", { origin: "https://club.wg.test", "x-requested-with": "wg-web" }),
+          ...headers("root", { origin: "https://wg.test", "x-requested-with": "wg-web" }),
           "content-type": contentType,
         },
         body,

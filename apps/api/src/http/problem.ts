@@ -2,16 +2,33 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 export type ProblemSlug =
-  "unauthorized" | "forbidden" | "not-found" | "validation" | "bad-request" | "unsupported-media-type" | "internal";
+  | "unauthorized"
+  | "forbidden"
+  | "not-found"
+  | "validation"
+  | "bad-request"
+  | "unsupported-media-type"
+  | "internal"
+  | "sign-in-failed"
+  | "wrong-code"
+  | "locked"
+  | "too-soon"
+  | "too-many-requests"
+  | "reauth-required"
+  | "invalid-token"
+  | "weak-password";
+
+type Extra = {
+  errors?: { path: string; message: string }[];
+  attemptsLeft?: number;
+  retryAfterSeconds?: number;
+};
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.
-export function problem<S extends ContentfulStatusCode>(
-  c: Context,
-  status: S,
-  slug: ProblemSlug,
-  extra: { errors?: { path: string; message: string }[] } = {},
-) {
+export function problem<S extends ContentfulStatusCode>(c: Context, status: S, slug: ProblemSlug, extra: Extra = {}) {
   const traceId: string = c.get("traceId");
   const body = { type: `/problems/${slug}`, title: `errors.${slug}`, status: status as number, traceId, ...extra };
-  return c.json(body, status, { "Content-Type": "application/problem+json" });
+  const headers: Record<string, string> = { "Content-Type": "application/problem+json" };
+  if (extra.retryAfterSeconds !== undefined) headers["Retry-After"] = String(extra.retryAfterSeconds);
+  return c.json(body, status, headers);
 }

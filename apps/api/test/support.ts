@@ -1,6 +1,11 @@
+import { Pool } from "pg";
 import type { Deps } from "../src/app.js";
+import { createAuditWriter } from "../src/audit.js";
+import { createClock } from "../src/clock.js";
 import type { Config } from "../src/config.js";
+import { createDb } from "../src/db/client.js";
 import { createKeyRejections } from "../src/http/key-rejections.js";
+import { createOutbox } from "../src/messages/outbox.js";
 
 export const KEY = "current-key-current-key-current-key-curren";
 export const NEXT_KEY = "next-key-next-key-next-key-next-key-next-k";
@@ -22,4 +27,15 @@ export const headers = (site: string, extra: Record<string, string> = {}) => ({
   ...extra,
 });
 
-export const deps: Deps = { runDue: async () => "done", keyRejections: createKeyRejections(() => {}) };
+// no database behind these: tests that need one build their own
+const db = createDb(new Pool({ connectionString: "postgres://unused@127.0.0.1:1/none" }));
+const clock = createClock({ db, demoMode: false });
+
+export const deps: Deps = {
+  runDue: async () => "done",
+  keyRejections: createKeyRejections(() => {}),
+  db,
+  clock,
+  audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
+  outbox: createOutbox({ db, clock }),
+};

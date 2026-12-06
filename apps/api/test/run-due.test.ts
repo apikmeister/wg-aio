@@ -9,7 +9,7 @@ import { config, deps, KEY, SCHEDULER_KEY } from "./support.js";
 const pg = useDb();
 
 const appWith = (jobs: DueJob[], overrides = {}, keyRejections = deps.keyRejections) =>
-  createApp({ ...config, ...overrides }, { runDue: createDueRunner(pg.appPool, jobs), keyRejections });
+  createApp({ ...config, ...overrides }, { ...deps, runDue: createDueRunner(pg.appPool, jobs), keyRejections });
 
 const call = (app: ReturnType<typeof appWith>, key = SCHEDULER_KEY) =>
   app.request("/api/internal/run-due", { method: "POST", headers: { authorization: `Bearer ${key}` } });
