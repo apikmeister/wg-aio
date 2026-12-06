@@ -11,7 +11,8 @@ export async function DemoBanner() {
   );
 }
 
-export async function SiteFooter() {
+// signed-in people pick their language in Profile, so the menu is only for visitors
+export async function SiteFooter({ languageMenu }: { languageMenu: boolean }) {
   const t = await getTranslations("footer");
   return (
     <footer className="border-t border-separator px-4 py-6 text-xs text-muted">
@@ -23,7 +24,7 @@ export async function SiteFooter() {
             {COMPANIES.join(" · ")}
           </p>
         </div>
-        <LanguageSelect />
+        {languageMenu && <LanguageSelect />}
       </div>
     </footer>
   );

@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createApiClient } from "@wg/contract/client";
 import { serverEnv } from "@/lib/server/env";
 import { CLIENT_IP_HEADER } from "@/lib/server/forward";
-import { AUTH_ROUTES } from "@/lib/site";
+import { AUTH_ROUTES, isSignedInSite } from "@/lib/site";
 import type { SignedInSite } from "@/lib/site";
 
 // server-drawn pages call the backend directly, never through our own /api
@@ -27,6 +27,8 @@ async function backendFor(site: SignedInSite) {
   });
 }
 
+const SESSION_COOKIE = "__Host-wg_session";
+
 type Me = NonNullable<Awaited<ReturnType<typeof fetchMe>>>;
 
 // once per request, however many layouts and pages ask
@@ -42,4 +44,10 @@ export async function requireMe(site: SignedInSite): Promise<Me> {
   const me = await fetchMe(site);
   if (!me) redirect("/sign-in");
   return me;
+}
+
+// whoever this request's session belongs to, without redirecting when nobody is signed in
+export async function currentMe(site: string | null): Promise<Me | null> {
+  if (!isSignedInSite(site) || !(await cookies()).has(SESSION_COOKIE)) return null;
+  return fetchMe(site).catch(() => null);
 }
