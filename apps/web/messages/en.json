@@ -176,6 +176,63 @@
     "body": "Tap Share, then Add to Home Screen.",
     "dismiss": "Dismiss"
   },
+  "board": {
+    "gridLabel": "Bay board",
+    "itemLabel": "{kind}: {vehicle}, {customer}, {from}–{to}, {status}",
+    "overrun": "Runs past {time}, where its Booking ended",
+    "noVehicle": "No Vehicle details",
+    "kind": {
+      "booking": "Booking",
+      "job": "Job",
+      "walkIn": "Walk-in"
+    },
+    "status": {
+      "tentative": "Tentative",
+      "confirmed": "Confirmed",
+      "no_show": "No-show",
+      "checked_in": "Checked in",
+      "in_progress": "In progress",
+      "qc": "QC",
+      "ready": "Ready",
+      "collected": "Collected"
+    },
+    "bayName": "{code}, {type} Bay",
+    "bayNameInactive": "{code}, {type} Bay, inactive",
+    "inactive": "Inactive",
+    "bayType": {
+      "wash": "Wash",
+      "general": "General",
+      "film": "Film"
+    },
+    "loading": "Loading the board",
+    "emptyDay": "Nothing booked for this day",
+    "closed": "Closed this day",
+    "closedBody": "The Branch is closed, so there are no Bookings or Jobs to show.",
+    "closedWithWork": "The Branch is closed, but this work is still on its Bays.",
+    "noBays": "No Bays at this Branch yet",
+    "noBaysBody": "Bays are set up in Settings.",
+    "stale": "Couldn’t refresh the board. Showing the last update; trying again.",
+    "close": "Close",
+    "detail": {
+      "bay": "Bay",
+      "time": "Time",
+      "customer": "Customer",
+      "phone": "Phone",
+      "vehicle": "Vehicle",
+      "plate": "Plate"
+    },
+    "now": "Now {time}",
+    "keyboardHint": "Use the arrow keys to move between Bays and their Bookings and Jobs. Press Enter to open one.",
+    "title": "Bay board",
+    "todayTitle": "Today’s board",
+    "branches": "Branches",
+    "days": "Day",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "noBranch": "No Branch to show yet",
+    "refused": "You don't have access to this"
+  },
   "errors": {
     "unauthorized": "Please sign in again.",
     "forbidden": "You can't do that here.",

@@ -177,6 +177,63 @@
     "body": "Ketik Kongsi, kemudian Tambah ke Skrin Utama.",
     "dismiss": "Tutup"
   },
+  "board": {
+    "gridLabel": "Papan Bay",
+    "itemLabel": "{kind}: {vehicle}, {customer}, {from}–{to}, {status}",
+    "overrun": "Melebihi {time}, waktu Tempahannya tamat",
+    "noVehicle": "Tiada butiran Kenderaan",
+    "kind": {
+      "booking": "Tempahan",
+      "job": "Kerja",
+      "walkIn": "Walk-in"
+    },
+    "status": {
+      "tentative": "Sementara",
+      "confirmed": "Disahkan",
+      "no_show": "Tidak hadir",
+      "checked_in": "Sudah daftar masuk",
+      "in_progress": "Sedang dibuat",
+      "qc": "QC",
+      "ready": "Siap",
+      "collected": "Sudah diambil"
+    },
+    "bayName": "{code}, Bay {type}",
+    "bayNameInactive": "{code}, Bay {type}, tidak aktif",
+    "inactive": "Tidak aktif",
+    "bayType": {
+      "wash": "Cucian",
+      "general": "Am",
+      "film": "Filem"
+    },
+    "loading": "Memuatkan papan",
+    "emptyDay": "Tiada tempahan untuk hari ini",
+    "closed": "Tutup pada hari ini",
+    "closedBody": "Cawangan ditutup, jadi tiada Tempahan atau Kerja untuk dipaparkan.",
+    "closedWithWork": "Cawangan ditutup, tetapi kerja ini masih di Baynya.",
+    "noBays": "Belum ada Bay di Cawangan ini",
+    "noBaysBody": "Bay ditetapkan dalam Tetapan.",
+    "stale": "Papan tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
+    "close": "Tutup",
+    "detail": {
+      "bay": "Bay",
+      "time": "Masa",
+      "customer": "Pelanggan",
+      "phone": "Telefon",
+      "vehicle": "Kenderaan",
+      "plate": "Nombor plat"
+    },
+    "now": "Sekarang {time}",
+    "keyboardHint": "Gunakan kekunci anak panah untuk bergerak antara Bay serta Tempahan dan Kerjanya. Tekan Enter untuk membukanya.",
+    "title": "Papan Bay",
+    "todayTitle": "Papan hari ini",
+    "branches": "Cawangan",
+    "days": "Hari",
+    "previousDay": "Hari sebelumnya",
+    "nextDay": "Hari berikutnya",
+    "today": "Hari ini",
+    "noBranch": "Belum ada Cawangan untuk dipaparkan",
+    "refused": "Anda tiada akses kepada ini"
+  },
   "errors": {
     "unauthorized": "Sila log masuk semula.",
     "forbidden": "Anda tidak boleh melakukannya di sini.",

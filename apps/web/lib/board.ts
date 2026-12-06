@@ -1,0 +1,120 @@
+import type { paths } from "@wg/contract/client";
+import { toMytInput } from "@/lib/demo-time";
+import { isLocale } from "@/lib/prefs";
+
+export type Board = paths["/api/admin/board"]["get"]["responses"][200]["content"]["application/json"];
+export type BoardBay = Board["bays"][number];
+export type BoardItem = BoardBay["items"][number];
+export type AdminBranch =
+  paths["/api/admin/branches"]["get"]["responses"][200]["content"]["application/json"]["branches"][number];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_MIN = 24 * 60;
+const SLOT_MIN = 30;
+
+export const mytDay = (iso: string) => toMytInput(iso).slice(0, 10);
+export const isDay = (v: string | undefined): v is string =>
+  !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+export const shiftDay = (day: string, by: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY_MS).toISOString().slice(0, 10);
+
+export const branchName = (b: AdminBranch, locale: string) => (isLocale(locale) ? b.name[locale] : null) ?? b.name.en;
+
+// minutes from the board day's MYT midnight, and back
+export const minutesInto = (date: string, iso: string) =>
+  (Date.parse(iso) - Date.parse(`${date}T00:00:00+08:00`)) / 60_000;
+export const isoAt = (date: string, minutes: number) =>
+  new Date(Date.parse(`${date}T00:00:00+08:00`) + minutes * 60_000).toISOString();
+
+const clockMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+
+export const byStart = (a: { start: string }, b: { start: string }) => Date.parse(a.start) - Date.parse(b.start);
+
+// where a Job's Booking ended, when the Job runs past it
+export const overrunFrom = (item: BoardItem) =>
+  item.kind === "job" && item.booking && Date.parse(item.end) > Date.parse(item.booking.end) ? item.booking.end : null;
+
+export type Span = { from: number; to: number };
+
+// opening hours, widened to any work outside them, on the 30-minute grid
+export function visibleSpan(board: Board): Span {
+  let from = board.hours ? clockMinutes(board.hours.opensAt) : DAY_MIN;
+  let to = board.hours ? clockMinutes(board.hours.closesAt) : 0;
+  for (const b of board.bays)
+    for (const i of b.items) {
+      from = Math.min(from, minutesInto(board.date, i.start));
+      to = Math.max(to, minutesInto(board.date, i.end));
+    }
+  if (to <= from) return { from: 9 * 60, to: 18 * 60 };
+  from = Math.max(0, Math.floor(from / SLOT_MIN) * SLOT_MIN);
+  to = Math.min(DAY_MIN, Math.ceil(to / SLOT_MIN) * SLOT_MIN);
+  return { from, to };
+}
+
+export const slotsIn = (span: Span) => (span.to - span.from) / SLOT_MIN;
+
+export const percentAt = (span: Span, minutes: number) =>
+  ((Math.min(span.to, Math.max(span.from, minutes)) - span.from) / (span.to - span.from)) * 100;
+
+export type Placed = { item: BoardItem; lane: number; left: number; width: number; overrun: number | null };
+
+// overlapping work on one Bay goes into separate lanes so nothing hides behind anything else
+export function placeItems(date: string, span: Span, items: BoardItem[]): { placed: Placed[]; lanes: number } {
+  const laneEnds: number[] = [];
+  const placed = [...items].sort(byStart).map((item) => {
+    const start = minutesInto(date, item.start);
+    const end = minutesInto(date, item.end);
+    let lane = laneEnds.findIndex((e) => e <= start);
+    if (lane === -1) lane = laneEnds.push(end) - 1;
+    else laneEnds[lane] = end;
+    const left = percentAt(span, start);
+    const width = Math.max(percentAt(span, end) - left, 0);
+    const bookedEnd = overrunFrom(item);
+    let overrun: number | null = null;
+    // the share of the card past where it was booked to end
+    if (bookedEnd !== null && width > 0)
+      overrun = ((percentAt(span, end) - percentAt(span, minutesInto(date, bookedEnd))) / width) * 100;
+    else if (bookedEnd !== null) overrun = 0;
+    return { item, lane, left, width, overrun };
+  });
+  return { placed, lanes: Math.max(1, laneEnds.length) };
+}
+
+export const keyOf = { bay: (id: string) => `bay:${id}`, item: (id: string) => `item:${id}` };
+
+export type FocusRow = { key: string; items: { key: string; start: number }[] };
+
+export function focusRows(board: Board): FocusRow[] {
+  return board.bays.map((b) => ({
+    key: keyOf.bay(b.id),
+    items: [...b.items].sort(byStart).map((i) => ({ key: keyOf.item(i.id), start: Date.parse(i.start) })),
+  }));
+}
+
+// where an arrow, Home or End takes focus from `from`; null when the key isn't ours
+export function moveFocus(rows: FocusRow[], from: string, key: string): string | null {
+  const r = rows.findIndex((row) => row.key === from || row.items.some((i) => i.key === from));
+  if (r === -1) return null;
+  const row = rows[r]!;
+  // column 0 is the Bay itself
+  const cells = [row.key, ...row.items.map((i) => i.key)];
+  const c = cells.indexOf(from);
+
+  if (key === "ArrowRight") return cells[Math.min(c + 1, cells.length - 1)]!;
+  if (key === "ArrowLeft") return cells[Math.max(c - 1, 0)]!;
+  if (key === "Home") return cells[0]!;
+  if (key === "End") return cells[cells.length - 1]!;
+  if (key !== "ArrowDown" && key !== "ArrowUp") return null;
+
+  const target = rows[Math.min(Math.max(r + (key === "ArrowDown" ? 1 : -1), 0), rows.length - 1)]!;
+  if (target === row) return from;
+  if (c === 0 || target.items.length === 0) return target.key;
+  const start = row.items[c - 1]!.start;
+  const nearest = target.items.reduce((best, i) =>
+    Math.abs(i.start - start) < Math.abs(best.start - start) ? i : best,
+  );
+  return nearest.key;
+}
