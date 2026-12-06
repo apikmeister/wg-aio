@@ -25,6 +25,8 @@ type Item = {
   booking?: { id: string; end: string } | null;
 };
 type Board = {
+  view: "full" | "limited";
+  pickDay: boolean;
   date: string;
   now: string;
   hours: { opensAt: string; closesAt: string } | null;
@@ -286,6 +288,20 @@ describe("GET /api/admin/board", () => {
     } finally {
       await pg.owner.query("UPDATE demo_state SET clock_offset_ms = clock_offset_ms - 86400000 WHERE id = 1");
     }
+  });
+
+  it("tells each role how much of the board it sees and whether it can pick another day", async () => {
+    for (const [key, view, pickDay] of [
+      ["owner", "full", true],
+      ["siewling", "full", true],
+      ["nadia", "full", true],
+      ["weijie", "limited", false],
+    ] as const) {
+      const body = await read(await staff(key), at(cheras));
+      expect([key, body.view, body.pickDay]).toEqual([key, view, pickDay]);
+    }
+    const past = await read(await staff("nadia"), at(cheras, "2026-12-05"));
+    expect([past.view, past.pickDay]).toEqual(["full", true]);
   });
 
   it("is refused to Sales", async () => {

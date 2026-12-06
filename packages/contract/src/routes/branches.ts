@@ -1,0 +1,23 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { problemResponse } from "../problem.js";
+import { Translated } from "./public.js";
+
+export const AdminBranch = z.strictObject({ id: z.uuid(), code: z.string(), name: Translated }).openapi("AdminBranch");
+
+export const AdminBranches = z.strictObject({ branches: z.array(AdminBranch) }).openapi("AdminBranches");
+
+export const AdminBranchesQuery = z.strictObject({}).openapi("AdminBranchesQuery");
+
+export const adminBranchesRoute = createRoute({
+  method: "get",
+  path: "/api/admin/branches",
+  summary: "The Branches the actor works across: every Branch for the Owner and Sales, their own for Branch staff",
+  security: [{ apiKey: [] }],
+  request: { query: AdminBranchesQuery },
+  responses: {
+    200: { description: "Branches", content: { "application/json": { schema: AdminBranches } } },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not Staff"),
+  },
+});

@@ -12,6 +12,7 @@ import { clubRoutes } from "./club/routes.js";
 import { memberRoutes } from "./club/member.js";
 import type { Auth } from "./auth/sessions.js";
 import { boardRoutes } from "./board/routes.js";
+import { branchRoutes } from "./branches/routes.js";
 import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
@@ -114,6 +115,7 @@ export function createApp(config: Config, deps: Deps) {
   memberRoutes(app);
   bookingRoutes(app, deps);
   boardRoutes(app, deps);
+  branchRoutes(app, deps);
   clubRoutes(app, config, deps);
   reportRoutes(app, deps);
 

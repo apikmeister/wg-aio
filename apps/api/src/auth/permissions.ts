@@ -21,7 +21,8 @@ export type Target = {
   amount?: number;
 };
 
-export type Decision = { ok: false } | { ok: true; needs?: "managerPin" | "ownerApproval"; view?: "full" | "limited" };
+export type Decision =
+  { ok: false } | { ok: true; needs?: "managerPin" | "ownerApproval"; view?: "full" | "limited"; todayOnly?: true };
 
 type Rule = (login: Login, target: Target) => Decision;
 
@@ -29,7 +30,6 @@ const yes: Decision = { ok: true };
 const no: Decision = { ok: false };
 const allow = (cond: boolean): Decision => (cond ? yes : no);
 const full: Decision = { ok: true, view: "full" };
-const limited: Decision = { ok: true, view: "limited" };
 const ownBranch = (login: Login, target: Target) => !!login.branchId && target.branchId === login.branchId;
 
 const anyBranch: Rule = () => yes;
@@ -44,8 +44,9 @@ const PERMISSIONS = {
     owner: () => full,
     branchManager: (l, t) => (ownBranch(l, t) ? full : no),
     frontDesk: (l, t) => (ownBranch(l, t) ? full : no),
-    detailer: (l, t) => (ownBranch(l, t) && t.isToday === true ? limited : no),
+    detailer: (l, t) => (ownBranch(l, t) && t.isToday === true ? { ok: true, view: "limited", todayOnly: true } : no),
   },
+  "branches.view": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: own, sales: anyBranch },
   "board.move": { owner: anyBranch, branchManager: own, frontDesk: own },
   "booking.create": { customer: self },
   "club.view": { customer: self },

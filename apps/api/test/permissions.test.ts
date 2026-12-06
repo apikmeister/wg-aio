@@ -38,7 +38,19 @@ describe("can()", () => {
     expect(can(owner, "board.view", { branchId: "kd" })).toEqual({ ok: true, view: "full" });
     expect(can(manager, "board.view", { branchId: "cheras" })).toEqual({ ok: true, view: "full" });
     expect(can(frontDesk, "board.view", { branchId: "cheras" })).toEqual({ ok: true, view: "full" });
-    expect(can(detailer, "board.view", { branchId: "cheras", isToday: true })).toEqual({ ok: true, view: "limited" });
+    expect(can(detailer, "board.view", { branchId: "cheras", isToday: true })).toEqual({
+      ok: true,
+      view: "limited",
+      todayOnly: true,
+    });
+  });
+
+  it("lets the Owner and Sales see every Branch, and Branch staff their own", () => {
+    for (const login of [owner, sales]) expect(can(login, "branches.view", { branchId: "kd" }).ok).toBe(true);
+    for (const login of [manager, frontDesk, detailer]) {
+      expect(can(login, "branches.view", { branchId: "cheras" }).ok).toBe(true);
+      expect(can(login, "branches.view", { branchId: "kd" }).ok).toBe(false);
+    }
   });
 
   it("lets Front Desk assign a Detailer only while the Job is at check-in", () => {

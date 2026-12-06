@@ -16,6 +16,7 @@ type SqlRunner = Pick<Db, "execute">;
 const total = (rows: Row[], keep: (r: Row) => boolean) => rows.filter(keep).reduce((s, r) => s + r.value, 0);
 const atBranch = (rows: Row[], branchId: string) => rows.filter((r) => r.branchId === branchId);
 const groupWide = (r: Row) => r.branchId === null;
+const bayUse = (booked: number, open: number) => (open > 0 ? Math.round((100 * booked) / open) : null);
 const oneOf = (names: string[]) =>
   sql`(${sql.join(
     names.map((n) => sql`${n}`),
@@ -70,6 +71,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     openJobs,
     listings,
     enquiries,
+    closedDays,
   ] = await db.transaction(
     (tx) =>
       Promise.all([
@@ -141,6 +143,15 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
           sql`SELECT status, count(*)::int AS n, sum(price_sen) AS sen FROM listing GROUP BY status`,
         ),
         tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM enquiry WHERE status = 'open'`),
+        tx.execute<{ branch_id: string; day: string }>(
+          sql`SELECT br.id AS branch_id, d::text AS day
+            FROM branch br CROSS JOIN unnest(ARRAY[${today}::date, ${yesterday}::date]) d
+            WHERE EXISTS (SELECT 1 FROM closed_date cd WHERE cd.date = d AND (cd.branch_id IS NULL OR cd.branch_id = br.id))
+              OR NOT EXISTS (
+                SELECT 1 FROM branch_hours h
+                WHERE h.branch_id = br.id AND h.weekday = extract(dow FROM d) AND h.opens_at IS NOT NULL
+              )`,
+        ),
       ]),
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
@@ -155,10 +166,12 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
       const sum = (metric: string) => total(here, (r) => r.metric === metric);
       return {
         branchId: b.id,
+        closed: closedDays.rows.some((r) => r.branch_id === b.id && r.day === date),
         bookings: sum(METRIC.bookings),
         jobsCollected: sum(METRIC.jobs),
         bayMinutesBooked: sum(METRIC.bayMinutesBooked),
         bayMinutesOpen: sum(METRIC.bayMinutesOpen),
+        bayUsePercent: bayUse(sum(METRIC.bayMinutesBooked), sum(METRIC.bayMinutesOpen)),
         takings: takingsOf(here),
       };
     }),
@@ -244,6 +257,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
           branchId: b.id,
           bayMinutesBooked: sum(METRIC.bayMinutesBooked),
           bayMinutesOpen: sum(METRIC.bayMinutesOpen),
+          bayUsePercent: bayUse(sum(METRIC.bayMinutesBooked), sum(METRIC.bayMinutesOpen)),
           jobsCollected: sum(METRIC.jobs),
           open: JOB_STEPS.flatMap((step) => {
             const jobs = openJobs.rows.find((r) => r.branch_id === b.id && r.step === step)?.n ?? 0;
