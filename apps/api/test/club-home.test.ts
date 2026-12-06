@@ -3,14 +3,14 @@ import jsQRModule from "jsqr";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { ClubHome, Garage, Problem, VehicleDetail } from "@wg/contract";
-import { resolveCheckInToken } from "../src/club/check-in-qr.js";
+import type { ClubHome, Garage, OwnedVehicleDetail, Problem, VehicleDetail } from "@wg/contract";
+import { resolveCheckInToken, revokeCheckInQr } from "../src/club/check-in-qr.js";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { DEMO } from "./demo-support.js";
-import { fakePhone } from "./fixtures.js";
+import { fakePhone, makeCustomer, makeVehicle, sourceKey } from "./fixtures.js";
 import { config } from "./support.js";
 
 // jsqr ships CommonJS typed as an ES default export
@@ -47,15 +47,19 @@ const home = async (cookie: string) => {
   return (await res.json()) as z.infer<typeof ClubHome>;
 };
 
+const ownedCars = <T extends { ownership: string }>(vehicles: T[]) =>
+  vehicles.filter((v): v is Extract<T, { ownership: "owned" }> => v.ownership === "owned");
+
 describe("GET /api/club/home", () => {
   it("shows Ahmad's Gold Tier, Points and two cars at the story start", async () => {
     const body = await home(ahmad);
     expect(body.tier).toBe("gold");
-    expect(body.points).toMatchObject({ qualifying: 9140, spendable: 3460, pending: 0 });
+    expect(body.points).toMatchObject({ qualifying: 9140, spendable: 3460, pending: 0, soonestAvailable: null });
     expect(body.points.soonestExpiry?.expiresAt).toMatch(/^2028-01-/);
     expect(body.points.nextTier).toEqual({ tier: "platinum", qualifying: 10000 });
     expect(body.nextVisit).toBeNull();
-    const cars = body.vehicles.map((v) => [v.make, v.model, v.sizeClass, v.plate, v.ownership]);
+    expect(body.vehicles).toHaveLength(2);
+    const cars = ownedCars(body.vehicles).map((v) => [v.make, v.model, v.sizeClass, v.plate, v.ownership]);
     expect(cars).toEqual(
       expect.arrayContaining([
         ["Honda", "Civic FE", "M", "WXY 8812", "owned"],
@@ -63,7 +67,7 @@ describe("GET /api/club/home", () => {
       ]),
     );
     expect(cars).toHaveLength(2);
-    const x5 = body.vehicles.find((v) => v.make === "BMW");
+    const x5 = ownedCars(body.vehicles).find((v) => v.make === "BMW");
     expect(x5?.warranties).toEqual([expect.objectContaining({ endsOn: expect.stringMatching(/^2030-11-/) })]);
   });
 
@@ -73,7 +77,10 @@ describe("GET /api/club/home", () => {
     expect(body.points).toMatchObject({ spendable: 1240, pending: 0 });
     expect(body.points.soonestExpiry).toEqual({ points: 400, expiresAt: expect.stringMatching(/^2026-12-20/) });
     expect(body.points.nextTier).toEqual({ tier: "gold", qualifying: 3000 });
-    expect(body.vehicles.map((v) => [v.make, v.sizeClass, v.ownership])).toEqual([["Perodua", "S", "owned"]]);
+    expect(body.vehicles).toHaveLength(1);
+    expect(ownedCars(body.vehicles).map((v) => [v.make, v.sizeClass, v.ownership])).toEqual([
+      ["Perodua", "S", "owned"],
+    ]);
   });
 });
 
@@ -136,12 +143,33 @@ describe("the check-in QR", () => {
     expect(rows[0].row).not.toContain(Buffer.from(token).toString("hex"));
   });
 
-  it("is reissued on every fetch, and the old token stops resolving", async () => {
-    const first = await scan(await (await qr(visitor.cookie, bookingId)).text());
-    const second = await scan(await (await qr(visitor.cookie, bookingId)).text());
-    expect(second).not.toBe(first);
-    expect(await resolveCheckInToken(pg.db, first)).toBeUndefined();
-    expect(await resolveCheckInToken(pg.db, second)).toEqual({ bookingId, customerId: visitor.me.customerId });
+  it("is the same SVG and token on every fetch", async () => {
+    const first = await (await qr(visitor.cookie, bookingId)).text();
+    const second = await (await qr(visitor.cookie, bookingId)).text();
+    expect(second).toBe(first);
+    expect(await resolveCheckInToken(pg.db, await scan(second))).toEqual({
+      bookingId,
+      customerId: visitor.me.customerId,
+    });
+  });
+
+  it("stops resolving once revoked, and the next fetch gives a new token that works", async () => {
+    const old = await scan(await (await qr(visitor.cookie, bookingId)).text());
+    await revokeCheckInQr(pg.db, config.authSecret, bookingId);
+    expect(await resolveCheckInToken(pg.db, old)).toBeUndefined();
+    const fresh = await scan(await (await qr(visitor.cookie, bookingId)).text());
+    expect(fresh).not.toBe(old);
+    expect(await resolveCheckInToken(pg.db, fresh)).toEqual({ bookingId, customerId: visitor.me.customerId });
+  });
+
+  it("doesn't resolve for a cancelled Booking", async () => {
+    const token = await scan(await (await qr(visitor.cookie, bookingId)).text());
+    await pg.owner.query("UPDATE booking SET status = 'cancelled' WHERE id = $1", [bookingId]);
+    try {
+      expect(await resolveCheckInToken(pg.db, token)).toBeUndefined();
+    } finally {
+      await pg.owner.query("UPDATE booking SET status = 'confirmed' WHERE id = $1", [bookingId]);
+    }
   });
 
   it("resolves nothing for a made-up or malformed token", async () => {
@@ -232,7 +260,7 @@ describe("the Garage", () => {
     const myvi = (await garageOf(rajesh))[0]!;
     const res = await vehicle(rajesh, myvi.id);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as z.infer<typeof VehicleDetail>;
+    const body = (await res.json()) as z.infer<typeof OwnedVehicleDetail>;
     expect(body).toMatchObject({ id: myvi.id, make: "Perodua", sizeClass: "S", ownership: "owned" });
     expect(body.careReminder).toEqual({ dueOn: "2026-09-02", paused: false });
     expect(body.jobs).toEqual([
@@ -245,7 +273,7 @@ describe("the Garage", () => {
     ]);
   });
 
-  it("shows a plate held from someone else's Garage as held, without its history", async () => {
+  it("shows a plate held from someone else's Garage as held, and nothing else about the car", async () => {
     const myvi = (await garageOf(rajesh))[0]!;
     const buyer = await signInByOtp(t, pg.db, fakePhone(9001));
     await pg.db.insert(s.ownershipTransfer).values({
@@ -255,16 +283,91 @@ describe("the Garage", () => {
       status: "held",
     });
 
-    const garage = await garageOf(buyer.cookie);
-    expect(garage).toEqual([
-      expect.objectContaining({ id: myvi.id, plate: "BNM 4417", ownership: "held", warranties: [] }),
-    ]);
+    const held = { id: myvi.id, plate: "BNM 4417", ownership: "held" };
+    expect(await garageOf(buyer.cookie)).toEqual([held]);
+    expect((await home(buyer.cookie)).vehicles).toEqual([held]);
     const res = await vehicle(buyer.cookie, myvi.id);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ownership: "held", jobs: [], careReminder: null });
+    expect(await res.json()).toEqual(held);
     // still Rajesh's until a branch confirms it
     expect((await garageOf(rajesh)).map((v) => [v.id, v.ownership])).toEqual([[myvi.id, "owned"]]);
-    expect(((await (await vehicle(rajesh, myvi.id)).json()) as z.infer<typeof VehicleDetail>).jobs).toHaveLength(1);
+    expect(await (await vehicle(rajesh, myvi.id)).json()).toMatchObject({
+      make: "Perodua",
+      ownership: "owned",
+      jobs: [expect.anything()],
+    });
+  });
+
+  it("hands the Jobs, Warranties and Care Reminder to the new owner after a confirmed transfer", async () => {
+    const seller = await makeCustomer(pg.db, { phone: fakePhone(9003), name: "Seller Test" });
+    const car = await makeVehicle(pg.db, seller.id);
+    const [bay] = await pg.db.select().from(s.bay).limit(1);
+    const [old] = await pg.db
+      .insert(s.job)
+      .values({
+        code: "JTRANSFER1",
+        branchId: bay!.branchId,
+        bayId: bay!.id,
+        customerId: seller.id,
+        vehicleId: car.id,
+        step: "collected",
+        sizeClass: "M",
+        mileageKm: 51000,
+        occupiedRange: "[2026-08-03 09:00+08,2026-08-03 17:00+08)",
+        collectedAt: new Date("2026-08-03T10:00:00Z"),
+      })
+      .returning();
+    await pg.db.insert(s.warranty).values({
+      vehicleId: car.id,
+      jobId: old!.id,
+      product: "SunTek PPF",
+      coverage: "Full body",
+      startsOn: "2026-08-03",
+      endsOn: "2031-08-03",
+    });
+    await pg.db.insert(s.careReminder).values({ vehicleId: car.id, dueOn: "2026-11-03", paused: true });
+    await pg.db.insert(s.pointsLot).values({
+      customerId: seller.id,
+      companyId: (await pg.db.select({ id: s.company.id }).from(s.company).limit(1))[0]!.id,
+      category: "job_payment",
+      amount: 500,
+      remaining: 500,
+      earnedAt: new Date("2026-08-03T10:00:00Z"),
+      availableAt: new Date("2026-08-10T10:00:00Z"),
+      expiresAt: new Date("2028-08-03T10:00:00Z"),
+      qualifying: true,
+      status: "available",
+      jobId: old!.id,
+      sourceKey: sourceKey(),
+    });
+
+    const buyer = await signInByOtp(t, pg.db, fakePhone(9004));
+    await pg.db.insert(s.ownershipTransfer).values({
+      vehicleId: car.id,
+      fromCustomerId: seller.id,
+      toCustomerId: buyer.me.customerId!,
+      status: "confirmed",
+      confirmedAt: new Date("2026-12-01T03:00:00Z"),
+    });
+    await pg.db.update(s.vehicle).set({ ownerCustomerId: buyer.me.customerId! }).where(eq(s.vehicle.id, car.id));
+
+    const res = await vehicle(buyer.cookie, car.id);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    const body = JSON.parse(text) as z.infer<typeof VehicleDetail>;
+    expect(body).toMatchObject({
+      id: car.id,
+      ownership: "owned",
+      warranties: [{ product: "SunTek PPF", coverage: "Full body", startsOn: "2026-08-03", endsOn: "2031-08-03" }],
+      jobs: [{ id: old!.id, code: "JTRANSFER1", step: "collected", services: [] }],
+      careReminder: { dueOn: "2026-11-03", paused: true },
+    });
+    // the car's history, never the seller's
+    const digits = seller.phone.replace(/\D/g, "");
+    for (const secret of [seller.id, seller.name, seller.phone, digits]) expect(text).not.toContain(secret);
+    expect((await home(buyer.cookie)).vehicles).toEqual([
+      expect.objectContaining({ id: car.id, ownership: "owned", warranties: [expect.anything()] }),
+    ]);
   });
 
   it("answers someone else's car exactly like a car that doesn't exist", async () => {
@@ -278,5 +381,35 @@ describe("the Garage", () => {
       return { type, title, status };
     };
     expect(await shape(theirs)).toEqual(await shape(missing));
+  });
+});
+
+describe("Pending Points", () => {
+  // beat 6: the Civic is Collected at 20:30 and earns 1,121 Points, spendable 7 days later
+  it("shows Ahmad's 1,121 Points pending, available 19 Dec at 20:30", async () => {
+    const ahmadId = await customerIdOf(AHMAD);
+    const [lot] = await pg.db.select().from(s.pointsLot).where(eq(s.pointsLot.customerId, ahmadId)).limit(1);
+    const collected = new Date("2026-12-12T12:30:00Z");
+    await pg.db.insert(s.pointsLot).values({
+      customerId: ahmadId,
+      companyId: lot!.companyId,
+      category: "job_payment",
+      amount: 1121,
+      remaining: 1121,
+      earnedAt: collected,
+      availableAt: new Date("2026-12-19T12:30:00Z"),
+      expiresAt: new Date("2028-12-12T12:30:00Z"),
+      qualifying: true,
+      status: "pending",
+      sourceKey: sourceKey(),
+    });
+    await pg.db
+      .update(s.customer)
+      .set({ pointsBalance: 1460, pointsPending: 1121, qualifyingPoints12m: 10261, tier: "platinum" })
+      .where(eq(s.customer.id, ahmadId));
+
+    const { points } = await home(ahmad);
+    expect(points).toMatchObject({ spendable: 1460, pending: 1121, qualifying: 10261 });
+    expect(points.soonestAvailable).toEqual({ points: 1121, availableAt: "2026-12-19T12:30:00.000Z" });
   });
 });

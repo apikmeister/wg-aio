@@ -990,6 +990,26 @@
             ],
             "additionalProperties": false
           },
+          "soonestAvailable": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "points": {
+                "type": "integer"
+              },
+              "availableAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "points",
+              "availableAt"
+            ],
+            "additionalProperties": false
+          },
           "nextTier": {
             "type": [
               "object",
@@ -1021,6 +1041,7 @@
           "pending",
           "qualifying",
           "soonestExpiry",
+          "soonestAvailable",
           "nextTier"
         ],
         "additionalProperties": false
@@ -1146,6 +1167,23 @@
         "additionalProperties": false
       },
       "VehicleSummary": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicle"
+          },
+          {
+            "$ref": "#/components/schemas/HeldVehicle"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "ownership",
+          "mapping": {
+            "owned": "#/components/schemas/OwnedVehicle",
+            "held": "#/components/schemas/HeldVehicle"
+          }
+        }
+      },
+      "OwnedVehicle": {
         "type": "object",
         "properties": {
           "id": {
@@ -1194,9 +1232,9 @@
           "ownership": {
             "type": "string",
             "enum": [
-              "owned",
-              "held"
-            ]
+              "owned"
+            ],
+            "description": "discriminator enum property added by openapi-typescript"
           },
           "warranties": {
             "type": "array",
@@ -1244,6 +1282,34 @@
         ],
         "additionalProperties": false
       },
+      "HeldVehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "held"
+            ],
+            "description": "discriminator enum property added by openapi-typescript"
+          }
+        },
+        "required": [
+          "id",
+          "plate",
+          "ownership"
+        ],
+        "additionalProperties": false
+      },
       "OtpSent": {
         "type": "object",
         "properties": {
@@ -1287,9 +1353,26 @@
         "additionalProperties": false
       },
       "VehicleDetail": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicleDetail"
+          },
+          {
+            "$ref": "#/components/schemas/HeldVehicle"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "ownership",
+          "mapping": {
+            "owned": "#/components/schemas/OwnedVehicleDetail",
+            "held": "#/components/schemas/HeldVehicle"
+          }
+        }
+      },
+      "OwnedVehicleDetail": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/VehicleSummary"
+            "$ref": "#/components/schemas/OwnedVehicle"
           },
           {
             "type": "object",
@@ -1326,6 +1409,21 @@
               "careReminder"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "ownership"
+            ],
+            "properties": {
+              "ownership": {
+                "type": "string",
+                "enum": [
+                  "owned"
+                ],
+                "description": "discriminator enum property added by openapi-typescript"
+              }
+            }
           }
         ]
       },
@@ -2943,7 +3041,7 @@
     },
     "/api/club/bookings/{bookingId}/qr": {
       "get": {
-        "summary": "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only; each fetch issues a new one and the old one stops working.",
+        "summary": "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked.",
         "security": [
           {
             "apiKey": []

@@ -111,7 +111,7 @@ export function createApp(config: Config, deps: Deps) {
   publicRoutes(app, deps);
   bookingRoutes(app, deps);
   boardRoutes(app, deps);
-  clubRoutes(app, deps);
+  clubRoutes(app, config, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

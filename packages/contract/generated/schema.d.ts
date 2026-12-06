@@ -722,7 +722,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only; each fetch issues a new one and the old one stops working. */
+        /** The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked. */
         get: {
             parameters: {
                 query?: never;
@@ -3210,6 +3210,11 @@ export interface components {
                 /** Format: date-time */
                 expiresAt: string;
             } | null;
+            soonestAvailable: {
+                points: number;
+                /** Format: date-time */
+                availableAt: string;
+            } | null;
             nextTier: {
                 /** @enum {string} */
                 tier: "silver" | "gold" | "platinum" | "black";
@@ -3246,7 +3251,8 @@ export interface components {
             ms?: string;
             "zh-CN"?: string;
         };
-        VehicleSummary: {
+        VehicleSummary: components["schemas"]["OwnedVehicle"] | components["schemas"]["HeldVehicle"];
+        OwnedVehicle: {
             /** Format: uuid */
             id: string;
             plate: string | null;
@@ -3256,8 +3262,11 @@ export interface components {
             year: number | null;
             /** @enum {string} */
             sizeClass: "S" | "M" | "L" | "XL";
-            /** @enum {string} */
-            ownership: "owned" | "held";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "owned";
             warranties: components["schemas"]["Warranty"][];
         };
         Warranty: {
@@ -3267,6 +3276,16 @@ export interface components {
             startsOn: string;
             /** Format: date */
             endsOn: string;
+        };
+        HeldVehicle: {
+            /** Format: uuid */
+            id: string;
+            plate: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "held";
         };
         OtpSent: {
             resendInSeconds: number;
@@ -3278,13 +3297,20 @@ export interface components {
             email: components["schemas"]["Email"];
             password: string;
         };
-        VehicleDetail: components["schemas"]["VehicleSummary"] & {
+        VehicleDetail: components["schemas"]["OwnedVehicleDetail"] | components["schemas"]["HeldVehicle"];
+        OwnedVehicleDetail: components["schemas"]["OwnedVehicle"] & {
             jobs: components["schemas"]["GarageJob"][];
             careReminder: {
                 /** Format: date */
                 dueOn: string;
                 paused: boolean;
             } | null;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "owned";
         };
         GarageJob: {
             /** Format: uuid */

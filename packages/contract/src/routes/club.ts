@@ -16,8 +16,7 @@ export const Warranty = z
   .strictObject({ product: z.string(), coverage: z.string(), startsOn: z.iso.date(), endsOn: z.iso.date() })
   .openapi("Warranty");
 
-// "held" is a plate this Customer added that is still in someone else's Garage
-export const VehicleSummary = z
+export const OwnedVehicle = z
   .strictObject({
     id: z.uuid(),
     plate: z.string().nullable(),
@@ -26,10 +25,17 @@ export const VehicleSummary = z
     colour: z.string().nullable(),
     year: z.number().int().nullable(),
     sizeClass: z.enum(SIZE_CLASSES),
-    ownership: z.enum(["owned", "held"]),
+    ownership: z.literal("owned"),
     warranties: z.array(Warranty),
   })
-  .openapi("VehicleSummary");
+  .openapi("OwnedVehicle");
+
+// a plate this Customer added that is still in someone else's Garage, so nothing else about the car
+export const HeldVehicle = z
+  .strictObject({ id: z.uuid(), plate: z.string().nullable(), ownership: z.literal("held") })
+  .openapi("HeldVehicle");
+
+export const VehicleSummary = z.discriminatedUnion("ownership", [OwnedVehicle, HeldVehicle]).openapi("VehicleSummary");
 
 export const PointsSummary = z
   .strictObject({
@@ -37,6 +43,7 @@ export const PointsSummary = z
     pending: z.number().int(),
     qualifying: z.number().int(),
     soonestExpiry: z.strictObject({ points: z.number().int(), expiresAt: z.iso.datetime() }).nullable(),
+    soonestAvailable: z.strictObject({ points: z.number().int(), availableAt: z.iso.datetime() }).nullable(),
     nextTier: z.strictObject({ tier: z.enum(TIERS), qualifying: z.number().int() }).nullable(),
   })
   .openapi("PointsSummary");
@@ -79,10 +86,14 @@ export const GarageJob = z
   })
   .openapi("GarageJob");
 
-export const VehicleDetail = VehicleSummary.extend({
+export const OwnedVehicleDetail = OwnedVehicle.extend({
   jobs: z.array(GarageJob),
   careReminder: z.strictObject({ dueOn: z.iso.date(), paused: z.boolean() }).nullable(),
-}).openapi("VehicleDetail");
+}).openapi("OwnedVehicleDetail");
+
+export const VehicleDetail = z
+  .discriminatedUnion("ownership", [OwnedVehicleDetail, HeldVehicle])
+  .openapi("VehicleDetail");
 
 export const Garage = z.strictObject({ vehicles: z.array(VehicleSummary) }).openapi("Garage");
 
@@ -117,7 +128,7 @@ export const clubBookingQrRoute = createRoute({
   method: "get",
   path: "/api/club/bookings/{bookingId}/qr",
   summary:
-    "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only; each fetch issues a new one and the old one stops working.",
+    "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked.",
   security: [{ apiKey: [] }],
   request: { params: z.strictObject({ bookingId: z.uuid() }), query: noQuery },
   responses: {

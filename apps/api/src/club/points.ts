@@ -16,20 +16,33 @@ async function nextTier(db: Db, tier: Tier) {
   return typeof row?.value === "number" ? { tier: next, qualifying: row.value } : null;
 }
 
+// the Lots of one status that change soonest, summed, e.g. "400 Points expire 20 Dec"
+async function soonest(
+  db: Db,
+  customerId: string,
+  status: "available" | "pending",
+  at: typeof pointsLot.expiresAt | typeof pointsLot.availableAt,
+) {
+  const [row] = await db
+    .select({ at, points: sum(pointsLot.remaining).mapWith(Number) })
+    .from(pointsLot)
+    .where(and(eq(pointsLot.customerId, customerId), eq(pointsLot.status, status), gt(pointsLot.remaining, 0)))
+    .groupBy(at)
+    .orderBy(asc(at))
+    .limit(1);
+  return row ? { points: row.points, at: row.at.toISOString() } : null;
+}
+
 // the cached numbers on the Customer row are written with every movement
 export async function pointsSummary(db: Db, customerId: string, cached: Cached) {
-  const [soonest] = await db
-    .select({ expiresAt: pointsLot.expiresAt, points: sum(pointsLot.remaining).mapWith(Number) })
-    .from(pointsLot)
-    .where(and(eq(pointsLot.customerId, customerId), eq(pointsLot.status, "available"), gt(pointsLot.remaining, 0)))
-    .groupBy(pointsLot.expiresAt)
-    .orderBy(asc(pointsLot.expiresAt))
-    .limit(1);
+  const expiry = await soonest(db, customerId, "available", pointsLot.expiresAt);
+  const available = await soonest(db, customerId, "pending", pointsLot.availableAt);
   return {
     spendable: cached.pointsBalance,
     pending: cached.pointsPending,
     qualifying: cached.qualifyingPoints12m,
-    soonestExpiry: soonest ? { points: soonest.points, expiresAt: soonest.expiresAt.toISOString() } : null,
+    soonestExpiry: expiry && { points: expiry.points, expiresAt: expiry.at },
+    soonestAvailable: available && { points: available.points, availableAt: available.at },
     nextTier: await nextTier(db, cached.tier),
   };
 }

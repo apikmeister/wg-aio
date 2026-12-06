@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { z } from "zod";
+import type { LocalText as LocalTextSchema, OwnedVehicle, VehicleSummary } from "@wg/contract";
 import type { Db } from "../db/client.js";
 import {
   agreedWork,
@@ -12,12 +14,12 @@ import {
   vehicle,
   warranty,
 } from "../db/schema/index.js";
+import { iso } from "../time.js";
+import { branchRef } from "./branch-ref.js";
 
-export type LocalText = { en: string; ms?: string; "zh-CN"?: string };
+type LocalText = z.infer<typeof LocalTextSchema>;
 type VehicleRow = typeof vehicle.$inferSelect;
-type Ownership = "owned" | "held";
-
-export const iso = (value: unknown) => new Date(value as string | Date).toISOString();
+type Ownership = z.infer<typeof VehicleSummary>["ownership"];
 
 const heldFor = (customerId: string) =>
   and(eq(ownershipTransfer.toCustomerId, customerId), eq(ownershipTransfer.status, "held"));
@@ -42,7 +44,7 @@ async function garageRows(db: Db, customerId: string, vehicleId?: string) {
   ];
 }
 
-const summary = (v: VehicleRow, ownership: Ownership, warranties: (typeof warranty.$inferSelect)[]) => ({
+const owned = (v: VehicleRow, warranties: (typeof warranty.$inferSelect)[]): z.infer<typeof OwnedVehicle> => ({
   id: v.id,
   plate: v.plate,
   make: v.make,
@@ -50,14 +52,10 @@ const summary = (v: VehicleRow, ownership: Ownership, warranties: (typeof warran
   colour: v.colour,
   year: v.year,
   sizeClass: v.sizeClass,
-  ownership,
-  // a held car isn't theirs yet, so its history stays with the current owner
-  warranties:
-    ownership === "owned"
-      ? warranties
-          .filter((w) => w.vehicleId === v.id)
-          .map(({ product, coverage, startsOn, endsOn }) => ({ product, coverage, startsOn, endsOn }))
-      : [],
+  ownership: "owned",
+  warranties: warranties
+    .filter((w) => w.vehicleId === v.id)
+    .map(({ product, coverage, startsOn, endsOn }) => ({ product, coverage, startsOn, endsOn })),
 });
 
 export async function listGarage(db: Db, customerId: string, vehicleId?: string) {
@@ -70,7 +68,9 @@ export async function listGarage(db: Db, customerId: string, vehicleId?: string)
         .where(inArray(warranty.vehicleId, ownedIds))
         .orderBy(asc(warranty.endsOn), asc(warranty.id))
     : [];
-  return rows.map(({ v, ownership }) => summary(v, ownership, warranties));
+  return rows.map(({ v, ownership }): z.infer<typeof VehicleSummary> =>
+    ownership === "owned" ? owned(v, warranties) : { id: v.id, plate: v.plate, ownership },
+  );
 }
 
 // what was agreed on each Job, from its latest agreed version
@@ -97,9 +97,9 @@ async function agreedServices(db: Db, jobIds: string[]) {
 
 export async function vehicleDetail(db: Db, customerId: string, vehicleId: string) {
   const [found] = await listGarage(db, customerId, vehicleId);
-  if (!found) return undefined;
-  if (found.ownership === "held") return { ...found, jobs: [], careReminder: null };
+  if (!found || found.ownership === "held") return found;
 
+  // a Vehicle keeps its Jobs through an Ownership Transfer, so these go by Vehicle, not Customer
   const jobs = await db
     .select({
       j: job,
@@ -108,7 +108,7 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
     })
     .from(job)
     .innerJoin(branch, eq(branch.id, job.branchId))
-    .where(and(eq(job.vehicleId, vehicleId), eq(job.customerId, customerId)))
+    .where(eq(job.vehicleId, vehicleId))
     .orderBy(desc(sql`lower(${job.occupiedRange})`), desc(job.id));
   const servicesOf = await agreedServices(
     db,
@@ -125,7 +125,7 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
       id: j.id,
       code: j.code,
       step: j.step,
-      branch: { ...b, name: b.name as LocalText },
+      branch: branchRef(b),
       start: iso(start),
       collectedAt: j.collectedAt?.toISOString() ?? null,
       services: servicesOf(j.id),
