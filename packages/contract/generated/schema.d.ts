@@ -366,6 +366,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Branch's Bays for one day, with the Bookings and Jobs on each. A Detailer sees today only. */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Board */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Board"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not this actor's Branch or day */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/booking/availability": {
         parameters: {
             query?: never;
@@ -2679,6 +2754,65 @@ export interface components {
         AdminSignInBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
             password: string;
+        };
+        Board: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            now: string;
+            hours: {
+                opensAt: string;
+                closesAt: string;
+            } | null;
+            bays: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                type: "wash" | "general" | "film";
+                items: components["schemas"]["BoardItem"][];
+            }[];
+        };
+        BoardItem: {
+            /** @enum {string} */
+            kind: "booking";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            vehicle: {
+                make: string | null;
+                model: string | null;
+                plate: string | null;
+            };
+            customer: {
+                name: string;
+                phone: string | null;
+            };
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "no_show";
+        } | {
+            /** @enum {string} */
+            kind: "job";
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            vehicle: {
+                make: string | null;
+                model: string | null;
+                plate: string | null;
+            };
+            customer: {
+                name: string;
+                phone: string | null;
+            };
+            /** @enum {string} */
+            status: "checked_in" | "in_progress" | "qc" | "ready" | "collected";
         };
         BookingAvailability: {
             /** Format: date */

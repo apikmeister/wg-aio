@@ -9,6 +9,7 @@ import { authRoutes } from "./auth/routes.js";
 import { bookingRoutes } from "./bookings/routes.js";
 import type { Login as Actor } from "./auth/permissions.js";
 import type { Auth } from "./auth/sessions.js";
+import { boardRoutes } from "./board/routes.js";
 import type { Clock } from "./clock.js";
 import { isSite } from "./config.js";
 import type { Config, Site } from "./config.js";
@@ -108,6 +109,7 @@ export function createApp(config: Config, deps: Deps) {
   uploadRoutes(app, deps);
   publicRoutes(app, deps);
   bookingRoutes(app, deps);
+  boardRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 
