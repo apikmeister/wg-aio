@@ -3,27 +3,29 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Chip, Drawer, Skeleton } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import { api, dataOrThrow } from "@/lib/api/browser";
-import { focusRows, keyOf, minutesInto, moveFocus, percentAt, placeItems, slotsIn, visibleSpan } from "@/lib/board";
+import {
+  focusRows,
+  isoAt,
+  keyOf,
+  minutesInto,
+  moveFocus,
+  overrunFrom,
+  percentAt,
+  placeItems,
+  slotsIn,
+  visibleSpan,
+} from "@/lib/board";
 import type { Board, BoardBay, BoardItem, Placed, Span } from "@/lib/board";
+import { formatMyt } from "@/lib/demo-time";
 
-const POLL_MS = 3000;
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
 const BAY_COL_PX = 88;
 const SLOT_PX = 40;
 
-const formatTime = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, {
-    timeZone: "Asia/Kuala_Lumpur",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
+const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
 
 const ITEM_STYLE: Record<BoardItem["status"], string> = {
   tentative: "border-dashed border-border bg-surface text-foreground",
@@ -42,19 +44,9 @@ const HATCH =
 const INACTIVE_HATCH =
   "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)";
 
-type Props = { branchId: string; date: string };
-
-export function BayBoard({ branchId, date }: Props) {
+// stale: the last poll failed, so this is the answer from before
+export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
   const t = useTranslations("board");
-  const query = useQuery({
-    queryKey: ["board", branchId, date],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId, date } } })),
-    refetchInterval: POLL_MS,
-  });
-
-  if (query.isPending) return <BoardSkeleton label={t("loading")} />;
-  if (!query.data) return <ProblemState error={query.error} onRetry={() => void query.refetch()} />;
-  const board = query.data;
   const empty = board.bays.every((b) => b.items.length === 0);
 
   if (board.bays.length === 0) return <EmptyState title={t("noBays")} body={t("noBaysBody")} />;
@@ -62,10 +54,16 @@ export function BayBoard({ branchId, date }: Props) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {query.isError && (
+      {stale && (
         <p role="status" className="text-sm text-danger">
           {t("stale")}
         </p>
+      )}
+      {!board.hours && (
+        <div role="status" className="rounded-md border border-border bg-surface-secondary px-3 py-2 text-sm">
+          <p className="font-semibold">{t("closed")}</p>
+          <p className="text-muted">{t("closedWithWork")}</p>
+        </div>
       )}
       {empty && (
         <p role="status" className="text-sm text-muted">
@@ -107,6 +105,7 @@ function Timeline({ board }: { board: Board }) {
       else nodes.current.delete(key);
     },
   });
+  const grid: Grid = { board, span, slots, focusable, onOpen: setOpenId };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const from = (e.target as HTMLElement).closest("[data-key]")?.getAttribute("data-key");
     const to = from ? moveFocus(rows, from, e.key) : null;
@@ -135,7 +134,7 @@ function Timeline({ board }: { board: Board }) {
         {nowShown && (
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
-            {t("now", { time: formatTime(board.now, locale) })}
+            {t("now", { time: clock(board.now, locale) })}
           </span>
         )}
         <span id={hintId}>{t("keyboardHint")}</span>
@@ -163,22 +162,13 @@ function Timeline({ board }: { board: Board }) {
                   className="absolute top-1.5 -translate-x-1/2 tabular-nums first:translate-x-0 last:-translate-x-full"
                   style={{ left: `${percentAt(span, m)}%` }}
                 >
-                  {clockLabel(m)}
+                  {clock(isoAt(board.date, m), locale)}
                 </span>
               ))}
             </div>
           </div>
           {board.bays.map((b, i) => (
-            <BayRow
-              key={b.id}
-              index={i}
-              board={board}
-              bay={b}
-              span={span}
-              slots={slots}
-              focusable={focusable}
-              onOpen={setOpenId}
-            />
+            <BayRow key={b.id} index={i} bay={b} grid={grid} />
           ))}
           {nowPercent !== null && (
             <div
@@ -189,7 +179,7 @@ function Timeline({ board }: { board: Board }) {
           )}
         </div>
       </div>
-      <DetailSheet opened={opened} onClose={() => setOpenId(null)} />
+      <DetailSheet opened={opened} view={board.view} onClose={() => setOpenId(null)} />
     </>
   );
 }
@@ -201,7 +191,11 @@ type Focusable = (key: string) => {
   ref: (el: HTMLElement | null) => void;
 };
 
-function findItem(board: Board, id: string) {
+type Grid = { board: Board; span: Span; slots: number; focusable: Focusable; onOpen: (id: string) => void };
+
+type Opened = { bay: BoardBay; item: BoardItem };
+
+function findItem(board: Board, id: string): Opened | null {
   for (const bay of board.bays) {
     const item = bay.items.find((i) => i.id === id);
     if (item) return { bay, item };
@@ -209,14 +203,14 @@ function findItem(board: Board, id: string) {
   return null;
 }
 
-function DetailSheet({ opened, onClose }: { opened: { bay: BoardBay; item: BoardItem } | null; onClose: () => void }) {
+type SheetProps = { opened: Opened | null; view: Board["view"]; onClose: () => void };
+
+function DetailSheet({ opened, view, onClose }: SheetProps) {
   const t = useTranslations("board");
   const text = useItemText();
   if (!opened) return null;
   const { bay, item } = opened;
-  const { kind, from, to, overrunPast } = text(item);
-  const model = [item.vehicle.make, item.vehicle.model].filter(Boolean).join(" ");
-  const title = [item.vehicle.plate, model].filter(Boolean).join(" · ") || t("noVehicle");
+  const { kind, from, to, overrunPast, model, title } = text(item);
 
   const row = (label: string, value: string) => (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
@@ -251,7 +245,7 @@ function DetailSheet({ opened, onClose }: { opened: { bay: BoardBay; item: Board
               {row(t("detail.bay"), bay.code)}
               {row(t("detail.time"), `${from}–${to}`)}
               {row(t("detail.customer"), item.customer.name)}
-              {item.customer.phone !== null && row(t("detail.phone"), item.customer.phone)}
+              {view === "full" && item.customer.phone !== null && row(t("detail.phone"), item.customer.phone)}
               {model && row(t("detail.vehicle"), model)}
               {item.vehicle.plate && row(t("detail.plate"), item.vehicle.plate)}
             </dl>
@@ -262,21 +256,9 @@ function DetailSheet({ opened, onClose }: { opened: { bay: BoardBay; item: Board
   );
 }
 
-const clockLabel = (minutes: number) =>
-  `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-
-type RowProps = {
-  index: number;
-  board: Board;
-  bay: BoardBay;
-  span: Span;
-  slots: number;
-  focusable: Focusable;
-  onOpen: (id: string) => void;
-};
-
-function BayRow({ index, board, bay, span, slots, focusable, onOpen }: RowProps) {
+function BayRow({ index, bay, grid }: { index: number; bay: BoardBay; grid: Grid }) {
   const t = useTranslations("board");
+  const { board, span, slots, focusable } = grid;
   const { placed, lanes } = placeItems(board.date, span, bay.items);
   const name = t(bay.active ? "bayName" : "bayNameInactive", { code: bay.code, type: t(`bayType.${bay.type}`) });
   // a faint line every 30 minutes
@@ -317,7 +299,7 @@ function BayRow({ index, board, bay, span, slots, focusable, onOpen }: RowProps)
               height: `${LANE_PX - 4}px`,
             }}
           >
-            <ItemButton placed={p} focusable={focusable} onOpen={onOpen} />
+            <ItemButton placed={p} grid={grid} />
           </div>
         ))}
       </div>
@@ -326,7 +308,7 @@ function BayRow({ index, board, bay, span, slots, focusable, onOpen }: RowProps)
 }
 
 // shaped like Bay rows with a few cards, never a lone spinner
-function BoardSkeleton({ label }: { label: string }) {
+export function BoardSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-2 rounded-[var(--radius)] bg-surface p-3">
       <Skeleton className="h-4 w-full max-w-md rounded-md" />
@@ -347,18 +329,21 @@ function useItemText() {
   const locale = useLocale();
   return (item: BoardItem) => {
     const kind = item.kind === "booking" ? "booking" : item.booking ? "job" : "walkIn";
-    const vehicle = [item.vehicle.make, item.vehicle.model, item.vehicle.plate].filter(Boolean).join(" ");
-    const from = formatTime(item.start, locale);
-    const to = formatTime(item.end, locale);
-    const overrunPast =
-      item.kind === "job" && item.booking && Date.parse(item.end) > Date.parse(item.booking.end)
-        ? formatTime(item.booking.end, locale)
-        : null;
+    const { make, model: name, plate } = item.vehicle;
+    const vehicle = [make, name, plate].filter(Boolean).join(" ");
+    const model = [make, name].filter(Boolean).join(" ");
+    const noVehicle = t("noVehicle");
+    const title = [plate, model].filter(Boolean).join(" · ") || noVehicle;
+    const short = plate ?? (model || noVehicle);
+    const from = clock(item.start, locale);
+    const to = clock(item.end, locale);
+    const bookedEnd = overrunFrom(item);
+    const overrunPast = bookedEnd ? clock(bookedEnd, locale) : null;
     const status = t(`status.${item.status}`);
     const label = [
       t("itemLabel", {
         kind: t(`kind.${kind}`),
-        vehicle: vehicle || t("noVehicle"),
+        vehicle: vehicle || noVehicle,
         customer: item.customer.name,
         from,
         to,
@@ -368,16 +353,15 @@ function useItemText() {
     ]
       .filter(Boolean)
       .join(". ");
-    return { kind, from, to, overrunPast, status, label };
+    return { kind, from, to, overrunPast, status, label, model, title, short };
   };
 }
 
-type ItemProps = { placed: Placed; focusable: Focusable; onOpen: (id: string) => void };
-
-function ItemButton({ placed, focusable, onOpen }: ItemProps) {
+function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
   const text = useItemText();
+  const { focusable, onOpen } = grid;
   const { item, overrun } = placed;
-  const { from, to, label, status } = text(item);
+  const { from, to, label, status, short } = text(item);
   return (
     <button
       type="button"
@@ -389,7 +373,7 @@ function ItemButton({ placed, focusable, onOpen }: ItemProps) {
     >
       <span className="wg-display truncate text-xs font-semibold">
         {item.status === "no_show" && <span className="font-sans font-bold uppercase">{status} · </span>}
-        {item.vehicle.plate ?? item.vehicle.model ?? "—"}
+        {short}
       </span>
       <span className="truncate text-[11px] opacity-80">
         {item.customer.name} · {from}–{to}

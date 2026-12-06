@@ -209,6 +209,7 @@
     "emptyDay": "Tiada tempahan untuk hari ini",
     "closed": "Tutup pada hari ini",
     "closedBody": "Cawangan ditutup, jadi tiada Tempahan atau Kerja untuk dipaparkan.",
+    "closedWithWork": "Cawangan ditutup, tetapi kerja ini masih di Baynya.",
     "noBays": "Belum ada Bay di Cawangan ini",
     "noBaysBody": "Bay ditetapkan dalam Tetapan.",
     "stale": "Papan tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
@@ -230,7 +231,8 @@
     "previousDay": "Hari sebelumnya",
     "nextDay": "Hari berikutnya",
     "today": "Hari ini",
-    "noBranch": "Belum ada Cawangan untuk dipaparkan"
+    "noBranch": "Belum ada Cawangan untuk dipaparkan",
+    "refused": "Anda tiada akses kepada ini"
   },
   "errors": {
     "unauthorized": "Sila log masuk semula.",

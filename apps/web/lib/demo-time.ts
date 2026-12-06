@@ -3,16 +3,14 @@ import { INTL_LOCALE } from "@/lib/locale";
 // display only: the backend owns the Demo Clock
 const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-export function formatMyt(iso: string, locale: string) {
+const DATE_PARTS = { weekday: "short", day: "numeric", month: "short", year: "numeric" } as const;
+const TIME_PARTS = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+
+export function formatMyt(iso: string, locale: string, show: "dateTime" | "date" | "time" = "dateTime") {
   return new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", {
     timeZone: "Asia/Kuala_Lumpur",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
+    ...(show === "time" ? {} : DATE_PARTS),
+    ...(show === "date" ? {} : TIME_PARTS),
   }).format(new Date(iso));
 }
 

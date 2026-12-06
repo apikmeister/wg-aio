@@ -208,6 +208,7 @@
     "emptyDay": "Nothing booked for this day",
     "closed": "Closed this day",
     "closedBody": "The Branch is closed, so there are no Bookings or Jobs to show.",
+    "closedWithWork": "The Branch is closed, but this work is still on its Bays.",
     "noBays": "No Bays at this Branch yet",
     "noBaysBody": "Bays are set up in Settings.",
     "stale": "Couldn’t refresh the board. Showing the last update; trying again.",
@@ -229,7 +230,8 @@
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "today": "Today",
-    "noBranch": "No Branch to show yet"
+    "noBranch": "No Branch to show yet",
+    "refused": "You don't have access to this"
   },
   "errors": {
     "unauthorized": "Please sign in again.",

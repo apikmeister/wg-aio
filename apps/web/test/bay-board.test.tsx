@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { BayBoard } from "@/components/board/bay-board";
+import { BoardScreen } from "@/components/board/board-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 
 const BRANCH = "0193b6c0-0000-7000-8000-000000000901";
+const OTHER_BRANCH = "0193b6c0-0000-7000-8000-000000000902";
 const DATE = "2026-12-12";
+const NEXT_DAY = "2026-12-13";
 
 let n = 0;
 const uuid = () => `0193b6c0-0000-7000-8000-${String(++n).padStart(12, "0")}`;
 const at = (hhmm: string) => `${DATE}T${hhmm}:00+08:00`;
 
 type Who = { name: string; phone: string | null };
+type Vehicle = { make: string | null; model: string | null; plate: string | null };
 const AHMAD: Who = { name: "Ahmad Rizal", phone: "+60 11-•••• 1001" };
 const LIM: Who = { name: "Lim Wei", phone: "+60 11-•••• 1002" };
 
@@ -23,7 +26,7 @@ const booking = (from: string, to: string, plate: string, who: Who = LIM, status
   id: uuid(),
   start: at(from),
   end: at(to),
-  vehicle: { make: "Perodua", model: "Axia", plate },
+  vehicle: { make: "Perodua", model: "Axia", plate } as Vehicle,
   customer: who,
   status,
 });
@@ -49,6 +52,8 @@ const bay = (code: string, type: "wash" | "general" | "film", items: Item[] = []
 });
 
 const board = (bays: ReturnType<typeof bay>[], hours: { opensAt: string; closesAt: string } | null = HOURS) => ({
+  view: "full" as "full" | "limited",
+  pickDay: true,
   date: DATE,
   now: at("10:40"),
   hours,
@@ -65,10 +70,22 @@ afterAll(async () => {
   sendBrowserCallsTo(null);
   await backend.close();
 });
-beforeEach(() => backend.reset());
+const branch = (id: string, code: string, en: string) => ({ id, code, name: { en, ms: `${en} (BM)` } });
+const KD = branch(BRANCH, "KD", "Kota Damansara");
+const SA = branch(OTHER_BRANCH, "SA", "Shah Alam");
+const branches = (...list: ReturnType<typeof branch>[]) =>
+  backend.on("GET /api/admin/branches", { status: 200, body: { branches: list } });
+
+beforeEach(() => {
+  backend.reset();
+  backend.on("GET /api/public/clock", { status: 200, body: { now: "2026-12-12T02:40:00.000Z" } });
+  branches(KD);
+});
 
 const show = (body: unknown) => backend.on("GET /api/admin/board", { status: 200, body });
-const renderBoard = () => renderInApp(<BayBoard branchId={BRANCH} date={DATE} />);
+const renderBoard = (asked: { branch?: string; date?: string } = {}) => renderInApp(<BoardScreen {...asked} />);
+const boardCalls = () =>
+  backend.callsTo("GET /api/admin/board").map((c) => `${c.query.get("branchId")} ${c.query.get("date")}`);
 
 describe("the Bay board", () => {
   it("lays the day out with Bays down and Bookings and Jobs across by time", async () => {
@@ -165,7 +182,11 @@ describe("the Bay board", () => {
     });
 
     it("shows a Detailer only the first name and no phone, as the server sent it", async () => {
-      show(board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { name: "Ahmad", phone: null })])]));
+      show({
+        ...board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { name: "Ahmad", phone: null })])]),
+        view: "limited",
+        pickDay: false,
+      });
       renderBoard();
 
       fireEvent.click(await screen.findByRole("button", { name: /WXY 8812/ }));
@@ -182,6 +203,93 @@ describe("the Bay board", () => {
       fireEvent.click(await screen.findByRole("button", { name: /WA 1234 B/ }));
       const sheet = await screen.findByRole("dialog", { name: /WA 1234 B/ });
       expect(within(sheet).getByText("Runs past 13:00, where its Booking ended")).toBeTruthy();
+    });
+
+    it("leaves the phone out of a limited view", async () => {
+      show({ ...board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", AHMAD)])]), view: "limited" });
+      renderBoard();
+
+      fireEvent.click(await screen.findByRole("button", { name: /WXY 8812/ }));
+      const sheet = await screen.findByRole("dialog", { name: /WXY 8812/ });
+      expect(within(sheet).queryByText("Phone")).toBeNull();
+    });
+
+    it("names missing Vehicle details the same on the card and in the sheet", async () => {
+      show(
+        board([
+          bay("G2", "general", [
+            { ...booking("10:00", "12:00", "x"), vehicle: { make: null, model: null, plate: null } },
+          ]),
+        ]),
+      );
+      renderBoard();
+
+      const card = await screen.findByRole("button", { name: /No Vehicle details/ });
+      expect(card.textContent).toContain("No Vehicle details");
+      fireEvent.click(card);
+      expect(await screen.findByRole("dialog", { name: "No Vehicle details" })).toBeTruthy();
+    });
+  });
+
+  describe("Branches and days", () => {
+    it("shows no switcher to someone with one Branch", async () => {
+      show(board([bay("G1", "general")]));
+      renderBoard();
+
+      expect(await screen.findByRole("grid")).toBeTruthy();
+      expect(screen.getByText(/Kota Damansara/)).toBeTruthy();
+      expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
+      expect(boardCalls()).toEqual([`${BRANCH} ${DATE}`]);
+      expect(backend.callsTo("GET /api/admin/dashboard")).toHaveLength(0);
+    });
+
+    it("lets someone with several Branches switch, starting on the one asked for", async () => {
+      branches(KD, SA);
+      show(board([bay("G1", "general")]));
+      renderBoard({ branch: OTHER_BRANCH });
+
+      const nav = await screen.findByRole("navigation", { name: "Branches" });
+      const links = within(nav).getAllByRole("link");
+      expect(links.map((l) => l.textContent)).toEqual(["Kota Damansara", "Shah Alam"]);
+      expect(links[1]!.getAttribute("aria-current")).toBe("page");
+      expect(links[0]!.getAttribute("href")).toBe(`/board?branch=${BRANCH}`);
+      await screen.findByRole("grid");
+      expect(boardCalls()).toEqual([`${OTHER_BRANCH} ${DATE}`]);
+      expect(backend.callsTo("GET /api/admin/dashboard")).toHaveLength(0);
+    });
+
+    it("starts on the first Branch when the one asked for isn't in the list", async () => {
+      branches(KD, SA);
+      show(board([bay("G1", "general")]));
+      renderBoard({ branch: "0193b6c0-0000-7000-8000-000000000999" });
+
+      await screen.findByRole("grid");
+      expect(boardCalls()).toEqual([`${BRANCH} ${DATE}`]);
+    });
+
+    it("moves through the days when the board allows it", async () => {
+      backend.on("GET /api/admin/board", (call) => ({
+        status: 200,
+        body: { ...board([bay("G1", "general")]), date: call.query.get("date") },
+      }));
+      renderBoard({ date: NEXT_DAY });
+
+      const days = await screen.findByRole("navigation", { name: "Day" });
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bay board");
+      expect(within(days).getByRole("link", { name: "Today" }).getAttribute("href")).toBe("/board");
+      expect(within(days).getByRole("link", { name: "Next day" }).getAttribute("href")).toBe("/board?date=2026-12-14");
+      await waitFor(() => expect(boardCalls()).toContain(`${BRANCH} ${NEXT_DAY}`));
+      expect(screen.getByText(/13 Dec 2026/)).toBeTruthy();
+    });
+
+    it("keeps to today, with no day picker, when the board says the day can't change", async () => {
+      show({ ...board([bay("G1", "general")]), pickDay: false });
+      renderBoard({ date: NEXT_DAY });
+
+      expect(await screen.findByRole("grid")).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today’s board");
+      expect(screen.queryByRole("navigation", { name: "Day" })).toBeNull();
+      expect(boardCalls().every((c) => c === `${BRANCH} ${DATE}`)).toBe(true);
     });
   });
 
@@ -228,6 +336,14 @@ describe("the Bay board", () => {
       expect(screen.queryByRole("grid")).toBeNull();
     });
 
+    it("says the day is closed and still shows work left on it", async () => {
+      show(board([bay("G1", "general", [job("10:00", "12:00", "WA 1234 B", null)])], null));
+      renderBoard();
+      expect(await screen.findByText("Closed this day")).toBeTruthy();
+      expect(screen.getByRole("grid")).toBeTruthy();
+      expect(screen.getByRole("button", { name: /WA 1234 B/ })).toBeTruthy();
+    });
+
     it("says when the Branch has no Bays", async () => {
       show(board([]));
       renderBoard();
@@ -238,7 +354,28 @@ describe("the Bay board", () => {
     it("says so when the board is refused", async () => {
       backend.on("GET /api/admin/board", problemReply("forbidden", 403));
       renderBoard();
-      expect(await screen.findByText("You can't do that here.")).toBeTruthy();
+      expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    });
+
+    it("says so when the Branches are refused", async () => {
+      backend.on("GET /api/admin/branches", problemReply("forbidden", 403));
+      renderBoard();
+      expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+      expect(boardCalls()).toEqual([]);
+    });
+
+    it("shows the problem, not an empty board, when the Branches don't load", async () => {
+      backend.on("GET /api/admin/branches", problemReply("internal", 500));
+      renderBoard();
+      expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+      expect(screen.getByText(/trace-0000/)).toBeTruthy();
+      expect(screen.queryByText("No Branch to show yet")).toBeNull();
+
+      branches(KD);
+      show(board([bay("G2", "general")]));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("grid")).toBeTruthy();
     });
   });
 

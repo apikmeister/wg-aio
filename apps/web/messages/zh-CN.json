@@ -209,6 +209,7 @@
     "emptyDay": "当天没有预约",
     "closed": "当天休息",
     "closedBody": "分店当天不营业，没有预约或工单。",
+    "closedWithWork": "分店当天不营业，但这些工作仍在车位上。",
     "noBays": "该分店还没有车位",
     "noBaysBody": "车位在设置中添加。",
     "stale": "看板刷新失败，正在显示上次的数据并重试。",
@@ -230,7 +231,8 @@
     "previousDay": "前一天",
     "nextDay": "后一天",
     "today": "今天",
-    "noBranch": "暂无可显示的分店"
+    "noBranch": "暂无可显示的分店",
+    "refused": "你无权访问此内容"
   },
   "errors": {
     "unauthorized": "请重新登录。",
