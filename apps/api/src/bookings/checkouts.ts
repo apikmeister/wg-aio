@@ -5,20 +5,119 @@ import { checkoutRoute, checkoutSimulateRoute, ONLINE_METHODS } from "@wg/contra
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
-import { booking, branch, onlineCheckout, payment } from "../db/schema/index.js";
+import type { Db } from "../db/client.js";
+import { bayClaim, booking, branch, onlineCheckout, payment } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import type { Outbox } from "../messages/outbox.js";
+import { bookingAudit } from "./audit.js";
+import type { BookingAudit } from "./audit.js";
 import { sendBookingConfirmed } from "./confirmed.js";
 
-type Found = { checkout: typeof onlineCheckout.$inferSelect; booking: typeof booking.$inferSelect };
+type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
+type OnlineMethod = (typeof ONLINE_METHODS)[number];
+type CheckoutWithBooking = { checkout: typeof onlineCheckout.$inferSelect; booking: typeof booking.$inferSelect };
+type Settling = { found: CheckoutWithBooking; now: Date; record: BookingAudit };
 
-class Lost extends Error {}
+// thrown when another call settled the checkout first
+class AlreadySettled extends Error {}
+
+const stillHeld = (id: string, now: Date) =>
+  and(eq(booking.id, id), eq(booking.status, "tentative"), gt(booking.holdExpiresAt, now));
+const stillOpen = (id: string) => and(eq(onlineCheckout.id, id), eq(onlineCheckout.status, "open"));
+
+// rows are taken Booking first, then its claim, then the checkout, the same order as the hold release
+async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Settling, method: OnlineMethod) {
+  const [confirmed] = await tx
+    .update(booking)
+    .set({ status: "confirmed" })
+    .where(stillHeld(found.booking.id, now))
+    .returning();
+  if (!confirmed) throw new AlreadySettled();
+  const [closed] = await tx
+    .update(onlineCheckout)
+    .set({ status: "succeeded" })
+    .where(stillOpen(found.checkout.id))
+    .returning();
+  if (!closed) throw new AlreadySettled();
+  const [owner] = await tx
+    .select({ companyId: branch.companyId })
+    .from(branch)
+    .where(eq(branch.id, confirmed.branchId));
+  const [deposit] = await tx
+    .insert(payment)
+    .values({
+      bookingId: confirmed.id,
+      companyId: owner!.companyId,
+      branchId: confirmed.branchId,
+      kind: "deposit",
+      channel: "online",
+      method,
+      amountSen: closed.amountSen,
+      status: "succeeded",
+      paidAt: now,
+      sourceKey: closed.id,
+    })
+    .returning();
+  await record(
+    {
+      action: "payment.create",
+      targetType: "payment",
+      targetId: deposit!.id,
+      after: { kind: "deposit", method, amountSen: deposit!.amountSen, bookingId: confirmed.id },
+    },
+    tx,
+  );
+  await record(
+    {
+      action: "booking.confirm",
+      targetType: "booking",
+      targetId: confirmed.id,
+      before: { status: "tentative" },
+      after: { status: "confirmed" },
+    },
+    tx,
+  );
+  await sendBookingConfirmed(tx, outbox, confirmed.id);
+}
+
+// the Bay time goes back, and the Customer can pick a time again
+async function releaseUnpaid(tx: Tx, { found, now, record }: Settling) {
+  const [released] = await tx
+    .update(booking)
+    .set({ status: "released" })
+    .where(stillHeld(found.booking.id, now))
+    .returning();
+  if (!released) throw new AlreadySettled();
+  await tx.delete(bayClaim).where(eq(bayClaim.bookingId, released.id));
+  const [closed] = await tx
+    .update(onlineCheckout)
+    .set({ status: "failed" })
+    .where(stillOpen(found.checkout.id))
+    .returning();
+  if (!closed) throw new AlreadySettled();
+  await record(
+    {
+      action: "booking.release",
+      targetType: "booking",
+      targetId: released.id,
+      before: { status: "tentative" },
+      after: { status: "released" },
+      reason: "deposit_failed",
+    },
+    tx,
+  );
+}
+
+// a settled checkout always gives the same answer
+const outcomeOf = ({ checkout }: CheckoutWithBooking) =>
+  checkout.status === "succeeded" || checkout.status === "failed" ? checkout.status : undefined;
 
 // the mock payment page for a Booking's Deposit
 export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
   // someone else's checkout looks the same as one that isn't there
-  async function find(c: Context<AppEnv>, id: string, permission: Permission): Promise<Found | undefined> {
+  async function find(c: Context<AppEnv>, id: string, permission: Permission) {
     const [row] = await db
       .select({ checkout: onlineCheckout, booking })
       .from(onlineCheckout)
@@ -27,7 +126,7 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return row && can(c.get("member"), permission, { customerId: row.booking.customerId }).ok ? row : undefined;
   }
 
-  const view = ({ checkout, booking: b }: Found, now: Date) => {
+  const view = ({ checkout, booking: b }: CheckoutWithBooking, now: Date) => {
     const msLeft = checkout.expiresAt.getTime() - now.getTime();
     const open = checkout.status === "open";
     return {
@@ -54,86 +153,28 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const found = await find(c, id, "booking.create");
     if (!found) return problem(c, 404, "not-found");
     const now = await clock.now();
-    const succeeded = (f: Found) => c.json({ outcome: "succeeded" as const, checkout: view(f, now) }, 200);
+    const answer = (row: CheckoutWithBooking, settled: "succeeded" | "failed") =>
+      c.json({ outcome: settled, checkout: view(row, now) }, 200);
 
     // a repeat gets the first result
-    if (found.checkout.status === "succeeded") return succeeded(found);
+    const first = outcomeOf(found);
+    if (first) return answer(found, first);
     if (found.checkout.status !== "open" || found.checkout.expiresAt <= now) {
       return problem(c, 409, "checkout-expired");
     }
-    if (outcome === "failure") return c.json({ outcome: "failed" as const, checkout: view(found, now) }, 200);
 
+    const settling = { found, now, record: bookingAudit(c, audit, found.booking) };
     await db
-      .transaction(async (tx) => {
-        // the Booking row first, the same order the hold release takes them in
-        const [confirmed] = await tx
-          .update(booking)
-          .set({ status: "confirmed" })
-          .where(and(eq(booking.id, found.booking.id), eq(booking.status, "tentative"), gt(booking.holdExpiresAt, now)))
-          .returning();
-        if (!confirmed) throw new Lost();
-        const [closed] = await tx
-          .update(onlineCheckout)
-          .set({ status: "succeeded" })
-          .where(and(eq(onlineCheckout.id, id), eq(onlineCheckout.status, "open")))
-          .returning();
-        if (!closed) throw new Lost();
-        const [place] = await tx
-          .select({ companyId: branch.companyId })
-          .from(branch)
-          .where(eq(branch.id, confirmed.branchId));
-        const [row] = await tx
-          .insert(payment)
-          .values({
-            bookingId: confirmed.id,
-            companyId: place!.companyId,
-            branchId: confirmed.branchId,
-            kind: "deposit",
-            channel: "online",
-            method,
-            amountSen: closed.amountSen,
-            status: "succeeded",
-            paidAt: now,
-            sourceKey: id,
-          })
-          .returning();
-        const by = {
-          actorLoginId: c.get("auth").login.id,
-          branchId: confirmed.branchId,
-          customerId: confirmed.customerId,
-        };
-        const ctx = { clientIp: c.get("clientIp") };
-        await audit.write(
-          {
-            ...by,
-            action: "payment.create",
-            targetType: "payment",
-            targetId: row!.id,
-            after: { kind: "deposit", method, amountSen: row!.amountSen, bookingId: confirmed.id },
-          },
-          ctx,
-          tx,
-        );
-        await audit.write(
-          {
-            ...by,
-            action: "booking.confirm",
-            targetType: "booking",
-            targetId: confirmed.id,
-            before: { status: "tentative" },
-            after: { status: "confirmed" },
-          },
-          ctx,
-          tx,
-        );
-        await sendBookingConfirmed(tx, outbox, confirmed.id);
-      })
+      .transaction((tx) =>
+        outcome === "success" ? confirmDeposit(tx, outbox, settling, method) : releaseUnpaid(tx, settling),
+      )
       .catch((e: unknown) => {
-        if (!(e instanceof Lost)) throw e;
+        if (!(e instanceof AlreadySettled)) throw e;
       });
 
     // a repeat racing this one may have got there first
     const latest = await find(c, id, "booking.create");
-    return latest?.checkout.status === "succeeded" ? succeeded(latest) : problem(c, 409, "checkout-expired");
+    const settled = latest && outcomeOf(latest);
+    return latest && settled ? answer(latest, settled) : problem(c, 409, "checkout-expired");
   });
 }

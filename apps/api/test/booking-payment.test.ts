@@ -44,7 +44,7 @@ async function addService(code: string, bayType: "wash" | "general", priceSen: n
 }
 
 // open 08:00–18:00 every day, with plenty of Bays so tests don't fight over time
-async function makeBranch() {
+async function makeBranch(bays = 20) {
   const i = ++n;
   const [branch] = await pg.db
     .insert(s.branch)
@@ -63,7 +63,7 @@ async function makeBranch() {
     .insert(s.branchHours)
     .values([0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId: id, weekday, opensAt: "08:00", closesAt: "18:00" })));
   await pg.db.insert(s.bay).values(
-    Array.from({ length: 20 }, (_, b) => ({
+    Array.from({ length: bays }, (_, b) => ({
       branchId: id,
       code: `G${b + 1}`,
       type: "general" as const,
@@ -136,8 +136,12 @@ const checkoutNow = async (cookie: string, id: string) => (await (await getCheck
 const simulate = (cookie: string, id: string, body: Record<string, unknown>) =>
   t.post("club", `/api/club/checkouts/${id}/simulate`, { body, cookie });
 const succeed = { method: "duitnow_qr", outcome: "success" };
+const fail = { method: "card", outcome: "failure" };
 
 const deposits = (bookingId: string) => pg.db.select().from(s.payment).where(eq(s.payment.bookingId, bookingId));
+const bell = (customerId: string) =>
+  pg.db.select().from(s.notification).where(eq(s.notification.customerId, customerId));
+const claims = (bookingId: string) => pg.db.select().from(s.bayClaim).where(eq(s.bayClaim.bookingId, bookingId));
 const runDue = () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
 
 beforeAll(async () => {
@@ -257,19 +261,89 @@ describe("POST /api/club/checkouts/{id}/simulate", () => {
     expect(audit.rows.map((r) => r.action)).toEqual(["booking.confirm", "booking.create", "payment.create"]);
   });
 
-  it("on failure leaves the Booking held, so the Customer can try again", async () => {
+  it("on failure releases the Booking and its Bay time, and audits the release", async () => {
     const m = await makeMember();
     const b = await booked(m, "polish_310");
-    const res = await simulate(m.cookie, b.checkoutId!, { method: "card", outcome: "failure" });
+    const res = await simulate(m.cookie, b.checkoutId!, fail);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       outcome: "failed",
-      checkout: { status: "open", booking: { status: "tentative" } },
+      checkout: { status: "failed", secondsLeft: 0, booking: { status: "released" } },
     });
     expect(await deposits(b.id)).toEqual([]);
+    expect(await claims(b.id)).toEqual([]);
+    expect(await bell(m.customerId)).toEqual([]);
 
-    const again = await simulate(m.cookie, b.checkoutId!, succeed);
-    expect(((await again.json()) as { outcome: string }).outcome).toBe("succeeded");
+    const audit = await pg.owner.query(
+      "SELECT action, actor_login_id, branch_id, customer_id, before, after FROM audit_log WHERE target_id = $1 AND action = 'booking.release'",
+      [b.id],
+    );
+    expect(audit.rows).toEqual([
+      {
+        action: "booking.release",
+        actor_login_id: expect.any(String),
+        branch_id: branchId,
+        customer_id: m.customerId,
+        before: { status: "tentative" },
+        after: { status: "released" },
+      },
+    ]);
+  });
+
+  it("on failure frees the Bay time for someone else", async () => {
+    const tight = await makeBranch(1);
+    const [first, second] = await Promise.all([makeMember(), makeMember()]);
+    const body = (m: Member) => ({
+      branchId: tight,
+      vehicleId: m.vehicleId,
+      serviceIds: [SERVICE.polish_310!],
+      start: myt("2026-12-15 10:00"),
+      acceptTermsVersion: TERMS_VERSION,
+    });
+    const held = await t.post("club", "/api/club/bookings", { body: body(first), cookie: first.cookie });
+    expect(held.status).toBe(201);
+    const taken = await t.post("club", "/api/club/bookings", { body: body(second), cookie: second.cookie });
+    expect(taken.status).toBe(409);
+
+    await simulate(first.cookie, ((await held.json()) as Booked).checkoutId!, fail);
+    const retry = await t.post("club", "/api/club/bookings", { body: body(second), cookie: second.cookie });
+    expect(retry.status).toBe(201);
+  });
+
+  it("after a failure gives the failure again, and a later success pays nothing", async () => {
+    const m = await makeMember();
+    const b = await booked(m, "polish_310");
+    const firstBody = await (await simulate(m.cookie, b.checkoutId!, fail)).json();
+    for (const body of [succeed, fail]) {
+      const res = await simulate(m.cookie, b.checkoutId!, body);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(firstBody);
+    }
+    const racing = await Promise.all([succeed, fail, succeed].map((body) => simulate(m.cookie, b.checkoutId!, body)));
+    expect(racing.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(await deposits(b.id)).toEqual([]);
+    expect(await checkoutNow(m.cookie, b.checkoutId!)).toMatchObject({
+      status: "failed",
+      booking: { status: "released" },
+    });
+    const released = await pg.owner.query(
+      "SELECT 1 FROM audit_log WHERE target_id = $1 AND action = 'booking.release'",
+      [b.id],
+    );
+    expect(released.rowCount).toBe(1);
+    expect((await inbox(pg.db, m.phone)).filter((msg) => msg.event === "booking.confirmed")).toEqual([]);
+  });
+
+  it("settles a success and a failure racing each other on one outcome", async () => {
+    const m = await makeMember();
+    const b = await booked(m, "polish_310");
+    const results = await Promise.all([succeed, fail].map((body) => simulate(m.cookie, b.checkoutId!, body)));
+    const [a, z] = (await Promise.all(results.map((r) => r.json()))) as { outcome: string }[];
+    expect(a).toEqual(z);
+    const after = await checkoutNow(m.cookie, b.checkoutId!);
+    expect(after.status).toBe(a!.outcome);
+    expect(await deposits(b.id)).toHaveLength(a!.outcome === "succeeded" ? 1 : 0);
+    expect(await claims(b.id)).toHaveLength(a!.outcome === "succeeded" ? 1 : 0);
   });
 
   it("gives the first result when repeated, and takes the Deposit once", async () => {
@@ -277,7 +351,7 @@ describe("POST /api/club/checkouts/{id}/simulate", () => {
     const b = await booked(m, "polish_310");
     const first = await simulate(m.cookie, b.checkoutId!, succeed);
     const firstBody = await first.json();
-    for (const body of [succeed, { method: "card", outcome: "failure" }]) {
+    for (const body of [succeed, fail]) {
       const res = await simulate(m.cookie, b.checkoutId!, body);
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual(firstBody);
@@ -364,6 +438,28 @@ describe("the Booking confirmed message", () => {
     });
     expect(msg!.body).toContain(b.code);
     expect(msg!.body).toContain("disahkan");
+  });
+
+  it("rings the in-app bell too, after the Deposit or at once when there is none", async () => {
+    const m = await makeMember();
+    const paid = await booked(m, "polish_310");
+    expect(await bell(m.customerId)).toEqual([]);
+    await simulate(m.cookie, paid.checkoutId!, succeed);
+    const free = await booked(m, "wash");
+    expect(free.status).toBe("confirmed");
+
+    const rings = await bell(m.customerId);
+    expect(rings.map((r) => r.params)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ bookingId: paid.id, code: paid.code }),
+        expect.objectContaining({ bookingId: free.id, code: free.code }),
+      ]),
+    );
+    expect(rings).toHaveLength(2);
+    for (const ring of rings) {
+      expect(ring).toMatchObject({ event: "booking.confirmed", readAt: null });
+      expect(ring.params).toMatchObject({ branch: { en: expect.any(String) }, start: expect.any(String) });
+    }
   });
 });
 

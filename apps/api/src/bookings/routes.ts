@@ -6,6 +6,7 @@ import { bookingAvailabilityRoute, bookingCreateRoute, bookingOptionsRoute } fro
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { newToken, sha256 } from "../auth/tokens.js";
+import type { Db } from "../db/client.js";
 import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import {
   bayClaim,
@@ -19,8 +20,10 @@ import {
   vehicle,
 } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import type { Outbox } from "../messages/outbox.js";
 import { numberSettings } from "../settings.js";
 import { addDays, MINUTE, mytDay } from "../time.js";
+import { bookingAudit } from "./audit.js";
 import { sendBookingConfirmed } from "./confirmed.js";
 import { addOnRules, menuFor, pickServices } from "./menu.js";
 import { depositRule, totals } from "./pricing.js";
@@ -28,7 +31,9 @@ import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 import { currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
+type Tx = Pick<Db, "select" | "insert">;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };
+type NewBooking = typeof booking.$inferSelect;
 
 export const HOLD_MINUTES = 15;
 
@@ -38,6 +43,29 @@ class JustTaken extends Error {}
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newBookingCode = () =>
   `B${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("")}`;
+
+// the checkout the Customer pays the Deposit through, open as long as the hold
+async function openDepositCheckout(tx: Tx, held: NewBooking & { holdExpiresAt: Date }) {
+  const [checkout] = await tx
+    .insert(onlineCheckout)
+    .values({
+      purpose: "deposit",
+      bookingId: held.id,
+      amountSen: held.depositRequiredSen,
+      expiresAt: held.holdExpiresAt,
+      status: "open",
+    })
+    .returning({ id: onlineCheckout.id });
+  return checkout!.id;
+}
+
+// a held Booking waits for its Deposit; any other is confirmed now
+async function holdOrConfirm(tx: Tx, outbox: Outbox, made: NewBooking) {
+  const { holdExpiresAt } = made;
+  if (holdExpiresAt) return openDepositCheckout(tx, { ...made, holdExpiresAt });
+  await sendBookingConfirmed(tx, outbox, made.id);
+  return null;
+}
 
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
@@ -116,6 +144,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     }
 
     const loginId = c.get("auth").login.id;
+    const record = bookingAudit(c, audit, { branchId: resolved.branchId, customerId });
     const { depositSen } = resolved.price;
     const holdExpiresAt = depositSen > 0 ? new Date(resolved.now.getTime() + HOLD_MINUTES * MINUTE) : null;
     const made = await db
@@ -156,33 +185,17 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         }));
         await tx.insert(bookingLine).values(lines.map((line, seq) => ({ ...line, bookingId: row!.id, seq: seq + 1 })));
         await tx.insert(bayClaim).values({ bayId: free.bay.id, timeRange, bookingId: row!.id });
-        const [checkout] = holdExpiresAt
-          ? await tx
-              .insert(onlineCheckout)
-              .values({
-                purpose: "deposit",
-                bookingId: row!.id,
-                amountSen: depositSen,
-                expiresAt: holdExpiresAt,
-                status: "open",
-              })
-              .returning({ id: onlineCheckout.id })
-          : [];
-        await audit.write(
+        await record(
           {
             action: "booking.create",
-            actorLoginId: loginId,
-            branchId: resolved.branchId,
-            customerId: row!.customerId,
             targetType: "booking",
             targetId: row!.id,
             after: { status: row!.status, bay: free.bay.code, start: slot.start, end: slot.end, lines, depositSen },
           },
-          { clientIp: c.get("clientIp") },
           tx,
         );
-        if (!checkout) await sendBookingConfirmed(tx, outbox, row!.id);
-        return { row: row!, bay: free.bay, lines, checkoutId: checkout?.id ?? null };
+        const checkoutId = await holdOrConfirm(tx, outbox, row!);
+        return { row: row!, bay: free.bay, lines, checkoutId };
       })
       .catch((e: unknown) => {
         // two holds inserting the same Bay time at once can deadlock on the check; Postgres aborts one

@@ -4138,7 +4138,7 @@
     },
     "/api/club/checkouts/{id}/simulate": {
       "post": {
-        "summary": "Simulate the payment. Success confirms the Booking; failure leaves it held. A repeat gives the first result.",
+        "summary": "Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result.",
         "security": [
           {
             "apiKey": []

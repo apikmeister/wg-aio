@@ -861,7 +861,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Simulate the payment. Success confirms the Booking; failure leaves it held. A repeat gives the first result. */
+        /** Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result. */
         post: {
             parameters: {
                 query?: never;

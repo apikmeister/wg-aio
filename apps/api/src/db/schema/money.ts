@@ -1,3 +1,4 @@
+import { ONLINE_METHODS } from "@wg/contract";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -16,6 +17,8 @@ import { job } from "./jobs.js";
 import { branch, company } from "./org.js";
 import { pointsHold } from "./points.js";
 import { carSale } from "./showroom.js";
+
+const onlineMethods = sql.raw(ONLINE_METHODS.map((m) => `'${m}'`).join(", "));
 
 export const payment = pgTable(
   "payment",
@@ -63,7 +66,7 @@ export const payment = pgTable(
     check(
       "payment_channel_method",
       sql`(${t.channel} = 'counter' AND ${t.method} IN ('duitnow_qr', 'debit_card', 'credit_card'))
-        OR (${t.channel} = 'online' AND ${t.method} IN ('duitnow_qr', 'fpx', 'card'))
+        OR (${t.channel} = 'online' AND ${t.method} IN (${onlineMethods}))
         OR (${t.channel} = 'showroom' AND ${t.method} IN ('bank_transfer', 'financing', 'card'))`,
     ),
     // car sales go through the showroom only, and aren't a Branch's money

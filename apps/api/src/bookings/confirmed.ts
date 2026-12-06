@@ -1,24 +1,26 @@
+import type { Translated } from "@wg/contract";
 import { eq, sql } from "drizzle-orm";
+import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { booking, branch, customer } from "../db/schema/index.js";
+import { booking, branch, customer, notification } from "../db/schema/index.js";
 import { render } from "../messages/templates.js";
 import type { Outbox } from "../messages/outbox.js";
 import { mytIso } from "../time.js";
 
 // 12/12/2026 10:00, in MYT
-const shown = (at: string) => {
-  const [day, time] = mytIso(new Date(at)).split("T") as [string, string];
+const dayAndTime = (at: Date) => {
+  const [day, time] = mytIso(at).split("T") as [string, string];
   const [y, m, d] = day.split("-");
   return `${d}/${m}/${y} ${time.slice(0, 5)}`;
 };
 
-// "Booking confirmed", in the Customer's message language
+// "Booking confirmed" by WhatsApp, in the Customer's message language, and on their bell
 export async function sendBookingConfirmed(via: Pick<Db, "select" | "insert">, outbox: Outbox, bookingId: string) {
   const [row] = await via
     .select({
       code: booking.code,
       start: sql<string>`lower(${booking.timeRange})`,
-      ready: sql<string>`upper(${booking.timeRange})`,
+      readyAt: sql<string>`upper(${booking.timeRange})`,
       branchName: branch.name,
       customerId: customer.id,
       phone: customer.phone,
@@ -28,8 +30,10 @@ export async function sendBookingConfirmed(via: Pick<Db, "select" | "insert">, o
     .innerJoin(branch, eq(branch.id, booking.branchId))
     .innerJoin(customer, eq(customer.id, booking.customerId))
     .where(eq(booking.id, bookingId));
-  const { code, start, ready, branchName, customerId, phone, language } = row!;
-  const names = branchName as Partial<Record<string, string>> & { en: string };
+  const { code, branchName, customerId, phone, language } = row!;
+  const names = branchName as z.infer<typeof Translated>;
+  const start = new Date(row!.start);
+  const readyAt = new Date(row!.readyAt);
   await outbox.send(
     {
       channel: "whatsapp",
@@ -40,10 +44,15 @@ export async function sendBookingConfirmed(via: Pick<Db, "select" | "insert">, o
       body: render("bookingConfirmed", language, {
         code,
         branch: names[language] ?? names.en,
-        start: shown(start),
-        ready: shown(ready),
+        start: dayAndTime(start),
+        ready: dayAndTime(readyAt),
       }),
     },
     via,
   );
+  await via.insert(notification).values({
+    customerId,
+    event: "booking.confirmed",
+    params: { bookingId, code, branch: names, start: start.toISOString(), readyAt: readyAt.toISOString() },
+  });
 }

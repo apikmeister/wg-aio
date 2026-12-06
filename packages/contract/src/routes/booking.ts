@@ -1,5 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES, BOOKING_STATUSES, CHECKOUT_PURPOSES, CHECKOUT_STATUSES, SIZE_CLASSES } from "../enums.js";
+import {
+  BAY_TYPES,
+  BOOKING_STATUSES,
+  CHECKOUT_PURPOSES,
+  CHECKOUT_STATUSES,
+  ONLINE_METHODS,
+  SIZE_CLASSES,
+} from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { Translated } from "./public.js";
 
@@ -178,8 +185,6 @@ export const bookingOptionsRoute = createRoute({
   },
 });
 
-export const ONLINE_METHODS = ["duitnow_qr", "fpx", "card"] as const;
-
 export const CheckoutParams = z.strictObject({ id: z.uuid() }).openapi("CheckoutParams");
 
 export const Checkout = z
@@ -226,7 +231,7 @@ export const checkoutSimulateRoute = createRoute({
   method: "post",
   path: "/api/club/checkouts/{id}/simulate",
   summary:
-    "Simulate the payment. Success confirms the Booking; failure leaves it held. A repeat gives the first result.",
+    "Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result.",
   security: [{ apiKey: [] }],
   request: {
     params: CheckoutParams,
