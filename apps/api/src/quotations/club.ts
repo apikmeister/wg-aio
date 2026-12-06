@@ -11,7 +11,7 @@ import {
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { bookingAudit } from "../bookings/audit.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { HOLD_MINUTES } from "../bookings/routes.js";
 import { loadBranch } from "../bookings/schedule.js";
 import { claimSlot, holdOrConfirm, nextStarts, vehicleHeld } from "../bookings/service.js";
@@ -170,7 +170,7 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .where(eq(quotationLine.quotationId, id))
       .orderBy(quotationLine.id);
     const minutes = shareOut(workMin, quoted.length);
-    const record = bookingAudit(c, audit, request);
+    const record = actorAudit(c, audit, request);
     const claim: Claim = {
       schedule,
       slot,
@@ -261,7 +261,7 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const now = await clock.now();
     if (!isOpen(found.q, now)) return notOpen(c, found.q, now);
 
-    const record = bookingAudit(c, audit, found.request);
+    const record = actorAudit(c, audit, found.request);
     const declined = await db.transaction(async (tx) => {
       const [locked] = await tx.select().from(quotation).where(eq(quotation.id, id)).for("update");
       if (!isOpen(locked!, now)) return false;

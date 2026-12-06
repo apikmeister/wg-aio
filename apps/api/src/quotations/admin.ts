@@ -7,7 +7,7 @@ import {
   adminQuotationRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { bookingAudit } from "../bookings/audit.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { can } from "../auth/permissions.js";
 import { booking, customer, photo, quotation, quotationRequest, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
@@ -81,7 +81,7 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (!(await linesPriceable(db, lines))) return problem(c, 422, "service-not-offered");
 
     const now = await clock.now();
-    const record = bookingAudit(c, audit, request!);
+    const record = actorAudit(c, audit, request!);
     const made = await db
       .transaction(async (tx) => {
         const [locked] = await tx
@@ -144,7 +144,7 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (!(await linesPriceable(db, lines))) return problem(c, 422, "service-not-offered");
 
     const now = await clock.now();
-    const record = bookingAudit(c, audit, request!);
+    const record = actorAudit(c, audit, request!);
     const made = await db
       .transaction(async (tx) => {
         // the same lock an accept takes, so one waits for the other

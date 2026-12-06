@@ -1,10 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { BookingAudit } from "../bookings/audit.js";
+import type { ActorAudit } from "../http/actor-audit.js";
 import type { Db } from "../db/client.js";
 import { quotation, quotationRequest } from "../db/schema/index.js";
 
 // once the Deposit is in; an expiry that passed while the Customer was paying doesn't undo it
-export async function acceptQuotation(tx: Pick<Db, "update" | "insert">, quotationId: string, record: BookingAudit) {
+export async function acceptQuotation(tx: Pick<Db, "update" | "insert">, quotationId: string, record: ActorAudit) {
   const [accepted] = await tx
     .update(quotation)
     .set({ status: "accepted" })

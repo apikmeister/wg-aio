@@ -8,7 +8,7 @@ import { branch, customer, termsAcceptance, vehicle } from "../db/schema/index.j
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { addDays, MINUTE, mytDay } from "../time.js";
-import { bookingAudit } from "./audit.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { addOnRules, menuFor, pickServices } from "./menu.js";
 import { depositRule, totals } from "./pricing.js";
 import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
@@ -91,7 +91,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     }
 
     const loginId = c.get("auth").login.id;
-    const record = bookingAudit(c, audit, { branchId: resolved.branchId, customerId });
+    const record = actorAudit(c, audit, { branchId: resolved.branchId, customerId });
     const { depositSen } = resolved.price;
     const holdExpiresAt = depositSen > 0 ? new Date(resolved.now.getTime() + HOLD_MINUTES * MINUTE) : null;
     const lines = resolved.items.map((item) => ({

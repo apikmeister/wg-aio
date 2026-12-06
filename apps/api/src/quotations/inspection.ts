@@ -2,7 +2,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { adminInspectionVisitRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { bookingAudit } from "../bookings/audit.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { loadBranch } from "../bookings/schedule.js";
 import { claimSlot, holdOrConfirm, nextStarts } from "../bookings/service.js";
 import type { Claim, Tx } from "../bookings/service.js";
@@ -50,7 +50,7 @@ export function inspectionVisitRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [car] = await db.select({ sizeClass: vehicle.sizeClass }).from(vehicle).where(eq(vehicle.id, vehicleId));
     const [visit] = await db.select({ id: service.id }).from(service).where(eq(service.code, "inspection_visit"));
 
-    const record = bookingAudit(c, audit, request!);
+    const record = actorAudit(c, audit, request!);
     const claim: Claim = {
       schedule,
       slot,
