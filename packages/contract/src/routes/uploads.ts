@@ -3,21 +3,19 @@ import { PHOTO_PURPOSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-export const UPLOAD_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
-// Quotation Request and Listing photos come later
+export const UPLOAD_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const JOB_PHOTO_PURPOSES = ["job_before", "job_after", "job_progress", "job_problem"] as const;
 
 export const UploadRequestBody = z
   .strictObject({
     purpose: z.enum(JOB_PHOTO_PURPOSES),
-    // the Job the photo belongs to
-    targetId: z.uuid(),
+    ownerId: z.uuid(),
     contentType: z.enum(UPLOAD_CONTENT_TYPES),
     bytes: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
   })
   .openapi("UploadRequestBody");
 
-export const UploadTicket = z
+export const PresignedUpload = z
   .strictObject({
     uploadId: z.uuid(),
     url: z.url(),
@@ -25,7 +23,7 @@ export const UploadTicket = z
     fields: z.record(z.string(), z.string()),
     expiresAt: z.iso.datetime(),
   })
-  .openapi("UploadTicket");
+  .openapi("PresignedUpload");
 
 export const Photo = z
   .strictObject({
@@ -48,11 +46,10 @@ export const createUploadRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { body: { required: true, ...json(UploadRequestBody) } },
   responses: {
-    201: { description: "Upload ticket", ...json(UploadTicket) },
+    201: { description: "Presigned upload", ...json(PresignedUpload) },
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
-    403: problemResponse("Not allowed"),
-    404: problemResponse("No such target"),
+    403: problemResponse("Not allowed, or no such Job"),
   },
 });
 

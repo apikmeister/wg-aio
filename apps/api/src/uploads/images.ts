@@ -4,9 +4,7 @@ export const MAX_SIDE = 1600;
 // well past a phone camera, well short of a decompression bomb
 const MAX_INPUT_PIXELS = 50_000_000;
 
-type Kind = "jpeg" | "png" | "webp" | "heif";
-
-const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis"]);
+type Kind = "jpeg" | "png" | "webp";
 
 // what the bytes say the file is, whatever it was called or sent as
 export function sniff(buf: Buffer): Kind | undefined {
@@ -14,7 +12,6 @@ export function sniff(buf: Buffer): Kind | undefined {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpeg";
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
-  if (ascii(4, 8) === "ftyp" && HEIC_BRANDS.has(ascii(8, 12))) return "heif";
   return undefined;
 }
 

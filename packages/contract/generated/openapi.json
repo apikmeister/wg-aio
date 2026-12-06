@@ -350,7 +350,7 @@
         ],
         "additionalProperties": false
       },
-      "UploadTicket": {
+      "PresignedUpload": {
         "type": "object",
         "properties": {
           "uploadId": {
@@ -392,7 +392,7 @@
               "job_problem"
             ]
           },
-          "targetId": {
+          "ownerId": {
             "type": "string",
             "format": "uuid"
           },
@@ -401,8 +401,7 @@
             "enum": [
               "image/jpeg",
               "image/png",
-              "image/webp",
-              "image/heic"
+              "image/webp"
             ]
           },
           "bytes": {
@@ -413,7 +412,7 @@
         },
         "required": [
           "purpose",
-          "targetId",
+          "ownerId",
           "contentType",
           "bytes"
         ],
@@ -1215,11 +1214,11 @@
         },
         "responses": {
           "201": {
-            "description": "Upload ticket",
+            "description": "Presigned upload",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UploadTicket"
+                  "$ref": "#/components/schemas/PresignedUpload"
                 }
               }
             }
@@ -1245,17 +1244,7 @@
             }
           },
           "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such target",
+            "description": "Not allowed, or no such Job",
             "content": {
               "application/problem+json": {
                 "schema": {

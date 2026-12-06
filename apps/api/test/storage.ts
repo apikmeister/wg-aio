@@ -57,12 +57,12 @@ export function useStorage() {
 
 // the browser's half: a multipart POST straight to the bucket, file last
 export async function postToBucket(
-  ticket: { url: string; fields: Record<string, string> },
+  presigned: { url: string; fields: Record<string, string> },
   file: Buffer,
   over: Record<string, string> = {},
 ) {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ ...ticket.fields, ...over })) form.append(k, v);
+  for (const [k, v] of Object.entries({ ...presigned.fields, ...over })) form.append(k, v);
   form.append("file", new Blob([new Uint8Array(file)]), "photo.jpg");
-  return fetch(ticket.url, { method: "POST", body: form });
+  return fetch(presigned.url, { method: "POST", body: form });
 }

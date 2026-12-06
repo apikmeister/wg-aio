@@ -907,13 +907,13 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Upload ticket */
+                /** @description Presigned upload */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["UploadTicket"];
+                        "application/json": components["schemas"]["PresignedUpload"];
                     };
                 };
                 /** @description Invalid input */
@@ -934,17 +934,8 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not allowed */
+                /** @description Not allowed, or no such Job */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description No such target */
-                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1318,7 +1309,7 @@ export interface components {
             width: number;
             height: number;
         };
-        UploadTicket: {
+        PresignedUpload: {
             /** Format: uuid */
             uploadId: string;
             /** Format: uri */
@@ -1333,9 +1324,9 @@ export interface components {
             /** @enum {string} */
             purpose: "job_before" | "job_after" | "job_progress" | "job_problem";
             /** Format: uuid */
-            targetId: string;
+            ownerId: string;
             /** @enum {string} */
-            contentType: "image/jpeg" | "image/png" | "image/webp" | "image/heic";
+            contentType: "image/jpeg" | "image/png" | "image/webp";
             bytes: number;
         };
         HealthResponse: {

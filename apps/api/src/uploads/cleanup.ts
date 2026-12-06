@@ -4,7 +4,7 @@ import type { Db } from "../db/client.js";
 import { upload } from "../db/schema/index.js";
 import type { DueJob } from "../due/runner.js";
 import { DAY } from "../time.js";
-import { QUARANTINE } from "./routes.js";
+import { QUARANTINE } from "./storage.js";
 import type { Storage } from "./storage.js";
 
 // real time, like the bucket's own timestamps

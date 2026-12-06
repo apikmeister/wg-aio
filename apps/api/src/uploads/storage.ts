@@ -10,14 +10,18 @@ import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { S3Settings } from "../config.js";
 
-export type PostTicket = { url: string; fields: Record<string, string> };
+export const QUARANTINE = "quarantine/";
+export const quarantineKey = (uploadId: string) => `${QUARANTINE}${uploadId}`;
+export const cleanKey = (photoId: string) => `clean/${photoId}.webp`;
+
+export type PresignedPost = { url: string; fields: Record<string, string> };
 
 // the bucket is private: the browser only ever gets presigned links
 export type Storage = {
   presignPost(
     key: string,
     opts: { contentType: string; maxBytes: number; metadata: Record<string, string>; expiresIn: number },
-  ): Promise<PostTicket>;
+  ): Promise<PresignedPost>;
   presignGet(key: string, expiresIn: number): Promise<string>;
   head(key: string): Promise<{ size: number; metadata: Record<string, string> } | undefined>;
   read(key: string): Promise<Buffer>;
