@@ -103,6 +103,15 @@ input::placeholder {
   letter-spacing: -0.01em;
 }
 
+/* sticky bars at the foot of the Member App sit above the Demo Panel's button */
+.wg-bottom-bar {
+  bottom: 0;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+html[data-demo] .wg-bottom-bar {
+  bottom: 3.5rem;
+}
+
 .wg-demo-banner {
   background: #ffc800;
   color: #16181d;

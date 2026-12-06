@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { MockPayment } from "@/components/club/mock-payment";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { CHECKOUT, checkoutBody } from "./support/club";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { renderInApp } from "./support/render";
+
+const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => `/pay/${CHECKOUT}` }));
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+
+const checkout = (over: Record<string, unknown> = {}) =>
+  backend.on("GET /api/club/checkouts/{id}", { status: 200, body: checkoutBody(over) });
+
+const settled = (outcome: "succeeded" | "failed") => ({
+  status: 200,
+  body: {
+    outcome,
+    checkout: checkoutBody({
+      status: outcome,
+      secondsLeft: 0,
+      booking: { ...checkoutBody().booking, status: outcome === "succeeded" ? "confirmed" : "released" },
+    }),
+  },
+});
+
+beforeEach(() => {
+  backend.reset();
+  vi.clearAllMocks();
+  checkout();
+});
+
+describe("the mock payment page", () => {
+  it("shows the server's amount, the hold countdown from its secondsLeft, and the methods", async () => {
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Pay the Deposit" })).toBeTruthy();
+    expect(screen.getByText("Demo")).toBeTruthy();
+    expect(screen.getByText("Booking BK7Q2M")).toBeTruthy();
+    expect(screen.getByText("RM 100.00")).toBeTruthy();
+    expect(screen.getByRole("timer", { name: "Time held for" }).textContent).toMatch(/^14:3[12]$/);
+    const methods = screen.getByRole("radiogroup", { name: "Pay with" });
+    expect(
+      within(methods)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["DuitNow QR", "FPX online banking", "Card"]);
+    expect((within(methods).getByRole("radio", { name: "DuitNow QR" }) as HTMLInputElement).checked).toBe(true);
+    expect(backend.callsTo("GET /api/club/checkouts/{id}")[0]?.path).toBe(`/api/club/checkouts/${CHECKOUT}`);
+  });
+
+  it("simulates a success with the picked method, confirms, then goes Home", async () => {
+    backend.on("POST /api/club/checkouts/{id}/simulate", settled("succeeded"));
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("radio", { name: "FPX online banking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+
+    expect(await screen.findByRole("heading", { name: "Booking confirmed" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/checkouts/{id}/simulate").map((c) => c.body)).toEqual([
+      { method: "fpx", outcome: "success" },
+    ]);
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"), { timeout: 4000 });
+  });
+
+  it("simulates a failure and offers to try again", async () => {
+    backend.on("POST /api/club/checkouts/{id}/simulate", settled("failed"));
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate failure" }));
+
+    expect(await screen.findByRole("heading", { name: "The payment didn't go through" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/checkouts/{id}/simulate")[0]?.body).toEqual({
+      method: "duitnow_qr",
+      outcome: "failure",
+    });
+    expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/book");
+    expect(screen.queryByRole("button", { name: "Simulate success" })).toBeNull();
+  });
+
+  it("says the hold ran out when the server says so", async () => {
+    checkout({ status: "expired", secondsLeft: 0 });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByRole("heading", { name: "The hold ran out" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Simulate success" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/book");
+  });
+
+  it("says the hold ran out once the countdown reaches zero, and checks with the server", async () => {
+    checkout({ secondsLeft: 1 });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    await screen.findByRole("button", { name: "Simulate success" });
+    checkout({ status: "expired", secondsLeft: 0 });
+    expect(await screen.findByRole("heading", { name: "The hold ran out" }, { timeout: 4000 })).toBeTruthy();
+    await waitFor(() => expect(backend.callsTo("GET /api/club/checkouts/{id}").length).toBeGreaterThan(1));
+  });
+
+  it("says the hold ran out when the server refuses a late simulate", async () => {
+    backend.on("POST /api/club/checkouts/{id}/simulate", problemReply("checkout-expired", 409));
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate success" }));
+    expect(await screen.findByRole("heading", { name: "The hold ran out" })).toBeTruthy();
+  });
+
+  it("shows a paid checkout as confirmed", async () => {
+    checkout({ status: "succeeded", secondsLeft: 0, booking: { ...checkoutBody().booking, status: "confirmed" } });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByRole("heading", { name: "Booking confirmed" })).toBeTruthy();
+  });
+
+  it("says when there's no such payment", async () => {
+    backend.on("GET /api/club/checkouts/{id}", problemReply("not-found", 404));
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByText("We couldn't find that payment.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to Home" })).toBeTruthy();
+  });
+
+  it("shows a skeleton while loading, and a retry when it fails", async () => {
+    backend.on("GET /api/club/checkouts/{id}", problemReply("internal", 500));
+    renderInApp(<MockPayment id={CHECKOUT} />, "zh-CN");
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    checkout();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "支付订金" })).toBeTruthy();
+  });
+});

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { SignOutButton } from "@/components/sign-out-button";
-import { ThemeToggle } from "@/components/theme";
+import { ClubBackLink, ClubBottomNav } from "@/components/club/nav";
+import { MemberPrefs } from "@/components/club/prefs";
 import { Wordmark } from "@/components/wordmark";
 import { requireMe } from "@/lib/server/backend";
 
@@ -11,16 +11,15 @@ export default async function MemberShell({ children }: { children: ReactNode })
   const t = await getTranslations("app");
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-      <header className="flex items-center justify-between gap-2 px-4 py-3">
-        <Wordmark name={t("club")} />
-        <div className="flex items-center gap-1">
-          <ThemeToggle />
-          <div className="w-auto">
-            <SignOutButton site="club" />
-          </div>
+      <header className="flex flex-col gap-2 px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <Wordmark name={t("club")} />
+          <MemberPrefs />
         </div>
+        <ClubBackLink />
       </header>
-      <main className="flex flex-1 flex-col gap-4 px-4 pb-8">{children}</main>
+      <main className="flex flex-1 flex-col gap-5 px-4 pb-6">{children}</main>
+      <ClubBottomNav />
     </div>
   );
 }

@@ -58,7 +58,9 @@ export async function startFakeBackend() {
       const reply = typeof handler === "function" ? await handler(call) : handler;
       const type = reply.status >= 400 ? "application/problem+json" : "application/json";
       res.writeHead(reply.status, { ...(reply.body === undefined ? {} : { "content-type": type }), ...reply.headers });
-      res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
+      // a reply that names its own type (an SVG, say) goes out as it is
+      const asIs = typeof reply.body === "string" && reply.headers?.["content-type"] !== undefined;
+      res.end(reply.body === undefined ? undefined : asIs ? reply.body : JSON.stringify(reply.body));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
