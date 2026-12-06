@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "test": "turbo run test",
+    "e2e": "turbo run build --filter=@wg/api --filter=@wg/web && pnpm --filter @wg/e2e e2e",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "contract:generate": "pnpm --filter @wg/contract generate",

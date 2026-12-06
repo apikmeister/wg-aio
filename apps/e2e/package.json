@@ -1,0 +1,21 @@
+{
+  "name": "@wg/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "3.1175.0",
+    "@playwright/test": "1.65.1",
+    "@testcontainers/minio": "12.2.2",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "24.19.4",
+    "@wg/config": "workspace:*",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3"
+  }
+}
