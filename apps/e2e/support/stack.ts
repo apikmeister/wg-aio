@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { MinioContainer } from "@testcontainers/minio";
+import type { StartedMinioContainer } from "@testcontainers/minio";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { ACCESS_CODE } from "./demo.js";
@@ -58,15 +59,39 @@ function start(name: string, args: string[], env: Record<string, string>, cwd: s
   return { name, child, output };
 }
 
+const hasExited = ({ child }: Proc) => child.exitCode !== null || child.signalCode !== null;
+
+const exitOf = ({ child }: Proc) =>
+  new Promise<number | null>((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) resolve(child.exitCode);
+    else child.once("exit", resolve);
+  });
+
 async function finished(proc: Proc) {
-  const code = await new Promise<number | null>((resolve) => proc.child.on("exit", resolve));
+  const code = await exitOf(proc);
   if (code !== 0) throw new Error(`${proc.name} exited with ${code}:\n${proc.output.join("")}`);
+}
+
+async function halt(proc: Proc, timeoutMs = 10_000) {
+  if (hasExited(proc)) return;
+  const exit = exitOf(proc);
+  proc.child.kill();
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), timeoutMs);
+  });
+  const outcome = await Promise.race([exit, late]);
+  clearTimeout(timer);
+  if (outcome === "late") {
+    proc.child.kill("SIGKILL");
+    await exit;
+  }
 }
 
 async function waitFor(proc: Proc, url: string, timeoutMs = 90_000) {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
-    if (proc.child.exitCode !== null) throw new Error(`${proc.name} stopped:\n${proc.output.join("")}`);
+    if (hasExited(proc)) throw new Error(`${proc.name} stopped:\n${proc.output.join("")}`);
     try {
       if ((await fetch(url)).ok) return;
     } catch {
@@ -77,100 +102,126 @@ async function waitFor(proc: Proc, url: string, timeoutMs = 90_000) {
   throw new Error(`${proc.name} didn't come up at ${url}:\n${proc.output.join("")}`);
 }
 
-// Postgres and MinIO in containers, then the built API in Demo Mode and the built web app
-export async function startStack() {
-  const [pg, minio] = await Promise.all([
+async function startContainers() {
+  const [pg, minio] = await Promise.allSettled([
     new PostgreSqlContainer(POSTGRES_IMAGE).start(),
     new MinioContainer(MINIO_IMAGE).start(),
   ]);
+  if (pg.status === "fulfilled" && minio.status === "fulfilled") return { pg: pg.value, minio: minio.value };
+  await Promise.allSettled([pg, minio].flatMap((r) => (r.status === "fulfilled" ? [r.value.stop()] : [])));
+  throw pg.status === "rejected" ? pg.reason : (minio as PromiseRejectedResult).reason;
+}
 
-  const s3 = new S3Client({
-    region: "us-east-1",
-    endpoint: minio.getConnectionUrl(),
-    forcePathStyle: true,
-    credentials: { accessKeyId: minio.getUsername(), secretAccessKey: minio.getPassword() },
-  });
-  await s3.send(new CreateBucketCommand({ Bucket: "wg-photos" }));
-  s3.destroy();
-
-  // a Demo Mode host creates the reset login before migrating, and the app's login after
-  await psql(pg, "CREATE ROLE wg_demo_reset LOGIN PASSWORD 'test'");
-  await finished(
-    start("migrate", ["dist/migrate.js"], { MIGRATE_DATABASE_URL: pg.getConnectionUri() }, repo("apps/api")),
-  );
-  await psql(pg, "CREATE ROLE wg_api LOGIN PASSWORD 'test' IN ROLE wg_app");
-
-  const [apiPort, webPort] = await Promise.all([freePort(), freePort()]);
-  const origins = {
-    ORIGIN_ROOT: `http://localhost:${webPort}`,
-    ORIGIN_CLUB: `http://club.localhost:${webPort}`,
-    ORIGIN_ADMIN: `http://admin.localhost:${webPort}`,
-  };
-  const backendUrl = `http://127.0.0.1:${apiPort}`;
-
-  const api = start(
-    "api",
-    ["dist/server.js"],
-    {
-      ...origins,
-      NODE_ENV: "production",
-      HOST: "127.0.0.1",
-      PORT: String(apiPort),
-      API_KEY,
-      SCHEDULER_KEY,
-      DEMO_MODE: "true",
-      DATABASE_URL: loginUrl(pg, "wg_api"),
-      IP_HASH_SALT: SALT,
-      AUTH_SECRET,
-      WEB_URL: origins.ORIGIN_ROOT,
-      CACHE_REFRESH_KEY,
-      S3_ENDPOINT: minio.getConnectionUrl(),
-      S3_REGION: "us-east-1",
-      S3_BUCKET: "wg-photos",
-      S3_ACCESS_KEY_ID: minio.getUsername(),
-      S3_SECRET_ACCESS_KEY: minio.getPassword(),
-      S3_FORCE_PATH_STYLE: "true",
-      DEMO_ACCESS_CODE: ACCESS_CODE,
-      DEMO_PERSONA_PASSWORD: PERSONA_PASSWORD,
-      DEMO_RESET_DATABASE_URL: loginUrl(pg, "wg_demo_reset"),
-    },
-    repo("apps/api"),
-  );
-
-  const nextBin = createRequire(repo("apps/web/package.json")).resolve("next/dist/bin/next");
-  const web = start(
-    "web",
-    [nextBin, "start", "--port", String(webPort)],
-    {
-      ...origins,
-      NODE_ENV: "production",
-      NEXT_TELEMETRY_DISABLED: "1",
-      BACKEND_URL: backendUrl,
-      API_KEY,
-      CACHE_REFRESH_KEY,
-      DEMO_MODE: "true",
-      TRUSTED_PROXY_HOPS: "1",
-    },
-    repo("apps/web"),
-  );
-
+// Postgres and MinIO in containers, then the built API in Demo Mode and the built web app
+export async function startStack() {
+  const { pg, minio } = await startContainers();
+  const procs: Proc[] = [];
   const stop = async () => {
-    for (const p of [web, api]) p.child.kill();
-    await Promise.all([pg.stop(), minio.stop()]);
+    await Promise.all(procs.map((p) => halt(p)));
+    await Promise.allSettled([pg.stop(), minio.stop()]);
   };
 
   try {
-    await Promise.all([
-      waitFor(api, `${backendUrl}/api/internal/health`),
-      waitFor(web, `${origins.ORIGIN_ROOT}/robots.txt`),
-    ]);
+    const s3 = new S3Client({
+      region: "us-east-1",
+      endpoint: minio.getConnectionUrl(),
+      forcePathStyle: true,
+      credentials: { accessKeyId: minio.getUsername(), secretAccessKey: minio.getPassword() },
+    });
+    await s3.send(new CreateBucketCommand({ Bucket: "wg-photos" }));
+    s3.destroy();
+
+    // a Demo Mode host creates the reset login before migrating, and the app's login after
+    await psql(pg, "CREATE ROLE wg_demo_reset LOGIN PASSWORD 'test'");
+    const migrate = start(
+      "migrate",
+      ["dist/migrate.js"],
+      { MIGRATE_DATABASE_URL: pg.getConnectionUri() },
+      repo("apps/api"),
+    );
+    procs.push(migrate);
+    await finished(migrate);
+    await psql(pg, "CREATE ROLE wg_api LOGIN PASSWORD 'test' IN ROLE wg_app");
+
+    const { origins, backendUrl } = await launch(pg, minio, procs);
     await resetDemo(backendUrl, origins.ORIGIN_ROOT);
+    return { origins, stop };
   } catch (err) {
     await stop();
     throw err;
   }
+}
 
-  return { origins, stop };
+// a free port can be taken before the server binds it, so a clash gets fresh ports
+async function launch(pg: StartedPostgreSqlContainer, minio: StartedMinioContainer, procs: Proc[], tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    const [apiPort, webPort] = await Promise.all([freePort(), freePort()]);
+    const origins = {
+      ORIGIN_ROOT: `http://localhost:${webPort}`,
+      ORIGIN_CLUB: `http://club.localhost:${webPort}`,
+      ORIGIN_ADMIN: `http://admin.localhost:${webPort}`,
+    };
+    const backendUrl = `http://127.0.0.1:${apiPort}`;
+
+    const api = start(
+      "api",
+      ["dist/server.js"],
+      {
+        ...origins,
+        NODE_ENV: "production",
+        HOST: "127.0.0.1",
+        PORT: String(apiPort),
+        API_KEY,
+        SCHEDULER_KEY,
+        DEMO_MODE: "true",
+        DATABASE_URL: loginUrl(pg, "wg_api"),
+        IP_HASH_SALT: SALT,
+        AUTH_SECRET,
+        WEB_URL: origins.ORIGIN_ROOT,
+        CACHE_REFRESH_KEY,
+        S3_ENDPOINT: minio.getConnectionUrl(),
+        S3_REGION: "us-east-1",
+        S3_BUCKET: "wg-photos",
+        S3_ACCESS_KEY_ID: minio.getUsername(),
+        S3_SECRET_ACCESS_KEY: minio.getPassword(),
+        S3_FORCE_PATH_STYLE: "true",
+        DEMO_ACCESS_CODE: ACCESS_CODE,
+        DEMO_PERSONA_PASSWORD: PERSONA_PASSWORD,
+        DEMO_RESET_DATABASE_URL: loginUrl(pg, "wg_demo_reset"),
+      },
+      repo("apps/api"),
+    );
+
+    const nextBin = createRequire(repo("apps/web/package.json")).resolve("next/dist/bin/next");
+    const web = start(
+      "web",
+      [nextBin, "start", "--port", String(webPort)],
+      {
+        ...origins,
+        NODE_ENV: "production",
+        NEXT_TELEMETRY_DISABLED: "1",
+        BACKEND_URL: backendUrl,
+        API_KEY,
+        CACHE_REFRESH_KEY,
+        DEMO_MODE: "true",
+        TRUSTED_PROXY_HOPS: "1",
+      },
+      repo("apps/web"),
+    );
+    procs.push(api, web);
+
+    try {
+      await Promise.all([
+        waitFor(api, `${backendUrl}/api/internal/health`),
+        waitFor(web, `${origins.ORIGIN_ROOT}/robots.txt`),
+      ]);
+      return { origins, backendUrl };
+    } catch (err) {
+      await Promise.all([halt(api), halt(web)]);
+      const clash = [api, web].some((p) => p.output.join("").includes("EADDRINUSE"));
+      if (!clash || attempt >= tries) throw err;
+    }
+  }
 }
 
 // Reset demo loads the seed and sets the Demo Clock to the story morning

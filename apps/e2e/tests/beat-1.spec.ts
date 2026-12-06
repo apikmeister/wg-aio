@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { ACCESS_CODE } from "../support/demo.js";
 
 const origin = (name: "ORIGIN_ROOT" | "ORIGIN_ADMIN") => {
@@ -7,7 +8,7 @@ const origin = (name: "ORIGIN_ROOT" | "ORIGIN_ADMIN") => {
   return value;
 };
 
-test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) => {
+async function signInAsOwner(page: Page) {
   // the Live Link: the Access Code in the path, then the Demo Hub
   await page.goto(`${origin("ORIGIN_ROOT")}/enter/${ACCESS_CODE}`);
   await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
@@ -20,6 +21,10 @@ test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) =
 
   await expect(page).toHaveURL(`${origin("ORIGIN_ADMIN")}/`);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+}
+
+test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) => {
+  await signInAsOwner(page);
   await expect(page.getByText(/As of Sat, 12 Dec 2026, 08:3\d/)).toBeVisible();
 
   // the seed's story morning at Cheras: 7 Bookings filling 780 of 3,300 Bay minutes
@@ -48,4 +53,39 @@ test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) =
   // narrowing to one Branch
   await page.getByRole("radio", { name: "Cheras" }).click();
   await expect(today.getByRole("group")).toHaveCount(1);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("the dashboard fits the width without scrolling sideways", async ({ page }) => {
+    await signInAsOwner(page);
+    await expect(page.getByRole("region", { name: "Showroom" })).toBeVisible();
+    const { scrollWidth, clientWidth } = await page.evaluate(() => {
+      const html = document.documentElement;
+      return { scrollWidth: html.scrollWidth, clientWidth: html.clientWidth };
+    });
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+});
+
+test.describe("in dark mode", () => {
+  test.use({ colorScheme: "dark" });
+
+  // the Login's saved theme wins over the browser's, so the Owner switches
+  test("the dashboard turns dark and stays dark", async ({ page }) => {
+    await signInAsOwner(page);
+    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Today" })).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+    // the computed colour may be oklch, so let a canvas turn it into RGB
+    const [r, g, b] = await page.evaluate(() => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    });
+    expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeLessThan(64);
+  });
 });
