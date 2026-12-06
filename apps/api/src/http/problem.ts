@@ -20,7 +20,9 @@ export type ProblemSlug =
   | "clock-in-past"
   | "seed-check-failed"
   | "already-staff"
-  | "conflict";
+  | "conflict"
+  | "upload-missing"
+  | "upload-rejected";
 
 type Extra = {
   errors?: { path: string; message: string }[];

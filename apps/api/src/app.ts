@@ -19,6 +19,8 @@ import type { KeyRejections } from "./http/key-rejections.js";
 import { keyMatches } from "./http/keys.js";
 import { problem } from "./http/problem.js";
 import type { Outbox } from "./messages/outbox.js";
+import { uploadRoutes } from "./uploads/routes.js";
+import type { Storage } from "./uploads/storage.js";
 
 export type AppEnv = {
   Variables: {
@@ -44,6 +46,7 @@ export type Deps = {
   outbox: Outbox;
   cache: CacheRefresher;
   demoReset?: DemoReset | undefined;
+  storage: Storage;
 };
 
 export function createApp(config: Config, deps: Deps) {
@@ -97,6 +100,7 @@ export function createApp(config: Config, deps: Deps) {
     demoRoutes(app, config, config.demo, deps);
   }
   authRoutes(app, config, deps);
+  uploadRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 
