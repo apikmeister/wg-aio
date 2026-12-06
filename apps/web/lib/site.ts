@@ -14,3 +14,5 @@ export const AUTH_ROUTES = {
 
 // set by proxy.ts on every page request, after removing whatever the visitor sent
 export const SITE_HEADER = "x-wg-site";
+// set by proxy.ts when a Demo Mode visitor has no access yet, so the page is the bare gate
+export const GATE_HEADER = "x-wg-gate";

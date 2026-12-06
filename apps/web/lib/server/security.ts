@@ -3,6 +3,7 @@ export const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Permissions-Policy": "camera=()",
+  "X-Robots-Tag": "noindex, nofollow",
 } as const;
 
 export function newNonce(): string {

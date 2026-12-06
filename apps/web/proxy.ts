@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
 import { contentSecurityPolicy, newNonce, withSecurityHeaders } from "@/lib/server/security";
-import { SITE_HEADER } from "@/lib/site";
+import { GATE_HEADER, SITE_HEADER } from "@/lib/site";
+import type { Site } from "@/lib/site";
 
 const REVALIDATE_PATH = "/_internal/revalidate";
 
@@ -20,6 +22,10 @@ function normalisedPath(pathname: string): string | null {
 
 const isInternalApi = (path: string) => path === "/api/internal" || path.startsWith("/api/internal/");
 
+// the only pages open before the access cookie: each trades a code for it and redirects
+const opensTheGate = (site: Site, path: string) =>
+  path === "/enter/hop" || (site === "root" && /^\/enter\/[^/]+$/.test(path));
+
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname, search } = request.nextUrl;
   // the backend calls this from inside the network, under whatever host it uses
@@ -31,6 +37,13 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const env = serverEnv();
   const site = siteForHost(request.headers.get("host"), env.origins);
   if (!site) return notFound();
+
+  if (path === "/robots.txt") {
+    const robots = new Response("User-agent: *\nDisallow: /\n", {
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+    return withSecurityHeaders(robots);
+  }
 
   // files in public/assets, the same on every site
   if (path.startsWith("/assets/")) return withSecurityHeaders(NextResponse.next());
@@ -52,6 +65,15 @@ export async function proxy(request: NextRequest): Promise<Response> {
   // Next reads the nonce for its own scripts from the request's CSP
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", csp);
+
+  if (env.demoMode && !opensTheGate(site, path)) {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    if (!(await hasDemoAccess(token, site, ip, env))) {
+      headers.set(GATE_HEADER, "1");
+      const gate = new URL(`/gate${search}`, request.url);
+      return withSecurityHeaders(NextResponse.rewrite(gate, { request: { headers } }), csp);
+    }
+  }
 
   const target = new URL(`/${site}${pathname === "/" ? "" : pathname}${search}`, request.url);
   return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp);

@@ -4557,6 +4557,46 @@
       }
     },
     "/api/demo/clock": {
+      "get": {
+        "summary": "The Demo Clock's current time, for the Demo Panel",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Demo Clock time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoClock"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo Mode is off (404) or there's no valid access cookie (403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demo Mode is off (404) or there's no valid access cookie (403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Move the Demo Clock forward, then run the due jobs. Never into the past.",
         "security": [

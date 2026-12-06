@@ -192,6 +192,18 @@ describe("the Demo Clock", () => {
     expect(dueRuns).toBe(runs);
   });
 
+  it("reads the current time for the Demo Panel on any site", async () => {
+    for (const [site, cookie] of [
+      ["root", root],
+      ["club", club],
+      ["admin", admin],
+    ] as const) {
+      const res = await t.get(site, "/api/demo/clock", { cookie });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ now: await clockNow() });
+    }
+  });
+
   it("keeps real time running underneath", async () => {
     const before = await clockNow();
     t.advance(DAY);

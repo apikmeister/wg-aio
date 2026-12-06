@@ -5,16 +5,21 @@ import type { FormEvent } from "react";
 import { Button, Input, Label, ListBox, Select, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { PersonaList } from "@/components/demo/personas";
+import type { CustomerPersona } from "@/components/demo/personas";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { isLocale } from "@/lib/prefs";
 import { ProblemAlert, useCountdown, useProblem, useSignedIn } from "./shared";
 
 type Method = "phone" | "email";
+// a code a persona card already asked for and read back
+type Prefill = { phone: string; code: string; resendInSeconds: number; n: number };
 
-export function ClubSignIn() {
+export function ClubSignIn({ demo = false, persona = null }: { demo?: boolean; persona?: string | null }) {
   const t = useTranslations("signIn");
   const [method, setMethod] = useState<Method>("phone");
+  const [prefill, setPrefill] = useState<Prefill | null>(null);
 
   return (
     <div className="flex flex-col gap-5">
@@ -32,21 +37,77 @@ export function ClubSignIn() {
         <ToggleButton id="phone">{t("withPhone")}</ToggleButton>
         <ToggleButton id="email">{t("withEmail")}</ToggleButton>
       </ToggleButtonGroup>
-      {method === "phone" ? <PhoneFlow /> : <EmailForm />}
+      {method === "phone" ? <PhoneFlow key={prefill?.n ?? 0} prefill={prefill} /> : <EmailForm />}
+      {demo && (
+        <CustomerCards
+          initial={persona}
+          onFilled={(filled) => {
+            setMethod("phone");
+            setPrefill({ ...filled, n: (prefill?.n ?? 0) + 1 });
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function PhoneFlow() {
+function CustomerCards({
+  initial,
+  onFilled,
+}: {
+  initial: string | null;
+  onFilled: (filled: Omit<Prefill, "n">) => void;
+}) {
+  const t = useTranslations("demo");
+  const { problem, clear, fail } = useProblem();
+  const [picked, setPicked] = useState(initial);
+
+  const use = useMutation({
+    mutationFn: async (p: CustomerPersona) => {
+      const { resendInSeconds } = await dataOrThrow(api.POST("/api/club/auth/otp", { body: { phone: p.phone } }));
+      const { code } = await dataOrThrow(
+        api.GET("/api/demo/personas/{id}/latest-code", { params: { path: { id: p.id } } }),
+      );
+      return { phone: p.phone, code, resendInSeconds };
+    },
+    onMutate: (p) => {
+      clear();
+      setPicked(p.id);
+    },
+    onSuccess: onFilled,
+    onError: fail,
+  });
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-separator pt-4">
+      <h2 className="text-sm font-semibold">{t("personasTitle")}</h2>
+      <p className="text-xs text-muted">{t("customerLead")}</p>
+      <ProblemAlert problem={problem} />
+      <PersonaList
+        site="club"
+        picked={picked}
+        busyId={use.isPending ? use.variables?.id : null}
+        onUse={(p) => {
+          if (p.kind === "customer" && p.enabled) use.mutate(p);
+        }}
+      />
+    </section>
+  );
+}
+
+function PhoneFlow({ prefill = null }: { prefill?: Prefill | null }) {
   const t = useTranslations("signIn");
+  const tDemo = useTranslations("demo");
   const locale = useLocale();
   const signedIn = useSignedIn();
   const { problem, locked, clear, fail } = useProblem();
   const [countryCode, setCountryCode] = useState<string>(COUNTRY_CODES[0]);
   const [local, setLocal] = useState("");
-  const [code, setCode] = useState("");
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [resendAt, setResendAt] = useState<number | null>(null);
+  const [code, setCode] = useState(prefill?.code ?? "");
+  const [sentTo, setSentTo] = useState<string | null>(prefill?.phone ?? null);
+  const [resendAt, setResendAt] = useState<number | null>(() =>
+    prefill ? Date.now() + prefill.resendInSeconds * 1000 : null,
+  );
   const resendIn = useCountdown(resendAt);
 
   const send = useMutation({
@@ -131,6 +192,7 @@ function PhoneFlow() {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <p className="text-sm text-muted" role="status">
         {t("codeSent", { phone: sentTo })}
+        {prefill && prefill.phone === sentTo && ` ${tDemo("codeFromInbox", { code: prefill.code })}`}
       </p>
       <TextField value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} isDisabled={locked}>
         <Label>{t("code")}</Label>
