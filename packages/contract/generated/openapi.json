@@ -2219,6 +2219,44 @@
         ],
         "additionalProperties": false
       },
+      "ClubBranches": {
+        "type": "object",
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubBranch"
+            }
+          }
+        },
+        "required": [
+          "branches"
+        ],
+        "additionalProperties": false
+      },
+      "ClubBranch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AdminBranch"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "appointmentRecommended": {
+                "type": "boolean"
+              },
+              "doesFilm": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "appointmentRecommended",
+              "doesFilm"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "Photo": {
         "type": "object",
         "properties": {
@@ -2741,6 +2779,27 @@
           "url",
           "expiresAt"
         ],
+        "additionalProperties": false
+      },
+      "PreferencesBody": {
+        "type": "object",
+        "properties": {
+          "uiLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "QuotationBooking": {
@@ -6810,6 +6869,58 @@
         }
       }
     },
+    "/api/club/branches": {
+      "get": {
+        "summary": "Every Branch a Member can book at",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubBranches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a Member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/uploads/{uploadId}/complete": {
       "post": {
         "summary": "Check and clean an uploaded photo, then record it",
@@ -7208,6 +7319,68 @@
           },
           "404": {
             "description": "No such photo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/preferences": {
+      "put": {
+        "summary": "Save the signed-in Member's interface language and theme to their Login",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a Member",
             "content": {
               "application/problem+json": {
                 "schema": {
