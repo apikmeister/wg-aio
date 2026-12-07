@@ -200,6 +200,23 @@ describe("POST /api/club/quotation-requests", () => {
     expect(await typeOf(res)).toBe("/problems/no-film-here");
   });
 
+  it("lets the owner ask and accept while someone else's claim on the plate is held, and refuses the claimant", async () => {
+    const [owner, claimant] = await Promise.all([makeMember(), makeMember()]);
+    await pg.db.insert(s.ownershipTransfer).values({
+      vehicleId: owner.vehicleId,
+      fromCustomerId: owner.customerId,
+      toCustomerId: claimant.customerId,
+      status: "held",
+    });
+    const { quote } = await issued(owner);
+    const offered = (await (await startsOn(owner, quote.id, "2026-12-29")).json()) as { starts: { start: string }[] };
+    expect((await accept(owner, quote.id, offered.starts[0]!.start)).status).toBe(201);
+
+    const res = await requestQuote(claimant, { vehicleId: owner.vehicleId });
+    expect(res.status).toBe(409);
+    expect(await typeOf(res)).toBe("/problems/vehicle-held");
+  });
+
   it("treats someone else's Vehicle like a missing one", async () => {
     const [mine, theirs] = await Promise.all([makeMember(), makeMember()]);
     for (const vehicleId of [theirs.vehicleId, crypto.randomUUID()]) {

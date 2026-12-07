@@ -12,7 +12,6 @@ import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 import type { BranchSchedule, FreeBayOptions } from "./schedule.js";
 import type { Db } from "../db/client.js";
 import type { BayType } from "../catalogue.js";
-import { vehicleHeld } from "./service.js";
 import { currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
@@ -27,7 +26,6 @@ export type OwnedVehicle = typeof vehicle.$inferSelect & { ownerCustomerId: stri
 export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
   // the Branch's menu for the Vehicle's Size Class, at its owner's Tier discount
   async function menuContext(c: Ctx, branchId: string, booked: OwnedVehicle) {
-    if (await vehicleHeld(db, booked.id)) return { refused: problem(c, 409, "vehicle-held") };
     const [place] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
     if (!place) return { refused: problem(c, 404, "not-found") };
     const [holder] = await db

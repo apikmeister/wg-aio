@@ -18,7 +18,9 @@ const ok = <T extends z.ZodType>(description: string, schema: T) => ({
 const signedOut = problemResponse("Not signed in");
 const wrongSite = problemResponse("Not the club site");
 const notTheirs = problemResponse("No such Branch, or not this Customer's Vehicle");
-const vehicleHeld = problemResponse("The Vehicle has a held Ownership Transfer: confirm it at a branch first");
+const vehicleHeld = problemResponse(
+  "The Customer's own claim on this Vehicle is still held: confirm it at a branch first",
+);
 
 export const BookingOptionsQuery = z
   .strictObject({ branchId: z.uuid(), vehicleId: z.uuid() })

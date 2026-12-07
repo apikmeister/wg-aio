@@ -12,11 +12,10 @@ import { bay, branch, customer, job, termsAcceptance, vehicle, walkInEntry } fro
 import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
 import { walkInWork } from "../scheduling/work.js";
+import { normalisePlate } from "../plate.js";
 import { mytIso } from "../time.js";
 import { allBut, assignFromQueue, assignWalkIn, bayFreeAt, estimateStarts, lockQueue, waitingCars } from "./queue.js";
 import type { Placed, QueueContext } from "./queue.js";
-
-const normalisedPlate = (plate: string) => plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 // no Customer has the nil id, so a new phone reads the current Booking Terms as not yet accepted
 const NOBODY = "00000000-0000-0000-0000-000000000000";
@@ -159,7 +158,7 @@ export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           }
         }
 
-        const plate = normalisedPlate(body.vehicle.plate);
+        const plate = normalisePlate(body.vehicle.plate);
         let [vehicleRow] = await tx
           .select()
           .from(vehicle)

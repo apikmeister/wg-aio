@@ -95,7 +95,7 @@ describe("the Member home", () => {
     expect(within(cars[1]!).getByText(/SunTek PPF · until 10 Jan 2030/)).toBeTruthy();
     expect(within(cars[2]!).getByText("BKT 4410")).toBeTruthy();
     expect(within(cars[2]!).getByText("Held: confirm it at a Branch")).toBeTruthy();
-    expect(within(cars[2]!).queryByRole("link")).toBeNull();
+    expect(within(cars[2]!).queryByRole("link", { name: /Book/ })).toBeNull();
   });
 
   it("says when the Garage is empty", async () => {

@@ -10,6 +10,9 @@ export type Json<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] 
 export type ClubHome = Json<"/api/club/home", "get">;
 export type GarageVehicle = ClubHome["vehicles"][number];
 export type OwnedVehicle = Extract<GarageVehicle, { ownership: "owned" }>;
+export type VehicleDetail = Json<"/api/club/vehicles/{vehicleId}", "get">;
+export type OwnedVehicleDetail = Extract<VehicleDetail, { ownership: "owned" }>;
+export type GarageJob = OwnedVehicleDetail["jobs"][number];
 export type NextVisit = NonNullable<ClubHome["nextVisit"]>;
 export type ClubBranch = Json<"/api/club/branches", "get">["branches"][number];
 export type BookingOptions = Json<"/api/club/booking/options", "get">;
@@ -22,6 +25,8 @@ type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined
 
 // Owner-edited text in the reader's language, English when it isn't there
 export const localName = (text: Named, locale: string) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
+
+export const GARAGE_KEY = ["club", "vehicles"] as const;
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 

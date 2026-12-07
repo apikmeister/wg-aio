@@ -218,7 +218,8 @@
       "book": "预约",
       "garage": "车库",
       "back": "返回首页",
-      "quotations": "报价"
+      "quotations": "报价",
+      "backToGarage": "返回车库"
     },
     "prefs": {
       "failed": "设置未能保存，请重试。"
@@ -253,13 +254,14 @@
     "garage": {
       "title": "车库",
       "emptyTitle": "车库里还没有车辆",
-      "emptyBody": "把车开到任意分店，柜台会为您添加。",
+      "emptyBody": "在这里添加，或把车开到任意分店，柜台会为您添加。",
       "size": "{size}车",
       "warranty": "{product} · 至 {date}",
       "book": "预约",
       "bookCar": "预约 {car}",
       "held": "待确认：请到分店确认",
-      "noPlate": "无车牌"
+      "noPlate": "无车牌",
+      "add": "添加车辆"
     },
     "booking": {
       "title": "新预约",
@@ -417,6 +419,54 @@
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "no-film-here": "该分店不提供 PPF 或车窗膜。",
         "not-found": "找不到该车辆或分店。"
+      }
+    },
+    "vehicle": {
+      "title": "车辆",
+      "book": "预约到店",
+      "warranty": "保修",
+      "warrantyCover": "{coverage} · 至 {date}",
+      "care": "保养提醒",
+      "careDue": "下次保养日期：{date}",
+      "carePaused": "保养提醒目前已暂停。",
+      "jobs": "工单记录",
+      "noJobs": "还没有工单",
+      "noJobsBody": "每次到分店的工单完成后都会显示在这里。",
+      "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
+      "notFound": "这辆车不在您的车库里。"
+    },
+    "addVehicle": {
+      "title": "添加车辆",
+      "lead": "分店在登记时会按车牌找到您的车。",
+      "plate": "车牌",
+      "platePlaceholder": "WXY 8812",
+      "plateHint": "按车上的写法填写，空格和大小写都没关系。",
+      "make": "品牌",
+      "makePlaceholder": "Honda",
+      "model": "型号",
+      "modelPlaceholder": "Civic",
+      "colour": "颜色（选填）",
+      "size": "车型尺寸",
+      "sizeHint": "所有价格都按尺寸计算，分店会在登记时核对。",
+      "sizeExamples": {
+        "S": "Myvi、Axia、City",
+        "M": "Civic、Camry、Model 3",
+        "L": "X5、Macan、CR-V",
+        "XL": "Vellfire、Alphard、Hilux"
+      },
+      "save": "加入车库",
+      "toGarage": "前往车库",
+      "addAnother": "再添加一辆",
+      "fieldErrors": {
+        "plate": "请按车上的写法输入车牌，例如 WXY 8812。",
+        "make": "请输入品牌，最多 40 个字符。",
+        "model": "请输入型号，最多 60 个字符。",
+        "colour": "颜色最多 40 个字符。",
+        "sizeClass": "请选择车型尺寸。"
+      },
+      "problems": {
+        "already-in-garage": "这个车牌已经在您的车库里了。",
+        "vehicle-not-addable": "无法添加这辆车。"
       }
     }
   },

@@ -42,11 +42,19 @@ export async function holdOrConfirm(tx: Writer, outbox: Outbox, made: NewBooking
   return null;
 }
 
-export async function vehicleHeld(db: Reader, vehicleId: string) {
+// a held claim stops only the Customer who made it; the owner carries on as normal
+export async function claimHeldBy(db: Reader, vehicleId: string, customerId: string | null | undefined) {
+  if (!customerId) return false;
   const [held] = await db
     .select({ id: ownershipTransfer.id })
     .from(ownershipTransfer)
-    .where(and(eq(ownershipTransfer.vehicleId, vehicleId), eq(ownershipTransfer.status, "held")))
+    .where(
+      and(
+        eq(ownershipTransfer.vehicleId, vehicleId),
+        eq(ownershipTransfer.toCustomerId, customerId),
+        eq(ownershipTransfer.status, "held"),
+      ),
+    )
     .limit(1);
   return !!held;
 }

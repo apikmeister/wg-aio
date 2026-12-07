@@ -217,7 +217,8 @@
       "book": "Book",
       "garage": "Garage",
       "back": "Back to Home",
-      "quotations": "Quotations"
+      "quotations": "Quotations",
+      "backToGarage": "Back to Garage"
     },
     "prefs": {
       "failed": "That setting didn't save. Try again."
@@ -252,13 +253,14 @@
     "garage": {
       "title": "Garage",
       "emptyTitle": "No car in your Garage yet",
-      "emptyBody": "Bring your car to any Branch and the counter adds it for you.",
+      "emptyBody": "Add it here, or bring it to any Branch and the counter adds it for you.",
       "size": "{size} size",
       "warranty": "{product} · until {date}",
       "book": "Book",
       "bookCar": "Book {car}",
       "held": "Held: confirm it at a Branch",
-      "noPlate": "No plate"
+      "noPlate": "No plate",
+      "add": "Add a Vehicle"
     },
     "booking": {
       "title": "New Booking",
@@ -416,6 +418,54 @@
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "no-film-here": "That Branch doesn't do PPF or window film.",
         "not-found": "We couldn't find that car or Branch."
+      }
+    },
+    "vehicle": {
+      "title": "Vehicle",
+      "book": "Book a visit",
+      "warranty": "Warranty",
+      "warrantyCover": "{coverage} · until {date}",
+      "care": "Care Reminder",
+      "careDue": "Next care visit due {date}",
+      "carePaused": "Care Reminders are paused for now.",
+      "jobs": "Job history",
+      "noJobs": "No Jobs yet",
+      "noJobsBody": "Every visit to a Branch shows here once it's done.",
+      "heldBody": "{plate} is in someone else's Garage. Bring the registration card to any Branch and the counter moves it to yours.",
+      "notFound": "This Vehicle isn't in your Garage."
+    },
+    "addVehicle": {
+      "title": "Add a Vehicle",
+      "lead": "The Branch finds your car by its plate at check-in.",
+      "plate": "Plate",
+      "platePlaceholder": "WXY 8812",
+      "plateHint": "As it's on the car. Spaces and capitals don't matter.",
+      "make": "Make",
+      "makePlaceholder": "Honda",
+      "model": "Model",
+      "modelPlaceholder": "Civic",
+      "colour": "Colour (optional)",
+      "size": "Size Class",
+      "sizeHint": "Every price depends on it. The Branch checks it at check-in.",
+      "sizeExamples": {
+        "S": "Myvi, Axia, City",
+        "M": "Civic, Camry, Model 3",
+        "L": "X5, Macan, CR-V",
+        "XL": "Vellfire, Alphard, Hilux"
+      },
+      "save": "Add to Garage",
+      "toGarage": "Go to Garage",
+      "addAnother": "Add another",
+      "fieldErrors": {
+        "plate": "Enter the plate as it's on the car, such as WXY 8812.",
+        "make": "Enter the make, up to 40 characters.",
+        "model": "Enter the model, up to 60 characters.",
+        "colour": "Keep the colour to 40 characters.",
+        "sizeClass": "Pick a Size Class."
+      },
+      "problems": {
+        "already-in-garage": "That plate is already in your Garage.",
+        "vehicle-not-addable": "That Vehicle can't be added."
       }
     }
   },

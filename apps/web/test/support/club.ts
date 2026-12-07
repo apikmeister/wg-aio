@@ -186,6 +186,35 @@ export function checkoutBody(over: Record<string, unknown> = {}) {
 
 export const CLOCK = { now: myt("2026-12-12", "08:00") };
 
+export const JOB = { collected: id(1001), inProgress: id(1002) };
+
+const job = (jid: string, code: string, step: string, start: string, done: string | null, services: string[]) => ({
+  id: jid,
+  code,
+  step,
+  branch: cheras,
+  start,
+  collectedAt: done,
+  services: services.map((en) => ({ en })),
+});
+
+export function vehicleDetailBody(over: Record<string, unknown> = {}) {
+  return {
+    ...x5,
+    jobs: [
+      job(JOB.inProgress, "JX5W2Q", "in_progress", myt("2026-12-12", "10:00"), null, ["Premium Car Wash"]),
+      job(JOB.collected, "JX5A1B", "collected", myt("2025-01-08", "10:00"), myt("2025-01-10", "17:00"), [
+        "Full PPF",
+        "Ceramic Coating",
+      ]),
+    ],
+    careReminder: { dueOn: "2027-01-12", paused: false },
+    ...over,
+  };
+}
+
+export const HELD = held;
+
 export const ME = {
   id: id(201),
   site: "club",

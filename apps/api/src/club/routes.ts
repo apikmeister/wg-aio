@@ -5,6 +5,7 @@ import {
   clubBranchesRoute,
   clubHomeRoute,
   clubPreferencesRoute,
+  clubVehicleCreateRoute,
   clubVehicleRoute,
   clubVehiclesRoute,
 } from "@wg/contract";
@@ -16,6 +17,7 @@ import { memberBranches } from "../branches/routes.js";
 import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { addVehicle } from "./add-vehicle.js";
 import { checkInQr } from "./check-in-qr.js";
 import { memberCustomerId } from "./member.js";
 import { listGarage, vehicleDetail } from "./garage.js";
@@ -23,7 +25,7 @@ import { nextVisit } from "./next-visit.js";
 import { pointsSummary } from "./points.js";
 
 export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
-  const { db, clock } = deps;
+  const { db, clock, audit } = deps;
 
   app.openapi(clubHomeRoute, async (c) => {
     const customerId = memberCustomerId(c);
@@ -40,6 +42,16 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   });
 
   app.openapi(clubVehiclesRoute, async (c) => c.json({ vehicles: await listGarage(db, memberCustomerId(c)) }, 200));
+
+  // a plate in someone else's Garage comes back held, with nothing about its owner
+  app.openapi(clubVehicleCreateRoute, async (c) => {
+    const customerId = memberCustomerId(c);
+    if (!can(c.get("member"), "profile.edit", { customerId }).ok) return problem(c, 404, "not-found");
+    const actor = { loginId: c.get("auth").login.id, customerId, clientIp: c.get("clientIp") };
+    const added = await addVehicle(db, audit, actor, c.req.valid("json"));
+    if (added.ok) return c.json(added.vehicle, 201);
+    return added.reason === "already-in-garage" ? problem(c, 409, added.reason) : problem(c, 422, added.reason);
+  });
 
   app.openapi(clubBookingQrRoute, async (c) => {
     const qr = await checkInQr(db, config.authSecret, memberCustomerId(c), c.req.valid("param").bookingId);

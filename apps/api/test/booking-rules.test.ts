@@ -280,19 +280,27 @@ describe.each(Object.entries(ENDPOINTS))("refusals on %s", (_name, call) => {
     expect((await call({ ...own, cookie: admin })).status).toBe(401);
   });
 
-  it("refuses another Customer's Vehicle, a held Vehicle and an unknown Branch", async () => {
+  it("refuses another Customer's Vehicle and an unknown Branch", async () => {
     const m = await makeMember();
     const branchId = await makeBranch([["W1", "wash"]]);
     const stranger = await makeCustomer(pg.db);
     const theirs = await makeVehicle(pg.db, stranger.id);
     expect((await call({ branchId, vehicleId: theirs.id, cookie: m.cookie })).status).toBe(404);
     expect((await call({ branchId: crypto.randomUUID(), vehicleId: m.vehicleId, cookie: m.cookie })).status).toBe(404);
+  });
 
-    // someone has claimed this car's plate, and it waits for a branch to confirm
-    await pg.db
-      .insert(s.ownershipTransfer)
-      .values({ vehicleId: m.vehicleId, fromCustomerId: m.customerId, toCustomerId: stranger.id, status: "held" });
-    const res = await call({ branchId, vehicleId: m.vehicleId, cookie: m.cookie });
+  it("lets the owner carry on while someone else's claim on the plate is held, and refuses the claimant", async () => {
+    const owner = await makeMember();
+    const claimant = await makeMember();
+    const branchId = await makeBranch([["W1", "wash"]]);
+    await pg.db.insert(s.ownershipTransfer).values({
+      vehicleId: owner.vehicleId,
+      fromCustomerId: owner.customerId,
+      toCustomerId: claimant.customerId,
+      status: "held",
+    });
+    expect((await call({ branchId, vehicleId: owner.vehicleId, cookie: owner.cookie })).status).toBeLessThan(300);
+    const res = await call({ branchId, vehicleId: owner.vehicleId, cookie: claimant.cookie });
     expect(res.status).toBe(409);
     expect(((await res.json()) as { type: string }).type).toBe("/problems/vehicle-held");
   });

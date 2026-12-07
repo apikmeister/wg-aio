@@ -19,6 +19,7 @@ import {
 } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
+import { normalisePlate } from "../plate.js";
 import { addDays, mytAt, mytDay } from "../time.js";
 import { addVersion, bookedLines, repriced } from "./agreed-work.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
@@ -57,7 +58,7 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     } else if ("phone" in body) {
       match = eq(customer.phone, body.phone);
     } else {
-      match = eq(vehicle.plateNormalised, body.plate.toUpperCase().replace(/[^A-Z0-9]/g, ""));
+      match = eq(vehicle.plateNormalised, normalisePlate(body.plate));
     }
 
     const now = await clock.now();
@@ -247,6 +248,24 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           },
           tx,
         );
+        // the Vehicle has its owner now, so anyone else's claim on it ends here
+        const cancelled = await tx
+          .update(ownershipTransfer)
+          .set({ status: "cancelled" })
+          .where(and(eq(ownershipTransfer.vehicleId, transfer.vehicleId), eq(ownershipTransfer.status, "held")))
+          .returning();
+        for (const other of cancelled) {
+          await actorAudit(c, audit, { branchId: booked.branchId, customerId: other.toCustomerId })(
+            {
+              action: "ownership.cancel",
+              targetType: "ownership_transfer",
+              targetId: other.id,
+              before: { status: "held" },
+              after: { status: "cancelled", confirmedTransferId: transfer.id, vehicleId: other.vehicleId },
+            },
+            tx,
+          );
+        }
       }
       await tx.insert(jobEvent).values(timelineRow(row!.id, acting, { kind: "step", data: { step: "checked_in" } }));
       await acting.record(
