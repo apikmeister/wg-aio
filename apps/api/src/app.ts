@@ -14,6 +14,7 @@ import type { Login as Actor } from "./auth/permissions.js";
 import { checkInRoutes } from "./jobs/check-in.js";
 import { clubJobRoutes } from "./jobs/club.js";
 import { detailerRoutes } from "./jobs/detailer.js";
+import { jobListRoutes } from "./jobs/lists.js";
 import { jobReadRoutes } from "./jobs/reads.js";
 import { clubBillRoutes } from "./jobs/club-bill.js";
 import { qcRoutes } from "./jobs/qc.js";
@@ -139,6 +140,7 @@ export function createApp(config: Config, deps: Deps) {
   clubJobRoutes(app, deps);
   clubBillRoutes(app, deps);
   jobReadRoutes(app, deps);
+  jobListRoutes(app, deps);
   clubUploadRoutes(app, deps);
   clubQuotationRoutes(app, deps);
   adminQuotationRoutes(app, deps);

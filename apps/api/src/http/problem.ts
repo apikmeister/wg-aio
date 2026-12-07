@@ -17,6 +17,7 @@ export type ProblemSlug =
   | "reauth-required"
   | "invalid-token"
   | "weak-password"
+  | "wrong-password"
   | "clock-in-past"
   | "seed-check-failed"
   | "already-staff"

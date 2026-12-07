@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, holdsPermission } from "../src/auth/permissions.js";
+import { can, holdsPermission, jobsVisibleAt } from "../src/auth/permissions.js";
 import type { Login } from "../src/auth/permissions.js";
 
 const owner: Login = { id: "owner", role: "owner", branchId: null, customerId: "c-owner" };
@@ -153,6 +153,28 @@ describe("can()", () => {
     expect(can(manager, "managerPin.approve", { branchId: "cheras" }).ok).toBe(true);
     expect(can(manager, "managerPin.approve", { branchId: "kd" }).ok).toBe(false);
     expect(can(detailer, "managerPin.approve", { branchId: "cheras" }).ok).toBe(false);
+  });
+});
+
+describe("own Profile", () => {
+  it("lets every Staff role edit their own Profile, and no Customer", () => {
+    for (const login of [owner, manager, frontDesk, detailer, sales]) {
+      expect(can(login, "staffProfile.edit", {}).ok, login.role).toBe(true);
+    }
+    const customer: Login = { id: "aina", role: "customer", branchId: null, customerId: "c-aina" };
+    expect(can(customer, "staffProfile.edit", {}).ok).toBe(false);
+  });
+});
+
+describe("jobsVisibleAt()", () => {
+  it("says which of a Branch's Jobs each role sees", () => {
+    expect(jobsVisibleAt(owner, "kd")).toBe("all");
+    expect(jobsVisibleAt(manager, "cheras")).toBe("all");
+    expect(jobsVisibleAt(frontDesk, "cheras")).toBe("all");
+    expect(jobsVisibleAt(detailer, "cheras")).toBe("assigned");
+    expect(jobsVisibleAt(manager, "kd")).toBeNull();
+    expect(jobsVisibleAt(detailer, "kd")).toBeNull();
+    expect(jobsVisibleAt(sales, "cheras")).toBeNull();
   });
 });
 

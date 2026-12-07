@@ -117,6 +117,14 @@ const PERMISSIONS = {
     owner: anyBranch,
     branchManager: (l, t) => allow(ownBranch(l, t) && (t.staffRole === "frontDesk" || t.staffRole === "detailer")),
   },
+  // a Staff member's own sessions, password, theme and language
+  "staffProfile.edit": {
+    owner: anyBranch,
+    branchManager: anyBranch,
+    frontDesk: anyBranch,
+    detailer: anyBranch,
+    sales: anyBranch,
+  },
   "managerPin.set": { owner: anyBranch, branchManager: anyBranch },
   "managerPin.approve": { owner: anyBranch, branchManager: own },
   "settings.edit": { owner: anyBranch, branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closedDates") },
@@ -134,6 +142,12 @@ export function can(login: Login, permission: Permission, target: Target): Decis
   if (login.role !== "customer" && login.customerId && target.customerId === login.customerId) return no;
   const rule = ruleFor(login, permission);
   return rule ? rule(login, target) : no;
+}
+
+// which of a Branch's Jobs the actor may view: all of them, only those assigned to them, or none
+export function jobsVisibleAt(login: Login, branchId: string): "all" | "assigned" | null {
+  if (can(login, "job.view", { branchId }).ok) return "all";
+  return can(login, "job.view", { branchId, assignedDetailerId: login.id }).ok ? "assigned" : null;
 }
 
 // whether the role has the permission for any target at all; can() still decides each one

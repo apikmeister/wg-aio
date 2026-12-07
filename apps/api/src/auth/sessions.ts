@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { login, session } from "../db/schema/index.js";
 import { DAY, HOUR, MINUTE } from "../time.js";
@@ -97,7 +97,7 @@ export async function revokeSessions(
   db: Pick<Db, "update">,
   loginId: string,
   now: Date,
-  opts: { site?: SessionSite; onlyId?: string } = {},
+  opts: { site?: SessionSite; onlyId?: string; exceptId?: string } = {},
 ) {
   const rows = await db
     .update(session)
@@ -108,10 +108,34 @@ export async function revokeSessions(
         isNull(session.revokedAt),
         opts.site ? eq(session.site, opts.site) : undefined,
         opts.onlyId ? eq(session.id, opts.onlyId) : undefined,
+        opts.exceptId ? ne(session.id, opts.exceptId) : undefined,
       ),
     )
     .returning({ id: session.id });
   return rows.length;
+}
+
+// what a session list shows; idle and expired admin sessions are already over
+// newest first by id (v7, made in order), not by the database clock
+export async function activeAdminSessions(db: Pick<Db, "select">, loginId: string, now: Date) {
+  return db
+    .select({
+      id: session.id,
+      userAgent: session.userAgent,
+      createdAt: session.createdAt,
+      lastSeenAt: session.lastSeenAt,
+    })
+    .from(session)
+    .where(
+      and(
+        eq(session.loginId, loginId),
+        eq(session.site, "admin"),
+        isNull(session.revokedAt),
+        gt(session.expiresAt, now),
+        gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE)),
+      ),
+    )
+    .orderBy(desc(session.id));
 }
 
 export async function markReauth(db: Db, sessionId: string, now: Date) {

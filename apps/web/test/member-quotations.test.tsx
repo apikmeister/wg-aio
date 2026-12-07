@@ -414,7 +414,7 @@ describe("one Quotation", () => {
     requests([requestBody({ status, quotation: null })]);
     renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
-    expect(screen.getByText(body)).toBeTruthy();
+    expect(await screen.findByText(body)).toBeTruthy();
     expect(screen.getByText("Full front PPF")).toBeTruthy();
     expect(backend.callsTo("GET /api/club/quotations/{id}")).toEqual([]);
   });

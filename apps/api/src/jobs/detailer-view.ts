@@ -15,6 +15,8 @@ import {
 } from "../db/schema/index.js";
 import { iso } from "../time.js";
 
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+
 // the Customer's first name only: a Detailer never sees their phone, Points or history
 export async function detailerJobViews(db: Pick<Db, "select" | "selectDistinctOn">, jobIds: string[]) {
   if (jobIds.length === 0) return [];
@@ -80,7 +82,7 @@ export async function detailerJobViews(db: Pick<Db, "select" | "selectDistinctOn
       bay: shown.bay,
       start: iso(shown.start),
       end: iso(shown.end),
-      customer: { firstName: shown.customerName.trim().split(/\s+/)[0]! },
+      customer: { firstName: firstName(shown.customerName) },
       vehicle: shown.vehicle,
       damageNotes: shown.damageNotes,
       agreedWork: {

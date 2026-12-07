@@ -26,7 +26,9 @@ import { byIdentifier, loginForPhone, meFor } from "./logins.js";
 import type { LoginRow } from "./logins.js";
 import { createOtpStore } from "./otp.js";
 import { burnPasswordCheck, verifyPassword } from "./password.js";
+import { checkOwnPassword } from "./password-check.js";
 import { pinRoutes } from "./pin.js";
+import { profileRoutes } from "./profile.js";
 import { OPEN_RECOVERY_PATHS, recoveryRoutes } from "./recovery.js";
 import {
   clearSessionCookie,
@@ -44,7 +46,6 @@ import { newOtpCode } from "./tokens.js";
 
 const SIGN_IN_ID: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 const SIGN_IN_IP: Rule = { limit: 20, windowMs: 15 * MINUTE, lockout: true };
-const REAUTH: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 const OTP_RESEND: Rule = { limit: 1, windowMs: MINUTE };
 const OTP_PHONE: Rule = { limit: 5, windowMs: HOUR };
 const OTP_IP: Rule = { limit: 20, windowMs: HOUR };
@@ -244,6 +245,7 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
         {
           action: "auth.sessions_revoked",
           actorLoginId: auth.login.id,
+          branchId: auth.site === "admin" ? auth.login.staffBranchId : null,
           after: { count, reason: "sign_out_everywhere" },
         },
         auditCtx(c),
@@ -254,26 +256,17 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   app.openapi(adminReauthRoute, async (c) => {
     const auth = c.get("auth");
-    const { password } = c.req.valid("json");
-    const now = clock.realNow();
-    const check: Check = [bucket("reauth:login", auth.login.id), REAUTH];
-    const wait = await limiter.waitFor([check], now);
-    if (wait > 0) return problem(c, 429, "locked", { retryAfterSeconds: wait });
-
-    const ok = auth.login.passwordHash
-      ? await verifyPassword(auth.login.passwordHash, password)
-      : (await burnPasswordCheck(password), false);
-    if (!ok) {
-      await limiter.hitAll([check], now);
-      await audit.write({ action: "auth.reauth_failed", actorLoginId: auth.login.id }, auditCtx(c));
-      return problem(c, 401, "sign-in-failed");
+    const checked = await checkOwnPassword(kit, c, auth.login, c.req.valid("json").password, "auth.reauth_failed");
+    if (checked.result === "locked") {
+      return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
     }
-    await limiter.clear(check[0]!);
-    await markReauth(db, auth.sessionId, now);
+    if (checked.result === "wrong") return problem(c, 401, "sign-in-failed");
+    await markReauth(db, auth.sessionId, clock.realNow());
     return c.body(null, 204);
   });
 
   recoveryRoutes(app, kit);
   pinRoutes(app, kit);
+  profileRoutes(app, kit);
   staffRoutes(app, kit);
 }
