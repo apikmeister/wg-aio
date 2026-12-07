@@ -119,6 +119,29 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          "clash": {
+            "type": "object",
+            "properties": {
+              "bookingId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "bookingId",
+              "jobId"
+            ]
           }
         },
         "required": [
@@ -1178,6 +1201,13 @@
               ],
               "additionalProperties": false
             }
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkInQueueEntry"
+            },
+            "description": "The Walk-in Queue in order, on today's board only"
           }
         },
         "required": [
@@ -1186,7 +1216,8 @@
           "date",
           "now",
           "hours",
-          "bays"
+          "bays",
+          "queue"
         ],
         "additionalProperties": false
       },
@@ -1265,6 +1296,10 @@
                 ],
                 "additionalProperties": false
               },
+              "clash": {
+                "type": "boolean",
+                "description": "An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job"
+              },
               "status": {
                 "type": "string",
                 "enum": [
@@ -1272,6 +1307,29 @@
                   "confirmed",
                   "no_show"
                 ]
+              },
+              "suggestedMove": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "bayId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "MYT, written with its +08:00 offset"
+                  }
+                },
+                "required": [
+                  "bayId",
+                  "start"
+                ],
+                "additionalProperties": false,
+                "description": "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move"
               }
             },
             "required": [
@@ -1281,7 +1339,9 @@
               "end",
               "vehicle",
               "customer",
-              "status"
+              "clash",
+              "status",
+              "suggestedMove"
             ],
             "additionalProperties": false
           },
@@ -1358,6 +1418,10 @@
                 ],
                 "additionalProperties": false
               },
+              "clash": {
+                "type": "boolean",
+                "description": "An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job"
+              },
               "status": {
                 "type": "string",
                 "enum": [
@@ -1403,6 +1467,26 @@
                   null
                 ],
                 "description": "The latest Agreed Work version's status; null before there is one"
+              },
+              "detailer": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1412,13 +1496,107 @@
               "end",
               "vehicle",
               "customer",
+              "clash",
               "status",
               "booking",
-              "agreedWork"
+              "agreedWork",
+              "detailer"
             ],
             "additionalProperties": false
           }
         ]
+      },
+      "WalkInQueueEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "make",
+              "model",
+              "plate"
+            ],
+            "additionalProperties": false
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Only the first name for a Detailer"
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Masked, and null for a Detailer"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ],
+            "description": "The lightest Bay type the work fits"
+          },
+          "durationMin": {
+            "type": "integer"
+          },
+          "estimatedStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "vehicle",
+          "customer",
+          "bayType",
+          "durationMin",
+          "estimatedStart"
+        ],
+        "additionalProperties": false
       },
       "BookingAvailability": {
         "type": "object",
@@ -1691,6 +1869,59 @@
           "branchId",
           "vehicleId",
           "serviceIds",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "BookingBayTime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bayCode": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          }
+        },
+        "required": [
+          "id",
+          "bayId",
+          "bayCode",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "BookingMoveBody": {
+        "type": "object",
+        "properties": {
+          "bayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "On the 30-minute grid"
+          }
+        },
+        "required": [
+          "bayId",
           "start"
         ],
         "additionalProperties": false
@@ -4519,6 +4750,85 @@
         ],
         "additionalProperties": false
       },
+      "JobExtension": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Where the Job's Bay time ends now"
+          },
+          "moved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bookingId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "bayId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "bayCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "bookingId",
+                "bayId",
+                "bayCode"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Bookings moved to another Bay at the same time"
+          },
+          "clash": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "bookingId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "bookingId"
+            ],
+            "additionalProperties": false,
+            "description": "The Booking no Bay could take; the Job stops at its start"
+          }
+        },
+        "required": [
+          "jobId",
+          "end",
+          "moved",
+          "clash"
+        ],
+        "additionalProperties": false
+      },
+      "JobExtendBody": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "description": "Each step is 30 minutes"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "additionalProperties": false
+      },
       "JobProblem": {
         "type": "object",
         "properties": {
@@ -5163,6 +5473,251 @@
         "required": [
           "role",
           "branchId"
+        ],
+        "additionalProperties": false
+      },
+      "WalkIn": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "assigned",
+              "left"
+            ]
+          },
+          "position": {
+            "type": "integer"
+          },
+          "estimatedStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a suitable Bay looks free, while the car waits"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "created": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "created"
+            ],
+            "additionalProperties": false
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "job": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "bayId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "bayCode": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "description": "MYT, written with its +08:00 offset"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "bayId",
+              "bayCode",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false,
+            "description": "Set once the car has a Bay"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "position",
+          "estimatedStart",
+          "customer",
+          "vehicleId",
+          "job"
+        ],
+        "additionalProperties": false
+      },
+      "WalkInAssignBody": {
+        "type": "object",
+        "properties": {
+          "bayId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Left out, the next suitable Bay free now for the whole work"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalkInBody": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 20
+              },
+              "make": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "sizeClass": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "sizeClass"
+            ],
+            "additionalProperties": false
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "mileageKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "placement": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "bay"
+                    ]
+                  },
+                  "bayId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "to",
+                  "bayId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "queue"
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "Front Desk puts the car in a Bay free now for the whole work, or in the Walk-in Queue"
+          },
+          "termsAcceptedVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "The current Booking Terms version the Customer accepted at the counter"
+          }
+        },
+        "required": [
+          "branchId",
+          "phone",
+          "messageLanguage",
+          "vehicle",
+          "serviceIds",
+          "mileageKm",
+          "placement",
+          "termsAcceptedVersion"
         ],
         "additionalProperties": false
       }
@@ -6617,6 +7172,109 @@
           },
           "422": {
             "description": "An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the current Booking Terms weren't accepted",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/bay-time": {
+      "patch": {
+        "summary": "Move a Booking on the board to another Bay or start. A clash on it is cleared.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingMoveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the Booking is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingBayTime"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Booking can't be moved any more, or someone just took that Bay time (just-taken, with the next free starts)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Bay doesn't suit the work, or the start isn't one the Branch offers",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9698,6 +10356,99 @@
         }
       }
     },
+    "/api/admin/jobs/{id}/extend": {
+      "post": {
+        "summary": "Extend an In Progress Job's Bay time. Bookings in the way move to another suitable Bay at the same time; if none is free, the Job stops at that Booking's start and both are flagged as a clash.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobExtendBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The extension",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobExtension"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't In Progress, or another write kept taking the Bay time (bay-time-clash, with the clash)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/jobs/{id}/problems": {
       "post": {
         "summary": "Report a Problem on a Job. Front Desk and the Branch Manager of its Branch are told.",
@@ -10628,6 +11379,284 @@
           },
           "409": {
             "description": "Changed by someone else meanwhile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/undo-no-show": {
+      "post": {
+        "summary": "Put a no-show back on the board, only while its Bay time is still free",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Booking's Bay time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingBayTime"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a no-show, or its Bay time has been taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/walk-ins/{id}/assign": {
+      "post": {
+        "summary": "Pull a car from the Walk-in Queue into a Bay that suits it and is free now for the whole work",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkInAssignBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Walk-in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Walk-in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The car isn't waiting any more, or the Bay isn't free now for the whole work (no-bay-free)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The chosen Bay doesn't suit the work",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/walk-ins": {
+      "post": {
+        "summary": "Register a Walk-in by phone, creating the Customer if new. Front Desk puts the car in a Bay now, or in the Walk-in Queue with an estimated wait.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkInBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The Walk-in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkIn"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The chosen Bay isn't free now for the whole work (no-bay-free), or another request took it first (just-taken)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A Service isn't offered or an Add-on rule is broken, the Booking Terms weren't accepted, the chosen Bay doesn't suit the work, or no Bay is free for the whole detailing before closing (no-bay-before-closing)",
             "content": {
               "application/problem+json": {
                 "schema": {

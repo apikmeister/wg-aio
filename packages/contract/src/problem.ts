@@ -12,6 +12,8 @@ export const Problem = z
     check: z.string().optional(),
     // with just-taken: the next free starts after the one asked for
     nextStarts: z.array(z.iso.datetime()).optional(),
+    // with bay-time-clash: what holds the Bay time now
+    clash: z.object({ bookingId: z.uuid().nullable(), jobId: z.uuid().nullable() }).optional(),
   })
   .openapi("Problem");
 

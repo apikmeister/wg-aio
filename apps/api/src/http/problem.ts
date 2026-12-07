@@ -46,7 +46,14 @@ export type ProblemSlug =
   | "no-film-here"
   | "quotation-expired"
   | "quotation-closed"
-  | "request-closed";
+  | "request-closed"
+  | "job-not-in-progress"
+  | "bay-unsuitable"
+  | "booking-not-movable"
+  | "not-a-no-show"
+  | "walk-in-not-waiting"
+  | "no-bay-free"
+  | "no-bay-before-closing";
 
 type Extra = {
   errors?: { path: string; message: string }[];
@@ -54,6 +61,7 @@ type Extra = {
   retryAfterSeconds?: number;
   check?: string;
   nextStarts?: string[];
+  clash?: { bookingId: string | null; jobId: string | null };
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.

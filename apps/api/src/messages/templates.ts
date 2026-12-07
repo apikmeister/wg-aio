@@ -39,6 +39,22 @@ const TEMPLATES = {
     ms: "{by} melaporkan masalah pada kerja {code} ({vehicle}, Bay {bay}): {note}",
     "zh-CN": "{by} 报告了工单 {code}（{vehicle}，车位 {bay}）的问题：{note}",
   },
+  bookingMoved: {
+    en: "Your Wheelersgate booking {code} at {branch} on {start} has moved to Bay {bay}. The time stays the same.",
+    ms: "Tempahan Wheelersgate {code} anda di {branch} pada {start} telah dipindahkan ke Bay {bay}. Masanya kekal sama.",
+    "zh-CN": "您在 Wheelersgate {branch} 的预约 {code}（{start}）已改到 {bay} 号工位，时间不变。",
+  },
+  delayNotice: {
+    en: "The car before yours at Wheelersgate {branch} is taking longer, so booking {code} on {start} may start late. We'll be in touch shortly.",
+    ms: "Kereta sebelum anda di Wheelersgate {branch} mengambil masa lebih lama, jadi tempahan {code} pada {start} mungkin bermula lewat. Kami akan menghubungi anda sebentar lagi.",
+    "zh-CN":
+      "Wheelersgate {branch} 的前一辆车需要更长时间，您在 {start} 的预约 {code} 可能会延后开始。我们会尽快与您联系。",
+  },
+  yourTurn: {
+    en: "It's your turn at Wheelersgate {branch}. Please bring your car to Bay {bay}.",
+    ms: "Giliran anda di Wheelersgate {branch}. Sila bawa kereta anda ke Bay {bay}.",
+    "zh-CN": "轮到您了！请将车辆开到 Wheelersgate {branch} 的 {bay} 号工位。",
+  },
 } satisfies Record<string, Record<Language, string>>;
 
 export type TemplateName = keyof typeof TEMPLATES;

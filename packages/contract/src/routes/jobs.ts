@@ -10,6 +10,7 @@ import {
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
 import { Translated } from "./public.js";
 
@@ -117,7 +118,6 @@ export const AgreedWorkDecisionBody = z
   .strictObject({ decision: z.enum(["agree", "decline"]) })
   .openapi("AgreedWorkDecisionBody");
 
-const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
 const VersionParams = IdParams.extend({
   version: z.coerce
     .number()
@@ -127,12 +127,7 @@ const VersionParams = IdParams.extend({
     .openapi({ param: { name: "version", in: "path" } }),
 });
 
-const adminRefusals = {
-  400: problemResponse("Invalid input"),
-  401: problemResponse("Not signed in"),
-  403: problemResponse("Not the admin site, outside the actor's Branch or role, or the actor's own Customer"),
-  404: problemResponse("No such Job"),
-};
+const jobRefusals = adminRefusals("No such Job");
 
 export const CheckInLookupBody = z
   .union([
@@ -195,7 +190,7 @@ export const checkInRoute = createRoute({
   request: { params: IdParams, body: jsonBody(CheckInBody) },
   responses: {
     201: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     404: problemResponse("No such Booking"),
     409: problemResponse("The Booking isn't confirmed, or the transfer was confirmed by another request"),
     422: problemResponse(
@@ -213,7 +208,7 @@ export const agreedWorkEditRoute = createRoute({
   request: { params: IdParams, body: jsonBody(AgreedWorkBody) },
   responses: {
     200: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse("No proposed Agreed Work to edit"),
     422: problemResponse("An Add-on rule is broken, or a Service or Quotation line isn't available"),
   },
@@ -228,7 +223,7 @@ export const agreedWorkSendRoute = createRoute({
   request: { params: IdParams, body: jsonBody(AgreedWorkSendBody) },
   responses: {
     200: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse("No proposed Agreed Work to send, or the longer work clashes with the next claim on the Bay"),
     422: problemResponse("No before photo yet"),
   },
@@ -242,7 +237,7 @@ export const agreedWorkRevertRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse(
       "The Agreed Work wasn't declined, the Job was cancelled, or the longer work clashes with the next claim on the Bay",
     ),
@@ -257,7 +252,7 @@ export const jobCancelRoute = createRoute({
   request: { params: IdParams, body: jsonBody(JobCancelBody) },
   responses: {
     200: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse("The Agreed Work wasn't declined, or the Job is past check-in"),
   },
 });
@@ -271,9 +266,43 @@ export const jobAssignRoute = createRoute({
   request: { params: IdParams, body: jsonBody(JobAssignBody) },
   responses: {
     200: ok("The Job", AdminJob),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse("The Agreed Work isn't agreed, the Job is finished, or another request changed it first"),
     422: problemResponse("Not an active Detailer at this Branch"),
+  },
+});
+
+export const JobExtendBody = z
+  .strictObject({ steps: z.number().int().min(1).max(16).openapi({ description: "Each step is 30 minutes" }) })
+  .openapi("JobExtendBody");
+
+export const JobExtension = z
+  .strictObject({
+    jobId: z.uuid(),
+    end: Myt.openapi({ description: "Where the Job's Bay time ends now" }),
+    moved: z
+      .array(z.strictObject({ bookingId: z.uuid(), bayId: z.uuid(), bayCode: z.string() }))
+      .openapi({ description: "Bookings moved to another Bay at the same time" }),
+    clash: z
+      .strictObject({ bookingId: z.uuid() })
+      .nullable()
+      .openapi({ description: "The Booking no Bay could take; the Job stops at its start" }),
+  })
+  .openapi("JobExtension");
+
+export const jobExtendRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/extend",
+  summary:
+    "Extend an In Progress Job's Bay time. Bookings in the way move to another suitable Bay at the same time; if none is free, the Job stops at that Booking's start and both are flagged as a clash.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(JobExtendBody) },
+  responses: {
+    200: ok("The extension", JobExtension),
+    ...jobRefusals,
+    409: problemResponse(
+      "The Job isn't In Progress, or another write kept taking the Bay time (bay-time-clash, with the clash)",
+    ),
   },
 });
 
@@ -380,7 +409,7 @@ export const myJobRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: ok("The Job", DetailerJob),
-    ...adminRefusals,
+    ...jobRefusals,
     403: problemResponse("Not the admin site, not assigned to the actor, or the actor's own Customer"),
   },
 });
@@ -394,7 +423,7 @@ export const jobAdvanceRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: ok("The Job's new step", JobAdvanced),
-    ...adminRefusals,
+    ...jobRefusals,
     403: problemResponse(
       "Not the admin site, outside the actor's Branch or role, not assigned to the Detailer, the actor's own Customer, or the next step is past QC",
     ),
@@ -410,7 +439,7 @@ export const jobProblemRoute = createRoute({
   request: { params: IdParams, body: jsonBody(JobProblemBody) },
   responses: {
     201: ok("The Problem", JobProblem),
-    ...adminRefusals,
+    ...jobRefusals,
     409: problemResponse("The Job is collected or cancelled"),
     422: problemResponse("A photo isn't a Problem photo of this Job"),
   },

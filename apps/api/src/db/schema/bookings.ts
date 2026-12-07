@@ -162,6 +162,10 @@ export const booking = pgTable(
     qrTokenHash: bytea().notNull().unique("booking_qr_token_hash"),
     // bumped to revoke the check-in QR
     qrVersion: integer().notNull().default(0),
+    // the overrunning Job it couldn't be moved away from
+    clashJobId: uuid().references((): AnyPgColumn => job.id),
+    // Front Desk took back a no-show, so the sweep leaves it alone
+    noShowUndoneAt: tstz(),
     ...timestamps,
   },
   (t) => [
@@ -176,6 +180,7 @@ export const booking = pgTable(
     index().on(t.vehicleId),
     index().on(t.termsVersionId),
     index().on(t.quotationId),
+    index().on(t.clashJobId),
     boundedRange("booking_time_range", t.timeRange),
     notNegative("booking_deposit", t.depositRequiredSen),
     // kept after the Booking moves on, as history
@@ -246,6 +251,8 @@ export const walkInEntry = pgTable(
     position: integer().notNull(),
     status: walkInStatus().notNull(),
     estimatedStart: tstz(),
+    // read at the counter, for the Job
+    mileageKm: integer(),
     jobId: uuid().references(() => job.id),
     ...timestamps,
   },
@@ -258,5 +265,6 @@ export const walkInEntry = pgTable(
     index().on(t.customerId),
     index().on(t.vehicleId),
     index().on(t.jobId),
+    notNegative("walk_in_mileage", t.mileageKm),
   ],
 );

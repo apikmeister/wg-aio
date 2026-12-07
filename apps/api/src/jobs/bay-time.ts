@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { loadBranch } from "../bookings/schedule.js";
+import type { BranchSchedule } from "../bookings/schedule.js";
 import { agreedWorkLine, bayClaim, job, jobEvent } from "../db/schema/index.js";
 import { iso } from "../time.js";
 import { Conflict, timelineRow } from "./change.js";
@@ -14,12 +15,10 @@ export function endedAt(range: typeof bayClaim.timeRange | typeof job.occupiedRa
     THEN tstzrange(lower(${range}), ${time}) ELSE ${range} END`;
 }
 
-// agreed work longer than the Job's Bay time stretches its claim, 30 minutes of opening hours at a time
-export async function fitBayTime(tx: Writer, row: typeof job.$inferSelect, versionId: string, acting: Acting) {
-  const [work] = await tx
-    .select({ min: sql<number>`coalesce(sum(${agreedWorkLine.durationMin}), 0)::int` })
-    .from(agreedWorkLine)
-    .where(eq(agreedWorkLine.agreedWorkId, versionId));
+export type JobClaim = { id: string; start: Date; end: Date };
+
+// the Job's Bay time, locked so two extensions queue up
+export async function lockJobClaim(tx: Writer, jobId: string): Promise<JobClaim | undefined> {
   const [claim] = await tx
     .select({
       id: bayClaim.id,
@@ -27,30 +26,48 @@ export async function fitBayTime(tx: Writer, row: typeof job.$inferSelect, versi
       end: sql<string>`upper(${bayClaim.timeRange})`,
     })
     .from(bayClaim)
-    .where(eq(bayClaim.jobId, row.id))
+    .where(eq(bayClaim.jobId, jobId))
     .for("update");
-  if (!claim) return;
+  return claim && { id: claim.id, start: new Date(claim.start), end: new Date(claim.end) };
+}
 
-  const { finishAfter } = await loadBranch(tx, row.branchId, acting.now);
-  const start = new Date(claim.start);
-  const from = new Date(claim.end);
-  const needed = finishAfter(start, work!.min);
-  if (!needed) throw new Conflict("bay-time-clash");
+// 30 minutes of opening hours at a time from `from`, until `done` says so
+export function stepOn(schedule: BranchSchedule, from: Date, done: (to: Date, steps: number) => boolean) {
   let to = from;
   let steps = 0;
-  while (to < needed) {
-    const next = finishAfter(to, STEP_MIN);
-    if (!next) throw new Conflict("bay-time-clash");
+  while (!done(to, steps)) {
+    const next = schedule.finishAfter(to, STEP_MIN);
+    if (!next) return undefined;
     to = next;
     steps++;
   }
-  if (steps === 0) return;
+  return { to, steps };
+}
 
-  // the Bay's exclusion constraint refuses a stretch into another claim
-  const range = `[${start.toISOString()},${to.toISOString()})`;
+// the Bay's exclusion constraint refuses a stretch into another claim
+export async function stretchJob(tx: Writer, jobId: string, claim: JobClaim, to: Date, steps: number, acting: Acting) {
+  const range = `[${claim.start.toISOString()},${to.toISOString()})`;
   await tx.update(bayClaim).set({ timeRange: range }).where(eq(bayClaim.id, claim.id));
-  await tx.update(job).set({ occupiedRange: range }).where(eq(job.id, row.id));
+  await tx.update(job).set({ occupiedRange: range }).where(eq(job.id, jobId));
   await tx
     .insert(jobEvent)
-    .values(timelineRow(row.id, acting, { kind: "extend", data: { steps, from: iso(from), to: iso(to) } }));
+    .values(timelineRow(jobId, acting, { kind: "extend", data: { steps, from: iso(claim.end), to: iso(to) } }));
+}
+
+// agreed work longer than the Job's Bay time stretches its claim, 30 minutes of opening hours at a time
+export async function fitBayTime(tx: Writer, row: typeof job.$inferSelect, versionId: string, acting: Acting) {
+  const [work] = await tx
+    .select({ min: sql<number>`coalesce(sum(${agreedWorkLine.durationMin}), 0)::int` })
+    .from(agreedWorkLine)
+    .where(eq(agreedWorkLine.agreedWorkId, versionId));
+  const claim = await lockJobClaim(tx, row.id);
+  if (!claim) return;
+
+  const schedule = await loadBranch(tx, row.branchId, acting.now);
+  const needed = schedule.finishAfter(claim.start, work!.min);
+  if (!needed) throw new Conflict("bay-time-clash");
+  const stretched = stepOn(schedule, claim.end, (to) => to >= needed);
+  if (!stretched) throw new Conflict("bay-time-clash");
+  if (stretched.steps === 0) return;
+  await stretchJob(tx, row.id, claim, stretched.to, stretched.steps, acting);
 }

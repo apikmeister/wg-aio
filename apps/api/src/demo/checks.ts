@@ -1,10 +1,21 @@
-import type { PoolClient } from "pg";
+import { eq } from "drizzle-orm";
+import type { Client } from "pg";
+import { createAuditWriter } from "../audit.js";
+import { sweepNoShows } from "../bookings/no-shows.js";
+import { createDb } from "../db/client.js";
+import type { Db } from "../db/client.js";
+import { walkInEntry, vehicle } from "../db/schema/index.js";
+import { extendJob } from "../jobs/overrun.js";
+import { createOutbox } from "../messages/outbox.js";
 import { mytAt } from "../time.js";
+import { assignFromQueue } from "../walk-ins/queue.js";
+import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
 import { bayId, BRANCHES, COMPANY } from "./seed/catalogue.js";
-import { persona } from "./seed/people.js";
+import { persona, staffId } from "./seed/people.js";
+import { STORY_DAY } from "./seed/story.js";
 
-type Query = Pick<PoolClient, "query">;
+type Query = Pick<Client, "query">;
 // a failed check says what it found
 type Check = { name: string; run?: (q: Query, now: Date) => Promise<string | undefined> };
 
@@ -48,8 +59,64 @@ export const SEED_CHECKS: Check[] = [
   { name: "Beat 6 bill" },
   { name: "Beat 7 earn" },
   { name: "+7 days" },
-  { name: "F1 no-show" },
-  { name: "Overrun" },
+  {
+    name: "F1 no-show",
+    run: (q) =>
+      storyMorning(q, async (_db, sweep) => {
+        const vios = () =>
+          one<{ status: string; outcome: string | null; claims: number }>(
+            q,
+            `SELECT b.status, b.deposit_outcome AS outcome,
+               (SELECT count(*)::int FROM bay_claim WHERE booking_id = b.id) AS claims
+             FROM booking b JOIN vehicle v ON v.id = b.vehicle_id WHERE v.plate = 'WTV 1818' AND b.bay_id = $1`,
+            [bayId("chr", "F1")],
+          );
+        await sweep("10:29");
+        const early = await vios();
+        if (early?.status !== "confirmed") return `${early?.status} at 10:29`;
+        await sweep("10:30");
+        const missed = same((await vios()) ?? {}, { status: "no_show", outcome: "kept", claims: 0 });
+        if (missed) return missed;
+        // nothing is pulled into the freed time until someone at the counter does it
+        await sweep("10:40");
+        const f1 = await one<{ claims: number }>(
+          q,
+          `SELECT count(*)::int AS claims FROM bay_claim
+           WHERE bay_id = $1 AND time_range && tstzrange($2, $3)`,
+          [bayId("chr", "F1"), `${STORY_DAY} 10:00+08`, `${STORY_DAY} 13:00+08`],
+        );
+        return same(f1, { claims: 0 });
+      }),
+  },
+  {
+    name: "Overrun",
+    run: (q) =>
+      storyMorning(q, async (db, sweep) => {
+        const at = await sweep("10:40");
+        await pullHrv(db, at);
+        const axia = await one<{ id: string } | undefined>(
+          q,
+          "SELECT j.id FROM job j JOIN vehicle v ON v.id = j.vehicle_id WHERE v.plate = 'BPP 7350' AND j.step = 'in_progress'",
+        );
+        if (!axia) return "the Axia isn't in progress";
+        const audit = auditAt(db, at);
+        const actorId = staffId("siewling");
+        await extendJob(db, outboxAt(db, at), axia.id, 2, {
+          actorId,
+          now: at,
+          auditFor: (subject) => (entry, via) => audit.write({ ...entry, ...subject, actorLoginId: actorId }, {}, via),
+        });
+        return same(await slotOf(q, "booking", "VCX 5520"), { bay: "F1", slot: "13:00-16:30" });
+      }),
+  },
+  {
+    name: "Walk-in Queue",
+    run: (q) =>
+      storyMorning(q, async (db, sweep) => {
+        await pullHrv(db, await sweep("10:40"));
+        return same(await slotOf(q, "job", "VHR 5061"), { bay: "F1", slot: "10:40-12:10" });
+      }),
+  },
   { name: "Rajesh" },
   {
     name: "Farah",
@@ -97,6 +164,57 @@ export const SEED_CHECKS: Check[] = [
   },
   { name: "Background", run: checkBackground },
 ];
+
+const fixedClock = (at: Date) => ({ now: async () => at, realNow: () => at });
+const outboxAt = (db: Db, at: Date) => createOutbox({ db, clock: fixedClock(at) });
+const auditAt = (db: Db, at: Date) => createAuditWriter({ db, clock: fixedClock(at), ipSalt: "seed-check" });
+
+// the Saturday morning played on top of the seed, then undone; sweep runs the no-show job at a time that day
+async function storyMorning(
+  q: Query,
+  check: (db: Db, sweep: (time: string) => Promise<Date>) => Promise<string | undefined>,
+) {
+  await q.query("SAVEPOINT story_morning");
+  try {
+    await playMorning(q);
+    const db = createDb(q as Client);
+    return await check(db, async (time) => {
+      const at = mytAt(STORY_DAY, time);
+      await sweepNoShows((work) => work(db), db, { audit: auditAt(db, at) }, at);
+      return at;
+    });
+  } finally {
+    await q.query("ROLLBACK TO SAVEPOINT story_morning");
+  }
+}
+
+// the Branch Manager pulls the HR-V from the Walk-in Queue into the Bay the no-show left
+async function pullHrv(db: Db, at: Date) {
+  const [hrv] = await db
+    .select({ id: walkInEntry.id })
+    .from(walkInEntry)
+    .innerJoin(vehicle, eq(vehicle.id, walkInEntry.vehicleId))
+    .where(eq(vehicle.plate, "VHR 5061"));
+  const ctx = { branchId: BRANCHES.chr.id, now: at, byLoginId: staffId("siewling") };
+  const deps = { outbox: outboxAt(db, at), audit: auditAt(db, at) };
+  await assignFromQueue(db, deps, ctx, { entryId: hrv!.id, bayId: bayId("chr", "F1") });
+}
+
+// where a car's live Booking or Job sits on the story day, as "F1" and "13:00-16:30"
+async function slotOf(q: Query, kind: "booking" | "job", plate: string) {
+  const range = kind === "booking" ? "b.time_range" : "b.occupied_range";
+  const live = kind === "booking" ? "b.status = 'confirmed'" : "b.step <> 'cancelled'";
+  const hhmm = (bound: string) => `to_char(${bound}(${range}) AT TIME ZONE 'Asia/Kuala_Lumpur', 'HH24:MI')`;
+  return (
+    (await one<{ bay: string; slot: string } | undefined>(
+      q,
+      `SELECT y.code AS bay, ${hhmm("lower")} || '-' || ${hhmm("upper")} AS slot
+       FROM ${kind} b JOIN vehicle v ON v.id = b.vehicle_id JOIN bay y ON y.id = b.bay_id
+       WHERE v.plate = $1 AND ${live}`,
+      [plate],
+    )) ?? {}
+  );
+}
 
 function same(found: Record<string, unknown>, want: Record<string, unknown>) {
   const off = Object.entries(want).filter(([k, v]) => found[k] !== v);

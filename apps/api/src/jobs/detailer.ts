@@ -5,6 +5,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import { bayClaim, job, jobEvent, photo } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { pullWalkInQueue } from "../walk-ins/queue.js";
 import { addDays, iso, mytAt, mytDay } from "../time.js";
 import { jobLookup, jobTarget, refuseAtStep } from "./access.js";
 import { endedAt } from "./bay-time.js";
@@ -13,7 +14,7 @@ import { detailerJobViews } from "./detailer-view.js";
 import { sendProblemReported } from "./messages.js";
 
 export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, outbox } = deps;
+  const { db, clock, outbox, audit } = deps;
   const jobFor = jobLookup(deps);
 
   app.openapi(myJobsRoute, async (c) => {
@@ -87,6 +88,12 @@ export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           after: { step: "qc", bayTimeEnd: iso(moved.end) },
         },
         tx,
+      );
+      // an early finish frees the Bay, so the next waiting Walk-in can have it
+      await pullWalkInQueue(
+        tx,
+        { outbox, audit },
+        { branchId: row.branchId, now: acting.now, byLoginId: acting.actorId, clientIp: c.get("clientIp") },
       );
       advanced = moved;
     });

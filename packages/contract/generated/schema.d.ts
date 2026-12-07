@@ -1482,6 +1482,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bookings/{id}/bay-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a Booking on the board to another Bay or start. A clash on it is cleared. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingMoveBody"];
+                };
+            };
+            responses: {
+                /** @description Where the Booking is now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingBayTime"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Booking */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Booking can't be moved any more, or someone just took that Bay time (just-taken, with the next free starts) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Bay doesn't suit the work, or the start isn't one the Branch offers */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/club/booking/options": {
         parameters: {
             query?: never;
@@ -4714,6 +4810,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend an In Progress Job's Bay time. Bookings in the way move to another suitable Bay at the same time; if none is free, the Job stops at that Booking's start and both are flagged as a clash. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JobExtendBody"];
+                };
+            };
+            responses: {
+                /** @description The extension */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobExtension"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't In Progress, or another write kept taking the Bay time (bay-time-clash, with the clash) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/jobs/{id}/problems": {
         parameters: {
             query?: never;
@@ -5723,6 +5906,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bookings/{id}/undo-no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a no-show back on the board, only while its Bay time is still free */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Booking's Bay time */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingBayTime"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Booking */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a no-show, or its Bay time has been taken */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/walk-ins/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pull a car from the Walk-in Queue into a Bay that suits it and is free now for the whole work */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WalkInAssignBody"];
+                };
+            };
+            responses: {
+                /** @description The Walk-in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WalkIn"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Walk-in */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The car isn't waiting any more, or the Bay isn't free now for the whole work (no-bay-free) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The chosen Bay doesn't suit the work */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/walk-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a Walk-in by phone, creating the Customer if new. Front Desk puts the car in a Bay now, or in the Walk-in Queue with an estimated wait. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WalkInBody"];
+                };
+            };
+            responses: {
+                /** @description The Walk-in */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WalkIn"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The chosen Bay isn't free now for the whole work (no-bay-free), or another request took it first (just-taken) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Service isn't offered or an Add-on rule is broken, the Booking Terms weren't accepted, the chosen Bay doesn't suit the work, or no Bay is free for the whole detailing before closing (no-bay-before-closing) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5754,6 +6210,12 @@ export interface components {
             retryAfterSeconds?: number;
             check?: string;
             nextStarts?: string[];
+            clash?: {
+                /** Format: uuid */
+                bookingId: string | null;
+                /** Format: uuid */
+                jobId: string | null;
+            };
         };
         AdminForgotBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
@@ -6011,6 +6473,8 @@ export interface components {
                 active: boolean;
                 items: components["schemas"]["BoardItem"][];
             }[];
+            /** @description The Walk-in Queue in order, on today's board only */
+            queue: components["schemas"]["WalkInQueueEntry"][];
         };
         BoardItem: {
             /** @enum {string} */
@@ -6038,8 +6502,20 @@ export interface components {
                 /** @description Masked, and null for a Detailer */
                 phone: string | null;
             };
+            /** @description An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job */
+            clash: boolean;
             /** @enum {string} */
             status: "tentative" | "confirmed" | "no_show";
+            /** @description On a clash, a suitable Bay free for the Booking's whole time, for a one-click move */
+            suggestedMove: {
+                /** Format: uuid */
+                bayId: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                start: string;
+            } | null;
         } | {
             /** @enum {string} */
             kind: "job";
@@ -6066,6 +6542,8 @@ export interface components {
                 /** @description Masked, and null for a Detailer */
                 phone: string | null;
             };
+            /** @description An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job */
+            clash: boolean;
             /** @enum {string} */
             status: "checked_in" | "in_progress" | "qc" | "ready" | "collected";
             /** @description The Booking the Job came from and where it was booked to end; null for a Walk-in */
@@ -6083,6 +6561,38 @@ export interface components {
              * @enum {string|null}
              */
             agreedWork: "proposed" | "agreed" | "declined" | null;
+            detailer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+        };
+        WalkInQueueEntry: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            vehicle: {
+                make: string | null;
+                model: string | null;
+                plate: string | null;
+            };
+            customer: {
+                /** @description Only the first name for a Detailer */
+                name: string;
+                /** @description Masked, and null for a Detailer */
+                phone: string | null;
+            };
+            /**
+             * @description The lightest Bay type the work fits
+             * @enum {string}
+             */
+            bayType: "wash" | "general" | "film";
+            durationMin: number;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            estimatedStart: string | null;
         };
         BookingAvailability: {
             /** Format: date */
@@ -6158,6 +6668,32 @@ export interface components {
             /** Format: date-time */
             start: string;
             acceptTermsVersion?: number;
+        };
+        BookingBayTime: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            bayId: string;
+            bayCode: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            end: string;
+        };
+        BookingMoveBody: {
+            /** Format: uuid */
+            bayId: string;
+            /**
+             * Format: date-time
+             * @description On the 30-minute grid
+             */
+            start: string;
         };
         BookingOptions: {
             /** Format: uuid */
@@ -6831,6 +7367,32 @@ export interface components {
             /** @enum {string} */
             reason: "agreed_work_declined";
         };
+        JobExtension: {
+            /** Format: uuid */
+            jobId: string;
+            /**
+             * Format: date-time
+             * @description Where the Job's Bay time ends now
+             */
+            end: string;
+            /** @description Bookings moved to another Bay at the same time */
+            moved: {
+                /** Format: uuid */
+                bookingId: string;
+                /** Format: uuid */
+                bayId: string;
+                bayCode: string;
+            }[];
+            /** @description The Booking no Bay could take; the Job stops at its start */
+            clash: {
+                /** Format: uuid */
+                bookingId: string;
+            } | null;
+        };
+        JobExtendBody: {
+            /** @description Each step is 30 minutes */
+            steps: number;
+        };
         JobProblem: {
             /** Format: uuid */
             id: string;
@@ -6976,6 +7538,81 @@ export interface components {
             role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
             /** Format: uuid */
             branchId: string | null;
+        };
+        WalkIn: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "waiting" | "assigned" | "left";
+            position: number;
+            /**
+             * Format: date-time
+             * @description When a suitable Bay looks free, while the car waits
+             */
+            estimatedStart: string | null;
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                created: boolean;
+            };
+            /** Format: uuid */
+            vehicleId: string;
+            /** @description Set once the car has a Bay */
+            job: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** Format: uuid */
+                bayId: string;
+                bayCode: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                start: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                end: string;
+            } | null;
+        };
+        WalkInAssignBody: {
+            /**
+             * Format: uuid
+             * @description Left out, the next suitable Bay free now for the whole work
+             */
+            bayId?: string;
+        };
+        WalkInBody: {
+            /** Format: uuid */
+            branchId: string;
+            phone: components["schemas"]["Phone"];
+            name?: string;
+            /** @enum {string} */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            vehicle: {
+                plate: string;
+                make?: string;
+                model?: string;
+                /** @enum {string} */
+                sizeClass: "S" | "M" | "L" | "XL";
+            };
+            serviceIds: string[];
+            mileageKm: number;
+            /** @description Front Desk puts the car in a Bay free now for the whole work, or in the Walk-in Queue */
+            placement: {
+                /** @enum {string} */
+                to: "bay";
+                /** Format: uuid */
+                bayId: string;
+            } | {
+                /** @enum {string} */
+                to: "queue";
+            };
+            /** @description The current Booking Terms version the Customer accepted at the counter */
+            termsAcceptedVersion: number;
         };
     };
     responses: never;

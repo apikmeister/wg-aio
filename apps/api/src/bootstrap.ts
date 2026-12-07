@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import type { Deps } from "./app.js";
 import { createAuditWriter } from "./audit.js";
 import { holdRelease } from "./bookings/holds.js";
+import { noShowSweep } from "./bookings/no-shows.js";
 import { createCacheRefresher } from "./cache.js";
 import { createClock } from "./clock.js";
 import { loadConfig } from "./config.js";
@@ -18,6 +19,7 @@ import type { DueJob } from "./due/runner.js";
 
 export const dueJobs = (deps: Pick<Deps, "db" | "clock" | "storage" | "audit">, extra: DueJob[] = []): DueJob[] => [
   holdRelease(deps),
+  noShowSweep(deps),
   quarantineCleanup(deps),
   quotationExpiry(deps),
   ...extra,

@@ -323,7 +323,7 @@ describe("the Reset demo route", () => {
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
     expect(body.now).toBe(STORY_START);
     expect(body.checks).toContainEqual({ name: "Ahmad's start", status: "passed" });
-    expect(body.checks).toContainEqual({ name: "Overrun", status: "not-built-yet" });
+    expect(body.checks).toContainEqual({ name: "Rajesh", status: "not-built-yet" });
     expect(await clockNow()).toBe(STORY_START);
     expect(refreshedEverything(refreshes)).toBe(true);
     expect(bucket.objects.has(stray)).toBe(false);

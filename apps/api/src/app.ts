@@ -16,6 +16,7 @@ import { jobRoutes } from "./jobs/routes.js";
 import { clubRoutes } from "./club/routes.js";
 import { memberRoutes } from "./club/member.js";
 import type { Auth } from "./auth/sessions.js";
+import { bookingMoveRoutes } from "./board/moves.js";
 import { boardRoutes } from "./board/routes.js";
 import { branchRoutes } from "./branches/routes.js";
 import type { Clock } from "./clock.js";
@@ -36,6 +37,7 @@ import { clubQuotationRoutes } from "./quotations/club.js";
 import { inspectionVisitRoutes } from "./quotations/inspection.js";
 import { reportRoutes } from "./reports/routes.js";
 import { clubUploadRoutes, uploadRoutes } from "./uploads/routes.js";
+import { walkInRoutes } from "./walk-ins/routes.js";
 import type { Storage } from "./uploads/storage.js";
 
 export type AppEnv = {
@@ -132,6 +134,8 @@ export function createApp(config: Config, deps: Deps) {
   adminQuotationRoutes(app, deps);
   inspectionVisitRoutes(app, deps);
   boardRoutes(app, deps);
+  bookingMoveRoutes(app, deps);
+  walkInRoutes(app, deps);
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);
   reportRoutes(app, deps);
