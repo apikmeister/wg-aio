@@ -205,7 +205,7 @@ async function addPhoto(jobId: string, purpose = "job_before", cookie = staff.de
   return ((await done.json()) as { id: string }).id;
 }
 
-const ENGINE_BAY = { customDescription: "Bumper scratch touch-up", priceSen: 8000, durationMin: 30 };
+const BUMPER_TOUCH_UP = { customDescription: "Bumper scratch touch-up", priceSen: 8000, durationMin: 30 };
 const send = (jobId: string, mode = "send_to_customer") =>
   t.post("admin", `/api/admin/jobs/${jobId}/agreed-work/send`, { cookie: staff.desk, body: { mode } });
 const assign = (jobId: string, detailerLoginId: string) =>
@@ -217,7 +217,7 @@ async function awaitingDecision(m: Member, checkIn: Record<string, unknown> = { 
   const job = await checkedIn((await paidBooking(m)).id, checkIn);
   const edited = await t.put("admin", `/api/admin/jobs/${job.id}/agreed-work`, {
     cookie: staff.desk,
-    body: { lines: [{ serviceId: SERVICE.polish }, ENGINE_BAY] },
+    body: { lines: [{ serviceId: SERVICE.polish }, BUMPER_TOUCH_UP] },
   });
   expect(edited.status).toBe(200);
   await addPhoto(job.id);
@@ -437,5 +437,16 @@ describe("POST /api/admin/checkin/lookup", () => {
     });
     expect(mine.status).toBe(403);
     expect(await problemOf(mine)).toMatchObject({ type: "/problems/forbidden", refusal: "own-customer" });
+  });
+
+  it("gives a role that can't check in the plain refusal, without a reason", async () => {
+    const qrToken = await scanned();
+    for (const cookie of [staff.detailer, staff.sales]) {
+      const res = await t.post("admin", "/api/admin/checkin/lookup", { cookie, body: { branchId, qrToken } });
+      expect(res.status).toBe(403);
+      const body = await problemOf(res);
+      expect(body.type).toBe("/problems/forbidden");
+      expect(body).not.toHaveProperty("refusal");
+    }
   });
 });

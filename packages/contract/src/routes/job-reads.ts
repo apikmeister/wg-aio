@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { AGREED_WORK_STATUSES, JOB_STEPS, PHOTO_PURPOSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { AddOnRules, BookableService } from "./booking.js";
+import { IdParams } from "../shared.js";
 import { AdminJob } from "./jobs.js";
 import { BranchRef } from "./club.js";
 
@@ -9,8 +10,6 @@ const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
   content: { "application/json": { schema } },
 });
-
-const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
 
 const JobVehicle = z.strictObject({
   id: z.uuid(),

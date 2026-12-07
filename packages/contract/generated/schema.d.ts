@@ -1662,6 +1662,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Job as the check-in screen shows it: before photos, the Services to add, and who can take it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Job at check-in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckInJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/checkin/lookup": {
         parameters: {
             query?: never;
@@ -2458,6 +2532,80 @@ export interface paths {
                 };
                 /** @description Not signed in */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the Customer's Jobs as it goes: the steps so far, the Detailer and the photos */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job, or not this Customer's */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6216,6 +6364,8 @@ export interface components {
                 /** Format: uuid */
                 jobId: string | null;
             };
+            /** @enum {string} */
+            refusal?: "other-branch" | "own-customer";
         };
         AdminForgotBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
@@ -6376,6 +6526,8 @@ export interface components {
             /** Format: uuid */
             jobId: string;
             jobCode: string;
+            bookedLines: components["schemas"]["AgreedWorkLine"][];
+            damageNotes: string | null;
         };
         AgreedWorkLine: {
             /** Format: uuid */
@@ -6730,6 +6882,40 @@ export interface components {
             }[];
             atMostOne: string[][];
         };
+        CheckInJob: {
+            job: components["schemas"]["AdminJob"];
+            bookingCode: string | null;
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            photos: components["schemas"]["JobPhoto"][];
+            services: components["schemas"]["BookableService"][];
+            addOnRules: components["schemas"]["AddOnRules"];
+            detailers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+        };
+        JobPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            purpose: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing";
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         CheckInLookup: {
             bookings: components["schemas"]["CheckInMatch"][];
         };
@@ -6951,6 +7137,37 @@ export interface components {
              * @enum {string}
              */
             ownership: "held";
+        };
+        ClubJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /** Format: date-time */
+            readyAround: string;
+            steps: {
+                /** @enum {string} */
+                step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+                /** Format: date-time */
+                at: string;
+            }[];
+            detailerName: string | null;
+            agreedWork: {
+                version: number;
+                /** @enum {string} */
+                status: "proposed" | "agreed" | "declined" | "superseded";
+                awaitingCustomer: boolean;
+            };
+            photos: components["schemas"]["JobPhoto"][];
         };
         OtpSent: {
             resendInSeconds: number;
