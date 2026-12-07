@@ -179,6 +179,7 @@ export function checkoutBody(over: Record<string, unknown> = {}) {
     secondsLeft: 872,
     methods: ["duitnow_qr", "fpx", "card"],
     booking: { id: BOOKING, code: "BK7Q2M", status: "tentative" },
+    quotationRequestId: null,
     ...over,
   };
 }

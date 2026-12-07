@@ -74,10 +74,16 @@ export const Quotation = z
   })
   .openapi("Quotation");
 
+const LineText = z.string().trim().min(1).max(200);
+
 // staff price each line; the server adds them up
 export const QuotationLineInput = z
   .strictObject({
-    description: z.string().trim().min(1).max(200),
+    // typed in, or carried over with its translations when revising
+    description: z.union([
+      LineText,
+      z.strictObject({ en: LineText, ms: LineText.optional(), "zh-CN": LineText.optional() }),
+    ]),
     serviceId: z.uuid().optional(),
     priceSen: z.number().int().min(0).max(100_000_000),
   })
@@ -112,6 +118,22 @@ export const InspectionVisit = z
     readyAt: z.iso.datetime(),
   })
   .openapi("InspectionVisit");
+
+export const InspectionVisitAvailabilityQuery = z
+  .strictObject({ date: z.iso.date() })
+  .openapi("InspectionVisitAvailabilityQuery");
+
+export const InspectionVisitAvailability = z
+  .strictObject({
+    date: z.iso.date(),
+    durationMin: z.number().int(),
+    hours: z
+      .strictObject({ opensAt: z.iso.datetime(), closesAt: z.iso.datetime() })
+      .nullable()
+      .openapi({ description: "The Branch's opening hours that day, null when it's shut" }),
+    starts: z.array(BookingStart),
+  })
+  .openapi("InspectionVisitAvailability");
 
 export const AdminQuotationRequest = z
   .strictObject({
@@ -365,5 +387,20 @@ export const adminInspectionVisitRoute = createRoute({
       "The request is past waiting, or the time was just taken: nextStarts lists the next free ones",
     ),
     422: problemResponse("The start isn't offered"),
+  },
+});
+
+export const adminInspectionVisitAvailabilityRoute = createRoute({
+  method: "get",
+  path: "/api/admin/quotation-requests/{id}/inspection-visit/availability",
+  summary: "The starts on one day where a free 30-minute Inspection Visit can be booked for a Quotation Request",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: InspectionVisitAvailabilityQuery },
+  responses: {
+    200: { description: "Starts", ...json(InspectionVisitAvailability) },
+    400: invalid,
+    401: signedOut,
+    403: outsideScope,
+    404: problemResponse("No such Quotation Request, or another Branch's"),
   },
 });

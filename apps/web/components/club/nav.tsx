@@ -8,10 +8,13 @@ const LINKS = [
   { href: "/", label: "home" },
   { href: "/book", label: "book" },
   { href: "/garage", label: "garage" },
+  { href: "/quotes", label: "quotations" },
 ] as const;
 
-// booking and paying are one task each, so they get a way back instead of the tabs
-const inFlow = (path: string) => path === "/book" || path.startsWith("/pay/");
+// booking, paying and asking for a Quotation are one task each, so they get a way back instead of the tabs
+const inFlow = (path: string) => path === "/book" || path === "/quotes/new" || path.startsWith("/pay/");
+
+const isCurrent = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
@@ -32,13 +35,13 @@ export function ClubBottomNav() {
       aria-label={t("label")}
       className="wg-bottom-bar sticky z-10 border-t border-separator bg-background/95 backdrop-blur"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-4">
         {LINKS.map(({ href, label }) => (
           <li key={href}>
             <Link
               href={href}
-              aria-current={path === href ? "page" : undefined}
-              className="flex justify-center py-3 text-sm font-semibold text-muted aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              aria-current={isCurrent(path, href) ? "page" : undefined}
+              className="flex justify-center px-1 py-3 text-center text-sm font-semibold text-muted aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {t(label)}
             </Link>

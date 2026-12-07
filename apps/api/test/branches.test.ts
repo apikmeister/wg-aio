@@ -11,7 +11,7 @@ const pg = useDb();
 let resetService: DemoReset;
 const t = demoApp(pg, {}, () => ({ demoReset: (ctx) => resetService(ctx), storage: memoryStorage().storage }));
 
-type Branch = { id: string; code: string; name: { en: string; ms?: string; "zh-CN"?: string } };
+type Branch = { id: string; code: string; name: { en: string; ms?: string; "zh-CN"?: string }; doesFilm: boolean };
 
 let access: { root: string; club: string; admin: string };
 let all: Branch[];
@@ -46,7 +46,9 @@ beforeAll(async () => {
   expect((await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: access.root })).status).toBe(
     200,
   );
-  const { rows } = await pg.owner.query<Branch>("SELECT id, code, name FROM branch ORDER BY name->>'en'");
+  const { rows } = await pg.owner.query<Branch>(
+    `SELECT id, code, name, does_film AS "doesFilm" FROM branch ORDER BY name->>'en'`,
+  );
   all = rows;
 }, 180_000);
 
@@ -55,6 +57,15 @@ describe("GET /api/admin/branches", () => {
     expect(all.map((b) => b.name.en)).toEqual(["Cheras", "Kota Damansara", "Old Klang Road"]);
     for (const key of ["owner", "marcus"]) expect(await read(key)).toEqual(all);
     for (const b of await read("owner")) expect(Object.keys(b.name).sort()).toEqual(["en", "ms", "zh-CN"]);
+  });
+
+  it("says which Branches do PPF and window film", async () => {
+    const film = (await read("owner")).map((b) => [b.name.en, b.doesFilm]);
+    expect(film).toEqual([
+      ["Cheras", true],
+      ["Kota Damansara", true],
+      ["Old Klang Road", false],
+    ]);
   });
 
   it("gives Branch staff their own Branch only", async () => {

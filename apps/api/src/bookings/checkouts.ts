@@ -6,7 +6,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { bayClaim, booking, branch, onlineCheckout, payment } from "../db/schema/index.js";
+import { bayClaim, booking, branch, onlineCheckout, payment, quotation } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import type { Outbox } from "../messages/outbox.js";
 import { acceptQuotation } from "../quotations/accepted.js";
@@ -15,7 +15,11 @@ import { sendBookingConfirmed } from "./confirmed.js";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 type OnlineMethod = (typeof ONLINE_METHODS)[number];
-type CheckoutWithBooking = { checkout: typeof onlineCheckout.$inferSelect; booking: typeof booking.$inferSelect };
+type CheckoutWithBooking = {
+  checkout: typeof onlineCheckout.$inferSelect;
+  booking: typeof booking.$inferSelect;
+  quotationRequestId: string | null;
+};
 type Settling = { found: CheckoutWithBooking; now: Date; record: ActorAudit };
 
 // thrown when another call settled the checkout first
@@ -120,14 +124,15 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   // someone else's checkout looks the same as one that isn't there
   async function find(c: Context<AppEnv>, id: string, permission: Permission) {
     const [row] = await db
-      .select({ checkout: onlineCheckout, booking })
+      .select({ checkout: onlineCheckout, booking, quotationRequestId: quotation.requestId })
       .from(onlineCheckout)
       .innerJoin(booking, eq(booking.id, onlineCheckout.bookingId))
+      .leftJoin(quotation, eq(quotation.id, booking.quotationId))
       .where(eq(onlineCheckout.id, id));
     return row && can(c.get("member"), permission, { customerId: row.booking.customerId }).ok ? row : undefined;
   }
 
-  const view = ({ checkout, booking: b }: CheckoutWithBooking, now: Date) => {
+  const view = ({ checkout, booking: b, quotationRequestId }: CheckoutWithBooking, now: Date) => {
     const msLeft = checkout.expiresAt.getTime() - now.getTime();
     const open = checkout.status === "open";
     return {
@@ -139,6 +144,7 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       secondsLeft: open ? Math.max(0, Math.ceil(msLeft / 1000)) : 0,
       methods: [...ONLINE_METHODS],
       booking: { id: b.id, code: b.code, status: b.status },
+      quotationRequestId,
     };
   };
 

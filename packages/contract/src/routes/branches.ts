@@ -2,7 +2,9 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { problemResponse } from "../problem.js";
 import { Translated } from "./public.js";
 
-export const AdminBranch = z.strictObject({ id: z.uuid(), code: z.string(), name: Translated }).openapi("AdminBranch");
+export const AdminBranch = z
+  .strictObject({ id: z.uuid(), code: z.string(), name: Translated, doesFilm: z.boolean() })
+  .openapi("AdminBranch");
 
 export const AdminBranches = z.strictObject({ branches: z.array(AdminBranch) }).openapi("AdminBranches");
 
@@ -22,9 +24,7 @@ export const adminBranchesRoute = createRoute({
   },
 });
 
-export const ClubBranch = AdminBranch.extend({ appointmentRecommended: z.boolean(), doesFilm: z.boolean() }).openapi(
-  "ClubBranch",
-);
+export const ClubBranch = AdminBranch.extend({ appointmentRecommended: z.boolean() }).openapi("ClubBranch");
 
 export const ClubBranches = z.strictObject({ branches: z.array(ClubBranch) }).openapi("ClubBranches");
 

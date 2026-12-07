@@ -119,6 +119,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/quotation-requests/{id}/inspection-visit/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The starts on one day where a free 30-minute Inspection Visit can be booked for a Quotation Request */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Starts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InspectionVisitAvailability"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without Quotations, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Quotation Request, or another Branch's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/quotation-requests/{id}/inspection-visit": {
         parameters: {
             query?: never;
@@ -6339,6 +6415,7 @@ export interface components {
             id: string;
             code: string;
             name: components["schemas"]["Translated"];
+            doesFilm: boolean;
         };
         Translated: {
             en: string;
@@ -6374,6 +6451,26 @@ export interface components {
         Email: string;
         /** @example +601100001001 */
         Phone: string;
+        InspectionVisitAvailability: {
+            /** Format: date */
+            date: string;
+            durationMin: number;
+            /** @description The Branch's opening hours that day, null when it's shut */
+            hours: {
+                /** Format: date-time */
+                opensAt: string;
+                /** Format: date-time */
+                closesAt: string;
+            } | null;
+            starts: components["schemas"]["BookingStart"][];
+        };
+        /** @description Drop off at start, ready around readyAt */
+        BookingStart: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            readyAt: string;
+        };
         InspectionVisit: {
             /** Format: uuid */
             id: string;
@@ -6461,7 +6558,11 @@ export interface components {
             daysNeeded: number;
         };
         QuotationLineInput: {
-            description: string;
+            description: string | {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
             /** Format: uuid */
             serviceId?: string;
             priceSen: number;
@@ -6766,13 +6867,6 @@ export interface components {
             depositSen: number;
             holdMinutes: number;
         };
-        /** @description Drop off at start, ready around readyAt */
-        BookingStart: {
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            readyAt: string;
-        };
         Booking: {
             /** Format: uuid */
             id: string;
@@ -6998,6 +7092,8 @@ export interface components {
                 /** @enum {string} */
                 status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
             };
+            /** Format: uuid */
+            quotationRequestId: string | null;
         };
         CheckoutSimulateResult: {
             /** @enum {string} */
@@ -7015,7 +7111,6 @@ export interface components {
         };
         ClubBranch: components["schemas"]["AdminBranch"] & {
             appointmentRecommended: boolean;
-            doesFilm: boolean;
         };
         Photo: {
             /** Format: uuid */
