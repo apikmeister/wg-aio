@@ -662,77 +662,90 @@
         ],
         "additionalProperties": false
       },
-      "Phone": {
-        "type": "string",
-        "pattern": "^\\+[1-9][0-9]{7,14}$",
-        "example": "+601100001001"
-      },
-      "BookingOptions": {
+      "StaffBookingCustomerBody": {
         "type": "object",
         "properties": {
           "branchId": {
             "type": "string",
             "format": "uuid"
           },
-          "vehicleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sizeClass": {
-            "type": "string",
-            "enum": [
-              "S",
-              "M",
-              "L",
-              "XL"
-            ]
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookableService"
-            }
-          },
-          "addOnRules": {
-            "$ref": "#/components/schemas/AddOnRules"
-          },
-          "tierDiscountPct": {
-            "type": "number"
-          },
-          "terms": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "version": {
-                "type": "integer"
-              },
-              "acceptedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "version",
-              "acceptedAt"
-            ],
-            "additionalProperties": false
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
           }
         },
         "required": [
           "branchId",
-          "vehicleId",
-          "sizeClass",
-          "services",
-          "addOnRules",
-          "tierDiscountPct",
-          "terms"
+          "phone"
         ],
         "additionalProperties": false
+      },
+      "Phone": {
+        "type": "string",
+        "pattern": "^\\+[1-9][0-9]{7,14}$",
+        "example": "+601100001001"
+      },
+      "StaffDepositChoice": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "via": {
+                "type": "string",
+                "enum": [
+                  "link"
+                ]
+              }
+            },
+            "required": [
+              "via"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "via": {
+                "type": "string",
+                "enum": [
+                  "counter"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "duitnow_qr",
+                  "debit_card",
+                  "credit_card"
+                ]
+              }
+            },
+            "required": [
+              "via",
+              "method"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "StaffBookingOptions": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingOptions"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "vehicleId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       },
       "BookableService": {
         "type": "object",
@@ -835,6 +848,73 @@
         "required": [
           "requires",
           "atMostOne"
+        ],
+        "additionalProperties": false
+      },
+      "BookingOptions": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "terms": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "acceptedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "version",
+              "acceptedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "sizeClass",
+          "services",
+          "addOnRules",
+          "tierDiscountPct",
+          "terms"
         ],
         "additionalProperties": false
       },
@@ -7055,7 +7135,11 @@
           },
           "vehicleId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "A Vehicle in the Customer's Garage"
+          },
+          "newCustomer": {
+            "$ref": "#/components/schemas/StaffNewCustomer"
           },
           "serviceIds": {
             "type": "array",
@@ -7071,57 +7155,88 @@
             "format": "date-time"
           },
           "deposit": {
-            "oneOf": [
+            "allOf": [
               {
-                "type": "object",
-                "properties": {
-                  "via": {
-                    "type": "string",
-                    "enum": [
-                      "link"
-                    ]
-                  }
-                },
-                "required": [
-                  "via"
-                ],
-                "additionalProperties": false
+                "$ref": "#/components/schemas/StaffDepositChoice"
               },
               {
-                "type": "object",
-                "properties": {
-                  "via": {
-                    "type": "string",
-                    "enum": [
-                      "counter"
-                    ]
-                  },
-                  "method": {
-                    "type": "string",
-                    "enum": [
-                      "duitnow_qr",
-                      "debit_card",
-                      "credit_card"
-                    ]
-                  }
-                },
-                "required": [
-                  "via",
-                  "method"
-                ],
-                "additionalProperties": false
+                "description": "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link."
               }
-            ],
-            "description": "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link."
+            ]
           }
         },
         "required": [
           "branchId",
-          "vehicleId",
           "serviceIds",
           "start"
         ],
         "additionalProperties": false
+      },
+      "StaffNewCustomer": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[A-Za-z0-9]+(?:[ -]+[A-Za-z0-9]+)*$"
+              },
+              "make": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "sizeClass": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "make",
+              "model",
+              "sizeClass"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "phone",
+          "name",
+          "messageLanguage",
+          "vehicle"
+        ],
+        "additionalProperties": false,
+        "description": "Or a Customer who isn't known yet, created with their Vehicle and the Booking together"
       },
       "StaffBranchBody": {
         "type": "object",
@@ -7818,7 +7933,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "required": true,
+            "required": false,
             "name": "vehicleId",
             "in": "query"
           },
@@ -7843,6 +7958,20 @@
             },
             "required": true,
             "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S",
+                "M",
+                "L",
+                "XL"
+              ]
+            },
+            "required": false,
+            "name": "sizeClass",
             "in": "query"
           }
         ],
@@ -7889,16 +8018,6 @@
           },
           "404": {
             "description": "No such Branch or Vehicle",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The Vehicle has a held Ownership Transfer: confirm it first",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8003,33 +8122,24 @@
         }
       }
     },
-    "/api/admin/booking/customer": {
-      "get": {
-        "summary": "Find the Customer to book for by their phone, with the Vehicles they own",
+    "/api/admin/booking/customer-lookup": {
+      "post": {
+        "summary": "Find the Customer to book for by their phone, with the Vehicles they own. The phone goes in the body, and each find is audited.",
         "security": [
           {
             "apiKey": []
           }
         ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "branchId",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "$ref": "#/components/schemas/Phone"
-            },
-            "required": true,
-            "name": "phone",
-            "in": "query"
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffBookingCustomerBody"
+              }
+            }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "The Customer",
@@ -8084,9 +8194,102 @@
         }
       }
     },
+    "/api/admin/bookings/{id}/deposit": {
+      "post": {
+        "summary": "For a Booking held for its Deposit: send the Customer the payment link again, or take the Deposit at the counter, which confirms the Booking",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffDepositChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Booking isn't held for its Deposit any more",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/booking/options": {
       "get": {
-        "summary": "What staff can book for a Customer's Vehicle at their Branch, priced for its Size Class",
+        "summary": "What staff can book at their Branch for a Customer's Vehicle, or for a new Customer's Vehicle of a Size Class",
         "security": [
           {
             "apiKey": []
@@ -8107,8 +8310,22 @@
               "type": "string",
               "format": "uuid"
             },
-            "required": true,
+            "required": false,
             "name": "vehicleId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S",
+                "M",
+                "L",
+                "XL"
+              ]
+            },
+            "required": false,
+            "name": "sizeClass",
             "in": "query"
           }
         ],
@@ -8118,7 +8335,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BookingOptions"
+                  "$ref": "#/components/schemas/StaffBookingOptions"
                 }
               }
             }
@@ -8155,16 +8372,6 @@
           },
           "404": {
             "description": "No such Branch or Vehicle",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The Vehicle has a held Ownership Transfer: confirm it first",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15190,7 +15397,7 @@
     },
     "/api/admin/bookings": {
       "post": {
-        "summary": "Book for a Customer at the actor's Branch. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
+        "summary": "Book for a Customer at the actor's Branch, or for a new Customer created with their Vehicle in the same step. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
         "security": [
           {
             "apiKey": []
@@ -15258,7 +15465,7 @@
             }
           },
           "409": {
-            "description": "The Vehicle is held, or the time was just taken: nextStarts lists the next free ones",
+            "description": "The phone is already a Customer's, the plate is in someone else's Garage, or the time was just taken: nextStarts lists the next free ones",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15268,7 +15475,7 @@
             }
           },
           "422": {
-            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered",
+            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the Vehicle can't be added",
             "content": {
               "application/problem+json": {
                 "schema": {

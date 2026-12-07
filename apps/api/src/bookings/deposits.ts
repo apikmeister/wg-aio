@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { payment } from "../db/schema/index.js";
+import { branch, payment } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 
 type Writer = Pick<Db, "select" | "insert">;
@@ -64,4 +64,43 @@ export async function refundDeposits(
       tx,
     );
   }
+}
+
+type AtCounter = {
+  booking: { id: string; branchId: string };
+  method: "duitnow_qr" | "debit_card" | "credit_card";
+  amountSen: number;
+  recordedByLoginId: string;
+  paidAt: Date;
+};
+
+// a Deposit Front Desk takes in person, kept by the Company the Branch belongs to
+export async function takeCounterDeposit(tx: Writer, record: ActorAudit, paid: AtCounter) {
+  const { booking, method, amountSen } = paid;
+  const [place] = await tx.select({ companyId: branch.companyId }).from(branch).where(eq(branch.id, booking.branchId));
+  const [deposit] = await tx
+    .insert(payment)
+    .values({
+      bookingId: booking.id,
+      companyId: place!.companyId,
+      branchId: booking.branchId,
+      kind: "deposit",
+      channel: "counter",
+      method,
+      amountSen,
+      status: "succeeded",
+      recordedByLoginId: paid.recordedByLoginId,
+      paidAt: paid.paidAt,
+      sourceKey: `counter-deposit:${booking.id}`,
+    })
+    .returning();
+  await record(
+    {
+      action: "payment.create",
+      targetType: "payment",
+      targetId: deposit!.id,
+      after: { kind: "deposit", method, amountSen, bookingId: booking.id },
+    },
+    tx,
+  );
 }

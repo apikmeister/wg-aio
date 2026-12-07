@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { and, asc, eq } from "drizzle-orm";
 import {
   adminBookingCancelRoute,
+  adminBookingDepositRoute,
   adminBookingRescheduleRoute,
   adminBookingRoute,
   adminCancelPreviewRoute,
@@ -13,7 +14,7 @@ import {
   clubCancelPreviewRoute,
   clubRescheduleAvailabilityRoute,
 } from "@wg/contract";
-import type { LocalText } from "@wg/contract";
+import type { LocalText, StaffDepositChoice } from "@wg/contract";
 import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
@@ -33,8 +34,11 @@ import {
   service,
   vehicle,
 } from "../db/schema/index.js";
+import type { Config } from "../config.js";
+import { customerCard, vehicleCard } from "../customers.js";
 import { actorAudit } from "../http/actor-audit.js";
 import type { ActorAudit } from "../http/actor-audit.js";
+import { acceptQuotation } from "../quotations/accepted.js";
 import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
 import { sendBookingNotice } from "../scheduling/notices.js";
@@ -43,7 +47,8 @@ import { numberSettings } from "../settings.js";
 import { MINUTE } from "../time.js";
 import { loadBooking, moveBayTime } from "./bay-time.js";
 import type { FoundBooking } from "./bay-time.js";
-import { paidDeposits, refundDeposits } from "./deposits.js";
+import { sendBookingConfirmed, sendDepositLink } from "./confirmed.js";
+import { paidDeposits, refundDeposits, takeCounterDeposit } from "./deposits.js";
 import { expireOpenCheckout } from "./holds.js";
 import { freeStarts, offeredStart, startsFrom } from "./request.js";
 import type { TimedWork } from "./request.js";
@@ -86,7 +91,9 @@ async function cancelOutcome(via: Pick<Db, "select">, { row, start }: FoundBooki
   };
 }
 
-export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+type DepositChoice = z.infer<typeof StaffDepositChoice>;
+
+export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
   // someone else's Booking looks the same as one that isn't there
@@ -128,16 +135,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .select({ id: branch.id, code: branch.code, name: branch.name })
         .from(branch)
         .where(eq(branch.id, row.branchId)),
-      db
-        .select({
-          id: vehicle.id,
-          plate: vehicle.plate,
-          make: vehicle.make,
-          model: vehicle.model,
-          sizeClass: vehicle.sizeClass,
-        })
-        .from(vehicle)
-        .where(eq(vehicle.id, row.vehicleId)),
+      db.select(vehicleCard).from(vehicle).where(eq(vehicle.id, row.vehicleId)),
       db
         .select({
           serviceId: bookingLine.serviceId,
@@ -201,10 +199,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [base, [onBay], [booker], payments] = await Promise.all([
       memberView(found, true, now),
       db.select({ id: bay.id, code: bay.code, type: bay.type }).from(bay).where(eq(bay.id, row.bayId)),
-      db
-        .select({ id: customer.id, name: customer.name, phone: customer.phone })
-        .from(customer)
-        .where(eq(customer.id, row.customerId)),
+      db.select(customerCard).from(customer).where(eq(customer.id, row.customerId)),
       db
         .select({
           id: payment.id,
@@ -336,6 +331,62 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return { cancelled: (await loadBooking(db, row.id))!, now };
   }
 
+  // a held Booking's Deposit: the payment link again, or taken at the counter, which confirms it
+  async function settleHeld(c: Ctx, acting: Acting, choice: DepositChoice) {
+    const { row, record } = acting;
+    const now = await clock.now();
+    const conflict = await commitOrConflict(db, async (tx) => {
+      const locked = await loadBooking(tx, row.id, { lock: true });
+      const holdEnds = locked?.row.status === "tentative" ? locked.row.holdExpiresAt : null;
+      if (!holdEnds || holdEnds <= now) throw new Conflict("booking-not-held");
+      if (choice.via === "link") {
+        const [checkout] = await tx
+          .select({ id: onlineCheckout.id })
+          .from(onlineCheckout)
+          .where(and(eq(onlineCheckout.bookingId, row.id), eq(onlineCheckout.status, "open")));
+        if (!checkout) throw new Conflict("booking-not-held");
+        await sendDepositLink(tx, outbox, row.id, {
+          link: `${config.origins.club}/pay/${checkout.id}`,
+          amountSen: row.depositRequiredSen,
+          minutes: Math.ceil((holdEnds.getTime() - now.getTime()) / MINUTE),
+        });
+        await record(
+          {
+            action: "booking.deposit_link_sent",
+            targetType: "booking",
+            targetId: row.id,
+            after: { checkoutId: checkout.id },
+          },
+          tx,
+        );
+        return;
+      }
+      await tx.update(booking).set({ status: "confirmed" }).where(eq(booking.id, row.id));
+      await expireOpenCheckout(tx, row.id);
+      await takeCounterDeposit(tx, record, {
+        booking: row,
+        method: choice.method,
+        amountSen: row.depositRequiredSen,
+        recordedByLoginId: c.get("auth").login.id,
+        paidAt: now,
+      });
+      await record(
+        {
+          action: "booking.confirm",
+          targetType: "booking",
+          targetId: row.id,
+          before: { status: "tentative" },
+          after: { status: "confirmed" },
+        },
+        tx,
+      );
+      if (row.quotationId) await acceptQuotation(tx, row.quotationId, record);
+      await sendBookingConfirmed(tx, outbox, row.id);
+    });
+    if (conflict) return { refused: problem(c, 409, conflict) };
+    return { settled: (await loadBooking(db, row.id))!, now };
+  }
+
   app.openapi(clubBookingRoute, async (c) => {
     const acting = await asMember(c, c.req.valid("param").id, "club.view");
     if ("refused" in acting) return acting.refused;
@@ -394,6 +445,14 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const done = await reschedule(c, acting, c.req.valid("json").start);
     if ("refused" in done) return done.refused;
     return c.json(await staffView(done.moved, done.now), 200);
+  });
+
+  app.openapi(adminBookingDepositRoute, async (c) => {
+    const acting = await asStaff(c, c.req.valid("param").id, STAFF_BOOKINGS);
+    if ("refused" in acting) return acting.refused;
+    const done = await settleHeld(c, acting, c.req.valid("json"));
+    if ("refused" in done) return done.refused;
+    return c.json(await staffView(done.settled, done.now), 200);
   });
 
   app.openapi(adminBookingCancelRoute, async (c) => {

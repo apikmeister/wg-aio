@@ -74,7 +74,10 @@ export type ProblemSlug =
   | "wrong-pin"
   | "pin-locked"
   | "approver-not-allowed"
-  | "past-cutoff";
+  | "past-cutoff"
+  | "booking-not-held"
+  | "customer-exists"
+  | "plate-taken";
 
 type Extra = {
   errors?: { path: string; message: string }[];

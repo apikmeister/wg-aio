@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
+import { NEW_CUSTOMER_TIER, NOBODY } from "../customers.js";
 import { branch, customer, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
@@ -21,25 +22,30 @@ type Priced = TimedWork & { price: ReturnType<typeof totals> };
 
 export const HOLD_MINUTES = 15;
 export type OwnedVehicle = typeof vehicle.$inferSelect & { ownerCustomerId: string };
+// a Vehicle in a Garage, or a new Customer's that staff add with the Booking
+export type BookedVehicle = { id: string | null; ownerCustomerId: string | null; sizeClass: OwnedVehicle["sizeClass"] };
+type MenuContext<V extends BookedVehicle = BookedVehicle> = {
+  vehicle: V;
+  branchId: string;
+  tierDiscountPct: number;
+  menu: Awaited<ReturnType<typeof menuFor>>;
+};
 
 // the same menu, prices and starts whoever books: the Customer online or staff at the counter
 export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
   // the Branch's menu for the Vehicle's Size Class, at its owner's Tier discount
-  async function menuContext(c: Ctx, branchId: string, booked: OwnedVehicle) {
+  async function menuContext<V extends BookedVehicle>(c: Ctx, branchId: string, booked: V) {
     const [place] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
     if (!place) return { refused: problem(c, 404, "not-found") };
-    const [holder] = await db
-      .select({ tier: customer.tier })
-      .from(customer)
-      .where(eq(customer.id, booked.ownerCustomerId));
+    const [holder] = booked.ownerCustomerId
+      ? await db.select({ tier: customer.tier }).from(customer).where(eq(customer.id, booked.ownerCustomerId))
+      : [{ tier: NEW_CUSTOMER_TIER }];
     const tierDiscountPct = await discountPctFor(db, holder!.tier);
     return { vehicle: booked, branchId, tierDiscountPct, menu: await menuFor(db, branchId, booked.sizeClass) };
   }
 
-  type MenuContext = Exclude<Awaited<ReturnType<typeof menuContext>>, { refused: unknown }>;
-
   // the picked Services checked against the Branch's menu and the Add-on rules, priced and timed
-  async function resolve(c: Ctx, context: MenuContext, serviceIds: string[]) {
+  async function resolve<C extends MenuContext>(c: Ctx, context: C, serviceIds: string[]) {
     const picked = pickServices(context.menu, serviceIds);
     if (!picked.ok) {
       return { refused: problem(c, 422, picked.slug, { errors: [{ path: "serviceIds", message: picked.message }] }) };
@@ -60,11 +66,11 @@ export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
   }
 
   // what can be booked for the Vehicle, and whether its owner has accepted the current Booking Terms
-  async function options(context: MenuContext) {
-    const terms = await currentTerms(db, context.vehicle.ownerCustomerId, await clock.now());
+  async function options<V extends BookedVehicle>(context: MenuContext<V>) {
+    const terms = await currentTerms(db, context.vehicle.ownerCustomerId ?? NOBODY, await clock.now());
     return {
       branchId: context.branchId,
-      vehicleId: context.vehicle.id,
+      vehicleId: context.vehicle.id as V["id"],
       sizeClass: context.vehicle.sizeClass,
       services: context.menu.map(bookable),
       addOnRules: addOnRules(context.menu),

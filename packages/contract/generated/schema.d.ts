@@ -12,9 +12,10 @@ export interface paths {
             parameters: {
                 query: {
                     branchId: string;
-                    vehicleId: string;
+                    vehicleId?: string;
                     serviceIds: string[];
                     date: string;
+                    sizeClass?: "S" | "M" | "L" | "XL";
                 };
                 header?: never;
                 path?: never;
@@ -60,15 +61,6 @@ export interface paths {
                 };
                 /** @description No such Branch or Vehicle */
                 404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description The Vehicle has a held Ownership Transfer: confirm it first */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -178,25 +170,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/booking/customer": {
+    "/api/admin/booking/customer-lookup": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Find the Customer to book for by their phone, with the Vehicles they own */
-        get: {
+        get?: never;
+        put?: never;
+        /** Find the Customer to book for by their phone, with the Vehicles they own. The phone goes in the body, and each find is audited. */
+        post: {
             parameters: {
-                query: {
-                    branchId: string;
-                    phone: components["schemas"]["Phone"];
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffBookingCustomerBody"];
+                };
+            };
             responses: {
                 /** @description The Customer */
                 200: {
@@ -245,8 +240,93 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bookings/{id}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
-        post?: never;
+        /** For a Booking held for its Deposit: send the Customer the payment link again, or take the Deposit at the counter, which confirms the Booking */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffDepositChoice"];
+                };
+            };
+            responses: {
+                /** @description The Booking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminBookingDetail"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Booking */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Booking isn't held for its Deposit any more */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -260,12 +340,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What staff can book for a Customer's Vehicle at their Branch, priced for its Size Class */
+        /** What staff can book at their Branch for a Customer's Vehicle, or for a new Customer's Vehicle of a Size Class */
         get: {
             parameters: {
                 query: {
                     branchId: string;
-                    vehicleId: string;
+                    vehicleId?: string;
+                    sizeClass?: "S" | "M" | "L" | "XL";
                 };
                 header?: never;
                 path?: never;
@@ -279,7 +360,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BookingOptions"];
+                        "application/json": components["schemas"]["StaffBookingOptions"];
                     };
                 };
                 /** @description Invalid input */
@@ -311,15 +392,6 @@ export interface paths {
                 };
                 /** @description No such Branch or Vehicle */
                 404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description The Vehicle has a held Ownership Transfer: confirm it first */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7472,7 +7544,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Book for a Customer at the actor's Branch. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in. */
+        /** Book for a Customer at the actor's Branch, or for a new Customer created with their Vehicle in the same step. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in. */
         post: {
             parameters: {
                 query?: never;
@@ -7531,7 +7603,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Vehicle is held, or the time was just taken: nextStarts lists the next free ones */
+                /** @description The phone is already a Customer's, the plate is in someone else's Garage, or the time was just taken: nextStarts lists the next free ones */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -7540,7 +7612,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered */
+                /** @description An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the Vehicle can't be added */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -8938,23 +9010,25 @@ export interface components {
                 sizeClass: "S" | "M" | "L" | "XL";
             }[];
         };
-        /** @example +601100001001 */
-        Phone: string;
-        BookingOptions: {
+        StaffBookingCustomerBody: {
             /** Format: uuid */
             branchId: string;
-            /** Format: uuid */
-            vehicleId: string;
+            phone: components["schemas"]["Phone"];
+        };
+        /** @example +601100001001 */
+        Phone: string;
+        StaffDepositChoice: {
             /** @enum {string} */
-            sizeClass: "S" | "M" | "L" | "XL";
-            services: components["schemas"]["BookableService"][];
-            addOnRules: components["schemas"]["AddOnRules"];
-            tierDiscountPct: number;
-            terms: {
-                version: number;
-                /** Format: date-time */
-                acceptedAt: string | null;
-            } | null;
+            via: "link";
+        } | {
+            /** @enum {string} */
+            via: "counter";
+            /** @enum {string} */
+            method: "duitnow_qr" | "debit_card" | "credit_card";
+        };
+        StaffBookingOptions: components["schemas"]["BookingOptions"] & {
+            /** Format: uuid */
+            vehicleId?: string | null;
         };
         BookableService: {
             /** Format: uuid */
@@ -8979,6 +9053,22 @@ export interface components {
                 anyOf: string[];
             }[];
             atMostOne: string[][];
+        };
+        BookingOptions: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            services: components["schemas"]["BookableService"][];
+            addOnRules: components["schemas"]["AddOnRules"];
+            tierDiscountPct: number;
+            terms: {
+                version: number;
+                /** Format: date-time */
+                acceptedAt: string | null;
+            } | null;
         };
         BookingRescheduleBody: {
             /**
@@ -10507,20 +10597,29 @@ export interface components {
         StaffBookingBody: {
             /** Format: uuid */
             branchId: string;
-            /** Format: uuid */
-            vehicleId: string;
+            /**
+             * Format: uuid
+             * @description A Vehicle in the Customer's Garage
+             */
+            vehicleId?: string;
+            newCustomer?: components["schemas"]["StaffNewCustomer"];
             serviceIds: string[];
             /** Format: date-time */
             start: string;
-            /** @description When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link. */
-            deposit?: {
+            deposit?: components["schemas"]["StaffDepositChoice"] & unknown;
+        };
+        /** @description Or a Customer who isn't known yet, created with their Vehicle and the Booking together */
+        StaffNewCustomer: {
+            phone: components["schemas"]["Phone"];
+            name: string;
+            /** @enum {string} */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            vehicle: {
+                plate: string;
+                make: string;
+                model: string;
                 /** @enum {string} */
-                via: "link";
-            } | {
-                /** @enum {string} */
-                via: "counter";
-                /** @enum {string} */
-                method: "duitnow_qr" | "debit_card" | "credit_card";
+                sizeClass: "S" | "M" | "L" | "XL";
             };
         };
         StaffBranchBody: {

@@ -1,10 +1,10 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import type { VehicleCreateBody, VehicleSummary } from "@wg/contract";
 import type { AuditWriter } from "../audit.js";
 import type { Db } from "../db/client.js";
 import { ownershipTransfer, vehicle } from "../db/schema/index.js";
-import { normalisePlate } from "../plate.js";
+import { normalisePlate, tidyPlate, vehiclesWithPlate } from "../plate.js";
 
 type Body = z.infer<typeof VehicleCreateBody>;
 type Actor = { loginId: string; customerId: string; clientIp?: string | undefined };
@@ -12,23 +12,15 @@ type Added =
   | { ok: true; vehicle: z.infer<typeof VehicleSummary> }
   | { ok: false; reason: "already-in-garage" | "vehicle-not-addable" };
 
-const tidy = (plate: string) => plate.trim().toUpperCase().replace(/\s+/g, " ");
-
 export async function addVehicle(db: Db, audit: AuditWriter, actor: Actor, body: Body): Promise<Added> {
-  const plate = tidy(body.plate);
+  const plate = tidyPlate(body.plate);
   const key = normalisePlate(plate);
   const { customerId } = actor;
   const by = { actorLoginId: actor.loginId, customerId };
   const ctx = { clientIp: actor.clientIp };
 
   return db.transaction(async (tx) => {
-    // one add per plate at a time, so two taps can't make two Vehicles
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`vehicle-plate:${key}`}, 0))`);
-    const found = await tx
-      .select()
-      .from(vehicle)
-      .where(eq(vehicle.plateNormalised, key))
-      .orderBy(desc(vehicle.updatedAt), desc(vehicle.id));
+    const found = await vehiclesWithPlate(tx, key);
     const heldForMe = found.length
       ? await tx
           .select({ id: ownershipTransfer.id })
