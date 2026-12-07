@@ -24,6 +24,12 @@ const TEMPLATES = {
     "zh-CN":
       "您的 Wheelersgate 预约 {code} 已确认：{branch}，{start} 送车，预计 {ready} 完成。到店时请出示应用中的二维码。",
   },
+  depositLink: {
+    en: "Pay the {amount} deposit for your Wheelersgate booking {code} at {branch}, drop off {start}, here: {link}. We hold the time for {minutes} minutes.",
+    ms: "Bayar deposit {amount} untuk tempahan Wheelersgate {code} anda di {branch}, hantar kereta {start}, di sini: {link}. Masa ditahan selama {minutes} minit.",
+    "zh-CN":
+      "请在此支付您在 Wheelersgate {branch} 的预约 {code}（{start} 送车）的订金 {amount}：{link}。时段为您保留 {minutes} 分钟。",
+  },
   agreedWorkChanged: {
     en: "The work agreed for your Wheelersgate job {code} has changed. The new total is {total}, down from {booked}.",
     ms: "Kerja yang dipersetujui untuk kerja Wheelersgate {code} anda telah berubah. Jumlah baharu ialah {total}, turun daripada {booked}.",
@@ -43,6 +49,11 @@ const TEMPLATES = {
     en: "Your Wheelersgate booking {code} at {branch} on {start} has moved to Bay {bay}. The time stays the same.",
     ms: "Tempahan Wheelersgate {code} anda di {branch} pada {start} telah dipindahkan ke Bay {bay}. Masanya kekal sama.",
     "zh-CN": "您在 Wheelersgate {branch} 的预约 {code}（{start}）已改到 {bay} 号工位，时间不变。",
+  },
+  bookingRescheduled: {
+    en: "Your Wheelersgate booking {code} at {branch} has moved to {start}, Bay {bay}, ready around {ready}.",
+    ms: "Tempahan Wheelersgate {code} anda di {branch} telah dipindahkan ke {start}, Bay {bay}, siap sekitar {ready}.",
+    "zh-CN": "您在 Wheelersgate {branch} 的预约 {code} 已改到 {start}，{bay} 号工位，预计 {ready} 完成。",
   },
   delayNotice: {
     en: "The car before yours at Wheelersgate {branch} is taking longer, so booking {code} on {start} may start late. We'll be in touch shortly.",

@@ -56,8 +56,9 @@ const PERMISSIONS = {
   "quotation.act": { customer: self },
   "profile.edit": { customer: self },
   "booking.staffCreate": { owner: anyBranch, branchManager: own, frontDesk: own },
-  "booking.reschedule": { owner: anyBranch, branchManager: own, frontDesk: own },
-  "booking.cancel": { owner: anyBranch, branchManager: own, frontDesk: own },
+  // a Customer changes their own Bookings on the Member App, up to the cut-off
+  "booking.reschedule": { owner: anyBranch, branchManager: own, frontDesk: own, customer: self },
+  "booking.cancel": { owner: anyBranch, branchManager: own, frontDesk: own, customer: self },
   "walkin.manage": { owner: anyBranch, branchManager: own, frontDesk: own },
   "checkin.perform": { owner: anyBranch, branchManager: own, frontDesk: own },
   "job.view": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },

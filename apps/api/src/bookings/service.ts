@@ -7,7 +7,7 @@ import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { bayClaim, booking, bookingLine, onlineCheckout, ownershipTransfer } from "../db/schema/index.js";
 import type { Outbox } from "../messages/outbox.js";
 import { sendBookingConfirmed } from "./confirmed.js";
-import type { BranchSchedule, Slot } from "./schedule.js";
+import type { BranchSchedule, FreeBayOptions, Slot } from "./schedule.js";
 
 type Reader = Pick<Db, "select">;
 type Writer = Pick<Db, "select" | "insert">;
@@ -96,11 +96,19 @@ export function claimSlot<T>(db: Db, claim: Claim, { before, after }: Steps<T>):
 }
 
 // what the loser of a race sees instead
-export async function nextStarts(db: Reader, schedule: BranchSchedule, slots: Slot[], after: Date, bayType: BayType) {
+export async function nextStarts(
+  db: Reader,
+  schedule: BranchSchedule,
+  slots: Slot[],
+  after: Date,
+  bayType: BayType,
+  options: FreeBayOptions = {},
+) {
   const free = await schedule.withFreeBays(
     db,
     slots.filter((s) => s.start > after),
     bayType,
+    options,
   );
   return free.slice(0, 3).map((s) => s.start.toISOString());
 }

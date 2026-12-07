@@ -1,4 +1,4 @@
-import { and, asc, between, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, between, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { BayType } from "../catalogue.js";
 import type { Db } from "../db/client.js";
 import { bay, bayClaim, branchHours, closedDate } from "../db/schema/index.js";
@@ -20,6 +20,8 @@ export const suits = (bayType: BayType, need: BayType) => WEIGHT[bayType] >= WEI
 export const heaviest = (types: BayType[]) => types.reduce<BayType>((a, b) => (WEIGHT[b] > WEIGHT[a] ? b : a), "wash");
 export const roundToGrid = (minutes: number) => (Math.ceil((minutes * MINUTE) / GRID) * GRID) / MINUTE;
 type Reader = Pick<Db, "select">;
+// Bays to leave out, and a Booking whose own Bay time is being moved
+export type FreeBayOptions = { except?: ReadonlySet<string> | undefined; movingBookingId?: string };
 
 // one Branch's calendar and Bays, read once for a request
 export async function loadBranch(db: Reader, branchId: string, now: Date) {
@@ -103,9 +105,14 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
       .filter((b) => WEIGHT[b.type] >= WEIGHT[need])
       .sort((a, b) => WEIGHT[a.type] - WEIGHT[b.type] || a.code.localeCompare(b.code));
 
-  // every slot paired with the first suitable Bay free for all of it
-  async function withFreeBays(via: Reader, slots: Slot[], need: BayType, except: ReadonlySet<string> = new Set()) {
-    const candidates = baysFor(need).filter((b) => !except.has(b.id));
+  // every slot paired with the first suitable Bay free for all of it; a moving Booking's own time counts as free
+  async function withFreeBays(
+    via: Reader,
+    slots: Slot[],
+    need: BayType,
+    { except, movingBookingId }: FreeBayOptions = {},
+  ) {
+    const candidates = baysFor(need).filter((b) => !except?.has(b.id));
     if (slots.length === 0 || candidates.length === 0) return [];
     const from = slots[0]!.start;
     const to = new Date(Math.max(...slots.map((s) => s.end.getTime())));
@@ -124,6 +131,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
           ),
           lt(sql`lower(${bayClaim.timeRange})`, to),
           gt(sql`upper(${bayClaim.timeRange})`, from),
+          movingBookingId ? or(isNull(bayClaim.bookingId), ne(bayClaim.bookingId, movingBookingId)) : undefined,
         ),
       );
     const taken = claims.map((c) => ({ bayId: c.bayId, from: new Date(c.from), to: new Date(c.to) }));

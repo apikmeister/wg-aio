@@ -7,6 +7,13 @@ import type { DueJob } from "../due/runner.js";
 
 const stillHeld = (id: string) => and(eq(booking.id, id), eq(booking.status, "tentative"));
 
+// the Booking's open Deposit checkout can't be paid any more
+export const expireOpenCheckout = (tx: Pick<Db, "update">, bookingId: string) =>
+  tx
+    .update(onlineCheckout)
+    .set({ status: "expired" })
+    .where(and(eq(onlineCheckout.bookingId, bookingId), eq(onlineCheckout.status, "open")));
+
 // a Tentative Booking nobody paid for gives its Bay time back
 export function holdRelease(deps: { db: Db; clock: Clock; audit: AuditWriter }): DueJob {
   const { db, clock, audit } = deps;
@@ -23,10 +30,7 @@ export function holdRelease(deps: { db: Db; clock: Clock; audit: AuditWriter }):
           const [released] = await tx.update(booking).set({ status: "released" }).where(stillHeld(id)).returning();
           if (!released) return;
           await tx.delete(bayClaim).where(eq(bayClaim.bookingId, id));
-          await tx
-            .update(onlineCheckout)
-            .set({ status: "expired" })
-            .where(and(eq(onlineCheckout.bookingId, id), eq(onlineCheckout.status, "open")));
+          await expireOpenCheckout(tx, id);
           await audit.write(
             {
               action: "booking.release",

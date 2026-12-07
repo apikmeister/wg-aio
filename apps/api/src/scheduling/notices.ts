@@ -17,8 +17,10 @@ async function recipient(tx: Writer, customerId: string, branchId: string) {
   return { ...to!, branch: names[to!.language] ?? names.en, names };
 }
 
-// "Booking moved" after an auto-move, or a "Delay notice" when no Bay could take it
-export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: string, kind: "moved" | "delay") {
+const TEMPLATE = { moved: "bookingMoved", rescheduled: "bookingRescheduled", delay: "delayNotice" } as const;
+
+// "Booking moved" after an auto-move or a reschedule, or a "Delay notice" when no Bay could take it
+export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: string, kind: keyof typeof TEMPLATE) {
   const [row] = await tx
     .select({
       code: booking.code,
@@ -26,6 +28,7 @@ export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: s
       branchId: booking.branchId,
       bayCode: bay.code,
       start: sql<string>`lower(${booking.timeRange})`,
+      readyAt: sql<string>`upper(${booking.timeRange})`,
     })
     .from(booking)
     .innerJoin(bay, eq(bay.id, booking.bayId))
@@ -33,7 +36,7 @@ export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: s
   const { code, customerId, branchId, bayCode } = row!;
   const to = await recipient(tx, customerId, branchId);
   const start = new Date(row!.start);
-  const event = kind === "moved" ? "booking.moved" : "booking.delay";
+  const event = kind === "delay" ? "booking.delay" : "booking.moved";
   await outbox.send(
     {
       channel: "whatsapp",
@@ -41,10 +44,11 @@ export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: s
       toAddress: to.phone,
       language: to.language,
       event,
-      body: render(kind === "moved" ? "bookingMoved" : "delayNotice", to.language, {
+      body: render(TEMPLATE[kind], to.language, {
         code,
         branch: to.branch,
         start: dayAndTime(start),
+        ready: dayAndTime(new Date(row!.readyAt)),
         bay: bayCode,
       }),
     },

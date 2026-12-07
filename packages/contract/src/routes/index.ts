@@ -3,6 +3,7 @@ export * from "./auth.js";
 export * from "./bill.js";
 export * from "./board.js";
 export * from "./booking.js";
+export * from "./booking-detail.js";
 export * from "./branches.js";
 export * from "./club.js";
 export * from "./dashboard.js";

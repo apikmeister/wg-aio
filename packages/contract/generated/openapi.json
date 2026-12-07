@@ -17,63 +17,100 @@
       }
     },
     "schemas": {
-      "AdminBranches": {
+      "BookingAvailability": {
         "type": "object",
         "properties": {
-          "branches": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "durationMin": {
+            "type": "integer"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false,
+            "description": "The Branch's opening hours that day, null when it's shut"
+          },
+          "starts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminBranch"
+              "$ref": "#/components/schemas/BookingStart"
             }
+          },
+          "totalSen": {
+            "type": "integer"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "estimatedTotalSen": {
+            "type": "integer"
+          },
+          "depositSen": {
+            "type": "integer"
+          },
+          "holdMinutes": {
+            "type": "integer"
           }
         },
         "required": [
-          "branches"
+          "date",
+          "durationMin",
+          "bayType",
+          "hours",
+          "starts",
+          "totalSen",
+          "tierDiscountPct",
+          "estimatedTotalSen",
+          "depositSen",
+          "holdMinutes"
         ],
         "additionalProperties": false
       },
-      "AdminBranch": {
+      "BookingStart": {
         "type": "object",
         "properties": {
-          "id": {
+          "start": {
             "type": "string",
-            "format": "uuid"
+            "format": "date-time"
           },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "$ref": "#/components/schemas/Translated"
-          },
-          "doesFilm": {
-            "type": "boolean"
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "id",
-          "code",
-          "name",
-          "doesFilm"
+          "start",
+          "readyAt"
         ],
-        "additionalProperties": false
-      },
-      "Translated": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "ms": {
-            "type": "string"
-          },
-          "zh-CN": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en"
-        ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Drop off at start, ready around readyAt"
       },
       "Problem": {
         "type": "object",
@@ -162,6 +199,656 @@
           "traceId"
         ]
       },
+      "AdminBookingDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingDetail"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "bay": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "wash",
+                      "general",
+                      "film"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              "customer": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "phone"
+                ],
+                "additionalProperties": false
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "deposit",
+                        "balance",
+                        "car_sale",
+                        "refund"
+                      ]
+                    },
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "counter",
+                        "online",
+                        "showroom"
+                      ]
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "duitnow_qr",
+                        "debit_card",
+                        "credit_card",
+                        "fpx",
+                        "card",
+                        "bank_transfer",
+                        "financing"
+                      ]
+                    },
+                    "amountSen": {
+                      "type": "integer"
+                    },
+                    "paidAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "channel",
+                    "method",
+                    "amountSen",
+                    "paidAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "bay",
+              "customer",
+              "payments"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "BranchRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalText"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "LocalText": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "BookingDetailLine": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalText"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "durationMin": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "serviceId",
+          "name",
+          "priceSen",
+          "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "BookingDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "service",
+              "inspection_visit",
+              "quotation_work"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "confirmed",
+              "checked_in",
+              "cancelled",
+              "no_show",
+              "released"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "online",
+              "staff"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sizeClass": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model",
+              "sizeClass"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "holdExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingDetailLine"
+            }
+          },
+          "deposit": {
+            "type": "object",
+            "properties": {
+              "requiredSen": {
+                "type": "integer"
+              },
+              "paidSen": {
+                "type": "integer"
+              },
+              "outcome": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "kept",
+                  "refunded",
+                  "applied",
+                  null
+                ]
+              },
+              "checkoutId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "requiredSen",
+              "paidSen",
+              "outcome",
+              "checkoutId"
+            ],
+            "additionalProperties": false
+          },
+          "termsVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cutoff": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "hours": {
+                "type": "integer"
+              },
+              "passed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "at",
+              "hours",
+              "passed"
+            ],
+            "additionalProperties": false
+          },
+          "canReschedule": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "status",
+          "source",
+          "branch",
+          "vehicle",
+          "start",
+          "readyAt",
+          "holdExpiresAt",
+          "lines",
+          "deposit",
+          "termsVersion",
+          "cutoff",
+          "canReschedule",
+          "canCancel"
+        ],
+        "additionalProperties": false
+      },
+      "BookingOptions": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "terms": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "acceptedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "version",
+              "acceptedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "sizeClass",
+          "services",
+          "addOnRules",
+          "tierDiscountPct",
+          "terms"
+        ],
+        "additionalProperties": false
+      },
+      "BookableService": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "isAddOn": {
+            "type": "boolean"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "durationMin": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "bayType",
+          "isAddOn",
+          "priceSen",
+          "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "AddOnRules": {
+        "type": "object",
+        "properties": {
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "serviceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "anyOf": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "required": [
+                "serviceId",
+                "anyOf"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "atMostOne": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        },
+        "required": [
+          "requires",
+          "atMostOne"
+        ],
+        "additionalProperties": false
+      },
+      "BookingRescheduleBody": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A start from availability"
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "AdminBranches": {
+        "type": "object",
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminBranch"
+            }
+          }
+        },
+        "required": [
+          "branches"
+        ],
+        "additionalProperties": false
+      },
+      "AdminBranch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "doesFilm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "doesFilm"
+        ],
+        "additionalProperties": false
+      },
+      "CancelPreview": {
+        "type": "object",
+        "properties": {
+          "cutoffAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "insideCutoff": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "depositPaidSen": {
+            "type": "integer"
+          },
+          "depositOutcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "kept",
+              "refunded",
+              null
+            ]
+          },
+          "refundSen": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cutoffAt",
+          "insideCutoff",
+          "canCancel",
+          "depositPaidSen",
+          "depositOutcome",
+          "refundSen"
+        ],
+        "additionalProperties": false
+      },
       "AdminForgotBody": {
         "type": "object",
         "properties": {
@@ -237,25 +924,6 @@
           "starts"
         ],
         "additionalProperties": false
-      },
-      "BookingStart": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "readyAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "start",
-          "readyAt"
-        ],
-        "additionalProperties": false,
-        "description": "Drop off at start, ready around readyAt"
       },
       "InspectionVisit": {
         "type": "object",
@@ -540,24 +1208,6 @@
           "description",
           "serviceId",
           "priceSen"
-        ],
-        "additionalProperties": false
-      },
-      "LocalText": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "ms": {
-            "type": "string"
-          },
-          "zh-CN": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en"
         ],
         "additionalProperties": false
       },
@@ -849,6 +1499,61 @@
         },
         "required": [
           "password"
+        ],
+        "additionalProperties": false
+      },
+      "RescheduleAvailability": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "durationMin": {
+            "type": "integer"
+          },
+          "bayType": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "general",
+              "film"
+            ]
+          },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingStart"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "durationMin",
+          "bayType",
+          "hours",
+          "starts"
         ],
         "additionalProperties": false
       },
@@ -1717,82 +2422,6 @@
         ],
         "additionalProperties": false
       },
-      "BookingAvailability": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "durationMin": {
-            "type": "integer"
-          },
-          "bayType": {
-            "type": "string",
-            "enum": [
-              "wash",
-              "general",
-              "film"
-            ]
-          },
-          "hours": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "opensAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "closesAt": {
-                "type": "string",
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "opensAt",
-              "closesAt"
-            ],
-            "additionalProperties": false,
-            "description": "The Branch's opening hours that day, null when it's shut"
-          },
-          "starts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookingStart"
-            }
-          },
-          "totalSen": {
-            "type": "integer"
-          },
-          "tierDiscountPct": {
-            "type": "number"
-          },
-          "estimatedTotalSen": {
-            "type": "integer"
-          },
-          "depositSen": {
-            "type": "integer"
-          },
-          "holdMinutes": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "date",
-          "durationMin",
-          "bayType",
-          "hours",
-          "starts",
-          "totalSen",
-          "tierDiscountPct",
-          "estimatedTotalSen",
-          "depositSen",
-          "holdMinutes"
-        ],
-        "additionalProperties": false
-      },
       "Booking": {
         "type": "object",
         "properties": {
@@ -2023,159 +2652,6 @@
         "required": [
           "bayId",
           "start"
-        ],
-        "additionalProperties": false
-      },
-      "BookingOptions": {
-        "type": "object",
-        "properties": {
-          "branchId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "vehicleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sizeClass": {
-            "type": "string",
-            "enum": [
-              "S",
-              "M",
-              "L",
-              "XL"
-            ]
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookableService"
-            }
-          },
-          "addOnRules": {
-            "$ref": "#/components/schemas/AddOnRules"
-          },
-          "tierDiscountPct": {
-            "type": "number"
-          },
-          "terms": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "version": {
-                "type": "integer"
-              },
-              "acceptedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "version",
-              "acceptedAt"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "branchId",
-          "vehicleId",
-          "sizeClass",
-          "services",
-          "addOnRules",
-          "tierDiscountPct",
-          "terms"
-        ],
-        "additionalProperties": false
-      },
-      "BookableService": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "$ref": "#/components/schemas/Translated"
-          },
-          "bayType": {
-            "type": "string",
-            "enum": [
-              "wash",
-              "general",
-              "film"
-            ]
-          },
-          "isAddOn": {
-            "type": "boolean"
-          },
-          "priceSen": {
-            "type": "integer"
-          },
-          "durationMin": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name",
-          "bayType",
-          "isAddOn",
-          "priceSen",
-          "durationMin"
-        ],
-        "additionalProperties": false
-      },
-      "AddOnRules": {
-        "type": "object",
-        "properties": {
-          "requires": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "serviceId": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "anyOf": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "format": "uuid"
-                  }
-                }
-              },
-              "required": [
-                "serviceId",
-                "anyOf"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "atMostOne": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          }
-        },
-        "required": [
-          "requires",
-          "atMostOne"
         ],
         "additionalProperties": false
       },
@@ -3075,27 +3551,6 @@
           "end",
           "branch",
           "vehicle"
-        ],
-        "additionalProperties": false
-      },
-      "BranchRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "$ref": "#/components/schemas/LocalText"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
         ],
         "additionalProperties": false
       },
@@ -5983,6 +6438,110 @@
         ],
         "additionalProperties": false
       },
+      "StaffBooking": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Booking"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "staff"
+                ]
+              },
+              "customerId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "source",
+              "customerId"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "StaffBookingBody": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deposit": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "via": {
+                    "type": "string",
+                    "enum": [
+                      "link"
+                    ]
+                  }
+                },
+                "required": [
+                  "via"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "via": {
+                    "type": "string",
+                    "enum": [
+                      "counter"
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "duitnow_qr",
+                      "debit_card",
+                      "credit_card"
+                    ]
+                  }
+                },
+                "required": [
+                  "via",
+                  "method"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link."
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "serviceIds",
+          "start"
+        ],
+        "additionalProperties": false
+      },
       "StaffBranchBody": {
         "type": "object",
         "properties": {
@@ -6477,6 +7036,482 @@
     "parameters": {}
   },
   "paths": {
+    "/api/admin/booking/availability": {
+      "get": {
+        "summary": "Every start on one day where a suitable Bay is free for the whole work, as for an online Booking",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 10
+            },
+            "required": true,
+            "name": "serviceIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch or Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle has a held Ownership Transfer: confirm it first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An Add-on rule is broken, or the Branch doesn't offer a Service",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/cancel": {
+      "post": {
+        "summary": "Cancel the Booking. Inside the cut-off the Deposit is kept, outside it refunded, as the Booking Terms it was made under say.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Booking, cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Booking isn't waiting for its visit any more",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/booking/options": {
+      "get": {
+        "summary": "What staff can book for a Customer's Vehicle at their Branch, priced for its Size Class",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch or Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle has a held Ownership Transfer: confirm it first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/reschedule": {
+      "post": {
+        "summary": "Move the Booking to another start, at any time. The new Bay time is claimed and the old one freed together; the Deposit and Booking Terms carry over.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRescheduleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Booking, moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not confirmed, or the time was just taken (with nextStarts)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The start isn't offered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}": {
+      "get": {
+        "summary": "One of the Branch's Bookings, with its payments, the cut-off and what a cancel would do with the Deposit",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/branches": {
       "get": {
         "summary": "The Branches the actor works across: every Branch for the Owner and Sales, their own for Branch staff",
@@ -6518,6 +7553,79 @@
           },
           "403": {
             "description": "Not Staff",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/cancel-preview": {
+      "get": {
+        "summary": "What cancelling now would do with the Deposit, as the Booking's Terms say",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancel preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7166,6 +8274,88 @@
           },
           "429": {
             "description": "Locked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/availability": {
+      "get": {
+        "summary": "The starts on one day the Booking can move to, for the same work",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8689,6 +9879,89 @@
         }
       }
     },
+    "/api/club/bookings/{id}/cancel": {
+      "post": {
+        "summary": "Cancel the Booking, up to the cut-off. The Booking Terms it was made under decide whether the Deposit is refunded.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Booking, cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or no Origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Past the cut-off, or the Booking isn't waiting for its visit any more",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/bookings/{bookingId}/qr": {
       "get": {
         "summary": "The check-in QR for a confirmed Booking, as SVG. It holds an opaque token only, the same on every fetch until it's revoked.",
@@ -8762,6 +10035,182 @@
         }
       }
     },
+    "/api/club/bookings/{id}/reschedule": {
+      "post": {
+        "summary": "Move the Booking to another start, up to the cut-off. The new Bay time is claimed and the old one freed together; the Deposit and Booking Terms carry over.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRescheduleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Booking, moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or no Origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Past the cut-off, not confirmed, or the time was just taken (with nextStarts)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The start isn't offered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/bookings/{id}": {
+      "get": {
+        "summary": "One of the signed-in Customer's Bookings, with the cut-off and what a cancel would do with the Deposit",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/branches": {
       "get": {
         "summary": "Every Branch a Member can book at",
@@ -8803,6 +10252,79 @@
           },
           "404": {
             "description": "Not a Member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/bookings/{id}/cancel-preview": {
+      "get": {
+        "summary": "What cancelling now would do with the Deposit, shown before the Customer confirms",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancel preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9840,6 +11362,88 @@
           },
           "404": {
             "description": "No such Quotation, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/bookings/{id}/availability": {
+      "get": {
+        "summary": "The starts on one day the Booking can move to, for the same work",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12139,6 +13743,98 @@
           },
           "403": {
             "description": "Not allowed, or the password needs re-entering",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/bookings": {
+      "post": {
+        "summary": "Book for a Customer at the actor's Branch. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffBookingBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Held, or confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBooking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch or Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Vehicle is held, or the time was just taken: nextStarts lists the next free ones",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered",
             "content": {
               "application/problem+json": {
                 "schema": {
