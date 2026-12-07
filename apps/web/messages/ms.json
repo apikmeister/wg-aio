@@ -1232,5 +1232,115 @@
     "stale": "Tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
     "noTerms": "Walk-in boleh didaftarkan setelah Terma Tempahan diterbitkan.",
     "bookInstead": "Buat Tempahan sebagai ganti"
+  },
+  "account": {
+    "inviteTitle": "Tetapkan kata laluan anda",
+    "inviteLead": "Pilih kata laluan untuk selesai menyertai Portal Admin.",
+    "resetTitle": "Pilih kata laluan baharu",
+    "resetLead": "Menetapkan kata laluan baharu akan mendaftar keluar anda di semua tempat.",
+    "forgotTitle": "Lupa kata laluan?",
+    "forgotLead": "Masukkan e-mel atau telefon yang anda guna untuk log masuk. Jika ia ada akaun, kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
+    "forgotLink": "Lupa kata laluan?",
+    "newPassword": "Kata laluan baharu",
+    "passwordHint": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
+    "setPassword": "Tetapkan kata laluan",
+    "passwordSet": "Kata laluan anda sudah ditetapkan.",
+    "passwordSetBody": "Log masuk dengannya sekarang.",
+    "signIn": "Log masuk",
+    "linkGone": "Pautan ini sudah digunakan atau telah tamat tempoh.",
+    "inviteGoneBody": "Minta jemputan baharu daripada orang yang menjemput anda, atau minta pautan kata laluan di sini.",
+    "resetGoneBody": "Minta pautan baharu dan gunakannya dalam masa sejam.",
+    "askAgain": "Minta pautan baharu",
+    "identifier": "E-mel atau telefon",
+    "send": "Hantar pautan",
+    "sent": "Jika akaun itu wujud, kami telah menghantar pautan untuk menetapkan kata laluan baharu.",
+    "sentBody": "Pautan itu boleh digunakan sekali, dalam masa sejam.",
+    "openInbox": "Buka Peti Masuk Dev",
+    "backToSignIn": "Kembali ke log masuk",
+    "passwordRules": {
+      "too-short": "Gunakan sekurang-kurangnya 10 aksara.",
+      "common": "Kata laluan itu terlalu biasa. Pilih yang lain.",
+      "other": "Pilih kata laluan yang lebih panjang dan kurang biasa."
+    },
+    "problems": {
+      "too-many-requests": "Terlalu banyak permintaan. Cuba lagi dalam {minutes} minit.",
+      "validation": "Masukkan alamat e-mel atau nombor telefon yang anda guna untuk log masuk."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "sessions": {
+      "title": "Sesi aktif",
+      "lead": "Setiap pelayar yang log masuk ke WG Admin sebagai anda.",
+      "this": "Sesi ini",
+      "unknownDevice": "Peranti tidak diketahui",
+      "signedInAt": "Log masuk {time}",
+      "lastActive": "Aktif terakhir {time}",
+      "end": "Tamatkan sesi",
+      "signOut": "Log keluar",
+      "everywhere": "Log keluar di semua tempat",
+      "everywhereLead": "Menamatkan setiap sesi anda, di sini dan di WG Club, termasuk sesi ini.",
+      "problems": {
+        "not-found": "Sesi itu sudah tamat."
+      }
+    },
+    "password": {
+      "title": "Kata laluan",
+      "lead": "Menukarnya akan mendaftar keluar anda daripada setiap sesi lain.",
+      "current": "Kata laluan semasa",
+      "new": "Kata laluan baharu",
+      "hint": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
+      "change": "Tukar kata laluan",
+      "changed": "Kata laluan ditukar. Sesi anda yang lain telah dilog keluar.",
+      "problems": {
+        "wrong-password": "Itu bukan kata laluan semasa anda."
+      }
+    },
+    "prefs": {
+      "title": "Tema dan bahasa",
+      "theme": "Tema",
+      "language": "Bahasa antara muka",
+      "failed": "Tetapan itu tidak disimpan. Cuba lagi."
+    },
+    "pin": {
+      "title": "PIN Pengurus",
+      "lead": "Meluluskan Bayaran yang dibatalkan atau Baucar yang dibatalkan di kaunter orang lain. Masukkan kata laluan anda semula untuk menetapkannya.",
+      "set": "PIN Pengurus anda sudah ditetapkan.",
+      "notSet": "Anda belum menetapkan PIN Pengurus.",
+      "password": "Kata laluan anda",
+      "newPin": "PIN baharu",
+      "pinHint": "Enam digit. Tiada sesiapa boleh melihatnya selepas disimpan.",
+      "setPin": "Tetapkan PIN",
+      "change": "Tukar PIN",
+      "saved": "PIN Pengurus disimpan.",
+      "problems": {
+        "sign-in-failed": "Kata laluan itu tidak betul.",
+        "validation": "PIN Pengurus ialah 6 digit."
+      }
+    }
+  },
+  "jobLists": {
+    "todayTitle": "Hari ini",
+    "jobsTitle": "Kerja",
+    "today": "Hari ini",
+    "allJobs": "Semua Kerja",
+    "branch": "Cawangan",
+    "byStep": "Kerja mengikut langkah",
+    "step": "Langkah",
+    "allSteps": "Semua langkah",
+    "from": "Dari",
+    "to": "Hingga",
+    "bay": "Petak {code}",
+    "noDetailer": "Belum ada Juru Detailing",
+    "noneToday": "Tiada Kerja hari ini",
+    "noneTodayBody": "Kerja muncul di sini sebaik sahaja Kenderaannya didaftar masuk.",
+    "noneMatch": "Tiada Kerja yang sepadan",
+    "noneMatchBody": "Cuba langkah atau tarikh yang lain.",
+    "more": "Tunjuk lebih banyak Kerja",
+    "noBranch": "Belum ada Cawangan untuk dipaparkan",
+    "refused": "Anda tiada akses kepada ini",
+    "problems": {
+      "validation": "Hari pertama mesti sama dengan atau sebelum hari terakhir."
+    }
   }
 }

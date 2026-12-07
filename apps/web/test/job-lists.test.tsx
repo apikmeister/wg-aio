@@ -1,0 +1,318 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobsScreen } from "@/components/job-lists/jobs-screen";
+import { TodayScreen } from "@/components/job-lists/today-screen";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { renderInApp } from "./support/render";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/jobs" }));
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+
+const id = (n: number) => `0193b6c0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const CHERAS = id(901);
+const KOTA_DAMANSARA = id(902);
+const BRANCHES = [
+  { id: CHERAS, code: "CHR", name: { en: "Cheras", ms: "Cheras", "zh-CN": "蕉赖" }, doesFilm: true },
+  {
+    id: KOTA_DAMANSARA,
+    code: "KD",
+    name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
+    doesFilm: false,
+  },
+];
+
+type Step = "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+const job = (n: number, step: Step, over: Record<string, unknown> = {}) => ({
+  id: id(n),
+  code: `JB${n}`,
+  step,
+  start: "2026-12-07T10:00:00+08:00",
+  end: "2026-12-07T13:30:00+08:00",
+  bay: { id: id(700), code: "B1" },
+  vehicle: { make: "Honda", model: "Civic FE", plate: "WXY 8812" },
+  customer: { firstName: "Ahmad", name: "Ahmad Rizal" },
+  detailer: { id: id(800), name: "Amir" },
+  ...over,
+});
+
+const COUNTS = { checked_in: 1, in_progress: 2, qc: 0, ready: 1, collected: 0 };
+const TODAY = {
+  date: "2026-12-07",
+  counts: COUNTS,
+  jobs: [
+    job(1001, "checked_in"),
+    job(1002, "in_progress", {
+      vehicle: { make: "Toyota", model: "Vios", plate: "VBN 2231" },
+      customer: { firstName: "Mei", name: "Lim Mei" },
+      detailer: null,
+    }),
+    job(1003, "in_progress"),
+    job(1004, "ready"),
+  ],
+};
+const EMPTY_TODAY = {
+  date: "2026-12-07",
+  counts: { checked_in: 0, in_progress: 0, qc: 0, ready: 0, collected: 0 },
+  jobs: [],
+};
+
+const branches = (list = [BRANCHES[0]]) =>
+  backend.on("GET /api/admin/branches", { status: 200, body: { branches: list } });
+const lastQuery = (route: string) => backend.callsTo(route).at(-1)?.query;
+
+beforeEach(() => {
+  backend.reset();
+  branches();
+});
+
+describe("the Today list", () => {
+  it("groups today's Jobs by step, with the server's counts", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen />);
+
+    const counts = await screen.findByRole("list", { name: "Jobs by step" });
+    expect(
+      within(counts)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Checked in1", "In progress2", "QC0", "Ready1", "Collected0"]);
+    expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
+    expect(screen.getByText(/Cheras/)).toBeTruthy();
+
+    const inProgress = screen.getByRole("list", { name: "In progress" });
+    const rows = within(inProgress).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByText("Toyota Vios VBN 2231")).toBeTruthy();
+    expect(within(rows[0]!).getByText("Lim Mei")).toBeTruthy();
+    expect(within(rows[0]!).getByText("No Detailer yet")).toBeTruthy();
+    expect(within(rows[1]!).getByText("JB1003")).toBeTruthy();
+    expect(within(rows[1]!).getByText(/Bay B1/)).toBeTruthy();
+    expect(within(rows[1]!).getByText(/10:00–13:30/)).toBeTruthy();
+    expect(within(rows[1]!).getByText("Amir")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "QC" })).toBeNull();
+    // the Job screen comes later, so rows aren't links yet
+    expect(within(inProgress).queryAllByRole("link")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
+  });
+
+  it("shows only the first name when the server sends no full name", async () => {
+    backend.on("GET /api/admin/today", {
+      status: 200,
+      body: { ...TODAY, jobs: [job(1001, "checked_in", { customer: { firstName: "Ahmad", name: null } })] },
+    });
+    renderInApp(<TodayScreen />);
+    const group = await screen.findByRole("list", { name: "Checked in" });
+    expect(within(group).getByText("Ahmad")).toBeTruthy();
+  });
+
+  it("lets the Owner pick a Branch", async () => {
+    branches(BRANCHES);
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen />);
+    await screen.findByRole("list", { name: "Jobs by step" });
+    expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Branch" })).getByRole("radio", { name: "Kota Damansara" }),
+    );
+    await waitFor(() => expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA));
+  });
+
+  it("offers no Branch choice to someone with one Branch", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen />);
+    await screen.findByRole("list", { name: "Jobs by step" });
+    expect(screen.queryByRole("radiogroup", { name: "Branch" })).toBeNull();
+  });
+
+  it("says when there are no Jobs today", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: EMPTY_TODAY });
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+  });
+
+  it("shows a skeleton while loading", async () => {
+    let release = () => {};
+    backend.on(
+      "GET /api/admin/today",
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ status: 200, body: EMPTY_TODAY });
+        }),
+    );
+    renderInApp(<TodayScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    await waitFor(() => expect(backend.callsTo("GET /api/admin/today")).toHaveLength(1));
+    release();
+    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+  });
+
+  it("shows the problem, its trace id and a retry", async () => {
+    backend.on("GET /api/admin/today", problemReply("internal", 500));
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+
+    backend.on("GET /api/admin/today", { status: 200, body: EMPTY_TODAY });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+  });
+
+  it("says so when the role never sees Jobs", async () => {
+    backend.on("GET /api/admin/branches", { status: 200, body: { branches: BRANCHES } });
+    backend.on("GET /api/admin/today", problemReply("forbidden", 403));
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+
+  it("speaks the reader's language", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen />, "ms");
+    expect(await screen.findByRole("list", { name: "Kerja mengikut langkah" })).toBeTruthy();
+  });
+});
+
+describe("the Jobs list", () => {
+  const page = (jobs: object[], nextCursor: string | null = null) => ({ status: 200, body: { jobs, nextCursor } });
+
+  it("lists the Branch's Jobs and pages on with the cursor", async () => {
+    backend.on("GET /api/admin/jobs", (call) =>
+      call.query.get("cursor") === "c2"
+        ? page([job(1003, "collected", { start: "2026-12-01T09:00:00+08:00", end: "2026-12-01T12:00:00+08:00" })])
+        : page([job(1001, "ready"), job(1002, "cancelled")], "c2"),
+    );
+    renderInApp(<JobsScreen />);
+
+    const list = await screen.findByRole("list", { name: "Jobs" });
+    let rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]!).getByText("JB1001")).toBeTruthy();
+    expect(within(rows[0]!).getByText("Ready")).toBeTruthy();
+    expect(within(rows[0]!).getByText(/7 Dec 2026/)).toBeTruthy();
+    expect(within(rows[1]!).getByText("Cancelled")).toBeTruthy();
+    expect(within(list).queryAllByRole("link")).toHaveLength(0);
+    expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(CHERAS);
+    expect(lastQuery("GET /api/admin/jobs")?.has("cursor")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show more Jobs" }));
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
+    rows = within(list).getAllByRole("listitem");
+    expect(within(rows[2]!).getByText(/1 Dec 2026/)).toBeTruthy();
+    expect(lastQuery("GET /api/admin/jobs")?.get("cursor")).toBe("c2");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Show more Jobs" })).toBeNull());
+  });
+
+  it("filters by step through the server", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+
+    const steps = screen.getByRole("radiogroup", { name: "Step" });
+    fireEvent.click(within(steps).getByRole("radio", { name: "Cancelled" }));
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("step")).toBe("cancelled"));
+
+    fireEvent.click(within(steps).getByRole("radio", { name: "All steps" }));
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.has("step")).toBe(false));
+  });
+
+  it("filters by a date range through the server", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-12-07" } });
+    // two quick changes race each other to the server, so look for the one that has both
+    await waitFor(() =>
+      expect(
+        backend
+          .callsTo("GET /api/admin/jobs")
+          .some((c) => c.query.get("from") === "2026-12-01" && c.query.get("to") === "2026-12-07"),
+      ).toBe(true),
+    );
+    expect(await screen.findByText("No Jobs match")).toBeTruthy();
+  });
+
+  it("shows the server's word when the dates are the wrong way round", async () => {
+    backend.on("GET /api/admin/jobs", (call) =>
+      call.query.has("from")
+        ? problemReply("validation", 400, { errors: [{ path: "to", message: "from is after to" }] })
+        : page([]),
+    );
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-09" } });
+    expect(await screen.findByText("The first day must be on or before the last day.")).toBeTruthy();
+  });
+
+  it("lets the Owner pick a Branch", async () => {
+    branches(BRANCHES);
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Branch" })).getByRole("radio", { name: "Kota Damansara" }),
+    );
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(KOTA_DAMANSARA));
+  });
+
+  it("shows a skeleton while loading", async () => {
+    let release = () => {};
+    backend.on(
+      "GET /api/admin/jobs",
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(page([]));
+        }),
+    );
+    renderInApp(<JobsScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    await waitFor(() => expect(backend.callsTo("GET /api/admin/jobs")).toHaveLength(1));
+    release();
+    expect(await screen.findByText("No Jobs match")).toBeTruthy();
+  });
+
+  it("shows the problem, its trace id and a retry", async () => {
+    backend.on("GET /api/admin/jobs", problemReply("internal", 500));
+    renderInApp(<JobsScreen />);
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+
+    backend.on("GET /api/admin/jobs", page([]));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No Jobs match")).toBeTruthy();
+  });
+
+  it("says so when the role never sees Jobs", async () => {
+    backend.on("GET /api/admin/jobs", problemReply("forbidden", 403));
+    renderInApp(<JobsScreen />);
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+
+  it("links to today's list", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+    expect(screen.getByRole("link", { name: "Today" }).getAttribute("href")).toBe("/today");
+  });
+
+  it("speaks the reader's language", async () => {
+    backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
+    renderInApp(<JobsScreen />, "zh-CN");
+    const list = await screen.findByRole("list", { name: "工单" });
+    expect(within(list).getByText(/2026/)).toBeTruthy();
+  });
+});

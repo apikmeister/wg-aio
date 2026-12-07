@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -16,6 +17,7 @@ type Props = { demo?: boolean; persona?: string | null; returnTo?: string | null
 export function AdminSignIn({ demo = false, persona = null, returnTo = null }: Props) {
   const t = useTranslations("signIn");
   const tDemo = useTranslations("demo");
+  const tAccount = useTranslations("account");
   const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [picked, setPicked] = useState(persona);
@@ -59,6 +61,9 @@ export function AdminSignIn({ demo = false, persona = null, returnTo = null }: P
         >
           {t("submit")}
         </Button>
+        <Link href="/forgot" className="self-center text-sm font-semibold underline underline-offset-4">
+          {tAccount("forgotLink")}
+        </Link>
       </form>
       {demo && (
         <section className="flex flex-col gap-2 border-t border-separator pt-4">

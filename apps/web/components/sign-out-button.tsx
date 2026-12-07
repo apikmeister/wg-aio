@@ -9,19 +9,27 @@ import { api } from "@/lib/api/browser";
 import { AUTH_ROUTES } from "@/lib/site";
 import type { SignedInSite } from "@/lib/site";
 
-export function SignOutButton({ site }: { site: SignedInSite }) {
-  const t = useTranslations("nav");
+// once the session is gone, drop what it loaded and go back to sign-in
+export function useSignedOut() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  return () => {
+    queryClient.clear();
+    router.replace("/sign-in");
+    router.refresh();
+  };
+}
+
+export function SignOutButton({ site }: { site: SignedInSite }) {
+  const t = useTranslations("nav");
+  const signedOut = useSignedOut();
   const [busy, setBusy] = useState(false);
 
   const signOut = async () => {
     setBusy(true);
     // a 401 means the session had already ended, which is the goal anyway
     await api.POST(AUTH_ROUTES[site].signOut).catch(() => undefined);
-    queryClient.clear();
-    router.replace("/sign-in");
-    router.refresh();
+    signedOut();
   };
 
   return (
