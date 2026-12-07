@@ -9,6 +9,8 @@ const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
 };
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+// Jessica Yap in the seed
+const CX5_OWNER_PHONE = "011-0000 4006";
 
 const fromSite = (site: string) => ({ origin: site, "x-requested-with": "wg-web" });
 
@@ -154,14 +156,14 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   const f1 = bayRow(manager, "F1");
   await expect(f1.getByRole("button", { name: /^Booking: .*WTV 1818.*No-show/ })).toBeVisible({ timeout: 10_000 });
 
-  // 10:40: the HR-V at the head of the queue goes into F1
+  // 10:40: the HR-V at the head of the queue goes to the next free Bay, which the server finds is F1
   await setClock(manager, "10:40");
   const queue = manager.getByRole("region", { name: "Walk-in Queue" });
   await expect(queue.getByRole("listitem").first()).toContainText("VHR 5061");
   await queue.getByRole("button", { name: /^Pull Honda HR-V .*VHR 5061 into a Bay$/ }).click();
   await manager
     .getByRole("dialog", { name: /VHR 5061/ })
-    .getByRole("button", { name: "F1, Film Bay" })
+    .getByRole("button", { name: "Next free Bay" })
     .click();
   const done = manager.getByRole("status", { name: "What just happened" });
   await expect(done).toContainText(/VHR 5061 is in F1, 10:40–12:10/);
@@ -181,9 +183,14 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   await expect(f1.getByRole("button", { name: /VCX 5520.*13:00–16:30/ })).toBeVisible();
   await expect(bayRow(manager, "G1").getByRole("button", { name: /VCX 5520/ })).toHaveCount(0);
 
-  // the CX-5's owner has the "Booking moved" WhatsApp in the Dev Inbox
+  // the CX-5's owner has the "Booking moved" message in the Dev Inbox
   await hub.goto(`${origin("ORIGIN_ROOT")}/demo/inbox`);
-  await expect(hub.getByText(/has moved to Bay F1\. The time stays the same\./).first()).toBeVisible();
+  const phone = hub.getByRole("searchbox", { name: "Customer phone" });
+  await phone.fill(CX5_OWNER_PHONE);
+  await phone.press("Enter");
+  const messages = hub.getByRole("list", { name: "Dev Inbox" }).getByRole("listitem");
+  await expect(messages.filter({ hasText: /has moved to Bay F1\. The time stays the same\./ })).toHaveCount(1);
+  await expect(messages.filter({ hasNotText: "+601100004006" })).toHaveCount(0);
 
   // on a phone the timeline scrolls inside its own box; the queue and the Walk-in screen fit the width
   await manager.setViewportSize(PHONE.viewport);
