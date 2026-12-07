@@ -2632,6 +2632,13 @@
               "status"
             ],
             "additionalProperties": false
+          },
+          "quotationRequestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
@@ -2642,7 +2649,8 @@
           "expiresAt",
           "secondsLeft",
           "methods",
-          "booking"
+          "booking",
+          "quotationRequestId"
         ],
         "additionalProperties": false
       },

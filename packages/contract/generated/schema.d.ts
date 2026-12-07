@@ -7088,6 +7088,8 @@ export interface components {
                 /** @enum {string} */
                 status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
             };
+            /** Format: uuid */
+            quotationRequestId: string | null;
         };
         CheckoutSimulateResult: {
             /** @enum {string} */

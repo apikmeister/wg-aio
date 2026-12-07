@@ -202,6 +202,8 @@ export const Checkout = z
     secondsLeft: z.number().int(),
     methods: z.array(z.enum(ONLINE_METHODS)),
     booking: z.strictObject({ id: z.uuid(), code: z.string(), status: z.enum(BOOKING_STATUSES) }),
+    // set when the Deposit is for an accepted Quotation, so the page can lead back to it
+    quotationRequestId: z.uuid().nullable(),
   })
   .openapi("Checkout");
 

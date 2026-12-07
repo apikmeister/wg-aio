@@ -657,7 +657,13 @@ describe("accepting a Quotation", () => {
     expect(lines.reduce((sum, l) => sum + l.durationMin, 0)).toBe(2 * 11 * 60);
 
     const checkout = await t.get("club", `/api/club/checkouts/${held.checkoutId}`, { cookie: m.cookie });
-    expect(await checkout.json()).toMatchObject({ purpose: "deposit", amountSen: 70_000, secondsLeft: 900 });
+    // so the payment page can lead back to the Quotation
+    expect(await checkout.json()).toMatchObject({
+      purpose: "deposit",
+      amountSen: 70_000,
+      secondsLeft: 900,
+      quotationRequestId: requestId,
+    });
     expect((await quotationRow(quote.id)).status).toBe("issued");
 
     expect((await simulate(m, held.checkoutId, "success")).status).toBe(200);
