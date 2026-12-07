@@ -42,7 +42,7 @@ export async function bayFreeAt(
   if (!hours || start < hours.open) return undefined;
   const end = new Date(start.getTime() + work.workMin * MINUTE);
   if (end > hours.close) return undefined;
-  const [free] = await schedule.withFreeBays(db, [{ start, end }], work.bayType, except);
+  const [free] = await schedule.withFreeBays(db, [{ start, end }], work.bayType, { except });
   return free ? { bay: free.bay, start, end } : undefined;
 }
 

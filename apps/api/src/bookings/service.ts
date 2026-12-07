@@ -7,7 +7,7 @@ import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { bayClaim, booking, bookingLine, onlineCheckout, ownershipTransfer } from "../db/schema/index.js";
 import type { Outbox } from "../messages/outbox.js";
 import { sendBookingConfirmed } from "./confirmed.js";
-import type { BranchSchedule, Slot } from "./schedule.js";
+import type { BranchSchedule, FreeBayOptions, Slot } from "./schedule.js";
 
 type Reader = Pick<Db, "select">;
 type Writer = Pick<Db, "select" | "insert">;
@@ -102,14 +102,13 @@ export async function nextStarts(
   slots: Slot[],
   after: Date,
   bayType: BayType,
-  movingBookingId?: string,
+  options: FreeBayOptions = {},
 ) {
   const free = await schedule.withFreeBays(
     db,
     slots.filter((s) => s.start > after),
     bayType,
-    undefined,
-    movingBookingId,
+    options,
   );
   return free.slice(0, 3).map((s) => s.start.toISOString());
 }

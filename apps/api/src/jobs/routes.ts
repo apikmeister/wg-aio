@@ -14,7 +14,8 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
-import { agreedWork, bayClaim, booking, job, jobEvent, login, payment, photo } from "../db/schema/index.js";
+import { agreedWork, bayClaim, booking, job, jobEvent, login, photo } from "../db/schema/index.js";
+import { paidDeposits, refundDeposits } from "../bookings/deposits.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { jobLookup, refuseAtStep } from "./access.js";
@@ -270,46 +271,12 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
 
   // a declined Agreed Work refunds the Deposit in full, whatever the Booking Terms say
   async function refundDeposit(tx: Writer, row: JobRow, bookingId: string, { actorId, record, now }: Acting) {
-    const deposits = await tx
-      .select()
-      .from(payment)
-      .where(and(eq(payment.bookingId, bookingId), eq(payment.kind, "deposit"), eq(payment.status, "succeeded")));
-    if (deposits.length === 0) return;
-    for (const deposit of deposits) {
-      const [refund] = await tx
-        .insert(payment)
-        .values({
-          jobId: row.id,
-          companyId: deposit.companyId,
-          branchId: deposit.branchId,
-          kind: "refund",
-          channel: deposit.channel,
-          method: deposit.method,
-          amountSen: deposit.amountSen,
-          refundsPaymentId: deposit.id,
-          status: "succeeded",
-          recordedByLoginId: actorId,
-          paidAt: now,
-          sourceKey: `refund:${deposit.id}`,
-        })
-        .returning();
-      await record(
-        {
-          action: "payment.refund",
-          targetType: "payment",
-          targetId: refund!.id,
-          after: {
-            kind: "refund",
-            method: refund!.method,
-            amountSen: refund!.amountSen,
-            refundsPaymentId: deposit.id,
-            jobId: row.id,
-          },
-          reason: "agreed_work_declined",
-        },
-        tx,
-      );
-    }
+    if ((await paidDeposits(tx, bookingId)).length === 0) return;
+    await refundDeposits(tx, record, bookingId, now, {
+      reason: "agreed_work_declined",
+      recordedByLoginId: actorId,
+      jobId: row.id,
+    });
     await tx.update(booking).set({ depositOutcome: "refunded" }).where(eq(booking.id, bookingId));
   }
 

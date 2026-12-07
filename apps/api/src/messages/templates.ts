@@ -50,6 +50,11 @@ const TEMPLATES = {
     ms: "Tempahan Wheelersgate {code} anda di {branch} pada {start} telah dipindahkan ke Bay {bay}. Masanya kekal sama.",
     "zh-CN": "您在 Wheelersgate {branch} 的预约 {code}（{start}）已改到 {bay} 号工位，时间不变。",
   },
+  bookingRescheduled: {
+    en: "Your Wheelersgate booking {code} at {branch} has moved to {start}, Bay {bay}, ready around {ready}.",
+    ms: "Tempahan Wheelersgate {code} anda di {branch} telah dipindahkan ke {start}, Bay {bay}, siap sekitar {ready}.",
+    "zh-CN": "您在 Wheelersgate {branch} 的预约 {code} 已改到 {start}，{bay} 号工位，预计 {ready} 完成。",
+  },
   delayNotice: {
     en: "The car before yours at Wheelersgate {branch} is taking longer, so booking {code} on {start} may start late. We'll be in touch shortly.",
     ms: "Kereta sebelum anda di Wheelersgate {branch} mengambil masa lebih lama, jadi tempahan {code} pada {start} mungkin bermula lewat. Kami akan menghubungi anda sebentar lagi.",

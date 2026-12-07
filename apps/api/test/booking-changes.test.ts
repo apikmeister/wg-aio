@@ -88,7 +88,6 @@ type Detail = {
   termsVersion: number | null;
   deposit: { requiredSen: number; paidSen: number; outcome: string | null; checkoutId: string | null };
   cutoff: { at: string; hours: number; passed: boolean };
-  ifCancelled: { depositOutcome: string | null; refundSen: number } | null;
   canReschedule: boolean;
   canCancel: boolean;
   bay?: { code: string };
@@ -204,13 +203,13 @@ describe("GET /api/club/bookings/{id}", () => {
       termsVersion: 2,
       deposit: { requiredSen: 10000, paidSen: 10000, outcome: null, checkoutId: null },
       cutoff: { at: at("10:00", "2026-12-15"), hours: 24, passed: false },
-      ifCancelled: { depositOutcome: "refunded", refundSen: 10000 },
       canReschedule: true,
       canCancel: true,
     });
     expect(detail.lines.map((l) => l.name.en)).toEqual(["polish"]);
     expect(detail).not.toHaveProperty("customer");
     expect(detail).not.toHaveProperty("payments");
+    expect(detail).not.toHaveProperty("ifCancelled");
   });
 
   it("says when the cut-off has passed: the Deposit would be kept and only the Branch can change it", async () => {
@@ -220,7 +219,6 @@ describe("GET /api/club/bookings/{id}", () => {
     const detail = (await (await t.get("club", `/api/club/bookings/${id}`, { cookie: m.cookie })).json()) as Detail;
     expect(detail).toMatchObject({
       cutoff: { passed: true },
-      ifCancelled: null,
       canReschedule: false,
       canCancel: false,
     });
@@ -235,6 +233,50 @@ describe("GET /api/club/bookings/{id}", () => {
     expect((await t.get("club", `/api/club/bookings/${id}`, { cookie: owner.cookie })).status).toBe(401);
     expect((await t.get("admin", `/api/club/bookings/${id}`, { cookie: m.cookie })).status).toBe(403);
     expect((await t.get("club", "/api/club/bookings/not-a-uuid", { cookie: m.cookie })).status).toBe(400);
+  });
+});
+
+const preview = (site: "club" | "admin", id: string, cookie: string) =>
+  t.get(site, `/api/${site}/bookings/${id}/cancel-preview`, { cookie });
+
+describe("GET /api/club/bookings/{id}/cancel-preview", () => {
+  it("tells the Customer before they cancel that the Deposit comes back outside the cut-off", async () => {
+    const b = await makeBranch();
+    const m = await member();
+    const id = await clubBooking(m, b, at("10:00", LATER));
+    const res = await preview("club", id, m.cookie);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      cutoffAt: at("10:00", "2026-12-15"),
+      insideCutoff: false,
+      canCancel: true,
+      depositPaidSen: 10000,
+      depositOutcome: "refunded",
+      refundSen: 10000,
+    });
+  });
+
+  it("says a Booking inside the cut-off can't be cancelled here and would keep its Deposit", async () => {
+    const b = await makeBranch();
+    const m = await member();
+    const id = await clubBooking(m, b, at("12:00"));
+    expect(await (await preview("club", id, m.cookie)).json()).toMatchObject({
+      insideCutoff: true,
+      canCancel: false,
+      depositOutcome: "kept",
+      refundSen: 0,
+    });
+  });
+
+  it("is refused for someone else's Booking, off the club site, and on invalid input", async () => {
+    const b = await makeBranch();
+    const m = await member();
+    const id = await clubBooking(m, b, at("10:00", LATER));
+    expect((await preview("club", id, other.cookie)).status).toBe(404);
+    expect((await preview("club", uuid(), m.cookie)).status).toBe(404);
+    expect((await t.get("admin", `/api/club/bookings/${id}/cancel-preview`, { cookie: m.cookie })).status).toBe(403);
+    expect((await preview("club", id, owner.cookie)).status).toBe(401);
+    expect((await preview("club", "not-a-uuid", m.cookie)).status).toBe(400);
   });
 });
 
@@ -263,6 +305,11 @@ describe("POST /api/club/bookings/{id}/reschedule", () => {
         expect.objectContaining({ action: "booking.reschedule", actor_login_id: expect.any(String) }),
       ]),
     );
+    const [msg] = await inbox(pg.db, m.phone);
+    expect(msg).toMatchObject({ event: "booking.moved" });
+    expect(msg!.body).toContain("17/12/2026 14:00");
+    const bell = await pg.db.select().from(s.notification).where(eq(s.notification.customerId, m.customerId));
+    expect(bell.map((x) => x.event).sort()).toEqual(["booking.confirmed", "booking.moved"]);
     // the old time is free for someone else
     const freed = await clubBooking(other, b, at("10:00", LATER));
     expect(await claimOf(freed)).toEqual([{ bay_id: b.bay.G1, slot: `${LATER} 10:00-12:00` }]);
@@ -322,6 +369,12 @@ describe("POST /api/club/bookings/{id}/reschedule", () => {
     const id = await clubBooking(m, b, at("10:00", LATER));
     const body = { start: at("14:00", LATER) };
     expect((await reschedule("club", id, other.cookie, body)).status).toBe(404);
+    const starts = `/api/club/bookings/${id}/availability?date=${LATER}`;
+    expect((await t.get("club", starts, { cookie: other.cookie })).status).toBe(404);
+    expect((await t.get("admin", starts, { cookie: m.cookie })).status).toBe(403);
+    expect((await t.get("club", `/api/club/bookings/${id}/availability?date=soon`, { cookie: m.cookie })).status).toBe(
+      400,
+    );
     expect((await t.post("admin", `/api/club/bookings/${id}/reschedule`, { cookie: m.cookie, body })).status).toBe(403);
     for (const bad of [{}, { start: "14:00" }, { start: at("14:00", LATER), bayId: b.bay.G2 }]) {
       expect((await reschedule("club", id, m.cookie, bad)).status, JSON.stringify(bad)).toBe(400);
@@ -706,10 +759,12 @@ describe("staff reschedules, cancels and reads Bookings", () => {
     const manager = await signedIn("branch_manager", b.id);
     const m = await member();
     const id = await clubBooking(m, b, at("12:00"));
-    const before = (await (
-      await t.get("admin", `/api/admin/bookings/${id}`, { cookie: manager.cookie })
-    ).json()) as Detail;
-    expect(before.ifCancelled).toEqual({ depositOutcome: "kept", refundSen: 0 });
+    expect(await (await preview("admin", id, manager.cookie)).json()).toMatchObject({
+      insideCutoff: true,
+      canCancel: true,
+      depositOutcome: "kept",
+      refundSen: 0,
+    });
     const res = await cancel("admin", id, manager.cookie);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ status: "cancelled", deposit: { outcome: "kept", paidSen: 10000 } });
@@ -784,10 +839,15 @@ describe("staff reschedules, cancels and reads Bookings", () => {
         (await t.get("admin", `/api/admin/bookings/${id}/availability?date=${LATER}`, { cookie: who.cookie })).status,
       ).toBe(403);
       expect((await reschedule("admin", id, who.cookie, body)).status).toBe(403);
+      expect((await preview("admin", id, who.cookie)).status).toBe(403);
       expect((await cancel("admin", id, who.cookie)).status).toBe(403);
     }
     expect((await t.get("club", `/api/admin/bookings/${id}`, { cookie: owner.cookie })).status).toBe(403);
     expect((await t.post("club", `/api/admin/bookings/${id}/cancel`, { cookie: owner.cookie })).status).toBe(403);
+    expect((await preview("club", id, owner.cookie)).status).toBe(401);
+    expect((await t.get("club", `/api/admin/bookings/${id}/cancel-preview`, { cookie: owner.cookie })).status).toBe(
+      403,
+    );
     expect((await cancel("admin", id, other.cookie)).status).toBe(401);
     expect((await bookingRow(id)).status).toBe("confirmed");
     expect(await claimOf(id)).toEqual([{ bay_id: b.bay.G1, slot: `${LATER} 10:00-12:00` }]);
@@ -806,6 +866,8 @@ describe("staff reschedules, cancels and reads Bookings", () => {
     expect((await t.get("admin", "/api/admin/bookings/not-a-uuid", { cookie: owner.cookie })).status).toBe(400);
     expect((await t.get("admin", `/api/admin/bookings/${uuid()}`, { cookie: owner.cookie })).status).toBe(404);
     expect((await cancel("admin", uuid(), owner.cookie)).status).toBe(404);
+    expect((await preview("admin", uuid(), owner.cookie)).status).toBe(404);
+    expect((await preview("admin", "not-a-uuid", owner.cookie)).status).toBe(400);
   });
 
   it("only changes a Booking still waiting for its visit", async () => {

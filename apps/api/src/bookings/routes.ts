@@ -16,8 +16,6 @@ import { currentTerms } from "./terms.js";
 type Ctx = Context<AppEnv>;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };
 
-export { HOLD_MINUTES };
-
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, audit, outbox } = deps;
 
@@ -26,12 +24,12 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   // someone else's Vehicle, or no Vehicle at all, looks the same from outside
   async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {
     const member = c.get("member");
-    const [car] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
-    const ownerCustomerId = car?.ownerCustomerId;
-    if (!ownerCustomerId || !can(member, "booking.create", { customerId: ownerCustomerId }).ok) {
+    const [booked] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
+    const ownerCustomerId = booked?.ownerCustomerId;
+    if (!booked || !ownerCustomerId || !can(member, "booking.create", { customerId: ownerCustomerId }).ok) {
       return { refused: problem(c, 404, "not-found") };
     }
-    return requests.menuContext(c, branchId, { ...car, ownerCustomerId });
+    return requests.menuContext(c, branchId, { ...booked, ownerCustomerId });
   }
 
   async function resolveBookingRequest(c: Ctx, request: BookingRequest) {
@@ -44,7 +42,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { start: startAt, acceptTermsVersion, ...request } = c.req.valid("json");
     const resolved = await resolveBookingRequest(c, request);
     if ("refused" in resolved) return resolved.refused;
-    const customerId = resolved.car.ownerCustomerId;
+    const customerId = resolved.vehicle.ownerCustomerId;
     const slot = offeredStart(resolved, new Date(startAt));
     if (!slot) return problem(c, 422, "start-not-offered");
     const terms = await currentTerms(db, customerId, resolved.now);
@@ -64,11 +62,11 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       booking: {
         branchId: resolved.branchId,
         customerId,
-        vehicleId: resolved.car.id,
+        vehicleId: resolved.vehicle.id,
         kind: "service",
         status: holdExpiresAt ? "tentative" : "confirmed",
         holdExpiresAt,
-        sizeClass: resolved.car.sizeClass,
+        sizeClass: resolved.vehicle.sizeClass,
         termsVersionId: terms?.id ?? null,
         depositRequiredSen: depositSen,
         source: "online",

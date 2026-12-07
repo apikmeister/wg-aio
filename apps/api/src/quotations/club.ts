@@ -12,7 +12,7 @@ import {
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { actorAudit } from "../http/actor-audit.js";
-import { HOLD_MINUTES } from "../bookings/routes.js";
+import { HOLD_MINUTES } from "../bookings/request.js";
 import { loadBranch } from "../bookings/schedule.js";
 import { claimSlot, holdOrConfirm, nextStarts, vehicleHeld } from "../bookings/service.js";
 import type { Claim } from "../bookings/service.js";

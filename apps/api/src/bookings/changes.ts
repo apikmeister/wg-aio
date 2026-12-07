@@ -1,14 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import {
   adminBookingCancelRoute,
   adminBookingRescheduleRoute,
   adminBookingRoute,
+  adminCancelPreviewRoute,
   adminRescheduleAvailabilityRoute,
   clubBookingCancelRoute,
   clubBookingRescheduleRoute,
   clubBookingRoute,
+  clubCancelPreviewRoute,
   clubRescheduleAvailabilityRoute,
 } from "@wg/contract";
 import type { LocalText } from "@wg/contract";
@@ -16,6 +18,7 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
+import type { Db } from "../db/client.js";
 import {
   bay,
   bayClaim,
@@ -34,81 +37,93 @@ import { actorAudit } from "../http/actor-audit.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
+import { sendBookingNotice } from "../scheduling/notices.js";
 import { bookingWork } from "../scheduling/work.js";
 import { numberSettings } from "../settings.js";
 import { MINUTE } from "../time.js";
-import { sendBookingConfirmed } from "./confirmed.js";
+import { loadBooking, moveBayTime } from "./bay-time.js";
+import type { FoundBooking } from "./bay-time.js";
 import { paidDeposits, refundDeposits } from "./deposits.js";
-import { offeredStart, startsFrom } from "./request.js";
+import { expireOpenCheckout } from "./holds.js";
+import { freeStarts, offeredStart, startsFrom } from "./request.js";
+import type { TimedWork } from "./request.js";
 import { loadBranch } from "./schedule.js";
 import { nextStarts } from "./service.js";
 import { bookingTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
 type Row = typeof booking.$inferSelect;
-type Found = { row: Row; start: Date; end: Date };
-// who is acting: the Customer on the Member App, or staff on the Admin Portal
-type Acting = Found & { staff: boolean; actorId: string; record: ActorAudit };
+// the Customer on the Member App keeps to the cut-off; staff on the Admin Portal don't
+type Acting = FoundBooking & {
+  record: ActorAudit;
+  mayChangeInsideCutoff: boolean;
+  // null when the Customer cancels online
+  refundRecordedBy: string | null;
+};
 
 // still waiting for its visit: confirmed, or held while its Deposit is paid
 const isOpen = (row: Pick<Row, "status" | "holdExpiresAt">, now: Date) =>
   row.status === "confirmed" || (row.status === "tentative" && !!row.holdExpiresAt && row.holdExpiresAt > now);
 
 // whoever may book for the Branch may read its Bookings
-const READ: Permission = "booking.staffCreate";
+const STAFF_BOOKINGS: Permission = "booking.staffCreate";
+
+// the cut-off from the Booking's Terms, and what a cancel now does with the Deposit
+async function cancelOutcome(via: Pick<Db, "select">, { row, start }: FoundBooking, now: Date) {
+  const terms = await bookingTerms(via, row.termsVersionId, now);
+  const cutoffAt = terms.cutoffAt(start);
+  const insideCutoff = now >= cutoffAt;
+  const paidSen = (await paidDeposits(via, row.id)).reduce((sum, p) => sum + p.amountSen, 0);
+  const keep = terms.keepsOnCancel(insideCutoff);
+  const depositOutcome = paidSen === 0 ? null : keep ? ("kept" as const) : ("refunded" as const);
+  return {
+    cutoffHours: terms.cutoffHours,
+    cutoffAt,
+    insideCutoff,
+    paidSen,
+    depositOutcome,
+    refundSen: depositOutcome === "refunded" ? paidSen : 0,
+  };
+}
 
 export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
-  async function load(id: string): Promise<Found | undefined> {
-    const [found] = await db
-      .select({
-        row: booking,
-        start: sql<string>`lower(${booking.timeRange})`,
-        end: sql<string>`upper(${booking.timeRange})`,
-      })
-      .from(booking)
-      .where(eq(booking.id, id));
-    return found && { row: found.row, start: new Date(found.start), end: new Date(found.end) };
-  }
-
   // someone else's Booking looks the same as one that isn't there
   async function asMember(c: Ctx, id: string, permission: Permission) {
-    const found = await load(id);
-    const member = c.get("member");
-    if (!found || !can(member, permission, { customerId: found.row.customerId }).ok) {
+    const found = await loadBooking(db, id);
+    if (!found || !can(c.get("member"), permission, { customerId: found.row.customerId }).ok) {
       return { refused: problem(c, 404, "not-found") };
     }
-    const acting: Acting = { ...found, staff: false, actorId: member.id, record: actorAudit(c, audit, found.row) };
+    const acting: Acting = {
+      ...found,
+      record: actorAudit(c, audit, found.row),
+      mayChangeInsideCutoff: false,
+      refundRecordedBy: null,
+    };
     return acting;
   }
 
   // own Branch only, and never the actor's own linked Customer
   async function asStaff(c: Ctx, id: string, permission: Permission) {
-    const found = await load(id);
+    const found = await loadBooking(db, id);
     if (!found) return { refused: problem(c, 404, "not-found") };
     const actor = c.get("auth").actor;
     if (!actor || !can(actor, permission, { branchId: found.row.branchId, customerId: found.row.customerId }).ok) {
       return { refused: problem(c, 403, "forbidden") };
     }
-    const acting: Acting = { ...found, staff: true, actorId: actor.id, record: actorAudit(c, audit, found.row) };
+    const acting: Acting = {
+      ...found,
+      record: actorAudit(c, audit, found.row),
+      mayChangeInsideCutoff: true,
+      refundRecordedBy: actor.id,
+    };
     return acting;
   }
 
-  // the cut-off from the Booking's Terms, and what a cancel now would do with the Deposit
-  async function cancelling({ row, start }: Found, now: Date) {
-    const terms = await bookingTerms(db, row.termsVersionId, now);
-    const cutoffAt = terms.cutoffAt(start);
-    const inside = now >= cutoffAt;
-    const paidSen = (await paidDeposits(db, row.id)).reduce((sum, p) => sum + p.amountSen, 0);
-    const keep = terms.keepsOnCancel(inside);
-    const outcome = paidSen === 0 ? null : keep ? ("kept" as const) : ("refunded" as const);
-    return { terms, cutoffAt, inside, paidSen, outcome, refundSen: outcome === "refunded" ? paidSen : 0 };
-  }
-
-  async function memberView(found: Found, staff: boolean, now: Date) {
+  async function memberView(found: FoundBooking, mayChangeInsideCutoff: boolean, now: Date) {
     const { row, start, end } = found;
-    const [[place], [car], lines, [checkout], [terms], state] = await Promise.all([
+    const [[place], [booked], lines, [checkout], [terms], outcome] = await Promise.all([
       db
         .select({ id: branch.id, code: branch.code, name: branch.name })
         .from(branch)
@@ -146,11 +161,10 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             .from(bookingTermsVersion)
             .where(eq(bookingTermsVersion.id, row.termsVersionId))
         : Promise.resolve([]),
-      cancelling(found, now),
+      cancelOutcome(db, found, now),
     ]);
     const open = isOpen(row, now);
-    const mayChange = staff || !state.inside;
-    const canCancel = open && mayChange;
+    const mayChange = mayChangeInsideCutoff || !outcome.insideCutoff;
     return {
       id: row.id,
       code: row.code,
@@ -158,7 +172,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       status: row.status,
       source: row.source,
       branch: { id: place!.id, code: place!.code, name: place!.name as z.infer<typeof LocalText> },
-      vehicle: car!,
+      vehicle: booked!,
       start: start.toISOString(),
       readyAt: end.toISOString(),
       holdExpiresAt: row.status === "tentative" ? (row.holdExpiresAt?.toISOString() ?? null) : null,
@@ -170,22 +184,21 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       })),
       deposit: {
         requiredSen: row.depositRequiredSen,
-        paidSen: state.paidSen,
+        paidSen: outcome.paidSen,
         outcome: row.depositOutcome,
         checkoutId: open && checkout ? checkout.id : null,
       },
       termsVersion: terms?.version ?? null,
-      cutoff: { at: state.cutoffAt.toISOString(), hours: state.terms.cutoffHours, passed: state.inside },
-      ifCancelled: canCancel ? { depositOutcome: state.outcome, refundSen: state.refundSen } : null,
+      cutoff: { at: outcome.cutoffAt.toISOString(), hours: outcome.cutoffHours, passed: outcome.insideCutoff },
       canReschedule: row.status === "confirmed" && mayChange,
-      canCancel,
+      canCancel: open && mayChange,
     };
   }
 
   // staff also see the Bay, the Customer's phone and the payments
-  async function staffView(found: Found, now: Date) {
+  async function staffView(found: FoundBooking, now: Date) {
     const { row } = found;
-    const [base, [onBay], [owner], payments] = await Promise.all([
+    const [base, [onBay], [booker], payments] = await Promise.all([
       memberView(found, true, now),
       db.select({ id: bay.id, code: bay.code, type: bay.type }).from(bay).where(eq(bay.id, row.bayId)),
       db
@@ -208,13 +221,26 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return {
       ...base,
       bay: onBay!,
-      customer: owner!,
+      customer: booker!,
       payments: payments.map((p) => ({ ...p, paidAt: p.paidAt.toISOString() })),
     };
   }
 
+  async function cancelPreview(acting: Acting) {
+    const now = await clock.now();
+    const outcome = await cancelOutcome(db, acting, now);
+    return {
+      cutoffAt: outcome.cutoffAt.toISOString(),
+      insideCutoff: outcome.insideCutoff,
+      canCancel: isOpen(acting.row, now) && (acting.mayChangeInsideCutoff || !outcome.insideCutoff),
+      depositPaidSen: outcome.paidSen,
+      depositOutcome: outcome.depositOutcome,
+      refundSen: outcome.refundSen,
+    };
+  }
+
   // the Booking's work, timed by the Branch's calendar and the usual lead time
-  async function timing(row: Row, now: Date) {
+  async function bookedWork(row: Row, now: Date): Promise<TimedWork> {
     const [work, schedule, settings] = await Promise.all([
       bookingWork(db, row.id),
       loadBranch(db, row.branchId, now),
@@ -224,18 +250,8 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   }
 
   async function rescheduleStarts(acting: Acting, date: string) {
-    const now = await clock.now();
-    const at = await timing(acting.row, now);
-    const slots = at.schedule.slotsOn(date, at.workMin, at.leadMs);
-    const free = await at.schedule.withFreeBays(db, slots, at.bayType, undefined, acting.row.id);
-    const hours = at.schedule.hoursOn(date);
-    return {
-      date,
-      durationMin: at.workMin,
-      bayType: at.bayType,
-      hours: hours ? { opensAt: hours.open.toISOString(), closesAt: hours.close.toISOString() } : null,
-      starts: free.map((s) => ({ start: s.start.toISOString(), readyAt: s.end.toISOString() })),
-    };
+    const work = await bookedWork(acting.row, await clock.now());
+    return freeStarts(db, work, date, { movingBookingId: acting.row.id });
   }
 
   // the new Bay time is claimed and the old one given up in one transaction
@@ -243,24 +259,22 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { row, start, end, record } = acting;
     const now = await clock.now();
     if (row.status !== "confirmed") return { refused: problem(c, 409, "booking-not-confirmed") };
-    if (!acting.staff && (await cancelling(acting, now)).inside) return { refused: problem(c, 409, "past-cutoff") };
-    const at = await timing(row, now);
-    const slot = offeredStart(at, new Date(startAt));
+    if (!acting.mayChangeInsideCutoff && (await cancelOutcome(db, acting, now)).insideCutoff) {
+      return { refused: problem(c, 409, "past-cutoff") };
+    }
+    const work = await bookedWork(row, now);
+    const slot = offeredStart(work, new Date(startAt));
     if (!slot) return { refused: problem(c, 422, "start-not-offered") };
+    const moving = { movingBookingId: row.id };
 
-    const timeRange = `[${slot.start.toISOString()},${slot.end.toISOString()})`;
     const conflict = await commitOrConflict(
       db,
       async (tx) => {
-        const [free] = await at.schedule.withFreeBays(tx, [slot], at.bayType, undefined, row.id);
+        const [free] = await work.schedule.withFreeBays(tx, [slot], work.bayType, moving);
         if (!free) throw new Conflict("just-taken");
-        const [moved] = await tx
-          .update(booking)
-          .set({ bayId: free.bay.id, timeRange, clashJobId: null })
-          .where(and(eq(booking.id, row.id), eq(booking.status, "confirmed")))
-          .returning({ id: booking.id });
-        if (!moved) throw new Conflict("booking-not-confirmed");
-        await tx.update(bayClaim).set({ bayId: free.bay.id, timeRange }).where(eq(bayClaim.bookingId, row.id));
+        if (!(await moveBayTime(tx, row.id, { bayId: free.bay.id, slot }, ["confirmed"]))) {
+          throw new Conflict("booking-not-confirmed");
+        }
         await record(
           {
             action: "booking.reschedule",
@@ -276,41 +290,34 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           },
           tx,
         );
-        await sendBookingConfirmed(tx, outbox, row.id);
+        await sendBookingNotice(tx, outbox, row.id, "rescheduled");
       },
       "just-taken",
     );
     if (conflict === "just-taken") {
-      const later = await nextStarts(db, at.schedule, startsFrom(at, slot.start), slot.start, at.bayType, row.id);
+      const later = await nextStarts(db, work.schedule, startsFrom(work, slot.start), slot.start, work.bayType, moving);
       return { refused: problem(c, 409, conflict, { nextStarts: later }) };
     }
     if (conflict) return { refused: problem(c, 409, conflict) };
-    return { moved: (await load(row.id))!, now };
+    return { moved: (await loadBooking(db, row.id))!, now };
   }
 
   // the Booking Terms it was made under decide the Deposit: refunded by its original method, or kept
   async function cancel(c: Ctx, acting: Acting) {
     const { row, record } = acting;
     const now = await clock.now();
-    if (!isOpen(row, now)) return { refused: problem(c, 409, "booking-not-confirmed") };
-    const { terms, inside } = await cancelling(acting, now);
-    if (!acting.staff && inside) return { refused: problem(c, 409, "past-cutoff") };
-
     const conflict = await commitOrConflict(db, async (tx) => {
-      const [locked] = await tx.select().from(booking).where(eq(booking.id, row.id)).for("update");
-      if (!locked || !isOpen(locked, now)) throw new Conflict("booking-not-confirmed");
-      const paid = await paidDeposits(tx, row.id);
-      const depositOutcome = paid.length === 0 ? null : terms.keepsOnCancel(inside) ? "kept" : "refunded";
+      const locked = await loadBooking(tx, row.id, { lock: true });
+      if (!locked || !isOpen(locked.row, now)) throw new Conflict("booking-not-confirmed");
+      const { insideCutoff, depositOutcome } = await cancelOutcome(tx, locked, now);
+      if (insideCutoff && !acting.mayChangeInsideCutoff) throw new Conflict("past-cutoff");
       await tx.update(booking).set({ status: "cancelled", depositOutcome }).where(eq(booking.id, row.id));
       await tx.delete(bayClaim).where(eq(bayClaim.bookingId, row.id));
-      await tx
-        .update(onlineCheckout)
-        .set({ status: "expired" })
-        .where(and(eq(onlineCheckout.bookingId, row.id), eq(onlineCheckout.status, "open")));
+      await expireOpenCheckout(tx, row.id);
       if (depositOutcome === "refunded") {
         await refundDeposits(tx, record, row.id, now, {
           reason: "cancelled_terms",
-          recordedByLoginId: acting.staff ? acting.actorId : null,
+          recordedByLoginId: acting.refundRecordedBy,
         });
       }
       await record(
@@ -318,21 +325,27 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           action: "booking.cancel",
           targetType: "booking",
           targetId: row.id,
-          before: { status: locked.status },
+          before: { status: locked.row.status },
           after: { status: "cancelled", depositOutcome },
-          reason: inside ? "inside_cutoff" : "before_cutoff",
+          reason: insideCutoff ? "inside_cutoff" : "before_cutoff",
         },
         tx,
       );
     });
     if (conflict) return { refused: problem(c, 409, conflict) };
-    return { cancelled: (await load(row.id))!, now };
+    return { cancelled: (await loadBooking(db, row.id))!, now };
   }
 
   app.openapi(clubBookingRoute, async (c) => {
     const acting = await asMember(c, c.req.valid("param").id, "club.view");
     if ("refused" in acting) return acting.refused;
     return c.json(await memberView(acting, false, await clock.now()), 200);
+  });
+
+  app.openapi(clubCancelPreviewRoute, async (c) => {
+    const acting = await asMember(c, c.req.valid("param").id, "booking.cancel");
+    if ("refused" in acting) return acting.refused;
+    return c.json(await cancelPreview(acting), 200);
   });
 
   app.openapi(clubRescheduleAvailabilityRoute, async (c) => {
@@ -358,9 +371,15 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(adminBookingRoute, async (c) => {
-    const acting = await asStaff(c, c.req.valid("param").id, READ);
+    const acting = await asStaff(c, c.req.valid("param").id, STAFF_BOOKINGS);
     if ("refused" in acting) return acting.refused;
     return c.json(await staffView(acting, await clock.now()), 200);
+  });
+
+  app.openapi(adminCancelPreviewRoute, async (c) => {
+    const acting = await asStaff(c, c.req.valid("param").id, "booking.cancel");
+    if ("refused" in acting) return acting.refused;
+    return c.json(await cancelPreview(acting), 200);
   });
 
   app.openapi(adminRescheduleAvailabilityRoute, async (c) => {

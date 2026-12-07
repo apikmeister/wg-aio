@@ -556,33 +556,6 @@
             ],
             "additionalProperties": false
           },
-          "ifCancelled": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "depositOutcome": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "kept",
-                  "refunded",
-                  null
-                ]
-              },
-              "refundSen": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "depositOutcome",
-              "refundSen"
-            ],
-            "additionalProperties": false
-          },
           "canReschedule": {
             "type": "boolean"
           },
@@ -605,7 +578,6 @@
           "deposit",
           "termsVersion",
           "cutoff",
-          "ifCancelled",
           "canReschedule",
           "canCancel"
         ],
@@ -833,6 +805,47 @@
           "code",
           "name",
           "doesFilm"
+        ],
+        "additionalProperties": false
+      },
+      "CancelPreview": {
+        "type": "object",
+        "properties": {
+          "cutoffAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "insideCutoff": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "depositPaidSen": {
+            "type": "integer"
+          },
+          "depositOutcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "kept",
+              "refunded",
+              null
+            ]
+          },
+          "refundSen": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cutoffAt",
+          "insideCutoff",
+          "canCancel",
+          "depositPaidSen",
+          "depositOutcome",
+          "refundSen"
         ],
         "additionalProperties": false
       },
@@ -7551,6 +7564,79 @@
         }
       }
     },
+    "/api/admin/bookings/{id}/cancel-preview": {
+      "get": {
+        "summary": "What cancelling now would do with the Deposit, as the Booking's Terms say",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancel preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/auth/forgot": {
       "post": {
         "summary": "Send a password reset link. Same answer whether or not the account is known.",
@@ -10166,6 +10252,79 @@
           },
           "404": {
             "description": "Not a Member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/bookings/{id}/cancel-preview": {
+      "get": {
+        "summary": "What cancelling now would do with the Deposit, shown before the Customer confirms",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancel preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Booking, or not this Customer's",
             "content": {
               "application/problem+json": {
                 "schema": {

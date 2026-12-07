@@ -20,6 +20,8 @@ export const suits = (bayType: BayType, need: BayType) => WEIGHT[bayType] >= WEI
 export const heaviest = (types: BayType[]) => types.reduce<BayType>((a, b) => (WEIGHT[b] > WEIGHT[a] ? b : a), "wash");
 export const roundToGrid = (minutes: number) => (Math.ceil((minutes * MINUTE) / GRID) * GRID) / MINUTE;
 type Reader = Pick<Db, "select">;
+// Bays to leave out, and a Booking whose own Bay time is being moved
+export type FreeBayOptions = { except?: ReadonlySet<string> | undefined; movingBookingId?: string };
 
 // one Branch's calendar and Bays, read once for a request
 export async function loadBranch(db: Reader, branchId: string, now: Date) {
@@ -108,10 +110,9 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     via: Reader,
     slots: Slot[],
     need: BayType,
-    except: ReadonlySet<string> = new Set(),
-    movingBookingId?: string,
+    { except, movingBookingId }: FreeBayOptions = {},
   ) {
-    const candidates = baysFor(need).filter((b) => !except.has(b.id));
+    const candidates = baysFor(need).filter((b) => !except?.has(b.id));
     if (slots.length === 0 || candidates.length === 0) return [];
     const from = slots[0]!.start;
     const to = new Date(Math.max(...slots.map((s) => s.end.getTime())));

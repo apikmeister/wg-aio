@@ -1,9 +1,10 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { bookingMoveRoute, undoNoShowRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
+import { loadBooking, moveBayTime } from "../bookings/bay-time.js";
 import { loadBranch, ON_THE_BOARD, suits } from "../bookings/schedule.js";
 import { nextStarts } from "../bookings/service.js";
 import { bay, bayClaim, booking } from "../db/schema/index.js";
@@ -19,14 +20,7 @@ export function bookingMoveRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
 
   async function bookingFor(c: Ctx, id: string) {
-    const [found] = await db
-      .select({
-        row: booking,
-        start: sql<string>`lower(${booking.timeRange})`,
-        end: sql<string>`upper(${booking.timeRange})`,
-      })
-      .from(booking)
-      .where(eq(booking.id, id));
+    const found = await loadBooking(db, id);
     if (!found) return { refused: problem(c, 404, "not-found") };
     const { row } = found;
     const actor = c.get("auth").actor;
@@ -34,7 +28,7 @@ export function bookingMoveRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return { refused: problem(c, 403, "forbidden") };
     }
     const record = actorAudit(c, audit, row);
-    return { row, start: new Date(found.start), end: new Date(found.end), record };
+    return { ...found, record };
   }
 
   const answer = (id: string, target: { id: string; code: string }, start: Date, end: Date) => ({
@@ -62,17 +56,12 @@ export function bookingMoveRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const slot = daySlots.find((s) => s.start.getTime() === start.getTime());
     if (!slot) return problem(c, 422, "start-not-offered");
 
-    const timeRange = `[${slot.start.toISOString()},${slot.end.toISOString()})`;
     const conflict = await commitOrConflict(
       db,
       async (tx) => {
-        const [moved] = await tx
-          .update(booking)
-          .set({ bayId: target.id, timeRange, clashJobId: null })
-          .where(and(eq(booking.id, row.id), inArray(booking.status, ON_THE_BOARD)))
-          .returning({ id: booking.id });
-        if (!moved) throw new Conflict("booking-not-movable");
-        await tx.update(bayClaim).set({ bayId: target.id, timeRange }).where(eq(bayClaim.bookingId, row.id));
+        if (!(await moveBayTime(tx, row.id, { bayId: target.id, slot }, ON_THE_BOARD))) {
+          throw new Conflict("booking-not-movable");
+        }
         const [from] = await tx.select({ code: bay.code }).from(bay).where(eq(bay.id, row.bayId));
         await record(
           {

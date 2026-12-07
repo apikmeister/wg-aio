@@ -64,10 +64,6 @@ export const BookingDetail = z
     // null on a staff-made Booking until the Customer accepts the Terms at check-in
     termsVersion: z.number().int().nullable(),
     cutoff: z.strictObject({ at: z.iso.datetime(), hours: z.number().int(), passed: z.boolean() }),
-    // what a cancel now would do with the Deposit; null when it can't be cancelled
-    ifCancelled: z
-      .strictObject({ depositOutcome: z.enum(["kept", "refunded"]).nullable(), refundSen: z.number().int() })
-      .nullable(),
     canReschedule: z.boolean(),
     canCancel: z.boolean(),
   })
@@ -115,6 +111,34 @@ export const clubBookingRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: ok("Booking", BookingDetail),
+    400: invalid,
+    401: signedOut,
+    403: problemResponse("Not the club site"),
+    404: notTheirs,
+  },
+});
+
+export const CancelPreview = z
+  .strictObject({
+    cutoffAt: z.iso.datetime(),
+    insideCutoff: z.boolean(),
+    // a Customer can't cancel inside the cut-off; staff can
+    canCancel: z.boolean(),
+    depositPaidSen: z.number().int(),
+    // what a cancel now does with the Deposit; null with nothing paid
+    depositOutcome: z.enum(["kept", "refunded"]).nullable(),
+    refundSen: z.number().int(),
+  })
+  .openapi("CancelPreview");
+
+export const clubCancelPreviewRoute = createRoute({
+  method: "get",
+  path: "/api/club/bookings/{id}/cancel-preview",
+  summary: "What cancelling now would do with the Deposit, shown before the Customer confirms",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("Cancel preview", CancelPreview),
     400: invalid,
     401: signedOut,
     403: problemResponse("Not the club site"),
@@ -257,6 +281,18 @@ export const adminBookingRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: ok("Booking", AdminBookingDetail),
+    ...adminRefusals("No such Booking"),
+  },
+});
+
+export const adminCancelPreviewRoute = createRoute({
+  method: "get",
+  path: "/api/admin/bookings/{id}/cancel-preview",
+  summary: "What cancelling now would do with the Deposit, as the Booking's Terms say",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("Cancel preview", CancelPreview),
     ...adminRefusals("No such Booking"),
   },
 });

@@ -16,7 +16,7 @@ import type { Claim } from "./service.js";
 
 type Ctx = Context<AppEnv>;
 
-// Bookings Front Desk makes for a Customer; the Booking Terms wait for check-in, with the Customer there
+// Bookings staff make for a Customer at the counter; the Booking Terms wait for check-in, with the Customer there
 export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, audit, outbox } = deps;
   const requests = bookingRequests(deps);
@@ -25,13 +25,13 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
   async function staffContext(c: Ctx, branchId: string, vehicleId: string) {
     const actor = c.get("auth").actor;
     if (!actor || !can(actor, "booking.staffCreate", { branchId }).ok) return { refused: problem(c, 403, "forbidden") };
-    const [car] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
-    const ownerCustomerId = car?.ownerCustomerId;
-    if (!car || !ownerCustomerId) return { refused: problem(c, 404, "not-found") };
+    const [booked] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
+    const ownerCustomerId = booked?.ownerCustomerId;
+    if (!booked || !ownerCustomerId) return { refused: problem(c, 404, "not-found") };
     if (!can(actor, "booking.staffCreate", { branchId, customerId: ownerCustomerId }).ok) {
       return { refused: problem(c, 403, "forbidden") };
     }
-    const context = await requests.menuContext(c, branchId, { ...car, ownerCustomerId });
+    const context = await requests.menuContext(c, branchId, { ...booked, ownerCustomerId });
     if ("refused" in context) return { refused: context.refused };
     return { ...context, actor };
   }
@@ -61,7 +61,7 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
     const slot = offeredStart(resolved, new Date(start));
     if (!slot) return problem(c, 422, "start-not-offered");
 
-    const customerId = resolved.car.ownerCustomerId;
+    const customerId = resolved.vehicle.ownerCustomerId;
     const { depositSen } = resolved.price;
     const atCounter = depositSen > 0 && deposit.via === "counter" ? deposit.method : undefined;
     const holdExpiresAt =
@@ -79,7 +79,7 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
         kind: "service",
         status: holdExpiresAt ? "tentative" : "confirmed",
         holdExpiresAt,
-        sizeClass: resolved.car.sizeClass,
+        sizeClass: resolved.vehicle.sizeClass,
         // accepted at check-in, with the Customer at the counter
         termsVersionId: null,
         depositRequiredSen: depositSen,
@@ -109,12 +109,12 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
           tx,
         );
         if (atCounter) {
-          const [owner] = await tx.select({ companyId: branch.companyId }).from(branch).where(eq(branch.id, branchId));
+          const [place] = await tx.select({ companyId: branch.companyId }).from(branch).where(eq(branch.id, branchId));
           const [paid] = await tx
             .insert(payment)
             .values({
               bookingId: row.id,
-              companyId: owner!.companyId,
+              companyId: place!.companyId,
               branchId,
               kind: "deposit",
               channel: "counter",
