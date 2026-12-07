@@ -97,6 +97,30 @@ describe("the mock payment page", () => {
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/book");
   });
 
+  it("leads a Quotation's Deposit back to the Quotation, not to New Booking", async () => {
+    const request = "0193b6c0-0000-7000-8000-000000001101";
+    checkout({ quotationRequestId: request });
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      ...settled("failed"),
+      body: {
+        ...settled("failed").body,
+        checkout: { ...settled("failed").body.checkout, quotationRequestId: request },
+      },
+    });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate failure" }));
+    expect(await screen.findByRole("heading", { name: "The payment didn't go through" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(`/quotes/${request}`);
+  });
+
+  it("leads an expired Quotation Deposit back to the Quotation too", async () => {
+    const request = "0193b6c0-0000-7000-8000-000000001101";
+    checkout({ status: "expired", secondsLeft: 0, quotationRequestId: request });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByRole("heading", { name: "The hold ran out" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(`/quotes/${request}`);
+  });
+
   it("says the hold ran out once the countdown reaches zero, and checks with the server", async () => {
     checkout({ secondsLeft: 1 });
     renderInApp(<MockPayment id={CHECKOUT} />);

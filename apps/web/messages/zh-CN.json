@@ -218,7 +218,7 @@
       "book": "预约",
       "garage": "车库",
       "back": "返回首页",
-      "quotes": "报价"
+      "quotations": "报价"
     },
     "prefs": {
       "failed": "设置未能保存，请重试。"
@@ -339,7 +339,7 @@
       "goHome": "返回首页",
       "notFound": "找不到这笔付款。"
     },
-    "quotes": {
+    "quotations": {
       "title": "报价",
       "lead": "PPF 和车窗膜由分店按您的车辆报价。",
       "request": "申请报价",
@@ -391,7 +391,6 @@
       "declinedNote": "您已拒绝此报价。",
       "closedNote": "此申请已关闭。",
       "pickStart": "选择开始时间",
-      "day": "日期",
       "time": "开始时间",
       "loadingTimes": "正在加载时间",
       "noTimes": "{day} 没有能连续空出所需天数的贴膜车位。",
@@ -842,7 +841,7 @@
     "addLine": "添加一行",
     "removeLine": "删除第 {n} 行",
     "daysNeeded": "所需天数",
-    "expiryNote": "总价由服务器计算，并设定 14 天有效期。",
+    "expiryNote": "发送时会计算总价，报价有效期为 14 天。",
     "badPrice": "请输入价格，例如 1999.00",
     "send": "发送报价",
     "sendRevision": "发送修改",
@@ -865,6 +864,13 @@
       "just-taken": "该时间刚刚被别人预约了，请另选时间。",
       "start-not-offered": "该时间已不可预约，请另选时间。",
       "not-found": "找不到该申请。"
-    }
+    },
+    "sizes": {
+      "S": "小型",
+      "M": "中型",
+      "L": "大型",
+      "XL": "特大型"
+    },
+    "noFilmBranch": "您的分店都不提供 PPF 或车窗膜。"
   }
 }

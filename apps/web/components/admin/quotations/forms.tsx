@@ -5,33 +5,27 @@ import type { FormEvent, ReactNode } from "react";
 import { Button, CloseButton, Description, FieldError, Input, Label, Skeleton, TextField } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { TimeGrid } from "@/components/club/booking/pickers";
-import { ProblemAlert, isRetryable } from "@/components/problem-state";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { QuotationProblem } from "@/components/quotation-problem";
+import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { shiftDay } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatDay, formatRm } from "@/lib/format";
-import { inboxKey } from "@/lib/quotes";
-import type { InboxRequest } from "@/lib/quotes";
+import { inboxKey } from "@/lib/quotation-inbox";
+import type { InboxQuotation, InboxRequest } from "@/lib/quotation-inbox";
 
-type Summary = NonNullable<InboxRequest["quotation"]>;
-type Line = { key: number; description: string; price: string };
+type Translated = { en: string; ms?: string; "zh-CN"?: string };
+type Line = { key: number; description: string; price: string; serviceId?: string | null; translated?: Translated };
 
 // ringgit as typed, to whole sen; the server checks the range and adds up the total
 const toSen = (price: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(price.trim()) ? Math.round(Number(price) * 100) : null);
 
-function useQuotationProblem() {
-  const t = useTranslations("quotations.problems");
-  return (error: unknown) => {
-    const problem = problemInfo(error);
-    const text = t.has(problem.slug as "not-found") ? t(problem.slug as "not-found") : undefined;
-    return { problem, text };
-  };
-}
-
-function FormProblem({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const { problem, text } = useQuotationProblem()(error);
-  return <ProblemAlert problem={problem} text={text} onRetry={onRetry && isRetryable(problem) ? onRetry : undefined} />;
+// a line keeps its translations only while its English is as it was
+function lineText(line: Line) {
+  const text = line.description.trim();
+  if (!line.translated || line.translated.en !== text) return text;
+  const { ms, "zh-CN": zh } = line.translated;
+  return { en: text, ...(ms ? { ms } : {}), ...(zh ? { "zh-CN": zh } : {}) };
 }
 
 function Panel({ label, children, onSubmit }: { label: string; children: ReactNode; onSubmit: () => void }) {
@@ -61,7 +55,7 @@ export function QuotationForm({
 }: {
   request: InboxRequest;
   name: string;
-  revising?: Summary;
+  revising?: InboxQuotation;
   onCancel: () => void;
   onDone: Done;
 }) {
@@ -78,7 +72,7 @@ export function QuotationForm({
     return (
       <Panel label={label} onSubmit={() => undefined}>
         {current.isError ? (
-          <FormProblem error={current.error} onRetry={() => void current.refetch()} />
+          <QuotationProblem words="quotations.problems" error={current.error} onRetry={() => void current.refetch()} />
         ) : (
           <Skeleton className="h-24 w-full rounded-[var(--radius)]" />
         )}
@@ -91,6 +85,8 @@ export function QuotationForm({
         key: i,
         description: l.description.en,
         price: (l.priceSen / 100).toFixed(2),
+        serviceId: l.serviceId,
+        translated: l.description,
       }))
     : [{ key: 0, description: "", price: "" }];
   return (
@@ -117,7 +113,7 @@ function LinesForm({
 }: {
   label: string;
   request: InboxRequest;
-  revising: Summary | undefined;
+  revising: InboxQuotation | undefined;
   start: Line[];
   startDays: string;
   onCancel: () => void;
@@ -130,14 +126,18 @@ function LinesForm({
   const [days, setDays] = useState(startDays);
   const [checked, setChecked] = useState(false);
 
-  const priced = lines.map((l) => ({ description: l.description.trim(), priceSen: toSen(l.price) }));
+  const priced = lines.map((l) => ({
+    description: lineText(l),
+    ...(l.serviceId ? { serviceId: l.serviceId } : {}),
+    priceSen: toSen(l.price),
+  }));
   const daysNeeded = /^\d{1,2}$/.test(days.trim()) ? Number(days) : null;
-  const valid = priced.every((l) => l.description && l.priceSen !== null) && daysNeeded !== null;
+  const valid = lines.every((l) => l.description.trim() && toSen(l.price) !== null) && daysNeeded !== null;
 
   const send = useMutation({
     mutationFn: () => {
       const body = {
-        lines: priced.map((l) => ({ description: l.description, priceSen: l.priceSen! })),
+        lines: priced.map((l) => ({ ...l, priceSen: l.priceSen! })),
         daysNeeded: daysNeeded!,
       };
       return dataOrThrow(
@@ -219,7 +219,7 @@ function LinesForm({
         <Input inputMode="numeric" />
       </TextField>
       <Description>{t("expiryNote")}</Description>
-      {send.isError && <FormProblem error={send.error} />}
+      {send.isError && <QuotationProblem words="quotations.problems" error={send.error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" size="sm" isPending={send.isPending}>
           {revising ? t("sendRevision") : t("send")}
@@ -249,7 +249,6 @@ export function VisitForm({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [date, setDate] = useState(today);
-  const [start, setStart] = useState<string | null>(null);
 
   const starts = useQuery({
     queryKey: ["admin", "visit-starts", request.id, date],
@@ -260,7 +259,11 @@ export function VisitForm({
         }),
       ),
   });
-  const chosen = starts.data?.starts.find((s) => start && Date.parse(s.start) === Date.parse(start));
+  const { start, setStart, chosen, onRefused } = useStartChoice(starts.data?.starts, [
+    "admin",
+    "visit-starts",
+    request.id,
+  ]);
 
   const book = useMutation({
     mutationFn: () =>
@@ -274,12 +277,7 @@ export function VisitForm({
       void queryClient.invalidateQueries({ queryKey: inboxKey(request.branchId) });
       onDone(t("visitBooked", { code: visit.code, start: formatMyt(visit.start, locale), bay: visit.bay.code }));
     },
-    onError: (error) => {
-      if (["just-taken", "start-not-offered"].includes(problemInfo(error).slug)) {
-        setStart(null);
-        void queryClient.invalidateQueries({ queryKey: ["admin", "visit-starts", request.id] });
-      }
-    },
+    onError: onRefused,
   });
 
   const goTo = (day: string) => {
@@ -302,19 +300,15 @@ export function VisitForm({
         </Button>
       </div>
       {starts.isError ? (
-        <FormProblem error={starts.error} onRetry={() => void starts.refetch()} />
+        <QuotationProblem words="quotations.problems" error={starts.error} onRetry={() => void starts.refetch()} />
       ) : !starts.data ? (
-        <div role="status" aria-label={t("loadingTimes")} className="grid grid-cols-4 gap-2">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-9 rounded-[var(--radius)]" />
-          ))}
-        </div>
+        <TimesSkeleton label={t("loadingTimes")} />
       ) : starts.data.starts.length === 0 ? (
         <p className="text-sm font-semibold">{t("noTimes", { day: formatDay(date, locale) })}</p>
       ) : (
-        <TimeGrid availability={starts.data} value={start} onChange={setStart} />
+        <TimeGrid label={t("time")} availability={starts.data} value={start} onChange={setStart} />
       )}
-      {book.isError && <FormProblem error={book.error} />}
+      {book.isError && <QuotationProblem words="quotations.problems" error={book.error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" size="sm" isDisabled={!chosen} isPending={book.isPending}>
           {t("book")}

@@ -71,13 +71,15 @@ export function MockPayment({ id }: { id: string }) {
   }
 
   const data = checkout.data;
+  // a Quotation's Deposit goes back to its Quotation, a Booking's to New Booking
+  const again = data.quotationRequestId ? `/quotes/${data.quotationRequestId}` : "/book";
   const lateSimulate = simulate.isError && problemInfo(simulate.error).slug === "checkout-expired";
   if (data.status === "succeeded") return <Paid />;
   if (data.status === "failed") {
-    return <Result title={t("failedTitle")} body={t("failedBody")} link={{ href: "/book", label: t("bookAgain") }} />;
+    return <Result title={t("failedTitle")} body={t("failedBody")} link={{ href: again, label: t("bookAgain") }} />;
   }
   if (data.status === "expired" || openButDone || lateSimulate) {
-    return <Result title={t("expiredTitle")} body={t("expiredBody")} link={{ href: "/book", label: t("bookAgain") }} />;
+    return <Result title={t("expiredTitle")} body={t("expiredBody")} link={{ href: again, label: t("bookAgain") }} />;
   }
   return <PayForm checkout={data} left={left} simulate={simulate} />;
 }

@@ -13,8 +13,8 @@ import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
-import { inboxKey } from "@/lib/quotes";
-import type { InboxRequest } from "@/lib/quotes";
+import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
+import type { InboxRequest, InboxStatus } from "@/lib/quotation-inbox";
 import { QuotationForm, VisitForm } from "./forms";
 
 export function QuotationsScreen({ branch }: { branch?: string | undefined }) {
@@ -32,12 +32,13 @@ export function QuotationsScreen({ branch }: { branch?: string | undefined }) {
   } else if (!branches.data || !clock.data) {
     body = <PageSkeleton label={t("loading")} rows={3} />;
   } else {
-    const list = branches.data.branches;
-    const chosen = list.find((b) => b.id === branch) ?? list[0];
+    // Quotations are for PPF and window film, so only the Branches with a Film Bay
+    const films = branches.data.branches.filter((b) => b.doesFilm);
+    const chosen = films.find((b) => b.id === branch) ?? films[0];
     body = chosen ? (
-      <Inbox branches={list} branch={chosen} today={mytDay(clock.data.now)} />
+      <Inbox branches={films} branch={chosen} today={mytDay(clock.data.now)} />
     ) : (
-      <EmptyState title={t("refused")} />
+      <EmptyState title={t("noFilmBranch")} />
     );
   }
 
@@ -117,23 +118,32 @@ function actionsFor(r: InboxRequest): Exclude<Mode, null>[] {
   return r.status === "inspection_booked" ? ["write"] : [];
 }
 
-const TONE: Record<string, "default" | "accent" | "success" | "warning" | "danger"> = {
+const TONE: Record<InboxStatus, "default" | "accent" | "success" | "warning" | "danger"> = {
   open: "accent",
+  inspection_booked: "default",
+  quoted: "default",
+  closed: "default",
   issued: "default",
   accepted: "success",
+  declined: "default",
   expired: "warning",
+  replaced: "default",
 };
 
 function RequestCard({ request, today }: { request: InboxRequest; today: string }) {
   const t = useTranslations("quotations");
-  const tSizes = useTranslations("club.sizes");
+  const tSizes = useTranslations("quotations.sizes");
   const locale = useLocale();
   const [mode, setMode] = useState<Mode>(null);
   const [done, setDone] = useState<string | null>(null);
   const { customer, vehicle, quotation } = request;
   const name = customer.name ?? t("noName");
-  const state = quotation?.status ?? request.status;
-  const car = [[vehicle.make, vehicle.model].filter(Boolean).join(" "), vehicle.plate, tSizes(vehicle.sizeClass)]
+  const state = inboxStatus(request);
+  const vehicleText = [
+    [vehicle.make, vehicle.model].filter(Boolean).join(" "),
+    vehicle.plate,
+    tSizes(vehicle.sizeClass),
+  ]
     .filter(Boolean)
     .join(" · ");
   const digits = customer.phone.replace(/\D/g, "");
@@ -155,7 +165,7 @@ function RequestCard({ request, today }: { request: InboxRequest; today: string 
           </h2>
           <p className="text-sm text-muted">{t("asked", { date: formatMyt(request.createdAt, locale) })}</p>
         </div>
-        <Chip size="sm" variant="soft" color={TONE[state] ?? "default"}>
+        <Chip size="sm" variant="soft" color={TONE[state]}>
           {t(`states.${state}`)}
         </Chip>
       </div>
@@ -175,7 +185,7 @@ function RequestCard({ request, today }: { request: InboxRequest; today: string 
       </div>
 
       <div className="flex flex-col gap-1">
-        <p className="font-semibold break-words">{car}</p>
+        <p className="font-semibold break-words">{vehicleText}</p>
         <p className="text-sm break-words">{request.coverage}</p>
         {quotation && (
           <p className="text-sm text-muted">

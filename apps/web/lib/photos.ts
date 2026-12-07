@@ -1,32 +1,5 @@
 import type { paths } from "@wg/contract/client";
 
-type Json<P extends keyof paths, M extends keyof paths[P], S extends number = 200> = paths[P][M] extends {
-  responses: { [K in S]: { content: { "application/json": infer B } } };
-}
-  ? B
-  : never;
-
-export type ClubQuoteRequest = Json<"/api/club/quotation-requests", "get">["requests"][number];
-export type Quotation = Json<"/api/club/quotations/{id}", "get">;
-export type QuoteStarts = Json<"/api/club/quotations/{id}/availability", "get">;
-export type InboxRequest = Json<"/api/admin/quotation-requests", "get">["requests"][number];
-export type VisitStarts = Json<"/api/admin/quotation-requests/{id}/inspection-visit/availability", "get">;
-
-export type MemberQuoteState =
-  "waiting" | "inspection" | "issued" | "revised" | "accepted" | "declined" | "expired" | "closed";
-
-// the one word a Member sees for where their request stands, read off the server's statuses
-export function memberQuoteState(r: Pick<ClubQuoteRequest, "status" | "quotation">): MemberQuoteState {
-  const q = r.quotation;
-  if (!q) {
-    if (r.status === "inspection_booked") return "inspection";
-    return r.status === "closed" ? "closed" : "waiting";
-  }
-  if (q.status === "issued") return q.revision > 1 ? "revised" : "issued";
-  if (q.status === "replaced") return "revised";
-  return q.status;
-}
-
 type UploadAsk = NonNullable<paths["/api/club/uploads"]["post"]["requestBody"]>["content"]["application/json"];
 type PhotoType = UploadAsk["contentType"];
 
@@ -54,5 +27,3 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
     return file;
   }
 }
-
-export const inboxKey = (branchId: string) => ["admin", "quotation-requests", branchId] as const;

@@ -17,7 +17,6 @@ import { choiceCard } from "@/components/club/parts";
 import { shiftDay } from "@/lib/board";
 import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { Availability, BookableService, ClubBranch, GarageVehicle } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
 import { formatDay, formatPercent, formatRm, intlLocale } from "@/lib/format";
 
 export function VehiclePicker({
@@ -209,63 +208,6 @@ export function DayPicker({
         </Button>
       </div>
     </div>
-  );
-}
-
-const SLOT_MS = 30 * 60_000;
-
-// a day's offered starts, with the opening hours when the server gives them
-type Offered = Pick<Availability, "starts"> & { hours: Availability["hours"] };
-
-// every half hour the Branch is open, greyed out unless the server offered it
-function timeGrid({ hours, starts }: Offered) {
-  const offered = new Map(starts.map((s) => [Date.parse(s.start), s]));
-  const times = new Set(offered.keys());
-  if (hours) {
-    const close = Date.parse(hours.closesAt);
-    for (let at = Math.ceil(Date.parse(hours.opensAt) / SLOT_MS) * SLOT_MS; at < close; at += SLOT_MS) times.add(at);
-  }
-  return [...times].sort((a, b) => a - b).map((at) => ({ at, offered: offered.get(at) }));
-}
-
-export function TimeGrid({
-  availability,
-  value,
-  onChange,
-}: {
-  availability: Offered;
-  value: string | null;
-  onChange: (start: string) => void;
-}) {
-  const t = useTranslations("club.booking");
-  const locale = useLocale();
-  const grid = timeGrid(availability);
-  const selected = grid.find((g) => g.offered && value && Date.parse(value) === g.at);
-  return (
-    <ToggleButtonGroup
-      aria-label={t("time")}
-      selectionMode="single"
-      isDetached
-      fullWidth
-      className="grid grid-cols-4 gap-2"
-      selectedKeys={selected ? [String(selected.at)] : []}
-      onSelectionChange={(keys) => {
-        const [picked] = keys;
-        const slot = grid.find((g) => String(g.at) === picked);
-        if (slot?.offered) onChange(slot.offered.start);
-      }}
-    >
-      {grid.map((g) => (
-        <ToggleButton
-          key={g.at}
-          id={String(g.at)}
-          isDisabled={!g.offered}
-          className="min-w-0 tabular-nums data-[disabled=true]:line-through"
-        >
-          {formatMyt(new Date(g.at).toISOString(), locale, "time")}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
   );
 }
 

@@ -8,7 +8,7 @@ const LINKS = [
   { href: "/", label: "home" },
   { href: "/book", label: "book" },
   { href: "/garage", label: "garage" },
-  { href: "/quotes", label: "quotes" },
+  { href: "/quotes", label: "quotations" },
 ] as const;
 
 // booking, paying and asking for a Quotation are one task each, so they get a way back instead of the tabs

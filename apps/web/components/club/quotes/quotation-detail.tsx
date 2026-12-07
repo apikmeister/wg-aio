@@ -7,29 +7,35 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { DayPicker, TimeGrid } from "@/components/club/booking/pickers";
+import { DayPicker } from "@/components/club/booking/pickers";
 import { BottomBar, Section } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
+import { QuotationProblem } from "@/components/quotation-problem";
+import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatDay, formatRm } from "@/lib/format";
-import { memberQuoteState } from "@/lib/quotes";
-import type { ClubQuoteRequest, Quotation } from "@/lib/quotes";
-import { QUOTES_KEY, QuoteStateChip, branchLabel, carName, useQuoteNames, useQuoteRequests } from "./my-quotes";
-import { QuoteProblem } from "./problems";
+import { QUOTATIONS_KEY, QUOTATION_STARTS_KEY, memberQuotationState, quotationKey } from "@/lib/quotations";
+import type { ClubQuotationRequest, Quotation } from "@/lib/quotations";
+import {
+  QuotationRequestHeader,
+  STATES,
+  branchLabel,
+  useQuotationNames,
+  useQuotationRequests,
+  vehicleLabel,
+} from "./shared";
 
-const quotationKey = (id: string | undefined) => ["club", "quotation", id] as const;
-
-export function QuoteDetail({ id }: { id: string }) {
-  const t = useTranslations("club.quotes");
+export function QuotationDetail({ id }: { id: string }) {
+  const t = useTranslations("club.quotations");
   const tStates = useTranslations("states");
   const locale = useLocale();
-  const quotes = useQuoteRequests();
-  const names = useQuoteNames();
-  const request = quotes.data?.requests.find((r) => r.id === id);
+  const requests = useQuotationRequests();
+  const names = useQuotationNames();
+  const request = requests.data?.requests.find((r) => r.id === id);
   const quotationId = request?.quotation?.id;
   const quotation = useQuery({
     queryKey: quotationKey(quotationId),
@@ -44,8 +50,8 @@ export function QuoteDetail({ id }: { id: string }) {
     </Link>
   );
 
-  if (quotes.isError) return <ProblemState error={quotes.error} onRetry={() => void quotes.refetch()} />;
-  if (!quotes.data) return <PageSkeleton label={tStates("loading")} rows={4} />;
+  if (requests.isError) return <ProblemState error={requests.error} onRetry={() => void requests.refetch()} />;
+  if (!requests.data) return <PageSkeleton label={tStates("loading")} rows={4} />;
   if (!request) {
     return (
       <>
@@ -66,41 +72,30 @@ export function QuoteDetail({ id }: { id: string }) {
   } else {
     body = <QuotationView request={request} quotation={quotation.data} branch={branch} />;
   }
-  const state = memberQuoteState({ status: request.status, quotation: quotation.data ?? request.quotation });
 
   return (
     <>
       {back}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="wg-display min-w-0 text-2xl font-bold break-words">
-            {carName(names.vehicles.data?.vehicles, request.vehicleId)}
-          </h1>
-          <QuoteStateChip state={state} />
-        </div>
-        <p className="text-sm text-muted">
-          {[branch, t("asked", { date: formatMyt(request.createdAt, locale, "date") })].filter(Boolean).join(" · ")}
-        </p>
-        <p className="text-sm break-words">{request.coverage}</p>
-      </div>
+      <QuotationRequestHeader
+        request={request}
+        state={memberQuotationState({ status: request.status, quotation: quotation.data ?? request.quotation })}
+        vehicle={vehicleLabel(names.vehicles.data?.vehicles, request.vehicleId)}
+        branch={branch}
+        heading="h1"
+      />
       {body}
     </>
   );
 }
 
-function Waiting({ request, branch }: { request: ClubQuoteRequest; branch: string }) {
-  const t = useTranslations("club.quotes");
-  const state = memberQuoteState(request);
-  const [title, body] =
-    state === "inspection"
-      ? [t("inspectionTitle"), t("inspectionBody", { branch })]
-      : state === "closed"
-        ? [t("states.closed"), t("closedNote")]
-        : [t("waitingTitle", { branch }), t("waitingBody")];
+function Waiting({ request, branch }: { request: ClubQuotationRequest; branch: string }) {
+  const t = useTranslations("club.quotations");
+  const { waiting } = STATES[memberQuotationState(request)];
+  if (!waiting) return null;
   return (
     <section className="flex flex-col gap-2 rounded-[var(--radius)] border border-dashed border-border bg-surface p-5">
-      <h2 className="wg-display text-lg font-semibold">{title}</h2>
-      <p className="text-sm text-muted">{body}</p>
+      <h2 className="wg-display text-lg font-semibold">{t(waiting.title, { branch })}</h2>
+      <p className="text-sm text-muted">{t(waiting.body, { branch })}</p>
     </section>
   );
 }
@@ -110,31 +105,24 @@ function QuotationView({
   quotation,
   branch,
 }: {
-  request: ClubQuoteRequest;
+  request: ClubQuotationRequest;
   quotation: Quotation;
   branch: string;
 }) {
-  const t = useTranslations("club.quotes");
+  const t = useTranslations("club.quotations");
   const locale = useLocale();
-  const state = memberQuoteState({ status: request.status, quotation });
+  const { note } = STATES[memberQuotationState({ status: request.status, quotation })];
+  // only an open Quotation has a Deposit still to pay
   const open = quotation.status === "issued";
   const row = "flex items-baseline justify-between gap-3";
-
-  const note = {
-    expired: t("expiredNote", { branch }),
-    accepted: t("acceptedNote"),
-    declined: t("declinedNote"),
-    revised: t("revisedNote"),
-    closed: t("closedNote"),
-  }[state as string];
 
   return (
     <>
       {note && (
-        <Alert status={state === "expired" ? "warning" : state === "accepted" ? "success" : "default"}>
+        <Alert status={note.status}>
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>{note}</Alert.Title>
+            <Alert.Title>{t(note.key, { branch })}</Alert.Title>
           </Alert.Content>
         </Alert>
       )}
@@ -151,7 +139,7 @@ function QuotationView({
             <dt className="font-semibold">{t("total")}</dt>
             <dd className="wg-display text-lg font-bold tabular-nums">{formatRm(quotation.totalSen, locale)}</dd>
           </div>
-          {quotation.depositSen > 0 && (
+          {open && quotation.depositSen > 0 && (
             <div className={row}>
               <dt className="font-semibold">{t("deposit")}</dt>
               <dd className="font-semibold tabular-nums">{formatRm(quotation.depositSen, locale)}</dd>
@@ -171,13 +159,9 @@ function QuotationView({
   );
 }
 
-function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: Quotation }) {
-  const t = useTranslations("club.quotes");
-  const locale = useLocale();
-  const router = useRouter();
-  const queryClient = useQueryClient();
+function Accept({ request, quotation }: { request: ClubQuotationRequest; quotation: Quotation }) {
   const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
-  // the Booking Terms version comes with the booking options for this car and Branch
+  // the Booking Terms version comes with the booking options for this Vehicle and Branch
   const options = useQuery({
     queryKey: ["club", "booking-options", request.branchId, request.vehicleId],
     queryFn: () =>
@@ -187,30 +171,45 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
         }),
       ),
   });
-  const today = clock.data ? mytDay(clock.data.now) : null;
-  const [picked, setPicked] = useState<string | null>(null);
-  const [weekStart, setWeekStart] = useState<string | null>(null);
-  const date = picked ?? today;
-  const [start, setStart] = useState<string | null>(null);
+
+  const failed = [clock, options].find((q) => q.isError);
+  if (failed) {
+    return (
+      <>
+        <ProblemState error={failed.error} onRetry={() => void failed.refetch()} />
+        <Decline quotation={quotation} />
+      </>
+    );
+  }
+  if (!clock.data || !options.data) return <Skeleton className="h-40 w-full rounded-[var(--radius)]" />;
+  return <AcceptForm quotation={quotation} today={mytDay(clock.data.now)} terms={options.data.terms} />;
+}
+
+type Terms = { version: number; acceptedAt: string | null } | null;
+
+function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: string; terms: Terms }) {
+  const t = useTranslations("club.quotations");
+  const locale = useLocale();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [date, setDate] = useState(today);
+  const [weekStart, setWeekStart] = useState(today);
   const [termsOk, setTermsOk] = useState(false);
-  const [declining, setDeclining] = useState(false);
 
   const starts = useQuery({
-    queryKey: ["club", "quote-starts", quotation.id, date],
-    enabled: !!date,
+    queryKey: [...QUOTATION_STARTS_KEY, quotation.id, date],
     queryFn: () =>
       dataOrThrow(
         api.GET("/api/club/quotations/{id}/availability", {
-          params: { path: { id: quotation.id }, query: { date: date! } },
+          params: { path: { id: quotation.id }, query: { date } },
         }),
       ),
   });
-  const chosen = starts.data?.starts.find((s) => start && Date.parse(s.start) === Date.parse(start));
-  const terms = options.data?.terms;
+  const { start, setStart, chosen, onRefused } = useStartChoice(starts.data?.starts, QUOTATION_STARTS_KEY);
   const needsTerms = !!terms && !terms.acceptedAt;
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: QUOTES_KEY });
+    void queryClient.invalidateQueries({ queryKey: QUOTATIONS_KEY });
     void queryClient.invalidateQueries({ queryKey: quotationKey(quotation.id) });
   };
 
@@ -228,21 +227,8 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
       else refresh();
     },
     onError: (error) => {
-      const { slug } = problemInfo(error);
-      if (slug === "just-taken" || slug === "start-not-offered") {
-        setStart(null);
-        void queryClient.invalidateQueries({ queryKey: ["club", "quote-starts"] });
-      }
-      if (slug === "quotation-expired" || slug === "quotation-closed") refresh();
-    },
-  });
-
-  const decline = useMutation({
-    mutationFn: () =>
-      dataOrThrow(api.POST("/api/club/quotations/{id}/decline", { params: { path: { id: quotation.id } } })),
-    onSuccess: (declined) => {
-      queryClient.setQueryData(quotationKey(quotation.id), declined);
-      void queryClient.invalidateQueries({ queryKey: QUOTES_KEY });
+      onRefused(error);
+      if (["quotation-expired", "quotation-closed"].includes(problemInfo(error).slug)) refresh();
     },
   });
 
@@ -264,10 +250,9 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
   }
 
   const goTo = (day: string) => {
-    setPicked(day);
+    setDate(day);
     setStart(null);
-    const from = weekStart ?? today!;
-    if (day < from || day > shiftDay(from, 6)) setWeekStart(day);
+    if (day < weekStart || day > shiftDay(weekStart, 6)) setWeekStart(day);
   };
   const deposit = quotation.depositSen;
   const canSubmit = !!chosen && (!needsTerms || termsOk) && !accept.isPending;
@@ -275,29 +260,30 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
   return (
     <>
       <Section title={t("pickStart")}>
-        {!today || !date ? (
-          <Skeleton className="h-16 w-full rounded-[var(--radius)]" />
-        ) : (
-          <DayPicker today={today} weekStart={weekStart ?? today} value={date} onChange={goTo} onWeek={setWeekStart} />
-        )}
+        <DayPicker today={today} weekStart={weekStart} value={date} onChange={goTo} onWeek={setWeekStart} />
         {starts.isError ? (
-          <QuoteProblem error={starts.error} onRetry={() => void starts.refetch()} />
+          <QuotationProblem
+            words="club.quotations.problems"
+            error={starts.error}
+            onRetry={() => void starts.refetch()}
+          />
         ) : !starts.data ? (
-          <div role="status" aria-label={t("loadingTimes")} className="grid grid-cols-4 gap-2">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-9 rounded-[var(--radius)]" />
-            ))}
-          </div>
+          <TimesSkeleton label={t("loadingTimes")} />
         ) : starts.data.starts.length === 0 ? (
           <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-dashed border-border p-4">
-            <p className="font-semibold">{t("noTimes", { day: formatDay(date!, locale) })}</p>
-            <Button variant="secondary" size="sm" onPress={() => goTo(shiftDay(date!, 1))}>
-              {t("tryDay", { day: formatDay(shiftDay(date!, 1), locale) })}
+            <p className="font-semibold">{t("noTimes", { day: formatDay(date, locale) })}</p>
+            <Button variant="secondary" size="sm" onPress={() => goTo(shiftDay(date, 1))}>
+              {t("tryDay", { day: formatDay(shiftDay(date, 1), locale) })}
             </Button>
           </div>
         ) : (
           <>
-            <TimeGrid availability={{ hours: null, starts: starts.data.starts }} value={start} onChange={setStart} />
+            <TimeGrid
+              label={t("time")}
+              availability={{ hours: null, starts: starts.data.starts }}
+              value={start}
+              onChange={setStart}
+            />
             {chosen && (
               <p className="text-sm font-semibold">
                 {t("dropOff", { start: formatMyt(chosen.start, locale), ready: formatMyt(chosen.readyAt, locale) })}
@@ -324,29 +310,8 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
           <p className="text-sm text-muted">{t("termsAccepted")}</p>
         ))}
 
-      {accept.isError && <QuoteProblem error={accept.error} />}
-      {decline.isError && <QuoteProblem error={decline.error} />}
-
-      {declining ? (
-        <Alert status="warning">
-          <Alert.Indicator />
-          <Alert.Content className="flex flex-col items-start gap-2">
-            <Alert.Title>{t("declineAsk")}</Alert.Title>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="danger" size="sm" isPending={decline.isPending} onPress={() => decline.mutate()}>
-                {t("declineYes")}
-              </Button>
-              <Button variant="secondary" size="sm" onPress={() => setDeclining(false)}>
-                {t("keep")}
-              </Button>
-            </div>
-          </Alert.Content>
-        </Alert>
-      ) : (
-        <Button variant="ghost" className="self-start" onPress={() => setDeclining(true)}>
-          {t("decline")}
-        </Button>
-      )}
+      {accept.isError && <QuotationProblem words="club.quotations.problems" error={accept.error} />}
+      <Decline quotation={quotation} />
 
       <BottomBar>
         <Button
@@ -360,6 +325,46 @@ function Accept({ request, quotation }: { request: ClubQuoteRequest; quotation: 
           {deposit > 0 ? t("pay", { amount: formatRm(deposit, locale) }) : t("confirm")}
         </Button>
       </BottomBar>
+    </>
+  );
+}
+
+function Decline({ quotation }: { quotation: Quotation }) {
+  const t = useTranslations("club.quotations");
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const decline = useMutation({
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/club/quotations/{id}/decline", { params: { path: { id: quotation.id } } })),
+    onSuccess: (declined) => {
+      queryClient.setQueryData(quotationKey(quotation.id), declined);
+      void queryClient.invalidateQueries({ queryKey: QUOTATIONS_KEY });
+    },
+  });
+
+  return (
+    <>
+      {decline.isError && <QuotationProblem words="club.quotations.problems" error={decline.error} />}
+      {asking ? (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content className="flex flex-col items-start gap-2">
+            <Alert.Title>{t("declineAsk")}</Alert.Title>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" size="sm" isPending={decline.isPending} onPress={() => decline.mutate()}>
+                {t("declineYes")}
+              </Button>
+              <Button variant="secondary" size="sm" onPress={() => setAsking(false)}>
+                {t("keep")}
+              </Button>
+            </div>
+          </Alert.Content>
+        </Alert>
+      ) : (
+        <Button variant="ghost" className="self-start" onPress={() => setAsking(true)}>
+          {t("decline")}
+        </Button>
+      )}
     </>
   );
 }

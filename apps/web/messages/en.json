@@ -217,7 +217,7 @@
       "book": "Book",
       "garage": "Garage",
       "back": "Back to Home",
-      "quotes": "Quotations"
+      "quotations": "Quotations"
     },
     "prefs": {
       "failed": "That setting didn't save. Try again."
@@ -338,7 +338,7 @@
       "goHome": "Go to Home",
       "notFound": "We couldn't find that payment."
     },
-    "quotes": {
+    "quotations": {
       "title": "Quotations",
       "lead": "PPF and window film are priced for your car by the Branch.",
       "request": "Request a Quotation",
@@ -390,7 +390,6 @@
       "declinedNote": "You declined this Quotation.",
       "closedNote": "This request is closed.",
       "pickStart": "Pick a start",
-      "day": "Day",
       "time": "Start time",
       "loadingTimes": "Loading times",
       "noTimes": "No start on {day} has a Film Bay free for all the days needed.",
@@ -841,7 +840,7 @@
     "addLine": "Add a line",
     "removeLine": "Remove line {n}",
     "daysNeeded": "Days needed",
-    "expiryNote": "The server adds up the total and sets the 14-day expiry.",
+    "expiryNote": "The total is worked out when you send it, and the Quotation stays valid for 14 days.",
     "badPrice": "Enter a price like 1999.00",
     "send": "Send Quotation",
     "sendRevision": "Send revision",
@@ -864,6 +863,13 @@
       "just-taken": "Someone just took that time. Pick another.",
       "start-not-offered": "That time isn't offered any more. Pick another.",
       "not-found": "We couldn't find that request."
-    }
+    },
+    "sizes": {
+      "S": "Small",
+      "M": "Medium",
+      "L": "Large",
+      "XL": "XL"
+    },
+    "noFilmBranch": "None of your Branches does PPF or window film."
   }
 }

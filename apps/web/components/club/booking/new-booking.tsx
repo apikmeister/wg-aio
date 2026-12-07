@@ -7,7 +7,8 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { BranchPicker, DayPicker, ServicePicker, TimeGrid, Totals, VehiclePicker } from "./pickers";
+import { BranchPicker, DayPicker, ServicePicker, Totals, VehiclePicker } from "./pickers";
+import { TimeGrid } from "@/components/start-times";
 import { BottomBar, Section } from "@/components/club/parts";
 import { ProblemAlert, ProblemState, isRetryable } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -267,7 +268,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
               </div>
             ) : (
               <>
-                <TimeGrid availability={availability.data} value={start} onChange={setStart} />
+                <TimeGrid label={t("time")} availability={availability.data} value={start} onChange={setStart} />
                 {chosen && (
                   <p className="text-sm font-semibold">
                     {t("dropOff", {

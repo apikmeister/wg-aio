@@ -6,8 +6,8 @@ const id = (n: number) => `0193b6c0-0000-7000-8000-${String(n).padStart(12, "0")
 export const REQUEST = id(1101);
 export const OTHER_REQUEST = id(1102);
 export const QUOTATION = id(1201);
-export const QUOTE_BOOKING = id(1301);
-export const QUOTE_CHECKOUT = id(1302);
+export const QUOTATION_BOOKING = id(1301);
+export const QUOTATION_CHECKOUT = id(1302);
 export const PHOTO = [id(1401), id(1402)] as const;
 export const CUSTOMER = id(1501);
 export { CHERAS, CIVIC, KOTA_DAMANSARA, X5, myt };
@@ -58,7 +58,7 @@ export function quotationBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export function quoteStartsBody(over: Record<string, unknown> = {}) {
+export function quotationStartsBody(over: Record<string, unknown> = {}) {
   return {
     date: "2026-12-12",
     daysNeeded: 2,
@@ -73,9 +73,9 @@ export function quoteStartsBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export function quoteBookingBody(over: Record<string, unknown> = {}) {
+export function quotationBookingBody(over: Record<string, unknown> = {}) {
   return {
-    id: QUOTE_BOOKING,
+    id: QUOTATION_BOOKING,
     code: "BK9F3R",
     kind: "quotation_work",
     status: "tentative",
@@ -87,7 +87,7 @@ export function quoteBookingBody(over: Record<string, unknown> = {}) {
     holdExpiresAt: myt("2026-12-12", "08:15"),
     totalSen: 233333,
     depositSen: 70001,
-    checkoutId: QUOTE_CHECKOUT,
+    checkoutId: QUOTATION_CHECKOUT,
     termsVersion: 3,
     ...over,
   };

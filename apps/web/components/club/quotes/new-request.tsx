@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { Alert, Button, CloseButton, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, VehiclePicker } from "@/components/club/booking/pickers";
@@ -14,20 +14,15 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { isOwned } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
-import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/quotes";
-import { QuoteProblem } from "./problems";
+import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/photos";
+import { QUOTATIONS_KEY } from "@/lib/quotations";
+import { QuotationProblem } from "@/components/quotation-problem";
+import { useQuotationNames } from "./shared";
 
-export function NewQuoteRequest() {
+export function NewQuotationRequest() {
   const t = useTranslations("club");
   const tStates = useTranslations("states");
-  const vehicles = useQuery({
-    queryKey: ["club", "vehicles"],
-    queryFn: () => dataOrThrow(api.GET("/api/club/vehicles")),
-  });
-  const branches = useQuery({
-    queryKey: ["club", "branches"],
-    queryFn: () => dataOrThrow(api.GET("/api/club/branches")),
-  });
+  const { vehicles, branches } = useQuotationNames();
 
   const queries = [vehicles, branches];
   const failed = queries.find((q) => q.isError);
@@ -47,8 +42,8 @@ export function NewQuoteRequest() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="wg-display text-2xl font-bold">{t("quotes.newTitle")}</h1>
-        <p className="text-sm text-muted">{t("quotes.newLead")}</p>
+        <h1 className="wg-display text-2xl font-bold">{t("quotations.newTitle")}</h1>
+        <p className="text-sm text-muted">{t("quotations.newLead")}</p>
       </div>
       {body}
     </>
@@ -77,7 +72,7 @@ async function uploadPhoto(requestId: string, file: File) {
 const firstOf = <T extends { id: string }>(list: T[]) => (list.length === 1 ? list[0]!.id : null);
 
 function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branches: ClubBranch[] }) {
-  const t = useTranslations("club.quotes");
+  const t = useTranslations("club.quotations");
   const router = useRouter();
   const queryClient = useQueryClient();
   const [vehicleId, setVehicleId] = useState(() => firstOf(vehicles.filter(isOwned)));
@@ -98,7 +93,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
       return { id: request.id, failed };
     },
     onSuccess: ({ id, failed }) => {
-      void queryClient.invalidateQueries({ queryKey: ["club", "quotes"] });
+      void queryClient.invalidateQueries({ queryKey: QUOTATIONS_KEY });
       if (failed.length === 0) router.push(`/quotes/${id}`);
     },
   });
@@ -151,7 +146,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
         ))}
       </Section>
 
-      {send.isError && <QuoteProblem error={send.error} />}
+      {send.isError && <QuotationProblem words="club.quotations.problems" error={send.error} />}
 
       <BottomBar>
         <Button
@@ -178,7 +173,7 @@ function PhotoPicker({
   onAdd: (files: File[]) => void;
   onRemove: (index: number) => void;
 }) {
-  const t = useTranslations("club.quotes");
+  const t = useTranslations("club.quotations");
   const id = useId();
   return (
     <div className="flex flex-col gap-2">

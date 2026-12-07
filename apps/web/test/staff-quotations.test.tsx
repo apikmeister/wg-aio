@@ -18,7 +18,7 @@ import {
   summaryBody,
   visitBody,
   visitStartsBody,
-} from "./support/quotes";
+} from "./support/quotations";
 import { renderInApp } from "./support/render";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -34,9 +34,21 @@ afterAll(async () => {
   await backend.close();
 });
 
+const OLD_KLANG_ROAD = {
+  id: "0193b6c0-0000-7000-8000-000000000903",
+  code: "OKR",
+  name: { en: "Old Klang Road", ms: "Old Klang Road", "zh-CN": "旧巴生路" },
+  doesFilm: false,
+};
 const BRANCHES = [
-  { id: CHERAS, code: "CHR", name: { en: "Cheras", ms: "Cheras", "zh-CN": "蕉赖" } },
-  { id: KOTA_DAMANSARA, code: "KD", name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" } },
+  OLD_KLANG_ROAD,
+  { id: CHERAS, code: "CHR", name: { en: "Cheras", ms: "Cheras", "zh-CN": "蕉赖" }, doesFilm: true },
+  {
+    id: KOTA_DAMANSARA,
+    code: "KD",
+    name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
+    doesFilm: true,
+  },
 ];
 
 const inbox = (requests: Record<string, unknown>[]) =>
@@ -91,6 +103,25 @@ describe("the Quotations inbox", () => {
     expect(within(branches).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("offers only the Branches that do film, even when asked for another", async () => {
+    renderInApp(<QuotationsScreen branch={OLD_KLANG_ROAD.id} />);
+    await card();
+    expect(backend.callsTo("GET /api/admin/quotation-requests")[0]?.query.get("branchId")).toBe(CHERAS);
+    const branches = screen.getByRole("navigation", { name: "Branches" });
+    expect(
+      within(branches)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["Cheras", "Kota Damansara"]);
+  });
+
+  it("says so when none of the Branches does film", async () => {
+    backend.on("GET /api/admin/branches", { status: 200, body: { branches: [OLD_KLANG_ROAD] } });
+    renderInApp(<QuotationsScreen />);
+    expect(await screen.findByText("None of your Branches does PPF or window film.")).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/quotation-requests")).toEqual([]);
+  });
+
   it("writes a Quotation: the lines and days go up, and the total, Deposit and expiry come back", async () => {
     backend.on("POST /api/admin/quotations", (call) => {
       inbox([inboxRequest({ status: "quoted", quotation: summaryBody() })]);
@@ -100,7 +131,9 @@ describe("the Quotations inbox", () => {
     fireEvent.click(within(await card()).getByRole("button", { name: "Write Quotation" }));
 
     const form = screen.getByRole("form", { name: "Quotation for Ahmad (demo)" });
-    expect(within(form).getByText("The server adds up the total and sets the 14-day expiry.")).toBeTruthy();
+    expect(
+      within(form).getByText("The total is worked out when you send it, and the Quotation stays valid for 14 days."),
+    ).toBeTruthy();
     fireEvent.change(field(form, "Line 1: Item"), { target: { value: "SunTek PPF, bonnet and bumper" } });
     fireEvent.change(field(form, "Line 1: Price (RM)"), { target: { value: "1999" } });
     fireEvent.click(within(form).getByRole("button", { name: "Add a line" }));
@@ -137,9 +170,16 @@ describe("the Quotations inbox", () => {
     expect(backend.callsTo("POST /api/admin/quotations")).toEqual([]);
   });
 
-  it("revises from the Quotation's current lines", async () => {
+  it("revises from the Quotation's current lines, keeping each line's Service and translations", async () => {
     inbox([inboxRequest({ status: "quoted", quotation: summaryBody() })]);
-    backend.on("GET /api/admin/quotations/{id}", { status: 200, body: quotationBody() });
+    const film = {
+      id: "0193b6c0-0000-7000-8000-000000001603",
+      description: { en: "Window film", ms: "Filem tingkap", "zh-CN": "车窗膜" },
+      serviceId: "0193b6c0-0000-7000-8000-000000001801",
+      priceSen: 80000,
+    };
+    const lines = [...quotationBody().lines, film];
+    backend.on("GET /api/admin/quotations/{id}", { status: 200, body: quotationBody({ lines }) });
     backend.on("POST /api/admin/quotations/{id}/revise", {
       status: 201,
       body: quotationBody({ id: REQUEST, revision: 2, totalSen: 229900, depositSen: 68970 }),
@@ -156,6 +196,7 @@ describe("the Quotations inbox", () => {
     expect((field(form, "Line 2: Price (RM)") as HTMLInputElement).value).toBe("334.33");
     expect((field(form, "Days needed") as HTMLInputElement).value).toBe("2");
     fireEvent.change(field(form, "Line 2: Price (RM)"), { target: { value: "300" } });
+    fireEvent.change(field(form, "Line 1: Item"), { target: { value: "SunTek PPF, full bonnet" } });
     fireEvent.click(within(form).getByRole("button", { name: "Send revision" }));
 
     expect(await screen.findByText(/^Revision 2 sent: RM\s2,299\.00, Deposit RM\s689\.70/)).toBeTruthy();
@@ -163,8 +204,9 @@ describe("the Quotations inbox", () => {
     expect(call?.path).toBe(`/api/admin/quotations/${QUOTATION}/revise`);
     expect(call?.body).toEqual({
       lines: [
-        { description: "SunTek PPF, bonnet and bumper", priceSen: 199900 },
-        { description: "Headlights", priceSen: 30000 },
+        { description: "SunTek PPF, full bonnet", priceSen: 199900 },
+        { description: { en: "Headlights" }, priceSen: 30000 },
+        { description: film.description, serviceId: film.serviceId, priceSen: 80000 },
       ],
       daysNeeded: 2,
     });

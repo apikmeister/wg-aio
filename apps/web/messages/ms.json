@@ -218,7 +218,7 @@
       "book": "Tempah",
       "garage": "Garaj",
       "back": "Kembali ke Utama",
-      "quotes": "Sebut Harga"
+      "quotations": "Sebut Harga"
     },
     "prefs": {
       "failed": "Tetapan itu tidak disimpan. Cuba lagi."
@@ -339,7 +339,7 @@
       "goHome": "Pergi ke Utama",
       "notFound": "Kami tidak menemui bayaran itu."
     },
-    "quotes": {
+    "quotations": {
       "title": "Sebut Harga",
       "lead": "PPF dan filem tingkap diberi harga untuk kereta anda oleh Cawangan.",
       "request": "Minta Sebut Harga",
@@ -391,7 +391,6 @@
       "declinedNote": "Anda telah menolak Sebut Harga ini.",
       "closedNote": "Permintaan ini telah ditutup.",
       "pickStart": "Pilih masa mula",
-      "day": "Hari",
       "time": "Masa mula",
       "loadingTimes": "Memuatkan masa",
       "noTimes": "Tiada masa mula pada {day} dengan Petak Filem kosong untuk semua hari yang diperlukan.",
@@ -842,7 +841,7 @@
     "addLine": "Tambah baris",
     "removeLine": "Buang baris {n}",
     "daysNeeded": "Hari diperlukan",
-    "expiryNote": "Pelayan menjumlahkan harga dan menetapkan tamat tempoh 14 hari.",
+    "expiryNote": "Jumlah dikira apabila anda menghantarnya, dan Sebut Harga sah selama 14 hari.",
     "badPrice": "Masukkan harga seperti 1999.00",
     "send": "Hantar Sebut Harga",
     "sendRevision": "Hantar semakan",
@@ -865,6 +864,13 @@
       "just-taken": "Seseorang baru sahaja mengambil masa itu. Pilih masa lain.",
       "start-not-offered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
       "not-found": "Kami tidak menemui permintaan itu."
-    }
+    },
+    "sizes": {
+      "S": "Kecil",
+      "M": "Sederhana",
+      "L": "Besar",
+      "XL": "XL"
+    },
+    "noFilmBranch": "Tiada Cawangan anda yang membuat PPF atau filem tingkap."
   }
 }

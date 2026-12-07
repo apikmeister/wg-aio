@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MyQuotes } from "@/components/club/quotes/my-quotes";
-import { NewQuoteRequest } from "@/components/club/quotes/new-request";
-import { QuoteDetail } from "@/components/club/quotes/quote-detail";
+import { MyQuotations } from "@/components/club/quotes/my-quotations";
+import { NewQuotationRequest } from "@/components/club/quotes/new-request";
+import { QuotationDetail } from "@/components/club/quotes/quotation-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { BRANCHES, CLOCK, VEHICLES, optionsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -15,16 +15,16 @@ import {
   OTHER_REQUEST,
   PHOTO,
   QUOTATION,
-  QUOTE_CHECKOUT,
+  QUOTATION_CHECKOUT,
   REQUEST,
   X5,
   myt,
   quotationBody,
-  quoteBookingBody,
-  quoteStartsBody,
+  quotationBookingBody,
+  quotationStartsBody,
   requestBody,
   summaryBody,
-} from "./support/quotes";
+} from "./support/quotations";
 import { renderInApp } from "./support/render";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -101,7 +101,7 @@ describe("Quotation Request", () => {
       body: requestBody({ status: "open", quotation: null }),
     });
     acceptUploads();
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
 
     const branches = await screen.findByRole("radiogroup", { name: "Branch" });
     expect(
@@ -132,7 +132,7 @@ describe("Quotation Request", () => {
   });
 
   it("needs a car, a Branch and the coverage before it sends", async () => {
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
     const send = await screen.findByRole("button", { name: "Send request" });
     expect(send.hasAttribute("disabled")).toBe(true);
     await fillRequest();
@@ -141,7 +141,7 @@ describe("Quotation Request", () => {
   });
 
   it("refuses a photo type the bucket won't take", async () => {
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
     await fillRequest();
     fireEvent.change(screen.getByLabelText("Add photos"), { target: { files: [photo("car.heic", "image/heic")] } });
     expect(await screen.findByText("car.heic isn't a JPEG, PNG or WebP photo.")).toBeTruthy();
@@ -154,7 +154,7 @@ describe("Quotation Request", () => {
     });
     acceptUploads();
     backend.on("POST /api/club/uploads/{uploadId}/complete", problemReply("not-an-image", 422));
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
     await fillRequest();
     fireEvent.change(screen.getByLabelText("Add photos"), { target: { files: [photo("front.jpg")] } });
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
@@ -166,7 +166,7 @@ describe("Quotation Request", () => {
 
   it("phrases the server's refusal", async () => {
     backend.on("POST /api/club/quotation-requests", problemReply("vehicle-held", 409));
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
     await fillRequest();
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
     expect(await screen.findByText("This car is held: confirm it at a Branch first.")).toBeTruthy();
@@ -174,14 +174,14 @@ describe("Quotation Request", () => {
 
   it("shows a skeleton while loading, and a retry when loading fails", async () => {
     backend.on("GET /api/club/vehicles", problemReply("internal", 500));
-    renderInApp(<NewQuoteRequest />);
+    renderInApp(<NewQuotationRequest />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByText(/trace-0000/)).toBeTruthy();
   });
 
   it("reads in Chinese too", async () => {
-    renderInApp(<NewQuoteRequest />, "zh-CN");
+    renderInApp(<NewQuotationRequest />, "zh-CN");
     expect(await screen.findByRole("heading", { level: 1, name: "申请报价" })).toBeTruthy();
   });
 });
@@ -195,7 +195,7 @@ describe("my Quotations", () => {
       requestBody({ id: OTHER_REQUEST, status: "open", quotation: null, vehicleId: X5, branchId: KOTA_DAMANSARA }),
       requestBody(),
     ]);
-    renderInApp(<MyQuotes />);
+    renderInApp(<MyQuotations />);
 
     const list = await screen.findByRole("list", { name: "Your Quotation Requests" });
     const [waiting, ready] = within(list).getAllByRole("listitem");
@@ -219,7 +219,7 @@ describe("my Quotations", () => {
         quoted("expired"),
       ].map((r, i) => ({ ...r, id: `0193b6c0-0000-7000-8000-00000000200${i}` })),
     );
-    renderInApp(<MyQuotes />);
+    renderInApp(<MyQuotations />);
     const list = await screen.findByRole("list", { name: "Your Quotation Requests" });
     expect(
       within(list)
@@ -230,13 +230,13 @@ describe("my Quotations", () => {
 
   it("invites a first request when there are none", async () => {
     requests([]);
-    renderInApp(<MyQuotes />);
+    renderInApp(<MyQuotations />);
     expect(await screen.findByText("No Quotations yet")).toBeTruthy();
   });
 
   it("shows a skeleton while loading, and a retry when loading fails, on the list", async () => {
     backend.on("GET /api/club/quotation-requests", problemReply("internal", 500));
-    renderInApp(<MyQuotes />);
+    renderInApp(<MyQuotations />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     requests([]);
@@ -249,7 +249,7 @@ describe("one Quotation", () => {
   const quotation = (over: Record<string, unknown> = {}) =>
     backend.on("GET /api/club/quotations/{id}", { status: 200, body: quotationBody(over) });
   const starts = (over: Record<string, unknown> = {}) =>
-    backend.on("GET /api/club/quotations/{id}/availability", { status: 200, body: quoteStartsBody(over) });
+    backend.on("GET /api/club/quotations/{id}/availability", { status: 200, body: quotationStartsBody(over) });
   const terms = (acceptedAt: string | null = null) =>
     backend.on("GET /api/club/booking/options", {
       status: 200,
@@ -269,13 +269,14 @@ describe("one Quotation", () => {
   });
 
   it("shows the lines, total, Deposit and expiry exactly as the server sent them", async () => {
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Honda Civic FE" })).toBeTruthy();
     const lines = await screen.findByRole("region", { name: "What's included" });
     expect(within(lines).getByText("SunTek PPF, bonnet and bumper")).toBeTruthy();
     expect(within(lines).getByText("RM 1,999.00")).toBeTruthy();
     expect(within(lines).getByText("RM 334.33")).toBeTruthy();
     expect(within(lines).getByText("RM 2,333.33")).toBeTruthy();
+    expect(within(lines).getByText("Deposit to pay now")).toBeTruthy();
     expect(within(lines).getByText("RM 700.01")).toBeTruthy();
     expect(screen.getByText("2 days at the Branch")).toBeTruthy();
     expect(screen.getByText(/^Valid until .*26 Dec 2026/)).toBeTruthy();
@@ -285,8 +286,8 @@ describe("one Quotation", () => {
   });
 
   it("accepts at a start the server offers, holds the Film Bay and goes to the payment page", async () => {
-    backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quoteBookingBody() });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quotationBookingBody() });
+    renderInApp(<QuotationDetail id={REQUEST} />);
     const times = await screen.findByRole("radiogroup", { name: "Start time" });
     expect(startCalls()).toEqual(["2026-12-12"]);
     expect(
@@ -305,7 +306,7 @@ describe("one Quotation", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "I accept the Booking Terms (version 3)" }));
     fireEvent.click(pay);
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/pay/${QUOTE_CHECKOUT}`));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/pay/${QUOTATION_CHECKOUT}`));
     const [call] = backend.callsTo("POST /api/club/quotations/{id}/accept");
     expect(call?.path).toBe(`/api/club/quotations/${QUOTATION}/accept`);
     expect(call?.body).toEqual({ start: myt("2026-12-12", "13:30"), acceptTermsVersion: 3 });
@@ -315,8 +316,8 @@ describe("one Quotation", () => {
 
   it("doesn't ask for Terms the Member has already accepted", async () => {
     terms("2026-01-01T00:00:00.000Z");
-    backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quoteBookingBody() });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quotationBookingBody() });
+    renderInApp(<QuotationDetail id={REQUEST} />);
     fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     expect(screen.getByText("You've accepted the current Booking Terms.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: PAY }));
@@ -328,7 +329,7 @@ describe("one Quotation", () => {
 
   it("says when no start is free that day and offers the next", async () => {
     starts({ starts: [] });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByText("No start on Sat 12 Dec has a Film Bay free for all the days needed.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try Sun 13 Dec" }));
     await waitFor(() => expect(startCalls().at(-1)).toBe("2026-12-13"));
@@ -339,7 +340,7 @@ describe("one Quotation", () => {
       quoted({ status: "declined" });
       return { status: 200, body: quotationBody({ status: "declined", id: call.path.split("/")[4] }) };
     });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
     expect(screen.getByText("Decline this Quotation? It can't be accepted afterwards.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Yes, decline" }));
@@ -352,7 +353,7 @@ describe("one Quotation", () => {
   it("marks a revised Quotation and still lets it be accepted", async () => {
     quoted({ revision: 2 });
     quotation({ revision: 2 });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByText("The Branch revised this Quotation. It replaces the earlier one.")).toBeTruthy();
     expect(screen.getByText("Revision 2")).toBeTruthy();
     expect(await screen.findByRole("radiogroup", { name: "Start time" })).toBeTruthy();
@@ -365,18 +366,34 @@ describe("one Quotation", () => {
   ])("says when it's %s and offers nothing to press", async (status, text) => {
     quoted({ status });
     quotation({ status });
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.getByText("RM 2,333.33")).toBeTruthy();
+    expect(screen.queryByText("Deposit to pay now")).toBeNull();
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Start time" })).toBeNull();
     expect(startCalls()).toEqual([]);
   });
 
+  it.each([
+    ["the booking options", "GET /api/club/booking/options"],
+    ["the clock", "GET /api/public/clock"],
+  ])("says so when %s can't be loaded, and still lets the Member decline", async (_, route) => {
+    backend.on(route, problemReply("internal", 500));
+    renderInApp(<QuotationDetail id={REQUEST} />);
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PAY })).toBeNull();
+    if (route.includes("clock")) backend.on(route, { status: 200, body: CLOCK });
+    else terms();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("radiogroup", { name: "Start time" })).toBeTruthy();
+  });
+
   it("turns an expiry found at accept time into the expired state", async () => {
     backend.on("POST /api/club/quotations/{id}/accept", problemReply("quotation-expired", 409));
     terms("2026-01-01T00:00:00.000Z");
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     fireEvent.click(screen.getByRole("button", { name: PAY }));
     expect(await screen.findByText("This Quotation has expired. Ask the Branch to revise it.")).toBeTruthy();
@@ -395,7 +412,7 @@ describe("one Quotation", () => {
     ],
   ])("explains a %s request still waiting for its Quotation", async (status, title, body) => {
     requests([requestBody({ status, quotation: null })]);
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     expect(screen.getByText(body)).toBeTruthy();
     expect(screen.getByText("Full front PPF")).toBeTruthy();
@@ -404,14 +421,14 @@ describe("one Quotation", () => {
 
   it("says when there's no such request", async () => {
     requests([]);
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByText("We couldn't find that request.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "All Quotations" }).getAttribute("href")).toBe("/quotes");
   });
 
   it("shows a skeleton while loading, and a retry when the Quotation fails to load", async () => {
     backend.on("GET /api/club/quotations/{id}", problemReply("internal", 500));
-    renderInApp(<QuoteDetail id={REQUEST} />);
+    renderInApp(<QuotationDetail id={REQUEST} />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     quotation();
@@ -420,8 +437,8 @@ describe("one Quotation", () => {
   });
 
   it("reads in Bahasa Melayu too", async () => {
-    renderInApp(<QuoteDetail id={REQUEST} />, "ms");
+    renderInApp(<QuotationDetail id={REQUEST} />, "ms");
     expect(await screen.findByText("Dihantar oleh Farid (demo)")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tolak" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Tolak" })).toBeTruthy();
   });
 });
