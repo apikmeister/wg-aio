@@ -150,12 +150,19 @@ describe("security headers", () => {
     "permissions-policy": "camera=()",
   };
 
-  for (const url of ["http://localhost:3000/", "http://admin.localhost:3000/sign-in", "http://evil.example/"]) {
+  for (const url of ["http://localhost:3000/", "http://club.localhost:3000/sign-in", "http://evil.example/"]) {
     it(`sends the other security headers on ${url}`, async () => {
       const res = await proxy(fakeRequest(url));
       for (const [name, value] of Object.entries(expected)) expect(res.headers.get(name)).toBe(value);
     });
   }
+
+  // the check-in scanner is there, and a client-side visit keeps the first page's policy
+  it("lets the admin site use the camera", async () => {
+    const res = await proxy(fakeRequest("http://admin.localhost:3000/sign-in"));
+    expect(res.headers.get("permissions-policy")).toBe("camera=(self)");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
 
   it("sends them on a refused /api/internal call too", async () => {
     const res = await proxy(fakeRequest("http://localhost:3000/api/internal/run-due"));

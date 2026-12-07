@@ -19,6 +19,7 @@
     "@react-aria/utils": "3.34.1",
     "@tanstack/react-query": "5.108.2",
     "@wg/contract": "workspace:*",
+    "jsqr": "1.4.0",
     "next": "16.5.0",
     "next-intl": "4.15.3",
     "react": "19.3.1",

@@ -9,6 +9,9 @@ import type { Site } from "@/lib/site";
 
 const REVALIDATE_PATH = "/_internal/revalidate";
 
+// the check-in scanner's camera; site-wide, as a page keeps its first load's policy
+const usesCamera = (site: Site) => site === "admin";
+
 const notFound = () => withSecurityHeaders(new NextResponse(null, { status: 404 }));
 
 // decoded and dot-resolved, so an encoded path can't slip past the checks
@@ -62,7 +65,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const nonce = newNonce();
-  const csp = contentSecurityPolicy(nonce, { https: env.origins[site].startsWith("https:") });
+  const csp = contentSecurityPolicy(nonce, {
+    https: env.origins[site].startsWith("https:"),
+    storageOrigin: env.storageOrigin,
+  });
 
   const headers = withoutVisitorHeaders(request.headers);
   headers.set(SITE_HEADER, site);
@@ -82,7 +88,9 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const target = new URL(`/${site}${pathname === "/" ? "" : pathname}${search}`, request.url);
-  return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp);
+  return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp, {
+    camera: usesCamera(site),
+  });
 }
 
 export const config = {

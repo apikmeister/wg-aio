@@ -14,6 +14,8 @@ const Env = z.object({
   ORIGIN_ROOT: origin,
   ORIGIN_CLUB: origin,
   ORIGIN_ADMIN: origin,
+  // where the browser uploads photos and loads their links
+  STORAGE_ORIGIN: z.preprocess((v) => (v === "" ? undefined : v), origin.optional()),
   DEMO_MODE: z.enum(["true", "false"]).default("false"),
   TRUSTED_PROXY_HOPS: z
     .string()
@@ -28,6 +30,7 @@ export type ServerEnv = {
   origins: Record<Site, string>;
   demoMode: boolean;
   trustedProxyHops: number;
+  storageOrigin?: string | undefined;
 };
 
 export function serverEnv(): ServerEnv {
@@ -45,6 +48,7 @@ export function serverEnv(): ServerEnv {
     origins: { root: e.ORIGIN_ROOT, club: e.ORIGIN_CLUB, admin: e.ORIGIN_ADMIN },
     demoMode: e.DEMO_MODE === "true",
     trustedProxyHops: e.TRUSTED_PROXY_HOPS,
+    storageOrigin: e.STORAGE_ORIGIN,
   };
 }
 

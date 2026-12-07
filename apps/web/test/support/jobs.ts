@@ -1,0 +1,160 @@
+// made-up Job data shaped like the check-in and Job endpoints, with fake phones and plates
+import { CHERAS, CIVIC, SERVICE, myt } from "./club";
+
+const id = (n: number) => `0193b6c0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+
+export const JOB = id(1001);
+export const BOOKING_ID = id(1002);
+export const AHMAD = id(1003);
+export const AMIR = id(1004);
+export const HAFIZ = id(1005);
+export const PHOTO = [id(1101), id(1102), id(1103)] as const;
+export const TRANSFER = id(1201);
+export const QR_TOKEN = "q".repeat(43);
+
+const names = (en: string, ms: string, zh: string) => ({ en, ms, "zh-CN": zh });
+const FINE_POLISH = names("Fine Polish", "Pengilatan Halus", "精细抛光");
+const CERAMIC = names("Ceramic Coating", "Salutan Seramik", "陶瓷镀膜");
+
+const line = (serviceId: string, name: ReturnType<typeof names>, priceSen: number, durationMin: number) => ({
+  serviceId,
+  quotationLineId: null,
+  name,
+  customDescription: null,
+  priceSen,
+  durationMin,
+  tierDiscountable: true,
+});
+
+export const BOOKED_LINES = [
+  line(SERVICE.finePolish, FINE_POLISH, 52000, 420),
+  line(SERVICE.ceramic, CERAMIC, 53000, 210),
+];
+export const SCRATCH_LINE = {
+  serviceId: null,
+  quotationLineId: null,
+  name: null,
+  customDescription: "Bumper scratch touch-up",
+  priceSen: 8100,
+  durationMin: 30,
+  tierDiscountable: false,
+};
+
+export function matchBody(over: Record<string, unknown> = {}) {
+  return {
+    id: BOOKING_ID,
+    code: "BK7Q2M",
+    kind: "service",
+    source: "online",
+    start: myt("2026-12-12", "10:00"),
+    readyAt: myt("2026-12-12", "20:30"),
+    customer: { id: AHMAD, name: "Ahmad Rizal", phone: "+601100001001" },
+    vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },
+    termsToAccept: null,
+    heldTransfers: [],
+    ...over,
+  };
+}
+
+export function agreedWorkBody(over: Record<string, unknown> = {}) {
+  return {
+    version: 1,
+    status: "proposed",
+    approval: null,
+    totalSen: 105000,
+    bookedTotalSen: 105000,
+    awaitingCustomer: false,
+    lines: BOOKED_LINES,
+    ...over,
+  };
+}
+
+export function adminJobBody(over: Record<string, unknown> = {}, work: Record<string, unknown> = {}) {
+  return {
+    id: JOB,
+    code: "JQ7K2M9X",
+    step: "checked_in",
+    branchId: CHERAS,
+    bookingId: BOOKING_ID,
+    customerId: AHMAD,
+    vehicleId: CIVIC,
+    sizeClass: "M",
+    mileageKm: 42000,
+    damageNotes: "Scratch on the rear bumper",
+    assignedDetailerId: null,
+    agreedWork: agreedWorkBody(work),
+    ...over,
+  };
+}
+
+export const photoBody = (n: 0 | 1 | 2, purpose = "job_before") => ({
+  id: PHOTO[n],
+  purpose,
+  url: `https://bucket.example.test/clean/${PHOTO[n]}.webp?sig=${n}`,
+  expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+});
+
+const service = (sid: string, code: string, name: ReturnType<typeof names>, priceSen: number, isAddOn = false) => ({
+  id: sid,
+  code,
+  name,
+  bayType: "general",
+  isAddOn,
+  priceSen,
+  durationMin: 60,
+});
+
+export function checkInJobBody(over: Record<string, unknown> = {}, job: Record<string, unknown> = {}) {
+  return {
+    job: adminJobBody(job),
+    bookingCode: "BK7Q2M",
+    customer: { id: AHMAD, name: "Ahmad Rizal" },
+    vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+    photos: [],
+    services: [
+      service(SERVICE.wash, "premium_car_wash", names("Premium Car Wash", "Cucian Premium", "高级洗车"), 3000),
+      service(SERVICE.finePolish, "fine_polish", FINE_POLISH, 52000),
+      service(SERVICE.ceramic, "ceramic_coating", CERAMIC, 53000, true),
+    ],
+    addOnRules: { requires: [{ serviceId: SERVICE.ceramic, anyOf: [SERVICE.finePolish] }], atMostOne: [] },
+    detailers: [
+      { id: AMIR, name: "Amir" },
+      { id: HAFIZ, name: "Hafiz" },
+    ],
+    ...over,
+  };
+}
+
+export function clubAgreedWorkBody(over: Record<string, unknown> = {}) {
+  return {
+    jobId: JOB,
+    jobCode: "JQ7K2M9X",
+    ...agreedWorkBody({
+      totalSen: 113100,
+      awaitingCustomer: true,
+      lines: [...BOOKED_LINES, SCRATCH_LINE],
+    }),
+    bookedLines: BOOKED_LINES,
+    damageNotes: "Scratch on the rear bumper",
+    ...over,
+  };
+}
+
+export function clubJobBody(over: Record<string, unknown> = {}) {
+  return {
+    id: JOB,
+    code: "JQ7K2M9X",
+    step: "in_progress",
+    branch: { id: CHERAS, code: "chr", name: names("Cheras", "Cheras", "蕉赖") },
+    vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+    readyAround: myt("2026-12-12", "20:30"),
+    steps: [
+      { step: "checked_in", at: myt("2026-12-12", "10:04") },
+      { step: "in_progress", at: myt("2026-12-12", "10:12") },
+    ],
+    detailerName: "Amir",
+    agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
+    photos: [photoBody(0), photoBody(1), photoBody(2)],
+    ...over,
+  };
+}
