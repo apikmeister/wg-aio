@@ -116,6 +116,7 @@ export async function revokeSessions(
 }
 
 // what a session list shows; idle and expired admin sessions are already over
+// newest first by id (v7, made in order), not by the database clock
 export async function activeAdminSessions(db: Pick<Db, "select">, loginId: string, now: Date) {
   return db
     .select({
@@ -134,7 +135,7 @@ export async function activeAdminSessions(db: Pick<Db, "select">, loginId: strin
         gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE)),
       ),
     )
-    .orderBy(desc(session.createdAt), desc(session.id));
+    .orderBy(desc(session.id));
 }
 
 export async function markReauth(db: Db, sessionId: string, now: Date) {
