@@ -797,6 +797,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Ready Job's bill at the counter, with its payments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminJobBill"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/me": {
         parameters: {
             query?: never;
@@ -2640,7 +2723,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result. */
+        /** Simulate the payment. For a Deposit, success confirms the Booking and failure releases it and its Bay time. For a Job's balance, success spends the held Points, uses the Voucher and records the payment; failure releases the Points. A repeat gives the first result. */
         post: {
             parameters: {
                 query?: never;
@@ -2701,7 +2784,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The hold has run out */
+                /** @description The hold has run out, or the chosen Voucher can't be used any more */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4963,6 +5046,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}/counter-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take payment at the counter: one Voucher, Points spent soonest expiry first, and DuitNow QR, debit or credit card payments that add up exactly to what's due. An open online checkout for the Job ends first. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CounterCheckoutBody"];
+                };
+            };
+            responses: {
+                /** @description Paid */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounterCheckout"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready, nothing is left to pay, or another request got there first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Points not in steps of 20 from 100, more than spendable or than the bill, Points Debt, a Voucher that can't be used here, or payments that don't add up to what's due */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/uploads": {
         parameters: {
             query?: never;
@@ -6189,7 +6368,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout. */
+        /** Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout. When the Points and Voucher cover everything they are spent straight away. */
         post: {
             parameters: {
                 query?: never;
@@ -6205,6 +6384,15 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Fully covered: the Points are spent and the Voucher used, nothing is left to pay */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobCheckoutCovered"];
+                    };
+                };
                 /** @description The checkout */
                 201: {
                     headers: {
@@ -6250,7 +6438,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Job isn't Ready, or the Voucher and Points cover the whole bill */
+                /** @description The Job isn't Ready, or nothing is left to pay */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6261,6 +6449,89 @@ export interface paths {
                 };
                 /** @description Points not in steps of 20 from 100, more than spendable or than the bill, Points Debt, or a Voucher that can't be used here */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the car back. The Job must be Ready and its bill covered exactly by money paid, Points and the Voucher. PPF and window film lines get a 5-year Warranty. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready, the bill isn't fully paid, or another request moved it first */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6759,6 +7030,93 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a Job's balance payment with a Manager PIN, before the Job is Collected. The approver is a Branch Manager of the Job's Branch or the Owner. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentVoidBody"];
+                };
+            };
+            responses: {
+                /** @description The voided payment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobPayment"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Outside the actor's Branch or role, the actor's own Customer, the Job is Collected, or the PIN is wrong, locked or not a manager's for this Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such payment on a Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Already voided, not a balance payment, or the Job is cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -8600,6 +8958,78 @@ export interface components {
             /** Format: date-time */
             start: string;
         };
+        AdminJobBill: {
+            bill: components["schemas"]["JobBill"];
+            payments: components["schemas"]["JobPayment"][];
+        };
+        JobBill: {
+            /** Format: uuid */
+            jobId: string;
+            jobCode: string;
+            lines: components["schemas"]["BillLine"][];
+            subtotalSen: number;
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            tierDiscountPct: number;
+            tierDiscountSen: number;
+            afterDiscountSen: number;
+            vouchers: components["schemas"]["BillVoucher"][];
+            voucherUsed: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+            spendablePoints: number;
+            pointsDebt: boolean;
+            maxPoints: number;
+            pointsSpent: number;
+            depositPaidSen: number;
+            balancePaidSen: number;
+            amountDueSen: number;
+        };
+        BillLine: {
+            /** Format: uuid */
+            serviceId: string | null;
+            /** Format: uuid */
+            quotationLineId: string | null;
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            customDescription: string | null;
+            priceSen: number;
+            tierDiscountable: boolean;
+        };
+        BillVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            covers: {
+                valueSen: number;
+            } | {
+                /** Format: uuid */
+                serviceId: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+            valueSen: number;
+            maxPoints: number;
+        };
+        JobPayment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "deposit" | "balance" | "car_sale" | "refund";
+            /** @enum {string} */
+            channel: "counter" | "online" | "showroom";
+            /** @enum {string} */
+            method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+            amountSen: number;
+            /** @enum {string} */
+            status: "succeeded" | "voided";
+            /** Format: date-time */
+            paidAt: string;
+            voidReason: string | null;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -9148,7 +9578,14 @@ export interface components {
                 code: string;
                 /** @enum {string} */
                 status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
-            };
+            } | null;
+            job: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** @enum {string} */
+                step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            } | null;
             /** Format: uuid */
             quotationRequestId: string | null;
         };
@@ -9451,6 +9888,29 @@ export interface components {
             /** @enum {string} */
             language?: "en" | "ms" | "zh-CN";
         };
+        CounterCheckout: {
+            /** Format: uuid */
+            jobId: string;
+            points: number;
+            pointsValueSen: number;
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+            payments: components["schemas"]["JobPayment"][];
+            amountDueSen: number;
+        };
+        CounterCheckoutBody: {
+            voucherToken?: string;
+            /** @description 0, or steps of 20 from 100 */
+            points: number;
+            payments: {
+                /** @enum {string} */
+                method: "duitnow_qr" | "debit_card" | "credit_card";
+                amountSen: number;
+            }[];
+        };
         UploadRequestBody: {
             /** @enum {string} */
             purpose: "job_before" | "job_after" | "job_progress" | "job_problem";
@@ -9734,61 +10194,22 @@ export interface components {
             /** Format: uuid */
             detailerLoginId: string;
         };
-        JobBill: {
+        JobCancelBody: {
+            /** @enum {string} */
+            reason: "agreed_work_declined";
+        };
+        JobCheckoutCovered: {
             /** Format: uuid */
             jobId: string;
-            jobCode: string;
-            lines: components["schemas"]["BillLine"][];
-            subtotalSen: number;
-            /** @enum {string} */
-            tier: "silver" | "gold" | "platinum" | "black";
-            tierDiscountPct: number;
-            tierDiscountSen: number;
-            afterDiscountSen: number;
-            vouchers: components["schemas"]["BillVoucher"][];
-            voucherUsed: {
+            /** @enum {boolean} */
+            fullyCovered: true;
+            points: number;
+            pointsValueSen: number;
+            voucher: {
                 /** Format: uuid */
                 id: string;
                 valueSen: number;
             } | null;
-            spendablePoints: number;
-            pointsDebt: boolean;
-            maxPoints: number;
-            pointsSpent: number;
-            depositPaidSen: number;
-            balancePaidSen: number;
-            amountDueSen: number;
-        };
-        BillLine: {
-            /** Format: uuid */
-            serviceId: string | null;
-            /** Format: uuid */
-            quotationLineId: string | null;
-            name: components["schemas"]["Translated"] & (Record<string, never> | null);
-            customDescription: string | null;
-            priceSen: number;
-            tierDiscountable: boolean;
-        };
-        BillVoucher: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "reward" | "welcome_ceramic";
-            name: components["schemas"]["Translated"] & (Record<string, never> | null);
-            covers: {
-                valueSen: number;
-            } | {
-                /** Format: uuid */
-                serviceId: string;
-            };
-            /** Format: date-time */
-            expiresAt: string;
-            valueSen: number;
-            maxPoints: number;
-        };
-        JobCancelBody: {
-            /** @enum {string} */
-            reason: "agreed_work_declined";
         };
         JobCheckout: {
             /** Format: uuid */
@@ -9946,6 +10367,12 @@ export interface components {
         };
         MyJobs: {
             jobs: components["schemas"]["DetailerJob"][];
+        };
+        PaymentVoidBody: {
+            /** Format: uuid */
+            approverLoginId: string;
+            pin: string;
+            reason: string;
         };
         Catalogue: {
             services: components["schemas"]["CatalogueService"][];

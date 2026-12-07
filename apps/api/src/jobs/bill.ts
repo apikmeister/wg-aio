@@ -48,6 +48,8 @@ export type BillVoucher = {
 
 export type Bill = {
   job: JobRow;
+  // the Branch's Company: it takes the money, and the Points are spent there
+  companyId: string;
   lines: BillLine[];
   subtotalSen: number;
   tier: Tier;
@@ -63,7 +65,7 @@ export type Bill = {
   balancePaidSen: number;
 };
 
-const coveredSen = (bill: Bill) =>
+export const coveredSen = (bill: Bill) =>
   bill.depositPaidSen + bill.balancePaidSen + bill.pointsSpent * SEN_PER_POINT + (bill.voucherUsed?.valueSen ?? 0);
 
 export const leftBeforePoints = (bill: Bill, voucherSen = 0) =>
@@ -241,6 +243,7 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
   const lots = await freeLots(db, row.customerId, now, row.id);
   return {
     job: row,
+    companyId,
     lines,
     subtotalSen,
     tier,

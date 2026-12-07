@@ -11,7 +11,8 @@ import { booking, bookingLine, customer, job, walkInEntry, vehicle } from "../db
 import type { ActorAudit } from "../http/actor-audit.js";
 import { addVersion, bookedLines, repriced } from "../jobs/agreed-work.js";
 import { Conflict } from "../jobs/change.js";
-import { startCheckout } from "../jobs/checkout.js";
+import { coveredSen, loadBill } from "../jobs/bill.js";
+import { payBalanceOnline, startCheckout } from "../jobs/checkout.js";
 import { extendJob } from "../jobs/overrun.js";
 import { createOutbox } from "../messages/outbox.js";
 import { discountPctFor } from "../tier-discount.js";
@@ -76,11 +77,15 @@ export const SEED_CHECKS: Check[] = [
         const record: ActorAudit = (entry, via) =>
           audit.write({ ...entry, actorLoginId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
         try {
-          // he chooses 2,000 Points and no Voucher, through the same rules as the Member App
-          const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, { now: at, record });
+          // he chooses 2,000 Points and no Voucher, through the same rules as the Member App, and pays the rest
+          const acting = { now: at, record, actorId: actorLoginId };
+          const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, acting);
+          if (!checkout) return "no payment page";
+          await payBalanceOnline(db, checkout, "duitnow_qr", acting);
+          const paid = await loadBill(db, civic, at);
           return same(
-            { afterDiscount: bill.afterDiscountSen, online: checkout.amountSen },
-            { afterDiscount: 99750, online: 79750 },
+            { afterDiscount: bill.afterDiscountSen, online: checkout.amountSen, covered: coveredSen(paid) },
+            { afterDiscount: 99750, online: 79750, covered: 99750 },
           );
         } catch (e) {
           if (e instanceof Conflict) return `checkout refused: ${e.slug}`;

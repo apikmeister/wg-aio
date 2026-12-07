@@ -22,13 +22,15 @@ export type PinResult =
 // approves one action at a counter; it never becomes a session
 export async function verifyManagerPin(
   deps: { db: Db; clock: Clock; audit: AuditWriter },
-  opts: { managerLoginId: string; pin: string; branchId: string; clientIp?: string | undefined },
+  opts: { managerLoginId: string; pin: string; branchId: string; customerId?: string; clientIp?: string | undefined },
 ): Promise<PinResult> {
   const { db, clock, audit } = deps;
   const now = clock.realNow();
   const [row] = await db.select().from(login).where(eq(login.id, opts.managerLoginId));
   const actor = row && actorFor(row);
-  if (!actor || !row.pinHash || !can(actor, "managerPin.approve", { branchId: opts.branchId }).ok) {
+  // nobody approves for their own linked Customer either
+  const target = { branchId: opts.branchId, ...(opts.customerId ? { customerId: opts.customerId } : {}) };
+  if (!actor || !row.pinHash || !can(actor, "managerPin.approve", target).ok) {
     return { ok: false, reason: "not-allowed" };
   }
 

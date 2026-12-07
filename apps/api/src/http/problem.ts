@@ -66,7 +66,14 @@ export type ProblemSlug =
   | "points-over-bill"
   | "voucher-not-usable"
   | "voucher-already-used"
-  | "fully-covered"
+  | "nothing-due"
+  | "payments-mismatch"
+  | "not-fully-paid"
+  | "payment-not-voidable"
+  | "job-collected"
+  | "wrong-pin"
+  | "pin-locked"
+  | "approver-not-allowed"
   | "past-cutoff";
 
 type Extra = {

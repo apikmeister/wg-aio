@@ -10,6 +10,7 @@ import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
 import { createDueRunner } from "./due/runner.js";
 import { createKeyRejections } from "./http/key-rejections.js";
+import { checkoutExpiry } from "./jobs/checkout.js";
 import { createOutbox } from "./messages/outbox.js";
 import { quotationExpiry } from "./quotations/expiry.js";
 import { rollUpFinishedDays } from "./reports/rollups.js";
@@ -19,6 +20,7 @@ import type { DueJob } from "./due/runner.js";
 
 export const dueJobs = (deps: Pick<Deps, "db" | "clock" | "storage" | "audit">, extra: DueJob[] = []): DueJob[] => [
   holdRelease(deps),
+  checkoutExpiry(deps),
   noShowSweep(deps),
   quarantineCleanup(deps),
   quotationExpiry(deps),
