@@ -11,8 +11,9 @@ const LINKS = [
   { href: "/quotes", label: "quotations" },
 ] as const;
 
-// booking, paying and asking for a Quotation are one task each, so they get a way back instead of the tabs
-const inFlow = (path: string) => path === "/book" || path === "/quotes/new" || path.startsWith("/pay/");
+// booking, paying, asking for a Quotation and adding a Vehicle are one task each, so they get a way back instead of the tabs
+const inFlow = (path: string) =>
+  path === "/book" || path === "/quotes/new" || path === "/garage/new" || path.startsWith("/pay/");
 
 const isCurrent = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
 

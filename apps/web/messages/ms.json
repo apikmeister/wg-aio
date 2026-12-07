@@ -253,13 +253,14 @@
     "garage": {
       "title": "Garaj",
       "emptyTitle": "Belum ada kereta dalam Garaj anda",
-      "emptyBody": "Bawa kereta anda ke mana-mana Cawangan dan kaunter akan menambahkannya untuk anda.",
+      "emptyBody": "Tambah di sini, atau bawa ke mana-mana Cawangan dan kaunter akan menambahkannya untuk anda.",
       "size": "Saiz {size}",
       "warranty": "{product} · hingga {date}",
       "book": "Tempah",
       "bookCar": "Tempah {car}",
       "held": "Ditahan: sahkan di Cawangan",
-      "noPlate": "Tiada nombor plat"
+      "noPlate": "Tiada nombor plat",
+      "add": "Tambah Kenderaan"
     },
     "booking": {
       "title": "Tempahan Baharu",
@@ -417,6 +418,54 @@
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "no-film-here": "Cawangan itu tidak membuat PPF atau filem tingkap.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
+      }
+    },
+    "vehicle": {
+      "title": "Kenderaan",
+      "back": "Garaj",
+      "book": "Tempah lawatan",
+      "warranty": "Waranti",
+      "warrantyCover": "{coverage} · hingga {date}",
+      "care": "Peringatan Penjagaan",
+      "careDue": "Lawatan penjagaan seterusnya pada {date}",
+      "carePaused": "Peringatan Penjagaan dihentikan buat masa ini.",
+      "jobs": "Sejarah Job",
+      "noJobs": "Belum ada Job",
+      "noJobsBody": "Setiap lawatan ke Cawangan akan dipaparkan di sini selepas siap.",
+      "heldBody": "{plate} berada dalam Garaj orang lain. Bawa kad pendaftaran ke mana-mana Cawangan dan kaunter akan memindahkannya ke Garaj anda.",
+      "notFound": "Kenderaan ini tiada dalam Garaj anda."
+    },
+    "addVehicle": {
+      "title": "Tambah Kenderaan",
+      "lead": "Cawangan mencari kereta anda melalui nombor plat semasa daftar masuk.",
+      "plate": "Nombor plat",
+      "platePlaceholder": "WXY 8812",
+      "plateHint": "Seperti pada kereta. Jarak dan huruf besar tidak penting.",
+      "make": "Jenama",
+      "makePlaceholder": "Honda",
+      "model": "Model",
+      "modelPlaceholder": "Civic",
+      "colour": "Warna (pilihan)",
+      "size": "Kelas Saiz",
+      "sizeHint": "Setiap harga bergantung padanya. Cawangan menyemaknya semasa daftar masuk.",
+      "sizeExamples": {
+        "S": "Myvi, Axia, City",
+        "M": "Civic, Camry, Model 3",
+        "L": "X5, Macan, CR-V",
+        "XL": "Vellfire, Alphard, Hilux"
+      },
+      "save": "Tambah ke Garaj",
+      "toGarage": "Pergi ke Garaj",
+      "addAnother": "Tambah lagi",
+      "fieldErrors": {
+        "plate": "Masukkan nombor plat seperti pada kereta, contohnya WXY 8812.",
+        "make": "Masukkan jenama, hingga 40 aksara.",
+        "model": "Masukkan model, hingga 60 aksara.",
+        "colour": "Hadkan warna kepada 40 aksara.",
+        "sizeClass": "Pilih Kelas Saiz."
+      },
+      "problems": {
+        "already-in-garage": "Nombor plat itu sudah ada dalam Garaj anda."
       }
     }
   },
