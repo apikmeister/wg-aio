@@ -82,6 +82,15 @@ describe("can()", () => {
     expect(can(owner, "club.view", { customerId: "c-owner" }).ok).toBe(false);
   });
 
+  it("lets a Customer pay online only for their own Jobs, and no Staff role pays online", () => {
+    const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
+    expect(can(ahmad, "checkout.online", { customerId: "c-ahmad" }).ok).toBe(true);
+    expect(can(ahmad, "checkout.online", { customerId: "c-farah" }).ok).toBe(false);
+    for (const login of [owner, manager, frontDesk]) {
+      expect(can(login, "checkout.online", { customerId: "c-ahmad", branchId: "cheras" }).ok).toBe(false);
+    }
+  });
+
   it("needs a Manager PIN for voids, and Front Desk can only ask for one", () => {
     expect(can(manager, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
     expect(can(manager, "payment.void", { branchId: "kd" }).ok).toBe(false);

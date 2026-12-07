@@ -450,3 +450,29 @@ export const jobProblemRoute = createRoute({
     422: problemResponse("A photo isn't a Problem photo of this Job"),
   },
 });
+
+export const JobQcBody = z
+  .strictObject({
+    result: z.enum(["pass", "send_back"]),
+    note: z.string().trim().min(1).max(1000).optional(),
+  })
+  .refine((b) => b.result === "pass" || b.note !== undefined, {
+    message: "Say what needs doing again",
+    path: ["note"],
+  })
+  .openapi("JobQcBody");
+
+export const jobQcRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/qc",
+  summary:
+    "Pass a Job at QC or send it back. A pass needs an after photo, moves the Job to Ready and tells the Customer in their message language. A send back returns it to In Progress with a note.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(JobQcBody) },
+  responses: {
+    200: ok("The Job", AdminJob),
+    ...jobRefusals,
+    409: problemResponse("The Job isn't at QC, or another request moved it first"),
+    422: problemResponse("No after photo yet"),
+  },
+});

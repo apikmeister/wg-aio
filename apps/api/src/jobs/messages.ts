@@ -1,6 +1,8 @@
+import type { Translated } from "@wg/contract";
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { bay, customer, login, notification, vehicle } from "../db/schema/index.js";
+import { bay, branch, customer, login, notification, vehicle } from "../db/schema/index.js";
 import type { job as jobTable } from "../db/schema/index.js";
 import { linkChannel } from "../messages/outbox.js";
 import type { Outbox } from "../messages/outbox.js";
@@ -43,6 +45,47 @@ export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, 
     event,
     params: { jobId: job.id, code: job.code, version, totalSen, bookedTotalSen },
   });
+}
+
+// "Honda Civic FE (WXY 8812)", or whichever half is known
+const vehicleName = (car: { plate: string | null; make: string | null; model: string | null } | undefined) => {
+  const name = [car?.make, car?.model].filter(Boolean).join(" ");
+  return name && car?.plate ? `${name} (${car.plate})` : name || car?.plate || "";
+};
+
+type ReadyJob = Pick<typeof jobTable.$inferSelect, "id" | "code" | "customerId" | "branchId" | "vehicleId">;
+
+// "Job Ready" by WhatsApp in the Customer's message language, and on their bell
+export async function sendJobReady(via: Pick<Db, "select" | "insert">, outbox: Outbox, job: ReadyJob, link: string) {
+  const [to] = await via
+    .select({ phone: customer.phone, language: customer.messageLanguage })
+    .from(customer)
+    .where(eq(customer.id, job.customerId));
+  const [place] = await via.select({ name: branch.name }).from(branch).where(eq(branch.id, job.branchId));
+  const [car] = await via
+    .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
+    .from(vehicle)
+    .where(eq(vehicle.id, job.vehicleId));
+  const names = place!.name as z.infer<typeof Translated>;
+  await outbox.send(
+    {
+      channel: "whatsapp",
+      toCustomerId: job.customerId,
+      toAddress: to!.phone,
+      language: to!.language,
+      event: "job.ready",
+      body: render("jobReady", to!.language, {
+        vehicle: vehicleName(car),
+        branch: names[to!.language] ?? names.en,
+        code: job.code,
+        link,
+      }),
+    },
+    via,
+  );
+  await via
+    .insert(notification)
+    .values({ customerId: job.customerId, event: "job.ready", params: { jobId: job.id, code: job.code } });
 }
 
 type ProblemReport = {
