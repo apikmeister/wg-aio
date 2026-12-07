@@ -4,12 +4,12 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { BoardJobStep, jobListRoute, todayJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { can, holdsPermission } from "../auth/permissions.js";
+import { holdsPermission, jobsVisibleAt } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { bay, branch, customer, job, login, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { addDays, mytAt, mytDay, mytIso } from "../time.js";
-import { jobTarget } from "./access.js";
+import { firstName } from "./detailer-view.js";
 
 const PAGE = 25;
 const startMicros = sql<string>`(extract(epoch FROM lower(${job.occupiedRange})) * 1000000)::bigint::text`;
@@ -45,21 +45,20 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   // which of the Branch's Jobs the actor sees, as SQL, or the refusal
   async function scopeFor(c: Ctx, branchId: string) {
     const { actor } = c.get("auth");
-    if (!actor || !can(actor, "job.view", { branchId, assignedDetailerId: actor.id }).ok) {
-      return { refused: problem(c, 403, "forbidden") };
-    }
+    const visible = actor && jobsVisibleAt(actor, branchId);
+    if (!actor || !visible) return { refused: problem(c, 403, "forbidden") };
     const [found] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
     if (!found) return { refused: problem(c, 404, "not-found") };
     const where: (SQL | undefined)[] = [
       eq(job.branchId, branchId),
-      // a Detailer sees only what they're assigned
-      can(actor, "job.view", { branchId }).ok ? undefined : eq(job.assignedDetailerId, actor.id),
+      visible === "assigned" ? eq(job.assignedDetailerId, actor.id) : undefined,
+      // nobody sees their own linked Customer's Jobs here
       actor.customerId ? ne(job.customerId, actor.customerId) : undefined,
     ];
     return { actor, where };
   }
 
-  const fetch = (where: (SQL | undefined)[]) =>
+  const selectJobs = (where: (SQL | undefined)[]) =>
     db
       .select(columns)
       .from(job)
@@ -71,7 +70,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   const shownAs = (actor: Actor) => {
     const fullName = holdsPermission(actor, "customer.view");
-    return (r: Awaited<ReturnType<typeof fetch>>[number]) => ({
+    return (r: Awaited<ReturnType<typeof selectJobs>>[number]) => ({
       id: r.id,
       code: r.code,
       step: r.step,
@@ -79,7 +78,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       end: mytIso(new Date(r.end)),
       bay: r.bay,
       vehicle: r.vehicle,
-      customer: { name: fullName ? r.customerName : (r.customerName.trim().split(/\s+/)[0] ?? "") },
+      customer: { firstName: firstName(r.customerName), name: fullName ? r.customerName : null },
       detailer: r.assignedDetailerId ? { id: r.assignedDetailerId, name: r.detailerName ?? "" } : null,
     });
   };
@@ -89,13 +88,11 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const scope = await scopeFor(c, branchId);
     if ("refused" in scope) return scope.refused;
     const day = mytDay(await clock.now());
-    const rows = (
-      await fetch([
-        ...scope.where,
-        ne(job.step, "cancelled"),
-        sql`${job.occupiedRange} && tstzrange(${mytAt(day).toISOString()}::timestamptz, ${mytAt(addDays(day, 1)).toISOString()}::timestamptz)`,
-      ]).orderBy(sql`lower(${job.occupiedRange})`, asc(job.id))
-    ).filter((r) => can(scope.actor, "job.view", jobTarget(r)).ok);
+    const rows = await selectJobs([
+      ...scope.where,
+      ne(job.step, "cancelled"),
+      sql`${job.occupiedRange} && tstzrange(${mytAt(day).toISOString()}::timestamptz, ${mytAt(addDays(day, 1)).toISOString()}::timestamptz)`,
+    ]).orderBy(sql`lower(${job.occupiedRange})`, asc(job.id));
 
     const counts = Object.fromEntries(BoardJobStep.options.map((s) => [s, rows.filter((r) => r.step === s).length]));
     const show = shownAs(scope.actor);
@@ -118,7 +115,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const scope = await scopeFor(c, branchId);
     if ("refused" in scope) return scope.refused;
 
-    const rows = await fetch([
+    const rows = await selectJobs([
       ...scope.where,
       step ? eq(job.step, step) : undefined,
       from ? sql`lower(${job.occupiedRange}) >= ${mytAt(from).toISOString()}::timestamptz` : undefined,
@@ -133,7 +130,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const show = shownAs(scope.actor);
     return c.json(
       {
-        jobs: page.filter((r) => can(scope.actor, "job.view", jobTarget(r)).ok).map(show),
+        jobs: page.map(show),
         nextCursor: rows.length > limit && last ? encodeCursor(last.startMicros, last.id) : null,
       },
       200,

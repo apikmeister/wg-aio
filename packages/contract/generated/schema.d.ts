@@ -9712,8 +9712,9 @@ export interface components {
                 plate: string | null;
             };
             customer: {
-                /** @description Only the first name for a Detailer. Never a phone. */
-                name: string;
+                firstName: string;
+                /** @description The full name; null for a Detailer. Never a phone. */
+                name: string | null;
             };
             detailer: {
                 /** Format: uuid */

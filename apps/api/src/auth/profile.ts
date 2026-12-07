@@ -1,44 +1,43 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { eq } from "drizzle-orm";
-import {
-  PREFERENCE_FIELDS,
-  staffPasswordRoute,
-  staffPreferencesRoute,
-  staffProfileRoute,
-  staffSessionRevokeRoute,
-} from "@wg/contract";
+import { staffPasswordRoute, staffPreferencesRoute, staffProfileRoute, staffSessionRevokeRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import { login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { mytIso } from "../time.js";
 import type { AuthKit } from "./kit.js";
-import { REAUTH } from "./limits.js";
-import type { Check } from "./limits.js";
 import { meFor } from "./logins.js";
-import { hashPassword, passwordProblem, verifyPassword } from "./password.js";
+import { hashPassword, passwordProblem } from "./password.js";
+import { checkOwnPassword } from "./password-check.js";
 import { can, holdsPermission } from "./permissions.js";
+import type { Permission } from "./permissions.js";
+import { savePreferences } from "./preferences.js";
 import { activeAdminSessions, clearSessionCookie, revokeSessions } from "./sessions.js";
+
+// reading one's own Profile as well as changing it
+const OWN_PROFILE = "staffProfile.edit" satisfies Permission;
 
 type Ctx = Context<AppEnv>;
 
 // the signed-in Staff member acting on their own Login, and nobody else's
 export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
-  const { db, clock, audit, limiter, bucket, auditCtx } = kit;
+  const { db, clock, audit, auditCtx } = kit;
 
   const signedIn = (c: Ctx) => {
     const auth = c.get("auth");
-    return auth.actor && can(auth.actor, "staffProfile.edit", {}).ok ? auth : undefined;
+    return auth.actor && can(auth.actor, OWN_PROFILE, {}).ok ? { auth, actor: auth.actor } : undefined;
   };
 
   app.openapi(staffProfileRoute, async (c) => {
-    const auth = signedIn(c);
-    if (!auth) return problem(c, 403, "forbidden");
+    const me = signedIn(c);
+    if (!me) return problem(c, 403, "forbidden");
+    const { auth, actor } = me;
     const sessions = await activeAdminSessions(db, auth.login.id, clock.realNow());
     return c.json(
       {
         me: meFor(auth.login, "admin"),
-        managerPin: holdsPermission(auth.actor!, "managerPin.set") ? { set: auth.login.pinHash !== null } : null,
+        managerPin: holdsPermission(actor, "managerPin.set") ? { set: auth.login.pinHash !== null } : null,
         sessions: sessions.map((s) => ({
           id: s.id,
           device: s.userAgent,
@@ -52,17 +51,23 @@ export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   });
 
   app.openapi(staffSessionRevokeRoute, async (c) => {
-    const auth = signedIn(c);
-    if (!auth) return problem(c, 403, "forbidden");
+    const me = signedIn(c);
+    if (!me) return problem(c, 403, "forbidden");
+    const { auth, actor } = me;
     const { id } = c.req.valid("param");
-    // another Login's session looks the same as one that isn't there
-    const count = await revokeSessions(db, auth.login.id, clock.realNow(), { site: "admin", onlyId: id });
+    const now = clock.realNow();
+    // another Login's session, or one already over, looks the same as one that isn't there
+    const active = await activeAdminSessions(db, auth.login.id, now);
+    if (!active.some((s) => s.id === id)) return problem(c, 404, "not-found");
+    const count = await revokeSessions(db, auth.login.id, now, { site: "admin", onlyId: id });
     if (count === 0) return problem(c, 404, "not-found");
+
     if (id === auth.sessionId) clearSessionCookie(c);
     await audit.write(
       {
         action: "auth.sessions_revoked",
         actorLoginId: auth.login.id,
+        branchId: actor.branchId,
         targetType: "session",
         targetId: id,
         after: { count, reason: "one_session" },
@@ -73,31 +78,28 @@ export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   });
 
   app.openapi(staffPasswordRoute, async (c) => {
-    const auth = signedIn(c);
-    if (!auth) return problem(c, 403, "forbidden");
+    const me = signedIn(c);
+    if (!me) return problem(c, 403, "forbidden");
+    const { auth, actor } = me;
     const { currentPassword, newPassword } = c.req.valid("json");
-    const now = clock.realNow();
-    const check: Check = [bucket("reauth:login", auth.login.id), REAUTH];
-    const wait = await limiter.waitFor([check], now);
-    if (wait > 0) return problem(c, 429, "locked", { retryAfterSeconds: wait });
-
-    const ok = !!auth.login.passwordHash && (await verifyPassword(auth.login.passwordHash, currentPassword));
-    if (!ok) {
-      await limiter.hitAll([check], now);
-      await audit.write({ action: "auth.password_change_failed", actorLoginId: auth.login.id }, auditCtx(c));
-      return problem(c, 403, "wrong-password");
+    // 403, not 401: the web client reads a 401 as signed out
+    const checked = await checkOwnPassword(kit, c, auth.login, currentPassword, "auth.password_change_failed");
+    if (checked.result === "locked") {
+      return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
     }
+    if (checked.result === "wrong") return problem(c, 403, "wrong-password");
     const weak = passwordProblem(newPassword);
     if (weak) return problem(c, 400, "weak-password", { errors: [{ path: "newPassword", message: weak }] });
 
     const passwordHash = await hashPassword(newPassword);
     await db.transaction(async (tx) => {
       await tx.update(login).set({ passwordHash }).where(eq(login.id, auth.login.id));
-      const count = await revokeSessions(tx, auth.login.id, now, { exceptId: auth.sessionId });
+      const count = await revokeSessions(tx, auth.login.id, clock.realNow(), { exceptId: auth.sessionId });
       await audit.write(
         {
           action: "auth.password_changed",
           actorLoginId: auth.login.id,
+          branchId: actor.branchId,
           targetType: "login",
           targetId: auth.login.id,
           after: { sessionsRevoked: count },
@@ -106,34 +108,14 @@ export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
         tx,
       );
     });
-    await limiter.clear(check[0]!);
     return c.body(null, 204);
   });
 
   app.openapi(staffPreferencesRoute, async (c) => {
-    const auth = signedIn(c);
-    if (!auth) return problem(c, 403, "forbidden");
-    const current = auth.login;
-    const body = c.req.valid("json");
-    const changed = PREFERENCE_FIELDS.filter((k) => body[k] !== undefined && body[k] !== current[k]);
-    if (!changed.length) return c.json(meFor(current, "admin"), 200);
-    const pick = (from: typeof body | typeof current) => Object.fromEntries(changed.map((k) => [k, from[k]]));
-    const row = await db.transaction(async (tx) => {
-      const [updated] = await tx.update(login).set(pick(body)).where(eq(login.id, current.id)).returning();
-      await audit.write(
-        {
-          action: "profile.update",
-          actorLoginId: current.id,
-          targetType: "login",
-          targetId: current.id,
-          before: pick(current),
-          after: pick(body),
-        },
-        auditCtx(c),
-        tx,
-      );
-      return updated!;
-    });
+    const me = signedIn(c);
+    if (!me) return problem(c, 403, "forbidden");
+    const { auth, actor } = me;
+    const row = await savePreferences(kit, c, auth.login, c.req.valid("json"), { branchId: actor.branchId });
     return c.json(meFor(row, "admin"), 200);
   });
 }

@@ -13,7 +13,8 @@ type Profile = {
   sessions: { id: string; device: string | null; createdAt: string; lastSeenAt: string; current: boolean }[];
 };
 
-const NEW_PASSWORD = "a brand new pass phrase";
+const NEW_PASSWORD = "bbbbbbbbbbbb";
+const WRONG_PASSWORD = "cccccccccccc";
 
 let branchId: string;
 beforeAll(async () => {
@@ -148,7 +149,7 @@ describe("POST /api/admin/profile/sessions/{id}/revoke", () => {
     expect(await auditRows("auth.sessions_revoked", desk.id)).toEqual([
       {
         actor_login_id: desk.id,
-        branch_id: null,
+        branch_id: branchId,
         target_type: "session",
         target_id: laptopId,
         before: null,
@@ -185,6 +186,16 @@ describe("POST /api/admin/profile/sessions/{id}/revoke", () => {
     expect(await auditRows("auth.sessions_revoked", a.id)).toEqual([]);
   });
 
+  it("says not found for a session that has gone idle", async () => {
+    const desk = await makeStaff(pg.db, "front_desk", branchId);
+    const stale = await signIn(desk.email!, "Stale browser");
+    const staleId = (await profileOf(stale)).sessions[0]!.id;
+    t.advance(31 * MINUTE);
+    const fresh = await signIn(desk.email!, "Fresh browser");
+    expect((await revoke(fresh, staleId)).status).toBe(404);
+    expect(await auditRows("auth.sessions_revoked", desk.id)).toEqual([]);
+  });
+
   it("can't reach the Login's club sessions", async () => {
     const both = await staffAndMember();
     const admin = await signIn(both.phone);
@@ -205,6 +216,32 @@ describe("POST /api/admin/profile/sessions/{id}/revoke", () => {
   });
 });
 
+describe("every Staff role's own Profile", () => {
+  for (const role of ["detailer", "sales"] as const) {
+    it(`lets a ${role} read their Profile, end a session, save preferences and change their password`, async () => {
+      const row = await makeStaff(pg.db, role, role === "detailer" ? branchId : null);
+      const other = await signIn(row.email!, "Other browser");
+      const here = await signIn(row.email!, "This browser");
+
+      const shown = await profileOf(here);
+      expect(shown.managerPin).toBeNull();
+      expect(shown.sessions.map((s) => s.device)).toEqual(["This browser", "Other browser"]);
+
+      expect((await revoke(here, shown.sessions[1]!.id)).status).toBe(204);
+      expect((await me(other)).status).toBe(401);
+      expect((await savePreferences(here, { theme: "dark" })).status).toBe(200);
+      const res = await changePassword(here, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+      expect(res.status).toBe(204);
+      expect((await me(here)).status).toBe(200);
+
+      const branch = role === "detailer" ? branchId : null;
+      for (const action of ["auth.sessions_revoked", "profile.update", "auth.password_changed"]) {
+        expect(await auditRows(action, row.id), action).toEqual([expect.objectContaining({ branch_id: branch })]);
+      }
+    });
+  }
+});
+
 describe("POST /api/admin/auth/sign-out-everywhere", () => {
   it("ends every session of the Login and audits how many", async () => {
     const both = await staffAndMember();
@@ -214,7 +251,7 @@ describe("POST /api/admin/auth/sign-out-everywhere", () => {
     for (const cookie of [a, b]) expect((await profile(cookie)).status).toBe(401);
     expect((await t.get("club", "/api/club/auth/me", { cookie: both.club })).status).toBe(401);
     expect(await auditRows("auth.sessions_revoked", both.id)).toEqual([
-      expect.objectContaining({ after: { count: 3, reason: "sign_out_everywhere" } }),
+      expect.objectContaining({ branch_id: branchId, after: { count: 3, reason: "sign_out_everywhere" } }),
     ]);
   });
 });
@@ -243,7 +280,7 @@ describe("PUT /api/admin/profile/password", () => {
     const here = await signIn(desk.email!);
     await changePassword(here, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
     const rows = await auditRows("auth.password_changed", desk.id);
-    expect(rows).toEqual([expect.objectContaining({ after: { sessionsRevoked: 1 } })]);
+    expect(rows).toEqual([expect.objectContaining({ branch_id: branchId, after: { sessionsRevoked: 1 } })]);
     expect(JSON.stringify(rows)).not.toContain(NEW_PASSWORD);
     expect(JSON.stringify(rows)).not.toContain(PASSWORD);
   });
@@ -253,7 +290,7 @@ describe("PUT /api/admin/profile/password", () => {
     const other = await signIn(desk.email!);
     const here = await signIn(desk.email!);
     for (let i = 0; i < 5; i++) {
-      const res = await changePassword(here, { currentPassword: "not my password", newPassword: NEW_PASSWORD });
+      const res = await changePassword(here, { currentPassword: WRONG_PASSWORD, newPassword: NEW_PASSWORD });
       expect(res.status).toBe(403);
       expect(await problemType(res)).toBe("/problems/wrong-password");
     }
@@ -261,16 +298,43 @@ describe("PUT /api/admin/profile/password", () => {
     expect(locked.status).toBe(429);
     expect((await me(other)).status).toBe(200);
     expect(await auditRows("auth.password_changed", desk.id)).toEqual([]);
-    expect(await auditRows("auth.password_change_failed", desk.id)).toHaveLength(5);
+    const failed = await auditRows("auth.password_change_failed", desk.id);
+    expect(failed).toHaveLength(5);
+    expect(failed.every((r) => r.branch_id === branchId)).toBe(true);
+    expect(await auditRows("auth.locked", desk.id)).toEqual([
+      expect.objectContaining({ branch_id: branchId, after: { site: "admin", scope: "password" } }),
+    ]);
     const { rows } = await pg.owner.query("SELECT password_hash FROM login WHERE id = $1", [desk.id]);
     expect(rows[0].password_hash).toBe(desk.passwordHash);
+  });
+
+  it("shares its lock with password re-entry, which also records the lock", async () => {
+    const desk = await makeStaff(pg.db, "front_desk", branchId);
+    const here = await signIn(desk.email!);
+    const reauth = (password: string) =>
+      t.post("admin", "/api/admin/auth/reauth", { cookie: here, body: { password } });
+    for (let i = 0; i < 4; i++) expect((await reauth(WRONG_PASSWORD)).status).toBe(401);
+    const res = await changePassword(here, { currentPassword: WRONG_PASSWORD, newPassword: NEW_PASSWORD });
+    expect(res.status).toBe(403);
+    expect((await reauth(PASSWORD)).status).toBe(429);
+    expect(await auditRows("auth.reauth_failed", desk.id)).toHaveLength(4);
+    expect(await auditRows("auth.locked", desk.id)).toHaveLength(1);
+
+    const other = await makeStaff(pg.db, "front_desk", branchId);
+    const there = await signIn(other.email!);
+    for (let i = 0; i < 5; i++) {
+      await t.post("admin", "/api/admin/auth/reauth", { cookie: there, body: { password: WRONG_PASSWORD } });
+    }
+    expect(await auditRows("auth.locked", other.id)).toEqual([
+      expect.objectContaining({ branch_id: branchId, after: { site: "admin", scope: "password" } }),
+    ]);
   });
 
   it("refuses a weak new password and says why", async () => {
     const desk = await makeStaff(pg.db, "front_desk", branchId);
     const here = await signIn(desk.email!);
     for (const [newPassword, why] of [
-      ["short one", "too-short"],
+      ["bbbb", "too-short"],
       ["password123", "common"],
     ]) {
       const res = await changePassword(here, { currentPassword: PASSWORD, newPassword });
@@ -318,7 +382,7 @@ describe("PUT /api/admin/profile/preferences", () => {
     expect(await auditRows("profile.update", manager.id)).toEqual([
       {
         actor_login_id: manager.id,
-        branch_id: null,
+        branch_id: branchId,
         target_type: "login",
         target_id: manager.id,
         before: { uiLanguage: "en", theme: "light" },

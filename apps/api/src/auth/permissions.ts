@@ -144,5 +144,11 @@ export function can(login: Login, permission: Permission, target: Target): Decis
   return rule ? rule(login, target) : no;
 }
 
+// which of a Branch's Jobs the actor may view: all of them, only those assigned to them, or none
+export function jobsVisibleAt(login: Login, branchId: string): "all" | "assigned" | null {
+  if (can(login, "job.view", { branchId }).ok) return "all";
+  return can(login, "job.view", { branchId, assignedDetailerId: login.id }).ok ? "assigned" : null;
+}
+
 // whether the role has the permission for any target at all; can() still decides each one
 export const holdsPermission = (login: Login, permission: Permission) => ruleFor(login, permission) !== undefined;

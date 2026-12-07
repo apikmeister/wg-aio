@@ -20,7 +20,8 @@ export const JobListItem = z
       plate: z.string().nullable(),
     }),
     customer: z.strictObject({
-      name: z.string().openapi({ description: "Only the first name for a Detailer. Never a phone." }),
+      firstName: z.string(),
+      name: z.string().nullable().openapi({ description: "The full name; null for a Detailer. Never a phone." }),
     }),
     detailer: z.strictObject({ id: z.uuid(), name: z.string() }).nullable(),
   })

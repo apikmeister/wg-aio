@@ -18,7 +18,7 @@ type Item = {
   end: string;
   bay: { id: string; code: string };
   vehicle: { make: string | null; model: string | null; plate: string | null };
-  customer: { name: string };
+  customer: { firstName: string; name: string | null };
   detailer: { id: string; name: string } | null;
 };
 type Today = { date: string; counts: Record<string, number>; jobs: Item[] };
@@ -135,7 +135,7 @@ describe("GET /api/admin/today", () => {
       end: myt("2026-12-12", "11:00"),
       bay: { id: j.j1.bayId, code: "G1" },
       vehicle: { make: "Honda", model: "Civic FE", plate: "WXY 8812" },
-      customer: { name: "Ahmad Rizal" },
+      customer: { firstName: "Ahmad", name: "Ahmad Rizal" },
       detailer: { id: staff.detailer.id, name: expect.any(String) },
     });
     expect(await todayOf(staff.manager)).toEqual(shown);
@@ -161,7 +161,7 @@ describe("GET /api/admin/today", () => {
   it("gives a Detailer only their own Jobs, with the Customer's first name", async () => {
     const shown = await todayOf(staff.detailer);
     expect(ids(shown.jobs)).toEqual([j.j1.id]);
-    expect(shown.jobs[0]!.customer).toEqual({ name: "Ahmad" });
+    expect(shown.jobs[0]!.customer).toEqual({ firstName: "Ahmad", name: null });
     expect(shown.counts).toEqual({ checked_in: 0, in_progress: 1, qc: 0, ready: 0, collected: 0 });
   });
 
@@ -226,7 +226,7 @@ describe("GET /api/admin/jobs", () => {
     expect(page.nextCursor).toBeNull();
     expect(page.jobs.find((x) => x.id === j.j6.id)).toMatchObject({
       step: "collected",
-      customer: { name: "Ahmad Rizal" },
+      customer: { firstName: "Ahmad", name: "Ahmad Rizal" },
       detailer: null,
     });
     expect(await listOf(staff.manager)).toEqual(page);
@@ -271,7 +271,10 @@ describe("GET /api/admin/jobs", () => {
   it("gives a Detailer only their own Jobs, with the Customer's first name", async () => {
     const page = await listOf(staff.detailer);
     expect(ids(page.jobs)).toEqual([j.j1.id, j.j7.id]);
-    expect(page.jobs.map((x) => x.customer.name)).toEqual(["Ahmad", "Ahmad"]);
+    expect(page.jobs.map((x) => x.customer)).toEqual([
+      { firstName: "Ahmad", name: null },
+      { firstName: "Ahmad", name: null },
+    ]);
   });
 
   it("leaves out the actor's own linked Customer's Jobs, even across pages", async () => {

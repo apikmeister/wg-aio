@@ -6117,12 +6117,19 @@
           "customer": {
             "type": "object",
             "properties": {
+              "firstName": {
+                "type": "string"
+              },
               "name": {
-                "type": "string",
-                "description": "Only the first name for a Detailer. Never a phone."
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The full name; null for a Detailer. Never a phone."
               }
             },
             "required": [
+              "firstName",
               "name"
             ],
             "additionalProperties": false
