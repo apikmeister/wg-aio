@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { loadBranch } from "../bookings/schedule.js";
 import { agreedWorkLine, bayClaim, job, jobEvent } from "../db/schema/index.js";
 import { iso } from "../time.js";
@@ -6,6 +6,26 @@ import { Conflict, timelineRow } from "./change.js";
 import type { Acting, Writer } from "./change.js";
 
 const STEP_MIN = 30;
+
+// the car has left the Bay: the rest of its time goes back, unless the Job already overran it
+export async function freeBayTime(tx: Writer, jobId: string, at: Date) {
+  const cut = (col: typeof bayClaim.timeRange | typeof job.occupiedRange) => ({
+    range: sql`tstzrange(lower(${col}), ${at.toISOString()}::timestamptz)`,
+    within: sql`lower(${col}) < ${at.toISOString()}::timestamptz AND upper(${col}) > ${at.toISOString()}::timestamptz`,
+  });
+  const claim = cut(bayClaim.timeRange);
+  await tx
+    .update(bayClaim)
+    .set({ timeRange: claim.range })
+    .where(and(eq(bayClaim.jobId, jobId), claim.within));
+  const held = cut(job.occupiedRange);
+  const [freed] = await tx
+    .update(job)
+    .set({ occupiedRange: held.range })
+    .where(and(eq(job.id, jobId), held.within))
+    .returning({ id: job.id });
+  return !!freed;
+}
 
 // agreed work longer than the Job's Bay time stretches its claim, 30 minutes of opening hours at a time
 export async function fitBayTime(tx: Writer, row: typeof job.$inferSelect, versionId: string, acting: Acting) {

@@ -38,6 +38,8 @@ export type ProblemSlug =
   | "agreed-work-not-agreed"
   | "job-closed"
   | "job-changed"
+  | "job-not-started"
+  | "unknown-photo"
   | "bay-time-clash"
   | "transfer-not-held"
   | "not-a-detailer"

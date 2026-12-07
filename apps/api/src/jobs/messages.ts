@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { linkChannel } from "../auth/reset-links.js";
 import type { Db } from "../db/client.js";
-import { customer, notification } from "../db/schema/index.js";
+import { bay, customer, login, notification, vehicle } from "../db/schema/index.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
 
@@ -41,4 +42,52 @@ export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, 
     event,
     params: { jobId: job.id, code: job.code, version, totalSen, bookedTotalSen },
   });
+}
+
+type Problem = {
+  job: { id: string; code: string; branchId: string; bayId: string; vehicleId: string };
+  byLoginId: string;
+  note: string;
+};
+
+// a Problem goes to the Branch's Front Desk and Branch Manager, each in their own language
+export async function sendProblemReported(via: Pick<Db, "select" | "insert">, outbox: Outbox, problem: Problem) {
+  const { job, byLoginId, note } = problem;
+  const [by] = await via.select({ name: login.staffDisplayName }).from(login).where(eq(login.id, byLoginId));
+  const [car] = await via
+    .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
+    .from(vehicle)
+    .where(eq(vehicle.id, job.vehicleId));
+  const [place] = await via.select({ code: bay.code }).from(bay).where(eq(bay.id, job.bayId));
+  const staff = await via
+    .select({ id: login.id, email: login.email, phone: login.phone, language: login.uiLanguage })
+    .from(login)
+    .where(
+      and(
+        eq(login.staffBranchId, job.branchId),
+        inArray(login.staffRole, ["front_desk", "branch_manager"]),
+        eq(login.staffActive, true),
+        isNull(login.disabledAt),
+      ),
+    );
+  const values = {
+    by: by?.name ?? "",
+    code: job.code,
+    vehicle: car?.plate ?? [car?.make, car?.model].filter(Boolean).join(" "),
+    bay: place?.code ?? "",
+    note,
+  };
+  for (const to of staff) {
+    await outbox.send(
+      {
+        channel: linkChannel(to.email),
+        toLoginId: to.id,
+        toAddress: (to.email ?? to.phone)!,
+        language: to.language,
+        event: "job.problem",
+        body: render("jobProblem", to.language, values),
+      },
+      via,
+    );
+  }
 }

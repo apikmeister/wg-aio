@@ -5,6 +5,7 @@ import {
   BOOKING_KINDS,
   BOOKING_SOURCES,
   JOB_STEPS,
+  PHOTO_PURPOSES,
   SIZE_CLASSES,
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
@@ -304,5 +305,108 @@ export const agreedWorkDecideRoute = createRoute({
     409: problemResponse(
       "Already decided, replaced by a newer version, or the longer work clashes with the next claim on the Bay",
     ),
+  },
+});
+
+// what a Detailer sees of a Job: never the Customer's phone, Points or history
+export const DetailerJob = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    step: z.enum(JOB_STEPS),
+    bay: z.strictObject({ id: z.uuid(), code: z.string() }),
+    // the Bay time the Job holds
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+    customer: z.strictObject({ firstName: z.string() }),
+    vehicle: z.strictObject({
+      make: z.string().nullable(),
+      model: z.string().nullable(),
+      colour: z.string().nullable(),
+      plate: z.string().nullable(),
+    }),
+    damageNotes: z.string().nullable(),
+    agreedWork: z.strictObject({
+      version: z.number().int(),
+      status: z.enum(AGREED_WORK_STATUSES),
+      lines: z.array(
+        z.strictObject({
+          name: Translated.nullable(),
+          customDescription: z.string().nullable(),
+          durationMin: z.number().int(),
+        }),
+      ),
+    }),
+    photos: z.array(z.strictObject({ id: z.uuid(), purpose: z.enum(PHOTO_PURPOSES) })),
+  })
+  .openapi("DetailerJob");
+
+export const MyJobs = z.strictObject({ jobs: z.array(DetailerJob) }).openapi("MyJobs");
+
+export const JobProblemBody = z
+  .strictObject({
+    note: z.string().trim().min(1).max(1000),
+    // job_problem photos already uploaded to this Job
+    photoIds: z.array(z.uuid()).max(6).optional(),
+  })
+  .openapi("JobProblemBody");
+
+export const JobProblem = z
+  .strictObject({ id: z.uuid(), note: z.string(), photoIds: z.array(z.uuid()), at: z.iso.datetime() })
+  .openapi("JobProblem");
+
+export const myJobsRoute = createRoute({
+  method: "get",
+  path: "/api/admin/my-jobs",
+  summary: "The Jobs assigned to the signed-in Detailer whose Bay time falls today",
+  security: [{ apiKey: [] }],
+  responses: {
+    200: ok("Today's Jobs", MyJobs),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not the admin site, or a role that's never assigned Jobs"),
+  },
+});
+
+export const myJobRoute = createRoute({
+  method: "get",
+  path: "/api/admin/my-jobs/{id}",
+  summary: "One Job assigned to the signed-in Detailer, as the one-step view shows it",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Job", DetailerJob),
+    ...adminRefusals,
+    403: problemResponse("Not the admin site, not assigned to the actor, or the actor's own Customer"),
+  },
+});
+
+export const jobAdvanceRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/advance",
+  summary:
+    "Move an In Progress Job on one step, into QC. Never past QC: passing it is the QC check. Entering QC frees the rest of the Job's Bay time.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Job", DetailerJob),
+    ...adminRefusals,
+    403: problemResponse(
+      "Not the admin site, outside the actor's Branch or role, not assigned to the Detailer, the actor's own Customer, or the next step is past QC",
+    ),
+    409: problemResponse("The Job hasn't started, was cancelled, or another request moved it first"),
+  },
+});
+
+export const jobProblemRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/problems",
+  summary: "Report a Problem on a Job. Front Desk and the Branch Manager of its Branch are told.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(JobProblemBody) },
+  responses: {
+    201: ok("The Problem", JobProblem),
+    ...adminRefusals,
+    409: problemResponse("The Job is collected or cancelled"),
+    422: problemResponse("A photo isn't a Problem photo of this Job"),
   },
 });
