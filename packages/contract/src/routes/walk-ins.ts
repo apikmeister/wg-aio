@@ -4,6 +4,35 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
+import { AddOnRules, BookableService } from "./booking.js";
+
+export const WalkInOptionsQuery = z
+  .strictObject({ branchId: z.uuid(), sizeClass: z.enum(SIZE_CLASSES) })
+  .openapi("WalkInOptionsQuery");
+
+export const WalkInOptions = z
+  .strictObject({
+    branchId: z.uuid(),
+    sizeClass: z.enum(SIZE_CLASSES),
+    services: z.array(BookableService).openapi({ description: "What the Branch offers, priced for the Size Class" }),
+    addOnRules: AddOnRules,
+    termsVersion: z.number().int().nullable().openapi({
+      description: "The current Booking Terms version to accept at the counter; null until one is published",
+    }),
+  })
+  .openapi("WalkInOptions");
+
+export const walkInOptionsRoute = createRoute({
+  method: "get",
+  path: "/api/admin/walk-ins/options",
+  summary: "What Front Desk can register a Walk-in for at one Branch, and the Booking Terms version to accept",
+  security: [{ apiKey: [] }],
+  request: { query: WalkInOptionsQuery },
+  responses: {
+    200: { description: "Options", content: { "application/json": { schema: WalkInOptions } } },
+    ...adminRefusals("No such Branch"),
+  },
+});
 
 export const WalkInBody = z
   .strictObject({

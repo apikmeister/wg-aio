@@ -1,10 +1,10 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, max, sql } from "drizzle-orm";
-import { walkInAssignRoute, walkInRegisterRoute } from "@wg/contract";
+import { walkInAssignRoute, walkInOptionsRoute, walkInRegisterRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { newReferralCode } from "../auth/tokens.js";
-import { menuFor, pickServices } from "../bookings/menu.js";
+import { addOnRules, menuFor, pickServices } from "../bookings/menu.js";
 import { loadBranch, suits } from "../bookings/schedule.js";
 import { currentTerms } from "../bookings/terms.js";
 import type { Db } from "../db/client.js";
@@ -61,6 +61,35 @@ async function walkInView(db: Pick<Db, "select">, entryId: string, created: bool
 export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
   const queueDeps = { outbox, audit };
+
+  app.openapi(walkInOptionsRoute, async (c) => {
+    const { branchId, sizeClass } = c.req.valid("query");
+    const actor = c.get("auth").actor;
+    if (!actor || !can(actor, "walkin.manage", { branchId }).ok) return problem(c, 403, "forbidden");
+    const [branchRow] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
+    if (!branchRow) return problem(c, 404, "not-found");
+    // the same menu registering checks against
+    const menu = await menuFor(db, branchId, sizeClass, { onlineOnly: false });
+    const terms = await currentTerms(db, NOBODY, await clock.now());
+    return c.json(
+      {
+        branchId,
+        sizeClass,
+        services: menu.map(({ id, code, name, bayType, isAddOn, priceSen, durationMin }) => ({
+          id,
+          code,
+          name,
+          bayType,
+          isAddOn,
+          priceSen,
+          durationMin,
+        })),
+        addOnRules: addOnRules(menu),
+        termsVersion: terms?.version ?? null,
+      },
+      200,
+    );
+  });
 
   app.openapi(walkInRegisterRoute, async (c) => {
     const body = c.req.valid("json");

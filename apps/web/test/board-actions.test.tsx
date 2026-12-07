@@ -1,0 +1,533 @@
+// @vitest-environment jsdom
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { BoardScreen } from "@/components/board/board-screen";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { renderInApp } from "./support/render";
+
+const BRANCH = "0193b6c0-0000-7000-8000-000000000901";
+const DATE = "2026-12-12";
+const at = (hhmm: string) => `${DATE}T${hhmm}:00+08:00`;
+
+let n = 100;
+const uuid = () => `0193b6c0-0000-7000-8000-${String(++n).padStart(12, "0")}`;
+
+const WHO = { name: "Lim Wei", phone: "+60 11-•••• 1005" };
+const vehicle = (make: string, model: string, plate: string) => ({ make, model, plate });
+
+const booking = (from: string, to: string, v: ReturnType<typeof vehicle>, over: Record<string, unknown> = {}) => ({
+  kind: "booking" as const,
+  id: uuid(),
+  start: at(from),
+  end: at(to),
+  vehicle: v,
+  customer: WHO,
+  clash: false,
+  status: "confirmed",
+  suggestedMove: null as { bayId: string; start: string } | null,
+  ...over,
+});
+
+const job = (from: string, to: string, v: ReturnType<typeof vehicle>, over: Record<string, unknown> = {}) => ({
+  kind: "job" as const,
+  id: uuid(),
+  start: at(from),
+  end: at(to),
+  vehicle: v,
+  customer: WHO,
+  clash: false,
+  status: "in_progress",
+  booking: { id: uuid(), end: at(to) },
+  agreedWork: "agreed",
+  detailer: { id: uuid(), name: "Wei Jie" },
+  ...over,
+});
+
+type Item = ReturnType<typeof booking> | ReturnType<typeof job>;
+const bay = (code: string, type: "wash" | "general" | "film", items: Item[] = []) => ({
+  id: uuid(),
+  code,
+  type,
+  active: true,
+  items,
+});
+
+const AXIA = vehicle("Perodua", "Axia", "BPP 7350");
+const CX5 = vehicle("Mazda", "CX-5", "VCX 5520");
+const VIOS = vehicle("Toyota", "Vios", "WTV 1818");
+const HRV = vehicle("Honda", "HR-V 1.8 V", "VHR 5061");
+const BEZZA = vehicle("Perodua", "Bezza 1.3 AV", "VBZ 3302");
+
+type Queued = {
+  id: string;
+  position: number;
+  vehicle: ReturnType<typeof vehicle>;
+  customer: typeof WHO;
+  bayType: "wash" | "general" | "film";
+  durationMin: number;
+  estimatedStart: string | null;
+};
+const queued = (position: number, v: ReturnType<typeof vehicle>, over: Partial<Queued> = {}): Queued => ({
+  id: uuid(),
+  position,
+  vehicle: v,
+  customer: WHO,
+  bayType: "general",
+  durationMin: 90,
+  estimatedStart: at("12:10"),
+  ...over,
+});
+
+// the Cheras morning at 10:40, before anything is done about it
+function story() {
+  const axia = job("10:00", "13:00", AXIA);
+  const cx5 = booking("13:00", "16:30", CX5);
+  const vios = booking("10:00", "13:30", VIOS, { status: "no_show" });
+  const g1 = bay("G1", "general", [axia, cx5]);
+  const g2 = bay("G2", "general");
+  const f1 = bay("F1", "film", [vios]);
+  const w2 = bay("W2", "wash");
+  const hrv = queued(1, HRV);
+  const bezza = queued(2, BEZZA, { bayType: "wash", durationMin: 60, estimatedStart: at("11:00") });
+  return { axia, cx5, vios, g1, g2, f1, w2, hrv, bezza, bays: [w2, g1, g2, f1], queue: [hrv, bezza] };
+}
+
+const boardOf = (bays: ReturnType<typeof bay>[], queue: Queued[] = [], over: Record<string, unknown> = {}) => ({
+  view: "full" as "full" | "limited",
+  pickDay: true,
+  date: DATE,
+  now: at("10:40"),
+  hours: { opensAt: "10:00", closesAt: "21:00" },
+  bays,
+  queue,
+  ...over,
+});
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+
+beforeEach(() => {
+  backend.reset();
+  backend.on("GET /api/public/clock", { status: 200, body: { now: "2026-12-12T02:40:00.000Z" } });
+  backend.on("GET /api/admin/branches", {
+    status: 200,
+    body: { branches: [{ id: BRANCH, code: "chr", name: { en: "Cheras" }, doesFilm: true }] },
+  });
+});
+
+const show = (body: unknown) => backend.on("GET /api/admin/board", { status: 200, body });
+const renderBoard = () => renderInApp(<BoardScreen />);
+const card = (plate: string) => screen.findByRole("button", { name: new RegExp(plate) });
+
+async function openSheet(plate: string) {
+  fireEvent.click(await card(plate));
+  return screen.findByRole("dialog", { name: new RegExp(plate) });
+}
+
+const notice = () => screen.findByRole("status", { name: "What just happened" });
+const problemNotice = () => screen.findByRole("alert");
+
+// enough of the browser's DataTransfer for a drag inside the page
+class FakeDataTransfer {
+  private data = new Map<string, string>();
+  dropEffect = "none";
+  effectAllowed = "all";
+  items = {
+    add: (value: string, type: string) => void this.data.set(type, value),
+    [Symbol.iterator]: () => [...this.data.keys()].map((type) => ({ kind: "string", type }))[Symbol.iterator](),
+  };
+  get types() {
+    return [...this.data.keys()];
+  }
+  getData(type: string) {
+    return this.data.get(type) ?? "";
+  }
+  setData(type: string, value: string) {
+    this.data.set(type, value);
+  }
+  clearData() {
+    this.data.clear();
+  }
+  setDragImage() {}
+}
+
+async function drag(plate: string, target: string) {
+  const dataTransfer = new FakeDataTransfer();
+  fireEvent.dragStart(await card(plate), { dataTransfer });
+  const slot = await waitFor(() => {
+    const el = document.querySelector<HTMLElement>(`[data-drop="${target}"]`);
+    if (!el) throw new Error(`no drop slot ${target}`);
+    return el;
+  });
+  fireEvent.dragEnter(slot, { dataTransfer });
+  fireEvent.dragOver(slot, { dataTransfer });
+  await act(async () => {
+    fireEvent.drop(slot, { dataTransfer });
+  });
+  fireEvent.dragEnd(await card(plate), { dataTransfer });
+}
+
+const moved = (id: string, bayId: string, bayCode: string, from: string, to: string) => ({
+  status: 200,
+  body: { id, bayId, bayCode, start: at(from), end: at(to) },
+});
+
+describe("moving a Booking on the board", { timeout: 20_000 }, () => {
+  it("drags a Booking to another Bay and time, and says where it went", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:00", "16:30"));
+    renderBoard();
+
+    await drag("VCX 5520", "F1 13:00");
+
+    await waitFor(() => expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")).toHaveLength(1));
+    const [call] = backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time");
+    expect(call!.path).toBe(`/api/admin/bookings/${s.cx5.id}/bay-time`);
+    expect(call!.body).toEqual({ bayId: s.f1.id, start: at("13:00") });
+    expect((await notice()).textContent).toContain("Moved Mazda CX-5 VCX 5520 to F1, 13:00–16:30.");
+    // the board asks again rather than moving the card itself
+    await waitFor(() => expect(backend.callsTo("GET /api/admin/board").length).toBeGreaterThan(1));
+  });
+
+  it("offers the next free times when someone just took the Bay time, one click each", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on(
+      "PATCH /api/admin/bookings/{id}/bay-time",
+      problemReply("just-taken", 409, { nextStarts: [at("13:30"), at("14:00")] }),
+    );
+    renderBoard();
+
+    await drag("VCX 5520", "F1 13:00");
+
+    const alert = await problemNotice();
+    expect(alert.textContent).toContain("Someone just took that Bay time.");
+    expect(alert.textContent).toContain("trace-0000");
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:30", "17:00"));
+    fireEvent.click(within(alert).getByRole("button", { name: "Move to F1 at 13:30" }));
+    expect((await notice()).textContent).toContain("to F1, 13:30–17:00");
+    expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[1]!.body).toEqual({
+      bayId: s.f1.id,
+      start: at("13:30"),
+    });
+  });
+
+  it("moves from the detail sheet with the keyboard, choosing the Bay and the start", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.g2.id, "G2", "14:00", "17:30"));
+    renderBoard();
+
+    const sheet = await openSheet("VCX 5520");
+    const form = within(sheet).getByRole("form", { name: "Move" });
+    const bays = within(form).getByRole("radiogroup", { name: "Bay" });
+    expect(within(bays).getByRole("radio", { name: "G1, General Bay" })).toHaveProperty("checked", true);
+    fireEvent.click(within(bays).getByRole("radio", { name: "G2, General Bay" }));
+    const starts = within(form).getByRole("radiogroup", { name: "Start" });
+    expect(within(starts).getByRole("radio", { name: "13:00" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(starts).getByRole("radio", { name: "14:00" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Move" }));
+
+    expect((await notice()).textContent).toContain("to G2, 14:00–17:30");
+    expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[0]!.body).toEqual({
+      bayId: s.g2.id,
+      start: at("14:00"),
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("phrases each refusal in the user's language", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderInApp(<BoardScreen />, "ms");
+    for (const [slug, status] of [
+      ["bay-unsuitable", 422],
+      ["booking-not-movable", 409],
+      ["start-not-offered", 422],
+    ] as const) {
+      backend.on("PATCH /api/admin/bookings/{id}/bay-time", problemReply(slug, status));
+      await drag("VCX 5520", "W2 13:00");
+      const alert = await problemNotice();
+      expect(alert.textContent).not.toMatch(/Something went wrong|Ada masalah/);
+      expect(alert.textContent).toBeTruthy();
+    }
+  });
+
+  it("drags only Bookings still waiting, never a no-show or a Job", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    expect((await card("VCX 5520")).getAttribute("draggable")).toBe("true");
+    expect((await card("WTV 1818")).getAttribute("draggable")).not.toBe("true");
+    expect((await card("BPP 7350")).getAttribute("draggable")).not.toBe("true");
+  });
+});
+
+describe("extending a Job", { timeout: 20_000 }, () => {
+  it("adds 30-minute steps from the card's sheet and says which Booking moved where", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/jobs/{id}/extend", {
+      status: 200,
+      body: {
+        jobId: s.axia.id,
+        end: at("14:00"),
+        moved: [{ bookingId: s.cx5.id, bayId: s.f1.id, bayCode: "F1" }],
+        clash: null,
+      },
+    });
+    renderBoard();
+
+    const sheet = await openSheet("BPP 7350");
+    const form = within(sheet).getByRole("form", { name: "Extend" });
+    expect(within(form).getByRole("button", { name: "Extend by 30 min" })).toBeTruthy();
+    fireEvent.click(within(form).getByRole("button", { name: "Add 30 minutes" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Extend by 1 h" }));
+
+    const done = await notice();
+    expect(done.textContent).toContain("Perodua Axia BPP 7350 now runs to 14:00.");
+    expect(done.textContent).toContain("Mazda CX-5 VCX 5520 moved to F1 at the same time. Its Customer was told.");
+    const [call] = backend.callsTo("POST /api/admin/jobs/{id}/extend");
+    expect(call!.path).toBe(`/api/admin/jobs/${s.axia.id}/extend`);
+    expect(call!.body).toEqual({ steps: 2 });
+  });
+
+  it("says when no Bay could take the Booking in the way, so both are flagged", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/jobs/{id}/extend", {
+      status: 200,
+      body: { jobId: s.axia.id, end: at("13:00"), moved: [], clash: { bookingId: s.cx5.id } },
+    });
+    renderBoard();
+
+    const sheet = await openSheet("BPP 7350");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Extend by 30 min" }));
+    expect((await notice()).textContent).toContain(
+      "No Bay could take Mazda CX-5 VCX 5520, so this Job stops at 13:00. Both are flagged red, and its Customer was sent a delay notice.",
+    );
+  });
+
+  it("shows the refusal when the Bay time keeps being taken or the Job has moved on", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    for (const [slug, words] of [
+      ["bay-time-clash", "Someone else has that Bay time now."],
+      ["job-not-in-progress", "This Job isn't In Progress any more."],
+    ] as const) {
+      backend.on(
+        "POST /api/admin/jobs/{id}/extend",
+        problemReply(slug, 409, { clash: { bookingId: null, jobId: null } }),
+      );
+      const sheet = await openSheet("BPP 7350");
+      fireEvent.click(within(sheet).getByRole("button", { name: "Extend by 30 min" }));
+      await waitFor(async () => expect((await problemNotice()).textContent).toContain(words));
+    }
+  });
+
+  it("only offers Extend on a Job In Progress", async () => {
+    const s = story();
+    const done = job("10:00", "10:30", vehicle("Perodua", "Myvi", "VDK 2231"), { status: "qc" });
+    show(boardOf([...s.bays, bay("W1", "wash", [done])], s.queue));
+    renderBoard();
+    const sheet = await openSheet("VDK 2231");
+    expect(within(sheet).queryByRole("form", { name: "Extend" })).toBeNull();
+    expect(within(sheet).queryByRole("form", { name: "Move" })).toBeNull();
+  });
+});
+
+describe("a clash", { timeout: 20_000 }, () => {
+  it("flags the Booking red and moves it in one click to the Bay the server suggests", async () => {
+    const s = story();
+    const cx5 = { ...s.cx5, clash: true, suggestedMove: { bayId: s.f1.id, start: at("13:00") } };
+    const axia = { ...s.axia, clash: true, end: at("13:00") };
+    show(boardOf([s.w2, { ...s.g1, items: [axia, cx5] }, s.g2, s.f1], s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:00", "16:30"));
+    renderBoard();
+
+    expect((await card("VCX 5520")).getAttribute("aria-label")).toMatch(/Clash/);
+    expect((await card("BPP 7350")).getAttribute("aria-label")).toMatch(/Clash/);
+    const clashes = screen.getByRole("region", { name: "Clashes" });
+    expect(clashes.textContent).toContain("Mazda CX-5 VCX 5520 clashes with an overrun on G1.");
+    fireEvent.click(within(clashes).getByRole("button", { name: "Move to F1 at 13:00" }));
+
+    expect((await notice()).textContent).toContain("Moved Mazda CX-5 VCX 5520 to F1, 13:00–16:30.");
+    expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[0]!.body).toEqual({
+      bayId: s.f1.id,
+      start: at("13:00"),
+    });
+  });
+
+  it("says there's nowhere to go yet when the server has no suggestion", async () => {
+    const s = story();
+    const cx5 = { ...s.cx5, clash: true };
+    show(boardOf([s.w2, { ...s.g1, items: [s.axia, cx5] }, s.g2, s.f1], s.queue));
+    renderBoard();
+    const clashes = await screen.findByRole("region", { name: "Clashes" });
+    expect(clashes.textContent).toContain("No Bay is free for its whole time yet.");
+    expect(within(clashes).queryByRole("button")).toBeNull();
+  });
+});
+
+describe("undoing a no-show", { timeout: 20_000 }, () => {
+  it("puts the Booking back while its Bay time is free", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/bookings/{id}/undo-no-show", moved(s.vios.id, s.f1.id, "F1", "10:00", "13:30"));
+    renderBoard();
+
+    const sheet = await openSheet("WTV 1818");
+    expect(within(sheet).queryByRole("form", { name: "Move" })).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Undo no-show" }));
+    expect((await notice()).textContent).toContain("Toyota Vios WTV 1818 is back on F1, 10:00–13:30.");
+    expect(backend.callsTo("POST /api/admin/bookings/{id}/undo-no-show")[0]!.path).toBe(
+      `/api/admin/bookings/${s.vios.id}/undo-no-show`,
+    );
+  });
+
+  it("is refused once the Bay's gone", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/bookings/{id}/undo-no-show", problemReply("bay-time-clash", 409));
+    renderBoard();
+    const sheet = await openSheet("WTV 1818");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Undo no-show" }));
+    expect((await problemNotice()).textContent).toContain("Someone else has that Bay time now.");
+  });
+});
+
+describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
+  it("lists the cars in order with the server's estimated starts", async () => {
+    const s = story();
+    show(boardOf(s.bays, [s.hrv, { ...s.bezza, estimatedStart: null }]));
+    renderBoard();
+
+    const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+    const cars = within(queue).getAllByRole("listitem");
+    expect(cars.map((c) => c.textContent)).toEqual([
+      expect.stringMatching(/^1.*Honda HR-V 1\.8 V VHR 5061.*General Bay · 1 h 30 min.*Around 12:10/),
+      expect.stringMatching(/^2.*Perodua Bezza 1\.3 AV VBZ 3302.*Wash Bay · 1 h.*No estimate yet/),
+    ]);
+    expect(within(queue).getByRole("link", { name: "Register a Walk-in" }).getAttribute("href")).toBe("/walk-ins");
+  });
+
+  it("pulls a car into the Bay chosen, or the next free one", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/walk-ins/{id}/assign", {
+      status: 200,
+      body: {
+        id: s.hrv.id,
+        status: "assigned",
+        position: 1,
+        estimatedStart: null,
+        customer: { id: uuid(), name: "Lim Wei", created: false },
+        vehicleId: uuid(),
+        job: { id: uuid(), code: "J1234567", bayId: s.f1.id, bayCode: "F1", start: at("10:40"), end: at("12:10") },
+      },
+    });
+    renderBoard();
+
+    const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+    fireEvent.click(within(queue).getByRole("button", { name: "Pull Honda HR-V 1.8 V VHR 5061 into a Bay" }));
+    const pick = await screen.findByRole("dialog", { name: "Pull Honda HR-V 1.8 V VHR 5061 into a Bay" });
+    fireEvent.click(within(pick).getByRole("button", { name: "F1, Film Bay" }));
+
+    expect((await notice()).textContent).toContain(
+      "Honda HR-V 1.8 V VHR 5061 is in F1, 10:40–12:10. Its Customer was told it's their turn.",
+    );
+    const [call] = backend.callsTo("POST /api/admin/walk-ins/{id}/assign");
+    expect(call!.path).toBe(`/api/admin/walk-ins/${s.hrv.id}/assign`);
+    expect(call!.body).toEqual({ bayId: s.f1.id });
+
+    fireEvent.click(within(queue).getByRole("button", { name: "Pull Perodua Bezza 1.3 AV VBZ 3302 into a Bay" }));
+    const next = await screen.findByRole("dialog", { name: /Bezza/ });
+    fireEvent.click(within(next).getByRole("button", { name: "Next free Bay" }));
+    await waitFor(() => expect(backend.callsTo("POST /api/admin/walk-ins/{id}/assign")).toHaveLength(2));
+    expect(backend.callsTo("POST /api/admin/walk-ins/{id}/assign")[1]!.body).toEqual({});
+  });
+
+  it("says why a pull was refused", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    for (const [slug, status, words] of [
+      ["no-bay-free", 409, "No suitable Bay is free now for the whole work."],
+      ["walk-in-not-waiting", 409, "That car isn't waiting any more."],
+      ["bay-unsuitable", 422, "That Bay doesn't suit the work."],
+    ] as const) {
+      backend.on("POST /api/admin/walk-ins/{id}/assign", problemReply(slug, status));
+      const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+      fireEvent.click(within(queue).getByRole("button", { name: /Pull Honda/ }));
+      fireEvent.click(
+        within(await screen.findByRole("dialog", { name: /Pull Honda/ })).getByRole("button", {
+          name: "Next free Bay",
+        }),
+      );
+      await waitFor(async () => expect((await problemNotice()).textContent).toContain(words));
+    }
+  });
+
+  it("says when no car is waiting, and isn't shown on another day", async () => {
+    const s = story();
+    show(boardOf(s.bays, []));
+    const { unmount } = renderBoard();
+    const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+    expect(queue.textContent).toContain("No cars waiting");
+    unmount();
+
+    show(boardOf(s.bays, [], { date: "2026-12-13" }));
+    renderBoard();
+    await screen.findByRole("grid");
+    expect(screen.queryByRole("region", { name: "Walk-in Queue" })).toBeNull();
+  });
+});
+
+describe("a Detailer", { timeout: 20_000 }, () => {
+  it("sees the flags and the queue but no actions", async () => {
+    const s = story();
+    const cx5 = { ...s.cx5, clash: true, suggestedMove: { bayId: s.f1.id, start: at("13:00") } };
+    show(boardOf([s.w2, { ...s.g1, items: [s.axia, cx5] }, s.g2, s.f1], s.queue, { view: "limited", pickDay: false }));
+    renderBoard();
+
+    expect((await card("VCX 5520")).getAttribute("aria-label")).toMatch(/Clash/);
+    expect((await card("VCX 5520")).getAttribute("draggable")).not.toBe("true");
+    const clashes = screen.getByRole("region", { name: "Clashes" });
+    expect(within(clashes).queryByRole("button")).toBeNull();
+    const queue = screen.getByRole("region", { name: "Walk-in Queue" });
+    expect(within(queue).queryByRole("button")).toBeNull();
+    expect(within(queue).queryByRole("link")).toBeNull();
+
+    for (const plate of ["VCX 5520", "BPP 7350", "WTV 1818"]) {
+      const sheet = await openSheet(plate);
+      expect(within(sheet).queryByRole("form")).toBeNull();
+      expect(within(sheet).queryByRole("button", { name: /Undo|Move|Extend/ })).toBeNull();
+      fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+  });
+});
+
+describe("in every language", { timeout: 20_000 }, () => {
+  it("names the actions in BM and Chinese too", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    for (const locale of ["ms", "zh-CN"] as const) {
+      const { unmount } = renderInApp(<BoardScreen />, locale);
+      const queue = await screen.findByRole("region", { name: locale === "ms" ? "Giliran Walk-in" : "临时到店排队" });
+      expect(within(queue).getAllByRole("listitem")).toHaveLength(2);
+      unmount();
+    }
+  });
+});
