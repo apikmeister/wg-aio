@@ -6,13 +6,13 @@ import { linkToken } from "@/lib/server/request";
 import type { LinkSearch } from "@/lib/server/request";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("account"))("inviteTitle") };
+  return { title: (await getTranslations("signInHelp"))("inviteTitle") };
 }
 
 export default async function InvitePage(props: LinkSearch) {
   const t = await getTranslations();
   return (
-    <SignInCard app={t("app.admin")} title={t("account.inviteTitle")} lead={t("account.inviteLead")}>
+    <SignInCard app={t("app.admin")} title={t("signInHelp.inviteTitle")} lead={t("signInHelp.inviteLead")}>
       <PasswordFromLink kind="invite" token={await linkToken(props)} />
     </SignInCard>
   );

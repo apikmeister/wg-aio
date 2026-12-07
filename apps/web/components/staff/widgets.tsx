@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip, FieldError, Label, Radio, RadioGroup } from "@heroui/react";
 import { useTranslations } from "next-intl";
+import { linkStyle } from "@/components/links";
 import { useBranchName } from "./queries";
 import type { Branch, StaffMember } from "./queries";
 
@@ -50,12 +51,10 @@ export function Choice<V extends string>({
   );
 }
 
-const linkStyle = "self-start text-sm font-semibold underline underline-offset-4";
-
 export function BackLink() {
   const t = useTranslations("staff");
   return (
-    <Link href="/staff" className={linkStyle}>
+    <Link href="/staff" className={`self-start ${linkStyle}`}>
       {t("back")}
     </Link>
   );
@@ -64,7 +63,7 @@ export function BackLink() {
 export function InboxLink({ href }: { href: string }) {
   const t = useTranslations("staff");
   return (
-    <a href={href} className={linkStyle}>
+    <a href={href} className={`self-start ${linkStyle}`}>
       {t("openInbox")}
     </a>
   );

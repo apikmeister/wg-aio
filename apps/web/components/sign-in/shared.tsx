@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useTheme } from "@/components/theme";
+import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
-import { LANG_COOKIE, writePrefCookie } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 import { safeReturnTo } from "@/lib/return-to";
 
@@ -29,12 +27,6 @@ export function useProblem() {
 
 // the Login's own language and theme replace whatever the cookies said before
 export function useSignedIn(returnTo: string | null = null) {
-  const router = useRouter();
-  const { setTheme } = useTheme();
-  return (me: { uiLanguage: Locale; theme: Theme }) => {
-    writePrefCookie(LANG_COOKIE, me.uiLanguage);
-    setTheme(me.theme);
-    router.replace(safeReturnTo(returnTo) ?? "/");
-    router.refresh();
-  };
+  const apply = useApplySavedPrefs();
+  return (me: { uiLanguage: Locale; theme: Theme }) => apply(me, safeReturnTo(returnTo) ?? "/");
 }

@@ -57,7 +57,7 @@ describe("setting a password from a link", () => {
     renderInApp(<PasswordFromLink kind="reset" token={TOKEN} />);
     typePassword("abcabc");
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
-    expect(await screen.findByText("Use at least 10 characters.")).toBeTruthy();
+    expect(await screen.findByText("That's too short.")).toBeTruthy();
 
     backend.on(
       "POST /api/admin/auth/reset",
@@ -65,7 +65,7 @@ describe("setting a password from a link", () => {
     );
     typePassword("password12");
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
-    expect(await screen.findByText("That password is too common. Choose another.")).toBeTruthy();
+    expect(await screen.findByText("That's one of the most common passwords.")).toBeTruthy();
     expect(screen.getByLabelText("New password")).toBeTruthy();
   });
 
@@ -119,7 +119,7 @@ describe("forgot password", () => {
     expect(screen.getByRole("link", { name: "Forgot your password?" }).getAttribute("href")).toBe("/forgot");
   });
 
-  const SENT = "If that account exists, we've sent it a link to set a new password.";
+  const SENT = "If we know that email or phone, we've sent it a link to set a new password.";
 
   it("gives the same answer for any email or phone, and sends phones in full form", async () => {
     backend.on("POST /api/admin/auth/forgot", { status: 202 });

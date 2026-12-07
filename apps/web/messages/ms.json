@@ -205,7 +205,8 @@
     "notFoundBody": "Alamat ini tidak membawa ke mana-mana.",
     "goHome": "Pergi ke laman utama",
     "emptyTitle": "Belum ada apa-apa di sini",
-    "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu."
+    "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
+    "refused": "Anda tiada akses kepada ini"
   },
   "root": {
     "heading": "Penjagaan premium untuk kereta harian",
@@ -1233,16 +1234,15 @@
     "noTerms": "Walk-in boleh didaftarkan setelah Terma Tempahan diterbitkan.",
     "bookInstead": "Buat Tempahan sebagai ganti"
   },
-  "account": {
+  "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",
     "inviteLead": "Pilih kata laluan untuk selesai menyertai Portal Admin.",
     "resetTitle": "Pilih kata laluan baharu",
     "resetLead": "Menetapkan kata laluan baharu akan mendaftar keluar anda di semua tempat.",
     "forgotTitle": "Lupa kata laluan?",
-    "forgotLead": "Masukkan e-mel atau telefon yang anda guna untuk log masuk. Jika ia ada akaun, kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
+    "forgotLead": "Masukkan e-mel atau telefon yang anda guna untuk log masuk. Jika kami mengenalinya, kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
     "forgotLink": "Lupa kata laluan?",
     "newPassword": "Kata laluan baharu",
-    "passwordHint": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
     "setPassword": "Tetapkan kata laluan",
     "passwordSet": "Kata laluan anda sudah ditetapkan.",
     "passwordSetBody": "Log masuk dengannya sekarang.",
@@ -1253,15 +1253,10 @@
     "askAgain": "Minta pautan baharu",
     "identifier": "E-mel atau telefon",
     "send": "Hantar pautan",
-    "sent": "Jika akaun itu wujud, kami telah menghantar pautan untuk menetapkan kata laluan baharu.",
+    "sent": "Jika kami mengenali e-mel atau telefon itu, kami telah menghantar pautan untuk menetapkan kata laluan baharu.",
     "sentBody": "Pautan itu boleh digunakan sekali, dalam masa sejam.",
     "openInbox": "Buka Peti Masuk Dev",
     "backToSignIn": "Kembali ke log masuk",
-    "passwordRules": {
-      "too-short": "Gunakan sekurang-kurangnya 10 aksara.",
-      "common": "Kata laluan itu terlalu biasa. Pilih yang lain.",
-      "other": "Pilih kata laluan yang lebih panjang dan kurang biasa."
-    },
     "problems": {
       "too-many-requests": "Terlalu banyak permintaan. Cuba lagi dalam {minutes} minit.",
       "validation": "Masukkan alamat e-mel atau nombor telefon yang anda guna untuk log masuk."
@@ -1289,7 +1284,6 @@
       "lead": "Menukarnya akan mendaftar keluar anda daripada setiap sesi lain.",
       "current": "Kata laluan semasa",
       "new": "Kata laluan baharu",
-      "hint": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
       "change": "Tukar kata laluan",
       "changed": "Kata laluan ditukar. Sesi anda yang lain telah dilog keluar.",
       "problems": {
@@ -1300,7 +1294,9 @@
       "title": "Tema dan bahasa",
       "theme": "Tema",
       "language": "Bahasa antara muka",
-      "failed": "Tetapan itu tidak disimpan. Cuba lagi."
+      "failed": "Tetapan itu tidak disimpan. Cuba lagi.",
+      "differs": "Suis di bar sisi hanya menukar tema dalam pelayar ini. Login anda menyimpan tema yang ditanda di sini.",
+      "keep": "Simpan {theme} pada Login anda"
     },
     "pin": {
       "title": "PIN Pengurus",
@@ -1309,14 +1305,13 @@
       "notSet": "Anda belum menetapkan PIN Pengurus.",
       "password": "Kata laluan anda",
       "newPin": "PIN baharu",
-      "pinHint": "Enam digit. Tiada sesiapa boleh melihatnya selepas disimpan.",
       "setPin": "Tetapkan PIN",
       "change": "Tukar PIN",
       "saved": "PIN Pengurus disimpan.",
       "problems": {
-        "sign-in-failed": "Kata laluan itu tidak betul.",
-        "validation": "PIN Pengurus ialah 6 digit."
-      }
+        "sign-in-failed": "Kata laluan itu tidak betul."
+      },
+      "rule": "PIN Pengurus ialah 6 digit."
     }
   },
   "jobLists": {
@@ -1324,7 +1319,7 @@
     "jobsTitle": "Kerja",
     "today": "Hari ini",
     "allJobs": "Semua Kerja",
-    "branch": "Cawangan",
+    "branches": "Cawangan",
     "byStep": "Kerja mengikut langkah",
     "step": "Langkah",
     "allSteps": "Semua langkah",
@@ -1338,9 +1333,18 @@
     "noneMatchBody": "Cuba langkah atau tarikh yang lain.",
     "more": "Tunjuk lebih banyak Kerja",
     "noBranch": "Belum ada Cawangan untuk dipaparkan",
-    "refused": "Anda tiada akses kepada ini",
-    "problems": {
-      "validation": "Hari pertama mesti sama dengan atau sebelum hari terakhir."
+    "dates": {
+      "problems": {
+        "validation": "Hari pertama mesti sama dengan atau sebelum hari terakhir."
+      }
+    }
+  },
+  "passwords": {
+    "rule": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
+    "failures": {
+      "too-short": "Itu terlalu pendek.",
+      "common": "Itu antara kata laluan yang paling biasa.",
+      "other": "Pelayan tidak menerima kata laluan itu."
     }
   }
 }

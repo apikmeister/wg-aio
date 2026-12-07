@@ -25,12 +25,22 @@ export type ProblemInfo = {
   nextStarts?: string[];
 };
 
+function fieldErrors(error: unknown): { path?: unknown; message?: unknown }[] {
+  const raw = (error as { errors?: unknown } | null)?.errors;
+  return Array.isArray(raw) ? raw.map((e: unknown) => (e ?? {}) as { path?: unknown; message?: unknown }) : [];
+}
+
 // the fields a validation problem names, kept to the ones a form knows
 export function problemFields<F extends string>(error: unknown, known: readonly F[]): F[] {
-  const raw = (error as { errors?: unknown } | null)?.errors;
-  if (!Array.isArray(raw)) return [];
-  const paths = new Set(raw.map((e: unknown) => (e as { path?: unknown } | null)?.path));
+  const paths = new Set(fieldErrors(error).map((e) => e.path));
   return known.filter((f) => paths.has(f));
+}
+
+// what the server said about one field, e.g. which password rule failed
+export function problemFieldMessage(error: unknown, field: string): string | undefined {
+  if (problemFields(error, [field]).length === 0) return undefined;
+  const message = fieldErrors(error).find((e) => e.path === field)?.message;
+  return typeof message === "string" ? message : undefined;
 }
 
 // turns a problem+json body (or a thrown fetch) into something the forms can phrase

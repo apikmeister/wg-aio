@@ -4,18 +4,20 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
+import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
 import { ScreenProblem } from "@/components/problem-state";
-import { usePasswordRule } from "@/components/sign-in/password-from-link";
+import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { Choice } from "@/components/staff/widgets";
 import { useTheme } from "@/components/theme";
-import { api, dataOrThrow } from "@/lib/api/browser";
-import { LANG_COOKIE, LOCALES, isLocale, writePrefCookie } from "@/lib/prefs";
+import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { LOCALES } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 import { PROFILE_KEY } from "./queries";
-import type { StaffProfile } from "./queries";
+import type { StaffMe, StaffProfile } from "./queries";
+
+const SIX_DIGITS = /^\d{6}$/;
 
 function Done({ children }: { children: string }) {
   return (
@@ -27,7 +29,7 @@ function Done({ children }: { children: string }) {
 
 export function PasswordChange() {
   const t = useTranslations("profile.password");
-  const passwordRule = usePasswordRule();
+  const passwordFailure = usePasswordFailure();
   const queryClient = useQueryClient();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -42,7 +44,7 @@ export function PasswordChange() {
       void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
     },
   });
-  const rule = change.isError ? passwordRule(change.error, "newPassword") : undefined;
+  const failure = passwordFailure(change.error, "newPassword");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -56,12 +58,8 @@ export function PasswordChange() {
           <Label>{t("current")}</Label>
           <Input type="password" autoComplete="current-password" />
         </TextField>
-        <TextField value={next} onChange={setNext} isInvalid={!!rule}>
-          <Label>{t("new")}</Label>
-          <Input type="password" autoComplete="new-password" />
-          {rule ? <FieldError>{rule}</FieldError> : <Description>{t("hint")}</Description>}
-        </TextField>
-        {!rule && <ScreenProblem error={change.error} messages="profile.password" />}
+        <NewPasswordField label={t("new")} value={next} onChange={setNext} failure={failure} />
+        {!failure && <ScreenProblem error={change.error} messages="profile.password" />}
         {change.isSuccess && <Done>{t("changed")}</Done>}
         <Button
           type="submit"
@@ -77,24 +75,21 @@ export function PasswordChange() {
   );
 }
 
-// shows what is on screen; a save goes to the Login first, then the cookies follow for the next first paint
-export function Preferences() {
+// marks what the Login has saved; the sidebar switch may have painted this browser the other way
+export function Preferences({ me }: { me: StaffMe }) {
   const t = useTranslations("profile.prefs");
   const tTheme = useTranslations("theme");
   const tLanguage = useTranslations("language");
-  const locale = useLocale();
-  const router = useRouter();
   const queryClient = useQueryClient();
-  const { theme, setTheme } = useTheme();
+  const { theme: painted } = useTheme();
+  const apply = useApplySavedPrefs();
 
   const save = useMutation({
     mutationFn: (body: { uiLanguage: Locale } | { theme: Theme }) =>
       dataOrThrow(api.PUT("/api/admin/profile/preferences", { body })),
     onSuccess: (saved) => {
-      writePrefCookie(LANG_COOKIE, saved.uiLanguage);
-      setTheme(saved.theme);
       queryClient.setQueryData<StaffProfile>(PROFILE_KEY, (p) => p && { ...p, me: saved });
-      if (saved.uiLanguage !== locale) router.refresh();
+      apply(saved);
     },
   });
 
@@ -102,14 +97,27 @@ export function Preferences() {
     <Panel title={t("title")} live={false}>
       <Choice<Theme>
         label={t("theme")}
-        value={theme}
+        value={me.theme}
         isDisabled={save.isPending}
-        onChange={(picked) => save.mutate({ theme: picked })}
+        onChange={(theme) => save.mutate({ theme })}
         options={(["light", "dark"] as const).map((v) => ({ value: v, label: tTheme(v) }))}
       />
+      {painted !== me.theme && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-muted">{t("differs")}</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={save.isPending}
+            onPress={() => save.mutate({ theme: painted })}
+          >
+            {t("keep", { theme: tTheme(painted) })}
+          </Button>
+        </div>
+      )}
       <Choice<Locale>
         label={t("language")}
-        value={isLocale(locale) ? locale : null}
+        value={me.uiLanguage}
         isDisabled={save.isPending}
         onChange={(uiLanguage) => save.mutate({ uiLanguage })}
         options={LOCALES.map((l) => ({ value: l, label: tLanguage(l) }))}
@@ -123,12 +131,13 @@ export function Preferences() {
   );
 }
 
-// password re-entry first; the server refuses the PIN without it
+// the PIN's shape is checked here first, so a typo doesn't spend one of the password tries
 export function ManagerPin({ isSet }: { isSet: boolean }) {
   const t = useTranslations("profile.pin");
   const queryClient = useQueryClient();
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
+  const [badShape, setBadShape] = useState(false);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -141,10 +150,13 @@ export function ManagerPin({ isSet }: { isSet: boolean }) {
       void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
     },
   });
+  const pinRefused = badShape || problemFields(save.error, ["pin"]).length > 0;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate();
+    const fits = SIX_DIGITS.test(pin);
+    setBadShape(!fits);
+    if (fits) save.mutate();
   };
 
   return (
@@ -155,12 +167,12 @@ export function ManagerPin({ isSet }: { isSet: boolean }) {
           <Label>{t("password")}</Label>
           <Input type="password" autoComplete="current-password" />
         </TextField>
-        <TextField value={pin} onChange={setPin}>
+        <TextField value={pin} onChange={setPin} isInvalid={pinRefused}>
           <Label>{t("newPin")}</Label>
           <Input type="password" inputMode="numeric" autoComplete="off" className="max-w-40" />
-          <Description>{t("pinHint")}</Description>
+          {pinRefused ? <FieldError>{t("rule")}</FieldError> : <Description>{t("rule")}</Description>}
         </TextField>
-        <ScreenProblem error={save.error} messages="profile.pin" />
+        {!pinRefused && <ScreenProblem error={save.error} messages="profile.pin" />}
         {save.isSuccess && <Done>{t("saved")}</Done>}
         <Button
           type="submit"

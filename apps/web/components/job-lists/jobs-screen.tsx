@@ -2,55 +2,38 @@
 
 import { useState } from "react";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ProblemAlert } from "@/components/problem-state";
-import { EmptyState } from "@/components/states";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { EmptyState, PageSkeleton } from "@/components/states";
+import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import type { AdminBranch } from "@/lib/board";
 import { STEPS } from "@/lib/jobs";
-import { BranchPicker, JobRow, ListHeader, ListState, TextLink, useBranchChoice } from "./parts";
-import type { JobListItem } from "./parts";
+import { BranchPicker, JobRow, ListHeader, ListPage, useBranchChoice } from "./parts";
+import type { BranchChoice, JobListItem } from "./parts";
 
 type Step = JobListItem["step"];
 const ALL = "all";
 const FILTER_STEPS: readonly Step[] = [...STEPS, "cancelled"];
 
-export function JobsScreen() {
+export function JobsScreen({ branch }: { branch?: string | undefined }) {
   const t = useTranslations("jobLists");
-  const locale = useLocale();
-  const { branches, list, branch, pick } = useBranchChoice();
-
+  const { query, choice } = useBranchChoice(branch);
+  if (query.data && choice) return <BranchJobs choice={choice} />;
   return (
-    <div className="flex w-full flex-col gap-4">
-      <ListHeader
-        title={t("jobsTitle")}
-        lead={branch ? branchName(branch, locale) : null}
-        link={<TextLink href="/today">{t("today")}</TextLink>}
-      />
-      {!branches.data ? (
-        <ListState query={branches} />
-      ) : !branch ? (
-        <EmptyState title={t("noBranch")} />
-      ) : (
-        <BranchJobs branches={list} branch={branch} onPick={pick} />
-      )}
-    </div>
+    <ListPage wide>
+      <ListHeader title={t("jobsTitle")} />
+      {query.data ? <EmptyState title={t("noBranch")} /> : <QueryState query={query} rows={3} />}
+    </ListPage>
   );
 }
 
-function BranchJobs({
-  branches,
-  branch,
-  onPick,
-}: {
-  branches: AdminBranch[];
-  branch: AdminBranch;
-  onPick: (id: string) => void;
-}) {
+function BranchJobs({ choice }: { choice: BranchChoice }) {
   const t = useTranslations("jobLists");
+  const tStates = useTranslations("states");
   const tStep = useTranslations("dashboard.steps");
+  const locale = useLocale();
+  const { branch } = choice;
   const [step, setStep] = useState<Step | typeof ALL>(ALL);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -73,48 +56,63 @@ function BranchJobs({
         }),
       ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
   const rows = jobs.data?.pages.flatMap((p) => p.jobs) ?? [];
 
-  return (
-    <>
-      <div className="flex flex-col gap-3">
-        <BranchPicker branches={branches} branch={branch} onPick={onPick} />
-        <ToggleButtonGroup
-          aria-label={t("step")}
-          selectionMode="single"
-          disallowEmptySelection
-          size="sm"
-          className="flex-wrap"
-          selectedKeys={[step]}
-          onSelectionChange={(keys) => {
-            const [picked] = keys;
-            if (picked === ALL || FILTER_STEPS.includes(picked as Step)) setStep(picked as Step);
-          }}
-        >
-          <ToggleButton id={ALL}>{t("allSteps")}</ToggleButton>
-          {FILTER_STEPS.map((s) => (
-            <ToggleButton key={s} id={s}>
-              {tStep(s)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-        <div className="grid grid-cols-2 gap-3 sm:flex">
-          <TextField value={from} onChange={setFrom} className="min-w-0 sm:w-44">
-            <Label>{t("from")}</Label>
-            <Input type="date" />
-          </TextField>
-          <TextField value={to} onChange={setTo} className="min-w-0 sm:w-44">
-            <Label>{t("to")}</Label>
-            <Input type="date" />
-          </TextField>
-        </div>
-      </div>
+  // a role that never sees Jobs gets the refusal and nothing to filter
+  const refused = problemInfo(jobs.error).slug === "forbidden";
+  const open = !refused && (jobs.data !== undefined || jobs.isError);
+  const datesRefused = problemFields(jobs.error, ["from", "to"]).length > 0;
 
-      {jobs.isError && rows.length === 0 && problemInfo(jobs.error).slug === "validation" ? (
-        <ProblemAlert problem={problemInfo(jobs.error)} text={t("problems.validation")} />
-      ) : !jobs.data ? (
-        <ListState query={jobs} />
+  return (
+    <ListPage wide>
+      <ListHeader
+        title={t("jobsTitle")}
+        lead={open ? branchName(branch, locale) : null}
+        link={open ? { href: "/today", label: t("today") } : null}
+      />
+      {open && (
+        <div className="flex flex-col gap-3">
+          <BranchPicker choice={choice} path="/jobs" />
+          <ToggleButtonGroup
+            aria-label={t("step")}
+            selectionMode="single"
+            disallowEmptySelection
+            size="sm"
+            className="flex-wrap"
+            selectedKeys={[step]}
+            onSelectionChange={(keys) => {
+              const [picked] = keys;
+              if (picked === ALL || FILTER_STEPS.includes(picked as Step)) setStep(picked as Step);
+            }}
+          >
+            <ToggleButton id={ALL}>{t("allSteps")}</ToggleButton>
+            {FILTER_STEPS.map((s) => (
+              <ToggleButton key={s} id={s}>
+                {tStep(s)}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            <TextField value={from} onChange={setFrom} className="min-w-0 sm:w-44">
+              <Label>{t("from")}</Label>
+              <Input type="date" />
+            </TextField>
+            <TextField value={to} onChange={setTo} className="min-w-0 sm:w-44">
+              <Label>{t("to")}</Label>
+              <Input type="date" />
+            </TextField>
+          </div>
+        </div>
+      )}
+
+      {datesRefused ? (
+        <ScreenProblem error={jobs.error} messages="jobLists.dates" />
+      ) : !jobs.data || refused ? (
+        <QueryState query={jobs} rows={3} />
+      ) : jobs.isPlaceholderData ? (
+        <PageSkeleton label={tStates("loading")} rows={3} />
       ) : rows.length === 0 ? (
         <EmptyState title={t("noneMatch")} body={t("noneMatchBody")} />
       ) : (
@@ -136,6 +134,6 @@ function BranchJobs({
           )}
         </>
       )}
-    </>
+    </ListPage>
   );
 }

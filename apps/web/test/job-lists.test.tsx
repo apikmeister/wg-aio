@@ -102,7 +102,7 @@ describe("the Today list", () => {
     expect(within(rows[1]!).getByText(/10:00–13:30/)).toBeTruthy();
     expect(within(rows[1]!).getByText("Amir")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "QC" })).toBeNull();
-    // the Job screen comes later, so rows aren't links yet
+    // rows are plain text
     expect(within(inProgress).queryAllByRole("link")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
   });
@@ -117,24 +117,38 @@ describe("the Today list", () => {
     expect(within(group).getByText("Ahmad")).toBeTruthy();
   });
 
-  it("lets the Owner pick a Branch", async () => {
+  it("lets the Owner pick a Branch, kept in the address", async () => {
     branches(BRANCHES);
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
-    renderInApp(<TodayScreen />);
+    renderInApp(<TodayScreen branch={KOTA_DAMANSARA} />);
+    await screen.findByRole("list", { name: "Jobs by step" });
+    expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA);
+
+    const nav = screen.getByRole("navigation", { name: "Branches" });
+    expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(`/today?branch=${CHERAS}`);
+    expect(within(nav).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("starts on the first Branch when the address names none it knows", async () => {
+    branches(BRANCHES);
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen branch="nonsense" />);
     await screen.findByRole("list", { name: "Jobs by step" });
     expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
-
-    fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "Branch" })).getByRole("radio", { name: "Kota Damansara" }),
-    );
-    await waitFor(() => expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA));
   });
 
   it("offers no Branch choice to someone with one Branch", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen />);
     await screen.findByRole("list", { name: "Jobs by step" });
-    expect(screen.queryByRole("radiogroup", { name: "Branch" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
+  });
+
+  it("keeps its heading when there's no Branch to show", async () => {
+    branches([]);
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByText("No Branch to show yet")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeTruthy();
   });
 
   it("says when there are no Jobs today", async () => {
@@ -170,11 +184,14 @@ describe("the Today list", () => {
     expect(await screen.findByText("No Jobs today")).toBeTruthy();
   });
 
-  it("says so when the role never sees Jobs", async () => {
-    backend.on("GET /api/admin/branches", { status: 200, body: { branches: BRANCHES } });
+  it("shows only the refusal when the role never sees Jobs, though the Branches load", async () => {
+    branches(BRANCHES);
     backend.on("GET /api/admin/today", problemReply("forbidden", 403));
     renderInApp(<TodayScreen />);
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("Cheras")).toBeNull();
   });
 
   it("speaks the reader's language", async () => {
@@ -257,16 +274,27 @@ describe("the Jobs list", () => {
     expect(await screen.findByText("The first day must be on or before the last day.")).toBeTruthy();
   });
 
-  it("lets the Owner pick a Branch", async () => {
+  it("doesn't call every refused input reversed dates", async () => {
+    backend.on("GET /api/admin/jobs", (call) =>
+      call.query.has("from")
+        ? problemReply("validation", 400, { errors: [{ path: "from", message: "Invalid date" }] })
+        : problemReply("validation", 400, { errors: [{ path: "cursor", message: "Not a cursor" }] }),
+    );
+    renderInApp(<JobsScreen />);
+    expect(await screen.findByText("Check the highlighted details.")).toBeTruthy();
+    expect(screen.queryByText("The first day must be on or before the last day.")).toBeNull();
+  });
+
+  it("lets the Owner pick a Branch, kept in the address", async () => {
     branches(BRANCHES);
     backend.on("GET /api/admin/jobs", page([]));
-    renderInApp(<JobsScreen />);
+    renderInApp(<JobsScreen branch={KOTA_DAMANSARA} />);
     await screen.findByText("No Jobs match");
+    expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(KOTA_DAMANSARA);
 
-    fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "Branch" })).getByRole("radio", { name: "Kota Damansara" }),
-    );
-    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(KOTA_DAMANSARA));
+    const nav = screen.getByRole("navigation", { name: "Branches" });
+    expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(`/jobs?branch=${CHERAS}`);
+    expect(within(nav).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("shows a skeleton while loading", async () => {
@@ -296,10 +324,17 @@ describe("the Jobs list", () => {
     expect(await screen.findByText("No Jobs match")).toBeTruthy();
   });
 
-  it("says so when the role never sees Jobs", async () => {
+  it("shows only the refusal when the role never sees Jobs, though the Branches load", async () => {
+    branches(BRANCHES);
     backend.on("GET /api/admin/jobs", problemReply("forbidden", 403));
     renderInApp(<JobsScreen />);
+    // nothing to filter while the answer is out either
+    expect(screen.queryByRole("radiogroup", { name: "Step" })).toBeNull();
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Step" })).toBeNull();
+    expect(screen.queryByLabelText("From")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("links to today's list", async () => {

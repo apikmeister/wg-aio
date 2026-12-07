@@ -219,7 +219,7 @@ describe("changing the password", () => {
     renderInApp(<ProfileScreen />);
     await sessionsList();
     change("abcabcabcabc", "xyz");
-    expect(await screen.findByText("Use at least 10 characters.")).toBeTruthy();
+    expect(await screen.findByText("That's too short.")).toBeTruthy();
   });
 
   it("says how long to wait once locked", async () => {
@@ -242,16 +242,38 @@ describe("theme and interface language", () => {
     document.documentElement.className = "";
   });
 
-  it("marks the theme on screen and the language in use, even if the sidebar switch changed the theme", async () => {
-    // the Login says dark; the page was painted light
+  it("marks the Login's saved theme and language", async () => {
+    asRole("branch_manager", { me: me("branch_manager", { uiLanguage: "ms", theme: "light" }) });
     renderInApp(<ProfileScreen />, "ms");
     await screen.findByRole("list", { name: "Sesi aktif" });
     const prefs = region("Tema dan bahasa");
     expect((within(prefs).getByRole("radio", { name: "Mod cerah" }) as HTMLInputElement).checked).toBe(true);
     expect((within(prefs).getByRole("radio", { name: "Bahasa Melayu" }) as HTMLInputElement).checked).toBe(true);
+    // the screen matches the Login, so there's nothing extra to save
+    expect(within(prefs).queryByRole("button")).toBeNull();
+  });
+
+  it("saves the theme on screen when the sidebar switch changed it in this browser only", async () => {
+    // the Login says dark; the page was painted light
+    backend.on("PUT /api/admin/profile/preferences", { status: 200, body: me("branch_manager", { theme: "light" }) });
+    const writes = cookieWrites();
+    renderInApp(<ProfileScreen />);
+    await sessionsList();
+    const prefs = region("Theme and language");
+    expect((within(prefs).getByRole("radio", { name: "Dark mode" }) as HTMLInputElement).checked).toBe(true);
+
+    fireEvent.click(within(prefs).getByRole("button", { name: "Save Light mode to your Login" }));
+
+    await waitFor(() =>
+      expect((within(prefs).getByRole("radio", { name: "Light mode" }) as HTMLInputElement).checked).toBe(true),
+    );
+    expect(backend.callsTo("PUT /api/admin/profile/preferences").map((c) => c.body)).toEqual([{ theme: "light" }]);
+    expect(writes()).toContain("__Host-wg_theme=light");
+    expect(within(prefs).queryByRole("button")).toBeNull();
   });
 
   it("saves the theme to the Login, then paints it and sets the cookie", async () => {
+    asRole("branch_manager", { me: me("branch_manager", { theme: "light" }) });
     backend.on("PUT /api/admin/profile/preferences", { status: 200, body: me("branch_manager", { theme: "dark" }) });
     const writes = cookieWrites();
     renderInApp(<ProfileScreen />);
@@ -343,7 +365,17 @@ describe("the Manager PIN", () => {
     expect(backend.callsTo("PUT /api/admin/profile/pin")).toHaveLength(0);
   });
 
-  it("says what a PIN looks like when the server refuses it", async () => {
+  it("checks the PIN is 6 digits before spending a password check", async () => {
+    renderInApp(<ProfileScreen />);
+    await sessionsList();
+    const form = region("Manager PIN");
+    setPin("abcabcabcabc", "12ab");
+    await waitFor(() => expect(within(form).getByLabelText("New PIN").getAttribute("aria-invalid")).toBe("true"));
+    expect(within(form).getAllByText("A Manager PIN is 6 digits.").length).toBeGreaterThan(0);
+    expect(backend.calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+  });
+
+  it("marks the PIN when the server refuses it", async () => {
     backend.on("POST /api/admin/auth/reauth", { status: 204 });
     backend.on(
       "PUT /api/admin/profile/pin",
@@ -351,7 +383,18 @@ describe("the Manager PIN", () => {
     );
     renderInApp(<ProfileScreen />);
     await sessionsList();
-    setPin("abcabcabcabc", "12ab");
-    expect(await screen.findByText("A Manager PIN is 6 digits.")).toBeTruthy();
+    setPin("abcabcabcabc", "424242");
+    await waitFor(() =>
+      expect(within(region("Manager PIN")).getByLabelText("New PIN").getAttribute("aria-invalid")).toBe("true"),
+    );
+  });
+
+  it("shows the lockout and how long to wait when the password check is locked", async () => {
+    backend.on("POST /api/admin/auth/reauth", problemReply("locked", 429, { retryAfterSeconds: 900 }));
+    renderInApp(<ProfileScreen />);
+    await sessionsList();
+    setPin("abcabcabcabc", "424242");
+    expect(await screen.findByText("Too many tries. Try again in 15 minutes.")).toBeTruthy();
+    expect(backend.callsTo("PUT /api/admin/profile/pin")).toHaveLength(0);
   });
 });

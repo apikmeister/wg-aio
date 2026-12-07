@@ -3,10 +3,10 @@
 import { Button, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { MoonIcon, SunIcon, useTheme } from "@/components/theme";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { LANG_COOKIE, LOCALES, isLocale, writePrefCookie } from "@/lib/prefs";
+import { LOCALES, isLocale } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 
 const SHORT: Record<Locale, string> = { en: "EN", ms: "BM", "zh-CN": "中文" };
@@ -15,17 +15,13 @@ const SHORT: Record<Locale, string> = { en: "EN", ms: "BM", "zh-CN": "中文" };
 export function MemberPrefs() {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const apply = useApplySavedPrefs();
 
   const save = useMutation({
     mutationFn: (body: { uiLanguage: Locale } | { theme: Theme }) =>
       dataOrThrow(api.PUT("/api/club/profile/preferences", { body })),
-    onSuccess: (me) => {
-      writePrefCookie(LANG_COOKIE, me.uiLanguage);
-      setTheme(me.theme);
-      if (me.uiLanguage !== locale) router.refresh();
-    },
+    onSuccess: (me) => apply(me),
   });
 
   const toDark = theme === "light";

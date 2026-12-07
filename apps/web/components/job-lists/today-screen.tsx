@@ -1,71 +1,62 @@
 "use client";
 
 import { useId } from "react";
-import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { EmptyState } from "@/components/states";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { QueryState } from "@/components/problem-state";
+import { EmptyState, PageSkeleton } from "@/components/states";
+import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import type { AdminBranch } from "@/lib/board";
 import { formatCount, formatDate } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
-import { BranchPicker, JobRow, ListHeader, ListState, TextLink, useBranchChoice } from "./parts";
-import type { JobListItem } from "./parts";
+import { BranchPicker, JobRow, ListHeader, ListPage, useBranchChoice } from "./parts";
+import type { BranchChoice, JobListItem } from "./parts";
 
 const REFRESH_MS = 30_000;
 
-export function TodayScreen() {
+export function TodayScreen({ branch }: { branch?: string | undefined }) {
   const t = useTranslations("jobLists");
-  const { branches, list, branch, pick } = useBranchChoice();
-
-  if (!branches.data)
-    return (
-      <Frame lead={null}>
-        <ListState query={branches} />
-      </Frame>
-    );
-  if (!branch) return <EmptyState title={t("noBranch")} />;
-  return <BranchToday branches={list} branch={branch} onPick={pick} />;
-}
-
-function Frame({ lead, children }: { lead: string | null; children: ReactNode }) {
-  const t = useTranslations("jobLists");
+  const { query, choice } = useBranchChoice(branch);
+  if (query.data && choice) return <BranchToday choice={choice} />;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <ListHeader title={t("todayTitle")} lead={lead} link={<TextLink href="/jobs">{t("allJobs")}</TextLink>} />
-      {children}
-    </div>
+    <ListPage>
+      <ListHeader title={t("todayTitle")} />
+      {query.data ? <EmptyState title={t("noBranch")} /> : <QueryState query={query} rows={3} />}
+    </ListPage>
   );
 }
 
-function BranchToday({
-  branches,
-  branch,
-  onPick,
-}: {
-  branches: AdminBranch[];
-  branch: AdminBranch;
-  onPick: (id: string) => void;
-}) {
+function BranchToday({ choice }: { choice: BranchChoice }) {
   const t = useTranslations("jobLists");
+  const tStates = useTranslations("states");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
+  const { branch } = choice;
   const today = useQuery({
     queryKey: ["admin", "today", branch.id],
     queryFn: () => dataOrThrow(api.GET("/api/admin/today", { params: { query: { branchId: branch.id } } })),
     refetchInterval: REFRESH_MS,
+    placeholderData: keepPreviousData,
   });
 
-  const lead = today.data
-    ? `${branchName(branch, locale)} · ${formatDate(today.data.date, locale)}`
-    : branchName(branch, locale);
+  // a role that never sees Jobs gets the refusal and nothing to pick
+  const refused = problemInfo(today.error).slug === "forbidden";
+  const open = !refused && (today.data !== undefined || today.isError);
+  const name = branchName(branch, locale);
+  const lead = today.data && !today.isPlaceholderData ? `${name} · ${formatDate(today.data.date, locale)}` : name;
 
   return (
-    <Frame lead={lead}>
-      <BranchPicker branches={branches} branch={branch} onPick={onPick} />
-      {!today.data ? (
-        <ListState query={today} />
+    <ListPage>
+      <ListHeader
+        title={t("todayTitle")}
+        lead={open ? lead : null}
+        link={open ? { href: "/jobs", label: t("allJobs") } : null}
+      />
+      {open && <BranchPicker choice={choice} path="/today" />}
+      {!today.data || refused ? (
+        <QueryState query={today} rows={3} />
+      ) : today.isPlaceholderData ? (
+        <PageSkeleton label={tStates("loading")} rows={3} />
       ) : (
         <>
           <ul aria-label={t("byStep")} className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -85,7 +76,7 @@ function BranchToday({
           )}
         </>
       )}
-    </Frame>
+    </ListPage>
   );
 }
 

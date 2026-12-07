@@ -6,6 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("jobLists"))("todayTitle") };
 }
 
-export default function TodayPage() {
-  return <TodayScreen />;
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ branch?: string | string[] }> }) {
+  const { branch } = await searchParams;
+  return <TodayScreen branch={typeof branch === "string" ? branch : undefined} />;
 }

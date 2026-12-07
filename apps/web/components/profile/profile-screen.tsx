@@ -4,9 +4,8 @@ import { Button, Chip } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
-import { ProblemState, ScreenProblem } from "@/components/problem-state";
+import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { useSignedOut } from "@/components/sign-out-button";
-import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { ManagerPin, PasswordChange, Preferences } from "./forms";
@@ -15,7 +14,6 @@ import type { StaffProfile, StaffSession } from "./queries";
 
 export function ProfileScreen() {
   const t = useTranslations("profile");
-  const tStates = useTranslations("states");
   const profile = useQuery({
     queryKey: PROFILE_KEY,
     queryFn: () => dataOrThrow(api.GET("/api/admin/profile")),
@@ -24,13 +22,7 @@ export function ProfileScreen() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-      {profile.isPending ? (
-        <PageSkeleton label={tStates("loading")} />
-      ) : profile.isError ? (
-        <ProblemState error={profile.error} onRetry={() => void profile.refetch()} />
-      ) : (
-        <Loaded profile={profile.data} />
-      )}
+      {profile.data ? <Loaded profile={profile.data} /> : <QueryState query={profile} />}
     </div>
   );
 }
@@ -48,7 +40,7 @@ function Loaded({ profile }: { profile: StaffProfile }) {
       )}
       <Sessions sessions={profile.sessions} />
       <PasswordChange />
-      <Preferences />
+      <Preferences me={profile.me} />
       {profile.managerPin && <ManagerPin isSet={profile.managerPin.set} />}
     </>
   );

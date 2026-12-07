@@ -5,14 +5,14 @@ import { SignInCard } from "@/components/sign-in/sign-in-card";
 import { serverEnv } from "@/lib/server/env";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("account"))("forgotTitle") };
+  return { title: (await getTranslations("signInHelp"))("forgotTitle") };
 }
 
 export default async function ForgotPage() {
   const t = await getTranslations();
   const env = serverEnv();
   return (
-    <SignInCard app={t("app.admin")} title={t("account.forgotTitle")} lead={t("account.forgotLead")}>
+    <SignInCard app={t("app.admin")} title={t("signInHelp.forgotTitle")} lead={t("signInHelp.forgotLead")}>
       <ForgotPassword inboxHref={env.demoMode ? `${env.origins.root}/demo/inbox` : null} />
     </SignInCard>
   );

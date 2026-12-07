@@ -7,13 +7,14 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ProblemAlert } from "@/components/problem-state";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { linkStyle } from "@/components/links";
+import { ScreenProblem } from "@/components/problem-state";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
 
-// the answer is the same whether or not the account exists
+// the answer is the same whether or not anyone signs in with that email or phone
 export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null }) {
-  const t = useTranslations("account");
+  const t = useTranslations("signInHelp");
   const [identifier, setIdentifier] = useState("");
 
   const send = useMutation({
@@ -22,7 +23,7 @@ export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null
   });
 
   const back = (
-    <Link href="/sign-in" className="text-sm font-semibold underline underline-offset-4">
+    <Link href="/sign-in" className={`self-start ${linkStyle}`}>
       {t("backToSignIn")}
     </Link>
   );
@@ -42,14 +43,6 @@ export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null
     );
   }
 
-  const problem = send.isError ? problemInfo(send.error) : null;
-  const text =
-    problem?.slug === "too-many-requests"
-      ? t("problems.too-many-requests", { minutes: Math.max(1, Math.ceil((problem.retryAfterSeconds ?? 60) / 60)) })
-      : problem?.slug === "validation"
-        ? t("problems.validation")
-        : undefined;
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     send.mutate();
@@ -61,7 +54,7 @@ export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null
         <Label>{t("identifier")}</Label>
         <Input autoComplete="username" />
       </TextField>
-      <ProblemAlert problem={problem} text={text} />
+      <ScreenProblem error={send.error} messages="signInHelp" />
       <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!identifier.trim()}>
         {t("send")}
       </Button>
