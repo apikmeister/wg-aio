@@ -26,6 +26,7 @@ export type ProblemSlug =
   | "upload-missing"
   | "upload-rejected"
   | "vehicle-held"
+  | "already-in-garage"
   | "service-not-offered"
   | "add-on-rule"
   | "start-not-offered"

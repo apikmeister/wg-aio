@@ -126,6 +126,36 @@ export const clubVehicleRoute = createRoute({
   },
 });
 
+// letters and digits, with spaces or hyphens between, as on a number plate
+const PLATE = /^[A-Za-z0-9]+(?:[ -]+[A-Za-z0-9]+)*$/;
+
+export const VehicleCreateBody = z
+  .strictObject({
+    plate: z.string().trim().min(1).max(16).regex(PLATE),
+    make: z.string().trim().min(1).max(40),
+    model: z.string().trim().min(1).max(60),
+    colour: z.string().trim().min(1).max(40).optional(),
+    sizeClass: z.enum(SIZE_CLASSES),
+  })
+  .openapi("VehicleCreateBody");
+
+export const clubVehicleCreateRoute = createRoute({
+  method: "post",
+  path: "/api/club/vehicles",
+  summary:
+    "Add a Vehicle to the signed-in Customer's Garage. A plate already in someone else's Garage is held until Front Desk confirms the transfer at check-in.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(VehicleCreateBody) },
+  responses: {
+    201: { description: "Added, or held", ...json(VehicleSummary) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    403: problemResponse("Not the club site, or no Origin"),
+    404: problemResponse("Not a Member"),
+    409: problemResponse("The plate is already in this Customer's Garage"),
+  },
+});
+
 export const clubBookingQrRoute = createRoute({
   method: "get",
   path: "/api/club/bookings/{bookingId}/qr",
