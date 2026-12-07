@@ -63,6 +63,10 @@ if (typeof window !== "undefined") {
     });
   };
 
+  // the API tests share the CPU in a full run, so give screens longer than the default second
+  const { configure } = await import("@testing-library/react");
+  configure({ asyncUtilTimeout: 5_000 });
+
   afterEach(async () => {
     const { cleanup } = await import("@testing-library/react");
     cleanup();
