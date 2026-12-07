@@ -54,7 +54,6 @@ export type ProblemSlug =
   | "walk-in-not-waiting"
   | "no-bay-free"
   | "no-bay-before-closing"
-  | "job-not-in-qc"
   | "after-photo-needed"
   | "job-not-ready"
   | "points-steps"

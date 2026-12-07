@@ -19,20 +19,14 @@ import {
   service,
   voucher,
 } from "../db/schema/index.js";
-import { SEN_PER_POINT } from "../points.js";
-import { numberSettings } from "../settings.js";
+import { POINTS_MIN, POINTS_STEP, SEN_PER_POINT } from "../points.js";
+import { discountPctFor, tierDiscountSen } from "../tier-discount.js";
 
 type Reader = Pick<Db, "select">;
 type JobRow = typeof job.$inferSelect;
 type Tier = (typeof customer.$inferSelect)["tier"];
 type Name = z.infer<typeof Translated>;
 type Covers = { valueSen: number } | { serviceId: string };
-
-// Points are spent in steps of 20 (RM1), at least 100 (RM5) at a time
-const POINTS_STEP = 20;
-const POINTS_MIN = 100;
-
-export const spendableStep = (points: number) => points === 0 || (points >= POINTS_MIN && points % POINTS_STEP === 0);
 
 export type BillLine = {
   serviceId: string | null;
@@ -69,8 +63,6 @@ export type Bill = {
   balancePaidSen: number;
 };
 
-const discountOf = (priceSen: number, pct: number) => Math.floor((priceSen * pct) / 100);
-
 const coveredSen = (bill: Bill) =>
   bill.depositPaidSen + bill.balancePaidSen + bill.pointsSpent * SEN_PER_POINT + (bill.voucherUsed?.valueSen ?? 0);
 
@@ -93,7 +85,7 @@ function voucherValue(covers: Covers, lines: BillLine[], pct: number, leftSen: n
   if ("valueSen" in covers) return Math.min(covers.valueSen, leftSen);
   const line = lines.find((l) => l.serviceId === covers.serviceId);
   if (!line) return undefined;
-  const priced = line.priceSen - (line.tierDiscountable ? discountOf(line.priceSen, pct) : 0);
+  const priced = line.priceSen - (line.tierDiscountable ? tierDiscountSen(line.priceSen, pct) : 0);
   return Math.min(priced, leftSen);
 }
 
@@ -191,15 +183,14 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .innerJoin(branch, eq(branch.id, row.branchId))
     .where(eq(customer.id, row.customerId));
   const { tier, balance, companyId } = owner!;
-  const pctKey = `tier.${tier}.discount_pct` as const;
-  const pct = (await numberSettings(db, [pctKey]))[pctKey];
+  const pct = await discountPctFor(db, tier);
 
   const subtotalSen = lines.reduce((sum, l) => sum + l.priceSen, 0);
-  const tierDiscountSen = discountOf(
+  const discountSen = tierDiscountSen(
     lines.filter((l) => l.tierDiscountable).reduce((sum, l) => sum + l.priceSen, 0),
     pct,
   );
-  const afterDiscountSen = subtotalSen - tierDiscountSen;
+  const afterDiscountSen = subtotalSen - discountSen;
 
   const depositPaidSen = row.bookingId
     ? await paidOn(db, and(eq(payment.bookingId, row.bookingId), eq(payment.kind, "deposit")))
@@ -254,7 +245,7 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     subtotalSen,
     tier,
     tierDiscountPct: pct,
-    tierDiscountSen,
+    tierDiscountSen: discountSen,
     afterDiscountSen,
     vouchers: usable,
     voucherUsed,

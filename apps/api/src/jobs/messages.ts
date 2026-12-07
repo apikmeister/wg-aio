@@ -48,9 +48,9 @@ export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, 
 }
 
 // "Honda Civic FE (WXY 8812)", or whichever half is known
-const vehicleName = (car: { plate: string | null; make: string | null; model: string | null } | undefined) => {
-  const name = [car?.make, car?.model].filter(Boolean).join(" ");
-  return name && car?.plate ? `${name} (${car.plate})` : name || car?.plate || "";
+const vehicleName = (row: { plate: string | null; make: string | null; model: string | null } | undefined) => {
+  const name = [row?.make, row?.model].filter(Boolean).join(" ");
+  return name && row?.plate ? `${name} (${row.plate})` : name || row?.plate || "";
 };
 
 type ReadyJob = Pick<typeof jobTable.$inferSelect, "id" | "code" | "customerId" | "branchId" | "vehicleId">;
@@ -62,7 +62,7 @@ export async function sendJobReady(via: Pick<Db, "select" | "insert">, outbox: O
     .from(customer)
     .where(eq(customer.id, job.customerId));
   const [place] = await via.select({ name: branch.name }).from(branch).where(eq(branch.id, job.branchId));
-  const [car] = await via
+  const [vehicleRow] = await via
     .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
     .from(vehicle)
     .where(eq(vehicle.id, job.vehicleId));
@@ -75,7 +75,7 @@ export async function sendJobReady(via: Pick<Db, "select" | "insert">, outbox: O
       language: to!.language,
       event: "job.ready",
       body: render("jobReady", to!.language, {
-        vehicle: vehicleName(car),
+        vehicle: vehicleName(vehicleRow),
         branch: names[to!.language] ?? names.en,
         code: job.code,
         link,
@@ -98,7 +98,7 @@ type ProblemReport = {
 export async function sendProblemReported(via: Pick<Db, "select" | "insert">, outbox: Outbox, report: ProblemReport) {
   const { job, byLoginId, note } = report;
   const [reporter] = await via.select({ name: login.staffDisplayName }).from(login).where(eq(login.id, byLoginId));
-  const [car] = await via
+  const [vehicleRow] = await via
     .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
     .from(vehicle)
     .where(eq(vehicle.id, job.vehicleId));
@@ -117,7 +117,7 @@ export async function sendProblemReported(via: Pick<Db, "select" | "insert">, ou
   const values = {
     by: reporter?.name ?? "",
     code: job.code,
-    vehicle: car?.plate ?? [car?.make, car?.model].filter(Boolean).join(" "),
+    vehicle: vehicleRow?.plate ?? [vehicleRow?.make, vehicleRow?.model].filter(Boolean).join(" "),
     bay: jobBay?.code ?? "",
     note,
   };

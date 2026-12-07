@@ -7,6 +7,7 @@ import { can } from "../auth/permissions.js";
 import { branch, customer, termsAcceptance, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
+import { discountPctFor } from "../tier-discount.js";
 import { addDays, MINUTE, mytDay } from "../time.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { addOnRules, menuFor, pickServices } from "./menu.js";
@@ -35,8 +36,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [place] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
     if (!place) return { refused: problem(c, 404, "not-found") };
     const [owner] = await db.select({ tier: customer.tier }).from(customer).where(eq(customer.id, car.ownerCustomerId));
-    const key = `tier.${owner!.tier}.discount_pct` as const;
-    const tierDiscountPct = (await numberSettings(db, [key]))[key];
+    const tierDiscountPct = await discountPctFor(db, owner!.tier);
     return { car, branchId, tierDiscountPct, menu: await menuFor(db, branchId, car.sizeClass) };
   }
 

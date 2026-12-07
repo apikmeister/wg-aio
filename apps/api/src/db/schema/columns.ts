@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { AnyColumn } from "drizzle-orm";
 import { check, customType, timestamp, uuid } from "drizzle-orm/pg-core";
 import { v7 } from "uuid";
+import { POINTS_MIN, POINTS_STEP } from "../../points.js";
 
 export const id = () =>
   uuid()
@@ -29,5 +30,5 @@ export const boundedRange = (name: string, col: AnyColumn) =>
 export const e164 = (name: string, col: AnyColumn) => check(name, sql`${col} ~ '^\\+[1-9][0-9]{7,14}$'`);
 export const notNegative = (name: string, col: AnyColumn) => check(name, sql`${col} >= 0`);
 export const positive = (name: string, col: AnyColumn) => check(name, sql`${col} > 0`);
-// Points are spent in steps of 20, at least 100
-export const spendSteps = (col: AnyColumn) => sql`${col} >= 100 AND ${col} % 20 = 0`;
+export const spendSteps = (col: AnyColumn) =>
+  sql`${col} >= ${sql.raw(String(POINTS_MIN))} AND ${col} % ${sql.raw(String(POINTS_STEP))} = 0`;

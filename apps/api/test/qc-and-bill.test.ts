@@ -310,20 +310,23 @@ describe("QC", () => {
     expect((await qc(job.id, { result: "pass" }, staff.owner)).status).toBe(200);
   });
 
-  it("only acts on a Job at QC", async () => {
-    for (const step of ["checked_in", "in_progress", "ready"] as const) {
+  it("only acts on a Job at QC, refused the same way as other steps", async () => {
+    const refused: [Step, string][] = [
+      ["checked_in", "job-not-started"],
+      ["in_progress", "job-not-started"],
+      ["ready", "job-closed"],
+      ["collected", "job-closed"],
+      ["cancelled", "job-closed"],
+    ];
+    for (const [step, slug] of refused) {
       const job = await makeJob({ step });
       await afterPhoto(job.id);
-      const res = await qc(job.id, { result: "pass" });
-      expect(res.status, step).toBe(409);
-      expect(await problemType(res)).toBe("/problems/job-not-in-qc");
+      for (const body of [{ result: "pass" }, { result: "send_back", note: "Again" }]) {
+        const res = await qc(job.id, body);
+        expect(res.status, step).toBe(409);
+        expect(await problemType(res)).toBe(`/problems/${slug}`);
+      }
       expect((await jobRow(job.id)).step).toBe(step);
-    }
-    for (const step of ["collected", "cancelled"] as const) {
-      const job = await makeJob({ step });
-      const res = await qc(job.id, { result: "send_back", note: "Again" });
-      expect(res.status, step).toBe(409);
-      expect(await problemType(res)).toBe("/problems/job-closed");
     }
   });
 
@@ -470,8 +473,8 @@ const holdLots = async (holdId: string) =>
     points,
   }));
 
-// Ahmad on beat 6: Gold, 3,460 spendable, Fine Polish M + Ceramic Coating M with a RM100 Deposit
-async function beatSix() {
+// a Gold Customer with 3,460 spendable, Fine Polish M + Ceramic Coating M with a RM100 Deposit
+async function goldPolishAndCoating() {
   const m = await makeMember("en", "gold");
   const lots = await giveLots(m.customerId, [
     { points: 2460, expires: "2028-06-01" },
@@ -483,7 +486,7 @@ async function beatSix() {
 
 describe("the bill", () => {
   it("comes to RM997.50 after the Gold discount, RM897.50 due after the Deposit", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const body = await billOf(job.id, m);
     expect(body.lines.map((l) => [l.serviceId, l.priceSen, l.tierDiscountable]).sort()).toEqual(
       [
@@ -536,7 +539,7 @@ describe("the bill", () => {
   });
 
   it("lists only the Vouchers that can be used on this bill, with what each takes off", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const other = await makeMember();
     const value = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
     const coating = await giveVoucher(m.customerId, {
@@ -588,7 +591,7 @@ describe("the bill", () => {
 
 describe("choosing Points and a Voucher", () => {
   it("holds 2,000 Points from the soonest-expiring Lots and leaves RM797.50 to pay online", async () => {
-    const { m, job, soonest, later } = await beatSix();
+    const { m, job, soonest, later } = await goldPolishAndCoating();
     const res = await checkout(job.id, { points: 2000 }, m);
     expect(res.status).toBe(201);
     const body = (await res.json()) as { id: string };
@@ -632,7 +635,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("takes Points only in steps of 20 from 100", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     for (const points of [90, 110, 20, 99]) {
       const res = await checkout(job.id, { points }, m);
       expect(res.status, String(points)).toBe(422);
@@ -651,7 +654,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("starts over when the bill is reopened: the open checkout ends and its Points go back", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const first = (await (await checkout(job.id, { points: 2000 }, m)).json()) as { id: string };
     const second = await checkout(job.id, { points: 3460 }, m);
     expect(second.status).toBe(201);
@@ -669,7 +672,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("refuses spending in Points Debt", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     await pg.db.update(s.customer).set({ pointsBalance: -50 }).where(eq(s.customer.id, m.customerId));
     expect(await billOf(job.id, m)).toMatchObject({ pointsDebt: true, maxPoints: 0 });
     const res = await checkout(job.id, { points: 200 }, m);
@@ -717,7 +720,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("refuses Points worth more than what's left of the bill", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     await giveLots(m.customerId, [{ points: 20000, expires: "2028-09-01" }]);
     // RM997.50 less the RM100 Deposit leaves RM897.50: 17,940 Points at most
     expect(await billOf(job.id, m)).toMatchObject({ spendablePoints: 23460, maxPoints: 17940 });
@@ -742,7 +745,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("takes one usable Voucher off the bill before the Points", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const voucher = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
     const res = await checkout(job.id, { points: 2000, voucherId: voucher.id }, m);
     expect(res.status).toBe(201);
@@ -762,7 +765,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("refuses a second Voucher on the same Job", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, status: "used", usedOnJobId: job.id });
     const another = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
     expect(await billOf(job.id, m)).toMatchObject({ vouchers: [], voucherUsed: { valueSen: 2000 } });
@@ -773,7 +776,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("refuses a Voucher that can't be used here", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const other = await makeMember();
     const vouchers = [
       await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, expiresAt: new Date(myt("2026-12-01 12:00")) }),
@@ -816,7 +819,7 @@ describe("choosing Points and a Voucher", () => {
 
 describe("who is refused the bill", () => {
   it("treats someone else's Job like a missing one", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const other = await makeMember();
     for (const id of [job.id, uuid()]) {
       for (const res of [await bill(id, other), await checkout(id, { points: 0 }, other)]) {
@@ -829,7 +832,7 @@ describe("who is refused the bill", () => {
   });
 
   it("refuses the admin site, staff and no session", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const own = await makeJob({ customerId: ownManager.customerId, step: "ready" });
     for (const call of [
       (id: string, who: { cookie?: string | undefined }, site?: string) => bill(id, who, site),
@@ -847,7 +850,7 @@ describe("who is refused the bill", () => {
   });
 
   it("rejects invalid input against the contract", async () => {
-    const { m, job } = await beatSix();
+    const { m, job } = await goldPolishAndCoating();
     const invalid = [
       await bill("not-a-uuid", m),
       await checkout("not-a-uuid", { points: 0 }, m),

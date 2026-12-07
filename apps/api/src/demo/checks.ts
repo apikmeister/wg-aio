@@ -1,28 +1,26 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Client } from "pg";
 import { createAuditWriter } from "../audit.js";
+import { insertOnlineDeposit } from "../bookings/checkouts.js";
+import { menuFor, pickServices } from "../bookings/menu.js";
 import { sweepNoShows } from "../bookings/no-shows.js";
+import { depositRule, totals } from "../bookings/pricing.js";
 import { createDb } from "../db/client.js";
 import type { Db } from "../db/client.js";
-import {
-  agreedWork,
-  agreedWorkLine,
-  booking,
-  job,
-  payment,
-  serviceRate,
-  walkInEntry,
-  vehicle,
-} from "../db/schema/index.js";
-import { amountDue, loadBill, maxPoints } from "../jobs/bill.js";
+import { booking, bookingLine, customer, job, walkInEntry, vehicle } from "../db/schema/index.js";
+import type { ActorAudit } from "../http/actor-audit.js";
+import { addVersion, bookedLines, repriced } from "../jobs/agreed-work.js";
+import { Conflict } from "../jobs/change.js";
+import { startCheckout } from "../jobs/checkout.js";
 import { extendJob } from "../jobs/overrun.js";
 import { createOutbox } from "../messages/outbox.js";
+import { discountPctFor } from "../tier-discount.js";
 import { mytAt } from "../time.js";
 import { assignFromQueue } from "../walk-ins/queue.js";
 import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
 import { bayId, BRANCHES, COMPANY, serviceId } from "./seed/catalogue.js";
-import { persona, staffId } from "./seed/people.js";
+import { persona, personaLoginId, staffId } from "./seed/people.js";
 import { STORY_DAY } from "./seed/story.js";
 
 type Query = Pick<Client, "query">;
@@ -70,13 +68,24 @@ export const SEED_CHECKS: Check[] = [
     name: "Beat 6 bill",
     run: (q) =>
       storyMorning(q, async (db) => {
-        const civic = await civicAtReady(db);
-        if (!civic) return "Ahmad's Civic isn't in G2";
-        const bill = await loadBill(db, civic, mytAt(STORY_DAY, "20:30"));
-        return same(
-          { afterDiscount: bill.afterDiscountSen, online: amountDue(bill, 0, 2000), canSpend: maxPoints(bill) >= 2000 },
-          { afterDiscount: 99750, online: 79750, canSpend: true },
-        );
+        const { civic, problem } = await civicAtReady(db);
+        if (!civic) return problem;
+        const at = mytAt(STORY_DAY, "20:30");
+        const audit = auditAt(db, at);
+        const actorLoginId = personaLoginId("ahmad");
+        const record: ActorAudit = (entry, via) =>
+          audit.write({ ...entry, actorLoginId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
+        try {
+          // he chooses 2,000 Points and no Voucher, through the same rules as the Member App
+          const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, { now: at, record });
+          return same(
+            { afterDiscount: bill.afterDiscountSen, online: checkout.amountSen },
+            { afterDiscount: 99750, online: 79750 },
+          );
+        } catch (e) {
+          if (e instanceof Conflict) return `checkout refused: ${e.slug}`;
+          throw e;
+        }
       }),
   },
   { name: "Beat 7 earn" },
@@ -222,57 +231,41 @@ async function pullHrv(db: Db, at: Date) {
   await assignFromQueue(db, deps, ctx, { entryId: hrv!.id, bayId: bayId("chr", "F1") });
 }
 
-// Ahmad's Civic at 20:30: the RM100 Deposit paid, Fine Polish M + Ceramic Coating M agreed, through QC
+// Ahmad's Civic at 20:30, priced the way booking and check-in price it, with the Deposit paid
 async function civicAtReady(db: Db) {
   const [found] = await db
     .select({ job, booking })
     .from(job)
     .innerJoin(booking, eq(booking.id, job.bookingId))
     .where(eq(booking.code, "BSTORYG2"));
-  if (!found) return undefined;
-  const paidAt = mytAt(STORY_DAY, "08:30");
-  await db.insert(payment).values({
-    bookingId: found.booking.id,
-    companyId: COMPANY.detailing,
-    branchId: BRANCHES.chr.id,
-    kind: "deposit",
-    channel: "online",
+  if (!found) return { problem: "Ahmad's Civic isn't in G2" };
+  const { job: civic, booking: booked } = found;
+
+  const menu = await menuFor(db, booked.branchId, booked.sizeClass);
+  const picked = pickServices(menu, [serviceId("fine_polish"), serviceId("ceramic_coating")]);
+  if (!picked.ok) return { problem: picked.message };
+  const [owner] = await db.select({ tier: customer.tier }).from(customer).where(eq(customer.id, civic.customerId));
+  const price = totals(picked.items, await discountPctFor(db, owner!.tier), await depositRule(db));
+  await db.insert(bookingLine).values(
+    picked.items.map((item, i) => ({
+      bookingId: booked.id,
+      seq: i + 1,
+      serviceId: item.id,
+      priceSen: item.priceSen,
+      durationMin: item.durationMin,
+    })),
+  );
+  await insertOnlineDeposit(db, booked, {
     method: "duitnow_qr",
-    amountSen: found.booking.depositRequiredSen,
-    status: "succeeded",
-    paidAt,
-    sourceKey: "seed-check:beat6:deposit",
+    amountSen: price.depositSen,
+    paidAt: mytAt(STORY_DAY, "08:30"),
+    sourceKey: "seed-check:civic-deposit",
   });
-  // priced from the seeded rates, as check-in would
-  const rates = await db
-    .select()
-    .from(serviceRate)
-    .where(
-      and(
-        inArray(serviceRate.serviceId, [serviceId("fine_polish"), serviceId("ceramic_coating")]),
-        eq(serviceRate.sizeClass, "M"),
-      ),
-    );
-  const work = rates.map((r) => ({
-    serviceId: r.serviceId,
-    priceSen: r.priceSen,
-    durationMin: r.durationMin,
-    tierDiscountable: true,
-  }));
-  const [agreed] = await db
-    .insert(agreedWork)
-    .values({
-      jobId: found.job.id,
-      version: 1,
-      status: "agreed",
-      totalSen: work.reduce((sum, l) => sum + l.priceSen, 0),
-      approval: "in_app",
-      decidedAt: paidAt,
-    })
-    .returning();
-  await db.insert(agreedWorkLine).values(work.map((l) => ({ ...l, agreedWorkId: agreed!.id })));
-  const [ready] = await db.update(job).set({ step: "ready" }).where(eq(job.id, found.job.id)).returning();
-  return ready;
+
+  const lines = await repriced(db, await bookedLines(db, booked.id), civic.sizeClass);
+  await addVersion(db, civic.id, 1, lines, { approval: "in_app", at: mytAt(STORY_DAY, "10:20") });
+  const [ready] = await db.update(job).set({ step: "ready" }).where(eq(job.id, civic.id)).returning();
+  return { civic: ready! };
 }
 
 // where a car's live Booking or Job sits on the story day, as "F1" and "13:00-16:30"
