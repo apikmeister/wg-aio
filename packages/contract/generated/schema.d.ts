@@ -4947,6 +4947,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/jobs/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bill for one of the Customer's Ready Jobs: the Tier discount on catalogue Services, usable Vouchers, spendable Points, the most Points allowed, the Deposit paid and the amount due */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobBill"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job, or not this Customer's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/jobs/{id}/cancel": {
         parameters: {
             query?: never;
@@ -5019,6 +5102,102 @@ export interface paths {
                 };
                 /** @description The Agreed Work wasn't declined, or the Job is past check-in */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/jobs/{id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JobCheckoutBody"];
+                };
+            };
+            responses: {
+                /** @description The checkout */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JobCheckout"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job, or not this Customer's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready, or the Voucher and Points cover the whole bill */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Points not in steps of 20 from 100, more than spendable or than the bill, Points Debt, or a Voucher that can't be used here */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5201,6 +5380,102 @@ export interface paths {
                     };
                 };
                 /** @description A photo isn't a Problem photo of this Job */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/qc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pass a Job at QC or send it back. A pass needs an after photo, moves the Job to Ready and tells the Customer in their message language. A send back returns it to In Progress with a note. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JobQcBody"];
+                };
+            };
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't at QC, or another request moved it first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No after photo yet */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -7675,9 +7950,87 @@ export interface components {
             /** Format: uuid */
             detailerLoginId: string;
         };
+        JobBill: {
+            /** Format: uuid */
+            jobId: string;
+            jobCode: string;
+            lines: components["schemas"]["BillLine"][];
+            subtotalSen: number;
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            tierDiscountPct: number;
+            tierDiscountSen: number;
+            afterDiscountSen: number;
+            vouchers: components["schemas"]["BillVoucher"][];
+            voucherUsed: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+            spendablePoints: number;
+            pointsDebt: boolean;
+            maxPoints: number;
+            pointsSpent: number;
+            depositPaidSen: number;
+            balancePaidSen: number;
+            amountDueSen: number;
+        };
+        BillLine: {
+            /** Format: uuid */
+            serviceId: string | null;
+            /** Format: uuid */
+            quotationLineId: string | null;
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            customDescription: string | null;
+            priceSen: number;
+            tierDiscountable: boolean;
+        };
+        BillVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            covers: {
+                valueSen: number;
+            } | {
+                /** Format: uuid */
+                serviceId: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+            valueSen: number;
+            maxPoints: number;
+        };
         JobCancelBody: {
             /** @enum {string} */
             reason: "agreed_work_declined";
+        };
+        JobCheckout: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobId: string;
+            amountSen: number;
+            /** @enum {string} */
+            status: "open" | "succeeded" | "failed" | "expired";
+            /** Format: date-time */
+            expiresAt: string;
+            secondsLeft: number;
+            methods: ("duitnow_qr" | "fpx" | "card")[];
+            points: number;
+            pointsValueSen: number;
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+        };
+        JobCheckoutBody: {
+            /** Format: uuid */
+            voucherId?: string;
+            /** @description 0, or steps of 20 from 100 */
+            points: number;
         };
         JobExtension: {
             /** Format: uuid */
@@ -7716,6 +8069,11 @@ export interface components {
         JobProblemBody: {
             note: string;
             photoIds?: string[];
+        };
+        JobQcBody: {
+            /** @enum {string} */
+            result: "pass" | "send_back";
+            note?: string;
         };
         DetailerJob: {
             /** Format: uuid */

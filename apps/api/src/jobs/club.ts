@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import { agreedWorkDecideRoute, clubAgreedWorkRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import type { Db } from "../db/client.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
 import { agreedWork, job, jobEvent } from "../db/schema/index.js";
@@ -15,15 +16,15 @@ import type { Acting } from "./change.js";
 
 const DECIDED = { agree: "agreed", decline: "declined" } as const;
 
+// someone else's Job looks the same as one that isn't there
+export async function ownJob(db: Pick<Db, "select">, c: Context<AppEnv>, id: string, permission: Permission) {
+  const [row] = await db.select().from(job).where(eq(job.id, id));
+  return row && can(c.get("member"), permission, { customerId: row.customerId }).ok ? row : undefined;
+}
+
 // the Customer's side of Agreed Work
 export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
-
-  // someone else's Job looks the same as one that isn't there
-  async function ownJob(c: Context<AppEnv>, id: string, permission: Permission) {
-    const [row] = await db.select().from(job).where(eq(job.id, id));
-    return row && can(c.get("member"), permission, { customerId: row.customerId }).ok ? row : undefined;
-  }
 
   const view = async (row: typeof job.$inferSelect) => ({
     jobId: row.id,
@@ -34,7 +35,7 @@ export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(clubAgreedWorkRoute, async (c) => {
-    const row = await ownJob(c, c.req.valid("param").id, "club.view");
+    const row = await ownJob(db, c, c.req.valid("param").id, "club.view");
     if (!row) return problem(c, 404, "not-found");
     return c.json(await view(row), 200);
   });
@@ -42,7 +43,7 @@ export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   app.openapi(agreedWorkDecideRoute, async (c) => {
     const { id, version } = c.req.valid("param");
     const { decision } = c.req.valid("json");
-    const row = await ownJob(c, id, "agreedWork.decide");
+    const row = await ownJob(db, c, id, "agreedWork.decide");
     if (!row) return problem(c, 404, "not-found");
     // only the newest version, and only once it has been sent
     const latest = await latestVersion(db, row.id);

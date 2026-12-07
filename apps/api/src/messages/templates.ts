@@ -50,6 +50,11 @@ const TEMPLATES = {
     "zh-CN":
       "Wheelersgate {branch} 的前一辆车需要更长时间，您在 {start} 的预约 {code} 可能会延后开始。我们会尽快与您联系。",
   },
+  jobReady: {
+    en: "Your {vehicle} is ready at Wheelersgate {branch}. See the bill for job {code} and pay here: {link}",
+    ms: "{vehicle} anda sudah siap di Wheelersgate {branch}. Lihat bil untuk kerja {code} dan bayar di sini: {link}",
+    "zh-CN": "您的 {vehicle} 已在 Wheelersgate {branch} 完工。请在此查看工单 {code} 的账单并付款：{link}",
+  },
   yourTurn: {
     en: "It's your turn at Wheelersgate {branch}. Please bring your car to Bay {bay}.",
     ms: "Giliran anda di Wheelersgate {branch}. Sila bawa kereta anda ke Bay {bay}.",

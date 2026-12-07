@@ -29,6 +29,41 @@ const stillHeld = (id: string, now: Date) =>
   and(eq(booking.id, id), eq(booking.status, "tentative"), gt(booking.holdExpiresAt, now));
 const stillOpen = (id: string) => and(eq(onlineCheckout.id, id), eq(onlineCheckout.status, "open"));
 
+type DepositPaid = { method: OnlineMethod; amountSen: number; paidAt: Date; sourceKey: string };
+
+// a Deposit paid online, kept by the Company the Branch belongs to
+export async function insertOnlineDeposit(
+  tx: Tx,
+  { id, branchId }: { id: string; branchId: string },
+  paid: DepositPaid,
+) {
+  const [owner] = await tx.select({ companyId: branch.companyId }).from(branch).where(eq(branch.id, branchId));
+  const [deposit] = await tx
+    .insert(payment)
+    .values({
+      bookingId: id,
+      companyId: owner!.companyId,
+      branchId,
+      kind: "deposit",
+      channel: "online",
+      status: "succeeded",
+      ...paid,
+    })
+    .returning();
+  return deposit!;
+}
+
+// the countdown runs on the Demo Clock, which the browser doesn't know
+export function checkoutTiming(checkout: Pick<typeof onlineCheckout.$inferSelect, "status" | "expiresAt">, now: Date) {
+  const msLeft = checkout.expiresAt.getTime() - now.getTime();
+  const open = checkout.status === "open";
+  return {
+    status: open && msLeft <= 0 ? ("expired" as const) : checkout.status,
+    expiresAt: checkout.expiresAt.toISOString(),
+    secondsLeft: open ? Math.max(0, Math.ceil(msLeft / 1000)) : 0,
+  };
+}
+
 // rows are taken Booking first, then its claim, then the checkout, the same order as the hold release
 async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Settling, method: OnlineMethod) {
   const [confirmed] = await tx
@@ -43,31 +78,18 @@ async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Se
     .where(stillOpen(found.checkout.id))
     .returning();
   if (!closed) throw new AlreadySettled();
-  const [owner] = await tx
-    .select({ companyId: branch.companyId })
-    .from(branch)
-    .where(eq(branch.id, confirmed.branchId));
-  const [deposit] = await tx
-    .insert(payment)
-    .values({
-      bookingId: confirmed.id,
-      companyId: owner!.companyId,
-      branchId: confirmed.branchId,
-      kind: "deposit",
-      channel: "online",
-      method,
-      amountSen: closed.amountSen,
-      status: "succeeded",
-      paidAt: now,
-      sourceKey: closed.id,
-    })
-    .returning();
+  const deposit = await insertOnlineDeposit(tx, confirmed, {
+    method,
+    amountSen: closed.amountSen,
+    paidAt: now,
+    sourceKey: closed.id,
+  });
   await record(
     {
       action: "payment.create",
       targetType: "payment",
-      targetId: deposit!.id,
-      after: { kind: "deposit", method, amountSen: deposit!.amountSen, bookingId: confirmed.id },
+      targetId: deposit.id,
+      after: { kind: "deposit", method, amountSen: deposit.amountSen, bookingId: confirmed.id },
     },
     tx,
   );
@@ -132,21 +154,15 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return row && can(c.get("member"), permission, { customerId: row.booking.customerId }).ok ? row : undefined;
   }
 
-  const view = ({ checkout, booking: b, quotationRequestId }: CheckoutWithBooking, now: Date) => {
-    const msLeft = checkout.expiresAt.getTime() - now.getTime();
-    const open = checkout.status === "open";
-    return {
-      id: checkout.id,
-      purpose: checkout.purpose,
-      amountSen: checkout.amountSen,
-      status: open && msLeft <= 0 ? ("expired" as const) : checkout.status,
-      expiresAt: checkout.expiresAt.toISOString(),
-      secondsLeft: open ? Math.max(0, Math.ceil(msLeft / 1000)) : 0,
-      methods: [...ONLINE_METHODS],
-      booking: { id: b.id, code: b.code, status: b.status },
-      quotationRequestId,
-    };
-  };
+  const view = ({ checkout, booking: b, quotationRequestId }: CheckoutWithBooking, now: Date) => ({
+    id: checkout.id,
+    purpose: checkout.purpose,
+    amountSen: checkout.amountSen,
+    ...checkoutTiming(checkout, now),
+    methods: [...ONLINE_METHODS],
+    booking: { id: b.id, code: b.code, status: b.status },
+    quotationRequestId,
+  });
 
   app.openapi(checkoutRoute, async (c) => {
     const found = await find(c, c.req.valid("param").id, "club.view");

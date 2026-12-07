@@ -15,7 +15,7 @@ import {
 import { booking } from "./bookings.js";
 import { job } from "./jobs.js";
 import { branch, company } from "./org.js";
-import { pointsHold } from "./points.js";
+import { pointsHold, voucher } from "./points.js";
 import { carSale } from "./showroom.js";
 
 const onlineMethods = sql.raw(ONLINE_METHODS.map((m) => `'${m}'`).join(", "));
@@ -97,6 +97,8 @@ export const onlineCheckout = pgTable(
     jobId: uuid(),
     amountSen: integer().notNull(),
     pointsHoldId: uuid().references(() => pointsHold.id),
+    // the Voucher chosen for a Job's balance, used when the payment succeeds
+    voucherId: uuid().references(() => voucher.id),
     expiresAt: tstz().notNull(),
     status: checkoutStatus().notNull(),
     ...timestamps,
@@ -104,10 +106,15 @@ export const onlineCheckout = pgTable(
   (t) => [
     index().on(t.expiresAt),
     index().on(t.pointsHoldId),
-    // one open checkout per Booking
+    index().on(t.voucherId),
+    // one open checkout per Booking, and per Job
     uniqueIndex("online_checkout_open_booking")
       .on(t.bookingId)
       .where(sql`${t.status} = 'open'`),
+    uniqueIndex("online_checkout_open_job")
+      .on(t.jobId)
+      .where(sql`${t.status} = 'open'`),
+    check("online_checkout_voucher", sql`${t.voucherId} IS NULL OR ${t.purpose} = 'job_balance'`),
     positive("online_checkout_amount", t.amountSen),
     check(
       "online_checkout_owner",

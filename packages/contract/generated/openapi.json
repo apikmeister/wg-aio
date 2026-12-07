@@ -5128,6 +5128,243 @@
         ],
         "additionalProperties": false
       },
+      "JobBill": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobCode": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillLine"
+            }
+          },
+          "subtotalSen": {
+            "type": "integer"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "tierDiscountPct": {
+            "type": "integer"
+          },
+          "tierDiscountSen": {
+            "type": "integer"
+          },
+          "afterDiscountSen": {
+            "type": "integer"
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillVoucher"
+            }
+          },
+          "voucherUsed": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "valueSen"
+            ],
+            "additionalProperties": false
+          },
+          "spendablePoints": {
+            "type": "integer"
+          },
+          "pointsDebt": {
+            "type": "boolean"
+          },
+          "maxPoints": {
+            "type": "integer"
+          },
+          "pointsSpent": {
+            "type": "integer"
+          },
+          "depositPaidSen": {
+            "type": "integer"
+          },
+          "balancePaidSen": {
+            "type": "integer"
+          },
+          "amountDueSen": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobId",
+          "jobCode",
+          "lines",
+          "subtotalSen",
+          "tier",
+          "tierDiscountPct",
+          "tierDiscountSen",
+          "afterDiscountSen",
+          "vouchers",
+          "voucherUsed",
+          "spendablePoints",
+          "pointsDebt",
+          "maxPoints",
+          "pointsSpent",
+          "depositPaidSen",
+          "balancePaidSen",
+          "amountDueSen"
+        ],
+        "additionalProperties": false
+      },
+      "BillLine": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "quotationLineId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "customDescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "tierDiscountable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "serviceId",
+          "quotationLineId",
+          "name",
+          "customDescription",
+          "priceSen",
+          "tierDiscountable"
+        ],
+        "additionalProperties": false
+      },
+      "BillVoucher": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reward",
+              "welcome_ceramic"
+            ]
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "valueSen": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "valueSen"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "serviceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "serviceId"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valueSen": {
+            "type": "integer"
+          },
+          "maxPoints": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "covers",
+          "expiresAt",
+          "valueSen",
+          "maxPoints"
+        ],
+        "additionalProperties": false
+      },
       "JobCancelBody": {
         "type": "object",
         "properties": {
@@ -5140,6 +5377,107 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "JobCheckout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountSen": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "succeeded",
+              "failed",
+              "expired"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsLeft": {
+            "type": "integer"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "duitnow_qr",
+                "fpx",
+                "card"
+              ]
+            }
+          },
+          "points": {
+            "type": "integer"
+          },
+          "pointsValueSen": {
+            "type": "integer"
+          },
+          "voucher": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "valueSen"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "amountSen",
+          "status",
+          "expiresAt",
+          "secondsLeft",
+          "methods",
+          "points",
+          "pointsValueSen",
+          "voucher"
+        ],
+        "additionalProperties": false
+      },
+      "JobCheckoutBody": {
+        "type": "object",
+        "properties": {
+          "voucherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000,
+            "description": "0, or steps of 20 from 100"
+          }
+        },
+        "required": [
+          "points"
         ],
         "additionalProperties": false
       },
@@ -5271,6 +5609,27 @@
         },
         "required": [
           "note"
+        ],
+        "additionalProperties": false
+      },
+      "JobQcBody": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "send_back"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "result"
         ],
         "additionalProperties": false
       },
@@ -10884,6 +11243,89 @@
         }
       }
     },
+    "/api/club/jobs/{id}/bill": {
+      "get": {
+        "summary": "The bill for one of the Customer's Ready Jobs: the Tier discount on catalogue Services, usable Vouchers, spendable Points, the most Points allowed, the Deposit paid and the amount due",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobBill"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't Ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/jobs/{id}/cancel": {
       "post": {
         "summary": "Cancel a Job whose Agreed Work was declined. The Deposit is refunded in full to its original method.",
@@ -10966,6 +11408,109 @@
           },
           "409": {
             "description": "The Agreed Work wasn't declined, or the Job is past check-in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/jobs/{id}/checkout": {
+      "post": {
+        "summary": "Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobCheckoutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The checkout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCheckout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job, or not this Customer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't Ready, or the Voucher and Points cover the whole bill",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Points not in steps of 20 from 100, more than spendable or than the bill, Points Debt, or a Voucher that can't be used here",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11162,6 +11707,109 @@
           },
           "422": {
             "description": "A photo isn't a Problem photo of this Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/qc": {
+      "post": {
+        "summary": "Pass a Job at QC or send it back. A pass needs an after photo, moves the Job to Ready and tells the Customer in their message language. A send back returns it to In Progress with a note.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobQcBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't at QC, or another request moved it first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No after photo yet",
             "content": {
               "application/problem+json": {
                 "schema": {

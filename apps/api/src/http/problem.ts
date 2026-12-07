@@ -53,7 +53,16 @@ export type ProblemSlug =
   | "not-a-no-show"
   | "walk-in-not-waiting"
   | "no-bay-free"
-  | "no-bay-before-closing";
+  | "no-bay-before-closing"
+  | "after-photo-needed"
+  | "job-not-ready"
+  | "points-steps"
+  | "points-debt"
+  | "not-enough-points"
+  | "points-over-bill"
+  | "voucher-not-usable"
+  | "voucher-already-used"
+  | "fully-covered";
 
 type Extra = {
   errors?: { path: string; message: string }[];

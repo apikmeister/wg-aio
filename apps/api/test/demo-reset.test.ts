@@ -63,7 +63,7 @@ describe("Reset demo", () => {
     expect(status).toEqual({
       "Ahmad's start": "passed",
       "G2 at 10:00": "passed",
-      "Beat 6 bill": "not-built-yet",
+      "Beat 6 bill": "passed",
       "Beat 7 earn": "not-built-yet",
       "+7 days": "not-built-yet",
       "F1 no-show": "passed",

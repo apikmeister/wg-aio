@@ -51,6 +51,7 @@ const PERMISSIONS = {
   "booking.create": { customer: self },
   "club.view": { customer: self },
   "agreedWork.decide": { customer: self },
+  "checkout.online": { customer: self },
   "quotation.view": { customer: self },
   "quotation.act": { customer: self },
   "profile.edit": { customer: self },
