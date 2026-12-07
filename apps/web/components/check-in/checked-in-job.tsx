@@ -15,7 +15,7 @@ import { vehicleName } from "@/lib/club";
 import { formatCount } from "@/lib/format";
 import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
-import { isPhotoType, PHOTO_TYPES, uploadBeforePhoto } from "@/lib/uploads";
+import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
 import { AgreedWorkEditor } from "./agreed-work-editor";
 import { CheckInProblem, Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
@@ -95,7 +95,7 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
     mutationFn: async (files: File[]) => {
       setProgress({ done: 0, total: files.length });
       for (const [i, file] of files.entries()) {
-        await uploadBeforePhoto(data.job.id, file);
+        await uploadJobPhoto(data.job.id, file, "job_before");
         setProgress({ done: i + 1, total: files.length });
       }
     },

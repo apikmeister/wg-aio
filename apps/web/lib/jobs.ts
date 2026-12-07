@@ -11,6 +11,16 @@ export type ClubAgreedWork = Json<"/api/club/jobs/{id}/agreed-work", "get">;
 export type ClubJob = Json<"/api/club/jobs/{id}", "get">;
 export type JobPhoto = ClubJob["photos"][number];
 export type JobStep = ClubJob["step"];
+export type DetailerJob = Json<"/api/admin/my-jobs/{id}", "get">;
+
+// the dots on the Detailer's view; Agreed Work sits between check-in and the work starting
+export const DETAILER_STEPS = ["check_in", "agreed_work", "in_progress", "qc", "ready", "collected"] as const;
+export type DetailerStep = (typeof DETAILER_STEPS)[number] | "cancelled";
+
+export const detailerStep = ({ step, agreedWork }: Pick<DetailerJob, "step" | "agreedWork">): DetailerStep => {
+  if (step !== "checked_in") return step;
+  return agreedWork.status === "agreed" ? "agreed_work" : "check_in";
+};
 
 // the steps a Job moves through, as the Customer sees them
 export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] as const satisfies JobStep[];
