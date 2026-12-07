@@ -287,11 +287,6 @@
       "day": "Hari",
       "earlier": "Hari lebih awal",
       "later": "Hari kemudian",
-      "time": "Masa mula",
-      "loadingTimes": "Memuatkan masa",
-      "noTimes": "Tiada masa lagi pada {day}.",
-      "tryDay": "Cuba {day}",
-      "dropOff": "Hantar {start} · Siap sekitar {ready}",
       "total": "Jumlah",
       "servicesTotal": "Servis",
       "tierDiscount": "Diskaun Tahap",
@@ -307,13 +302,10 @@
       "confirmedTitle": "Sudah ditempah",
       "confirmedBody": "Hantar {start} di {branch}. Siap sekitar {ready}.",
       "goHome": "Pergi ke Utama",
-      "nextFree": "Masa ini masih kosong:",
       "problems": {
-        "just-taken": "Seseorang baru sahaja mengambil masa itu.",
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "service-not-offered": "Cawangan ini tidak menawarkan salah satu Servis itu dalam talian.",
         "add-on-rule": "Gabungan Servis itu tidak boleh digunakan bersama.",
-        "start-not-offered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
         "terms-not-accepted": "Terima Terma Tempahan semasa untuk menempah.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
       }
@@ -602,6 +594,17 @@
       "nextFree": "Bay kosong seterusnya"
     }
   },
+  "times": {
+    "time": "Masa mula",
+    "loading": "Memuatkan masa",
+    "none": "Tiada masa lagi pada {day}.",
+    "tryDay": "Cuba {day}",
+    "justTaken": "Seseorang baru sahaja mengambil masa itu.",
+    "nextFree": "Masa ini masih kosong:",
+    "notOffered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
+    "gone": "Masa yang anda pilih tidak lagi kosong. Pilih masa lain.",
+    "dropOff": "Hantar {start} · Siap sekitar {ready}"
+  },
   "bookingDetail": {
     "pageTitle": "Tempahan",
     "title": "Tempahan {code}",
@@ -609,7 +612,6 @@
     "notFound": "Kami tidak menemui Tempahan ini",
     "notFoundBody": "Pautan mungkin salah, atau Tempahan ini bukan untuk anda lihat.",
     "refused": "Anda tiada akses kepada ini",
-    "dropOff": "Hantar {start} · Siap sekitar {ready}",
     "bayCode": "Bay {bay}",
     "status": {
       "tentative": "Menunggu Deposit",
@@ -658,15 +660,10 @@
     },
     "rescheduleTitle": "Pilih masa baharu",
     "rescheduleLead": "Deposit dan Terma Tempahan kekal seperti sedia ada.",
-    "time": "Masa mula",
-    "loadingTimes": "Memuatkan masa",
-    "noTimes": "Tiada masa lagi pada {day}.",
     "move": "Alihkan Tempahan",
     "moveTo": "Alih ke {time}",
     "moved": "Dialihkan ke {start}.",
     "keepTime": "Kekalkan masa ini",
-    "justTaken": "Seseorang baru sahaja mengambil masa itu.",
-    "nextFree": "Masa ini masih kosong:",
     "cancelTitle": "Batalkan Tempahan ini?",
     "checkingDeposit": "Menyemak Deposit",
     "willRefund": "Deposit {amount} akan dipulangkan.",
@@ -677,9 +674,20 @@
     "problems": {
       "past-cutoff": "Sudah melepasi had masa. Hubungi Cawangan.",
       "booking-not-confirmed": "Tempahan ini tidak lagi menunggu lawatannya.",
-      "start-not-offered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
-      "just-taken": "Seseorang baru sahaja mengambil masa itu.",
       "not-found": "Kami tidak menemui Tempahan ini."
+    },
+    "staff": {
+      "cantCancel": "Tempahan ini tidak boleh dibatalkan sekarang: ia tidak lagi menunggu lawatannya.",
+      "heldUntil": "Masa ini ditahan sehingga {time}.",
+      "resend": "Hantar pautan sekali lagi",
+      "takeAtCounter": "Terima {amount} di kaunter",
+      "linkResent": "Pautan bayaran telah dihantar semula.",
+      "depositTaken": "Deposit {amount} diterima. Tempahan disahkan.",
+      "problems": {
+        "booking-not-confirmed": "Tempahan ini tidak lagi menunggu lawatannya. Muat semula untuk melihat statusnya.",
+        "booking-not-held": "Tempoh tahanan masa ini telah tamat, jadi Deposit tidak boleh diterima. Buat Tempahan baharu.",
+        "not-found": "Kami tidak menemui Tempahan ini."
+      }
     }
   },
   "staffBooking": {
@@ -694,7 +702,7 @@
     "phonePlaceholder": "011-0000 1001",
     "find": "Cari",
     "finding": "Mencari Pelanggan",
-    "notFound": "Belum ada Pelanggan dengan nombor ini. Daftarkan mereka sebagai Walk-in, atau minta mereka menyertai WG Club dahulu.",
+    "notFound": "Belum ada Pelanggan dengan nombor ini. Isikan butiran mereka untuk membuat tempahan.",
     "vehicle": "Kenderaan",
     "noVehicles": "Pelanggan ini belum ada Kenderaan.",
     "noPlate": "Tiada nombor plat",
@@ -703,10 +711,6 @@
     "noServices": "Cawangan ini tiada Servis untuk ditempah bagi Kenderaan ini.",
     "pickService": "Pilih Servis untuk melihat masa dan jumlah.",
     "day": "Hari",
-    "time": "Masa mula",
-    "loadingTimes": "Memuatkan masa",
-    "noTimes": "Tiada masa lagi pada {day}.",
-    "tryDay": "Cuba {day}",
     "total": "Jumlah",
     "holdNote": "Pautan bayaran menyimpan masa ini selama {minutes} minit sementara Pelanggan membayar.",
     "deposit": "Deposit",
@@ -722,16 +726,24 @@
     "noDepositDue": "Tiada Deposit perlu dibayar.",
     "open": "Buka Tempahan",
     "another": "Buat Tempahan lain",
-    "justTaken": "Seseorang baru sahaja mengambil masa itu.",
-    "nextFree": "Masa ini masih kosong:",
     "problems": {
       "not-found": "Kami tidak menemui Pelanggan, Kenderaan atau Cawangan itu.",
-      "vehicle-held": "Kenderaan ini ada Pindahan Pemilikan yang ditahan. Sahkan semasa daftar masuk dahulu.",
       "service-not-offered": "Cawangan ini tidak menawarkan salah satu Servis itu.",
       "add-on-rule": "Tambahan memerlukan Servis yang berkaitan dengannya.",
-      "start-not-offered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
-      "just-taken": "Seseorang baru sahaja mengambil masa itu."
-    }
+      "customer-exists": "Nombor ini sudah milik seorang Pelanggan. Cari semula untuk menempah atas akaun mereka.",
+      "plate-taken": "Plat ini berada dalam Garaj Pelanggan lain. Tempah atas akaun itu, atau selesaikan pindahan semasa daftar masuk.",
+      "vehicle-not-addable": "Kenderaan ini tidak boleh ditambah. Semak nombor plat.",
+      "validation": "Semak butiran Pelanggan dan nombor plat."
+    },
+    "newCustomer": "Pelanggan baharu",
+    "newCustomerNote": "Pelanggan dan Kenderaannya disimpan bersama Tempahan.",
+    "name": "Nama",
+    "language": "Bahasa mesej",
+    "languageHint": "Bahasa mesej WhatsApp yang akan diterimanya.",
+    "plate": "Nombor plat",
+    "make": "Jenama",
+    "model": "Model",
+    "sizeClass": "Kelas Saiz"
   },
   "errors": {
     "unauthorized": "Sila log masuk semula.",
@@ -1195,12 +1207,6 @@
     "make": "Jenama",
     "model": "Model",
     "sizeClass": "Kelas Saiz",
-    "sizes": {
-      "S": "Kecil",
-      "M": "Sederhana",
-      "L": "Besar",
-      "XL": "XL"
-    },
     "mileage": "Perbatuan (km)",
     "mileageHint": "Kilometer penuh sahaja, dalam digit, contohnya 61000.",
     "services": "Servis",

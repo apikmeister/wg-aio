@@ -286,11 +286,6 @@
       "day": "Day",
       "earlier": "Earlier days",
       "later": "Later days",
-      "time": "Start time",
-      "loadingTimes": "Loading times",
-      "noTimes": "No times left on {day}.",
-      "tryDay": "Try {day}",
-      "dropOff": "Drop off {start} · Ready around {ready}",
       "total": "Total",
       "servicesTotal": "Services",
       "tierDiscount": "Tier discount",
@@ -306,13 +301,10 @@
       "confirmedTitle": "Booked",
       "confirmedBody": "Drop off {start} at {branch}. Ready around {ready}.",
       "goHome": "Go to Home",
-      "nextFree": "These times are still free:",
       "problems": {
-        "just-taken": "Someone just took that time.",
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "service-not-offered": "This Branch doesn't offer one of those Services online.",
         "add-on-rule": "That mix of Services doesn't work together.",
-        "start-not-offered": "That time isn't offered any more. Pick another.",
         "terms-not-accepted": "Accept the current Booking Terms to book.",
         "not-found": "We couldn't find that car or Branch."
       }
@@ -601,6 +593,17 @@
       "nextFree": "Next free Bay"
     }
   },
+  "times": {
+    "time": "Start time",
+    "loading": "Loading times",
+    "none": "No times left on {day}.",
+    "tryDay": "Try {day}",
+    "justTaken": "Someone just took that time.",
+    "nextFree": "These times are still free:",
+    "notOffered": "That time isn't offered any more. Pick another.",
+    "gone": "The time you picked isn't free any more. Pick another.",
+    "dropOff": "Drop off {start} · Ready around {ready}"
+  },
   "bookingDetail": {
     "pageTitle": "Booking",
     "title": "Booking {code}",
@@ -608,7 +611,6 @@
     "notFound": "We couldn't find this Booking",
     "notFoundBody": "The link may be wrong, or the Booking isn't yours to see.",
     "refused": "You don't have access to this",
-    "dropOff": "Drop off {start} · Ready around {ready}",
     "bayCode": "Bay {bay}",
     "status": {
       "tentative": "Waiting for the Deposit",
@@ -657,15 +659,10 @@
     },
     "rescheduleTitle": "Pick a new time",
     "rescheduleLead": "The Deposit and the Booking Terms stay as they are.",
-    "time": "Start time",
-    "loadingTimes": "Loading times",
-    "noTimes": "No times left on {day}.",
     "move": "Move the Booking",
     "moveTo": "Move to {time}",
     "moved": "Moved to {start}.",
     "keepTime": "Keep this time",
-    "justTaken": "Someone just took that time.",
-    "nextFree": "These times are still free:",
     "cancelTitle": "Cancel this Booking?",
     "checkingDeposit": "Checking the Deposit",
     "willRefund": "The Deposit of {amount} will be refunded.",
@@ -676,9 +673,20 @@
     "problems": {
       "past-cutoff": "It's past the cut-off now. Contact the Branch.",
       "booking-not-confirmed": "This Booking isn't waiting for its visit any more.",
-      "start-not-offered": "That time isn't offered any more. Pick another.",
-      "just-taken": "Someone just took that time.",
       "not-found": "We couldn't find this Booking."
+    },
+    "staff": {
+      "cantCancel": "This Booking can't be cancelled now: it isn't waiting for its visit any more.",
+      "heldUntil": "The time is held until {time}.",
+      "resend": "Send the link again",
+      "takeAtCounter": "Take {amount} at the counter",
+      "linkResent": "The payment link was sent again.",
+      "depositTaken": "Deposit of {amount} taken. The Booking is confirmed.",
+      "problems": {
+        "booking-not-confirmed": "This Booking isn't waiting for its visit any more. Reload to see where it stands.",
+        "booking-not-held": "The hold on this time has ended, so the Deposit can't be taken. Make a new Booking.",
+        "not-found": "We couldn't find this Booking."
+      }
     }
   },
   "staffBooking": {
@@ -693,7 +701,7 @@
     "phonePlaceholder": "011-0000 1001",
     "find": "Find",
     "finding": "Finding the Customer",
-    "notFound": "No Customer has this number yet. Register them as a Walk-in, or ask them to join WG Club first.",
+    "notFound": "No Customer has this number yet. Add their details to book for them.",
     "vehicle": "Vehicle",
     "noVehicles": "This Customer has no Vehicle yet.",
     "noPlate": "No plate",
@@ -702,10 +710,6 @@
     "noServices": "This Branch has no Services to book for this Vehicle.",
     "pickService": "Pick a Service to see the times and the total.",
     "day": "Day",
-    "time": "Start time",
-    "loadingTimes": "Loading times",
-    "noTimes": "No times left on {day}.",
-    "tryDay": "Try {day}",
     "total": "Total",
     "holdNote": "A payment link holds the time for {minutes} minutes while the Customer pays.",
     "deposit": "Deposit",
@@ -721,16 +725,24 @@
     "noDepositDue": "No Deposit due.",
     "open": "Open the Booking",
     "another": "Make another Booking",
-    "justTaken": "Someone just took that time.",
-    "nextFree": "These times are still free:",
     "problems": {
       "not-found": "We couldn't find that Customer, Vehicle or Branch.",
-      "vehicle-held": "This Vehicle has a held Ownership Transfer. Confirm it at check-in first.",
       "service-not-offered": "This Branch doesn't offer one of those Services.",
       "add-on-rule": "An Add-on needs the Service it goes with.",
-      "start-not-offered": "That time isn't offered any more. Pick another.",
-      "just-taken": "Someone just took that time."
-    }
+      "customer-exists": "This number already belongs to a Customer. Find them again to book on their account.",
+      "plate-taken": "This plate is in another Customer's Garage. Book on that account, or sort out the transfer at check-in.",
+      "vehicle-not-addable": "This Vehicle can't be added. Check the plate.",
+      "validation": "Check the Customer's details and the plate."
+    },
+    "newCustomer": "New Customer",
+    "newCustomerNote": "The Customer and their Vehicle are saved with the Booking.",
+    "name": "Name",
+    "language": "Message language",
+    "languageHint": "The language their WhatsApp messages arrive in.",
+    "plate": "Plate",
+    "make": "Make",
+    "model": "Model",
+    "sizeClass": "Size Class"
   },
   "errors": {
     "unauthorized": "Please sign in again.",
@@ -1194,12 +1206,6 @@
     "make": "Make",
     "model": "Model",
     "sizeClass": "Size Class",
-    "sizes": {
-      "S": "Small",
-      "M": "Medium",
-      "L": "Large",
-      "XL": "XL"
-    },
     "mileage": "Mileage (km)",
     "mileageHint": "Whole kilometres only, in digits, like 61000.",
     "services": "Services",

@@ -4,7 +4,7 @@ import { formatMyt } from "@/lib/demo-time";
 
 // "Drop off … · Ready around …", with the ready day spelled out when the work runs past the first
 export function useDropOff() {
-  const t = useTranslations("bookingDetail");
+  const t = useTranslations("times");
   const locale = useLocale();
   return (start: string, readyAt: string, startShows: "dateTime" | "time") =>
     t("dropOff", {

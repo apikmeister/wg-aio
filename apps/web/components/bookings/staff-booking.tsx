@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { Button, Description, Input, Label, Radio, RadioGroup, Skeleton, TextField } from "@heroui/react";
@@ -8,32 +8,52 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
+import { CounterMethods } from "@/components/bookings/deposit-due";
 import { useDropOff } from "@/components/bookings/drop-off";
-import { DayPicker, ServicePicker, Totals } from "@/components/club/booking/pickers";
+import { DayPicker, ServicePicker, Totals, VehiclePicker } from "@/components/club/booking/pickers";
 import { choiceCard, Section } from "@/components/club/parts";
-import { ProblemState } from "@/components/problem-state";
-import { QuotationProblem } from "@/components/quotation-problem";
-import { JustTaken, TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
+import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
+import type { SizeClass } from "@/components/customer-fields";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
+import {
+  NoTimes,
+  PickedStart,
+  StartProblem,
+  TimeGrid,
+  TimesSkeleton,
+  useDayNav,
+  useStartChoice,
+} from "@/components/start-times";
 import { EmptyState, PageSkeleton } from "@/components/states";
+import { SuccessBox } from "@/components/success-box";
+import { NamePhone } from "@/components/vehicle-line";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName, mytDay, shiftDay } from "@/lib/board";
+import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
-import type { StaffCustomer } from "@/lib/bookings";
-import { vehicleName } from "@/lib/club";
+import type { CounterMethod } from "@/lib/bookings";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay, formatRm } from "@/lib/format";
+import { formatRm } from "@/lib/format";
+import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
 import { toIdentifier } from "@/lib/phone";
+import type { Locale } from "@/lib/prefs";
 
 type StaffBody = paths["/api/admin/bookings"]["post"]["requestBody"]["content"]["application/json"];
 type Made = paths["/api/admin/bookings"]["post"]["responses"][201]["content"]["application/json"];
-type CounterMethod = Extract<NonNullable<StaffBody["deposit"]>, { via: "counter" }>["method"];
 
-const COUNTER_METHODS = ["duitnow_qr", "debit_card", "credit_card"] as const satisfies readonly CounterMethod[];
+// a Customer the phone didn't find, added with the Booking
+type NewCustomer = {
+  name: string;
+  language: Locale;
+  plate: string;
+  make: string;
+  model: string;
+  sizeClass: SizeClass | null;
+};
+const NO_ONE: NewCustomer = { name: "", language: "en", plate: "", make: "", model: "", sizeClass: null };
+
 const STARTS_KEY = ["admin", "booking-availability"] as const;
 
-type Props = { branch?: string | undefined; phone?: string | undefined };
-
-export function StaffNewBooking({ branch, phone }: Props) {
+export function StaffNewBooking({ branch }: { branch?: string | undefined }) {
   const t = useTranslations("staffBooking");
   const branches = useQuery({
     queryKey: ["admin", "branches"],
@@ -55,14 +75,7 @@ export function StaffNewBooking({ branch, phone }: Props) {
   } else if (branches.data.branches.length === 0) {
     body = <EmptyState title={t("noBranch")} />;
   } else {
-    body = (
-      <BookingForm
-        branches={branches.data.branches}
-        today={mytDay(clock.data.now)}
-        initialBranch={branch}
-        initialPhone={phone}
-      />
-    );
+    body = <BookingForm branches={branches.data.branches} today={mytDay(clock.data.now)} initialBranch={branch} />;
   }
 
   return (
@@ -76,69 +89,92 @@ export function StaffNewBooking({ branch, phone }: Props) {
   );
 }
 
-type FormProps = {
-  branches: AdminBranch[];
-  today: string;
-  initialBranch: string | undefined;
-  initialPhone: string | undefined;
-};
+type FormProps = { branches: AdminBranch[]; today: string; initialBranch: string | undefined };
 
-function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps) {
+function BookingForm({ branches, today, initialBranch }: FormProps) {
   const t = useTranslations("staffBooking");
-  const tMethods = useTranslations("dashboard.methods");
-  const locale = useLocale();
+  const tTimes = useTranslations("times");
   const queryClient = useQueryClient();
   const [branchId, setBranchId] = useState(branches.find((b) => b.id === initialBranch)?.id ?? branches[0]!.id);
-  const [typed, setTyped] = useState(initialPhone ?? "");
-  const [phone, setPhone] = useState(initialPhone ? toIdentifier(initialPhone) : null);
+  // the phone the Walk-in screen handed over, if it did
+  const [handed] = useState(handedPhone);
+  const [typed, setTyped] = useState(handed ?? "");
   const [pickedVehicle, setPickedVehicle] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<NewCustomer>(NO_ONE);
   const [codes, setCodes] = useState<string[]>([]);
-  const [date, setDate] = useState(today);
-  const [weekStart, setWeekStart] = useState(today);
+  const { date, weekStart, setWeekStart, goTo } = useDayNav(today);
   const [via, setVia] = useState<"link" | "counter">("link");
   const [method, setMethod] = useState<CounterMethod | null>(null);
   const [made, setMade] = useState<Made | null>(null);
 
-  const customer = useQuery({
-    queryKey: ["admin", "booking-customer", branchId, phone],
-    enabled: !!phone,
-    queryFn: () =>
-      dataOrThrow(api.GET("/api/admin/booking/customer", { params: { query: { branchId, phone: phone! } } })),
+  // a POST, so the phone stays out of URLs; the server records each find
+  const lookup = useMutation({
+    mutationFn: (phone: string) =>
+      dataOrThrow(api.POST("/api/admin/booking/customer-lookup", { body: { branchId, phone } })),
   });
-  const vehicles = customer.data?.vehicles ?? [];
-  const vehicleId = pickedVehicle ?? (vehicles.length === 1 ? vehicles[0]!.id : null);
+  const { mutate: find } = lookup;
+  const asked = useRef(false);
+  useEffect(() => {
+    dropHandedPhone();
+    if (handed && !asked.current) {
+      asked.current = true;
+      find(toIdentifier(handed));
+    }
+  }, [handed, find]);
+
+  const found = lookup.data;
+  const isNew = lookup.isError && problemInfo(lookup.error).slug === "not-found";
+  const vehicles = found?.vehicles ?? [];
+  const vehicleId = found ? (pickedVehicle ?? (vehicles.length === 1 ? vehicles[0]!.id : null)) : null;
+  const sizeClass = isNew ? fresh.sizeClass : null;
+  const bookingFor = vehicleId ? { vehicleId } : sizeClass ? { sizeClass } : null;
 
   const optionsQuery = useQuery({
-    queryKey: ["admin", "booking-options", branchId, vehicleId],
-    enabled: !!customer.data && !!vehicleId,
+    queryKey: ["admin", "booking-options", branchId, bookingFor],
+    enabled: !!bookingFor,
     queryFn: () =>
-      dataOrThrow(api.GET("/api/admin/booking/options", { params: { query: { branchId, vehicleId: vehicleId! } } })),
+      dataOrThrow(api.GET("/api/admin/booking/options", { params: { query: { branchId, ...bookingFor } } })),
   });
   const options = optionsQuery.data;
   const picked = options ? options.services.filter((s) => codes.includes(s.code)) : [];
   const pickedIds = picked.map((s) => s.id);
 
   const availability = useQuery({
-    queryKey: [...STARTS_KEY, branchId, vehicleId, pickedIds, date],
-    enabled: pickedIds.length > 0,
+    queryKey: [...STARTS_KEY, branchId, bookingFor, pickedIds, date],
+    enabled: !!bookingFor && pickedIds.length > 0,
     queryFn: () =>
       dataOrThrow(
         api.GET("/api/admin/booking/availability", {
-          params: { query: { branchId, vehicleId: vehicleId!, serviceIds: pickedIds, date } },
+          params: { query: { branchId, ...bookingFor, serviceIds: pickedIds, date } },
         }),
       ),
   });
-  const { start, setStart, chosen, onRefused } = useStartChoice(availability.data?.starts, STARTS_KEY);
+  const { start, setStart, chosen, gone, onRefused } = useStartChoice(availability.data?.starts, STARTS_KEY);
   const depositSen = availability.data?.depositSen ?? 0;
 
   const book = useMutation({
     mutationFn: () => {
       const deposit: StaffBody["deposit"] = via === "link" ? { via } : { via, method: method! };
+      const who: Pick<StaffBody, "vehicleId" | "newCustomer"> = vehicleId
+        ? { vehicleId }
+        : {
+            newCustomer: {
+              phone: lookup.variables!,
+              name: fresh.name.trim(),
+              messageLanguage: fresh.language,
+              vehicle: {
+                plate: fresh.plate.trim(),
+                make: fresh.make.trim(),
+                model: fresh.model.trim(),
+                sizeClass: fresh.sizeClass!,
+              },
+            },
+          };
       return dataOrThrow(
         api.POST("/api/admin/bookings", {
           body: {
             branchId,
-            vehicleId: vehicleId!,
+            ...who,
             serviceIds: pickedIds,
             start: chosen!.start,
             ...(depositSen > 0 ? { deposit } : {}),
@@ -153,10 +189,9 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
     onError: onRefused,
   });
 
-  const goTo = (day: string) => {
-    setDate(day);
+  const pickDay = (day: string) => {
+    goTo(day);
     setStart(null);
-    if (day < weekStart || day > shiftDay(weekStart, 6)) setWeekStart(day);
   };
   const resetWork = () => {
     setCodes([]);
@@ -172,40 +207,34 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
           setMade(null);
           resetWork();
           setPickedVehicle(null);
-          setPhone(null);
+          setFresh(NO_ONE);
+          lookup.reset();
           setTyped("");
         }}
       />
     );
   }
 
-  const ready = !!chosen && (depositSen === 0 || via === "link" || !!method) && !book.isPending;
-  const problem = book.isError ? problemInfo(book.error) : null;
+  const freshReady =
+    isNew &&
+    !!fresh.sizeClass &&
+    [fresh.name, fresh.plate, fresh.make, fresh.model].every((field) => field.trim().length > 0);
+  const ready =
+    !!chosen && (!!vehicleId || freshReady) && (depositSen === 0 || via === "link" || !!method) && !book.isPending;
+  const someone = !!found || isNew;
 
   return (
     <>
       <Section title={t("branch")}>
-        <RadioGroup
-          aria-label={t("branch")}
+        <BranchRadios
+          branches={branches}
           value={branchId}
           onChange={(id) => {
             setBranchId(id);
             setPickedVehicle(null);
             resetWork();
           }}
-          className="flex flex-wrap gap-2"
-        >
-          {branches.map((b) => (
-            <Radio key={b.id} value={b.id} className={`${choiceCard} w-auto`}>
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{branchName(b, locale)}</Label>
-              </Radio.Content>
-            </Radio>
-          ))}
-        </RadioGroup>
+        />
       </Section>
 
       <Section title={t("customer")}>
@@ -214,8 +243,9 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             if (!typed.trim()) return;
-            setPhone(toIdentifier(typed));
+            find(toIdentifier(typed));
             setPickedVehicle(null);
+            setFresh(NO_ONE);
             resetWork();
           }}
         >
@@ -223,21 +253,33 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
             <Label>{t("phone")}</Label>
             <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
           </TextField>
-          <Button type="submit" variant="secondary" isPending={customer.isFetching}>
+          <Button type="submit" variant="secondary" isPending={lookup.isPending}>
             {t("find")}
           </Button>
         </form>
-        {phone && <CustomerFound query={customer} />}
+        {lookup.isPending ? (
+          <div role="status" aria-label={t("finding")}>
+            <Skeleton className="h-6 w-56 rounded-md" />
+          </div>
+        ) : found ? (
+          <NamePhone name={found.customer.name} phone={found.customer.phone} />
+        ) : isNew ? (
+          <p className="text-sm font-semibold">{t("notFound")}</p>
+        ) : (
+          <ScreenProblem messages="staffBooking" error={lookup.error} />
+        )}
       </Section>
 
-      {customer.data && (
+      {found && (
         <Section title={t("vehicle")}>
           {vehicles.length === 0 ? (
             <p className="text-sm text-muted">{t("noVehicles")}</p>
           ) : (
-            <VehicleRadios
+            <VehiclePicker
+              label={t("vehicle")}
               vehicles={vehicles}
               value={vehicleId}
+              showSize
               onChange={(id) => {
                 setPickedVehicle(id);
                 resetWork();
@@ -247,11 +289,24 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
         </Section>
       )}
 
-      {customer.data && vehicleId && (
+      {isNew && (
+        <Section title={t("newCustomer")}>
+          <NewCustomerFields
+            value={fresh}
+            onChange={(next) => {
+              setFresh({ ...fresh, ...next });
+              // a different Size Class prices the Services again
+              if (next.sizeClass && next.sizeClass !== fresh.sizeClass) resetWork();
+            }}
+          />
+        </Section>
+      )}
+
+      {bookingFor && (
         <Section title={t("services")}>
           {optionsQuery.isError ? (
-            <QuotationProblem
-              words="staffBooking.problems"
+            <ScreenProblem
+              messages="staffBooking"
               error={optionsQuery.error}
               onRetry={() => void optionsQuery.refetch()}
             />
@@ -278,30 +333,26 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
         </Section>
       )}
 
-      {pickedIds.length > 0 && (
+      {bookingFor && pickedIds.length > 0 && (
         <>
           <Section title={t("day")}>
-            <DayPicker today={today} weekStart={weekStart} value={date} onChange={goTo} onWeek={setWeekStart} />
+            <DayPicker today={today} weekStart={weekStart} value={date} onChange={pickDay} onWeek={setWeekStart} />
           </Section>
-          <Section title={t("time")}>
+          <Section title={tTimes("time")}>
             {availability.isError ? (
-              <QuotationProblem
-                words="staffBooking.problems"
+              <ScreenProblem
+                messages="staffBooking"
                 error={availability.error}
                 onRetry={() => void availability.refetch()}
               />
             ) : !availability.data ? (
-              <TimesSkeleton label={t("loadingTimes")} />
+              <TimesSkeleton />
             ) : availability.data.starts.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-dashed border-border p-4">
-                <p className="font-semibold">{t("noTimes", { day: formatDay(date, locale) })}</p>
-                <Button variant="secondary" size="sm" onPress={() => goTo(shiftDay(date, 1))}>
-                  {t("tryDay", { day: formatDay(shiftDay(date, 1), locale) })}
-                </Button>
-              </div>
+              <NoTimes date={date} onDay={pickDay} />
             ) : (
-              <TimeGrid label={t("time")} availability={availability.data} value={start} onChange={setStart} />
+              <TimeGrid label={tTimes("time")} availability={availability.data} value={start} onChange={setStart} />
             )}
+            <PickedStart chosen={chosen} gone={gone} />
           </Section>
           {availability.data && (
             <Section title={t("total")}>
@@ -331,49 +382,30 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
                 ))}
               </RadioGroup>
               {via === "counter" && (
-                <RadioGroup
-                  value={method}
-                  onChange={(m) => setMethod(m as CounterMethod)}
-                  className="flex flex-col gap-2 ps-7"
-                >
-                  <Label>{t("method")}</Label>
-                  <div className="flex flex-wrap gap-x-5 gap-y-2">
-                    {COUNTER_METHODS.map((m) => (
-                      <Radio key={m} value={m}>
-                        <Radio.Content>
-                          <Radio.Control>
-                            <Radio.Indicator />
-                          </Radio.Control>
-                          <Label>{tMethods(m)}</Label>
-                        </Radio.Content>
-                      </Radio>
-                    ))}
-                  </div>
-                </RadioGroup>
+                <div className="ps-7">
+                  <CounterMethods value={method} onChange={setMethod} />
+                </div>
               )}
             </Section>
           )}
         </>
       )}
 
-      {customer.data && <Description>{t("termsNote")}</Description>}
+      {someone && <Description>{t("termsNote")}</Description>}
 
-      {problem?.slug === "just-taken" ? (
-        <JustTaken
-          title={t("justTaken")}
-          nextLabel={t("nextFree")}
-          starts={problem.nextStarts ?? []}
+      {book.isError && (
+        <StartProblem
+          error={book.error}
+          messages="staffBooking"
           onPick={(iso) => {
             book.reset();
-            goTo(mytDay(iso));
+            pickDay(mytDay(iso));
             setStart(iso);
           }}
         />
-      ) : (
-        book.isError && <QuotationProblem words="staffBooking.problems" error={book.error} />
       )}
 
-      {customer.data && (
+      {someone && (
         <Button
           variant="primary"
           className="self-start"
@@ -388,61 +420,70 @@ function BookingForm({ branches, today, initialBranch, initialPhone }: FormProps
   );
 }
 
-function CustomerFound({ query }: { query: { data?: StaffCustomer | undefined; error: unknown; isError: boolean } }) {
-  const t = useTranslations("staffBooking");
-  if (query.isError) {
-    return problemInfo(query.error).slug === "not-found" ? (
-      <p className="text-sm font-semibold">{t("notFound")}</p>
-    ) : (
-      <QuotationProblem words="staffBooking.problems" error={query.error} />
-    );
-  }
-  if (!query.data) {
-    return (
-      <div role="status" aria-label={t("finding")}>
-        <Skeleton className="h-6 w-56 rounded-md" />
-      </div>
-    );
-  }
-  const { name, phone } = query.data.customer;
-  return (
-    <p className="break-words">
-      <span className="font-semibold">{name}</span>
-      <span className="text-sm text-muted"> · {phone}</span>
-    </p>
-  );
-}
-
-function VehicleRadios({
-  vehicles,
+function BranchRadios({
+  branches,
   value,
   onChange,
 }: {
-  vehicles: StaffCustomer["vehicles"];
-  value: string | null;
+  branches: AdminBranch[];
+  value: string;
   onChange: (id: string) => void;
 }) {
   const t = useTranslations("staffBooking");
-  const tSizes = useTranslations("club.sizes");
+  const locale = useLocale();
   return (
-    <RadioGroup aria-label={t("vehicle")} value={value} onChange={onChange} className="flex flex-col gap-2">
-      {vehicles.map((v) => (
-        <Radio key={v.id} value={v.id} className={choiceCard}>
+    <RadioGroup aria-label={t("branch")} value={value} onChange={onChange} className="flex flex-wrap gap-2">
+      {branches.map((b) => (
+        <Radio key={b.id} value={b.id} className={`${choiceCard} w-auto`}>
           <Radio.Content>
             <Radio.Control>
               <Radio.Indicator />
             </Radio.Control>
-            <Label className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <span className="font-semibold break-words">{vehicleName(v) || t("noPlate")}</span>
-              {v.plate && vehicleName(v) !== v.plate && (
-                <span className="wg-display text-sm text-muted">{v.plate}</span>
-              )}
-              <span className="text-sm text-muted">{tSizes(v.sizeClass)}</span>
-            </Label>
+            <Label>{branchName(b, locale)}</Label>
           </Radio.Content>
         </Radio>
       ))}
     </RadioGroup>
+  );
+}
+
+function NewCustomerFields({
+  value,
+  onChange,
+}: {
+  value: NewCustomer;
+  onChange: (next: Partial<NewCustomer>) => void;
+}) {
+  const t = useTranslations("staffBooking");
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <TextField value={value.name} onChange={(name) => onChange({ name })} maxLength={100}>
+        <Label>{t("name")}</Label>
+        <Input variant="secondary" autoComplete="off" />
+      </TextField>
+      <LanguageRadios
+        label={t("language")}
+        hint={t("languageHint")}
+        value={value.language}
+        onChange={(language) => onChange({ language })}
+      />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TextField value={value.plate} onChange={(plate) => onChange({ plate })} maxLength={16}>
+          <Label>{t("plate")}</Label>
+          <Input variant="secondary" autoComplete="off" className="uppercase" />
+        </TextField>
+        <TextField value={value.make} onChange={(make) => onChange({ make })} maxLength={40}>
+          <Label>{t("make")}</Label>
+          <Input variant="secondary" autoComplete="off" />
+        </TextField>
+        <TextField value={value.model} onChange={(model) => onChange({ model })} maxLength={60}>
+          <Label>{t("model")}</Label>
+          <Input variant="secondary" autoComplete="off" />
+        </TextField>
+      </div>
+      <SizeRadios label={t("sizeClass")} value={value.sizeClass} onChange={(sizeClass) => onChange({ sizeClass })} />
+      <p className="text-sm text-muted">{t("newCustomerNote")}</p>
+    </div>
   );
 }
 
@@ -458,12 +499,7 @@ function Booked({ made, onAnother }: { made: Made; onAnother: () => void }) {
         ? t("linkSent", { amount, time: formatMyt(made.holdExpiresAt, locale, "time") })
         : t("paidAtCounter", { amount });
   return (
-    <div
-      role="status"
-      aria-label={t("booked")}
-      className="flex min-w-0 flex-col items-start gap-3 rounded-[var(--radius)] border border-success/40 bg-success-soft p-4 text-success-soft-foreground sm:p-5"
-    >
-      <h2 className="wg-display text-lg font-bold">{t("booked")}</h2>
+    <SuccessBox title={t("booked")}>
       <p>{t("bookedBody", { code: made.code, bay: made.bay.code })}</p>
       <p className="font-semibold">{dropOff(made.start, made.readyAt, "dateTime")}</p>
       <p className="text-sm">{deposit}</p>
@@ -475,6 +511,6 @@ function Booked({ made, onAnother }: { made: Made; onAnother: () => void }) {
           {t("another")}
         </Button>
       </div>
-    </div>
+    </SuccessBox>
   );
 }

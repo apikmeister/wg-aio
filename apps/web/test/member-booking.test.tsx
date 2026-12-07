@@ -113,6 +113,25 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     });
   });
 
+  it("says so when the picked time isn't offered any more once the times refresh", async () => {
+    await open();
+    fireEvent.click(button("Reschedule"));
+    fireEvent.click(await screen.findByRole("radio", { name: "11:00" }));
+    expect(button("Move to 11:00")).toBeTruthy();
+
+    // someone else books 11:00 while the Customer looks away
+    backend.on("GET /api/club/bookings/{id}/availability", (call) => ({
+      status: 200,
+      body: startsBody(call.query.get("date") ?? DAY, {
+        starts: [{ start: myt(DAY, "10:00"), readyAt: myt(DAY, "20:30") }],
+      }),
+    }));
+    fireEvent(window, new Event("visibilitychange"));
+
+    expect(await screen.findByText("The time you picked isn't free any more. Pick another.")).toBeTruthy();
+    expect(button("Move the Booking").hasAttribute("disabled")).toBe(true);
+  });
+
   it("shows what happens to the Deposit before the Customer confirms a cancel", async () => {
     backend.on("POST /api/club/bookings/{id}/cancel", {
       status: 200,
@@ -188,7 +207,9 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     await open();
     expect(screen.getByText("This Booking is cancelled.")).toBeTruthy();
     expect(screen.getByText("The Deposit was kept.")).toBeTruthy();
-    expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
+    // the status chip beside the title
+    const heading = screen.getByRole("heading", { name: "Booking BK7Q2M", level: 1 });
+    expect(within(heading.parentElement!).getByText("Cancelled")).toBeTruthy();
   });
 
   it("leads a held Booking to the Deposit payment", async () => {

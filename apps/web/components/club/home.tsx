@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { Chip, ProgressBar, Skeleton } from "@heroui/react";
+import { Chip, ProgressBar } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,6 +10,7 @@ import { GarageList } from "@/components/club/garage";
 import { Section } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
+import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
@@ -136,26 +137,5 @@ function NextVisitCard({ visit }: { visit: NextVisit | null }) {
         </div>
       )}
     </Section>
-  );
-}
-
-// the backend draws the QR; it holds an opaque token only
-export function CheckInQr({ bookingId, code }: { bookingId: string; code: string }) {
-  const t = useTranslations("club.home");
-  const qr = useQuery({
-    queryKey: ["club", "qr", bookingId],
-    queryFn: () =>
-      dataOrThrow(api.GET("/api/club/bookings/{bookingId}/qr", { params: { path: { bookingId } }, parseAs: "text" })),
-    staleTime: Infinity,
-  });
-  if (qr.isPending) return <Skeleton className="size-28 shrink-0 rounded-[var(--radius)]" />;
-  if (qr.isError) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- an inline SVG from our own backend
-    <img
-      src={`data:image/svg+xml,${encodeURIComponent(qr.data)}`}
-      alt={t("qrAlt", { code })}
-      className="size-28 shrink-0 rounded-md bg-white p-1.5"
-    />
   );
 }

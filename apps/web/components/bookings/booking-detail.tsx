@@ -1,28 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { BackLink } from "@/components/back-link";
 import { CancelPanel } from "@/components/bookings/cancel";
+import { DepositDue } from "@/components/bookings/deposit-due";
 import { useDropOff } from "@/components/bookings/drop-off";
 import { ReschedulePanel } from "@/components/bookings/reschedule";
-import { CheckInQr } from "@/components/club/home";
+import { row } from "@/components/club/booking/pickers";
+import { CheckInQr } from "@/components/club/check-in-qr";
 import { Section } from "@/components/club/parts";
+import { Panel } from "@/components/jobs/panel";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
+import { NamePhone, VehicleLine } from "@/components/vehicle-line";
 import { problemInfo } from "@/lib/api/browser";
 import { BOOKING_CALLS, bookingKey, isStaffView } from "@/lib/bookings";
 import type { AdminBookingDetail, AnyBookingDetail, BookingSite } from "@/lib/bookings";
-import { localName, vehicleName } from "@/lib/club";
+import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { useDuration } from "@/lib/labels";
 
 type Status = AnyBookingDetail["status"];
+type Changed = (next: AnyBookingDetail, notice: string | null) => void;
 
 const STATUS_COLOR: Record<Status, "accent" | "danger" | "default" | "success" | "warning"> = {
   tentative: "warning",
@@ -52,12 +57,7 @@ export function BookingDetailScreen({ site, id }: { site: BookingSite; id: strin
 
   return (
     <div className="flex w-full max-w-3xl min-w-0 flex-col gap-5">
-      {site === "admin" && (
-        <Link href="/board" className="self-start text-sm font-semibold underline-offset-4 hover:underline">
-          <span aria-hidden="true">← </span>
-          {t("backToBoard")}
-        </Link>
-      )}
+      {site === "admin" && <BackLink href="/board">{t("backToBoard")}</BackLink>}
       {body}
     </div>
   );
@@ -72,7 +72,7 @@ function BookingView({ site, booking }: { site: BookingSite; booking: AnyBooking
   const [notice, setNotice] = useState<string | null>(null);
   const staff = isStaffView(booking) ? booking : null;
 
-  const changed = (next: AnyBookingDetail, message: string | null) => {
+  const changed: Changed = (next, message) => {
     queryClient.setQueryData(bookingKey(site, booking.id), next);
     // Home's next visit and the board show this Booking too
     void queryClient.invalidateQueries({ queryKey: site === "club" ? ["club", "home"] : ["board"] });
@@ -109,7 +109,7 @@ function BookingView({ site, booking }: { site: BookingSite; booking: AnyBooking
         </p>
       )}
 
-      <StateNotice site={site} booking={booking} />
+      <StateNotice site={site} booking={booking} onDone={changed} />
 
       {site === "club" && booking.status === "confirmed" && (
         <div className="flex items-center gap-4 rounded-[var(--radius)] border border-border bg-surface p-4">
@@ -145,75 +145,57 @@ function BookingView({ site, booking }: { site: BookingSite; booking: AnyBooking
   );
 }
 
-function Box({ tone = "plain", children }: { tone?: "plain" | "warning" | "danger"; children: ReactNode }) {
-  const border = { plain: "border-border", warning: "border-warning/50", danger: "border-danger/40" }[tone];
-  return (
-    <div className={`flex flex-col items-start gap-2 rounded-[var(--radius)] border bg-surface p-4 ${border}`}>
-      {children}
-    </div>
-  );
-}
-
 // what the Booking's state means for whoever is reading it
-function StateNotice({ site, booking }: { site: BookingSite; booking: AnyBookingDetail }) {
+function StateNotice({ site, booking, onDone }: { site: BookingSite; booking: AnyBookingDetail; onDone: Changed }) {
   const t = useTranslations("bookingDetail");
   const { status, deposit } = booking;
+  const statusTitle = t(`status.${status}`);
   if (status === "cancelled") {
     return (
-      <Box tone="danger">
-        <p className="font-semibold">{t("cancelled")}</p>
-        {deposit.outcome && <p className="text-sm text-muted">{t(`outcome.${deposit.outcome}`)}</p>}
-      </Box>
+      <Panel
+        title={t("cancelled")}
+        body={deposit.outcome ? t(`outcome.${deposit.outcome}`) : undefined}
+        tone="danger"
+      />
     );
   }
   if (status === "released" || status === "no_show" || status === "checked_in") {
     const key = { released: "released", no_show: "noShow", checked_in: "checkedIn" } as const;
-    return (
-      <Box>
-        <p className="text-sm">{t(key[status])}</p>
-      </Box>
-    );
+    return <Panel title={statusTitle} body={t(key[status])} />;
   }
   if (status === "tentative") {
+    if (isStaffView(booking)) return <DepositDue booking={booking} onDone={onDone} />;
     return (
-      <Box tone="warning">
-        <p className="text-sm">{t(site === "club" ? "tentativeClub" : "tentativeStaff")}</p>
-        {site === "club" && deposit.checkoutId && (
-          <Link href={`/pay/${deposit.checkoutId}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+      <Panel title={statusTitle} body={t("tentativeClub")} tone="warning">
+        {deposit.checkoutId && (
+          <Link
+            href={`/pay/${deposit.checkoutId}`}
+            className={buttonVariants({ variant: "primary", size: "sm", className: "self-start" })}
+          >
             {t("payDeposit")}
           </Link>
         )}
-      </Box>
+      </Panel>
     );
   }
   if (site === "club" && booking.cutoff.passed && !booking.canReschedule && !booking.canCancel) {
     return (
-      <Box tone="warning">
-        <p className="font-semibold">{t("pastCutoffTitle")}</p>
-        <p className="text-sm text-muted">{t("pastCutoffBody", { hours: booking.cutoff.hours })}</p>
-      </Box>
+      <Panel title={t("pastCutoffTitle")} body={t("pastCutoffBody", { hours: booking.cutoff.hours })} tone="warning" />
     );
   }
   return null;
 }
 
-const ROW = "flex items-baseline justify-between gap-3";
-
 function Facts({ booking }: { booking: AnyBookingDetail }) {
   const t = useTranslations("bookingDetail");
-  const tSizes = useTranslations("club.sizes");
   const locale = useLocale();
   const duration = useDuration();
-  const { vehicle, deposit } = booking;
+  const { deposit } = booking;
   return (
     <>
       <Section title={t("vehicle")}>
-        <p className="break-words">
-          <span className="font-semibold">{vehicleName(vehicle)}</span>
-          {vehicle.plate && vehicleName(vehicle) !== vehicle.plate && (
-            <span className="wg-display text-sm text-muted"> · {vehicle.plate}</span>
-          )}
-          <span className="text-sm text-muted"> · {tSizes(vehicle.sizeClass)}</span>
+        <p>
+          <VehicleLine vehicle={booking.vehicle} />
         </p>
       </Section>
       <Section title={t("services")}>
@@ -221,7 +203,7 @@ function Facts({ booking }: { booking: AnyBookingDetail }) {
           {booking.lines.map((line, i) => (
             <li
               key={line.serviceId ?? i}
-              className={`${ROW} rounded-[var(--radius)] border border-border bg-surface p-3`}
+              className={`${row} rounded-[var(--radius)] border border-border bg-surface p-3`}
             >
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold break-words">{localName(line.name, locale)}</span>
@@ -259,10 +241,7 @@ function StaffFacts({ booking }: { booking: AdminBookingDetail }) {
   return (
     <>
       <Section title={t("customer")}>
-        <p className="break-words">
-          <span className="font-semibold">{customer.name}</span>
-          <span className="text-sm text-muted"> · {customer.phone}</span>
-        </p>
+        <NamePhone name={customer.name} phone={customer.phone} />
       </Section>
       <Section title={t("terms")}>
         <p className="text-sm">
@@ -275,7 +254,7 @@ function StaffFacts({ booking }: { booking: AdminBookingDetail }) {
         ) : (
           <ul className="flex flex-col gap-2 text-sm">
             {payments.map((p) => (
-              <li key={p.id} className={ROW}>
+              <li key={p.id} className={row}>
                 <span className="min-w-0">
                   {t(`paymentKind.${p.kind}`)} · {tMethods(p.method)}
                   <span className="block text-xs text-muted">{formatMyt(p.paidAt, locale)}</span>

@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { WalkInScreen } from "@/components/walk-ins/walk-in-screen";
+import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -198,9 +199,13 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     expect(state.textContent).toContain(
       "No Bay is free for the whole work before closing, so make the Customer a Booking instead.",
     );
-    expect(within(state).getByRole("link", { name: "Make a Booking instead" }).getAttribute("href")).toBe(
-      `/bookings/new?branch=${BRANCH}&phone=%2B601100003001`,
-    );
+    // the phone goes across in memory, never in the address
+    const link = within(state).getByRole("link", { name: "Make a Booking instead" });
+    expect(link.getAttribute("href")).toBe(`/bookings/new?branch=${BRANCH}`);
+    expect(handedPhone()).toBeUndefined();
+    fireEvent.click(link);
+    expect(handedPhone()).toBe("+601100003001");
+    dropHandedPhone();
   });
 
   it("sends the Booking Terms version the server gave", async () => {

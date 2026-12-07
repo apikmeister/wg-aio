@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { StaffNewBooking } from "@/components/bookings/staff-booking";
+import { handOverPhone, handedPhone } from "@/lib/hand-over";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { CUSTOMER } from "./support/bookings";
 import {
@@ -49,21 +50,28 @@ beforeEach(() => {
     status: 200,
     body: { branches: [{ id: CHERAS, code: "chr", name: { en: "Cheras", "zh-CN": "蕉赖" }, doesFilm: true }] },
   });
-  backend.on("GET /api/admin/booking/customer", { status: 200, body: found });
+  backend.on("POST /api/admin/booking/customer-lookup", { status: 200, body: found });
   backend.on("GET /api/admin/booking/options", { status: 200, body: optionsBody({ terms: null }) });
   backend.on("GET /api/admin/booking/availability", { status: 200, body: availabilityBody({ depositSen: 0 }) });
 });
 
 const book = () => screen.getByRole("button", { name: "Make the Booking" });
 const posted = () => backend.callsTo("POST /api/admin/bookings");
+const lookups = () => backend.callsTo("POST /api/admin/booking/customer-lookup");
+const type = (name: string, value: string) =>
+  fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+
+async function findPhone(typed: string) {
+  renderInApp(<StaffNewBooking />);
+  fireEvent.change(await screen.findByRole("textbox", { name: "Customer's mobile number" }), {
+    target: { value: typed },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Find" }));
+}
 
 // Front Desk finds Siti by phone and picks a Fine Polish for her Civic at 10:00
 async function fillIn() {
-  renderInApp(<StaffNewBooking />);
-  fireEvent.change(await screen.findByRole("textbox", { name: "Customer's mobile number" }), {
-    target: { value: "011-0000 1001" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Find" }));
+  await findPhone("011-0000 1001");
   fireEvent.click(await screen.findByRole("radio", { name: /Honda Civic FE/ }));
   fireEvent.click(await screen.findByRole("checkbox", { name: "Fine Polish" }));
   fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
@@ -77,9 +85,9 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     });
     await fillIn();
 
-    const lookup = backend.callsTo("GET /api/admin/booking/customer")[0]!;
-    expect(lookup.query.get("phone")).toBe(PHONE);
-    expect(lookup.query.get("branchId")).toBe(CHERAS);
+    // in the body, so the phone stays out of URLs and logs
+    expect(lookups()[0]!.body).toEqual({ branchId: CHERAS, phone: PHONE });
+    expect(lookups()[0]!.query.toString()).toBe("");
     expect(screen.getByText(/Siti Test/)).toBeTruthy();
     const options = backend.callsTo("GET /api/admin/booking/options")[0]!;
     expect(options.query.get("vehicleId")).toBe(CIVIC);
@@ -164,28 +172,74 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     expect(posted()[1]!.body).toMatchObject({ start: myt("2026-12-12", "11:00") });
   });
 
-  it("says when no Customer has that number", async () => {
-    backend.on("GET /api/admin/booking/customer", problemReply("not-found", 404));
-    renderInApp(<StaffNewBooking />);
-    fireEvent.change(await screen.findByRole("textbox", { name: "Customer's mobile number" }), {
-      target: { value: "011-0000 9999" },
+  it("books for a Customer the phone didn't find, adding them and their Vehicle in the same step", async () => {
+    backend.on("POST /api/admin/booking/customer-lookup", problemReply("not-found", 404));
+    backend.on("POST /api/admin/bookings", {
+      status: 201,
+      body: booked({ status: "confirmed", holdExpiresAt: null, checkoutId: null, depositSen: 0 }),
     });
-    fireEvent.click(screen.getByRole("button", { name: "Find" }));
+    await findPhone("011-0000 9999");
     expect(
-      await screen.findByText(
-        "No Customer has this number yet. Register them as a Walk-in, or ask them to join WG Club first.",
-      ),
+      await screen.findByText("No Customer has this number yet. Add their details to book for them."),
     ).toBeTruthy();
     expect(screen.queryByRole("radio", { name: /Civic/ })).toBeNull();
+
+    type("Name", "Nur Test");
+    fireEvent.click(screen.getByRole("radio", { name: "Bahasa Melayu" }));
+    type("Plate", "VAB 1234");
+    type("Make", "Perodua");
+    type("Model", "Myvi");
+    fireEvent.click(screen.getByRole("radio", { name: "Medium" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Fine Polish" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+
+    const options = backend.callsTo("GET /api/admin/booking/options")[0]!;
+    expect(options.query.get("sizeClass")).toBe("M");
+    expect(options.query.get("vehicleId")).toBeNull();
+    expect(backend.callsTo("GET /api/admin/booking/availability").at(-1)!.query.get("sizeClass")).toBe("M");
+    fireEvent.click(book());
+
+    expect(await screen.findByRole("status", { name: "Booked" })).toBeTruthy();
+    expect(posted()[0]!.body).toEqual({
+      branchId: CHERAS,
+      newCustomer: {
+        phone: "+601100009999",
+        name: "Nur Test",
+        messageLanguage: "ms",
+        vehicle: { plate: "VAB 1234", make: "Perodua", model: "Myvi", sizeClass: "M" },
+      },
+      serviceIds: [SERVICE.finePolish],
+      start: myt("2026-12-12", "10:00"),
+    });
+  });
+
+  it("waits for every detail of a new Customer, and says when their plate is in another Garage", async () => {
+    backend.on("POST /api/admin/booking/customer-lookup", problemReply("not-found", 404));
+    backend.on("POST /api/admin/bookings", problemReply("plate-taken", 409));
+    await findPhone("011-0000 9999");
+    await screen.findByText("No Customer has this number yet. Add their details to book for them.");
+    type("Name", "Nur Test");
+    fireEvent.click(await screen.findByRole("radio", { name: "Medium" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Fine Polish" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    expect(book().hasAttribute("disabled")).toBe(true);
+
+    type("Plate", "WXY 8812");
+    type("Make", "Honda");
+    type("Model", "Civic FE");
+    fireEvent.click(book());
+    expect(
+      await screen.findByText(
+        "This plate is in another Customer's Garage. Book on that account, or sort out the transfer at check-in.",
+      ),
+    ).toBeTruthy();
   });
 
   it("shows the server's refusals in its own words", async () => {
-    backend.on("GET /api/admin/booking/options", problemReply("vehicle-held", 409));
-    renderInApp(<StaffNewBooking phone={PHONE} />);
+    backend.on("GET /api/admin/booking/options", problemReply("not-found", 404));
+    await findPhone("011-0000 1001");
     fireEvent.click(await screen.findByRole("radio", { name: /Honda Civic FE/ }));
-    expect(
-      await screen.findByText("This Vehicle has a held Ownership Transfer. Confirm it at check-in first."),
-    ).toBeTruthy();
+    expect(await screen.findByText("We couldn't find that Customer, Vehicle or Branch.")).toBeTruthy();
 
     backend.on("GET /api/admin/booking/options", { status: 200, body: optionsBody({ terms: null }) });
     backend.on("POST /api/admin/bookings", problemReply("forbidden", 403));
@@ -196,7 +250,7 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     expect(await screen.findByText("You can't do that here.")).toBeTruthy();
   });
 
-  it("starts from the Walk-in's Branch and phone, looking the Customer up straight away", async () => {
+  it("starts from the Walk-in's Branch and the phone it handed over, looking the Customer up straight away", async () => {
     backend.on("GET /api/admin/branches", {
       status: 200,
       body: {
@@ -206,11 +260,26 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
         ],
       },
     });
-    renderInApp(<StaffNewBooking branch={CHERAS} phone={PHONE} />);
+    handOverPhone(PHONE);
+    renderInApp(<StaffNewBooking branch={CHERAS} />);
     expect(await screen.findByRole("radio", { name: /Honda Civic FE/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Cheras" })).toHaveProperty("checked", true);
-    expect(backend.callsTo("GET /api/admin/booking/customer")[0]!.query.get("branchId")).toBe(CHERAS);
+    expect(lookups()).toHaveLength(1);
+    expect(lookups()[0]!.body).toEqual({ branchId: CHERAS, phone: PHONE });
     expect((screen.getByRole("textbox", { name: "Customer's mobile number" }) as HTMLInputElement).value).toBe(PHONE);
+    // used once: coming back to the screen later starts empty
+    expect(handedPhone()).toBeUndefined();
+  });
+
+  it("goes straight to a new Customer's details when the handed-over phone isn't known", async () => {
+    backend.on("POST /api/admin/booking/customer-lookup", problemReply("not-found", 404));
+    handOverPhone("+601100003001");
+    renderInApp(<StaffNewBooking branch={CHERAS} />);
+    expect(
+      await screen.findByText("No Customer has this number yet. Add their details to book for them."),
+    ).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+    expect(lookups()[0]!.body).toEqual({ branchId: CHERAS, phone: "+601100003001" });
   });
 
   it("shows a skeleton while loading, then the server's problem with a retry", async () => {

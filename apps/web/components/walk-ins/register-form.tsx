@@ -6,23 +6,24 @@ import Link from "next/link";
 import { Alert, Button, Checkbox, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SIZE_CLASSES } from "@wg/contract/client";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { BayRadios } from "@/components/board/bay-radios";
 import { ServicePicker } from "@/components/club/booking/pickers";
+import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
+import type { SizeClass } from "@/components/customer-fields";
 import { ProblemAlert } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
+import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { Board } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { handOverPhone } from "@/lib/hand-over";
 import { toIdentifier } from "@/lib/phone";
-import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 
 type Options = paths["/api/admin/walk-ins/options"]["get"]["responses"][200]["content"]["application/json"];
 type Registered = paths["/api/admin/walk-ins"]["post"]["responses"][201]["content"]["application/json"];
-export type SizeClass = (typeof SIZE_CLASSES)[number];
 type Placement = "bay" | "queue";
 
 const EMPTY = {
@@ -60,7 +61,6 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 export function RegisterForm({ branchId, options, loading, board, sizeClass, onSizeClass }: Props) {
   const t = useTranslations("walkIns");
-  const tLanguage = useTranslations("language");
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState<Registered | null>(null);
@@ -141,26 +141,12 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             <Description>{t("nameHint")}</Description>
           </TextField>
         </div>
-        <RadioGroup
+        <LanguageRadios
+          label={t("language")}
+          hint={t("languageHint")}
           value={form.language}
-          onChange={(language) => set({ language: language as Locale })}
-          className="flex flex-col gap-2"
-        >
-          <Label>{t("language")}</Label>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {LOCALES.map((l) => (
-              <Radio key={l} value={l}>
-                <Radio.Content>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>{tLanguage(l)}</Label>
-                </Radio.Content>
-              </Radio>
-            ))}
-          </div>
-          <Description>{t("languageHint")}</Description>
-        </RadioGroup>
+          onChange={(language) => set({ language })}
+        />
       </Part>
 
       <Part title={t("vehicle")}>
@@ -178,26 +164,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             <Input variant="secondary" autoComplete="off" />
           </TextField>
         </div>
-        <RadioGroup
-          value={sizeClass}
-          onChange={(size) => onSizeClass(size as SizeClass)}
-          orientation="horizontal"
-          className="flex flex-col gap-2"
-        >
-          <Label>{t("sizeClass")}</Label>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {SIZE_CLASSES.map((s) => (
-              <Radio key={s} value={s}>
-                <Radio.Content>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>{t(`sizes.${s}`)}</Label>
-                </Radio.Content>
-              </Radio>
-            ))}
-          </div>
-        </RadioGroup>
+        <SizeRadios label={t("sizeClass")} value={sizeClass} onChange={onSizeClass} />
         <TextField
           value={form.mileage}
           onChange={(mileage) => set({ mileage })}
@@ -271,7 +238,8 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             <Alert.Title>{t("noBayBeforeClosing")}</Alert.Title>
             <Alert.Description>{t("noBayBeforeClosingBody")}</Alert.Description>
             <Link
-              href={`/bookings/new?${new URLSearchParams({ branch: branchId, phone: toIdentifier(form.phone) })}`}
+              href={`/bookings/new?${new URLSearchParams({ branch: branchId })}`}
+              onClick={() => handOverPhone(toIdentifier(form.phone))}
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("bookInstead")}
@@ -299,12 +267,7 @@ function Registered({ walkIn, onAnother }: { walkIn: Registered; onAnother: () =
   const time = (iso: string) => formatMyt(iso, locale, "time");
   const { job, customer } = walkIn;
   return (
-    <div
-      role="status"
-      aria-label={t("registered")}
-      className="flex min-w-0 flex-col items-start gap-3 rounded-[var(--radius)] border border-success/40 bg-success-soft p-4 text-success-soft-foreground sm:p-5"
-    >
-      <h2 className="wg-display text-lg font-bold">{t("registered")}</h2>
+    <SuccessBox title={t("registered")}>
       <p>
         {job
           ? t("inBay", { code: job.code, bay: job.bayCode, time: `${time(job.start)}–${time(job.end)}` })
@@ -318,6 +281,6 @@ function Registered({ walkIn, onAnother }: { walkIn: Registered; onAnother: () =
       <Button variant="secondary" size="sm" onPress={onAnother}>
         {t("another")}
       </Button>
-    </div>
+    </SuccessBox>
   );
 }

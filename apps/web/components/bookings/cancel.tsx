@@ -4,8 +4,8 @@ import { Button, Skeleton } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
-import { QuotationProblem } from "@/components/quotation-problem";
-import { BOOKING_CALLS, cancelPreviewKey } from "@/lib/bookings";
+import { ScreenProblem } from "@/components/problem-state";
+import { BOOKING_CALLS, cancelPreviewKey, problemWords } from "@/lib/bookings";
 import type { AnyBookingDetail, BookingSite, CancelPreview } from "@/lib/bookings";
 import { formatRm } from "@/lib/format";
 
@@ -24,6 +24,7 @@ export function CancelPanel({ site, booking, onDone, onClose }: Props) {
     queryFn: () => BOOKING_CALLS[site].preview(booking.id),
     refetchOnMount: "always",
   });
+  const words = problemWords(site);
   const cancel = useMutation({
     mutationFn: () => BOOKING_CALLS[site].cancel(booking.id),
     onSuccess: (next) => onDone(next, null),
@@ -37,9 +38,7 @@ export function CancelPanel({ site, booking, onDone, onClose }: Props) {
 
   let body;
   if (preview.isError) {
-    body = (
-      <QuotationProblem words="bookingDetail.problems" error={preview.error} onRetry={() => void preview.refetch()} />
-    );
+    body = <ScreenProblem messages={words} error={preview.error} onRetry={() => void preview.refetch()} />;
   } else if (!preview.data) {
     body = (
       <div role="status" aria-label={t("checkingDeposit")} className="flex flex-col gap-2">
@@ -50,7 +49,9 @@ export function CancelPanel({ site, booking, onDone, onClose }: Props) {
   } else if (!preview.data.canCancel) {
     body = (
       <>
-        <p className="text-sm">{t("pastCutoffBody", { hours: booking.cutoff.hours })}</p>
+        <p className="text-sm">
+          {site === "club" ? t("pastCutoffBody", { hours: booking.cutoff.hours }) : t("staff.cantCancel")}
+        </p>
         <div>{keep}</div>
       </>
     );
@@ -58,7 +59,7 @@ export function CancelPanel({ site, booking, onDone, onClose }: Props) {
     body = (
       <>
         <DepositOutcome preview={preview.data} hours={booking.cutoff.hours} />
-        {cancel.isError && <QuotationProblem words="bookingDetail.problems" error={cancel.error} />}
+        <ScreenProblem messages={words} error={cancel.error} />
         <div className="flex flex-wrap gap-2">
           <Button variant="danger" isPending={cancel.isPending} onPress={() => cancel.mutate()}>
             {t("confirmCancel")}

@@ -7,10 +7,10 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { DayPicker } from "@/components/club/booking/pickers";
 import { BottomBar, Section } from "@/components/club/parts";
-import { ProblemState } from "@/components/problem-state";
-import { QuotationProblem } from "@/components/quotation-problem";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -43,12 +43,7 @@ export function QuotationDetail({ id }: { id: string }) {
     queryFn: () => dataOrThrow(api.GET("/api/club/quotations/{id}", { params: { path: { id: quotationId! } } })),
   });
 
-  const back = (
-    <Link href="/quotes" className="self-start text-sm font-semibold underline-offset-4 hover:underline">
-      <span aria-hidden="true">← </span>
-      {t("back")}
-    </Link>
-  );
+  const back = <BackLink href="/quotes">{t("back")}</BackLink>;
 
   if (requests.isError) return <ProblemState error={requests.error} onRetry={() => void requests.refetch()} />;
   if (!requests.data) return <PageSkeleton label={tStates("loading")} rows={4} />;
@@ -262,11 +257,7 @@ function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: 
       <Section title={t("pickStart")}>
         <DayPicker today={today} weekStart={weekStart} value={date} onChange={goTo} onWeek={setWeekStart} />
         {starts.isError ? (
-          <QuotationProblem
-            words="club.quotations.problems"
-            error={starts.error}
-            onRetry={() => void starts.refetch()}
-          />
+          <ScreenProblem messages="club.quotations" error={starts.error} onRetry={() => void starts.refetch()} />
         ) : !starts.data ? (
           <TimesSkeleton label={t("loadingTimes")} />
         ) : starts.data.starts.length === 0 ? (
@@ -310,7 +301,7 @@ function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: 
           <p className="text-sm text-muted">{t("termsAccepted")}</p>
         ))}
 
-      {accept.isError && <QuotationProblem words="club.quotations.problems" error={accept.error} />}
+      {accept.isError && <ScreenProblem messages="club.quotations" error={accept.error} />}
       <Decline quotation={quotation} />
 
       <BottomBar>
@@ -344,7 +335,7 @@ function Decline({ quotation }: { quotation: Quotation }) {
 
   return (
     <>
-      {decline.isError && <QuotationProblem words="club.quotations.problems" error={decline.error} />}
+      {decline.isError && <ScreenProblem messages="club.quotations" error={decline.error} />}
       {asking ? (
         <Alert status="warning">
           <Alert.Indicator />

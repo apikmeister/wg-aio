@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-const TONE = { plain: "border-border", good: "border-accent", danger: "border-danger" };
+const TONE = { plain: "border-border", good: "border-accent", warning: "border-warning", danger: "border-danger" };
 
 // a titled block of a Job's screen; a live one is read out when it changes
 export function Panel({

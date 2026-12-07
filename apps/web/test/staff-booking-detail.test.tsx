@@ -99,27 +99,117 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     expect(screen.getByText("The Deposit was kept.")).toBeTruthy();
   });
 
-  it("shows the server's refusal when the Booking has moved on", async () => {
+  it("shows the server's refusal in staff words when the Booking has moved on", async () => {
     backend.on("POST /api/admin/bookings/{id}/cancel", problemReply("booking-not-confirmed", 409));
+    backend.on("POST /api/admin/bookings/{id}/reschedule", problemReply("booking-not-confirmed", 409));
     await open();
     fireEvent.click(button("Cancel Booking"));
     fireEvent.click(await screen.findByRole("button", { name: "Yes, cancel it" }));
-    expect(await screen.findByText("This Booking isn't waiting for its visit any more.")).toBeTruthy();
+    const moved = "This Booking isn't waiting for its visit any more. Reload to see where it stands.";
+    expect(await screen.findByText(moved)).toBeTruthy();
     expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+
+    fireEvent.click(button("Reschedule"));
+    fireEvent.click(await screen.findByRole("radio", { name: "11:00" }));
+    fireEvent.click(button("Move to 11:00"));
+    expect(await screen.findByText(moved)).toBeTruthy();
+    expect(screen.queryByText(/Contact the Branch/)).toBeNull();
   });
 
-  it("waits for the Customer's Deposit on a held Booking", async () => {
-    detail({
-      status: "tentative",
-      canReschedule: false,
-      payments: [],
-      deposit: { requiredSen: 10000, paidSen: 0, outcome: null, checkoutId: CHECKOUT },
+  it("says in staff words when the Booking can't be cancelled any more", async () => {
+    backend.on("GET /api/admin/bookings/{id}/cancel-preview", {
+      status: 200,
+      body: previewBody({ insideCutoff: true, canCancel: false }),
     });
     await open();
-    expect(screen.getByText("Waiting for the Customer to pay the Deposit through the link.")).toBeTruthy();
+    fireEvent.click(button("Cancel Booking"));
+    expect(
+      await screen.findByText("This Booking can't be cancelled now: it isn't waiting for its visit any more."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Contact the Branch/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yes, cancel it" })).toBeNull();
+  });
+
+  it("waits for the Customer's Deposit on a held Booking, and sends the link again", async () => {
+    const held = {
+      status: "tentative",
+      canReschedule: false,
+      holdExpiresAt: myt("2026-12-12", "08:15"),
+      payments: [],
+      deposit: { requiredSen: 10000, paidSen: 0, outcome: null, checkoutId: CHECKOUT },
+    };
+    detail(held);
+    backend.on("POST /api/admin/bookings/{id}/deposit", { status: 200, body: adminDetailBody(held) });
+    await open();
+    const due = screen.getByRole("region", { name: "Waiting for the Deposit" });
+    expect(
+      within(due).getByText(
+        "Waiting for the Customer to pay the Deposit through the link. The time is held until 08:15.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("RM 100.00 due")).toBeTruthy();
     expect(screen.getByText("No payments yet")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Pay the Deposit" })).toBeNull();
+
+    fireEvent.click(within(due).getByRole("button", { name: "Send the link again" }));
+    expect(await screen.findByText("The payment link was sent again.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/bookings/{id}/deposit")[0]!.body).toEqual({ via: "link" });
+  });
+
+  it("takes a held Booking's Deposit at the counter, which confirms it", async () => {
+    const held = {
+      status: "tentative",
+      canReschedule: false,
+      holdExpiresAt: myt("2026-12-12", "08:15"),
+      payments: [],
+      deposit: { requiredSen: 10000, paidSen: 0, outcome: null, checkoutId: CHECKOUT },
+    };
+    detail(held);
+    backend.on("POST /api/admin/bookings/{id}/deposit", {
+      status: 200,
+      body: adminDetailBody({
+        payments: [
+          {
+            id: "0193b6c0-0000-7000-8000-000000001202",
+            kind: "deposit",
+            channel: "counter",
+            method: "duitnow_qr",
+            amountSen: 10000,
+            paidAt: myt("2026-12-12", "08:02"),
+          },
+        ],
+      }),
+    });
+    await open();
+    const take = button(/^Take RM\s100\.00 at the counter$/);
+    expect(take.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "DuitNow QR" }));
+    fireEvent.click(take);
+
+    expect(await screen.findByText("Deposit of RM 100.00 taken. The Booking is confirmed.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/bookings/{id}/deposit")[0]!.body).toEqual({
+      via: "counter",
+      method: "duitnow_qr",
+    });
+    const heading = screen.getByRole("heading", { name: "Booking BK7Q2M", level: 1 });
+    expect(within(heading.parentElement!).getByText("Confirmed")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Payments" })).getByText(/Deposit · DuitNow QR/)).toBeTruthy();
+  });
+
+  it("says when the hold ended before the Deposit was taken", async () => {
+    detail({
+      status: "tentative",
+      canReschedule: false,
+      holdExpiresAt: myt("2026-12-12", "08:15"),
+      payments: [],
+      deposit: { requiredSen: 10000, paidSen: 0, outcome: null, checkoutId: CHECKOUT },
+    });
+    backend.on("POST /api/admin/bookings/{id}/deposit", problemReply("booking-not-held", 409));
+    await open();
+    fireEvent.click(button("Send the link again"));
+    expect(
+      await screen.findByText("The hold on this time has ended, so the Deposit can't be taken. Make a new Booking."),
+    ).toBeTruthy();
   });
 
   it("says when the Booking is another Branch's", async () => {

@@ -8,13 +8,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("staffBooking"))("title") };
 }
 
-// a Walk-in that couldn't be fitted in arrives with its Branch and phone
+// the board and the Walk-in screen send their Branch; the phone never travels in the address
 export default async function NewStaffBookingPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { branch, phone } = await searchParams;
-  return (
-    <StaffNewBooking
-      branch={typeof branch === "string" ? branch : undefined}
-      phone={typeof phone === "string" ? phone : undefined}
-    />
-  );
+  const { branch } = await searchParams;
+  return <StaffNewBooking branch={typeof branch === "string" ? branch : undefined} />;
 }

@@ -287,11 +287,6 @@
       "day": "日期",
       "earlier": "更早的日期",
       "later": "更晚的日期",
-      "time": "开始时间",
-      "loadingTimes": "正在加载时间",
-      "noTimes": "{day} 已没有空档。",
-      "tryDay": "试试 {day}",
-      "dropOff": "{start} 送车 · 约 {ready} 完成",
       "total": "总价",
       "servicesTotal": "服务",
       "tierDiscount": "会员等级折扣",
@@ -307,13 +302,10 @@
       "confirmedTitle": "预约成功",
       "confirmedBody": "{start} 在 {branch} 送车，约 {ready} 完成。",
       "goHome": "返回首页",
-      "nextFree": "以下时间仍有空档：",
       "problems": {
-        "just-taken": "该时间刚刚被别人预约了。",
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "service-not-offered": "该分店不提供其中某项服务的在线预约。",
         "add-on-rule": "这些服务不能这样搭配。",
-        "start-not-offered": "该时间已不可预约，请另选时间。",
         "terms-not-accepted": "请先接受当前的预约条款。",
         "not-found": "找不到该车辆或分店。"
       }
@@ -602,6 +594,17 @@
       "nextFree": "下一个空闲车位"
     }
   },
+  "times": {
+    "time": "开始时间",
+    "loading": "正在加载时间",
+    "none": "{day} 已没有空档。",
+    "tryDay": "试试 {day}",
+    "justTaken": "该时间刚刚被别人预约了。",
+    "nextFree": "以下时间仍有空档：",
+    "notOffered": "该时间已不可预约，请另选时间。",
+    "gone": "你选的时间已不再空闲，请另选时间。",
+    "dropOff": "{start} 送车 · 约 {ready} 完成"
+  },
   "bookingDetail": {
     "pageTitle": "预约",
     "title": "预约 {code}",
@@ -609,7 +612,6 @@
     "notFound": "找不到此预约",
     "notFoundBody": "链接可能有误，或你无权查看此预约。",
     "refused": "你无权访问此内容",
-    "dropOff": "{start} 送车 · 约 {ready} 完成",
     "bayCode": "车位 {bay}",
     "status": {
       "tentative": "等待订金",
@@ -658,15 +660,10 @@
     },
     "rescheduleTitle": "选择新时间",
     "rescheduleLead": "订金和预约条款保持不变。",
-    "time": "开始时间",
-    "loadingTimes": "正在加载时间",
-    "noTimes": "{day} 已没有空档。",
     "move": "改到新时间",
     "moveTo": "改到 {time}",
     "moved": "已改到 {start}。",
     "keepTime": "保留原时间",
-    "justTaken": "该时间刚刚被别人预约了。",
-    "nextFree": "以下时间仍有空档：",
     "cancelTitle": "取消此预约？",
     "checkingDeposit": "正在核对订金",
     "willRefund": "订金 {amount} 将予退还。",
@@ -677,9 +674,20 @@
     "problems": {
       "past-cutoff": "已过截止时间，请联系分店。",
       "booking-not-confirmed": "此预约已不在等待到店状态。",
-      "start-not-offered": "该时间已不可预约，请另选时间。",
-      "just-taken": "该时间刚刚被别人预约了。",
       "not-found": "找不到此预约。"
+    },
+    "staff": {
+      "cantCancel": "此预约现在无法取消：它已不在等待到店状态。",
+      "heldUntil": "此时间保留至 {time}。",
+      "resend": "再次发送链接",
+      "takeAtCounter": "在柜台收取 {amount}",
+      "linkResent": "付款链接已重新发送。",
+      "depositTaken": "已收取 {amount} 订金，预约已确认。",
+      "problems": {
+        "booking-not-confirmed": "此预约已不在等待到店状态。请刷新查看最新状态。",
+        "booking-not-held": "此时间的保留已结束，无法收取订金。请重新预约。",
+        "not-found": "找不到此预约。"
+      }
     }
   },
   "staffBooking": {
@@ -694,7 +702,7 @@
     "phonePlaceholder": "011-0000 1001",
     "find": "查找",
     "finding": "正在查找客户",
-    "notFound": "暂无使用此号码的客户。请登记为临时到店，或请客户先加入 WG Club。",
+    "notFound": "暂无使用此号码的客户。填写客户资料即可为其预约。",
     "vehicle": "车辆",
     "noVehicles": "此客户还没有车辆。",
     "noPlate": "无车牌",
@@ -703,10 +711,6 @@
     "noServices": "此分店没有可为这辆车预约的服务。",
     "pickService": "选择服务以查看时间和总价。",
     "day": "日期",
-    "time": "开始时间",
-    "loadingTimes": "正在加载时间",
-    "noTimes": "{day} 已没有空档。",
-    "tryDay": "试试 {day}",
     "total": "总计",
     "holdNote": "付款链接会为客户保留该时间 {minutes} 分钟。",
     "deposit": "订金",
@@ -722,16 +726,24 @@
     "noDepositDue": "无需订金。",
     "open": "打开预约",
     "another": "再预约一个",
-    "justTaken": "该时间刚刚被别人预约了。",
-    "nextFree": "以下时间仍有空档：",
     "problems": {
       "not-found": "找不到该客户、车辆或分店。",
-      "vehicle-held": "此车辆有待确认的过户，请先在登记时确认。",
       "service-not-offered": "此分店不提供其中某项服务。",
       "add-on-rule": "附加服务需要搭配对应的服务。",
-      "start-not-offered": "该时间已不可预约，请另选时间。",
-      "just-taken": "该时间刚刚被别人预约了。"
-    }
+      "customer-exists": "此号码已属于一位客户。请重新查找，在其账户下预约。",
+      "plate-taken": "此车牌在另一位客户的车库中。请在该账户下预约，或在登记时处理过户。",
+      "vehicle-not-addable": "无法添加此车辆，请检查车牌。",
+      "validation": "请检查客户资料和车牌。"
+    },
+    "newCustomer": "新客户",
+    "newCustomerNote": "客户及其车辆会与预约一起保存。",
+    "name": "姓名",
+    "language": "消息语言",
+    "languageHint": "客户收到 WhatsApp 消息所用的语言。",
+    "plate": "车牌",
+    "make": "品牌",
+    "model": "型号",
+    "sizeClass": "车型尺寸"
   },
   "errors": {
     "unauthorized": "请重新登录。",
@@ -1195,12 +1207,6 @@
     "make": "品牌",
     "model": "型号",
     "sizeClass": "车型尺寸",
-    "sizes": {
-      "S": "小型",
-      "M": "中型",
-      "L": "大型",
-      "XL": "特大型"
-    },
     "mileage": "里程（公里）",
     "mileageHint": "只填整数公里，例如 61000。",
     "services": "服务",
