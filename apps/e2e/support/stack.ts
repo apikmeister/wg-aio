@@ -205,6 +205,8 @@ async function launch(pg: StartedPostgreSqlContainer, minio: StartedMinioContain
         CACHE_REFRESH_KEY,
         DEMO_MODE: "true",
         TRUSTED_PROXY_HOPS: "1",
+        // photos go to and come from the bucket directly
+        STORAGE_ORIGIN: new URL(minio.getConnectionUrl()).origin,
       },
       repo("apps/web"),
     );
