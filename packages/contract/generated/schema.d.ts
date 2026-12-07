@@ -5783,6 +5783,13 @@ export interface components {
             durationMin: number;
             /** @enum {string} */
             bayType: "wash" | "general" | "film";
+            /** @description The Branch's opening hours that day, null when it's shut */
+            hours: {
+                /** Format: date-time */
+                opensAt: string;
+                /** Format: date-time */
+                closesAt: string;
+            } | null;
             starts: components["schemas"]["BookingStart"][];
             totalSen: number;
             tierDiscountPct: number;

@@ -140,7 +140,13 @@ describe("the booking window", () => {
   it("offers 30-minute starts inside opening hours from 2 hours ahead", async () => {
     const m = await makeMember();
     const branch = await makeBranch([["W1", "wash"]]);
-    expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2026-12-12"))).toEqual(
+    const res = await availability(m, branch, ["premium_car_wash"], "2026-12-12");
+    // the whole day's hours, so the app can grey out what's too soon or taken
+    expect(((await res.clone().json()) as { hours: unknown }).hours).toEqual({
+      opensAt: myt("2026-12-12 08:00"),
+      closesAt: myt("2026-12-12 18:00"),
+    });
+    expect(await startsOf(res)).toEqual(
       on(
         "2026-12-12",
         ["10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00"].concat([
@@ -188,7 +194,9 @@ describe("the booking window", () => {
       { branchId: null, date: "2026-12-16", kind: "public_holiday", reason: { en: "A holiday" } },
     ]);
     for (const day of ["2026-12-13", "2026-12-15", "2026-12-16"]) {
-      expect(await startsOf(await availability(m, branch, ["premium_car_wash"], day)), day).toEqual([]);
+      const res = await availability(m, branch, ["premium_car_wash"], day);
+      expect(await startsOf(res.clone()), day).toEqual([]);
+      expect(((await res.json()) as { hours: unknown }).hours, day).toBeNull();
     }
     expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2026-12-14"))).toHaveLength(20);
   });

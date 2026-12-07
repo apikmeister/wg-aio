@@ -1438,6 +1438,28 @@
               "film"
             ]
           },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false,
+            "description": "The Branch's opening hours that day, null when it's shut"
+          },
           "starts": {
             "type": "array",
             "items": {
@@ -1464,6 +1486,7 @@
           "date",
           "durationMin",
           "bayType",
+          "hours",
           "starts",
           "totalSen",
           "tierDiscountPct",

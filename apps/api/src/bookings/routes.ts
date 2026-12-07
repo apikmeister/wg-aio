@@ -205,11 +205,13 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if ("refused" in resolved) return resolved.refused;
     const slots = resolved.schedule.slotsOn(date, resolved.workMin, resolved.leadMs);
     const free = await resolved.schedule.withFreeBays(db, slots, resolved.bayType);
+    const hours = resolved.schedule.hoursOn(date);
     return c.json(
       {
         date,
         durationMin: resolved.workMin,
         bayType: resolved.bayType,
+        hours: hours ? { opensAt: hours.open.toISOString(), closesAt: hours.close.toISOString() } : null,
         starts: free.map((s) => ({ start: s.start.toISOString(), readyAt: s.end.toISOString() })),
         ...resolved.price,
         holdMinutes: HOLD_MINUTES,
