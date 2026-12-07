@@ -65,6 +65,7 @@ beforeAll(async () => {
     })
     .returning();
   polishId = polish!.id;
+  await pg.db.insert(s.serviceRate).values({ serviceId: polishId, sizeClass: "M", priceSen: 30000, durationMin: 120 });
 
   const main = await makeBranch(pg.db, company!.id, 80);
   branchId = main.branch.id;
@@ -279,6 +280,32 @@ describe("advancing a step", () => {
       expect.objectContaining({ byLoginId: staff.detailer.id, data: { step: "qc" } }),
     ]);
     expect(await auditFor(job.id)).toEqual([{ action: "job.advance", actor_login_id: staff.detailer.id }]);
+  });
+
+  it("hands the freed Bay time to the next car waiting in the Walk-in Queue", async () => {
+    const job = await assignedJob({ hours: ["10:00", "16:00"] });
+    const walkIn = await makeCustomer(pg.db);
+    const vehicle = await makeVehicle(pg.db, walkIn.id, { plate: "WVA 1201" });
+    const [waiting] = await pg.db
+      .insert(s.walkInEntry)
+      .values({
+        branchId,
+        customerId: walkIn.id,
+        vehicleId: vehicle.id,
+        serviceIds: [polishId],
+        position: 1,
+        status: "waiting",
+        mileageKm: 51000,
+      })
+      .returning();
+    await clockAt("12:00");
+    try {
+      expect((await advance(job.id)).status).toBe(200);
+    } finally {
+      await clockAt("08:00");
+    }
+    const [entry] = await pg.db.select().from(s.walkInEntry).where(eq(s.walkInEntry.id, waiting!.id));
+    expect(entry!.status).toBe("assigned");
   });
 
   it("keeps an overrunning Job's Bay time as it is", async () => {
