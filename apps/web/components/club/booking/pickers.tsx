@@ -214,8 +214,11 @@ export function DayPicker({
 
 const SLOT_MS = 30 * 60_000;
 
+// a day's offered starts, with the opening hours when the server gives them
+type Offered = Pick<Availability, "starts"> & { hours: Availability["hours"] };
+
 // every half hour the Branch is open, greyed out unless the server offered it
-function timeGrid({ hours, starts }: Availability) {
+function timeGrid({ hours, starts }: Offered) {
   const offered = new Map(starts.map((s) => [Date.parse(s.start), s]));
   const times = new Set(offered.keys());
   if (hours) {
@@ -230,7 +233,7 @@ export function TimeGrid({
   value,
   onChange,
 }: {
-  availability: Availability;
+  availability: Offered;
   value: string | null;
   onChange: (start: string) => void;
 }) {
