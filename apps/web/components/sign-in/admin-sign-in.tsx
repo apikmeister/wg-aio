@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { PersonaList, usePersonas } from "@/components/demo/personas";
+import { linkStyle } from "@/components/links";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
@@ -16,6 +18,7 @@ type Props = { demo?: boolean; persona?: string | null; returnTo?: string | null
 export function AdminSignIn({ demo = false, persona = null, returnTo = null }: Props) {
   const t = useTranslations("signIn");
   const tDemo = useTranslations("demo");
+  const tHelp = useTranslations("signInHelp");
   const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [picked, setPicked] = useState(persona);
@@ -59,6 +62,9 @@ export function AdminSignIn({ demo = false, persona = null, returnTo = null }: P
         >
           {t("submit")}
         </Button>
+        <Link href="/forgot" className={`self-center ${linkStyle}`}>
+          {tHelp("forgotLink")}
+        </Link>
       </form>
       {demo && (
         <section className="flex flex-col gap-2 border-t border-separator pt-4">

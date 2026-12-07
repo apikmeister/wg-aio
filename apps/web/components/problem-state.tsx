@@ -2,14 +2,18 @@
 
 import { Alert, Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
+import { EmptyState, PageSkeleton } from "@/components/states";
 import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
 
-// the words for a backend problem, in the visitor's language
-export function useProblemText() {
+// the words for a backend problem, in the visitor's language; a screen's own "problems" messages come first
+export function useProblemText(messages?: string) {
   const t = useTranslations("errors");
+  const tAll = useTranslations();
   return ({ slug, attemptsLeft, retryAfterSeconds }: ProblemInfo): string => {
     const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? 60) / 60));
+    const own = `${messages}.problems.${slug}`;
+    if (messages && tAll.has(own)) return tAll(own, { minutes, seconds: retryAfterSeconds ?? 60 });
     if (slug === "wrong-code") return `${t("wrong-code")} ${t("attemptsLeft", { count: attemptsLeft ?? 0 })}`;
     if (slug === "locked" || slug === "too-many-requests") return t(slug, { minutes });
     if (slug === "too-soon") return t("too-soon", { seconds: retryAfterSeconds ?? 60 });
@@ -46,17 +50,30 @@ export function ScreenProblem({
   messages: string;
   onRetry?: (() => void) | undefined;
 }) {
-  const t = useTranslations(messages);
+  const problemText = useProblemText(messages);
   if (!error) return null;
   const problem = problemInfo(error);
-  const key = `problems.${problem.slug}`;
   return (
     <ProblemAlert
       problem={problem}
-      text={t.has(key) ? t(key) : undefined}
+      text={problemText(problem)}
       onRetry={onRetry && isRetryable(problem) ? onRetry : undefined}
     />
   );
+}
+
+// a query still loading, refused or failed; once it has data the caller draws it
+export function QueryState({
+  query,
+  rows = 4,
+}: {
+  query: { isPending: boolean; error: unknown; refetch: () => unknown };
+  rows?: number;
+}) {
+  const tStates = useTranslations("states");
+  if (query.isPending && !query.error) return <PageSkeleton label={tStates("loading")} rows={rows} />;
+  if (problemInfo(query.error).slug === "forbidden") return <EmptyState title={tStates("refused")} />;
+  return <ProblemState error={query.error} onRetry={() => void query.refetch()} />;
 }
 
 // failures worth trying again as they are; refusals and bad input aren't

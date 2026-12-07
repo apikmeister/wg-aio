@@ -8,7 +8,8 @@ import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMytRange } from "@/lib/demo-time";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob } from "@/lib/jobs";
-import { StageChip, vehicleLine } from "./parts";
+import { StepChip } from "@/components/jobs/step-chip";
+import { vehicleLine } from "./parts";
 
 export const myJobsKey = ["admin", "my-jobs"];
 
@@ -60,7 +61,7 @@ function JobCard({ job }: { job: DetailerJob }) {
         <span className="tabular-nums">
           {t("bay", { code: job.bay.code })} · {formatMytRange(job.start, job.end, locale)}
         </span>
-        <StageChip stage={job.stage} />
+        <StepChip step={job.stage} label={t(`step.${job.stage}`)} />
       </span>
       <span className="wg-display text-lg font-bold break-words">{vehicleLine(job.vehicle)}</span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

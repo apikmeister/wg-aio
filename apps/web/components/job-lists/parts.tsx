@@ -1,0 +1,101 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
+import { useLocale, useTranslations } from "next-intl";
+import { StepChip } from "@/components/jobs/step-chip";
+import { linkStyle } from "@/components/links";
+import { useBranches } from "@/components/staff/queries";
+import { branchName } from "@/lib/board";
+import type { AdminBranch } from "@/lib/board";
+import type { Json } from "@/lib/club";
+import { formatMyt, formatMytRange } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
+
+export type JobListItem = Json<"/api/admin/jobs", "get">["jobs"][number];
+
+export type BranchChoice = { branches: AdminBranch[]; branch: AdminBranch };
+
+// the Branch the address asks for, else the first the server lists; Branch staff only ever get their own
+export function useBranchChoice(asked: string | undefined) {
+  const query = useBranches();
+  const branches = query.data?.branches ?? [];
+  const branch = branches.find((b) => b.id === asked) ?? branches[0];
+  const choice: BranchChoice | null = branch ? { branches, branch } : null;
+  return { query, choice };
+}
+
+export function BranchPicker({ choice, path }: { choice: BranchChoice; path: string }) {
+  const t = useTranslations("jobLists");
+  const locale = useLocale();
+  if (choice.branches.length < 2) return null;
+  const link = buttonVariants({ variant: "secondary", size: "sm" });
+  return (
+    <nav aria-label={t("branches")} className="flex flex-wrap gap-2">
+      {choice.branches.map((b) => (
+        <Link
+          key={b.id}
+          href={`${path}?branch=${b.id}`}
+          aria-current={b.id === choice.branch.id ? "page" : undefined}
+          className={`${link} aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground`}
+        >
+          {branchName(b, locale)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function JobRow({ job, withDate = false }: { job: JobListItem; withDate?: boolean }) {
+  const t = useTranslations("jobLists");
+  const tStep = useTranslations("dashboard.steps");
+  const locale = useLocale();
+  const vehicleLabel = useVehicleLabel();
+  return (
+    <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
+      <span className="flex items-start justify-between gap-2 text-sm text-muted">
+        <span className="tabular-nums">
+          {withDate && `${formatMyt(job.start, locale, "date")} · `}
+          {formatMytRange(job.start, job.end, locale)} · {t("bay", { code: job.bay.code })}
+        </span>
+        <StepChip step={job.step} label={tStep(job.step)} />
+      </span>
+      <span className="wg-display text-lg font-bold break-words">{vehicleLabel(job.vehicle)}</span>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+        <span className="break-words">{job.customer.name ?? job.customer.firstName}</span>
+        <span className={job.detailer ? "break-words" : "text-muted"}>{job.detailer?.name ?? t("noDetailer")}</span>
+      </span>
+      <span className="font-mono text-xs text-muted">{job.code}</span>
+    </li>
+  );
+}
+
+// the title always; the Branch and the link to the other list once the server has let this actor in
+export function ListHeader({
+  title,
+  lead = null,
+  link = null,
+}: {
+  title: string;
+  lead?: string | null;
+  link?: { href: string; label: string } | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="wg-display text-2xl font-bold">{title}</h1>
+        {lead && <p className="text-muted">{lead}</p>}
+      </div>
+      {link && (
+        <Link href={link.href} className={linkStyle}>
+          {link.label}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function ListPage({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+  return <div className={`flex w-full flex-col gap-4 ${wide ? "" : "mx-auto max-w-xl"}`}>{children}</div>;
+}

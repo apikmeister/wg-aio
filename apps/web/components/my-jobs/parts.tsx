@@ -1,6 +1,5 @@
 "use client";
 
-import { Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { DETAILER_STAGES } from "@wg/contract/client";
 import { vehicleName } from "@/lib/club";
@@ -11,15 +10,6 @@ const DOTS: readonly DetailerStage[] = DETAILER_STAGES.filter((s) => s !== "canc
 
 export const vehicleLine = (vehicle: DetailerJob["vehicle"]) =>
   [vehicleName(vehicle), vehicle.colour].filter(Boolean).join(" · ");
-
-export function StageChip({ stage }: { stage: DetailerStage }) {
-  const t = useTranslations("myJobs.step");
-  return (
-    <Chip size="sm" color={stage === "in_progress" ? "accent" : "default"} variant="soft">
-      {t(stage)}
-    </Chip>
-  );
-}
 
 // the current dot in yellow; the names are there for screen readers
 export function StepDots({ stage }: { stage: DetailerStage }) {

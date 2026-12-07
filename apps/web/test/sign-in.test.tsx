@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSignedIn } from "@/components/sign-in/shared";
 import { ThemeProvider } from "@/components/theme";
@@ -18,9 +19,11 @@ function signedInHandler(returnTo: string | null = null) {
     return null;
   }
   renderToStaticMarkup(
-    <ThemeProvider initial="light">
-      <Probe />
-    </ThemeProvider>,
+    <NextIntlClientProvider locale="en" messages={{}}>
+      <ThemeProvider initial="light">
+        <Probe />
+      </ThemeProvider>
+    </NextIntlClientProvider>,
   );
   return handler!;
 }

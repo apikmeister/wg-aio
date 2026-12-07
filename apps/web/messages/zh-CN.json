@@ -205,7 +205,8 @@
     "notFoundBody": "这个地址没有对应的页面。",
     "goHome": "返回首页",
     "emptyTitle": "这里还没有内容",
-    "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。"
+    "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
+    "refused": "你无权访问此内容"
   },
   "root": {
     "heading": "日常用车的高端护理",
@@ -1232,5 +1233,118 @@
     "stale": "刷新失败，正在显示上次的数据并重试。",
     "noTerms": "预约条款发布后才能登记临时到店。",
     "bookInstead": "改为预约"
+  },
+  "signInHelp": {
+    "inviteTitle": "设置密码",
+    "inviteLead": "设置密码以完成加入WG Admin。",
+    "resetTitle": "设置新密码",
+    "resetLead": "设置新密码后，您将在所有设备上退出登录。",
+    "forgotTitle": "忘记密码？",
+    "forgotLead": "请输入您用于登录的邮箱或手机号码。如果我们认得它，会向其发送设置新密码的链接。",
+    "forgotLink": "忘记密码？",
+    "newPassword": "新密码",
+    "setPassword": "设置密码",
+    "passwordSet": "您的密码已设置。",
+    "passwordSetBody": "现在就用它登录吧。",
+    "signIn": "登录",
+    "linkGone": "此链接已被使用或已过期。",
+    "inviteGoneBody": "请向邀请您的人索取新的邀请，或在此申请密码链接。",
+    "resetGoneBody": "请申请新的链接，并在一小时内使用。",
+    "askAgain": "申请新的链接",
+    "identifier": "邮箱或手机号码",
+    "send": "发送链接",
+    "sent": "如果我们认得这个邮箱或手机号码，已向其发送设置新密码的链接。",
+    "sentBody": "该链接只能在一小时内使用一次。",
+    "openInbox": "打开开发收件箱",
+    "backToSignIn": "返回登录",
+    "problems": {
+      "too-many-requests": "请求过多。请在 {minutes} 分钟后再试。",
+      "validation": "请输入您用于登录的电子邮件地址或电话号码。"
+    }
+  },
+  "profile": {
+    "title": "个人资料",
+    "sessions": {
+      "title": "活跃会话",
+      "lead": "以您的身份登录 WG Admin 的每个浏览器。",
+      "this": "当前会话",
+      "unknownDevice": "未知设备",
+      "signedInAt": "登录于 {time}",
+      "lastActive": "最后活跃 {time}",
+      "end": "结束会话",
+      "signOut": "退出登录",
+      "everywhere": "在所有设备上退出",
+      "everywhereLead": "结束您的所有会话，包括这里、WG Club 以及当前会话。",
+      "problems": {
+        "not-found": "该会话已经结束。"
+      }
+    },
+    "password": {
+      "title": "密码",
+      "lead": "更改密码后，您的其他会话都会退出登录。",
+      "current": "当前密码",
+      "new": "新密码",
+      "change": "更改密码",
+      "changed": "密码已更改。您的其他会话已退出登录。",
+      "problems": {
+        "wrong-password": "这不是您当前的密码。"
+      }
+    },
+    "prefs": {
+      "title": "主题和语言",
+      "theme": "主题",
+      "language": "界面语言",
+      "failed": "该设置未能保存，请重试。",
+      "differs": "侧边栏开关只更改了此浏览器的主题。您的登录资料保存的是这里选中的主题。",
+      "keep": "将{theme}保存到您的登录资料"
+    },
+    "pin": {
+      "title": "经理 PIN",
+      "lead": "用于在他人的柜台批准作废付款或取消优惠券。请重新输入密码以设置。",
+      "set": "您的经理 PIN 已设置。",
+      "notSet": "您还没有设置经理 PIN。",
+      "password": "您的密码",
+      "newPin": "新 PIN",
+      "setPin": "设置 PIN",
+      "change": "更改 PIN",
+      "saved": "经理 PIN 已保存。",
+      "problems": {
+        "sign-in-failed": "密码不正确。"
+      },
+      "rule": "经理 PIN 为 6 位数字。"
+    }
+  },
+  "jobLists": {
+    "todayTitle": "今天",
+    "jobsTitle": "工单",
+    "today": "今天",
+    "allJobs": "所有工单",
+    "branches": "分店",
+    "byStep": "按步骤分的工单",
+    "step": "步骤",
+    "allSteps": "所有步骤",
+    "from": "从",
+    "to": "到",
+    "bay": "工位 {code}",
+    "noDetailer": "尚未指派美容技师",
+    "noneToday": "今天没有工单",
+    "noneTodayBody": "车辆登记入店后，工单就会显示在这里。",
+    "noneMatch": "没有符合的工单",
+    "noneMatchBody": "试试其他步骤或日期。",
+    "more": "显示更多工单",
+    "noBranch": "暂无可显示的分店",
+    "dates": {
+      "problems": {
+        "validation": "开始日期必须早于或等于结束日期。"
+      }
+    }
+  },
+  "passwords": {
+    "rule": "至少 10 个字符，且不能是常见密码。",
+    "failures": {
+      "too-short": "太短了。",
+      "common": "这是最常见的密码之一。",
+      "other": "服务器不接受这个密码。"
+    }
   }
 }

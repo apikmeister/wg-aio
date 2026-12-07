@@ -1,0 +1,173 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminSignIn } from "@/components/sign-in/admin-sign-in";
+import { ForgotPassword } from "@/components/sign-in/forgot-password";
+import { PasswordFromLink } from "@/components/sign-in/password-from-link";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { renderInApp } from "./support/render";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+beforeEach(() => backend.reset());
+
+const TOKEN = "link-token-aaaaaaaaaaaaaaaaaaaa";
+const PASSWORD = "abcabcabcabc";
+
+const typePassword = (value = PASSWORD) =>
+  fireEvent.change(screen.getByLabelText("New password"), { target: { value } });
+
+describe("setting a password from a link", () => {
+  for (const [kind, route] of [
+    ["invite", "POST /api/admin/auth/invite/accept"],
+    ["reset", "POST /api/admin/auth/reset"],
+  ] as const) {
+    it(`sends the ${kind} link's token with the new password, then points to sign-in`, async () => {
+      backend.on(route, { status: 204 });
+      renderInApp(<PasswordFromLink kind={kind} token={TOKEN} />);
+
+      typePassword();
+      fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+
+      expect(await screen.findByText("Your password is set.")).toBeTruthy();
+      const [call] = backend.callsTo(route);
+      expect(call?.body).toEqual({ token: TOKEN, password: PASSWORD });
+      expect(call?.headers["x-requested-with"]).toBe("wg-web");
+      expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
+      expect(screen.queryByLabelText("New password")).toBeNull();
+    });
+  }
+
+  it("says which password rule the server found broken", async () => {
+    backend.on(
+      "POST /api/admin/auth/reset",
+      problemReply("weak-password", 400, { errors: [{ path: "password", message: "too-short" }] }),
+    );
+    renderInApp(<PasswordFromLink kind="reset" token={TOKEN} />);
+    typePassword("abcabc");
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByText("That's too short.")).toBeTruthy();
+
+    backend.on(
+      "POST /api/admin/auth/reset",
+      problemReply("weak-password", 400, { errors: [{ path: "password", message: "common" }] }),
+    );
+    typePassword("password12");
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByText("That's one of the most common passwords.")).toBeTruthy();
+    expect(screen.getByLabelText("New password")).toBeTruthy();
+  });
+
+  it("turns a used or expired link into a way to ask for a new one", async () => {
+    backend.on("POST /api/admin/auth/invite/accept", problemReply("invalid-token", 400));
+    renderInApp(<PasswordFromLink kind="invite" token={TOKEN} />);
+    typePassword();
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+
+    expect(await screen.findByText("This link is used or has expired.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ask for a new link" }).getAttribute("href")).toBe("/forgot");
+    expect(screen.queryByLabelText("New password")).toBeNull();
+  });
+
+  it("shows a link with no token as used, without asking the server", () => {
+    renderInApp(<PasswordFromLink kind="reset" token={null} />);
+    expect(screen.getByText("This link is used or has expired.")).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("treats a token the server can't read as a broken link", async () => {
+    backend.on(
+      "POST /api/admin/auth/reset",
+      problemReply("validation", 400, { errors: [{ path: "token", message: "Too small" }] }),
+    );
+    renderInApp(<PasswordFromLink kind="reset" token="short" />);
+    typePassword();
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByText("This link is used or has expired.")).toBeTruthy();
+  });
+
+  it("shows the problem and its trace id when the server fails, and keeps the form", async () => {
+    backend.on("POST /api/admin/auth/reset", problemReply("internal", 500));
+    renderInApp(<PasswordFromLink kind="reset" token={TOKEN} />);
+    typePassword();
+    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.getByLabelText("New password")).toBeTruthy();
+  });
+
+  it("speaks the reader's language", () => {
+    renderInApp(<PasswordFromLink kind="invite" token={TOKEN} />, "ms");
+    expect(screen.getByLabelText("Kata laluan baharu")).toBeTruthy();
+  });
+});
+
+describe("forgot password", () => {
+  it("is linked from the Staff sign-in form", () => {
+    renderInApp(<AdminSignIn />);
+    expect(screen.getByRole("link", { name: "Forgot your password?" }).getAttribute("href")).toBe("/forgot");
+  });
+
+  const SENT = "If we know that email or phone, we've sent it a link to set a new password.";
+
+  it("gives the same answer for any email or phone, and sends phones in full form", async () => {
+    backend.on("POST /api/admin/auth/forgot", { status: 202 });
+    renderInApp(<ForgotPassword />);
+
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "011-0000 3001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(await screen.findByText(SENT)).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/auth/forgot")[0]?.body).toEqual({ identifier: "+601100003001" });
+    expect(screen.getByRole("link", { name: "Back to sign-in" }).getAttribute("href")).toBe("/sign-in");
+  });
+
+  it("points at the Dev Inbox in Demo Mode", async () => {
+    backend.on("POST /api/admin/auth/forgot", { status: 202 });
+    renderInApp(<ForgotPassword inboxHref="http://root.test/demo/inbox" />);
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "nobody@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(await screen.findByText(SENT)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the Dev Inbox" }).getAttribute("href")).toBe(
+      "http://root.test/demo/inbox",
+    );
+  });
+
+  it("says when to try again after too many requests", async () => {
+    backend.on("POST /api/admin/auth/forgot", problemReply("too-many-requests", 429, { retryAfterSeconds: 300 }));
+    renderInApp(<ForgotPassword />);
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "farid@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(await screen.findByText("Too many requests. Try again in 5 minutes.")).toBeTruthy();
+    expect(screen.queryByText(SENT)).toBeNull();
+  });
+
+  it("asks for an email or phone the server can read", async () => {
+    backend.on(
+      "POST /api/admin/auth/forgot",
+      problemReply("validation", 400, { errors: [{ path: "identifier", message: "Invalid input" }] }),
+    );
+    renderInApp(<ForgotPassword />);
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "not an address" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(await screen.findByText("Enter the email address or phone number you sign in with.")).toBeTruthy();
+  });
+
+  it("keeps the button off until something is typed", async () => {
+    renderInApp(<ForgotPassword />);
+    const button = screen.getByRole("button", { name: "Send the link" });
+    expect(button.hasAttribute("disabled") || button.getAttribute("data-disabled") === "true").toBe(true);
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "x" } });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+  });
+});

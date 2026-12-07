@@ -27,6 +27,14 @@ export async function returnTo({ searchParams }: SignInSearch) {
   return safeReturnTo((await searchParams).next);
 }
 
+export type LinkSearch = { searchParams: Promise<{ t?: string | string[] }> };
+
+// the one-use token a Dev Inbox link carries
+export async function linkToken({ searchParams }: LinkSearch) {
+  const { t } = await searchParams;
+  return typeof t === "string" && t ? t : null;
+}
+
 export async function currentTheme(site: Site): Promise<Theme> {
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
   return isTheme(saved) ? saved : defaultTheme(site);

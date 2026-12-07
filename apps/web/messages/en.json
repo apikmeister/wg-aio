@@ -204,7 +204,8 @@
     "notFoundBody": "This address doesn't lead anywhere.",
     "goHome": "Go to the home page",
     "emptyTitle": "Nothing here yet",
-    "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends."
+    "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
+    "refused": "You don't have access to this"
   },
   "root": {
     "heading": "Premium care for everyday cars",
@@ -1231,5 +1232,118 @@
     "stale": "Couldn’t refresh. Showing the last update; trying again.",
     "noTerms": "Walk-ins can be registered once Booking Terms are published.",
     "bookInstead": "Make a Booking instead"
+  },
+  "signInHelp": {
+    "inviteTitle": "Set your password",
+    "inviteLead": "Choose a password to finish joining the Admin Portal.",
+    "resetTitle": "Choose a new password",
+    "resetLead": "Setting a new password signs you out everywhere.",
+    "forgotTitle": "Forgot your password?",
+    "forgotLead": "Enter the email or phone you sign in with. If we know it, we'll send it a link to set a new password.",
+    "forgotLink": "Forgot your password?",
+    "newPassword": "New password",
+    "setPassword": "Set password",
+    "passwordSet": "Your password is set.",
+    "passwordSetBody": "Sign in with it now.",
+    "signIn": "Sign in",
+    "linkGone": "This link is used or has expired.",
+    "inviteGoneBody": "Ask whoever invited you for a new invite, or ask for a password link here.",
+    "resetGoneBody": "Ask for a new link and use it within the hour.",
+    "askAgain": "Ask for a new link",
+    "identifier": "Email or phone",
+    "send": "Send the link",
+    "sent": "If we know that email or phone, we've sent it a link to set a new password.",
+    "sentBody": "The link works once, within the hour.",
+    "openInbox": "Open the Dev Inbox",
+    "backToSignIn": "Back to sign-in",
+    "problems": {
+      "too-many-requests": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "validation": "Enter the email address or phone number you sign in with."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "sessions": {
+      "title": "Active sessions",
+      "lead": "Every browser signed in to WG Admin as you.",
+      "this": "This session",
+      "unknownDevice": "Unknown device",
+      "signedInAt": "Signed in {time}",
+      "lastActive": "Last active {time}",
+      "end": "End session",
+      "signOut": "Sign out",
+      "everywhere": "Sign out everywhere",
+      "everywhereLead": "Ends every session you have, here and in WG Club, this one included.",
+      "problems": {
+        "not-found": "That session has already ended."
+      }
+    },
+    "password": {
+      "title": "Password",
+      "lead": "Changing it signs you out of every other session.",
+      "current": "Current password",
+      "new": "New password",
+      "change": "Change password",
+      "changed": "Password changed. Your other sessions were signed out.",
+      "problems": {
+        "wrong-password": "That isn't your current password."
+      }
+    },
+    "prefs": {
+      "title": "Theme and language",
+      "theme": "Theme",
+      "language": "Interface language",
+      "failed": "That setting didn't save. Try again.",
+      "differs": "The sidebar switch changed the theme in this browser only. Your Login keeps the one marked here.",
+      "keep": "Save {theme} to your Login"
+    },
+    "pin": {
+      "title": "Manager PIN",
+      "lead": "Approves a voided Payment or a cancelled Voucher at someone else's counter. Enter your password again to set it.",
+      "set": "Your Manager PIN is set.",
+      "notSet": "You haven't set a Manager PIN yet.",
+      "password": "Your password",
+      "newPin": "New PIN",
+      "setPin": "Set PIN",
+      "change": "Change PIN",
+      "saved": "Manager PIN saved.",
+      "problems": {
+        "sign-in-failed": "That password isn't right."
+      },
+      "rule": "A Manager PIN is 6 digits."
+    }
+  },
+  "jobLists": {
+    "todayTitle": "Today",
+    "jobsTitle": "Jobs",
+    "today": "Today",
+    "allJobs": "All Jobs",
+    "branches": "Branches",
+    "byStep": "Jobs by step",
+    "step": "Step",
+    "allSteps": "All steps",
+    "from": "From",
+    "to": "To",
+    "bay": "Bay {code}",
+    "noDetailer": "No Detailer yet",
+    "noneToday": "No Jobs today",
+    "noneTodayBody": "Jobs show up here once their Vehicles are checked in.",
+    "noneMatch": "No Jobs match",
+    "noneMatchBody": "Try another step or other dates.",
+    "more": "Show more Jobs",
+    "noBranch": "No Branch to show yet",
+    "dates": {
+      "problems": {
+        "validation": "The first day must be on or before the last day."
+      }
+    }
+  },
+  "passwords": {
+    "rule": "At least 10 characters, and not a common password.",
+    "failures": {
+      "too-short": "That's too short.",
+      "common": "That's one of the most common passwords.",
+      "other": "The server didn't accept that password."
+    }
   }
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 const TONE = { plain: "border-border", good: "border-accent", warning: "border-warning", danger: "border-danger" };
 
-// a titled block of a Job's screen; a live one is read out when it changes
+// a titled block of a screen; a live one is read out when it changes
 export function Panel({
   title,
   body,
