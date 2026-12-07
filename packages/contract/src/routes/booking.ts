@@ -83,6 +83,10 @@ export const BookingAvailability = z
     date: z.iso.date(),
     durationMin: z.number().int(),
     bayType: z.enum(BAY_TYPES),
+    hours: z
+      .strictObject({ opensAt: z.iso.datetime(), closesAt: z.iso.datetime() })
+      .nullable()
+      .openapi({ description: "The Branch's opening hours that day, null when it's shut" }),
     starts: z.array(BookingStart),
     totalSen: z.number().int(),
     tierDiscountPct: z.number(),

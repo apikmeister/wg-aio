@@ -1438,6 +1438,28 @@
               "film"
             ]
           },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false,
+            "description": "The Branch's opening hours that day, null when it's shut"
+          },
           "starts": {
             "type": "array",
             "items": {
@@ -1464,6 +1486,7 @@
           "date",
           "durationMin",
           "bayType",
+          "hours",
           "starts",
           "totalSen",
           "tierDiscountPct",
@@ -8866,7 +8889,7 @@
     },
     "/api/demo/reset": {
       "post": {
-        "summary": "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:30 MYT",
+        "summary": "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:00 MYT",
         "security": [
           {
             "apiKey": []

@@ -25,7 +25,7 @@ async function signInAsOwner(page: Page) {
 
 test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) => {
   await signInAsOwner(page);
-  await expect(page.getByText(/As of Sat, 12 Dec 2026, 08:3\d/)).toBeVisible();
+  await expect(page.getByText(/As of Sat, 12 Dec 2026, 08:0\d/)).toBeVisible();
 
   // the seed's story morning at Cheras: 7 Bookings filling 780 of 3,300 Bay minutes
   const today = page.getByRole("region", { name: "Today" });

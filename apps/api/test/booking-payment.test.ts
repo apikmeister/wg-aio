@@ -9,7 +9,7 @@ import { fakePhone, makeVehicle } from "./fixtures.js";
 import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
-// the clock reads Sat 12 Dec 2026, 08:30 MYT
+// the clock reads Sat 12 Dec 2026, 08:00 MYT
 const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [holdRelease(d)]) }));
 
 const myt = (local: string) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOString();
@@ -178,7 +178,7 @@ describe("the Deposit", () => {
       status: "tentative",
       estimatedTotalSen: 31000,
       depositSen: 10000,
-      holdExpiresAt: myt("2026-12-12 08:45"),
+      holdExpiresAt: myt("2026-12-12 08:15"),
     });
     expect(b.checkoutId).toEqual(expect.any(String));
     expect((await booked(m, "polish_300")).depositSen).toBe(10000);
@@ -221,7 +221,7 @@ describe("GET /api/club/checkouts/{id}", () => {
       purpose: "deposit",
       amountSen: 10000,
       status: "open",
-      expiresAt: myt("2026-12-12 08:45"),
+      expiresAt: myt("2026-12-12 08:15"),
       secondsLeft: 900,
       methods: ["duitnow_qr", "fpx", "card"],
       booking: { id: b.id, code: b.code, status: "tentative" },

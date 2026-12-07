@@ -24,8 +24,8 @@ afterAll(async () => {
 beforeEach(() => {
   backend.reset();
   vi.clearAllMocks();
-  // Sat 12 Dec 2026, 08:30 MYT
-  backend.on("GET /api/demo/clock", { status: 200, body: { now: "2026-12-12T00:30:00.000Z" } });
+  // Sat 12 Dec 2026, 08:00 MYT
+  backend.on("GET /api/demo/clock", { status: 200, body: { now: "2026-12-12T00:00:00.000Z" } });
 });
 
 // any other screen's data, which has to be fetched again after the clock moves
@@ -51,29 +51,29 @@ describe("the Demo Panel", () => {
     renderInApp(<DemoPanel />);
     const toggle = screen.getByRole("button", { name: /Demo Panel/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(await screen.findByText(/12 Dec 2026, 08:30/)).toBeTruthy();
+    expect(await screen.findByText(/12 Dec 2026, 08:00/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "+1 day" })).toBeNull();
   });
 
   it("moves the clock forward and shows the new time", async () => {
-    backend.on("POST /api/demo/clock", { status: 200, body: { now: "2026-12-19T00:30:00.000Z" } });
+    backend.on("POST /api/demo/clock", { status: 200, body: { now: "2026-12-19T00:00:00.000Z" } });
     const panel = await openPanel();
     fireEvent.click(within(panel).getByRole("button", { name: "+7 days" }));
 
-    expect(await within(panel).findByText(/Now .*19 Dec 2026, 08:30/)).toBeTruthy();
+    expect(await within(panel).findByText(/Now .*19 Dec 2026, 08:00/)).toBeTruthy();
     expect(backend.callsTo("POST /api/demo/clock")[0]?.body).toEqual({ advance: "7d" });
     expect(router.refresh).toHaveBeenCalled();
   });
 
   it("clears every cached query once the clock has moved", async () => {
-    backend.on("POST /api/demo/clock", { status: 200, body: { now: "2026-12-13T00:30:00.000Z" } });
+    backend.on("POST /api/demo/clock", { status: 200, body: { now: "2026-12-13T00:00:00.000Z" } });
     probeFetches = 0;
     const panel = await openPanel();
     await waitFor(() => expect(probeFetches).toBe(1));
     fireEvent.click(within(panel).getByRole("button", { name: "+1 day" }));
 
     await waitFor(() => expect(probeFetches).toBe(2));
-    expect(within(panel).getByText(/Now .*13 Dec 2026, 08:30/)).toBeTruthy();
+    expect(within(panel).getByText(/Now .*13 Dec 2026, 08:00/)).toBeTruthy();
     expect(backend.callsTo("GET /api/demo/clock")).toHaveLength(1);
   });
 
@@ -127,7 +127,7 @@ describe("Reset demo", () => {
     backend.on("POST /api/demo/reset", {
       status: 200,
       body: {
-        now: "2026-12-12T00:30:00.000Z",
+        now: "2026-12-12T00:00:00.000Z",
         checks: [
           { name: "Ahmad's start", status: "passed" },
           { name: "Beat 6 bill", status: "not-built-yet" },
@@ -136,7 +136,7 @@ describe("Reset demo", () => {
     });
     fireEvent.click(await confirm("RESET"));
 
-    expect(await screen.findByText(/Reset\. The Demo Clock reads .*12 Dec 2026, 08:30/)).toBeTruthy();
+    expect(await screen.findByText(/Reset\. The Demo Clock reads .*12 Dec 2026, 08:00/)).toBeTruthy();
     expect(backend.callsTo("POST /api/demo/reset")[0]?.body).toEqual({ confirm: "RESET" });
     const checks = screen.getByRole("list", { name: "Seed checks" });
     expect(within(checks).getByText(/Ahmad's start/).textContent).toMatch(/passed/);

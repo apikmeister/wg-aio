@@ -61,10 +61,10 @@ beforeAll(async () => {
 }, 120_000);
 
 describe("GET /api/public/clock", () => {
-  it("reads the Demo Clock, Sat 12 Dec 2026 08:30 MYT after a reset, and is never cached", async () => {
+  it("reads the Demo Clock, Sat 12 Dec 2026 08:00 MYT after a reset, and is never cached", async () => {
     const res = await t.get("root", "/api/public/clock", { cookie: root });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ now: "2026-12-12T00:30:00.000Z" });
+    expect(await res.json()).toEqual({ now: "2026-12-12T00:00:00.000Z" });
     expect(res.headers.get("cache-control")).toContain("no-store");
     // Demo Mode keeps even public data behind the Access Code
     expect((await t.get("root", "/api/public/clock")).status).toBe(403);
@@ -143,6 +143,7 @@ type Options = {
   services: { id: string; code: string; priceSen: number; durationMin: number }[];
   addOnRules: { requires: { serviceId: string; anyOf: string[] }[]; atMostOne: string[][] };
   tierDiscountPct: number;
+  terms: { version: number; acceptedAt: string | null } | null;
 };
 
 describe("GET /api/club/booking/options", () => {
@@ -155,6 +156,7 @@ describe("GET /api/club/booking/options", () => {
     const options = (await res.json()) as Options;
     expect(options.sizeClass).toBe("M");
     expect(options.tierDiscountPct).toBe(5);
+    expect(options.terms).toEqual({ version: 2, acceptedAt: null });
     expect(Object.fromEntries(options.services.map((s) => [s.code, [s.priceSen, s.durationMin]]))).toEqual(
       Object.fromEntries(
         Object.entries(PRICE_LIST).map(([code, [, , rm, hours]]) => [code, [rm[1]! * 100, hours[1]! * 60]]),
@@ -239,12 +241,12 @@ describe("POST /api/club/bookings", () => {
   it("holds G2 10:00–20:30 for Ahmad as a Tentative Booking for 15 minutes while the RM100 Deposit is paid", async () => {
     const ahmad = await signIn(AHMAD);
     const [fine, ceramic] = await serviceIds(ahmad, cheras, civic, ["fine_polish", "ceramic_coating"]);
-    const res = await book(ahmad, {
-      branchId: cheras,
-      vehicleId: civic,
-      serviceIds: [ceramic, fine],
-      start: myt("2026-12-12 10:00"),
-    });
+    const request = { branchId: cheras, vehicleId: civic, serviceIds: [ceramic, fine], start: myt("2026-12-12 10:00") };
+    // the Terms were reworded after his last visit, so he ticks them again
+    const unticked = await book(ahmad, request);
+    expect(unticked.status).toBe(422);
+    expect(((await unticked.json()) as { type: string }).type).toBe("/problems/terms-not-accepted");
+    const res = await book(ahmad, { ...request, acceptTermsVersion: 2 });
     expect(res.status).toBe(201);
     const booking = (await res.json()) as Booking;
     expect(booking).toMatchObject({
@@ -252,7 +254,7 @@ describe("POST /api/club/bookings", () => {
       bay: { code: "G2", type: "general" },
       start: myt("2026-12-12 10:00"),
       readyAt: myt("2026-12-12 20:30"),
-      holdExpiresAt: myt("2026-12-12 08:45"),
+      holdExpiresAt: myt("2026-12-12 08:15"),
       totalSen: 105000,
       estimatedTotalSen: 99750,
       depositSen: 10000,
@@ -292,6 +294,7 @@ describe("a wash at noon", () => {
       vehicleId: model3,
       serviceIds: [wash],
       start: myt("2026-12-12 12:00"),
+      acceptTermsVersion: 2,
     });
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
@@ -325,7 +328,7 @@ describe("the 15-minute hold", () => {
           `SELECT b.status, (SELECT count(*)::int FROM bay_claim c WHERE c.booking_id = b.id) AS claims,
                   (SELECT o.status FROM online_checkout o WHERE o.booking_id = b.id) AS checkout
            FROM booking b WHERE b.hold_expires_at = $1 ORDER BY lower(b.time_range)`,
-          [myt("2026-12-12 08:45")],
+          [myt("2026-12-12 08:15")],
         )
       ).rows;
 
@@ -341,13 +344,13 @@ describe("the 15-minute hold", () => {
     expect(await holds()).toEqual([{ status: "released", claims: 0, checkout: "expired" }]);
     const audit = await pg.owner.query(
       "SELECT actor_login_id, reason, after FROM audit_log WHERE action = 'booking.release' AND demo_at = $1",
-      [myt("2026-12-12 08:45")],
+      [myt("2026-12-12 08:15")],
     );
     expect(audit.rows).toEqual([{ actor_login_id: null, reason: "hold_expired", after: { status: "released" } }]);
 
     // Lim's wash stays in W2, but a wash can take G2 again
     expect(await washAt()).toContain(myt("2026-12-12 12:00"));
-    // at 08:45 the 90 minutes' notice the demo runs with rules out 10:00, but G2 is free again from 10:30
+    // at 08:15 the 90 minutes' notice the demo runs still leaves 10:00, so G2 is offered as before
     const res = await availability(ahmad, {
       branchId: cheras,
       vehicleId: civic,
@@ -355,6 +358,7 @@ describe("the 15-minute hold", () => {
       date: "2026-12-12",
     });
     expect(((await res.json()) as Availability).starts).toEqual([
+      { start: myt("2026-12-12 10:00"), readyAt: myt("2026-12-12 20:30") },
       { start: myt("2026-12-12 10:30"), readyAt: myt("2026-12-12 21:00") },
     ]);
   });

@@ -206,7 +206,7 @@ export const DemoResetResult = z
 export const demoResetRoute = createRoute({
   method: "post",
   path: "/api/demo/reset",
-  summary: "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:30 MYT",
+  summary: "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:00 MYT",
   security: [{ apiKey: [] }],
   request: { body: json(DemoResetBody) },
   responses: {

@@ -7,7 +7,7 @@ import type { CustomerPersona } from "./people.js";
 import { addMonths, at, dayOf, plus, seedHash, seedId } from "./util.js";
 
 export const STORY_DAY = "2026-12-12";
-export const STORY_START = at(STORY_DAY, "08:30");
+export const STORY_START = at(STORY_DAY, "08:00");
 
 type VisitOpts = {
   branch: BranchCode;
@@ -332,7 +332,7 @@ type Car = (
   year: number,
 ) => Vehicle;
 
-// Saturday's Cheras board as it stands at 08:30, before anything has happened
+// Saturday's Cheras board as it stands at 08:00, before anything has happened
 function addCherasBoard(b: Builder, visit: Visit, car: Car) {
   let phone = 4000;
   const person = (key: string, name: string, claimed = true) =>

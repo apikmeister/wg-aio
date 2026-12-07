@@ -11,7 +11,7 @@ import {
   priceSen,
   serviceId,
   SERVICES,
-  TERMS_V1,
+  termsAt,
 } from "./catalogue.js";
 import type { BranchCode, ServiceCode, Size } from "./catalogue.js";
 import type { Language } from "./people.js";
@@ -56,7 +56,7 @@ export type Customer = {
   lots: LotState[];
   spendUsed: number;
   firstCollected?: Date;
-  acceptedTerms?: boolean;
+  acceptedTerms?: Set<string>;
 };
 
 export type Vehicle = { id: string; ownerId: string | null; size: Size; label: string; plate: string | null };
@@ -476,24 +476,21 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
 
     if (bookingId) {
       const online = plan.source === "online";
-      if (online && !c.acceptedTerms) {
-        rows.termsAcceptance.push({
-          customerId: c.id,
-          termsVersionId: TERMS_V1,
-          acceptedAt: plan.bookedAt,
-          channel: "online",
-        });
-        c.acceptedTerms = true;
-      }
-      if (!online && jobId && !c.acceptedTerms) {
-        rows.termsAcceptance.push({
-          customerId: c.id,
-          termsVersionId: TERMS_V1,
-          acceptedAt: plan.start,
-          channel: "at_checkin",
-          recordedByLoginId: desk,
-        });
-        c.acceptedTerms = true;
+      const accepted = (c.acceptedTerms ??= new Set());
+      const terms = online || jobId ? termsAt(online ? plan.bookedAt : plan.start) : null;
+      if (terms && !accepted.has(terms)) {
+        rows.termsAcceptance.push(
+          online
+            ? { customerId: c.id, termsVersionId: terms, acceptedAt: plan.bookedAt, channel: "online" }
+            : {
+                customerId: c.id,
+                termsVersionId: terms,
+                acceptedAt: plan.start,
+                channel: "at_checkin",
+                recordedByLoginId: desk,
+              },
+        );
+        accepted.add(terms);
       }
       const status = plan.outcome === "collected" ? "checked_in" : plan.outcome === "no_show" ? "no_show" : "confirmed";
       rows.booking.push({
@@ -507,7 +504,7 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
         kind: plan.quote ? "quotation_work" : "service",
         status,
         sizeClass: plan.vehicle.size,
-        termsVersionId: online || jobId ? TERMS_V1 : null,
+        termsVersionId: terms,
         quotationId: plan.quote ? seedId(`quotation:${plan.key}`) : null,
         depositRequiredSen: price.deposit,
         depositOutcome: price.deposit

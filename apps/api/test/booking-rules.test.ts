@@ -5,7 +5,7 @@ import { useDb } from "./db.js";
 import { fakePhone, makeCustomer, makeVehicle } from "./fixtures.js";
 
 const pg = useDb();
-// the clock reads Sat 12 Dec 2026, 08:30 MYT, with no setting for the notice period
+// the clock reads Sat 12 Dec 2026, 08:00 MYT, with no setting for the notice period
 const t = authApp(pg);
 
 type BayType = "wash" | "general" | "film";
@@ -140,10 +140,16 @@ describe("the booking window", () => {
   it("offers 30-minute starts inside opening hours from 2 hours ahead", async () => {
     const m = await makeMember();
     const branch = await makeBranch([["W1", "wash"]]);
-    expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2026-12-12"))).toEqual(
+    const res = await availability(m, branch, ["premium_car_wash"], "2026-12-12");
+    // the whole day's hours, so the app can grey out what's too soon or taken
+    expect(((await res.clone().json()) as { hours: unknown }).hours).toEqual({
+      opensAt: myt("2026-12-12 08:00"),
+      closesAt: myt("2026-12-12 18:00"),
+    });
+    expect(await startsOf(res)).toEqual(
       on(
         "2026-12-12",
-        ["10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00"].concat([
+        ["10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00"].concat([
           "14:30",
           "15:00",
           "15:30",
@@ -160,9 +166,9 @@ describe("the booking window", () => {
   it("goes up to 30 days ahead and no further", async () => {
     const m = await makeMember();
     const branch = await makeBranch([["W1", "wash"]]);
-    // 30 days on from 08:30 on 12 Dec is 08:30 on 11 Jan
+    // 30 days on from 08:00 on 12 Dec is 08:00 on 11 Jan
     expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2027-01-11"))).toEqual(
-      on("2027-01-11", ["08:00", "08:30"], 30),
+      on("2027-01-11", ["08:00"], 30),
     );
     expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2027-01-12"))).toEqual([]);
     expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2026-12-11"))).toEqual([]);
@@ -188,7 +194,9 @@ describe("the booking window", () => {
       { branchId: null, date: "2026-12-16", kind: "public_holiday", reason: { en: "A holiday" } },
     ]);
     for (const day of ["2026-12-13", "2026-12-15", "2026-12-16"]) {
-      expect(await startsOf(await availability(m, branch, ["premium_car_wash"], day)), day).toEqual([]);
+      const res = await availability(m, branch, ["premium_car_wash"], day);
+      expect(await startsOf(res.clone()), day).toEqual([]);
+      expect(((await res.json()) as { hours: unknown }).hours, day).toBeNull();
     }
     expect(await startsOf(await availability(m, branch, ["premium_car_wash"], "2026-12-14"))).toHaveLength(20);
   });
@@ -196,7 +204,7 @@ describe("the booking window", () => {
   it("refuses a start that isn't offered: off the grid, too soon, after closing or on a closed day", async () => {
     const m = await makeMember();
     const branch = await makeBranch([["W1", "wash"]], { closedOnSunday: true });
-    for (const start of ["2026-12-12 11:15", "2026-12-12 10:00", "2026-12-12 18:00", "2026-12-13 11:00"]) {
+    for (const start of ["2026-12-12 11:15", "2026-12-12 09:30", "2026-12-12 18:00", "2026-12-13 11:00"]) {
       const res = await book(m, branch, ["premium_car_wash"], myt(start));
       expect(res.status, start).toBe(422);
       expect(((await res.json()) as { type: string }).type).toBe("/problems/start-not-offered");

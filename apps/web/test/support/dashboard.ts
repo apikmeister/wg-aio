@@ -20,7 +20,7 @@ const emptyDay = (date: string): Dashboard["today"] => ({
 
 export function dashboardBody(): Dashboard {
   return {
-    asOf: "2026-12-12T00:30:00.000Z",
+    asOf: "2026-12-12T00:00:00.000Z",
     branches: [
       { id: BRANCH.chr, code: "chr", name: "Cheras" },
       { id: BRANCH.kd, code: "kd", name: "Kota Damansara" },
