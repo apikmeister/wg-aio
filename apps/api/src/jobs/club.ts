@@ -8,7 +8,7 @@ import type { Permission } from "../auth/permissions.js";
 import { agreedWork, job, jobEvent } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import { agreedWorkView, latestVersion, lockVersion, wasSent } from "./agreed-work.js";
+import { agreedWorkView, latestVersion, lockVersion, namedBookedLines, wasSent } from "./agreed-work.js";
 import { fitBayTime } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting } from "./change.js";
@@ -29,6 +29,8 @@ export function clubJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     jobId: row.id,
     jobCode: row.code,
     ...(await agreedWorkView(db, row)),
+    bookedLines: await namedBookedLines(db, row.bookingId),
+    damageNotes: row.damageNotes,
   });
 
   app.openapi(clubAgreedWorkRoute, async (c) => {

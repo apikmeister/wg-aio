@@ -126,6 +126,27 @@ export async function wasSent(db: Reader, jobId: string, version: number) {
   return !!row;
 }
 
+// the booked lines with their names, for showing what changed
+export async function namedBookedLines(db: Reader, bookingId: string | null) {
+  if (!bookingId) return [];
+  const rows = await db
+    .select({ line: bookingLine, serviceName: service.name, quotationName: quotationLine.description })
+    .from(bookingLine)
+    .leftJoin(service, eq(service.id, bookingLine.serviceId))
+    .leftJoin(quotationLine, eq(quotationLine.id, bookingLine.quotationLineId))
+    .where(eq(bookingLine.bookingId, bookingId))
+    .orderBy(asc(bookingLine.seq));
+  return rows.map(({ line, serviceName, quotationName }) => ({
+    serviceId: line.serviceId,
+    quotationLineId: line.quotationLineId,
+    name: (serviceName ?? quotationName ?? null) as z.infer<typeof Translated> | null,
+    customDescription: null,
+    priceSen: line.priceSen,
+    durationMin: line.durationMin,
+    tierDiscountable: line.serviceId !== null,
+  }));
+}
+
 export async function agreedWorkView(db: Reader, job: Job) {
   const latest = (await latestVersion(db, job.id))!;
   const lines = await db

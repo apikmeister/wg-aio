@@ -112,7 +112,13 @@ export const JobCancelBody = z.strictObject({ reason: z.enum(["agreed_work_decli
 
 export const JobAssignBody = z.strictObject({ detailerLoginId: z.uuid() }).openapi("JobAssignBody");
 
-export const ClubAgreedWork = AgreedWork.extend({ jobId: z.uuid(), jobCode: z.string() }).openapi("ClubAgreedWork");
+export const ClubAgreedWork = AgreedWork.extend({
+  jobId: z.uuid(),
+  jobCode: z.string(),
+  // what was booked, at the booked prices, to show what changed
+  bookedLines: z.array(AgreedWorkLine),
+  damageNotes: z.string().nullable(),
+}).openapi("ClubAgreedWork");
 
 export const AgreedWorkDecisionBody = z
   .strictObject({ decision: z.enum(["agree", "decline"]) })
