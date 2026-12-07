@@ -10,7 +10,7 @@ import { config } from "./support.js";
 
 const pg = useDb();
 
-const STORY_START = new Date("2026-12-12T00:30:00Z");
+const STORY_START = new Date("2026-12-12T00:00:00Z");
 const AHMAD = "+601100001001";
 const TAN = "+601100001002";
 const FARAH = "+601100001006";
@@ -76,7 +76,7 @@ describe("Reset demo", () => {
     });
   });
 
-  it("sets the Demo Clock to Sat 12 Dec 2026, 08:30 MYT", async () => {
+  it("sets the Demo Clock to Sat 12 Dec 2026, 08:00 MYT", async () => {
     const clock = createClock({ db: pg.db, demoMode: true, realNow: () => realNow });
     expect(await clock.now()).toEqual(STORY_START);
     // and it keeps running from there

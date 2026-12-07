@@ -61,10 +61,10 @@ beforeAll(async () => {
 }, 120_000);
 
 describe("GET /api/public/clock", () => {
-  it("reads the Demo Clock, Sat 12 Dec 2026 08:30 MYT after a reset, and is never cached", async () => {
+  it("reads the Demo Clock, Sat 12 Dec 2026 08:00 MYT after a reset, and is never cached", async () => {
     const res = await t.get("root", "/api/public/clock", { cookie: root });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ now: "2026-12-12T00:30:00.000Z" });
+    expect(await res.json()).toEqual({ now: "2026-12-12T00:00:00.000Z" });
     expect(res.headers.get("cache-control")).toContain("no-store");
     // Demo Mode keeps even public data behind the Access Code
     expect((await t.get("root", "/api/public/clock")).status).toBe(403);
@@ -252,7 +252,7 @@ describe("POST /api/club/bookings", () => {
       bay: { code: "G2", type: "general" },
       start: myt("2026-12-12 10:00"),
       readyAt: myt("2026-12-12 20:30"),
-      holdExpiresAt: myt("2026-12-12 08:45"),
+      holdExpiresAt: myt("2026-12-12 08:15"),
       totalSen: 105000,
       estimatedTotalSen: 99750,
       depositSen: 10000,
@@ -325,7 +325,7 @@ describe("the 15-minute hold", () => {
           `SELECT b.status, (SELECT count(*)::int FROM bay_claim c WHERE c.booking_id = b.id) AS claims,
                   (SELECT o.status FROM online_checkout o WHERE o.booking_id = b.id) AS checkout
            FROM booking b WHERE b.hold_expires_at = $1 ORDER BY lower(b.time_range)`,
-          [myt("2026-12-12 08:45")],
+          [myt("2026-12-12 08:15")],
         )
       ).rows;
 
@@ -341,13 +341,13 @@ describe("the 15-minute hold", () => {
     expect(await holds()).toEqual([{ status: "released", claims: 0, checkout: "expired" }]);
     const audit = await pg.owner.query(
       "SELECT actor_login_id, reason, after FROM audit_log WHERE action = 'booking.release' AND demo_at = $1",
-      [myt("2026-12-12 08:45")],
+      [myt("2026-12-12 08:15")],
     );
     expect(audit.rows).toEqual([{ actor_login_id: null, reason: "hold_expired", after: { status: "released" } }]);
 
     // Lim's wash stays in W2, but a wash can take G2 again
     expect(await washAt()).toContain(myt("2026-12-12 12:00"));
-    // at 08:45 the 90 minutes' notice the demo runs with rules out 10:00, but G2 is free again from 10:30
+    // at 08:15 the 90 minutes' notice the demo runs still leaves 10:00, so G2 is offered as before
     const res = await availability(ahmad, {
       branchId: cheras,
       vehicleId: civic,
@@ -355,6 +355,7 @@ describe("the 15-minute hold", () => {
       date: "2026-12-12",
     });
     expect(((await res.json()) as Availability).starts).toEqual([
+      { start: myt("2026-12-12 10:00"), readyAt: myt("2026-12-12 20:30") },
       { start: myt("2026-12-12 10:30"), readyAt: myt("2026-12-12 21:00") },
     ]);
   });

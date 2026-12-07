@@ -8866,7 +8866,7 @@
     },
     "/api/demo/reset": {
       "post": {
-        "summary": "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:30 MYT",
+        "summary": "Rebuild the demo story from the seed and set the clock to Sat 12 Dec 2026, 08:00 MYT",
         "security": [
           {
             "apiKey": []

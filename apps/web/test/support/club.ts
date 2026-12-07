@@ -182,7 +182,7 @@ export function checkoutBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export const CLOCK = { now: myt("2026-12-12", "08:30") };
+export const CLOCK = { now: myt("2026-12-12", "08:00") };
 
 export const ME = {
   id: id(201),

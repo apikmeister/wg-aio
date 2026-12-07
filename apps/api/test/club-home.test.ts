@@ -108,7 +108,7 @@ describe("the check-in QR", () => {
     // someone from the background data with a confirmed Booking on the story day
     const { rows } = await pg.owner.query<{ id: string; phone: string }>(
       `SELECT b.id, c.phone FROM booking b JOIN customer c ON c.id = b.customer_id
-        WHERE b.status = 'confirmed' AND lower(b.time_range) >= '2026-12-12T00:30Z'
+        WHERE b.status = 'confirmed' AND lower(b.time_range) >= '2026-12-12T00:00Z'
         ORDER BY lower(b.time_range), b.id LIMIT 1`,
     );
     bookingId = rows[0]!.id;

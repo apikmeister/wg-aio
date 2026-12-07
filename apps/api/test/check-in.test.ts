@@ -11,7 +11,7 @@ import { postToBucket, useStorage } from "./storage.js";
 
 const pg = useDb();
 const bucket = useStorage();
-// the clock reads Sat 12 Dec 2026, 08:30 MYT
+// the clock reads Sat 12 Dec 2026, 08:00 MYT
 const t = authApp(pg, {}, () => ({ storage: bucket.storage }));
 
 const myt = (local: string) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOString();

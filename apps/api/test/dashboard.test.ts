@@ -81,10 +81,10 @@ beforeAll(async () => {
   cookies.owner = await signIn("owner@example.test");
 }, 120_000);
 
-describe("the Owner dashboard at 08:30 on story day", () => {
+describe("the Owner dashboard at 08:00 on story day", () => {
   it("shows today's Bookings and Bay use at Cheras, straight from the board", async () => {
     const d = await read();
-    expect(d.asOf).toBe("2026-12-12T00:30:00.000Z");
+    expect(d.asOf).toBe("2026-12-12T00:00:00.000Z");
     expect(d.today.date).toBe("2026-12-12");
     const cheras = d.today.branches.find((b) => b.branchId === branchOf(d, "Cheras"))!;
     // W1 30+60+30, W2 60, G1 180+210, F1 210 minutes; five Bays open 10:00 to 21:00

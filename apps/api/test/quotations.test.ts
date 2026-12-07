@@ -12,7 +12,7 @@ import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 const bucket = useStorage();
-// the clock reads Sat 12 Dec 2026, 08:30 MYT
+// the clock reads Sat 12 Dec 2026, 08:00 MYT
 const t = authApp(pg, {}, (d) => ({
   storage: bucket.storage,
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
@@ -457,7 +457,8 @@ describe("POST /api/admin/quotation-requests/{id}/inspection-visit", () => {
   it("takes only a start on the grid inside opening hours, at least 2 hours ahead", async () => {
     const m = await makeMember();
     const requestId = await requested(m);
-    // the clock reads 08:30 on some day
+    // a quarter of an hour on, 10:00 is less than 2 hours away
+    t.advance(15 * 60_000);
     const today = new Date(t.now().getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
     const tooSoon = myt(`${today} 10:00`);
     for (const start of [myt("2026-12-14 11:10"), myt("2026-12-14 21:00"), myt("2026-12-11 11:00"), tooSoon]) {

@@ -26,7 +26,7 @@ export const freshIp = () => `198.51.${100 + Math.floor(++ipCount / 250)}.${(ipC
 
 // built on first use, once useDb has started the database; Demo Mode is on only if the overrides say so
 export function authApp(pg: Pg, overrides: Partial<Config> = {}, extraDeps: (d: Deps) => Partial<Deps> = () => ({})) {
-  let now = new Date("2026-12-12T00:30:00Z");
+  let now = new Date("2026-12-12T00:00:00Z");
   let built: ReturnType<typeof build> | undefined;
   const build = () => {
     const clock = createClock({ db: pg.db, demoMode: true, realNow: () => now });

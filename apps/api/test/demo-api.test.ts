@@ -12,7 +12,7 @@ import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
 const pg = useDb();
-const STORY_START = "2026-12-12T00:30:00.000Z";
+const STORY_START = "2026-12-12T00:00:00.000Z";
 
 let web: Awaited<ReturnType<typeof startFakeWeb>>;
 let dueRuns = 0;
@@ -149,24 +149,24 @@ describe("the Demo Clock", () => {
     const refreshes = web.calls.length;
     const day = await t.post("admin", "/api/demo/clock", { body: { advance: "1d" }, cookie: admin });
     expect(day.status).toBe(200);
-    expect(await day.json()).toEqual({ now: "2026-12-13T00:30:00.000Z" });
-    expect(await clockNow()).toBe("2026-12-13T00:30:00.000Z");
+    expect(await day.json()).toEqual({ now: "2026-12-13T00:00:00.000Z" });
+    expect(await clockNow()).toBe("2026-12-13T00:00:00.000Z");
     expect(dueRuns).toBe(runs + 1);
     expect(refreshedEverything(refreshes)).toBe(true);
 
     await t.post("admin", "/api/demo/clock", { body: { advance: "7d" }, cookie: admin });
-    expect(await clockNow()).toBe("2026-12-20T00:30:00.000Z");
-    // 20 Dec 08:30 MYT plus a month is 20 Jan 08:30 MYT
+    expect(await clockNow()).toBe("2026-12-20T00:00:00.000Z");
+    // 20 Dec 08:00 MYT plus a month is 20 Jan 08:00 MYT
     await t.post("club", "/api/demo/clock", { body: { advance: "1M" }, cookie: club });
-    expect(await clockNow()).toBe("2027-01-20T00:30:00.000Z");
+    expect(await clockNow()).toBe("2027-01-20T00:00:00.000Z");
 
     const moves = await pg.owner.query<{ before: { now: string }; after: { now: string }; demo_at: Date }>(
       "SELECT before, after, demo_at FROM audit_log WHERE action = 'demo.clock_move' ORDER BY id",
     );
     expect(moves.rows.map((r) => [r.before.now, r.after.now])).toEqual([
-      ["2026-12-12T00:30:00.000Z", "2026-12-13T00:30:00.000Z"],
-      ["2026-12-13T00:30:00.000Z", "2026-12-20T00:30:00.000Z"],
-      ["2026-12-20T00:30:00.000Z", "2027-01-20T00:30:00.000Z"],
+      ["2026-12-12T00:00:00.000Z", "2026-12-13T00:00:00.000Z"],
+      ["2026-12-13T00:00:00.000Z", "2026-12-20T00:00:00.000Z"],
+      ["2026-12-20T00:00:00.000Z", "2027-01-20T00:00:00.000Z"],
     ]);
   });
 
@@ -183,7 +183,7 @@ describe("the Demo Clock", () => {
     const before = await clockNow();
     const runs = dueRuns;
     const res = await t.post("admin", "/api/demo/clock", {
-      body: { setTo: "2026-12-12T08:30:00+08:00" },
+      body: { setTo: "2026-12-12T08:00:00+08:00" },
       cookie: admin,
     });
     expect(res.status).toBe(400);

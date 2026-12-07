@@ -77,12 +77,12 @@ beforeAll(async () => {
 const car = (i: Item) => `${i.vehicle.make} ${i.vehicle.model?.split(" ")[0]}`;
 
 describe("GET /api/admin/board", () => {
-  it("shows the Owner Saturday's Cheras board as it stands at 08:30, with G2 free", async () => {
+  it("shows the Owner Saturday's Cheras board as it stands at 08:00, with G2 free", async () => {
     const res = await board(await staff("owner"), at(cheras));
     expect(res.status).toBe(200);
     const body = (await res.json()) as Board;
     expect(body.date).toBe("2026-12-12");
-    expect(body.now).toBe("2026-12-12T08:30:00+08:00");
+    expect(body.now).toBe("2026-12-12T08:00:00+08:00");
     expect(body.hours).toEqual({ opensAt: "10:00", closesAt: "21:00" });
 
     const plan = body.bays.map((b) => ({
@@ -180,11 +180,11 @@ describe("GET /api/admin/board", () => {
         until,
       ]);
     try {
-      await hold("2026-12-12 08:31+08");
+      await hold("2026-12-12 08:01+08");
       expect((await onBoard())?.status).toBe("tentative");
-      await hold("2026-12-12 08:30+08");
+      await hold("2026-12-12 08:00+08");
       expect(await onBoard()).toBeUndefined();
-      await hold("2026-12-12 08:15+08");
+      await hold("2026-12-12 07:45+08");
       expect(await onBoard()).toBeUndefined();
     } finally {
       await pg.owner.query("UPDATE booking SET status = 'confirmed', hold_expires_at = NULL WHERE id = $1", [

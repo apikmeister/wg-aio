@@ -52,7 +52,7 @@
     "runningDue": "正在运行到期任务…",
     "movedTo": "现在是 {time}",
     "resetTitle": "重置演示",
-    "resetLead": "将所有记录和时钟恢复到 2026 年 12 月 12 日（周六）08:30。",
+    "resetLead": "将所有记录和时钟恢复到 2026 年 12 月 12 日（周六）08:00。",
     "resetStart": "重置演示…",
     "resetConfirmLabel": "输入 RESET 以确认",
     "resetCancel": "取消",
