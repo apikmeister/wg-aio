@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { usesCamera } from "@/lib/camera";
 import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
@@ -62,7 +63,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const nonce = newNonce();
-  const csp = contentSecurityPolicy(nonce, { https: env.origins[site].startsWith("https:") });
+  const csp = contentSecurityPolicy(nonce, {
+    https: env.origins[site].startsWith("https:"),
+    storageOrigin: env.storageOrigin,
+  });
 
   const headers = withoutVisitorHeaders(request.headers);
   headers.set(SITE_HEADER, site);
@@ -82,7 +86,9 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const target = new URL(`/${site}${pathname === "/" ? "" : pathname}${search}`, request.url);
-  return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp);
+  return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp, {
+    camera: usesCamera(site, path),
+  });
 }
 
 export const config = {

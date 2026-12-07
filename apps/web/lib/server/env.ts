@@ -6,20 +6,29 @@ const key = z.string().min(32);
 const optionalKey = z.preprocess((v) => (v === "" ? undefined : v), key.optional());
 const origin = z.url().transform((u) => new URL(u).origin);
 
-const Env = z.object({
-  BACKEND_URL: z.url().transform((u) => new URL(u).origin),
-  API_KEY: key,
-  CACHE_REFRESH_KEY: key,
-  CACHE_REFRESH_KEY_NEXT: optionalKey,
-  ORIGIN_ROOT: origin,
-  ORIGIN_CLUB: origin,
-  ORIGIN_ADMIN: origin,
-  DEMO_MODE: z.enum(["true", "false"]).default("false"),
-  TRUSTED_PROXY_HOPS: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform(Number),
-});
+const Env = z
+  .object({
+    NODE_ENV: z.string().optional(),
+    BACKEND_URL: z.url().transform((u) => new URL(u).origin),
+    API_KEY: key,
+    CACHE_REFRESH_KEY: key,
+    CACHE_REFRESH_KEY_NEXT: optionalKey,
+    ORIGIN_ROOT: origin,
+    ORIGIN_CLUB: origin,
+    ORIGIN_ADMIN: origin,
+    // where the browser uploads photos and loads their links
+    STORAGE_ORIGIN: z.preprocess((v) => (v === "" ? undefined : v), origin.optional()),
+    DEMO_MODE: z.enum(["true", "false"]).default("false"),
+    TRUSTED_PROXY_HOPS: z
+      .string()
+      .regex(/^[1-9]\d*$/)
+      .transform(Number),
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV === "production" && !e.STORAGE_ORIGIN) {
+      ctx.addIssue({ code: "custom", path: ["STORAGE_ORIGIN"], message: "required in production" });
+    }
+  });
 
 export type ServerEnv = {
   backendUrl: string;
@@ -28,13 +37,15 @@ export type ServerEnv = {
   origins: Record<Site, string>;
   demoMode: boolean;
   trustedProxyHops: number;
+  storageOrigin?: string | undefined;
 };
 
 export function serverEnv(): ServerEnv {
   const parsed = Env.safeParse(process.env);
   if (!parsed.success) {
     // names only, never values
-    const bad = [...new Set(parsed.error.issues.map((i) => i.path.join(".")))].join(", ");
+    const named = parsed.error.issues.map((i) => i.path.join(".") + (i.code === "custom" ? ` (${i.message})` : ""));
+    const bad = [...new Set(named)].join(", ");
     throw new Error(`Bad or missing settings: ${bad}`);
   }
   const e = parsed.data;
@@ -45,6 +56,7 @@ export function serverEnv(): ServerEnv {
     origins: { root: e.ORIGIN_ROOT, club: e.ORIGIN_CLUB, admin: e.ORIGIN_ADMIN },
     demoMode: e.DEMO_MODE === "true",
     trustedProxyHops: e.TRUSTED_PROXY_HOPS,
+    storageOrigin: e.STORAGE_ORIGIN,
   };
 }
 

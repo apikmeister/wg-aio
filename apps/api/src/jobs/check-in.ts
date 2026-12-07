@@ -46,9 +46,12 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .select({ branchId: booking.branchId })
         .from(booking)
         .where(eq(booking.id, scanned.bookingId));
-      // a QR from another Branch, or for the actor's own car, is refused outright
+      // a QR from another Branch, or for the actor's own Vehicle, is refused outright and says which
+      if (at!.branchId !== body.branchId || !can(actor, "checkin.perform", { branchId: at!.branchId }).ok) {
+        return problem(c, 403, "forbidden", { refusal: "other-branch" });
+      }
       if (!can(actor, "checkin.perform", { branchId: at!.branchId, customerId: scanned.customerId }).ok) {
-        return problem(c, 403, "forbidden");
+        return problem(c, 403, "forbidden", { refusal: "own-customer" });
       }
       match = eq(booking.id, scanned.bookingId);
     } else if ("phone" in body) {

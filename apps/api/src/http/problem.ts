@@ -62,6 +62,7 @@ type Extra = {
   check?: string;
   nextStarts?: string[];
   clash?: { bookingId: string | null; jobId: string | null };
+  refusal?: "other-branch" | "own-customer";
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.

@@ -34,6 +34,15 @@ const matches = (route: string, method: string, path: string) => {
   return pattern.test(path);
 };
 
+// a bucket upload is a form, kept as it came
+const parsed = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+};
+
 // a stand-in for apps/api: answers what each test tells it to and keeps every request
 export async function startFakeBackend() {
   const routes: [string, Handler][] = [];
@@ -50,7 +59,7 @@ export async function startFakeBackend() {
         path: url.pathname,
         query: url.searchParams,
         headers: req.headers,
-        body: raw ? JSON.parse(raw) : undefined,
+        body: raw ? parsed(raw) : undefined,
       };
       calls.push(call);
       const found = [...routes].reverse().find(([route]) => matches(route, call.method, call.path));

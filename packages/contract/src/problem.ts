@@ -14,6 +14,8 @@ export const Problem = z
     nextStarts: z.array(z.iso.datetime()).optional(),
     // with bay-time-clash: what holds the Bay time now
     clash: z.object({ bookingId: z.uuid().nullable(), jobId: z.uuid().nullable() }).optional(),
+    // with a refused check-in QR: whose Booking it is
+    refusal: z.enum(["other-branch", "own-customer"]).optional(),
   })
   .openapi("Problem");
 

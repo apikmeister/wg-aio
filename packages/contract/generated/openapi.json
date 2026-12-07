@@ -142,6 +142,13 @@
               "bookingId",
               "jobId"
             ]
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "other-branch",
+              "own-customer"
+            ]
           }
         },
         "required": [
@@ -806,11 +813,25 @@
               },
               "jobCode": {
                 "type": "string"
+              },
+              "bookedLines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AgreedWorkLine"
+                }
+              },
+              "damageNotes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "jobId",
-              "jobCode"
+              "jobCode",
+              "bookedLines",
+              "damageNotes"
             ],
             "additionalProperties": false
           }
@@ -2079,6 +2100,152 @@
         ],
         "additionalProperties": false
       },
+      "CheckInJob": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/AdminJob"
+          },
+          "bookingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobPhoto"
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "detailers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "job",
+          "bookingCode",
+          "customer",
+          "vehicle",
+          "photos",
+          "services",
+          "addOnRules",
+          "detailers"
+        ],
+        "additionalProperties": false
+      },
+      "JobPhoto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "job_before",
+              "job_after",
+              "job_progress",
+              "job_problem",
+              "quotation_request",
+              "listing"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "url",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
       "CheckInLookup": {
         "type": "object",
         "properties": {
@@ -2990,6 +3157,149 @@
           "id",
           "plate",
           "ownership"
+        ],
+        "additionalProperties": false
+      },
+      "ClubJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "readyAround": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "enum": [
+                    "checked_in",
+                    "in_progress",
+                    "qc",
+                    "ready",
+                    "collected",
+                    "cancelled"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "step",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "detailerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agreedWork": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "proposed",
+                  "agreed",
+                  "declined",
+                  "superseded"
+                ]
+              },
+              "awaitingCustomer": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "version",
+              "status",
+              "awaitingCustomer"
+            ],
+            "additionalProperties": false
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobPhoto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "vehicle",
+          "readyAround",
+          "steps",
+          "detailerName",
+          "agreedWork",
+          "photos"
         ],
         "additionalProperties": false
       },
@@ -7378,6 +7688,79 @@
         }
       }
     },
+    "/api/admin/jobs/{id}/check-in": {
+      "get": {
+        "summary": "One Job as the check-in screen shows it: before photos, the Services to add, and who can take it",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Job at check-in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/checkin/lookup": {
       "post": {
         "summary": "Find today's confirmed Bookings at a Branch by the Member App QR, the Customer's phone or the plate",
@@ -8148,6 +8531,79 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/jobs/{id}": {
+      "get": {
+        "summary": "One of the Customer's Jobs as it goes: the steps so far, the Detailer and the photos",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job, or not this Customer's",
             "content": {
               "application/problem+json": {
                 "schema": {
