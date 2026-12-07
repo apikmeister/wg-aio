@@ -4785,9 +4785,6 @@
             "items": {
               "$ref": "#/components/schemas/JobPayment"
             }
-          },
-          "amountDueSen": {
-            "type": "integer"
           }
         },
         "required": [
@@ -4795,8 +4792,7 @@
           "points",
           "pointsValueSen",
           "voucher",
-          "payments",
-          "amountDueSen"
+          "payments"
         ],
         "additionalProperties": false
       },

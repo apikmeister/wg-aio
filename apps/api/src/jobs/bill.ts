@@ -185,7 +185,8 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .innerJoin(branch, eq(branch.id, row.branchId))
     .where(eq(customer.id, row.customerId));
   const { tier, balance, companyId } = owner!;
-  const pct = await discountPctFor(db, tier);
+  // once paying has started the Job keeps its discount, whatever the Tier does
+  const pct = row.tierDiscountPct ?? (await discountPctFor(db, tier));
 
   const subtotalSen = lines.reduce((sum, l) => sum + l.priceSen, 0);
   const discountSen = tierDiscountSen(
@@ -214,10 +215,14 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .orderBy(asc(voucher.expiresAt), asc(voucher.id));
   const used = vouchers.find((v) => v.voucher.usedOnJobId === row.id);
   const usedCovers = used && parseCovers(used.voucher.covers);
+  // older Vouchers didn't keep their value, so theirs is worked out as before
   const voucherUsed = used
     ? {
         id: used.voucher.id,
-        valueSen: (usedCovers && voucherValue(usedCovers, lines, pct, afterDiscountSen - paidSen)) ?? 0,
+        valueSen:
+          used.voucher.usedValueSen ??
+          (usedCovers && voucherValue(usedCovers, lines, pct, afterDiscountSen - paidSen)) ??
+          0,
       }
     : null;
 

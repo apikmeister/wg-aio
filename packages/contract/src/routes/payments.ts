@@ -52,7 +52,6 @@ export const CounterCheckout = z
     pointsValueSen: z.number().int(),
     voucher: z.strictObject({ id: z.uuid(), valueSen: z.number().int() }).nullable(),
     payments: z.array(JobPayment),
-    amountDueSen: z.number().int(),
   })
   .openapi("CounterCheckout");
 

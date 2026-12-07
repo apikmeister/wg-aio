@@ -9,12 +9,10 @@ import { sha256 } from "../auth/tokens.js";
 import { job, payment, voucher } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import { SEN_PER_POINT } from "../points.js";
 import { jobLookup, jobTarget, refuseAtStep } from "./access.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict, Conflict } from "./change.js";
-import { lockForPaying, priceChoice, spendChoice } from "./checkout.js";
-import { NOT_NOW } from "./club-bill.js";
+import { lockForPaying, priceChoice, refusePaying, spendChoice, spentView } from "./checkout.js";
 import { insertBalancePayment, paymentView } from "./pay.js";
 
 type JobRow = typeof job.$inferSelect;
@@ -87,20 +85,10 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       },
       "job-changed",
     );
-    if (refused) return problem(c, NOT_NOW.includes(refused) ? 409 : 422, refused);
+    if (refused) return refusePaying(c, refused);
 
     const { voucherSen, rows } = paid!;
-    return c.json(
-      {
-        jobId: row.id,
-        points,
-        pointsValueSen: points * SEN_PER_POINT,
-        voucher: voucherId ? { id: voucherId, valueSen: voucherSen } : null,
-        payments: rows.map(paymentView),
-        amountDueSen: 0,
-      },
-      201,
-    );
+    return c.json({ ...spentView(row.id, { voucherId, points }, voucherSen), payments: rows.map(paymentView) }, 201);
   });
 
   app.openapi(paymentVoidRoute, async (c) => {

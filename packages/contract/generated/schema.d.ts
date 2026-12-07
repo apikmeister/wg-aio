@@ -9899,7 +9899,6 @@ export interface components {
                 valueSen: number;
             } | null;
             payments: components["schemas"]["JobPayment"][];
-            amountDueSen: number;
         };
         CounterCheckoutBody: {
             voucherToken?: string;

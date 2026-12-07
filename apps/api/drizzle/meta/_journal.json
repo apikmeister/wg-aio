@@ -85,6 +85,13 @@
       "when": 1796642319774,
       "tag": "0011_transfer_cancelled",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796656078441,
+      "tag": "0012_frozen_bill_values",
+      "breakpoints": true
     }
   ]
 }

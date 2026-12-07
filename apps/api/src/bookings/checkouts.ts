@@ -8,8 +8,7 @@ import type { Permission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
 import { bayClaim, booking, branch, job, onlineCheckout, payment, quotation } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { commitOrConflict } from "../jobs/change.js";
-import { expireCheckout, failBalanceOnline, payBalanceOnline } from "../jobs/checkout.js";
+import { expireCheckout, settleOnline } from "../jobs/checkout.js";
 import type { Outbox } from "../messages/outbox.js";
 import { acceptQuotation } from "../quotations/accepted.js";
 import { actorAudit, type ActorAudit } from "../http/actor-audit.js";
@@ -17,17 +16,24 @@ import { sendBookingConfirmed } from "./confirmed.js";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 type OnlineMethod = (typeof ONLINE_METHODS)[number];
-type CheckoutWithBooking = {
-  checkout: typeof onlineCheckout.$inferSelect;
+type Checkout = typeof onlineCheckout.$inferSelect;
+// a Booking's Deposit or a Job's balance, never both
+type DepositCheckout = {
+  purpose: "deposit";
+  checkout: Checkout;
   booking: typeof booking.$inferSelect;
+  job: null;
   quotationRequestId: string | null;
 };
-type Settling = { found: CheckoutWithBooking; now: Date; record: ActorAudit };
-type Found = Omit<CheckoutWithBooking, "booking"> & {
-  booking: CheckoutWithBooking["booking"] | null;
-  job: typeof job.$inferSelect | null;
+type BalanceCheckout = {
+  purpose: "job_balance";
+  checkout: Checkout;
+  booking: null;
+  job: typeof job.$inferSelect;
+  quotationRequestId: null;
 };
-type Settle = { method: OnlineMethod; outcome: "success" | "failure" };
+type Found = DepositCheckout | BalanceCheckout;
+type Settling = { found: DepositCheckout; now: Date; record: ActorAudit };
 
 // thrown when another call settled the checkout first
 class AlreadySettled extends Error {}
@@ -151,7 +157,7 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
   // someone else's checkout looks the same as one that isn't there
-  async function find(c: Context<AppEnv>, id: string, acting: "read" | "pay"): Promise<Found | undefined> {
+  async function find(c: Context<AppEnv>, id: string, use: "read" | "pay"): Promise<Found | undefined> {
     const [row] = await db
       .select({ checkout: onlineCheckout, booking, job, quotationRequestId: quotation.requestId })
       .from(onlineCheckout)
@@ -159,10 +165,18 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .leftJoin(job, eq(job.id, onlineCheckout.jobId))
       .leftJoin(quotation, eq(quotation.id, booking.quotationId))
       .where(eq(onlineCheckout.id, id));
-    const customerId = row?.booking?.customerId ?? row?.job?.customerId;
-    if (!row || !customerId) return undefined;
-    const permission: Permission = acting === "read" ? "club.view" : row.job ? "checkout.online" : "booking.create";
-    return can(c.get("member"), permission, { customerId }).ok ? row : undefined;
+    if (!row) return undefined;
+    const { checkout, quotationRequestId } = row;
+    let found: Found;
+    if (row.booking) found = { purpose: "deposit", checkout, booking: row.booking, job: null, quotationRequestId };
+    else if (row.job)
+      found = { purpose: "job_balance", checkout, booking: null, job: row.job, quotationRequestId: null };
+    else return undefined;
+    const [customerId, paying]: [string, Permission] =
+      found.purpose === "deposit"
+        ? [found.booking.customerId, "booking.create"]
+        : [found.job.customerId, "checkout.online"];
+    return can(c.get("member"), use === "read" ? "club.view" : paying, { customerId }).ok ? found : undefined;
   }
 
   const view = ({ checkout, booking: b, job: j, quotationRequestId }: Found, now: Date) => ({
@@ -182,22 +196,6 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     return c.json(view(found, await clock.now()), 200);
   });
 
-  // a Job's balance; a lost race or a hold that ran out shows up as the checkout's own outcome
-  async function settleBalance(c: Context<AppEnv>, found: Found, settle: Settle, now: Date) {
-    const paidJob = found.job!;
-    const acting = { actorId: c.get("member").id, record: actorAudit(c, audit, paidJob), now };
-    const { checkout } = found;
-    const slug = await commitOrConflict(
-      db,
-      (tx) =>
-        settle.outcome === "success"
-          ? payBalanceOnline(tx, checkout, settle.method, acting)
-          : failBalanceOnline(tx, checkout, now),
-      "checkout-expired",
-    );
-    return slug === "checkout-expired" ? undefined : slug;
-  }
-
   app.openapi(checkoutSimulateRoute, async (c) => {
     const { id } = c.req.valid("param");
     const settle = c.req.valid("json");
@@ -212,16 +210,16 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (first) return answer(found, first);
     if (found.checkout.status !== "open" || found.checkout.expiresAt <= now) {
       // a balance checkout gives its Points back as soon as anyone notices it ran out
-      if (found.job) await db.transaction((tx) => expireCheckout(tx, id));
+      if (found.purpose === "job_balance") await db.transaction((tx) => expireCheckout(tx, id));
       return problem(c, 409, "checkout-expired");
     }
 
-    if (found.job) {
-      const refused = await settleBalance(c, found, settle, now);
+    if (found.purpose === "job_balance") {
+      const acting = { actorId: c.get("member").id, record: actorAudit(c, audit, found.job), now };
+      const refused = await settleOnline(db, found.checkout, settle, acting);
       if (refused) return problem(c, 409, refused);
     } else {
-      const deposit = { ...found, booking: found.booking! };
-      const settling = { found: deposit, now, record: actorAudit(c, audit, deposit.booking) };
+      const settling = { found, now, record: actorAudit(c, audit, found.booking) };
       await db
         .transaction((tx) =>
           settle.outcome === "success"

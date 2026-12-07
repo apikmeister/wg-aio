@@ -4,10 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "../src/auth/password.js";
 import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
-import { checkoutExpiry } from "../src/jobs/checkout.js";
 import { authApp, makeStaff, signInStaff } from "./auth-support.js";
 import { billingWorld, NOW, problemType } from "./billing.js";
-import type { Member, Who } from "./billing.js";
+import type { ClubCustomer, Who } from "./billing.js";
 import { useDb } from "./db.js";
 import { makeVehicle } from "./fixtures.js";
 
@@ -19,7 +18,7 @@ const {
   staff,
   ownManager,
   lines,
-  makeMember,
+  makeClubCustomer,
   makeJob,
   jobRow,
   auditFor,
@@ -99,7 +98,7 @@ async function scannable(customerId: string, valueSen = 2000) {
   return { token, row };
 }
 
-async function startOnline(job: { id: string }, m: Member, body: unknown = { points: 2000 }) {
+async function startOnline(job: { id: string }, m: ClubCustomer, body: unknown = { points: 2000 }) {
   const res = await club.checkout(job.id, body, m);
   expect(res.status).toBe(201);
   const started = await json<{ id: string; amountSen: number }>(res);
@@ -214,7 +213,7 @@ describe("paying online", () => {
     expect((await voucherRow(voucher.id)).status).toBe("active");
 
     expect((await club.simulate(started.id, success, m)).status).toBe(200);
-    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id });
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id, usedValueSen: 2000 });
     expect(await auditFor(voucher.id, "voucher.use")).toEqual([
       expect.objectContaining({ after: { status: "used", jobId: job.id, valueSen: 2000 } }),
     ]);
@@ -258,47 +257,73 @@ describe("paying online", () => {
     expect(await balancePayments(job.id)).toEqual([]);
   });
 
-  it("refuses a checkout past its 15 minutes and gives its Points back", async () => {
-    const { m, job } = await goldPolishAndCoating();
-    const started = await startOnline(job, m);
-    const past = new Date(NOW.getTime() - 60_000);
-    await pg.db.update(s.onlineCheckout).set({ expiresAt: past }).where(eq(s.onlineCheckout.id, started.id));
-    await pg.db.update(s.pointsHold).set({ expiresAt: past }).where(eq(s.pointsHold.id, started.row.pointsHoldId!));
+  it("ends the checkout and gives the Points back when a held Lot was frozen before paying", async () => {
+    const { m, job, soonest, later } = await goldPolishAndCoating();
+    const voucher = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
+    const started = await startOnline(job, m, { points: 2000, voucherId: voucher.id });
+    await pg.db.update(s.pointsLot).set({ status: "frozen" }).where(eq(s.pointsLot.id, soonest));
 
-    expect(await json(await club.page(started.id, m))).toMatchObject({ status: "expired", secondsLeft: 0 });
     const res = await club.simulate(started.id, success, m);
     expect(res.status).toBe(409);
-    expect(await problemType(res)).toBe("/problems/checkout-expired");
+    expect(await problemType(res)).toBe("/problems/not-enough-points");
     expect((await checkoutRow(started.id)).status).toBe("expired");
     expect((await holdRow(started.row.pointsHoldId!)).status).toBe("released");
+    expect(await lotRow(soonest)).toMatchObject({ remaining: 1000, status: "frozen" });
+    expect(await lotRow(later)).toMatchObject({ remaining: 2460, status: "available" });
+    expect(await balanceOf(m.customerId)).toBe(3460);
     expect(await spends(m.customerId)).toEqual([]);
-    expect(await json(await club.bill(job.id, m))).toMatchObject({ spendablePoints: 3460 });
+    expect(await balancePayments(job.id)).toEqual([]);
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "active", usedOnJobId: null, usedValueSen: null });
+    expect(await json(await club.bill(job.id, m))).toMatchObject({ spendablePoints: 2460, amountDueSen: 89750 });
   });
 
-  it("is swept when nobody comes back: the checkout expires and its hold is released", async () => {
+  it("keeps the Tier discount from the checkout on, even if the Tier goes up before paying", async () => {
     const { m, job } = await goldPolishAndCoating();
-    const late = await startOnline(job, m);
-    const other = await goldPolishAndCoating();
-    const live = await startOnline(other.job, other.m);
-    const past = new Date(NOW.getTime() - 60_000);
-    await pg.db.update(s.onlineCheckout).set({ expiresAt: past }).where(eq(s.onlineCheckout.id, late.id));
-    await pg.db.update(s.pointsHold).set({ expiresAt: past }).where(eq(s.pointsHold.id, late.row.pointsHoldId!));
-    // a hold left behind without its checkout
-    const [stray] = await pg.db
-      .insert(s.pointsHold)
-      .values({ customerId: m.customerId, points: 100, expiresAt: past, status: "held" })
-      .returning();
+    const started = await startOnline(job, m);
+    expect((await jobRow(job.id)).tierDiscountPct).toBe(5);
+    await pg.db.update(s.customer).set({ tier: "platinum" }).where(eq(s.customer.id, m.customerId));
+    expect(await json(await club.bill(job.id, m))).toMatchObject({
+      tier: "platinum",
+      tierDiscountPct: 5,
+      afterDiscountSen: 99750,
+    });
 
-    await checkoutExpiry(t.deps()).run();
-    expect((await checkoutRow(late.id)).status).toBe("expired");
-    expect((await holdRow(late.row.pointsHoldId!)).status).toBe("released");
-    expect((await holdRow(stray!.id)).status).toBe("released");
-    expect((await checkoutRow(live.id)).status).toBe("open");
-    expect((await holdRow(live.row.pointsHoldId!)).status).toBe("held");
+    expect((await club.simulate(started.id, success, m)).status).toBe(200);
+    expect(await json(await admin.bill(job.id))).toMatchObject({
+      bill: { tierDiscountPct: 5, afterDiscountSen: 99750, balancePaidSen: 79750, amountDueSen: 0 },
+    });
+    expect((await admin.collect(job.id)).status).toBe(200);
+  });
+
+  it("uses the Customer's Tier as it is now until paying starts", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    await pg.db.update(s.customer).set({ tier: "platinum" }).where(eq(s.customer.id, m.customerId));
+    // RM1,050 less 10% is RM945, less the RM100 Deposit
+    expect(await json(await club.bill(job.id, m))).toMatchObject({
+      tierDiscountPct: 10,
+      afterDiscountSen: 94500,
+      amountDueSen: 84500,
+    });
+    expect((await jobRow(job.id)).tierDiscountPct).toBeNull();
+  });
+
+  it("pays once when two payments of one checkout race", { timeout: 20_000 }, async () => {
+    const { m, job } = await goldPolishAndCoating();
+    const started = await startOnline(job, m);
+    const results = await lockedRace(
+      m.customerId,
+      [() => club.simulate(started.id, success, m), () => club.simulate(started.id, success, m)],
+      "customer",
+    );
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    for (const res of results) expect(await json(res)).toMatchObject({ outcome: "succeeded" });
+    expect(await balancePayments(job.id)).toHaveLength(1);
+    expect(await spends(m.customerId)).toHaveLength(1);
+    expect(await balanceOf(m.customerId)).toBe(1460);
   });
 
   it("spends Points and a Voucher that cover everything at once, with no payment page", async () => {
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     const [lot] = await giveLots(m.customerId, [{ points: 2000, expires: "2028-01-01" }]);
     const job = await makeJob({ customerId: m.customerId, step: "ready", work: [lines.custom(12000)], depositSen: 0 });
     const voucher = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
@@ -314,11 +339,16 @@ describe("paying online", () => {
     });
     expect(await pg.db.select().from(s.onlineCheckout).where(eq(s.onlineCheckout.jobId, job.id))).toEqual([]);
     expect(await pg.db.select().from(s.pointsHold).where(eq(s.pointsHold.customerId, m.customerId))).toEqual([]);
-    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id });
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id, usedValueSen: 2000 });
     expect(await lotRow(lot!)).toMatchObject({ remaining: 0, status: "closed" });
     expect(await balanceOf(m.customerId)).toBe(0);
     expect(await balancePayments(job.id)).toEqual([]);
     expect(await amountDue(job.id)).toBe(0);
+    expect(await auditFor(job.id, "checkout.start")).toEqual([
+      expect.objectContaining({
+        after: expect.objectContaining({ amountSen: 0, points: 2000, voucherId: voucher.id, fullyCovered: true }),
+      }),
+    ]);
 
     const nothing = await club.checkout(job.id, { points: 0 }, m);
     expect(nothing.status).toBe(409);
@@ -329,7 +359,7 @@ describe("paying online", () => {
   it("treats someone else's checkout like a missing one, and refuses staff and the admin site", async () => {
     const { m, job } = await goldPolishAndCoating();
     const started = await startOnline(job, m);
-    const other = await makeMember();
+    const other = await makeClubCustomer();
     for (const res of [
       await club.page(started.id, other),
       await club.simulate(started.id, success, other),
@@ -382,12 +412,13 @@ describe("paying at the counter", () => {
       points: 2000,
       pointsValueSen: 10000,
       voucher: { id: voucher.id, valueSen: 2000 },
-      amountDueSen: 0,
       payments: [
         { kind: "balance", channel: "counter", method: "duitnow_qr", amountSen: 50000, status: "succeeded" },
         { kind: "balance", channel: "counter", method: "credit_card", amountSen: 27750, status: "succeeded" },
       ],
     });
+
+    expect(body).not.toHaveProperty("amountDueSen");
 
     const payments = await balancePayments(job.id);
     expect(payments.map((p) => [p.method, p.amountSen, p.recordedByLoginId, p.branchId]).sort()).toEqual(
@@ -401,7 +432,7 @@ describe("paying at the counter", () => {
     const [spend] = await spends(m.customerId);
     expect(spend).toMatchObject({ points: -2000, balanceAfter: 1460, actorLoginId: staff.desk.id, linkedId: job.id });
     expect(await pg.db.select().from(s.pointsHold).where(eq(s.pointsHold.customerId, m.customerId))).toEqual([]);
-    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id });
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id, usedValueSen: 2000 });
     expect(await auditFor(spend!.id, "points.spend")).toEqual([
       expect.objectContaining({ actor_login_id: staff.desk.id }),
     ]);
@@ -459,7 +490,7 @@ describe("paying at the counter", () => {
     await refused(await pay(110, 89200), "points-steps");
     await refused(await pay(3480, 72350), "not-enough-points");
     await refused(await pay(0, 89750, "voucher-qr-nobody-has-this"), "voucher-not-usable");
-    const stranger = await makeMember();
+    const stranger = await makeClubCustomer();
     await refused(await pay(0, 87750, (await scannable(stranger.customerId)).token), "voucher-not-usable");
 
     await pg.db.update(s.customer).set({ pointsBalance: -50 }).where(eq(s.customer.id, m.customerId));
@@ -495,6 +526,48 @@ describe("paying at the counter", () => {
     expect(results.map((r) => r.status)).toEqual([201, 409]);
     expect(await problemType(results[1]!)).toBe("/problems/nothing-due");
     expect(await balancePayments(job.id)).toHaveLength(1);
+  });
+
+  it("pays once when the counter races the online payment page", { timeout: 20_000 }, async () => {
+    const atCounter = { points: 0, payments: [{ method: "duitnow_qr", amountSen: 89750 }] };
+
+    // the page gets there first, so the counter finds nothing left to pay
+    const first = await goldPolishAndCoating();
+    const online = await startOnline(first.job, first.m);
+    const pageFirst = await lockedRace(
+      first.m.customerId,
+      [() => club.simulate(online.id, success, first.m), () => admin.counter(first.job.id, atCounter)],
+      "customer",
+    );
+    expect(pageFirst.map((r) => r.status)).toEqual([200, 409]);
+    expect(await problemType(pageFirst[1]!)).toBe("/problems/nothing-due");
+    expect((await balancePayments(first.job.id)).map((p) => p.channel)).toEqual(["online"]);
+    expect(await spends(first.m.customerId)).toHaveLength(1);
+
+    // the counter gets there first, so the page's checkout has ended and its Points are back
+    const second = await goldPolishAndCoating();
+    const late = await startOnline(second.job, second.m);
+    const counterFirst = await lockedRace(
+      second.m.customerId,
+      [() => admin.counter(second.job.id, atCounter), () => club.simulate(late.id, success, second.m)],
+      "customer",
+    );
+    expect(counterFirst.map((r) => r.status)).toEqual([201, 409]);
+    expect(await problemType(counterFirst[1]!)).toBe("/problems/checkout-expired");
+    expect((await balancePayments(second.job.id)).map((p) => p.channel)).toEqual(["counter"]);
+    expect((await holdRow(late.row.pointsHoldId!)).status).toBe("released");
+    expect(await spends(second.m.customerId)).toEqual([]);
+    expect(await balanceOf(second.m.customerId)).toBe(3460);
+  });
+
+  it("keeps the Tier discount it was paid at, so the car can still be Collected", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    await payAtCounter(job.id);
+    await pg.db.update(s.customer).set({ tier: "platinum" }).where(eq(s.customer.id, m.customerId));
+    expect(await json(await admin.bill(job.id))).toMatchObject({
+      bill: { tier: "platinum", tierDiscountPct: 5, afterDiscountSen: 99750, amountDueSen: 0 },
+    });
+    expect((await admin.collect(job.id)).status).toBe(200);
   });
 
   it("is refused for a Job that isn't Ready, or already Collected", async () => {
@@ -623,6 +696,27 @@ describe("voiding a payment", () => {
     expect(repeat.status).toBe(403);
   });
 
+  it("leaves the Voucher worth what it took off the bill when it was used", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    const { token, row: voucher } = await scannable(m.customerId);
+    const res = await admin.counter(job.id, {
+      voucherToken: token,
+      points: 0,
+      payments: [{ method: "debit_card", amountSen: 87750 }],
+    });
+    expect(res.status).toBe(201);
+    const [paid] = (await json<{ payments: { id: string }[] }>(res)).payments;
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedValueSen: 2000 });
+
+    expect((await admin.void(paid!.id, voidBody(staff.manager))).status).toBe(200);
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used", usedOnJobId: job.id, usedValueSen: 2000 });
+    expect(await json(await admin.bill(job.id))).toMatchObject({
+      bill: { voucherUsed: { id: voucher.id, valueSen: 2000 }, amountDueSen: 87750 },
+    });
+    await payAtCounter(job.id);
+    expect((await admin.collect(job.id)).status).toBe(200);
+  });
+
   it("takes the Owner's PIN at any Branch, and a Manager's own PIN at their own screen", async () => {
     const first = await paidJob();
     expect((await admin.void(first.paymentId, voidBody(staff.owner))).status).toBe(200);
@@ -744,7 +838,7 @@ describe("collecting", () => {
   });
 
   it("gives a 5-year Warranty for each PPF or window film line", async () => {
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     const vehicle = await makeVehicle(pg.db, m.customerId, { plate: "WPP 1234" });
     const [request] = await pg.db
       .insert(s.quotationRequest)
@@ -756,7 +850,7 @@ describe("collecting", () => {
         status: "closed",
       })
       .returning();
-    const [quote] = await pg.db
+    const [quotation] = await pg.db
       .insert(s.quotation)
       .values({
         requestId: request!.id,
@@ -771,7 +865,7 @@ describe("collecting", () => {
     const [quoted] = await pg.db
       .insert(s.quotationLine)
       .values({
-        quotationId: quote!.id,
+        quotationId: quotation!.id,
         description: { en: "SunTek Full PPF" },
         serviceId: SERVICE.ppf,
         priceSen: 299900,

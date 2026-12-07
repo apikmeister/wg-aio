@@ -85,6 +85,8 @@ export const voucher = pgTable(
     // one Voucher per Job
     usedOnJobId: uuid().unique("voucher_used_on_job"),
     usedOnCarSaleId: uuid(),
+    // what it took off the bill when used, so a later void doesn't move it
+    usedValueSen: integer(),
     ...timestamps,
   },
   (t) => [
@@ -92,6 +94,7 @@ export const voucher = pgTable(
     index().on(t.rewardId),
     index().on(t.expiresAt),
     notNegative("voucher_points_spent", t.pointsSpent),
+    notNegative("voucher_used_value", t.usedValueSen),
     check(
       "voucher_kind",
       sql`CASE ${t.kind} WHEN 'welcome_ceramic' THEN ${t.rewardId} IS NULL AND ${t.pointsSpent} = 0

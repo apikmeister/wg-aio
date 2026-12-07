@@ -44,7 +44,8 @@ export async function spendOnJob(
         remaining: sql`${pointsLot.remaining} - ${t.points}`,
         status: sql`CASE WHEN ${pointsLot.remaining} = ${t.points} THEN 'closed'::lot_status ELSE ${pointsLot.status} END`,
       })
-      .where(and(eq(pointsLot.id, t.lotId), gte(pointsLot.remaining, t.points)))
+      // a frozen Lot can't be spent, even if it was held before the freeze
+      .where(and(eq(pointsLot.id, t.lotId), eq(pointsLot.status, "available"), gte(pointsLot.remaining, t.points)))
       .returning({ id: pointsLot.id });
     if (!lot) throw new Conflict("not-enough-points");
   }
@@ -88,7 +89,7 @@ export async function spendOnJob(
 export async function useVoucher(tx: Writer, { bill, record }: Paying, voucherId: string, valueSen: number) {
   const [used] = await tx
     .update(voucher)
-    .set({ status: "used", usedOnJobId: bill.job.id })
+    .set({ status: "used", usedOnJobId: bill.job.id, usedValueSen: valueSen })
     .where(and(eq(voucher.id, voucherId), eq(voucher.status, "active")))
     .returning({ id: voucher.id });
   if (!used) throw new Conflict("voucher-not-usable");

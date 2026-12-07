@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Context } from "hono";
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { ONLINE_METHODS } from "@wg/contract";
@@ -6,11 +7,13 @@ import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
 import { customer, job, onlineCheckout, pointsHold, pointsHoldLot } from "../db/schema/index.js";
 import type { DueJob } from "../due/runner.js";
+import { problem } from "../http/problem.js";
+import type { ProblemSlug } from "../http/problem.js";
 import { SEN_PER_POINT, spendableStep } from "../points.js";
 import { MINUTE } from "../time.js";
 import { amountDue, leftBeforePoints, loadBill } from "./bill.js";
 import type { Bill } from "./bill.js";
-import { Conflict } from "./change.js";
+import { commitOrConflict, Conflict } from "./change.js";
 import type { Acting, Writer } from "./change.js";
 import { insertBalancePayment, pickLots, spendOnJob, useVoucher } from "./pay.js";
 import type { Taken } from "./pay.js";
@@ -22,6 +25,13 @@ type JobRow = typeof job.$inferSelect;
 type Checkout = typeof onlineCheckout.$inferSelect;
 type OnlineMethod = (typeof ONLINE_METHODS)[number];
 
+// held Points go back to the Customer
+const releaseHolds = (tx: Writer, which: SQL | undefined) =>
+  tx
+    .update(pointsHold)
+    .set({ status: "released" })
+    .where(and(which, eq(pointsHold.status, "held")));
+
 // open checkouts end, and their Points go back
 async function endCheckouts(tx: Writer, which: SQL | undefined) {
   const ended = await tx
@@ -30,12 +40,7 @@ async function endCheckouts(tx: Writer, which: SQL | undefined) {
     .where(and(which, eq(onlineCheckout.status, "open")))
     .returning({ holdId: onlineCheckout.pointsHoldId });
   const holds = ended.flatMap((e) => (e.holdId ? [e.holdId] : []));
-  if (holds.length) {
-    await tx
-      .update(pointsHold)
-      .set({ status: "released" })
-      .where(and(inArray(pointsHold.id, holds), eq(pointsHold.status, "held")));
-  }
+  if (holds.length) await releaseHolds(tx, inArray(pointsHold.id, holds));
 }
 
 // a reopened bill, or one paid at the counter, starts over
@@ -51,36 +56,44 @@ export function checkoutExpiry({ db, clock }: { db: Db; clock: Clock }): DueJob 
       const now = await clock.now();
       await db.transaction(async (tx) => {
         await endCheckouts(tx, and(eq(onlineCheckout.purpose, "job_balance"), lte(onlineCheckout.expiresAt, now)));
-        await tx
-          .update(pointsHold)
-          .set({ status: "released" })
-          .where(and(eq(pointsHold.status, "held"), lte(pointsHold.expiresAt, now)));
+        await releaseHolds(tx, lte(pointsHold.expiresAt, now));
       });
     },
   };
 }
 
-// the Customer's row first, as every Points change does, then the Job, which must still be Ready
-export async function lockForPaying(tx: Writer, { id, customerId }: Pick<JobRow, "id" | "customerId">, now: Date) {
+// every Points change queues up behind the Customer's row
+async function lockCustomer(tx: Writer, customerId: string) {
   const [me] = await tx.select().from(customer).where(eq(customer.id, customerId)).for("update");
+  return me!;
+}
+
+// the Customer, then the Job, which must still be Ready; from here on the Job keeps its Tier discount
+export async function lockForPaying(tx: Writer, { id, customerId }: Pick<JobRow, "id" | "customerId">, now: Date) {
+  const me = await lockCustomer(tx, customerId);
   const [current] = await tx.select().from(job).where(eq(job.id, id)).for("update");
   if (current!.step !== "ready") throw new Conflict("job-not-ready");
   await endOpenCheckout(tx, id);
   const bill = await loadBill(tx, current!, now);
   if (leftBeforePoints(bill) === 0) throw new Conflict("nothing-due");
-  return { balance: me!.pointsBalance, bill };
+  if (current!.tierDiscountPct === null) {
+    await tx.update(job).set({ tierDiscountPct: bill.tierDiscountPct }).where(eq(job.id, id));
+  }
+  return { balance: me.pointsBalance, bill };
+}
+
+// what one Voucher takes off this bill, if it can be used on it at all
+function voucherFor(bill: Bill, voucherId: string) {
+  if (bill.voucherUsed) throw new Conflict("voucher-already-used");
+  const chosen = bill.vouchers.find((v) => v.id === voucherId);
+  if (!chosen) throw new Conflict("voucher-not-usable");
+  return chosen.valueSen;
 }
 
 // the Voucher and Points rules, the same online and at the counter
 export function priceChoice(bill: Bill, balance: number, { voucherId, points }: Choice) {
   if (!spendableStep(points)) throw new Conflict("points-steps");
-  let voucherSen = 0;
-  if (voucherId) {
-    if (bill.voucherUsed) throw new Conflict("voucher-already-used");
-    const chosen = bill.vouchers.find((v) => v.id === voucherId);
-    if (!chosen) throw new Conflict("voucher-not-usable");
-    voucherSen = chosen.valueSen;
-  }
+  const voucherSen = voucherId ? voucherFor(bill, voucherId) : 0;
   if (points > 0) {
     if (balance < 0) throw new Conflict("points-debt");
     if (points > bill.spendablePoints) throw new Conflict("not-enough-points");
@@ -88,6 +101,17 @@ export function priceChoice(bill: Bill, balance: number, { voucherId, points }: 
   }
   return { voucherSen, amountSen: amountDue(bill, voucherSen, points) };
 }
+
+// the rest are the Points, Voucher and payment rules
+const NOT_NOW: ProblemSlug[] = ["job-not-ready", "nothing-due", "job-changed"];
+export const refusePaying = (c: Context, slug: ProblemSlug) => problem(c, NOT_NOW.includes(slug) ? 409 : 422, slug);
+
+export const spentView = (jobId: string, { voucherId, points }: Choice, voucherSen: number) => ({
+  jobId,
+  points,
+  pointsValueSen: points * SEN_PER_POINT,
+  voucher: voucherId ? { id: voucherId, valueSen: voucherSen } : null,
+});
 
 // no hold: the Points come straight off the soonest-expiring Lots
 export async function spendChoice(
@@ -114,8 +138,14 @@ export async function startCheckout(
   const { now, record } = acting;
   const { balance, bill } = await lockForPaying(tx, row, now);
   const { voucherSen, amountSen } = priceChoice(bill, balance, choice);
+  const voucherId = choice.voucherId ?? null;
+  const started = { jobId: row.id, amountSen, points: choice.points, voucherId, voucherSen };
   if (amountSen === 0) {
     await spendChoice(tx, bill, choice, voucherSen, acting);
+    await record(
+      { action: "checkout.start", targetType: "job", targetId: row.id, after: { ...started, fullyCovered: true } },
+      tx,
+    );
     return { checkout: null, bill, voucherSen };
   }
 
@@ -131,7 +161,6 @@ export async function startCheckout(
     holdId = hold!.id;
     await tx.insert(pointsHoldLot).values(held.map((h) => ({ holdId: hold!.id, ...h })));
   }
-  const voucherId = choice.voucherId ?? null;
   const [checkout] = await tx
     .insert(onlineCheckout)
     .values({
@@ -149,15 +178,7 @@ export async function startCheckout(
       action: "checkout.start",
       targetType: "online_checkout",
       targetId: checkout!.id,
-      after: {
-        jobId: row.id,
-        amountSen,
-        points: choice.points,
-        voucherId,
-        voucherSen,
-        pointsHoldId: holdId,
-        lots: held,
-      },
+      after: { ...started, pointsHoldId: holdId, lots: held },
     },
     tx,
   );
@@ -170,7 +191,7 @@ const stillOpen = (id: string, now: Date) =>
 // the payment page went through: the held Points are spent, the Voucher used and the money recorded
 export async function payBalanceOnline(tx: Writer, checkout: Checkout, method: OnlineMethod, acting: Acting) {
   const [current] = await tx.select().from(job).where(eq(job.id, checkout.jobId!));
-  await tx.select({ id: customer.id }).from(customer).where(eq(customer.id, current!.customerId)).for("update");
+  await lockCustomer(tx, current!.customerId);
   const [closed] = await tx
     .update(onlineCheckout)
     .set({ status: "succeeded" })
@@ -194,11 +215,7 @@ export async function payBalanceOnline(tx: Writer, checkout: Checkout, method: O
 
   const bill = await loadBill(tx, current!, acting.now);
   const paying = { bill, ...acting };
-  if (closed.voucherId) {
-    const still = bill.vouchers.find((v) => v.id === closed.voucherId);
-    if (!still || bill.voucherUsed) throw new Conflict("voucher-not-usable");
-    await useVoucher(tx, paying, closed.voucherId, still.valueSen);
-  }
+  if (closed.voucherId) await useVoucher(tx, paying, closed.voucherId, voucherFor(bill, closed.voucherId));
   await spendOnJob(tx, paying, held, `spend:${closed.id}`);
   await insertBalancePayment(tx, paying, {
     channel: "online",
@@ -210,17 +227,29 @@ export async function payBalanceOnline(tx: Writer, checkout: Checkout, method: O
 }
 
 // the payment failed: the Points go back and the Voucher is left as it was
-export async function failBalanceOnline(tx: Writer, checkout: Checkout, now: Date) {
+async function failBalanceOnline(tx: Writer, checkout: Checkout, now: Date) {
   const [closed] = await tx
     .update(onlineCheckout)
     .set({ status: "failed" })
     .where(stillOpen(checkout.id, now))
     .returning();
   if (!closed) throw new Conflict("checkout-expired");
-  if (closed.pointsHoldId) {
-    await tx
-      .update(pointsHold)
-      .set({ status: "released" })
-      .where(and(eq(pointsHold.id, closed.pointsHoldId), eq(pointsHold.status, "held")));
-  }
+  if (closed.pointsHoldId) await releaseHolds(tx, eq(pointsHold.id, closed.pointsHoldId));
+}
+
+export type Settle = { method: OnlineMethod; outcome: "success" | "failure" };
+
+// a lost race or a hold that ran out comes back undefined, and shows as the checkout's own outcome
+export async function settleOnline(db: Db, checkout: Checkout, { method, outcome }: Settle, acting: Acting) {
+  const slug = await commitOrConflict(
+    db,
+    (tx) =>
+      outcome === "success"
+        ? payBalanceOnline(tx, checkout, method, acting)
+        : failBalanceOnline(tx, checkout, acting.now),
+    "checkout-expired",
+  );
+  // a held Lot that can't be spent any more ends the checkout, and the rest of its Points go back
+  if (slug === "not-enough-points") await db.transaction((tx) => expireCheckout(tx, checkout.id));
+  return slug === "checkout-expired" ? undefined : slug;
 }

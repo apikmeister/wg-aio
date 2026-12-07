@@ -43,9 +43,12 @@ export const job = pgTable(
     assignedDetailerId: uuid().references(() => login.id),
     occupiedRange: tstzrange().notNull(),
     collectedAt: tstz(),
+    // the Tier discount kept from the first checkout or balance payment on
+    tierDiscountPct: smallint(),
     ...timestamps,
   },
   (t) => [
+    check("job_tier_discount_pct", sql`${t.tierDiscountPct} BETWEEN 0 AND 100`),
     index().on(t.branchId, t.step),
     index().on(t.assignedDetailerId, t.step),
     index().on(t.customerId, t.collectedAt.desc()),

@@ -2,6 +2,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq, inArray } from "drizzle-orm";
 import { jobCollectRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { serviceSummary } from "../catalogue.js";
 import { job, jobEvent, quotation, quotationLine, quotationRequest, service, warranty } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { addMonths, mytDay } from "../time.js";
@@ -28,19 +29,14 @@ async function warrantiesFor(tx: Writer, bill: Bill, now: Date) {
   const serviceOf = (l: Bill["lines"][number]) =>
     l.serviceId ?? quoted.find((q) => q.id === l.quotationLineId)?.serviceId;
   const serviceIds = bill.lines.flatMap((l) => serviceOf(l) ?? []);
-  const covered = serviceIds.length
-    ? await tx
-        .select({ id: service.id, name: service.name, givesWarranty: service.givesWarranty })
-        .from(service)
-        .where(inArray(service.id, serviceIds))
-    : [];
+  const covered = serviceIds.length ? await tx.select().from(service).where(inArray(service.id, serviceIds)) : [];
 
   const startsOn = mytDay(now);
   const endsOn = mytDay(addMonths(now, WARRANTY_MONTHS));
   return bill.lines.flatMap((l) => {
     const found = covered.find((s) => s.id === serviceOf(l));
     if (!found?.givesWarranty) return [];
-    const product = (l.name ?? (found.name as { en: string })).en;
+    const product = (l.name ?? serviceSummary(found).name).en;
     const coverage = quoted.find((q) => q.id === l.quotationLineId)?.coverage ?? product;
     return [{ vehicleId: bill.job.vehicleId, jobId: bill.job.id, product, coverage, startsOn, endsOn }];
   });

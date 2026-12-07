@@ -4,15 +4,10 @@ import type { AppEnv, Deps } from "../app.js";
 import { checkoutTiming } from "../bookings/checkouts.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import type { ProblemSlug } from "../http/problem.js";
-import { SEN_PER_POINT } from "../points.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict } from "./change.js";
-import { startCheckout } from "./checkout.js";
+import { refusePaying, spentView, startCheckout } from "./checkout.js";
 import { ownJob } from "./club.js";
-
-// the rest are the Points and Voucher rules
-export const NOT_NOW: ProblemSlug[] = ["job-not-ready", "nothing-due", "job-changed"];
 
 export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
@@ -39,15 +34,10 @@ export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       },
       "job-changed",
     );
-    if (refused) return problem(c, NOT_NOW.includes(refused) ? 409 : 422, refused);
+    if (refused) return refusePaying(c, refused);
 
     const { checkout, voucherSen } = started!;
-    const spent = {
-      jobId: row.id,
-      points: choice.points,
-      pointsValueSen: choice.points * SEN_PER_POINT,
-      voucher: choice.voucherId ? { id: choice.voucherId, valueSen: voucherSen } : null,
-    };
+    const spent = spentView(row.id, choice, voucherSen);
     if (!checkout) return c.json({ ...spent, fullyCovered: true as const }, 200);
     return c.json(
       {

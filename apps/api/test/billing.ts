@@ -11,7 +11,7 @@ type Pg = Awaited<ReturnType<typeof startDb>>;
 export type Language = (typeof s.customer.$inferInsert)["messageLanguage"];
 export type Step = (typeof s.job.$inferInsert)["step"];
 export type Who = { id: string; cookie: string };
-export type Member = { cookie: string; phone: string; customerId: string };
+export type ClubCustomer = { cookie: string; phone: string; customerId: string };
 type Line = Omit<typeof s.agreedWorkLine.$inferInsert, "agreedWorkId" | "durationMin">;
 type LotSpec = { points: number; expires: string; status?: "available" | "pending" | "frozen"; company?: string };
 type VoucherSpec = Partial<typeof s.voucher.$inferInsert> & { covers: unknown };
@@ -87,7 +87,10 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     });
   });
 
-  async function makeMember(language: Language = "en", tier: "silver" | "gold" = "silver"): Promise<Member> {
+  async function makeClubCustomer(
+    language: Language = "en",
+    tier: "silver" | "gold" = "silver",
+  ): Promise<ClubCustomer> {
     const { cookie, me, phone } = await signInByOtp(t, pg.db);
     await pg.db.update(s.customer).set({ messageLanguage: language, tier }).where(eq(s.customer.id, me.customerId!));
     return { cookie, phone, customerId: me.customerId! };
@@ -266,7 +269,7 @@ export function billingWorld(pg: Pg, t: AuthApp) {
 
   // a Gold Customer with 3,460 spendable, Fine Polish M + Ceramic Coating M with a RM100 Deposit
   async function goldPolishAndCoating() {
-    const m = await makeMember("en", "gold");
+    const m = await makeClubCustomer("en", "gold");
     const lots = await giveLots(m.customerId, [
       { points: 2460, expires: "2028-06-01" },
       { points: 1000, expires: "2028-01-15" },
@@ -309,7 +312,7 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     staff,
     ownManager,
     lines,
-    makeMember,
+    makeClubCustomer,
     makeJob,
     afterPhoto,
     jobRow,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { authApp } from "./auth-support.js";
 import { billingWorld, myt, NOW, problemType, TODAY } from "./billing.js";
-import type { Language, Member, Step, Who } from "./billing.js";
+import type { Language, ClubCustomer, Step, Who } from "./billing.js";
 import { useDb } from "./db.js";
 
 const pg = useDb();
@@ -15,7 +15,7 @@ const {
   staff,
   ownManager,
   lines,
-  makeMember,
+  makeClubCustomer,
   makeJob,
   afterPhoto,
   jobRow,
@@ -37,7 +37,7 @@ const qc = (id: string, body: unknown, who: { cookie?: string | undefined } = st
 
 describe("QC", () => {
   it("passes a Job with after photos: it's Ready and the Customer is told in their message language", async () => {
-    const m = await makeMember("ms");
+    const m = await makeClubCustomer("ms");
     const job = await makeJob({ customerId: m.customerId });
     await afterPhoto(job.id);
 
@@ -75,7 +75,7 @@ describe("QC", () => {
       ["zh-CN", "完工"],
     ];
     for (const [language, text] of expected) {
-      const m = await makeMember(language);
+      const m = await makeClubCustomer(language);
       const job = await makeJob({ customerId: m.customerId });
       await afterPhoto(job.id);
       expect((await qc(job.id, { result: "pass" })).status).toBe(200);
@@ -193,7 +193,7 @@ describe("QC", () => {
       expect(res.status, who).toBe(403);
       expect(await problemType(res)).toBe("/problems/forbidden");
     }
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     expect((await qc(job.id, { result: "pass" }, staff.manager, "club")).status).toBe(403);
     expect((await qc(job.id, { result: "pass" }, m, "club")).status).toBe(403);
     expect((await qc(job.id, { result: "pass" }, {})).status).toBe(401);
@@ -229,7 +229,7 @@ const bill = (id: string, who: { cookie?: string | undefined }, site = "club") =
   t.get(site as "club", `/api/club/jobs/${id}/bill`, { cookie: who.cookie });
 const checkout = (id: string, body: unknown, who: { cookie?: string | undefined }, site = "club") =>
   t.post(site as "club", `/api/club/jobs/${id}/checkout`, { cookie: who.cookie, body });
-const billOf = async (id: string, who: Member) => {
+const billOf = async (id: string, who: ClubCustomer) => {
   const res = await bill(id, who);
   expect(res.status).toBe(200);
   return (await res.json()) as Bill;
@@ -276,7 +276,7 @@ describe("the bill", () => {
   });
 
   it("gives the Tier discount on catalogue Services only, not Quotation or custom lines", async () => {
-    const m = await makeMember("en", "gold");
+    const m = await makeClubCustomer("en", "gold");
     const job = await makeJob({
       customerId: m.customerId,
       step: "ready",
@@ -290,7 +290,7 @@ describe("the bill", () => {
       depositPaidSen: 0,
       amountDueSen: 834400,
     });
-    const silver = await makeMember();
+    const silver = await makeClubCustomer();
     const plain = await makeJob({ customerId: silver.customerId, step: "ready" });
     expect(await billOf(plain.id, silver)).toMatchObject({
       tierDiscountPct: 0,
@@ -301,7 +301,7 @@ describe("the bill", () => {
 
   it("lists only the Vouchers that can be used on this bill, with what each takes off", async () => {
     const { m, job } = await goldPolishAndCoating();
-    const other = await makeMember();
+    const other = await makeClubCustomer();
     const value = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
     const coating = await giveVoucher(m.customerId, {
       kind: "welcome_ceramic",
@@ -340,7 +340,7 @@ describe("the bill", () => {
   });
 
   it("is there only once the Job is Ready", async () => {
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     for (const step of ["in_progress", "qc", "collected"] as const) {
       const job = await makeJob({ customerId: m.customerId, step });
       const res = await bill(job.id, m);
@@ -443,7 +443,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("counts only available Lots that aren't on hold elsewhere", async () => {
-    const m = await makeMember("en", "gold");
+    const m = await makeClubCustomer("en", "gold");
     const [available] = await giveLots(m.customerId, [
       { points: 300, expires: "2027-06-01" },
       { points: 1000, expires: "2027-01-01", status: "pending" },
@@ -526,7 +526,7 @@ describe("choosing Points and a Voucher", () => {
 
   it("refuses a Voucher that can't be used here", async () => {
     const { m, job } = await goldPolishAndCoating();
-    const other = await makeMember();
+    const other = await makeClubCustomer();
     const vouchers = [
       await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, expiresAt: new Date(myt("2026-12-01 12:00")) }),
       await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, companyId: ids.automotives }),
@@ -541,7 +541,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("holds the same Points once when two Jobs check out at once", { timeout: 20_000 }, async () => {
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 200, expires: "2028-01-01" }]);
     const first = await makeJob({ customerId: m.customerId, step: "ready" });
     const second = await makeJob({ customerId: m.customerId, step: "ready" });
@@ -557,7 +557,7 @@ describe("choosing Points and a Voucher", () => {
   });
 
   it("is refused for a Job that isn't Ready", async () => {
-    const m = await makeMember();
+    const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 200, expires: "2028-01-01" }]);
     const job = await makeJob({ customerId: m.customerId, step: "qc" });
     const res = await checkout(job.id, { points: 0 }, m);
@@ -569,7 +569,7 @@ describe("choosing Points and a Voucher", () => {
 describe("who is refused the bill", () => {
   it("treats someone else's Job like a missing one", async () => {
     const { m, job } = await goldPolishAndCoating();
-    const other = await makeMember();
+    const other = await makeClubCustomer();
     for (const id of [job.id, uuid()]) {
       for (const res of [await bill(id, other), await checkout(id, { points: 0 }, other)]) {
         expect(res.status).toBe(404);
