@@ -473,10 +473,31 @@ describe("PATCH /api/admin/bookings/{id}/bay-time", () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     const lost = (await results.find((r) => r.status === 409)!.json()) as { type: string; nextStarts: string[] };
     expect(lost.type).toBe("/problems/just-taken");
-    expect(lost.nextStarts).toHaveLength(3);
-    expect(lost.nextStarts[0]).toBe(new Date(myt("14:30")).toISOString());
+    // G2 is the winner's until 16:00
+    expect(lost.nextStarts).toEqual([new Date(myt("16:00")).toISOString()]);
     const inG2 = [await claimOf(one.id), await claimOf(two.id)].filter((c) => c?.bay_id === b.bay.G2);
     expect(inG2).toHaveLength(1);
+  });
+
+  it("offers the next starts on the Bay it was dropped on, not on any Bay of its type", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "G2", "14:00", "15:00");
+    const booked = await bookingAt(b, "G1", "10:00", "12:00");
+    const res = await move(booked.id, owner.cookie, { bayId: b.bay.G2, start: myt("14:00") });
+    expect(res.status).toBe(409);
+    const lost = (await res.json()) as { type: string; nextStarts: string[] };
+    expect(lost.type).toBe("/problems/just-taken");
+    expect(lost.nextStarts).toEqual(["15:00", "15:30", "16:00"].map((t) => new Date(myt(t)).toISOString()));
+  });
+
+  it("doesn't count the Booking's own time when offering starts on its own Bay", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "G2", "10:00", "12:00");
+    const booked = await bookingAt(b, "G2", "14:00", "16:00");
+    const res = await move(booked.id, owner.cookie, { bayId: b.bay.G2, start: myt("10:00") });
+    expect(res.status).toBe(409);
+    const lost = (await res.json()) as { nextStarts: string[] };
+    expect(lost.nextStarts).toEqual(["12:00", "12:30", "13:00"].map((t) => new Date(myt(t)).toISOString()));
   });
 
   it("refuses a Bay that doesn't suit the work, another Branch's Bay, and starts the Branch doesn't offer", async () => {
@@ -997,6 +1018,25 @@ describe("POST /api/admin/walk-ins/{id}/assign", () => {
     const res = await pull(car.id, owner.cookie, { bayId: b.bay.F1 });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ status: "assigned", job: { bayCode: "F1", start: myt("08:00") } });
+  });
+
+  it("keeps the queue's order: a Bay an earlier waiting car suits goes to that car first", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "G1", "08:00", "18:00");
+    await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
+    const first = await queued(b, "polish", 1);
+    const second = await queued(b, "wash", 2);
+
+    const jumped = await pull(second.id, owner.cookie, { bayId: b.bay.G2 });
+    expect(jumped.status).toBe(409);
+    expect(await problemType(jumped)).toBe("/problems/queue-order");
+    expect(await inbox(pg.db, second.phone)).toHaveLength(0);
+
+    // the Wash Bay doesn't suit the polish, so the wash can have it
+    const washed = await pull(second.id, owner.cookie);
+    expect(washed.status).toBe(200);
+    expect(await washed.json()).toMatchObject({ job: { bayCode: "W1" } });
+    expect(await (await pull(first.id, owner.cookie)).json()).toMatchObject({ job: { bayCode: "G2" } });
   });
 
   it("says so when no suitable Bay is free now", async () => {

@@ -22,7 +22,6 @@ type Options = {
     priceSen: number;
     durationMin: number;
   }[];
-  addOnRules: { requires: { serviceId: string; anyOf: string[] }[]; atMostOne: string[][] };
   termsVersion: number | null;
 };
 
@@ -71,11 +70,7 @@ describe("GET /api/admin/walk-ins/options", () => {
     expect(body.services.find((s) => s.code === "hydro_sealant")).toMatchObject({ isAddOn: true });
     // PPF and window film are priced by Quotation, so a Walk-in can't have them
     expect(body.services.some((s) => s.code.endsWith("ppf") || s.code === "window_film")).toBe(false);
-
-    const ceramic = body.services.find((s) => s.code === "ceramic_coating")!;
-    const polishes = body.services.filter((s) => s.code.endsWith("_polish")).map((s) => s.id);
-    expect(body.addOnRules.requires).toContainEqual({ serviceId: ceramic.id, anyOf: expect.arrayContaining(polishes) });
-    expect(body.addOnRules.atMostOne).toContainEqual(expect.arrayContaining(polishes));
+    expect(Object.keys(body).sort()).toEqual(["branchId", "services", "sizeClass", "termsVersion"]);
   });
 
   it("prices for the Size Class asked for", async () => {

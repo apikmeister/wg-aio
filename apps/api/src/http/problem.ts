@@ -55,6 +55,7 @@ export type ProblemSlug =
   | "booking-not-movable"
   | "not-a-no-show"
   | "walk-in-not-waiting"
+  | "queue-order"
   | "no-bay-free"
   | "no-bay-before-closing"
   | "after-photo-needed"

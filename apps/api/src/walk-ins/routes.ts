@@ -4,7 +4,7 @@ import { walkInAssignRoute, walkInOptionsRoute, walkInRegisterRoute } from "@wg/
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { newReferralCode } from "../auth/tokens.js";
-import { addOnRules, menuFor, pickServices } from "../bookings/menu.js";
+import { bookable, menuFor, pickServices } from "../bookings/menu.js";
 import { loadBranch, suits } from "../bookings/schedule.js";
 import { currentTerms } from "../bookings/terms.js";
 import type { Db } from "../db/client.js";
@@ -75,16 +75,7 @@ export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       {
         branchId,
         sizeClass,
-        services: menu.map(({ id, code, name, bayType, isAddOn, priceSen, durationMin }) => ({
-          id,
-          code,
-          name,
-          bayType,
-          isAddOn,
-          priceSen,
-          durationMin,
-        })),
-        addOnRules: addOnRules(menu),
+        services: menu.map(bookable),
         termsVersion: terms?.version ?? null,
       },
       200,

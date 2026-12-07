@@ -4,7 +4,7 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
-import { AddOnRules, BookableService } from "./booking.js";
+import { BookableService } from "./booking.js";
 
 export const WalkInOptionsQuery = z
   .strictObject({ branchId: z.uuid(), sizeClass: z.enum(SIZE_CLASSES) })
@@ -15,7 +15,6 @@ export const WalkInOptions = z
     branchId: z.uuid(),
     sizeClass: z.enum(SIZE_CLASSES),
     services: z.array(BookableService).openapi({ description: "What the Branch offers, priced for the Size Class" }),
-    addOnRules: AddOnRules,
     termsVersion: z.number().int().nullable().openapi({
       description: "The current Booking Terms version to accept at the counter; null until one is published",
     }),

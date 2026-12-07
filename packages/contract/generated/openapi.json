@@ -7273,9 +7273,6 @@
             },
             "description": "What the Branch offers, priced for the Size Class"
           },
-          "addOnRules": {
-            "$ref": "#/components/schemas/AddOnRules"
-          },
           "termsVersion": {
             "type": [
               "integer",
@@ -7288,7 +7285,6 @@
           "branchId",
           "sizeClass",
           "services",
-          "addOnRules",
           "termsVersion"
         ],
         "additionalProperties": false

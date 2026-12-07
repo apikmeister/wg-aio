@@ -10162,7 +10162,6 @@ export interface components {
             sizeClass: "S" | "M" | "L" | "XL";
             /** @description What the Branch offers, priced for the Size Class */
             services: components["schemas"]["BookableService"][];
-            addOnRules: components["schemas"]["AddOnRules"];
             /** @description The current Booking Terms version to accept at the counter; null until one is published */
             termsVersion: number | null;
         };

@@ -6,7 +6,7 @@ import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { discountPctFor } from "../tier-discount.js";
 import { addDays, MINUTE, mytDay } from "../time.js";
-import { addOnRules, menuFor, pickServices } from "./menu.js";
+import { addOnRules, bookable, menuFor, pickServices } from "./menu.js";
 import { depositRule, totals } from "./pricing.js";
 import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 import type { BranchSchedule, FreeBayOptions } from "./schedule.js";
@@ -66,15 +66,7 @@ export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
       branchId: context.branchId,
       vehicleId: context.vehicle.id,
       sizeClass: context.vehicle.sizeClass,
-      services: context.menu.map(({ id, code, name, bayType, isAddOn, priceSen, durationMin }) => ({
-        id,
-        code,
-        name,
-        bayType,
-        isAddOn,
-        priceSen,
-        durationMin,
-      })),
+      services: context.menu.map(bookable),
       addOnRules: addOnRules(context.menu),
       tierDiscountPct: context.tierDiscountPct,
       terms: terms ? { version: terms.version, acceptedAt: terms.acceptedAt?.toISOString() ?? null } : null,
