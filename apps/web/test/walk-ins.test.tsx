@@ -198,7 +198,9 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     expect(state.textContent).toContain(
       "No Bay is free for the whole work before closing, so make the Customer a Booking instead.",
     );
-    expect(within(state).queryByRole("link")).toBeNull();
+    expect(within(state).getByRole("link", { name: "Make a Booking instead" }).getAttribute("href")).toBe(
+      `/bookings/new?branch=${BRANCH}&phone=%2B601100003001`,
+    );
   });
 
   it("sends the Booking Terms version the server gave", async () => {

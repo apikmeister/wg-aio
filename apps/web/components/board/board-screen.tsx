@@ -40,6 +40,7 @@ type DayProps = { branches: AdminBranch[]; branch: AdminBranch; today: string; a
 
 function BranchDay({ branches, branch, today, asked }: DayProps) {
   const t = useTranslations("board");
+  const tBooking = useTranslations("staffBooking");
   const locale = useLocale();
   const boardFor = (date: string) => ({
     queryKey: ["board", branch.id, date],
@@ -76,6 +77,14 @@ function BranchDay({ branches, branch, today, asked }: DayProps) {
             {branchName(branch, locale)} ·{" "}
             <time dateTime={date}>{formatMyt(`${date}T12:00:00+08:00`, locale, "date")}</time>
           </p>
+          {first.data.view === "full" && (
+            <Link
+              href={`/bookings/new?branch=${branch.id}`}
+              className={`${buttonVariants({ variant: "primary", size: "sm" })} sm:ms-auto`}
+            >
+              {tBooking("title")}
+            </Link>
+          )}
         </div>
 
         {branches.length > 1 && (

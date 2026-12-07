@@ -13,6 +13,7 @@ import {
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
+import { Phone } from "./auth.js";
 import { Booking, BookingAvailability, BookingAvailabilityQuery, BookingOptions, BookingStart } from "./booking.js";
 import { BranchRef, LocalText } from "./club.js";
 
@@ -230,6 +231,39 @@ export const StaffBooking = Booking.extend({
 export const StaffBookingOptionsQuery = z
   .strictObject({ branchId: z.uuid(), vehicleId: z.uuid() })
   .openapi("StaffBookingOptionsQuery");
+
+export const StaffBookingCustomerQuery = z
+  .strictObject({ branchId: z.uuid(), phone: Phone })
+  .openapi("StaffBookingCustomerQuery");
+
+export const StaffBookingCustomer = z
+  .strictObject({
+    customer: z.strictObject({ id: z.uuid(), name: z.string(), phone: z.string() }),
+    vehicles: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          plate: z.string().nullable(),
+          make: z.string().nullable(),
+          model: z.string().nullable(),
+          sizeClass: z.enum(SIZE_CLASSES),
+        }),
+      )
+      .openapi({ description: "The Vehicles the Customer owns now" }),
+  })
+  .openapi("StaffBookingCustomer");
+
+export const adminBookingCustomerRoute = createRoute({
+  method: "get",
+  path: "/api/admin/booking/customer",
+  summary: "Find the Customer to book for by their phone, with the Vehicles they own",
+  security: [{ apiKey: [] }],
+  request: { query: StaffBookingCustomerQuery },
+  responses: {
+    200: ok("The Customer", StaffBookingCustomer),
+    ...adminRefusals("No such Branch, or no Customer with that phone"),
+  },
+});
 
 export const adminBookingOptionsRoute = createRoute({
   method: "get",

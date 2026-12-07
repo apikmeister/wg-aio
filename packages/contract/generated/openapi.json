@@ -583,6 +583,90 @@
         ],
         "additionalProperties": false
       },
+      "StaffBookingCustomer": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "plate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "make": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sizeClass": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "plate",
+                "make",
+                "model",
+                "sizeClass"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The Vehicles the Customer owns now"
+          }
+        },
+        "required": [
+          "customer",
+          "vehicles"
+        ],
+        "additionalProperties": false
+      },
+      "Phone": {
+        "type": "string",
+        "pattern": "^\\+[1-9][0-9]{7,14}$",
+        "example": "+601100001001"
+      },
       "BookingOptions": {
         "type": "object",
         "properties": {
@@ -872,11 +956,6 @@
         "type": "string",
         "maxLength": 254,
         "format": "email"
-      },
-      "Phone": {
-        "type": "string",
-        "pattern": "^\\+[1-9][0-9]{7,14}$",
-        "example": "+601100001001"
       },
       "InspectionVisitAvailability": {
         "type": "object",
@@ -7913,6 +7992,87 @@
           },
           "409": {
             "description": "The Booking isn't waiting for its visit any more",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/booking/customer": {
+      "get": {
+        "summary": "Find the Customer to book for by their phone, with the Vehicles they own",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/Phone"
+            },
+            "required": true,
+            "name": "phone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBookingCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch, or no Customer with that phone",
             "content": {
               "application/problem+json": {
                 "schema": {

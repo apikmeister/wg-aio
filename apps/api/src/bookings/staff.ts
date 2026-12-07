@@ -1,11 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { eq } from "drizzle-orm";
-import { adminBookingAvailabilityRoute, adminBookingOptionsRoute, staffBookingCreateRoute } from "@wg/contract";
+import { asc, eq } from "drizzle-orm";
+import {
+  adminBookingAvailabilityRoute,
+  adminBookingCustomerRoute,
+  adminBookingOptionsRoute,
+  staffBookingCreateRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Config } from "../config.js";
-import { branch, payment, vehicle } from "../db/schema/index.js";
+import { branch, customer, payment, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
@@ -35,6 +40,34 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
     if ("refused" in context) return { refused: context.refused };
     return { ...context, actor };
   }
+
+  // who Front Desk is booking for, and what they can book it on
+  app.openapi(adminBookingCustomerRoute, async (c) => {
+    const { branchId, phone } = c.req.valid("query");
+    const actor = c.get("auth").actor;
+    if (!actor || !can(actor, "booking.staffCreate", { branchId }).ok) return problem(c, 403, "forbidden");
+    const [[place], [found]] = await Promise.all([
+      db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId)),
+      db
+        .select({ id: customer.id, name: customer.name, phone: customer.phone })
+        .from(customer)
+        .where(eq(customer.phone, phone)),
+    ]);
+    if (!place || !found) return problem(c, 404, "not-found");
+    if (!can(actor, "booking.staffCreate", { branchId, customerId: found.id }).ok) return problem(c, 403, "forbidden");
+    const vehicles = await db
+      .select({
+        id: vehicle.id,
+        plate: vehicle.plate,
+        make: vehicle.make,
+        model: vehicle.model,
+        sizeClass: vehicle.sizeClass,
+      })
+      .from(vehicle)
+      .where(eq(vehicle.ownerCustomerId, found.id))
+      .orderBy(asc(vehicle.createdAt), asc(vehicle.id));
+    return c.json({ customer: found, vehicles }, 200);
+  });
 
   app.openapi(adminBookingOptionsRoute, async (c) => {
     const { branchId, vehicleId } = c.req.valid("query");

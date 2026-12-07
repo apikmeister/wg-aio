@@ -884,3 +884,64 @@ describe("staff reschedules, cancels and reads Bookings", () => {
     }
   });
 });
+
+describe("GET /api/admin/booking/customer", () => {
+  const find = (cookie: string, branchId: string, phone: string, site: "admin" | "club" = "admin") =>
+    t.get(site, `/api/admin/booking/customer?branchId=${branchId}&phone=${encodeURIComponent(phone)}`, { cookie });
+
+  it("finds the Customer by phone, with the Vehicles they own to book for", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const { customer, vehicle } = await customerAndCar();
+    const second = await makeVehicle(pg.db, customer.id, { plate: null, make: "Honda", model: "HR-V", sizeClass: "L" });
+    const someoneElse = await customerAndCar();
+
+    const res = await find(desk.cookie, b.id, customer.phone);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { customer: unknown; vehicles: { id: string }[] };
+    expect(body.customer).toEqual({ id: customer.id, name: customer.name, phone: customer.phone });
+    expect(body.vehicles.map((v) => v.id).sort()).toEqual([vehicle.id, second.id].sort());
+    expect(body.vehicles).toContainEqual({ id: second.id, plate: null, make: "Honda", model: "HR-V", sizeClass: "L" });
+    expect(body.vehicles.map((v) => v.id)).not.toContain(someoneElse.vehicle.id);
+  });
+
+  it("says no one has a phone it doesn't know", async () => {
+    const b = await makeBranch();
+    const res = await find(owner.cookie, b.id, fakePhone());
+    expect(res.status).toBe(404);
+    expect(await problemType(res)).toBe("/problems/not-found");
+  });
+
+  it("is refused to a Detailer, Sales, another Branch, the actor's own Customer and other sites", async () => {
+    const b = await makeBranch();
+    const elsewhere = await makeBranch();
+    const { customer } = await customerAndCar();
+    for (const who of [
+      await signedIn("detailer", b.id),
+      sales,
+      await signedIn("front_desk", elsewhere.id),
+      await signedIn("branch_manager", elsewhere.id),
+      await signedIn("front_desk", b.id, customer.id),
+    ]) {
+      expect((await find(who.cookie, b.id, customer.phone)).status).toBe(403);
+    }
+    const mine = await customerAndCar();
+    const ownerOfMine = await signedIn("owner", null, mine.customer.id);
+    expect((await find(ownerOfMine.cookie, b.id, mine.customer.phone)).status).toBe(403);
+    expect((await find(owner.cookie, b.id, customer.phone, "club")).status).toBe(403);
+    expect((await find(other.cookie, b.id, customer.phone)).status).toBe(401);
+  });
+
+  it("rejects invalid input against the contract", async () => {
+    const b = await makeBranch();
+    for (const query of [
+      `branchId=${b.id}`,
+      "phone=%2B601100001001",
+      `branchId=${b.id}&phone=0110000100`,
+      "branchId=chr&phone=%2B601100001001",
+    ]) {
+      const res = await t.get("admin", `/api/admin/booking/customer?${query}`, { cookie: owner.cookie });
+      expect(res.status, query).toBe(400);
+    }
+  });
+});

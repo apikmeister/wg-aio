@@ -202,7 +202,8 @@ export function DayPicker({
   );
 }
 
-export function Totals({ availability }: { availability: Availability }) {
+// holdNote: the hold in staff words, where the Customer isn't the reader
+export function Totals({ availability, holdNote }: { availability: Availability; holdNote?: string }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
   const row = "flex items-baseline justify-between gap-3";
@@ -232,7 +233,7 @@ export function Totals({ availability }: { availability: Availability }) {
       </div>
       <p className="text-xs text-muted">{t("atCheckIn")}</p>
       {availability.depositSen > 0 && (
-        <p className="text-xs text-muted">{t("hold", { minutes: availability.holdMinutes })}</p>
+        <p className="text-xs text-muted">{holdNote ?? t("hold", { minutes: availability.holdMinutes })}</p>
       )}
     </dl>
   );

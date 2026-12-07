@@ -117,6 +117,12 @@ function NextVisitCard({ visit }: { visit: NextVisit | null }) {
               {visit.vehicle.plate && <span className="wg-display font-semibold"> · {visit.vehicle.plate}</span>}
             </p>
             <p className="font-mono text-xs text-muted">{visit.code}</p>
+            <Link
+              href={`/bookings/${visit.id}`}
+              className={`${buttonVariants({ variant: "secondary", size: "sm" })} mt-1 self-start`}
+            >
+              {t("viewBooking")}
+            </Link>
           </div>
           <CheckInQr bookingId={visit.id} code={visit.code} />
         </div>
@@ -134,7 +140,7 @@ function NextVisitCard({ visit }: { visit: NextVisit | null }) {
 }
 
 // the backend draws the QR; it holds an opaque token only
-function CheckInQr({ bookingId, code }: { bookingId: string; code: string }) {
+export function CheckInQr({ bookingId, code }: { bookingId: string; code: string }) {
   const t = useTranslations("club.home");
   const qr = useQuery({
     queryKey: ["club", "qr", bookingId],

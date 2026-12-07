@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Skeleton, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
@@ -89,4 +89,39 @@ export function useStartChoice(starts: Start[] | undefined, startsKey: QueryKey)
     void queryClient.invalidateQueries({ queryKey: startsKey });
   };
   return { start, setStart, chosen, onRefused };
+}
+
+// the time went to someone else first; the server's next free starts are offered instead
+export function JustTaken({
+  title,
+  nextLabel,
+  starts,
+  onPick,
+}: {
+  title: string;
+  nextLabel: string;
+  starts: string[];
+  onPick: (start: string) => void;
+}) {
+  const locale = useLocale();
+  return (
+    <Alert status="warning" role="alert">
+      <Alert.Indicator />
+      <Alert.Content className="flex flex-col items-start gap-2">
+        <Alert.Title>{title}</Alert.Title>
+        {starts.length > 0 && (
+          <>
+            <Alert.Description>{nextLabel}</Alert.Description>
+            <div className="flex flex-wrap gap-2">
+              {starts.map((iso) => (
+                <Button key={iso} variant="secondary" size="sm" onPress={() => onPick(iso)}>
+                  {formatMyt(iso, locale)}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+      </Alert.Content>
+    </Alert>
+  );
 }

@@ -178,6 +178,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/booking/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find the Customer to book for by their phone, with the Vehicles they own */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    phone: components["schemas"]["Phone"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Customer */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffBookingCustomer"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch, or no Customer with that phone */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/booking/options": {
         parameters: {
             query?: never;
@@ -8845,6 +8920,26 @@ export interface components {
             canReschedule: boolean;
             canCancel: boolean;
         };
+        StaffBookingCustomer: {
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                phone: string;
+            };
+            /** @description The Vehicles the Customer owns now */
+            vehicles: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+                /** @enum {string} */
+                sizeClass: "S" | "M" | "L" | "XL";
+            }[];
+        };
+        /** @example +601100001001 */
+        Phone: string;
         BookingOptions: {
             /** Format: uuid */
             branchId: string;
@@ -8917,8 +9012,6 @@ export interface components {
         };
         /** Format: email */
         Email: string;
-        /** @example +601100001001 */
-        Phone: string;
         InspectionVisitAvailability: {
             /** Format: date */
             date: string;

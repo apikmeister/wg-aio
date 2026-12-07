@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, DayPicker, ServicePicker, Totals, VehiclePicker } from "./pickers";
-import { TimeGrid } from "@/components/start-times";
+import { JustTaken, TimeGrid } from "@/components/start-times";
 import { BottomBar, Section } from "@/components/club/parts";
 import { ProblemAlert, ProblemState, isRetryable } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -345,30 +345,16 @@ function BookingProblem({ error, onRetry }: { error: unknown; onRetry: () => voi
 
 function SubmitProblem({ error, onPick }: { error: unknown; onPick: (iso: string) => void }) {
   const t = useTranslations("club.booking");
-  const locale = useLocale();
   const text = useBookingProblemText();
   const problem = problemInfo(error);
   if (problem.slug !== "just-taken") return <ProblemAlert problem={problem} text={text(error)} />;
-  const next = problem.nextStarts ?? [];
   return (
-    <Alert status="warning" role="alert">
-      <Alert.Indicator />
-      <Alert.Content className="flex flex-col items-start gap-2">
-        <Alert.Title>{t("problems.just-taken")}</Alert.Title>
-        {next.length > 0 && (
-          <>
-            <Alert.Description>{t("nextFree")}</Alert.Description>
-            <div className="flex flex-wrap gap-2">
-              {next.map((iso) => (
-                <Button key={iso} variant="secondary" size="sm" onPress={() => onPick(iso)}>
-                  {formatMyt(iso, locale)}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-      </Alert.Content>
-    </Alert>
+    <JustTaken
+      title={t("problems.just-taken")}
+      nextLabel={t("nextFree")}
+      starts={problem.nextStarts ?? []}
+      onPick={onPick}
+    />
   );
 }
 

@@ -11,7 +11,7 @@ export function QuotationProblem({
   onRetry,
 }: {
   error: unknown;
-  words: "club.quotations.problems" | "quotations.problems";
+  words: "club.quotations.problems" | "quotations.problems" | "bookingDetail.problems" | "staffBooking.problems";
   onRetry?: () => void;
 }) {
   const t = useTranslations(words);

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
 import { Alert, Button, Checkbox, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SIZE_CLASSES } from "@wg/contract/client";
 import type { paths } from "@wg/contract/client";
@@ -265,9 +267,15 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
       {problem?.slug === "no-bay-before-closing" ? (
         <Alert status="warning" role="alert">
           <Alert.Indicator />
-          <Alert.Content>
+          <Alert.Content className="flex flex-col items-start gap-2">
             <Alert.Title>{t("noBayBeforeClosing")}</Alert.Title>
             <Alert.Description>{t("noBayBeforeClosingBody")}</Alert.Description>
+            <Link
+              href={`/bookings/new?${new URLSearchParams({ branch: branchId, phone: toIdentifier(form.phone) })}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              {t("bookInstead")}
+            </Link>
           </Alert.Content>
         </Alert>
       ) : (
