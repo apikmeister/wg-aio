@@ -1,24 +1,6 @@
 import { expect, test } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
-import { ACCESS_CODE } from "../support/demo.js";
-
-const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} wasn't set by global setup`);
-  return value;
-};
-
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-
-// each browser gets its own access cookie through the Live Link, then a persona card from the Demo Hub
-async function fromDemoHub(browser: Browser, persona: string, options = {}) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  await page.goto(`${origin("ORIGIN_ROOT")}/enter/${ACCESS_CODE}`);
-  await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
-  await page.getByRole("button", { name: `Use ${persona}` }).click();
-  return page;
-}
+import type { Browser } from "@playwright/test";
+import { fitsThePhone, fromDemoHub, origin, PHONE, signInStaff } from "../support/pages.js";
 
 // he follows the public site's link signed out, signs in, and lands back on it with the picks intact
 async function signInAhmadFrom(browser: Browser, link: string) {
@@ -42,21 +24,9 @@ function isLink(href: string | null, link: string) {
 }
 
 async function signInFrontDesk(browser: Browser) {
-  const page = await fromDemoHub(browser, "Nadia");
-  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_ADMIN")}/sign-in`));
-  await expect(page.getByLabel("Password")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_ADMIN")}/board`);
+  const page = await signInStaff(browser, "Nadia", "/board");
   await expect(page.getByRole("grid", { name: /Bay board/ })).toBeVisible();
   return page;
-}
-
-async function fitsThePhone(page: Page) {
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 }
 
 // what the public site's "Book in WG Club" dialog hands over, with a doctored total added

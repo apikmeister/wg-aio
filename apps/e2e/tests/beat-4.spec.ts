@@ -1,52 +1,6 @@
 import { expect, test } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
-import { ACCESS_CODE } from "../support/demo.js";
-
-const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} wasn't set by global setup`);
-  return value;
-};
-
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-
-// Amir signs in from his persona card on the Demo Hub, on the demo phone
-async function signInAmir(browser: Browser) {
-  const context = await browser.newContext(PHONE);
-  const page = await context.newPage();
-  await page.goto(`${origin("ORIGIN_ROOT")}/enter/${ACCESS_CODE}`);
-  await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
-  await page.getByRole("button", { name: "Use Amir" }).click();
-  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_ADMIN")}/sign-in`));
-  await expect(page.getByLabel("Password")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_ADMIN")}/my-jobs`);
-  return page;
-}
-
-// a small generated picture standing in for the photo he takes
-async function photoFile(page: Page) {
-  const url = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 96;
-    canvas.height = 64;
-    const g = canvas.getContext("2d")!;
-    g.fillStyle = "#1f6f8b";
-    g.fillRect(0, 0, 96, 64);
-    g.fillStyle = "#f2c200";
-    g.fillRect(20, 24, 56, 16);
-    return canvas.toDataURL("image/png");
-  });
-  return { name: "polish-progress.png", mimeType: "image/png", buffer: Buffer.from(url.split(",")[1]!, "base64") };
-}
-
-async function fitsThePhone(page: Page) {
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-}
+import type { Page } from "@playwright/test";
+import { fitsThePhone, origin, PHONE, photoFiles, signInStaff } from "../support/pages.js";
 
 async function photosLoaded(region: ReturnType<Page["getByRole"]>, count: number) {
   const photos = region.getByRole("img");
@@ -59,7 +13,8 @@ async function photosLoaded(region: ReturnType<Page["getByRole"]>, count: number
 // follows on from beat 3, which leaves Ahmad's Civic In Progress with Amir
 test("beat 4: Amir moves the Civic on from his phone, with a real photo", async ({ browser }) => {
   test.setTimeout(120_000);
-  const amir = await signInAmir(browser);
+  // on the demo phone, from his persona card
+  const amir = await signInStaff(browser, "Amir", "/my-jobs", PHONE);
 
   try {
     await expect(amir.getByRole("heading", { level: 1, name: "My Jobs" })).toBeVisible();
@@ -75,6 +30,7 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     const page = await opened;
     expect(page.request().resourceType()).toBe("document");
     expect(page.headers()["permissions-policy"]).toBe("camera=(self)");
+    const jobId = new URL(page.url()).pathname.split("/").pop()!;
 
     await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
     await expect(amir.getByRole("list", { name: "Steps" }).locator("[aria-current=step]")).toHaveText("In Progress");
@@ -92,7 +48,8 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     expect(text).not.toMatch(/\+?60\s?1\d|011-?0000/);
     expect(text).not.toMatch(/points|history|timeline/i);
 
-    await amir.getByLabel("Photo", { exact: true }).setInputFiles(await photoFile(amir));
+    const [photo] = await photoFiles(amir, ["polish-progress.png"]);
+    await amir.getByLabel("Photo", { exact: true }).setInputFiles(photo!);
     await photosLoaded(amir.getByRole("region", { name: "Progress photos" }), 1);
     await fitsThePhone(amir);
 
@@ -101,6 +58,16 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     await expect(amir.getByRole("heading", { name: "Waiting for QC" })).toBeVisible();
     await expect(amir.getByRole("button", { name: "Done, next step" })).toHaveCount(0);
     await fitsThePhone(amir);
+
+    // the counter's own read of the Job agrees
+    const desk = await signInStaff(browser, "Nadia", "/board");
+    try {
+      const stored = await desk.request.get(`${origin("ORIGIN_ADMIN")}/api/admin/jobs/${jobId}/check-in`);
+      expect(stored.status()).toBe(200);
+      expect(((await stored.json()) as { job: { step: string } }).job.step).toBe("qc");
+    } finally {
+      await desk.context().close();
+    }
 
     await amir.getByRole("link", { name: /All my Jobs/ }).click();
     await expect(amir.getByRole("link", { name: /Honda Civic FE/ })).toContainText("QC");

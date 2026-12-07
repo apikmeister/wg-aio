@@ -1,12 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { ACCESS_CODE } from "../support/demo.js";
-
-const origin = (name: "ORIGIN_ROOT" | "ORIGIN_ADMIN") => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} wasn't set by global setup`);
-  return value;
-};
+import { origin } from "../support/pages.js";
 
 async function signInAsOwner(page: Page) {
   // the Live Link: the Access Code in the path, then the Demo Hub
