@@ -403,6 +403,24 @@ describe("POST /api/admin/quotations/{id}/revise", () => {
     expect((await revise(manager, quote.id)).status).toBe(409);
     expect((await revise(manager, next.id)).status).toBe(201);
   });
+
+  it("keeps a line's Service and every language of its description", async () => {
+    const m = await makeMember();
+    const translated = {
+      description: { en: "Full Car PPF", ms: "PPF Seluruh Kereta", "zh-CN": "全车 PPF" },
+      serviceId: PPF,
+      priceSen: 299_900,
+    };
+    const { quote } = await issued(m, { lines: [translated] });
+    const res = await revise(desk.cheras, quote.id, { lines: [translated, LINES[1]], daysNeeded: 3 });
+    expect(res.status).toBe(201);
+    const next = (await res.json()) as { id: string };
+    const lines = ((await (await staffRead(desk.cheras, next.id)).json()) as { lines: unknown[] }).lines;
+    expect(lines).toMatchObject([
+      { description: translated.description, serviceId: PPF, priceSen: 299_900 },
+      { description: { en: "Headlights" }, serviceId: null, priceSen: 33_433 },
+    ]);
+  });
 });
 
 describe("POST /api/admin/quotation-requests/{id}/inspection-visit", () => {

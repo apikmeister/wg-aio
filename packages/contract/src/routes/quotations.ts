@@ -74,10 +74,16 @@ export const Quotation = z
   })
   .openapi("Quotation");
 
+const LineText = z.string().trim().min(1).max(200);
+
 // staff price each line; the server adds them up
 export const QuotationLineInput = z
   .strictObject({
-    description: z.string().trim().min(1).max(200),
+    // typed in, or carried over with its translations when revising
+    description: z.union([
+      LineText,
+      z.strictObject({ en: LineText, ms: LineText.optional(), "zh-CN": LineText.optional() }),
+    ]),
     serviceId: z.uuid().optional(),
     priceSen: z.number().int().min(0).max(100_000_000),
   })

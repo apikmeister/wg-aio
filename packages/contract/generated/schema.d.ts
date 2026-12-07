@@ -6558,7 +6558,11 @@ export interface components {
             daysNeeded: number;
         };
         QuotationLineInput: {
-            description: string;
+            description: string | {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
             /** Format: uuid */
             serviceId?: string;
             priceSen: number;

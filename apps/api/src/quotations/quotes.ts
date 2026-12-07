@@ -13,7 +13,8 @@ type Reader = Pick<Db, "select">;
 type Writer = Pick<Db, "select" | "insert">;
 type Row = typeof quotation.$inferSelect;
 type Owner = { branchId: string; customerId: string };
-export type LineInput = { description: string; serviceId?: string | undefined; priceSen: number };
+type LineText = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
+export type LineInput = { description: string | LineText; serviceId?: string | undefined; priceSen: number };
 
 const VALID_DAYS = 14;
 
@@ -92,7 +93,7 @@ export async function insertQuotation(tx: Writer, q: NewQuotation) {
   await tx.insert(quotationLine).values(
     q.lines.map((l) => ({
       quotationId: row!.id,
-      description: { en: l.description },
+      description: typeof l.description === "string" ? { en: l.description } : l.description,
       serviceId: l.serviceId ?? null,
       priceSen: l.priceSen,
     })),
