@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { adminInspectionVisitRoute } from "@wg/contract";
+import { adminInspectionVisitAvailabilityRoute, adminInspectionVisitRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { loadBranch } from "../bookings/schedule.js";
@@ -32,6 +32,30 @@ async function waitingForVisit(tx: Tx, requestId: string) {
 // a free look at the car before the Quotation, so no Deposit and confirmed at once
 export function inspectionVisitRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
+
+  // the same starts the booking below accepts, with a Bay free for each
+  app.openapi(adminInspectionVisitAvailabilityRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const { date } = c.req.valid("query");
+    const [request] = await db.select().from(quotationRequest).where(eq(quotationRequest.id, id));
+    const refused = manageRefusal(c, request);
+    if (refused) return refused;
+
+    const now = await clock.now();
+    const { "booking.lead_minutes": leadMin } = await numberSettings(db, ["booking.lead_minutes"]);
+    const schedule = await loadBranch(db, request!.branchId, now);
+    const free = await schedule.withFreeBays(db, schedule.slotsOn(date, VISIT_MIN, leadMin * MINUTE), "general");
+    const hours = schedule.hoursOn(date);
+    return c.json(
+      {
+        date,
+        durationMin: VISIT_MIN,
+        hours: hours ? { opensAt: hours.open.toISOString(), closesAt: hours.close.toISOString() } : null,
+        starts: free.map((s) => ({ start: s.start.toISOString(), readyAt: s.end.toISOString() })),
+      },
+      200,
+    );
+  });
 
   app.openapi(adminInspectionVisitRoute, async (c) => {
     const { id } = c.req.valid("param");

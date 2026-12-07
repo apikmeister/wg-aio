@@ -187,6 +187,72 @@
         "pattern": "^\\+[1-9][0-9]{7,14}$",
         "example": "+601100001001"
       },
+      "InspectionVisitAvailability": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "durationMin": {
+            "type": "integer"
+          },
+          "hours": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "opensAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closesAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "opensAt",
+              "closesAt"
+            ],
+            "additionalProperties": false,
+            "description": "The Branch's opening hours that day, null when it's shut"
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingStart"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "durationMin",
+          "hours",
+          "starts"
+        ],
+        "additionalProperties": false
+      },
+      "BookingStart": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "start",
+          "readyAt"
+        ],
+        "additionalProperties": false,
+        "description": "Drop off at start, ready around readyAt"
+      },
       "InspectionVisit": {
         "type": "object",
         "properties": {
@@ -1694,25 +1760,6 @@
           "holdMinutes"
         ],
         "additionalProperties": false
-      },
-      "BookingStart": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "readyAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "start",
-          "readyAt"
-        ],
-        "additionalProperties": false,
-        "description": "Drop off at start, ready around readyAt"
       },
       "Booking": {
         "type": "object",
@@ -6121,6 +6168,88 @@
           },
           "429": {
             "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/quotation-requests/{id}/inspection-visit/availability": {
+      "get": {
+        "summary": "The starts on one day where a free 30-minute Inspection Visit can be booked for a Quotation Request",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Starts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionVisitAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, a role without Quotations, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Quotation Request, or another Branch's",
             "content": {
               "application/problem+json": {
                 "schema": {

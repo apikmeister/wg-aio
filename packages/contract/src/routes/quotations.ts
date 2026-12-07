@@ -113,6 +113,22 @@ export const InspectionVisit = z
   })
   .openapi("InspectionVisit");
 
+export const InspectionVisitAvailabilityQuery = z
+  .strictObject({ date: z.iso.date() })
+  .openapi("InspectionVisitAvailabilityQuery");
+
+export const InspectionVisitAvailability = z
+  .strictObject({
+    date: z.iso.date(),
+    durationMin: z.number().int(),
+    hours: z
+      .strictObject({ opensAt: z.iso.datetime(), closesAt: z.iso.datetime() })
+      .nullable()
+      .openapi({ description: "The Branch's opening hours that day, null when it's shut" }),
+    starts: z.array(BookingStart),
+  })
+  .openapi("InspectionVisitAvailability");
+
 export const AdminQuotationRequest = z
   .strictObject({
     id: z.uuid(),
@@ -365,5 +381,20 @@ export const adminInspectionVisitRoute = createRoute({
       "The request is past waiting, or the time was just taken: nextStarts lists the next free ones",
     ),
     422: problemResponse("The start isn't offered"),
+  },
+});
+
+export const adminInspectionVisitAvailabilityRoute = createRoute({
+  method: "get",
+  path: "/api/admin/quotation-requests/{id}/inspection-visit/availability",
+  summary: "The starts on one day where a free 30-minute Inspection Visit can be booked for a Quotation Request",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: InspectionVisitAvailabilityQuery },
+  responses: {
+    200: { description: "Starts", ...json(InspectionVisitAvailability) },
+    400: invalid,
+    401: signedOut,
+    403: outsideScope,
+    404: problemResponse("No such Quotation Request, or another Branch's"),
   },
 });

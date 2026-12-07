@@ -495,6 +495,72 @@ describe("POST /api/admin/quotation-requests/{id}/inspection-visit", () => {
   });
 });
 
+describe("GET /api/admin/quotation-requests/{id}/inspection-visit/availability", () => {
+  const startsFor = (by: Staff, requestId: string, date: string) =>
+    t.get("admin", `/api/admin/quotation-requests/${requestId}/inspection-visit/availability?date=${date}`, {
+      cookie: by.cookie,
+    });
+  const visit = (by: Staff, requestId: string, start: string) =>
+    t.post("admin", `/api/admin/quotation-requests/${requestId}/inspection-visit`, {
+      body: { start },
+      cookie: by.cookie,
+    });
+  type Starts = { date: string; hours: unknown; starts: { start: string; readyAt: string }[] };
+
+  it("offers the 30-minute starts a visit would be booked at, dropping times no Bay is free", async () => {
+    const m = await makeMember();
+    const [first, second, asking] = [
+      await requested(m, { branchId: branch.kd }),
+      await requested(m, { branchId: branch.kd }),
+      await requested(m, { branchId: branch.kd }),
+    ];
+    expect((await visit(desk.kd, first!, myt("2026-12-16 11:00"))).status).toBe(201);
+    expect((await visit(desk.kd, second!, myt("2026-12-16 11:00"))).status).toBe(201);
+
+    const res = await startsFor(desk.kd, asking!, "2026-12-16");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Starts;
+    expect(body.date).toBe("2026-12-16");
+    expect(body.hours).toEqual({ opensAt: myt("2026-12-16 10:00"), closesAt: myt("2026-12-16 21:00") });
+    expect(body.starts[0]).toEqual({ start: myt("2026-12-16 10:00"), readyAt: myt("2026-12-16 10:30") });
+    expect(body.starts.at(-1)).toEqual({ start: myt("2026-12-16 20:30"), readyAt: myt("2026-12-16 21:00") });
+    expect(body.starts.map((s) => s.start)).not.toContain(myt("2026-12-16 11:00"));
+    expect(body.starts).toHaveLength(21);
+    // a start it offers is one the server will book
+    expect((await visit(desk.kd, asking!, body.starts[0]!.start)).status).toBe(201);
+  });
+
+  it("offers nothing too soon, and nothing on a closed day", async () => {
+    const m = await makeMember();
+    const requestId = await requested(m, { branchId: branch.kd });
+    const day = new Date(t.now().getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+    const today = (await (await startsFor(desk.kd, requestId, day)).json()) as Starts;
+    // visits need 2 hours' notice, on the half hour
+    const earliest = t.now().getTime() + 2 * 3_600_000;
+    const first = Date.parse(today.starts[0]!.start);
+    expect(first).toBeGreaterThanOrEqual(earliest);
+    expect(first - 30 * 60_000).toBeLessThan(earliest);
+
+    await pg.db
+      .insert(s.closedDate)
+      .values({ branchId: branch.kd, date: "2026-12-29", kind: "branch", reason: { en: "Stocktake" } });
+    const closed = (await (await startsFor(desk.kd, requestId, "2026-12-29")).json()) as Starts;
+    expect(closed).toMatchObject({ hours: null, starts: [] });
+  });
+
+  it("is refused like the booking itself", async () => {
+    const m = await makeMember();
+    const requestId = await requested(m);
+    const res = await startsFor(desk.kd, requestId, "2026-12-16");
+    expect(res.status).toBe(404);
+    const detailer = await staffAt("detailer", branch.cheras);
+    expect((await startsFor(detailer, requestId, "2026-12-16")).status).toBe(403);
+    const fromClub = `/api/admin/quotation-requests/${requestId}/inspection-visit/availability?date=2026-12-16`;
+    expect((await t.get("club", fromClub, { cookie: m.cookie })).status).toBe(403);
+    expect((await startsFor(desk.cheras, requestId, "16-12-2026")).status).toBe(400);
+  });
+});
+
 const quoteOf = (m: Member, id: string) => t.get("club", `/api/club/quotations/${id}`, { cookie: m.cookie });
 const startsOn = (m: Member, id: string, date: string) =>
   t.get("club", `/api/club/quotations/${id}/availability?date=${date}`, { cookie: m.cookie });
