@@ -322,6 +322,11 @@ export const SETTINGS: Record<string, unknown> = {
 };
 
 export const TERMS_V1 = seedId("terms:1");
+export const TERMS_V2 = seedId("terms:2");
+const TERMS_V2_PUBLISHED = at("2026-12-01", "09:00");
+
+// the Booking Terms in force at a moment
+export const termsAt = (when: Date) => (when >= TERMS_V2_PUBLISHED ? TERMS_V2 : TERMS_V1);
 
 export const REWARD = {
   detailing20: seedId("reward:detailing-rm20"),
@@ -443,6 +448,20 @@ export function addCatalogue(rows: Rows) {
     cutoffHours: 24,
     depositRule: { refundBeforeCutoff: true, keepInsideCutoff: true, keepOnNoShow: true },
     publishedAt: at("2025-11-01", "09:00"),
+  });
+  // reworded on 1 Dec, so a Member last seen in November accepts them again
+  rows.bookingTermsVersion.push({
+    id: TERMS_V2,
+    version: 2,
+    body: {
+      en: "Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot. Inside 24 hours, or if you don't come, it's kept. An unpaid Deposit releases the slot after 15 minutes.",
+      ms: "Deposit anda dipulangkan jika anda membatalkan atau menukar masa sekurang-kurangnya 24 jam sebelum slot anda. Dalam tempoh 24 jam, atau jika anda tidak hadir, deposit tidak dipulangkan. Slot dilepaskan jika deposit tidak dibayar dalam 15 minit.",
+      "zh-CN":
+        "如在预约时间至少 24 小时前取消或改期，订金将全额退还。24 小时内取消或未到场，订金不予退还。订金未在 15 分钟内支付，预约时段将被释放。",
+    },
+    cutoffHours: 24,
+    depositRule: { refundBeforeCutoff: true, keepInsideCutoff: true, keepOnNoShow: true },
+    publishedAt: TERMS_V2_PUBLISHED,
   });
 
   rows.reward.push(

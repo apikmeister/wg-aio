@@ -143,6 +143,7 @@ type Options = {
   services: { id: string; code: string; priceSen: number; durationMin: number }[];
   addOnRules: { requires: { serviceId: string; anyOf: string[] }[]; atMostOne: string[][] };
   tierDiscountPct: number;
+  terms: { version: number; acceptedAt: string | null } | null;
 };
 
 describe("GET /api/club/booking/options", () => {
@@ -155,6 +156,7 @@ describe("GET /api/club/booking/options", () => {
     const options = (await res.json()) as Options;
     expect(options.sizeClass).toBe("M");
     expect(options.tierDiscountPct).toBe(5);
+    expect(options.terms).toEqual({ version: 2, acceptedAt: null });
     expect(Object.fromEntries(options.services.map((s) => [s.code, [s.priceSen, s.durationMin]]))).toEqual(
       Object.fromEntries(
         Object.entries(PRICE_LIST).map(([code, [, , rm, hours]]) => [code, [rm[1]! * 100, hours[1]! * 60]]),
@@ -239,12 +241,12 @@ describe("POST /api/club/bookings", () => {
   it("holds G2 10:00–20:30 for Ahmad as a Tentative Booking for 15 minutes while the RM100 Deposit is paid", async () => {
     const ahmad = await signIn(AHMAD);
     const [fine, ceramic] = await serviceIds(ahmad, cheras, civic, ["fine_polish", "ceramic_coating"]);
-    const res = await book(ahmad, {
-      branchId: cheras,
-      vehicleId: civic,
-      serviceIds: [ceramic, fine],
-      start: myt("2026-12-12 10:00"),
-    });
+    const request = { branchId: cheras, vehicleId: civic, serviceIds: [ceramic, fine], start: myt("2026-12-12 10:00") };
+    // the Terms were reworded after his last visit, so he ticks them again
+    const unticked = await book(ahmad, request);
+    expect(unticked.status).toBe(422);
+    expect(((await unticked.json()) as { type: string }).type).toBe("/problems/terms-not-accepted");
+    const res = await book(ahmad, { ...request, acceptTermsVersion: 2 });
     expect(res.status).toBe(201);
     const booking = (await res.json()) as Booking;
     expect(booking).toMatchObject({
@@ -292,6 +294,7 @@ describe("a wash at noon", () => {
       vehicleId: model3,
       serviceIds: [wash],
       start: myt("2026-12-12 12:00"),
+      acceptTermsVersion: 2,
     });
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
