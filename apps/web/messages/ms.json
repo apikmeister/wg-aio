@@ -81,6 +81,11 @@
     "ms": "Bahasa Melayu",
     "zh-CN": "中文"
   },
+  "duration": {
+    "h": "{hours} j",
+    "hm": "{hours} j {minutes} min",
+    "m": "{minutes} min"
+  },
   "nav": {
     "main": "Utama",
     "openMenu": "Buka menu",
@@ -273,9 +278,6 @@
       "sizeGuide": "{car} anda bersaiz {size}. Setiap harga di sini untuk saiz itu.",
       "services": "Servis",
       "addOn": "Tambahan",
-      "durationH": "{hours} j",
-      "durationHM": "{hours} j {minutes} min",
-      "durationM": "{minutes} min",
       "needs": "{service} memerlukan {options}.",
       "addService": "Tambah {service}",
       "notOffered": "{branch} tidak menawarkan {services} dalam talian, jadi ia tidak dimasukkan.",
@@ -572,15 +574,12 @@
       "move": "Alih",
       "bay": "Bay",
       "start": "Mula",
-      "moveHint": "Seret kad di papan, atau pilih di sini. Pelayan menyemak Bay sesuai dengan kerja dan kosong untuk sepanjang masanya.",
+      "moveHint": "Seret kad di papan, atau pilih di sini. Bay yang tidak sesuai dengan kerja, atau tidak kosong untuk sepanjang masanya, ditolak.",
       "extend": "Lanjutkan",
       "extendHint": "Menambah masa dalam langkah 30 minit, dikira dalam waktu operasi. Tempahan yang menghalang dialihkan ke Bay kosong lain pada masa yang sama.",
       "lessTime": "Kurangkan 30 minit",
       "moreTime": "Tambah 30 minit",
       "extendBy": "Lanjutkan {duration}",
-      "durationH": "{hours} j",
-      "durationHM": "{hours} j {minutes} min",
-      "durationM": "{minutes} min",
       "undo": "Batalkan tidak hadir",
       "undoHint": "Mengembalikan Tempahan, hanya selagi masa Baynya masih kosong.",
       "clashHere": "Kerja yang terlebih masa menolak Tempahan ini dari Baynya. Ada Bay kosong untuk sepanjang masanya.",
@@ -591,13 +590,13 @@
     "queue": {
       "title": "Giliran Walk-in",
       "register": "Daftar Walk-in",
-      "empty": "Tiada kereta menunggu",
+      "empty": "Tiada Kenderaan menunggu",
       "needs": "Bay {type} · {duration}",
       "around": "Sekitar {time}",
       "noEstimate": "Belum ada anggaran",
       "pull": "Masukkan",
       "pullLabel": "Masukkan {vehicle} ke Bay",
-      "pullHint": "Kereta memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Pelayan menyemak Bay yang anda pilih.",
+      "pullHint": "Kenderaan memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Kenderaan terawal dalam giliran yang sesuai dengan Bay itu didahulukan.",
       "nextFree": "Bay kosong seterusnya"
     }
   },
@@ -628,14 +627,15 @@
     "booking-not-movable": "Tempahan ini tidak boleh dialihkan lagi.",
     "start-not-offered": "Cawangan tidak menawarkan masa mula itu.",
     "not-a-no-show": "Tempahan ini bukan lagi tidak hadir.",
-    "walk-in-not-waiting": "Kereta itu tidak lagi menunggu.",
+    "walk-in-not-waiting": "Kenderaan itu tidak lagi menunggu.",
     "no-bay-free": "Tiada Bay sesuai yang kosong sekarang untuk keseluruhan kerja.",
     "no-bay-before-closing": "Tiada Bay kosong untuk keseluruhan kerja sebelum tutup. Tawarkan Tempahan sebagai ganti.",
     "job-not-in-progress": "Kerja ini tidak lagi Sedang dibuat.",
     "bay-time-clash": "Orang lain sudah mengambil masa Bay itu.",
     "terms-not-accepted": "Tandakan Terma Tempahan dahulu.",
     "service-not-offered": "Cawangan ini tidak menawarkan Servis itu.",
-    "add-on-rule": "Tambahan memerlukan Servis yang berkaitan."
+    "add-on-rule": "Tambahan memerlukan Servis yang berkaitan.",
+    "queue-order": "Kenderaan yang lebih awal dalam Giliran Walk-in sesuai dengan Bay itu, jadi ia didahulukan."
   },
   "gate": {
     "title": "Demo peribadi",
@@ -1044,7 +1044,7 @@
   },
   "walkIns": {
     "title": "Pelanggan tanpa tempahan",
-    "lead": "Daftar kereta yang datang tanpa Tempahan. Masukkan ke Bay yang kosong sekarang untuk semua kerjanya, atau ke Giliran Walk-in.",
+    "lead": "Daftar Kenderaan yang datang tanpa Tempahan. Masukkan ke Bay yang kosong sekarang untuk semua kerjanya, atau ke Giliran Walk-in.",
     "loading": "Memuatkan",
     "refused": "Anda tiada akses kepada ini",
     "noBranch": "Belum ada Cawangan untuk dipaparkan",
@@ -1071,19 +1071,17 @@
     "mileage": "Perbatuan (km)",
     "mileageHint": "Kilometer penuh sahaja, dalam digit, contohnya 61000.",
     "services": "Servis",
-    "addOn": "Tambahan",
     "noServices": "Tiada Servis untuk ditawarkan di Cawangan ini",
     "noServicesBody": "Walk-in mengambil Servis dengan harga senarai. PPF dan filem tingkap memerlukan Sebut Harga.",
     "terms": "Pelanggan menerima Terma Tempahan (versi {version}) di kaunter",
-    "placement": "Ke mana kereta pergi",
+    "placement": "Ke mana Kenderaan pergi",
     "toBay": "Masukkan ke Bay sekarang",
     "toQueue": "Tambah ke Giliran Walk-in",
     "bay": "Bay",
-    "bayHint": "Pelayan menyemak Bay sesuai dengan kerja dan kosong sekarang untuk semuanya.",
+    "bayHint": "Bay mesti sesuai dengan kerja dan kosong sekarang untuk semuanya.",
     "register": "Daftar Walk-in",
     "noBayBeforeClosing": "Tiada Bay sebelum tutup",
-    "noBayBeforeClosingBody": "Tiada Bay kosong untuk keseluruhan kerja sebelum tutup. Tawarkan Tempahan sebagai ganti.",
-    "offerBooking": "Buat Tempahan sebagai ganti",
+    "noBayBeforeClosingBody": "Tiada Bay kosong untuk keseluruhan kerja sebelum tutup, jadi buat Tempahan untuk Pelanggan sebagai ganti.",
     "registered": "Walk-in didaftarkan",
     "inBay": "Kerja {code} di {bay}, {time}.",
     "queuedAround": "Dalam giliran pada kedudukan {position}, sekitar {time}.",
@@ -1091,6 +1089,8 @@
     "newCustomer": "Pelanggan baharu: {name}",
     "knownCustomer": "Pelanggan sedia ada: {name}",
     "noName": "belum bernama",
-    "another": "Daftar yang lain"
+    "another": "Daftar yang lain",
+    "stale": "Tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
+    "noTerms": "Walk-in boleh didaftarkan setelah Terma Tempahan diterbitkan."
   }
 }

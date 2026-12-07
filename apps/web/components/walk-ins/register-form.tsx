@@ -2,52 +2,36 @@
 
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import Link from "next/link";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  CheckboxGroup,
-  Chip,
-  Description,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  TextField,
-} from "@heroui/react";
-import { buttonVariants } from "@heroui/styles";
+import { Alert, Button, Checkbox, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SIZE_CLASSES } from "@wg/contract/client";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
-import { useDuration } from "@/components/board/sheet-actions";
+import { BayRadios } from "@/components/board/bay-radios";
+import { ServicePicker } from "@/components/club/booking/pickers";
 import { ProblemAlert } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import type { SizeClass } from "@/components/walk-ins/walk-in-screen";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { Board } from "@/lib/board";
-import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatRm } from "@/lib/format";
 import { toIdentifier } from "@/lib/phone";
+import { LOCALES } from "@/lib/prefs";
+import type { Locale } from "@/lib/prefs";
 
 type Options = paths["/api/admin/walk-ins/options"]["get"]["responses"][200]["content"]["application/json"];
 type Registered = paths["/api/admin/walk-ins"]["post"]["responses"][201]["content"]["application/json"];
-type Language = "en" | "ms" | "zh-CN";
+export type SizeClass = (typeof SIZE_CLASSES)[number];
 type Placement = "bay" | "queue";
-
-const SIZES: SizeClass[] = ["S", "M", "L", "XL"];
-const LANGUAGES: Language[] = ["en", "ms", "zh-CN"];
 
 const EMPTY = {
   phone: "",
   name: "",
-  language: "en" as Language,
+  language: "en" as Locale,
   plate: "",
   make: "",
   model: "",
   mileage: "",
-  serviceIds: [] as string[],
+  serviceCodes: [] as string[],
   terms: false,
   placement: null as Placement | null,
   bayId: null as string | null,
@@ -56,6 +40,8 @@ const EMPTY = {
 type Props = {
   branchId: string;
   options: Options;
+  // still the previous Size Class's prices while the new ones load
+  loading: boolean;
   board: Board;
   sizeClass: SizeClass;
   onSizeClass: (size: SizeClass) => void;
@@ -70,19 +56,16 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// Front Desk types in the car at the counter; the server places it and says where
-export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass }: Props) {
+export function RegisterForm({ branchId, options, loading, board, sizeClass, onSizeClass }: Props) {
   const t = useTranslations("walkIns");
-  const tBoard = useTranslations("board");
   const tLanguage = useTranslations("language");
-  const locale = useLocale();
-  const duration = useDuration();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState<Registered | null>(null);
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
   // a Size Class change keeps the Services this Branch still offers
-  const offered = form.serviceIds.filter((id) => options.services.some((s) => s.id === id));
+  const picked = options.services.filter((s) => form.serviceCodes.includes(s.code));
+  const { termsVersion } = options;
 
   const register = useMutation({
     mutationFn: () =>
@@ -99,11 +82,10 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
               ...(form.model.trim() ? { model: form.model.trim() } : {}),
               sizeClass,
             },
-            serviceIds: offered,
+            serviceIds: picked.map((s) => s.id),
             mileageKm: Number(form.mileage),
             placement: form.placement === "bay" ? { to: "bay", bayId: form.bayId! } : { to: "queue" },
-            // with no Booking Terms published yet the server doesn't look at this
-            termsAcceptedVersion: options.termsVersion ?? 1,
+            termsAcceptedVersion: termsVersion!,
           },
         }),
       ),
@@ -124,13 +106,14 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
     );
   }
 
-  const bays = board.bays.filter((b) => b.active);
   const ready =
+    !loading &&
+    termsVersion !== null &&
+    form.terms &&
     /\d{7,}/.test(form.phone.replace(/\D/g, "")) &&
     form.plate.trim().length >= 2 &&
     /^\d{1,7}$/.test(form.mileage.trim()) &&
-    offered.length > 0 &&
-    (options.termsVersion === null || form.terms) &&
+    picked.length > 0 &&
     (form.placement === "queue" || (form.placement === "bay" && !!form.bayId));
 
   const problem = register.isError ? problemInfo(register.error) : null;
@@ -158,12 +141,12 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
         </div>
         <RadioGroup
           value={form.language}
-          onChange={(language) => set({ language: language as Language })}
+          onChange={(language) => set({ language: language as Locale })}
           className="flex flex-col gap-2"
         >
           <Label>{t("language")}</Label>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {LANGUAGES.map((l) => (
+            {LOCALES.map((l) => (
               <Radio key={l} value={l}>
                 <Radio.Content>
                   <Radio.Control>
@@ -201,7 +184,7 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
         >
           <Label>{t("sizeClass")}</Label>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {SIZES.map((s) => (
+            {SIZE_CLASSES.map((s) => (
               <Radio key={s} value={s}>
                 <Radio.Content>
                   <Radio.Control>
@@ -229,46 +212,21 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
         {options.services.length === 0 ? (
           <EmptyState title={t("noServices")} body={t("noServicesBody")} />
         ) : (
-          <CheckboxGroup
-            aria-label={t("services")}
-            value={offered}
-            onChange={(serviceIds) => set({ serviceIds })}
-            className="grid gap-2 sm:grid-cols-2"
-          >
-            {options.services.map((s) => (
-              <Checkbox
-                key={s.id}
-                value={s.id}
-                className="w-full rounded-[var(--radius)] border border-border bg-background p-3 data-[selected=true]:border-accent"
-              >
-                <div className="flex w-full items-start justify-between gap-3">
-                  <Checkbox.Content>
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
-                    <Label className="font-semibold break-words">{localName(s.name, locale)}</Label>
-                  </Checkbox.Content>
-                  <span className="wg-display shrink-0 font-semibold tabular-nums">{formatRm(s.priceSen, locale)}</span>
-                </div>
-                <Description className="flex flex-wrap items-center gap-2 ps-7">
-                  {duration(s.durationMin)} · {tBoard(`bayType.${s.bayType}`)}
-                  {s.isAddOn && (
-                    <Chip size="sm" variant="soft">
-                      {t("addOn")}
-                    </Chip>
-                  )}
-                </Description>
-              </Checkbox>
-            ))}
-          </CheckboxGroup>
+          <ServicePicker
+            services={options.services}
+            value={picked.map((s) => s.code)}
+            onChange={(serviceCodes) => set({ serviceCodes })}
+          />
         )}
-        {options.termsVersion !== null && (
+        {termsVersion === null ? (
+          <p className="text-sm text-muted">{t("noTerms")}</p>
+        ) : (
           <Checkbox isSelected={form.terms} onChange={(terms) => set({ terms })}>
             <Checkbox.Content>
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>{t("terms", { version: options.termsVersion })}</Label>
+              <Label>{t("terms", { version: termsVersion })}</Label>
             </Checkbox.Content>
           </Checkbox>
         )}
@@ -293,38 +251,25 @@ export function RegisterForm({ branchId, options, board, sizeClass, onSizeClass 
           ))}
         </RadioGroup>
         {form.placement === "bay" && (
-          <RadioGroup value={form.bayId} onChange={(bayId) => set({ bayId })} className="flex flex-col gap-2 ps-7">
-            <Label>{t("bay")}</Label>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {bays.map((b) => (
-                <Radio key={b.id} value={b.id}>
-                  <Radio.Content>
-                    <Radio.Control>
-                      <Radio.Indicator />
-                    </Radio.Control>
-                    <Label>{tBoard("bayName", { code: b.code, type: tBoard(`bayType.${b.type}`) })}</Label>
-                  </Radio.Content>
-                </Radio>
-              ))}
-            </div>
-            <Description>{t("bayHint")}</Description>
-          </RadioGroup>
+          <BayRadios
+            bays={board.bays}
+            label={t("bay")}
+            hint={t("bayHint")}
+            value={form.bayId}
+            onChange={(bayId) => set({ bayId })}
+            className="ps-7"
+          />
         )}
       </Part>
 
       {problem?.slug === "no-bay-before-closing" ? (
-        <div role="alert">
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content className="flex flex-col items-start gap-2">
-              <Alert.Title>{t("noBayBeforeClosing")}</Alert.Title>
-              <Alert.Description>{t("noBayBeforeClosingBody")}</Alert.Description>
-              <Link href="/bookings/new" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                {t("offerBooking")}
-              </Link>
-            </Alert.Content>
-          </Alert>
-        </div>
+        <Alert status="warning" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("noBayBeforeClosing")}</Alert.Title>
+            <Alert.Description>{t("noBayBeforeClosingBody")}</Alert.Description>
+          </Alert.Content>
+        </Alert>
       ) : (
         problem && (
           <div role="alert">

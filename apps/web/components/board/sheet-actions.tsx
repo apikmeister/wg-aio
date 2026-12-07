@@ -2,25 +2,16 @@
 
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Button, Description, Label, Radio, RadioGroup, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Description, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useBoardActions, vehicleText } from "@/components/board/actions";
-import { openStarts, sameInstant } from "@/lib/board";
+import { useBoardActions } from "@/components/board/actions";
+import { BayRadios } from "@/components/board/bay-radios";
+import { openStarts } from "@/lib/board";
 import type { Board, BoardBay, BoardItem } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useDuration, useVehicleLabel } from "@/lib/labels";
 
-const MAX_STEPS = 16;
 const STEP_MIN = 30;
-
-export function useDuration() {
-  const t = useTranslations("board.actions");
-  return (total: number) => {
-    const hours = Math.floor(total / 60);
-    const minutes = total % 60;
-    if (!hours) return t("durationM", { minutes });
-    return minutes ? t("durationHM", { hours, minutes }) : t("durationH", { hours });
-  };
-}
 
 function Section({ label, children, onSubmit }: { label: string; children: ReactNode; onSubmit: () => void }) {
   return (
@@ -40,7 +31,7 @@ function Section({ label, children, onSubmit }: { label: string; children: React
 
 type Props = { board: Board; bay: BoardBay; item: BoardItem; onDone: () => void };
 
-// what staff can do to one card; nothing at all for a Detailer
+// nothing at all for a Detailer
 export function SheetActions(props: Props) {
   const actions = useBoardActions();
   const { item } = props;
@@ -57,16 +48,11 @@ export function SheetActions(props: Props) {
   return item.status === "in_progress" ? <ExtendForm {...props} /> : null;
 }
 
-function useLabel() {
-  const t = useTranslations("board");
-  return (item: BoardItem) => vehicleText(item.vehicle, t("noVehicle"));
-}
-
 function SuggestedMove({ board, item, onDone }: Props) {
   const t = useTranslations("board.actions");
   const locale = useLocale();
   const actions = useBoardActions()!;
-  const label = useLabel();
+  const label = useVehicleLabel();
   if (item.kind !== "booking" || !item.suggestedMove) return null;
   const { bayId, start } = item.suggestedMove;
   const code = board.bays.find((b) => b.id === bayId)?.code ?? "";
@@ -78,7 +64,7 @@ function SuggestedMove({ board, item, onDone }: Props) {
         variant="danger"
         isDisabled={actions.busy}
         onPress={() => {
-          actions.move({ bookingId: item.id, label: label(item), bayId, start });
+          actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start });
           onDone();
         }}
       >
@@ -90,40 +76,24 @@ function SuggestedMove({ board, item, onDone }: Props) {
 
 function MoveForm({ board, bay, item, onDone }: Props) {
   const t = useTranslations("board.actions");
-  const tBoard = useTranslations("board");
   const locale = useLocale();
   const actions = useBoardActions()!;
-  const label = useLabel();
+  const label = useVehicleLabel();
   const [bayId, setBayId] = useState(bay.id);
   const starts = openStarts(board);
-  const [start, setStart] = useState(starts.find((s) => sameInstant(s, item.start)) ?? starts[0] ?? null);
+  const [start, setStart] = useState(starts.includes(item.start) ? item.start : (starts[0] ?? null));
   if (starts.length === 0) return null;
-  const bays = board.bays.filter((b) => b.active);
 
   return (
     <Section
       label={t("move")}
       onSubmit={() => {
         if (!start) return;
-        actions.move({ bookingId: item.id, label: label(item), bayId, start });
+        actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start });
         onDone();
       }}
     >
-      <RadioGroup value={bayId} onChange={setBayId} className="flex flex-col gap-2">
-        <Label>{t("bay")}</Label>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {bays.map((b) => (
-            <Radio key={b.id} value={b.id}>
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{tBoard("bayName", { code: b.code, type: tBoard(`bayType.${b.type}`) })}</Label>
-              </Radio.Content>
-            </Radio>
-          ))}
-        </div>
-      </RadioGroup>
+      <BayRadios bays={board.bays} label={t("bay")} value={bayId} onChange={setBayId} />
       <div className="flex flex-col gap-2">
         <p id={`start-${item.id}`} className="text-sm font-medium">
           {t("start")}
@@ -160,14 +130,14 @@ function ExtendForm({ item, onDone }: Props) {
   const t = useTranslations("board.actions");
   const actions = useBoardActions()!;
   const duration = useDuration();
-  const label = useLabel();
+  const label = useVehicleLabel();
   const [steps, setSteps] = useState(1);
   const by = duration(steps * STEP_MIN);
   return (
     <Section
       label={t("extend")}
       onSubmit={() => {
-        actions.extend({ jobId: item.id, label: label(item), steps });
+        actions.extend({ jobId: item.id, label: label(item.vehicle), steps });
         onDone();
       }}
     >
@@ -186,14 +156,7 @@ function ExtendForm({ item, onDone }: Props) {
         <output aria-live="polite" className="wg-display min-w-20 text-center font-semibold tabular-nums">
           +{by}
         </output>
-        <Button
-          isIconOnly
-          size="sm"
-          variant="secondary"
-          aria-label={t("moreTime")}
-          isDisabled={steps >= MAX_STEPS}
-          onPress={() => setSteps(steps + 1)}
-        >
+        <Button isIconOnly size="sm" variant="secondary" aria-label={t("moreTime")} onPress={() => setSteps(steps + 1)}>
           +
         </Button>
       </div>
@@ -207,7 +170,7 @@ function ExtendForm({ item, onDone }: Props) {
 function UndoNoShow({ item, onDone }: Props) {
   const t = useTranslations("board.actions");
   const actions = useBoardActions()!;
-  const label = useLabel();
+  const label = useVehicleLabel();
   return (
     <div className="flex flex-col items-start gap-2 border-t border-separator pt-3">
       <p className="text-sm text-muted">{t("undoHint")}</p>
@@ -216,7 +179,7 @@ function UndoNoShow({ item, onDone }: Props) {
         variant="secondary"
         isDisabled={actions.busy}
         onPress={() => {
-          actions.undo({ bookingId: item.id, label: label(item) });
+          actions.undo({ bookingId: item.id, label: label(item.vehicle) });
           onDone();
         }}
       >

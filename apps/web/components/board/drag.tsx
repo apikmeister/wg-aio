@@ -6,7 +6,7 @@ import { useDrag, useDrop } from "react-aria";
 import type { DragItem, DropItem } from "react-aria";
 import { useLocale } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
-import { isoAt, mytAt, percentAt, slotStarts } from "@/lib/board";
+import { isoAt, percentAt, slotStarts, startAt } from "@/lib/board";
 import type { Board, BoardBay, Span } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 
@@ -78,7 +78,7 @@ function DropSlot({ board, bay, minutes, left, width }: SlotProps) {
       const bookingId = await item.getText(BOOKING_TYPE);
       const label = dragging?.bookingId === bookingId ? dragging.label : "";
       setDragging(null);
-      actions.move({ bookingId, label, bayId: bay.id, start: mytAt(board.date, minutes) });
+      actions.move({ bookingId, label, bayId: bay.id, start: startAt(board.date, minutes) });
     },
   });
   const time = formatMyt(isoAt(board.date, minutes), locale, "time");

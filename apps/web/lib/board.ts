@@ -1,5 +1,5 @@
 import type { paths } from "@wg/contract/client";
-import { toMytInput } from "@/lib/demo-time";
+import { fromMytInput, toMytInput } from "@/lib/demo-time";
 import { isLocale } from "@/lib/prefs";
 
 export type Board = paths["/api/admin/board"]["get"]["responses"][200]["content"]["application/json"];
@@ -122,22 +122,16 @@ export function moveFocus(rows: FocusRow[], from: string, key: string): string |
 
 export const isToday = (board: Board) => mytDay(board.now) === board.date;
 
-// every half hour the Branch is open that day, as the server writes a start
+// a time on the board's day, written the way the server writes a start
+export const startAt = (date: string, minutes: number) => fromMytInput(toMytInput(isoAt(date, minutes)));
+
 export function openStarts(board: Board): string[] {
   if (!board.hours) return [];
   const starts: string[] = [];
   for (let m = clockMinutes(board.hours.opensAt); m < clockMinutes(board.hours.closesAt); m += SLOT_MIN)
-    starts.push(mytAt(board.date, m));
+    starts.push(startAt(board.date, m));
   return starts;
 }
 
-// a time on the board's day written the way the server writes it, with the +08:00 offset
-export const mytAt = (date: string, minutes: number) => {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00+08:00`;
-};
-
 // the half hours a drag can land on, as minutes into the day
 export const slotStarts = (span: Span) => Array.from({ length: slotsIn(span) }, (_, i) => span.from + i * SLOT_MIN);
-
-export const sameInstant = (a: string, b: string) => Date.parse(a) === Date.parse(b);

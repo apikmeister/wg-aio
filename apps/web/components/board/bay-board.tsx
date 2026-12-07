@@ -25,6 +25,7 @@ import {
 } from "@/lib/board";
 import type { Board, BoardBay, BoardItem, Placed, Span } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
 
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
@@ -358,10 +359,11 @@ export function BoardSkeleton({ label }: { label: string }) {
 function useItemText() {
   const t = useTranslations("board");
   const locale = useLocale();
+  const vehicleLabel = useVehicleLabel();
   return (item: BoardItem) => {
     const kind = item.kind === "booking" ? "booking" : item.booking ? "job" : "walkIn";
     const { make, model: name, plate } = item.vehicle;
-    const vehicle = [make, name, plate].filter(Boolean).join(" ");
+    const vehicle = vehicleLabel(item.vehicle);
     const model = [make, name].filter(Boolean).join(" ");
     const noVehicle = t("noVehicle");
     const title = [plate, model].filter(Boolean).join(" · ") || noVehicle;
@@ -374,7 +376,7 @@ function useItemText() {
     const label = [
       t("itemLabel", {
         kind: t(`kind.${kind}`),
-        vehicle: vehicle || noVehicle,
+        vehicle,
         customer: item.customer.name,
         from,
         to,
@@ -385,7 +387,7 @@ function useItemText() {
     ]
       .filter(Boolean)
       .join(". ");
-    return { kind, from, to, overrunPast, status, label, model, title, short, vehicle: vehicle || noVehicle };
+    return { kind, from, to, overrunPast, status, label, model, title, short, vehicle };
   };
 }
 

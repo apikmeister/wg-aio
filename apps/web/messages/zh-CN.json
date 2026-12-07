@@ -81,6 +81,11 @@
     "ms": "Bahasa Melayu",
     "zh-CN": "中文"
   },
+  "duration": {
+    "h": "{hours} 小时",
+    "hm": "{hours} 小时 {minutes} 分钟",
+    "m": "{minutes} 分钟"
+  },
   "nav": {
     "main": "主菜单",
     "openMenu": "打开菜单",
@@ -273,9 +278,6 @@
       "sizeGuide": "您的 {car} 属于{size}车，这里的价格均按此尺寸计算。",
       "services": "服务",
       "addOn": "附加",
-      "durationH": "{hours} 小时",
-      "durationHM": "{hours} 小时 {minutes} 分钟",
-      "durationM": "{minutes} 分钟",
       "needs": "{service} 需要搭配 {options}。",
       "addService": "添加 {service}",
       "notOffered": "{branch} 不提供 {services} 的在线预约，已为您移除。",
@@ -572,15 +574,12 @@
       "move": "移动",
       "bay": "车位",
       "start": "开始时间",
-      "moveHint": "在看板上拖动卡片，或在此选择。服务器会检查车位是否适合该工作并在整个时段空闲。",
+      "moveHint": "在看板上拖动卡片，或在此选择。不适合该工作或整个时段不空闲的车位会被拒绝。",
       "extend": "延长",
       "extendHint": "按 30 分钟递增，只计营业时间。挡住的预约会在同一时间移到另一个空闲车位。",
       "lessTime": "减少 30 分钟",
       "moreTime": "增加 30 分钟",
       "extendBy": "延长 {duration}",
-      "durationH": "{hours} 小时",
-      "durationHM": "{hours} 小时 {minutes} 分钟",
-      "durationM": "{minutes} 分钟",
       "undo": "撤销未到店",
       "undoHint": "恢复此预约，仅限其车位时段仍然空闲时。",
       "clashHere": "超时工作使此预约失去了车位。有车位在其整个时段空闲。",
@@ -597,7 +596,7 @@
       "noEstimate": "暂无预计时间",
       "pull": "安排",
       "pullLabel": "安排 {vehicle} 进入车位",
-      "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。服务器会检查你选择的车位。",
+      "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。排队中最早且适合该车位的车辆优先。",
       "nextFree": "下一个空闲车位"
     }
   },
@@ -635,7 +634,8 @@
     "bay-time-clash": "该车位时段已被别人占用。",
     "terms-not-accepted": "请先勾选预约条款。",
     "service-not-offered": "该分店不提供此服务。",
-    "add-on-rule": "附加项需要与其对应的服务一起预约。"
+    "add-on-rule": "附加项需要与其对应的服务一起预约。",
+    "queue-order": "临时到店排队中更早的车辆适合该车位，因此它优先。"
   },
   "gate": {
     "title": "私人演示",
@@ -1071,7 +1071,6 @@
     "mileage": "里程（公里）",
     "mileageHint": "只填整数公里，例如 61000。",
     "services": "服务",
-    "addOn": "附加项",
     "noServices": "该分店没有可提供的服务",
     "noServicesBody": "临时到店只接受有标价的服务。漆面保护膜和车窗膜需要报价。",
     "terms": "客户已在柜台接受预约条款（第 {version} 版）",
@@ -1079,11 +1078,10 @@
     "toBay": "现在安排进车位",
     "toQueue": "加入临时到店排队",
     "bay": "车位",
-    "bayHint": "服务器会检查车位是否适合该工作，并且现在整个时段都空闲。",
+    "bayHint": "车位必须适合该工作，并且现在整个时段都空闲。",
     "register": "登记临时到店",
     "noBayBeforeClosing": "打烊前没有车位",
-    "noBayBeforeClosingBody": "打烊前没有车位能完成整项工作。请改为提供预约。",
-    "offerBooking": "改为预约",
+    "noBayBeforeClosingBody": "打烊前没有车位能完成整项工作，请改为为客户预约。",
     "registered": "临时到店已登记",
     "inBay": "工单 {code} 在 {bay}，{time}。",
     "queuedAround": "已排在第 {position} 位，约 {time}。",
@@ -1091,6 +1089,8 @@
     "newCustomer": "新客户：{name}",
     "knownCustomer": "现有客户：{name}",
     "noName": "暂无姓名",
-    "another": "再登记一辆"
+    "another": "再登记一辆",
+    "stale": "刷新失败，正在显示上次的数据并重试。",
+    "noTerms": "预约条款发布后才能登记临时到店。"
   }
 }

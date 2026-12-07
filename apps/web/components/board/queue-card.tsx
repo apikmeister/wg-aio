@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Button, Drawer } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
-import { useBoardActions, vehicleText } from "@/components/board/actions";
-import { useDuration } from "@/components/board/sheet-actions";
+import { useBoardActions } from "@/components/board/actions";
 import type { Board, QueueEntry } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useDuration, useVehicleLabel } from "@/lib/labels";
 
-// the Walk-in Queue in the server's order, with its estimated starts; staff can pull a car into a Bay
+// in the server's order, with its estimated starts
 export function QueueCard({ board, registerLink = true }: { board: Board; registerLink?: boolean }) {
   const t = useTranslations("board.queue");
   const tBoard = useTranslations("board");
@@ -19,7 +19,8 @@ export function QueueCard({ board, registerLink = true }: { board: Board; regist
   const duration = useDuration();
   const [pulling, setPulling] = useState<QueueEntry | null>(null);
   const headingId = useId();
-  const name = (e: QueueEntry) => vehicleText(e.vehicle, tBoard("noVehicle"));
+  const vehicleLabel = useVehicleLabel();
+  const name = (e: QueueEntry) => vehicleLabel(e.vehicle);
 
   return (
     <section

@@ -63,7 +63,6 @@ const options = (sizeClass = "M", termsVersion: number | null = 2) => ({
   branchId: BRANCH,
   sizeClass,
   services: [WASH, HYDRO, HEADLIGHTS],
-  addOnRules: { requires: [{ serviceId: HYDRO.id, anyOf: [WASH.id] }], atMostOne: [] },
   termsVersion,
 });
 
@@ -188,7 +187,7 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     ]);
   });
 
-  it("offers a Booking when no Bay is free for the whole work before closing", async () => {
+  it("tells Front Desk to make a Booking when no Bay is free for the whole work before closing", async () => {
     backend.on("POST /api/admin/walk-ins", problemReply("no-bay-before-closing", 422));
     await fillIn();
     choose("Add to the Walk-in Queue");
@@ -196,10 +195,26 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
     const state = await screen.findByRole("alert");
     expect(state.textContent).toContain("No Bay before closing");
-    expect(state.textContent).toContain("No Bay is free for the whole work before closing. Offer a Booking instead.");
-    expect(within(state).getByRole("link", { name: "Make a Booking instead" }).getAttribute("href")).toBe(
-      "/bookings/new",
+    expect(state.textContent).toContain(
+      "No Bay is free for the whole work before closing, so make the Customer a Booking instead.",
     );
+    expect(within(state).queryByRole("link")).toBeNull();
+  });
+
+  it("sends the Booking Terms version the server gave", async () => {
+    backend.on("GET /api/admin/walk-ins/options", { status: 200, body: options("M", 3) });
+    backend.on("POST /api/admin/walk-ins", { status: 201, body: walkIn() });
+    renderInApp(<WalkInScreen />);
+    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    type("Mobile number", "011-0000 3001");
+    type("Plate", "WKN 4410");
+    type("Mileage (km)", "61000");
+    tick(/Headlight Restoration/);
+    tick("The Customer accepted the Booking Terms (version 3) at the counter");
+    choose("Add to the Walk-in Queue");
+    fireEvent.click(registerButton());
+    await screen.findByRole("status", { name: "Walk-in registered" });
+    expect(registered()[0]!.body).toMatchObject({ termsAcceptedVersion: 3 });
   });
 
   it("phrases the other refusals", async () => {
@@ -232,6 +247,26 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     expect(registerButton()).toHaveProperty("disabled", false);
     type("Mileage (km)", "61,000 km");
     expect(registerButton()).toHaveProperty("disabled", true);
+  });
+
+  it("can't be sent with the old Size Class's prices while the new ones load", async () => {
+    await fillIn();
+    choose("Add to the Walk-in Queue");
+    expect(registerButton()).toHaveProperty("disabled", false);
+    let release = () => {};
+    backend.on(
+      "GET /api/admin/walk-ins/options",
+      () => new Promise((resolve) => (release = () => resolve({ status: 200, body: options("L") }))),
+    );
+    choose("Large");
+    await waitFor(() => expect(registerButton()).toHaveProperty("disabled", true), { timeout: 5000 });
+    await waitFor(
+      () =>
+        expect(backend.callsTo("GET /api/admin/walk-ins/options").map((c) => c.query.get("sizeClass"))).toContain("L"),
+      { timeout: 5000 },
+    );
+    release();
+    await waitFor(() => expect(registerButton()).toHaveProperty("disabled", false), { timeout: 5000 });
   });
 
   it("prices the Services for the Size Class picked, and lists only Bays in use", async () => {
@@ -282,20 +317,52 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
   });
 
-  it("says when the Branch offers nothing a Walk-in can have, and when no car is waiting", async () => {
+  it("says when the Branch offers nothing a Walk-in can have, and when no Vehicle is waiting", async () => {
     backend.on("GET /api/admin/walk-ins/options", { status: 200, body: { ...options(), services: [] } });
     renderInApp(<WalkInScreen />);
     expect(await screen.findByText("No Services to offer at this Branch")).toBeTruthy();
     const queue = screen.getByRole("region", { name: "Walk-in Queue" });
-    expect(queue.textContent).toContain("No cars waiting");
+    expect(queue.textContent).toContain("No Vehicles waiting");
   });
 
-  it("asks for no Booking Terms tick before any are published", async () => {
+  it("can't register anyone until Booking Terms are published", async () => {
     backend.on("GET /api/admin/walk-ins/options", { status: 200, body: options("M", null) });
-    backend.on("POST /api/admin/walk-ins", { status: 201, body: walkIn() });
     renderInApp(<WalkInScreen />);
     await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
     expect(screen.queryByRole("checkbox", { name: /Booking Terms/ })).toBeNull();
+    expect(screen.getByText("Walk-ins can be registered once Booking Terms are published.")).toBeTruthy();
+    type("Mobile number", "011-0000 3001");
+    type("Plate", "WKN 4410");
+    type("Mileage (km)", "61000");
+    tick(/Headlight Restoration/);
+    choose("Add to the Walk-in Queue");
+    expect(registerButton()).toHaveProperty("disabled", true);
+  });
+
+  it("keeps the last update on screen when a refresh fails, and says so", async () => {
+    renderInApp(<WalkInScreen />);
+    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    backend.on("GET /api/admin/board", problemReply("internal", 500));
+    expect(
+      await screen.findByText("Couldn’t refresh. Showing the last update; trying again.", {}, { timeout: 8000 }),
+    ).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Register a Walk-in" })).toBeTruthy();
+  });
+
+  it("says when an earlier Vehicle in the queue gets the Bay first", async () => {
+    backend.on("GET /api/admin/board", {
+      status: 200,
+      body: board([queued(1, "Honda", "HR-V", "VHR 5061", "12:10"), queued(2, "Perodua", "Bezza", "BMB 3307", null)]),
+    });
+    backend.on("POST /api/admin/walk-ins/{id}/assign", problemReply("queue-order", 409));
+    renderInApp(<WalkInScreen />);
+    const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+    fireEvent.click(within(queue).getByRole("button", { name: /Pull Perodua Bezza/ }));
+    const pick = await screen.findByRole("dialog", { name: /Pull Perodua Bezza/ });
+    fireEvent.click(within(pick).getByRole("button", { name: "G1, General Bay" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first.",
+    );
   });
 
   it("is in BM and Chinese too", async () => {

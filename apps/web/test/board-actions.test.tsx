@@ -176,6 +176,17 @@ async function drag(plate: string, target: string) {
   fireEvent.dragEnd(await card(plate), { dataTransfer });
 }
 
+// how many Bay times a picked-up card could be dropped on
+async function dropTargetsWhileDragging(plate: string) {
+  await waitFor(() => expect(document.querySelectorAll("[data-drop]")).toHaveLength(0));
+  const dataTransfer = new FakeDataTransfer();
+  fireEvent.dragStart(await card(plate), { dataTransfer });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const targets = document.querySelectorAll("[data-drop]").length;
+  fireEvent.dragEnd(await card(plate), { dataTransfer });
+  return targets;
+}
+
 const moved = (id: string, bayId: string, bayCode: string, from: string, to: string) => ({
   status: 200,
   body: { id, bayId, bayCode, start: at(from), end: at(to) },
@@ -199,13 +210,12 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     await waitFor(() => expect(backend.callsTo("GET /api/admin/board").length).toBeGreaterThan(1));
   });
 
-  it("offers the next free times when someone just took the Bay time, one click each", async () => {
+  it("offers the server's next free times on that Bay when someone just took it, one click each", async () => {
     const s = story();
     show(boardOf(s.bays, s.queue));
-    backend.on(
-      "PATCH /api/admin/bookings/{id}/bay-time",
-      problemReply("just-taken", 409, { nextStarts: [at("13:30"), at("14:00")] }),
-    );
+    // as the server writes them
+    const offered = ["2026-12-12T05:30:00.000Z", "2026-12-12T06:00:00.000Z"];
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", problemReply("just-taken", 409, { nextStarts: offered }));
     renderBoard();
 
     await drag("VCX 5520", "F1 13:00");
@@ -213,12 +223,13 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     const alert = await problemNotice();
     expect(alert.textContent).toContain("Someone just took that Bay time.");
     expect(alert.textContent).toContain("trace-0000");
+    expect(within(alert).getByRole("button", { name: "Move to F1 at 14:00" })).toBeTruthy();
     backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:30", "17:00"));
     fireEvent.click(within(alert).getByRole("button", { name: "Move to F1 at 13:30" }));
     expect((await notice()).textContent).toContain("to F1, 13:30–17:00");
     expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[1]!.body).toEqual({
       bayId: s.f1.id,
-      start: at("13:30"),
+      start: offered[0],
     });
   });
 
@@ -267,9 +278,9 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     const s = story();
     show(boardOf(s.bays, s.queue));
     renderBoard();
-    expect((await card("VCX 5520")).getAttribute("draggable")).toBe("true");
-    expect((await card("WTV 1818")).getAttribute("draggable")).not.toBe("true");
-    expect((await card("BPP 7350")).getAttribute("draggable")).not.toBe("true");
+    expect(await dropTargetsWhileDragging("VCX 5520")).toBeGreaterThan(0);
+    expect(await dropTargetsWhileDragging("WTV 1818")).toBe(0);
+    expect(await dropTargetsWhileDragging("BPP 7350")).toBe(0);
   });
 });
 
@@ -334,6 +345,20 @@ describe("extending a Job", { timeout: 20_000 }, () => {
       fireEvent.click(within(sheet).getByRole("button", { name: "Extend by 30 min" }));
       await waitFor(async () => expect((await problemNotice()).textContent).toContain(words));
     }
+  });
+
+  it("leaves the longest extension to the server", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("POST /api/admin/jobs/{id}/extend", problemReply("validation", 400));
+    renderBoard();
+
+    const sheet = await openSheet("BPP 7350");
+    const more = within(sheet).getByRole("button", { name: "Add 30 minutes" });
+    for (let i = 0; i < 16; i++) fireEvent.click(more);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Extend by 8 h 30 min" }));
+    expect((await problemNotice()).textContent).toContain("Check the highlighted details.");
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/extend")[0]!.body).toEqual({ steps: 17 });
   });
 
   it("only offers Extend on a Job In Progress", async () => {
@@ -408,7 +433,7 @@ describe("undoing a no-show", { timeout: 20_000 }, () => {
 });
 
 describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
-  it("lists the cars in order with the server's estimated starts", async () => {
+  it("lists the Vehicles in order with the server's estimated starts", async () => {
     const s = story();
     show(boardOf(s.bays, [s.hrv, { ...s.bezza, estimatedStart: null }]));
     renderBoard();
@@ -422,7 +447,7 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     expect(within(queue).getByRole("link", { name: "Register a Walk-in" }).getAttribute("href")).toBe("/walk-ins");
   });
 
-  it("pulls a car into the Bay chosen, or the next free one", async () => {
+  it("pulls a Vehicle into the Bay chosen, or the next free one", async () => {
     const s = story();
     show(boardOf(s.bays, s.queue));
     backend.on("POST /api/admin/walk-ins/{id}/assign", {
@@ -464,7 +489,8 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     renderBoard();
     for (const [slug, status, words] of [
       ["no-bay-free", 409, "No suitable Bay is free now for the whole work."],
-      ["walk-in-not-waiting", 409, "That car isn't waiting any more."],
+      ["walk-in-not-waiting", 409, "That Vehicle isn't waiting any more."],
+      ["queue-order", 409, "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first."],
       ["bay-unsuitable", 422, "That Bay doesn't suit the work."],
     ] as const) {
       backend.on("POST /api/admin/walk-ins/{id}/assign", problemReply(slug, status));
@@ -479,12 +505,12 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     }
   });
 
-  it("says when no car is waiting, and isn't shown on another day", async () => {
+  it("says when no Vehicle is waiting, and isn't shown on another day", async () => {
     const s = story();
     show(boardOf(s.bays, []));
     const { unmount } = renderBoard();
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
-    expect(queue.textContent).toContain("No cars waiting");
+    expect(queue.textContent).toContain("No Vehicles waiting");
     unmount();
 
     show(boardOf(s.bays, [], { date: "2026-12-13" }));
@@ -502,7 +528,7 @@ describe("a Detailer", { timeout: 20_000 }, () => {
     renderBoard();
 
     expect((await card("VCX 5520")).getAttribute("aria-label")).toMatch(/Clash/);
-    expect((await card("VCX 5520")).getAttribute("draggable")).not.toBe("true");
+    expect(await dropTargetsWhileDragging("VCX 5520")).toBe(0);
     const clashes = screen.getByRole("region", { name: "Clashes" });
     expect(within(clashes).queryByRole("button")).toBeNull();
     const queue = screen.getByRole("region", { name: "Walk-in Queue" });

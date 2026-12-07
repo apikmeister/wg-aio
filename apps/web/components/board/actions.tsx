@@ -7,13 +7,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useProblemText } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import type { Board, BoardItem, QueueEntry } from "@/lib/board";
+import type { Board } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
 
 const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
-
-export const vehicleText = (v: BoardItem["vehicle"] | QueueEntry["vehicle"], fallback: string) =>
-  [v.make, v.model, v.plate].filter(Boolean).join(" ") || fallback;
 
 type Retry = { bookingId: string; label: string; bayId: string; bayCode: string; starts: string[] };
 
@@ -23,18 +21,11 @@ type Move = { bookingId: string; label: string; bayId: string; start: string };
 type Extend = { jobId: string; label: string; steps: number };
 type Pull = { entryId: string; label: string; bayId?: string };
 
-function findLabel(board: Board, id: string, fallback: string) {
-  for (const bay of board.bays) {
-    const item = bay.items.find((i) => i.id === id);
-    if (item) return vehicleText(item.vehicle, fallback);
-  }
-  return fallback;
-}
-
 // every action on the board goes through here, and its outcome is said in one place above the timeline
 function useActions(board: Board) {
   const t = useTranslations("board.actions");
   const tBoard = useTranslations("board");
+  const vehicleLabel = useVehicleLabel();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -54,11 +45,12 @@ function useActions(board: Board) {
     onSuccess: (r, m) =>
       setNotice({ tone: "done", lines: [t("moved", { vehicle: m.label, bay: r.bayCode, time: range(r) })] }),
     onError: (error, m) => {
-      const nextStarts = (error as { nextStarts?: unknown }).nextStarts;
+      // the server's next starts are for the Bay it was dropped on
+      const { slug, nextStarts = [] } = problemInfo(error);
       const bayCode = board.bays.find((b) => b.id === m.bayId)?.code ?? "";
       const retry =
-        problemInfo(error).slug === "just-taken" && Array.isArray(nextStarts) && nextStarts.length > 0
-          ? { bookingId: m.bookingId, label: m.label, bayId: m.bayId, bayCode, starts: nextStarts as string[] }
+        slug === "just-taken" && nextStarts.length > 0
+          ? { bookingId: m.bookingId, label: m.label, bayId: m.bayId, bayCode, starts: nextStarts }
           : null;
       setNotice({ tone: "problem", error, retry });
     },
@@ -71,7 +63,10 @@ function useActions(board: Board) {
         api.POST("/api/admin/jobs/{id}/extend", { params: { path: { id: e.jobId } }, body: { steps: e.steps } }),
       ),
     onSuccess: (r, e) => {
-      const name = (id: string) => findLabel(board, id, tBoard("noVehicle"));
+      const name = (id: string) => {
+        const item = board.bays.flatMap((b) => b.items).find((i) => i.id === id);
+        return item ? vehicleLabel(item.vehicle) : tBoard("noVehicle");
+      };
       const lines = [t("extended", { vehicle: e.label, time: clock(r.end, locale) })];
       for (const m of r.moved) lines.push(t("movedAlong", { vehicle: name(m.bookingId), bay: m.bayCode }));
       if (r.clash) lines.push(t("clashed", { vehicle: name(r.clash.bookingId), time: clock(r.end, locale) }));

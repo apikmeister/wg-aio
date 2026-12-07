@@ -80,6 +80,11 @@
     "ms": "Bahasa Melayu",
     "zh-CN": "中文"
   },
+  "duration": {
+    "h": "{hours} h",
+    "hm": "{hours} h {minutes} min",
+    "m": "{minutes} min"
+  },
   "nav": {
     "main": "Main",
     "openMenu": "Open menu",
@@ -272,9 +277,6 @@
       "sizeGuide": "Your {car} is {size}. Every price here is for that size.",
       "services": "Services",
       "addOn": "Add-on",
-      "durationH": "{hours} h",
-      "durationHM": "{hours} h {minutes} min",
-      "durationM": "{minutes} min",
       "needs": "{service} needs {options}.",
       "addService": "Add {service}",
       "notOffered": "{branch} doesn't offer {services} online, so it's left out.",
@@ -571,15 +573,12 @@
       "move": "Move",
       "bay": "Bay",
       "start": "Start",
-      "moveHint": "Drag the card on the board, or pick here. The server checks the Bay suits the work and is free for all of it.",
+      "moveHint": "Drag the card on the board, or pick here. A Bay that doesn't suit the work, or isn't free for all of it, is refused.",
       "extend": "Extend",
       "extendHint": "Adds time in 30-minute steps, counted in opening hours. A Booking in the way moves to another free Bay at the same time.",
       "lessTime": "Take off 30 minutes",
       "moreTime": "Add 30 minutes",
       "extendBy": "Extend by {duration}",
-      "durationH": "{hours} h",
-      "durationHM": "{hours} h {minutes} min",
-      "durationM": "{minutes} min",
       "undo": "Undo no-show",
       "undoHint": "Puts the Booking back, only while its Bay time is still free.",
       "clashHere": "An overrun pushed this Booking off its Bay. A Bay is free for its whole time.",
@@ -590,13 +589,13 @@
     "queue": {
       "title": "Walk-in Queue",
       "register": "Register a Walk-in",
-      "empty": "No cars waiting",
+      "empty": "No Vehicles waiting",
       "needs": "{type} Bay · {duration}",
       "around": "Around {time}",
       "noEstimate": "No estimate yet",
       "pull": "Pull",
       "pullLabel": "Pull {vehicle} into a Bay",
-      "pullHint": "The car needs a Bay that suits it and is free now for all of its work. The server checks the Bay you pick.",
+      "pullHint": "The Vehicle needs a Bay that suits it and is free now for all of its work. The earliest waiting Vehicle a Bay suits goes first.",
       "nextFree": "Next free Bay"
     }
   },
@@ -627,14 +626,15 @@
     "booking-not-movable": "This Booking can't be moved any more.",
     "start-not-offered": "The Branch doesn't offer that start.",
     "not-a-no-show": "This Booking isn't a no-show any more.",
-    "walk-in-not-waiting": "That car isn't waiting any more.",
+    "walk-in-not-waiting": "That Vehicle isn't waiting any more.",
     "no-bay-free": "No suitable Bay is free now for the whole work.",
     "no-bay-before-closing": "No Bay is free for the whole work before closing. Offer a Booking instead.",
     "job-not-in-progress": "This Job isn't In Progress any more.",
     "bay-time-clash": "Someone else has that Bay time now.",
     "terms-not-accepted": "Tick the Booking Terms first.",
     "service-not-offered": "This Branch doesn't offer that Service.",
-    "add-on-rule": "An Add-on needs the Service it goes with."
+    "add-on-rule": "An Add-on needs the Service it goes with.",
+    "queue-order": "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first."
   },
   "gate": {
     "title": "Private demo",
@@ -1043,7 +1043,7 @@
   },
   "walkIns": {
     "title": "Walk-ins",
-    "lead": "Register a car that came without a Booking. Put it in a Bay free now for all of its work, or in the Walk-in Queue.",
+    "lead": "Register a Vehicle that came without a Booking. Put it in a Bay free now for all of its work, or in the Walk-in Queue.",
     "loading": "Loading",
     "refused": "You don't have access to this",
     "noBranch": "No Branch to show yet",
@@ -1070,19 +1070,17 @@
     "mileage": "Mileage (km)",
     "mileageHint": "Whole kilometres only, in digits, like 61000.",
     "services": "Services",
-    "addOn": "Add-on",
     "noServices": "No Services to offer at this Branch",
     "noServicesBody": "Walk-ins take Services with a list price. PPF and window film need a Quotation.",
     "terms": "The Customer accepted the Booking Terms (version {version}) at the counter",
-    "placement": "Where the car goes",
+    "placement": "Where the Vehicle goes",
     "toBay": "Put in a Bay now",
     "toQueue": "Add to the Walk-in Queue",
     "bay": "Bay",
-    "bayHint": "The server checks the Bay suits the work and is free now for all of it.",
+    "bayHint": "The Bay must suit the work and be free now for all of it.",
     "register": "Register Walk-in",
     "noBayBeforeClosing": "No Bay before closing",
-    "noBayBeforeClosingBody": "No Bay is free for the whole work before closing. Offer a Booking instead.",
-    "offerBooking": "Make a Booking instead",
+    "noBayBeforeClosingBody": "No Bay is free for the whole work before closing, so make the Customer a Booking instead.",
     "registered": "Walk-in registered",
     "inBay": "Job {code} is in {bay}, {time}.",
     "queuedAround": "Queued at position {position}, around {time}.",
@@ -1090,6 +1088,8 @@
     "newCustomer": "New Customer: {name}",
     "knownCustomer": "Existing Customer: {name}",
     "noName": "no name yet",
-    "another": "Register another"
+    "another": "Register another",
+    "stale": "Couldn’t refresh. Showing the last update; trying again.",
+    "noTerms": "Walk-ins can be registered once Booking Terms are published."
   }
 }

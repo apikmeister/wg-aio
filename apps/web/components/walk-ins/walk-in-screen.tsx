@@ -10,6 +10,7 @@ import { QueueCard } from "@/components/board/queue-card";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { RegisterForm } from "@/components/walk-ins/register-form";
+import type { SizeClass } from "@/components/walk-ins/register-form";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -57,7 +58,7 @@ function BranchWalkIns({ branches, branch, today }: Props) {
   const t = useTranslations("walkIns");
   const locale = useLocale();
   const [sizeClass, setSizeClass] = useState<SizeClass>("M");
-  // today's board gives the Bays to choose from and the Walk-in Queue, polled like the board itself
+  // the Bays to choose from and the Walk-in Queue, polled like the board
   const board = useQuery({
     queryKey: ["board", branch.id, today],
     queryFn: () =>
@@ -75,9 +76,15 @@ function BranchWalkIns({ branches, branch, today }: Props) {
   const failed = [options, board].find((q) => q.isError && !q.data);
   if (failed) return <Failure error={failed.error} onRetry={() => void failed.refetch()} />;
   if (!options.data || !board.data) return <PageSkeleton label={t("loading")} rows={4} />;
+  const stale = board.isError || options.isError;
 
   return (
     <>
+      {stale && (
+        <p role="status" className="text-sm text-danger">
+          {t("stale")}
+        </p>
+      )}
       {branches.length > 1 && (
         <nav aria-label={t("branches")} className="flex flex-wrap gap-2">
           {branches.map((b) => (
@@ -98,6 +105,7 @@ function BranchWalkIns({ branches, branch, today }: Props) {
           key={branch.id}
           branchId={branch.id}
           options={options.data}
+          loading={options.isPlaceholderData}
           board={board.data}
           sizeClass={sizeClass}
           onSizeClass={setSizeClass}
@@ -112,8 +120,6 @@ function BranchWalkIns({ branches, branch, today }: Props) {
     </>
   );
 }
-
-export type SizeClass = "S" | "M" | "L" | "XL";
 
 function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const t = useTranslations("walkIns");

@@ -18,6 +18,7 @@ import { shiftDay } from "@/lib/board";
 import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { Availability, BookableService, ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatDay, formatPercent, formatRm, intlLocale } from "@/lib/format";
+import { useDuration } from "@/lib/labels";
 
 export function VehiclePicker({
   vehicles,
@@ -81,16 +82,6 @@ export function BranchPicker({
       ))}
     </RadioGroup>
   );
-}
-
-function useDuration() {
-  const t = useTranslations("club.booking");
-  return (total: number) => {
-    const hours = Math.floor(total / 60);
-    const minutes = total % 60;
-    if (!hours) return t("durationM", { minutes });
-    return minutes ? t("durationHM", { hours, minutes }) : t("durationH", { hours });
-  };
 }
 
 export function ServicePicker({

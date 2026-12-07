@@ -3,14 +3,15 @@
 import { useId } from "react";
 import { Button } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useBoardActions, vehicleText } from "@/components/board/actions";
+import { useBoardActions } from "@/components/board/actions";
 import type { Board } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
 
 // Bookings an overrun couldn't move, with the server's one-click way out when it has one
 export function Clashes({ board }: { board: Board }) {
   const t = useTranslations("board.actions");
-  const tBoard = useTranslations("board");
+  const vehicleLabel = useVehicleLabel();
   const locale = useLocale();
   const actions = useBoardActions();
   const headingId = useId();
@@ -30,7 +31,7 @@ export function Clashes({ board }: { board: Board }) {
       </h2>
       <ul className="flex flex-col gap-2">
         {clashed.map(({ bay, item }) => {
-          const label = vehicleText(item.vehicle, tBoard("noVehicle"));
+          const label = vehicleLabel(item.vehicle);
           const to = item.kind === "booking" ? item.suggestedMove : null;
           return (
             <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
