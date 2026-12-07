@@ -4,7 +4,7 @@ import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
 import { contentSecurityPolicy, newNonce, withSecurityHeaders } from "@/lib/server/security";
-import { GATE_HEADER, SITE_HEADER } from "@/lib/site";
+import { GATE_HEADER, PATH_HEADER, SITE_HEADER } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 const REVALIDATE_PATH = "/_internal/revalidate";
@@ -66,6 +66,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
 
   const headers = withoutVisitorHeaders(request.headers);
   headers.set(SITE_HEADER, site);
+  headers.set(PATH_HEADER, `${pathname}${search}`);
   headers.set(CLIENT_IP_HEADER, ip);
   // Next reads the nonce for its own scripts from the request's CSP
   headers.set("x-nonce", nonce);

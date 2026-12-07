@@ -8,8 +8,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { carName, formatDate, isOwned } from "@/lib/club";
-import type { GarageVehicle } from "@/lib/club";
+import { isOwned, vehicleName } from "@/lib/club";
+import type { GarageVehicle, OwnedVehicle } from "@/lib/club";
+import { formatDate } from "@/lib/format";
 
 export function GarageScreen() {
   const t = useTranslations("club.garage");
@@ -40,17 +41,18 @@ export function GarageList({ vehicles }: { vehicles: GarageVehicle[] }) {
     <ul className="flex flex-col gap-2">
       {vehicles.map((v) => (
         <li key={v.id} className="rounded-[var(--radius)] border border-border bg-surface p-4">
-          {isOwned(v) ? <OwnedCar vehicle={v} /> : <HeldCar plate={v.plate} />}
+          {isOwned(v) ? <OwnedVehicleCard vehicle={v} /> : <HeldVehicleCard plate={v.plate} />}
         </li>
       ))}
     </ul>
   );
 }
 
-function OwnedCar({ vehicle }: { vehicle: Extract<GarageVehicle, { ownership: "owned" }> }) {
+function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
   const t = useTranslations("club.garage");
   const locale = useLocale();
-  const name = carName(vehicle);
+  const tSizes = useTranslations("club.sizes");
+  const name = vehicleName(vehicle);
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -61,7 +63,7 @@ function OwnedCar({ vehicle }: { vehicle: Extract<GarageVehicle, { ownership: "o
         </p>
         <div className="flex flex-wrap gap-1.5">
           <Chip size="sm" variant="soft">
-            {t("size", { size: vehicle.sizeClass })}
+            {t("size", { size: tSizes(vehicle.sizeClass) })}
           </Chip>
           {vehicle.warranties.map((w) => (
             <Chip key={`${w.product}-${w.endsOn}`} size="sm" variant="soft" color="success">
@@ -81,7 +83,7 @@ function OwnedCar({ vehicle }: { vehicle: Extract<GarageVehicle, { ownership: "o
   );
 }
 
-function HeldCar({ plate }: { plate: string | null }) {
+function HeldVehicleCard({ plate }: { plate: string | null }) {
   const t = useTranslations("club.garage");
   return (
     <div className="flex flex-col gap-1.5">

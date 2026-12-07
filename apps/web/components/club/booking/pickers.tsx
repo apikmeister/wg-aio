@@ -13,12 +13,12 @@ import {
   ToggleButtonGroup,
 } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { choiceCard } from "@/components/club/parts";
 import { shiftDay } from "@/lib/board";
-import { carName, isOwned, localName } from "@/lib/club";
+import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { Availability, BookableService, ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay, formatPercent, formatRm } from "@/lib/format";
-import { INTL_LOCALE } from "@/lib/locale";
+import { formatDay, formatPercent, formatRm, intlLocale } from "@/lib/format";
 
 export function VehiclePicker({
   vehicles,
@@ -33,12 +33,7 @@ export function VehiclePicker({
   return (
     <RadioGroup aria-label={t("booking.vehicle")} value={value} onChange={onChange} className="flex flex-col gap-2">
       {vehicles.map((v) => (
-        <Radio
-          key={v.id}
-          value={v.id}
-          isDisabled={!isOwned(v)}
-          className="rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent"
-        >
+        <Radio key={v.id} value={v.id} isDisabled={!isOwned(v)} className={choiceCard}>
           <Radio.Content>
             <Radio.Control>
               <Radio.Indicator />
@@ -46,7 +41,7 @@ export function VehiclePicker({
             <Label className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               {isOwned(v) ? (
                 <>
-                  <span className="font-semibold break-words">{carName(v)}</span>
+                  <span className="font-semibold break-words">{vehicleName(v)}</span>
                   {v.plate && <span className="wg-display text-sm text-muted">{v.plate}</span>}
                 </>
               ) : (
@@ -75,11 +70,7 @@ export function BranchPicker({
   return (
     <RadioGroup aria-label={t("branch")} value={value} onChange={onChange} className="flex flex-col gap-2">
       {branches.map((b) => (
-        <Radio
-          key={b.id}
-          value={b.id}
-          className="rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent"
-        >
+        <Radio key={b.id} value={b.id} className={choiceCard}>
           <Radio.Content>
             <Radio.Control>
               <Radio.Indicator />
@@ -118,11 +109,7 @@ export function ServicePicker({
   return (
     <CheckboxGroup aria-label={t("services")} value={value} onChange={onChange} className="flex flex-col gap-2">
       {services.map((s) => (
-        <Checkbox
-          key={s.id}
-          value={s.code}
-          className="w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent"
-        >
+        <Checkbox key={s.id} value={s.code} className={choiceCard}>
           <div className="flex w-full items-start justify-between gap-3">
             <Checkbox.Content>
               <Checkbox.Control>
@@ -168,7 +155,7 @@ export function DayPicker({
   const days = Array.from({ length: WEEK }, (_, i) => shiftDay(weekStart, i));
   const last = shiftDay(today, WINDOW_DAYS);
   const dayParts = (day: string) =>
-    new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })
+    new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", day: "numeric", timeZone: "UTC" })
       .formatToParts(new Date(`${day}T00:00:00Z`))
       .reduce<Record<string, string>>((acc, p) => ({ ...acc, [p.type]: p.value }), {});
 
@@ -227,28 +214,29 @@ export function DayPicker({
 
 const SLOT_MS = 30 * 60_000;
 
-// every half hour from the first offered start to the last, so the gaps show greyed out
-function timeGrid(starts: Availability["starts"]) {
+// every half hour the Branch is open, greyed out unless the server offered it
+function timeGrid({ hours, starts }: Availability) {
   const offered = new Map(starts.map((s) => [Date.parse(s.start), s]));
-  const times = [...offered.keys()].sort((a, b) => a - b);
-  if (times.length === 0) return [];
-  const grid = [];
-  for (let at = times[0]!; at <= times.at(-1)!; at += SLOT_MS) grid.push({ at, offered: offered.get(at) });
-  return grid;
+  const times = new Set(offered.keys());
+  if (hours) {
+    const close = Date.parse(hours.closesAt);
+    for (let at = Math.ceil(Date.parse(hours.opensAt) / SLOT_MS) * SLOT_MS; at < close; at += SLOT_MS) times.add(at);
+  }
+  return [...times].sort((a, b) => a - b).map((at) => ({ at, offered: offered.get(at) }));
 }
 
 export function TimeGrid({
-  starts,
+  availability,
   value,
   onChange,
 }: {
-  starts: Availability["starts"];
+  availability: Availability;
   value: string | null;
   onChange: (start: string) => void;
 }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
-  const grid = timeGrid(starts);
+  const grid = timeGrid(availability);
   const selected = grid.find((g) => g.offered && value && Date.parse(value) === g.at);
   return (
     <ToggleButtonGroup

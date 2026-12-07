@@ -88,13 +88,13 @@ describe("the Member home", () => {
     expect(cars).toHaveLength(3);
     expect(within(cars[0]!).getByText("Honda Civic FE")).toBeTruthy();
     expect(within(cars[0]!).getByText(/WXY 8812/)).toBeTruthy();
-    expect(within(cars[0]!).getByText("Size M")).toBeTruthy();
+    expect(within(cars[0]!).getByText("Medium size")).toBeTruthy();
     expect(within(cars[0]!).getByRole("link", { name: "Book Honda Civic FE" }).getAttribute("href")).toBe(
       `/book?vehicle=${VEHICLES[0]!.id}`,
     );
     expect(within(cars[1]!).getByText(/SunTek PPF · until 10 Jan 2030/)).toBeTruthy();
     expect(within(cars[2]!).getByText("BKT 4410")).toBeTruthy();
-    expect(within(cars[2]!).getByText("Held: confirm it at a branch")).toBeTruthy();
+    expect(within(cars[2]!).getByText("Held: confirm it at a Branch")).toBeTruthy();
     expect(within(cars[2]!).queryByRole("link")).toBeNull();
   });
 

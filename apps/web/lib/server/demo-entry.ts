@@ -5,8 +5,7 @@ import type { Caller } from "@/lib/server/api";
 import { serverEnv } from "@/lib/server/env";
 import { CLIENT_IP_HEADER } from "@/lib/server/forward";
 import { SITE_HEADER, isSite } from "@/lib/site";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "@/lib/uuid";
 
 const notFound = () => new Response(null, { status: 404 });
 
@@ -46,6 +45,6 @@ export async function redeemHop(request: NextRequest) {
   const { response } = await serverApi(caller).POST("/api/demo/hop/redeem", { body: { token } });
   if (response.status !== 204) return redirect(caller, "/?error=invalid-token");
   if (caller.site === "root") return redirect(caller, "/demo", response);
-  const picked = persona && UUID.test(persona) ? `?persona=${persona}` : "";
+  const picked = persona && isUuid(persona) ? `?persona=${persona}` : "";
   return redirect(caller, `/sign-in${picked}`, response);
 }

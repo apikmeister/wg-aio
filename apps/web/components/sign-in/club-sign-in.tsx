@@ -11,13 +11,16 @@ import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { isLocale } from "@/lib/prefs";
-import { useCountdown, useProblem, useSignedIn } from "./shared";
+import { useCountdown } from "@/lib/countdown";
+import { useProblem, useSignedIn } from "./shared";
 
 type Method = "phone" | "email";
 // a code a persona card already asked for and read back
 type Prefill = { phone: string; code: string; resendInSeconds: number; remounts: number };
 
-export function ClubSignIn({ demo = false, persona = null }: { demo?: boolean; persona?: string | null }) {
+type Props = { demo?: boolean; persona?: string | null; returnTo?: string | null };
+
+export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Props) {
   const t = useTranslations("signIn");
   const [method, setMethod] = useState<Method>("phone");
   const [prefill, setPrefill] = useState<Prefill | null>(null);
@@ -38,7 +41,11 @@ export function ClubSignIn({ demo = false, persona = null }: { demo?: boolean; p
         <ToggleButton id="phone">{t("withPhone")}</ToggleButton>
         <ToggleButton id="email">{t("withEmail")}</ToggleButton>
       </ToggleButtonGroup>
-      {method === "phone" ? <PhoneFlow key={prefill?.remounts ?? 0} demo={demo} prefill={prefill} /> : <EmailForm />}
+      {method === "phone" ? (
+        <PhoneFlow key={prefill?.remounts ?? 0} demo={demo} prefill={prefill} returnTo={returnTo} />
+      ) : (
+        <EmailForm returnTo={returnTo} />
+      )}
       {demo && (
         <CustomerCards
           initial={persona}
@@ -96,11 +103,19 @@ function CustomerCards({
   );
 }
 
-function PhoneFlow({ demo, prefill = null }: { demo: boolean; prefill?: Prefill | null }) {
+function PhoneFlow({
+  demo,
+  prefill = null,
+  returnTo,
+}: {
+  demo: boolean;
+  prefill?: Prefill | null;
+  returnTo: string | null;
+}) {
   const t = useTranslations("signIn");
   const tDemo = useTranslations("demo");
   const locale = useLocale();
-  const signedIn = useSignedIn();
+  const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [countryCode, setCountryCode] = useState<string>(COUNTRY_CODES[0]);
   const [local, setLocal] = useState("");
@@ -235,9 +250,9 @@ function PhoneFlow({ demo, prefill = null }: { demo: boolean; prefill?: Prefill 
   );
 }
 
-function EmailForm() {
+function EmailForm({ returnTo }: { returnTo: string | null }) {
   const t = useTranslations("signIn");
-  const signedIn = useSignedIn();
+  const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

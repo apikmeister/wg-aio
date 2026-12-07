@@ -8,13 +8,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { BottomBar, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
-import { useCountdown } from "@/components/sign-in/shared";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { useCountdown } from "@/lib/countdown";
 import type { Checkout, OnlineMethod } from "@/lib/club";
 import { formatRm } from "@/lib/format";
 
 const REDIRECT_MS = 2500;
+const RESYNC_MS = 10_000;
 
 const clockFace = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -26,6 +28,9 @@ export function MockPayment({ id }: { id: string }) {
   const checkout = useQuery({
     queryKey: key,
     queryFn: () => dataOrThrow(api.GET("/api/club/checkouts/{id}", { params: { path: { id } } })),
+    // the Demo Clock can jump mid-hold, so ask again now and then and on coming back to the tab
+    refetchInterval: (query) => (query.state.data?.status === "open" ? RESYNC_MS : false),
+    refetchOnWindowFocus: "always",
   });
   // the server counts on the Demo Clock, so the countdown starts from its secondsLeft
   const until = checkout.data ? checkout.dataUpdatedAt + checkout.data.secondsLeft * 1000 : null;
@@ -120,11 +125,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
       >
         <span className="text-sm font-semibold">{t("method")}</span>
         {checkout.methods.map((m) => (
-          <Radio
-            key={m}
-            value={m}
-            className="rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent"
-          >
+          <Radio key={m} value={m} className={choiceCard}>
             <Radio.Content>
               <Radio.Control>
                 <Radio.Indicator />
@@ -137,7 +138,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
 
       {simulate.isError && <ProblemAlert problem={problemInfo(simulate.error)} />}
 
-      <div className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background/95 px-4 py-3 backdrop-blur">
+      <BottomBar>
         <Button
           variant="primary"
           size="lg"
@@ -157,7 +158,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
         >
           {t("failure")}
         </Button>
-      </div>
+      </BottomBar>
     </>
   );
 }

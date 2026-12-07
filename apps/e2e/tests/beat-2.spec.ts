@@ -20,15 +20,25 @@ async function fromDemoHub(browser: Browser, persona: string, options = {}) {
   return page;
 }
 
-async function signInAhmad(browser: Browser) {
+// he follows the public site's link signed out, signs in, and lands back on it with the picks intact
+async function signInAhmadFrom(browser: Browser, link: string) {
   const page = await fromDemoHub(browser, "Ahmad Rizal", PHONE);
   await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/sign-in`));
+  await page.goto(`${origin("ORIGIN_CLUB")}${link}`);
+  await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && isLink(url.searchParams.get("next"), link));
   // the card sends a real code to the Dev Inbox and reads it back into the form
   await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
   await expect(page.getByLabel("6-digit code")).toHaveValue(/^\d{6}$/);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
+  await expect(page).toHaveURL((url) => url.origin === origin("ORIGIN_CLUB") && isLink(url.href, link));
   return page;
+}
+
+// the same page and query, however the commas were encoded on the way
+function isLink(href: string | null, link: string) {
+  if (!href) return false;
+  const [a, b] = [new URL(href, "http://x"), new URL(link, "http://x")];
+  return a.pathname === b.pathname && a.searchParams.toString() === b.searchParams.toString();
 }
 
 async function signInFrontDesk(browser: Browser) {
@@ -54,17 +64,10 @@ const HANDOFF = "/book?size=M&branch=chr&services=fine_polish,ceramic_coating&to
 
 test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board shows it", async ({ browser }) => {
   test.setTimeout(120_000);
-  const ahmad = await signInAhmad(browser);
   const frontDesk = await signInFrontDesk(browser);
-
-  // home: Points and the Garage, from the seed
-  await expect(ahmad.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
-  await expect(ahmad.getByRole("region", { name: "Points" })).toContainText("Gold");
-  await expect(ahmad.getByRole("region", { name: "Garage" })).toContainText("WXY 8812");
-  await fitsThePhone(ahmad);
+  const ahmad = await signInAhmadFrom(browser, HANDOFF);
 
   // the hand-off picks the car, Branch and Services; the doctored total changes nothing
-  await ahmad.goto(`${origin("ORIGIN_CLUB")}${HANDOFF}`);
   await expect(ahmad.getByRole("radio", { name: /Honda Civic FE/ })).toBeChecked();
   await expect(ahmad.getByRole("radio", { name: /Cheras/ })).toBeChecked();
   const total = ahmad.getByRole("region", { name: "Total" });
@@ -85,23 +88,30 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   await expect(ahmad.getByRole("region", { name: "Jumlah" })).toContainText(/RM\s997\.50/);
   await fitsThePhone(ahmad);
 
-  // the first time offered: the Demo Clock has moved on from 08:30, so 10:00 may have gone
-  const times = ahmad.getByRole("radiogroup", { name: "Masa mula" });
-  const first = times.getByRole("radio", { disabled: false }).first();
-  const startsAt = (await first.textContent())!.trim();
-  await first.click();
-  // the seed has Ahmad on the current Booking Terms already, so there's nothing to tick
-  await expect(ahmad.getByText("Anda telah menerima Terma Tempahan semasa.")).toBeVisible();
+  // 10:00, as the script has it: an 08:00 reset leaves it bookable
+  const ten = ahmad.getByRole("radiogroup", { name: "Masa mula" }).getByRole("radio", { name: "10:00" });
+  await expect(ten).toBeEnabled();
+  await ten.click();
+  // the Terms were reworded after his last visit, so he ticks them again
+  const pay = ahmad.getByRole("button", { name: /^Bayar Deposit RM\s100\.00$/ });
+  await expect(pay).toBeDisabled();
+  await ahmad.getByText("Saya menerima Terma Tempahan (versi 2)").click();
+  await expect(ahmad.getByRole("checkbox", { name: /Terma Tempahan/ })).toBeChecked();
 
   const posted = ahmad.waitForRequest((r) => r.url().endsWith("/api/club/bookings") && r.method() === "POST");
-  await ahmad.getByRole("button", { name: /^Bayar Deposit RM\s100\.00$/ }).click();
+  const answered = ahmad.waitForResponse(
+    (r) => r.url().endsWith("/api/club/bookings") && r.request().method() === "POST",
+  );
+  await pay.click();
   const body = (await posted).postDataJSON() as Record<string, unknown>;
-  expect(Object.keys(body).sort()).toEqual(["branchId", "serviceIds", "start", "vehicleId"]);
+  expect(Object.keys(body).sort()).toEqual(["acceptTermsVersion", "branchId", "serviceIds", "start", "vehicleId"]);
+  expect(body.acceptTermsVersion).toBe(2);
+  expect((await answered).status()).toBe(201);
 
-  // the Tentative Booking lands on G2 within one poll of the board, give or take the round trip
+  // from the moment the Booking exists, the board's polling shows it within 3 seconds
   const g2 = frontDesk.getByRole("row").filter({ has: frontDesk.getByRole("rowheader", { name: /^G2/ }) });
-  const civic = g2.getByRole("button", { name: new RegExp(`WXY 8812, Ahmad Rizal, ${startsAt}–`) });
-  await expect(civic).toBeVisible({ timeout: 3_500 });
+  const civic = g2.getByRole("button", { name: /WXY 8812, Ahmad Rizal, 10:00–/ });
+  await expect(civic).toBeVisible({ timeout: 3_000 });
   await expect(civic).toHaveAccessibleName(/Tentative/);
 
   // the mock payment page: the server's amount, a running hold, then a simulated DuitNow payment
@@ -117,8 +127,11 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   // then home, with the visit and its check-in QR
   await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
   const next = ahmad.getByRole("region", { name: "Lawatan seterusnya" });
-  await expect(next).toContainText(`Sab, 12 Dis 2026, ${startsAt}`);
+  await expect(next).toContainText("Sab, 12 Dis 2026, 10:00");
   await expect(next.getByRole("img", { name: /QR daftar masuk/ })).toBeVisible();
+  await expect(ahmad.getByRole("region", { name: "Mata" })).toContainText("Gold");
+  await expect(ahmad.getByRole("region", { name: "Garaj" })).toContainText("WXY 8812");
+  await fitsThePhone(ahmad);
 
   await expect(civic).toHaveAccessibleName(/Confirmed/, { timeout: 3_500 });
 

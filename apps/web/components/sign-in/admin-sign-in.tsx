@@ -11,12 +11,12 @@ import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
 import { useProblem, useSignedIn } from "./shared";
 
-type Props = { demo?: boolean; persona?: string | null };
+type Props = { demo?: boolean; persona?: string | null; returnTo?: string | null };
 
-export function AdminSignIn({ demo = false, persona = null }: Props) {
+export function AdminSignIn({ demo = false, persona = null, returnTo = null }: Props) {
   const t = useTranslations("signIn");
   const tDemo = useTranslations("demo");
-  const signedIn = useSignedIn();
+  const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [picked, setPicked] = useState(persona);
   // null until typed, so a persona picked by a hop can fill the form once the cards load

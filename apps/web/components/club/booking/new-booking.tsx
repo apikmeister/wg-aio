@@ -8,20 +8,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, DayPicker, ServicePicker, TimeGrid, Totals, VehiclePicker } from "./pickers";
-import { Section } from "@/components/club/home";
+import { BottomBar, Section } from "@/components/club/parts";
 import { ProblemAlert, ProblemState, isRetryable } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
-import { carName, isOwned, localName } from "@/lib/club";
+import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay, formatRm } from "@/lib/format";
+import { formatDay, formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
-import type { Handoff, Search } from "@/lib/handoff";
-import { INTL_LOCALE } from "@/lib/locale";
+import type { Handoff, SearchParams } from "@/lib/handoff";
 
-export function NewBooking({ search }: { search: Search }) {
+export function NewBooking({ search }: { search: SearchParams }) {
   const t = useTranslations("club");
   const tStates = useTranslations("states");
   const handoff = useMemo(() => readHandoff(search), [search]);
@@ -83,6 +82,7 @@ type Props = { vehicles: GarageVehicle[]; branches: ClubBranch[]; today: string;
 
 function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const t = useTranslations("club.booking");
+  const tSizes = useTranslations("club.sizes");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -94,7 +94,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const [start, setStart] = useState<string | null>(null);
   const [termsOk, setTermsOk] = useState(false);
 
-  const options = useQuery({
+  const optionsQuery = useQuery({
     queryKey: ["club", "booking-options", branchId, vehicleId],
     enabled: !!branchId && !!vehicleId,
     queryFn: () =>
@@ -102,16 +102,16 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         api.GET("/api/club/booking/options", { params: { query: { branchId: branchId!, vehicleId: vehicleId! } } }),
       ),
   });
-  const menu = options.data;
-  const picked = menu ? menu.services.filter((s) => codes.includes(s.code)) : [];
+  const options = optionsQuery.data;
+  const picked = options ? options.services.filter((s) => codes.includes(s.code)) : [];
   const pickedIds = picked.map((s) => s.id);
-  const notOffered = menu ? codes.filter((c) => !menu.services.some((s) => s.code === c)) : [];
-  const unmet = menu
-    ? menu.addOnRules.requires.filter(
+  const notOffered = options ? codes.filter((c) => !options.services.some((s) => s.code === c)) : [];
+  const unmet = options
+    ? options.addOnRules.requires.filter(
         (r) => pickedIds.includes(r.serviceId) && !r.anyOf.some((id) => pickedIds.includes(id)),
       )
     : [];
-  const timesWanted = !!menu && pickedIds.length > 0 && unmet.length === 0;
+  const timesWanted = !!options && pickedIds.length > 0 && unmet.length === 0;
 
   const availability = useQuery({
     queryKey: ["club", "availability", branchId, vehicleId, pickedIds, date],
@@ -124,7 +124,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
       ),
   });
   const chosen = availability.data?.starts.find((s) => start && Date.parse(s.start) === Date.parse(start));
-  const needsTerms = !!menu?.terms && !menu.terms.acceptedAt;
+  const needsTerms = !!options?.terms && !options.terms.acceptedAt;
 
   const book = useMutation({
     mutationFn: () =>
@@ -135,7 +135,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
             vehicleId: vehicleId!,
             serviceIds: pickedIds,
             start: chosen!.start,
-            ...(needsTerms ? { acceptTermsVersion: menu!.terms!.version } : {}),
+            ...(needsTerms ? { acceptTermsVersion: options!.terms!.version } : {}),
           },
         }),
       ),
@@ -159,14 +159,14 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   // picking a Service drops any other from a group the server says can't be mixed
   const pick = (next: string[]) => {
     const added = next.find((c) => !codes.includes(c));
-    const addedId = menu?.services.find((s) => s.code === added)?.id;
+    const addedId = options?.services.find((s) => s.code === added)?.id;
     const clashes = new Set(
-      (menu?.addOnRules.atMostOne ?? [])
+      (options?.addOnRules.atMostOne ?? [])
         .filter((group) => addedId && group.includes(addedId))
         .flat()
         .filter((id) => id !== addedId),
     );
-    const keep = next.filter((c) => !clashes.has(menu?.services.find((s) => s.code === c)?.id ?? ""));
+    const keep = next.filter((c) => !clashes.has(options?.services.find((s) => s.code === c)?.id ?? ""));
     setCodes([...notOffered, ...keep]);
     setStart(null);
   };
@@ -192,7 +192,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   const branch = branches.find((b) => b.id === branchId);
-  const ready = !!chosen && (!needsTerms || termsOk) && !book.isPending;
+  const canSubmit = !!chosen && (!needsTerms || termsOk) && !book.isPending;
   const deposit = availability.data?.depositSen ?? 0;
 
   return (
@@ -222,25 +222,27 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
       <Section title={t("services")}>
         {!vehicleId || !branchId ? (
           <p className="text-sm text-muted">{t("pickCarAndBranch")}</p>
-        ) : options.isError ? (
-          <BookingProblem error={options.error} onRetry={() => void options.refetch()} />
-        ) : !menu ? (
+        ) : optionsQuery.isError ? (
+          <BookingProblem error={optionsQuery.error} onRetry={() => void optionsQuery.refetch()} />
+        ) : !options ? (
           <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
         ) : (
           <>
             {vehicle && isOwned(vehicle) && (
-              <p className="text-sm text-muted">{t("sizeGuide", { car: carName(vehicle), size: menu.sizeClass })}</p>
+              <p className="text-sm text-muted">
+                {t("sizeGuide", { car: vehicleName(vehicle), size: tSizes(options.sizeClass) })}
+              </p>
             )}
             {notOffered.length > 0 && branch && <NotOffered codes={notOffered} branch={branch} />}
-            <ServicePicker services={menu.services} value={picked.map((s) => s.code)} onChange={pick} />
+            <ServicePicker services={options.services} value={picked.map((s) => s.code)} onChange={pick} />
             {unmet.map((rule) => (
-              <AddOnNeeds key={rule.serviceId} rule={rule} menu={menu} onAdd={(code) => pick([...codes, code])} />
+              <AddOnNeeds key={rule.serviceId} rule={rule} options={options} onAdd={(code) => pick([...codes, code])} />
             ))}
           </>
         )}
       </Section>
 
-      {menu && pickedIds.length === 0 && <p className="text-sm text-muted">{t("pickService")}</p>}
+      {options && pickedIds.length === 0 && <p className="text-sm text-muted">{t("pickService")}</p>}
 
       {timesWanted && (
         <>
@@ -265,7 +267,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
               </div>
             ) : (
               <>
-                <TimeGrid starts={availability.data.starts} value={start} onChange={setStart} />
+                <TimeGrid availability={availability.data} value={start} onChange={setStart} />
                 {chosen && (
                   <p className="text-sm font-semibold">
                     {t("dropOff", {
@@ -285,14 +287,14 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         </>
       )}
 
-      {menu?.terms &&
+      {options?.terms &&
         (needsTerms ? (
           <Checkbox isSelected={termsOk} onChange={setTermsOk}>
             <Checkbox.Content>
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>{t("terms", { version: menu.terms.version })}</Label>
+              <Label>{t("terms", { version: options.terms.version })}</Label>
             </Checkbox.Content>
           </Checkbox>
         ) : (
@@ -310,18 +312,18 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         />
       )}
 
-      <div className="wg-bottom-bar sticky z-10 -mx-4 border-t border-separator bg-background/95 px-4 py-3 backdrop-blur">
+      <BottomBar>
         <Button
           variant="primary"
           fullWidth
           size="lg"
-          isDisabled={!ready}
+          isDisabled={!canSubmit}
           isPending={book.isPending}
           onPress={() => book.mutate()}
         >
           {deposit > 0 ? t("pay", { amount: formatRm(deposit, locale) }) : t("confirm")}
         </Button>
-      </div>
+      </BottomBar>
     </>
   );
 }
@@ -372,27 +374,27 @@ function SubmitProblem({ error, onPick }: { error: unknown; onPick: (iso: string
 
 function AddOnNeeds({
   rule,
-  menu,
+  options,
   onAdd,
 }: {
   rule: BookingOptions["addOnRules"]["requires"][number];
-  menu: BookingOptions;
+  options: BookingOptions;
   onAdd: (code: string) => void;
 }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
-  const name = (id: string) => menu.services.find((s) => s.id === id);
-  const needed = rule.anyOf.flatMap((id) => name(id) ?? []);
-  const options = new Intl.ListFormat(INTL_LOCALE[locale] ?? "en-GB", { type: "disjunction" }).format(
+  const serviceById = (id: string) => options.services.find((s) => s.id === id);
+  const needed = rule.anyOf.flatMap((id) => serviceById(id) ?? []);
+  const alternatives = new Intl.ListFormat(intlLocale(locale), { type: "disjunction" }).format(
     needed.map((s) => localName(s.name, locale)),
   );
-  const addOn = name(rule.serviceId);
+  const addOn = serviceById(rule.serviceId);
   if (!addOn) return null;
   return (
     <Alert status="warning">
       <Alert.Indicator />
       <Alert.Content className="flex flex-col items-start gap-2">
-        <Alert.Title>{t("needs", { service: localName(addOn.name, locale), options })}</Alert.Title>
+        <Alert.Title>{t("needs", { service: localName(addOn.name, locale), options: alternatives })}</Alert.Title>
         <div className="flex flex-wrap gap-2">
           {needed.map((s) => (
             <Button key={s.id} variant="secondary" size="sm" onPress={() => onAdd(s.code)}>
@@ -424,7 +426,7 @@ function NotOffered({ codes, branch }: { codes: string[]; branch: ClubBranch }) 
         <Alert.Title>
           {t("notOffered", {
             branch: localName(branch.name, locale),
-            services: new Intl.ListFormat(INTL_LOCALE[locale] ?? "en-GB").format(names),
+            services: new Intl.ListFormat(intlLocale(locale)).format(names),
           })}
         </Alert.Title>
       </Alert.Content>

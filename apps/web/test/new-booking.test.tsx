@@ -77,7 +77,7 @@ describe("New Booking", () => {
     const services = await screen.findByRole("group", { name: "Services" });
     expect(within(services).getAllByRole("checkbox")).toHaveLength(5);
     expect(within(services).getByText("RM 520.00")).toBeTruthy();
-    expect(screen.getByText("Your Honda Civic FE is size M. Every price here is for that size.")).toBeTruthy();
+    expect(screen.getByText("Your Honda Civic FE is Medium. Every price here is for that size.")).toBeTruthy();
     const [call] = backend.callsTo("GET /api/club/booking/options");
     expect(call?.query.get("branchId")).toBe(CHERAS);
     expect(call?.query.get("vehicleId")).toBe(CIVIC);
@@ -87,19 +87,21 @@ describe("New Booking", () => {
     renderInApp(<NewBooking search={{}} />);
     const held = await screen.findByRole("radio", { name: /BKT 4410/ });
     expect(held.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("Held: confirm it at a branch")).toBeTruthy();
+    expect(screen.getByText("Held: confirm it at a Branch")).toBeTruthy();
   });
 
-  it("shows the server's times and totals for the picked day, and greys out the times in between", async () => {
+  it("shows every start in the day's opening hours, with only the server's times open", async () => {
     renderInApp(<NewBooking search={civicAtCheras} />);
     expect(await screen.findByText("Pick a Service to see the times and the total.")).toBeTruthy();
     await tick("Fine Polish");
 
     const times = await screen.findByRole("radiogroup", { name: "Start time" });
     expect(availabilityCalls()).toEqual([{ serviceIds: [SERVICE.finePolish], date: "2026-12-12" }]);
-    expect(within(times).getByRole("radio", { name: "10:00" }).hasAttribute("disabled")).toBe(false);
-    expect(within(times).getByRole("radio", { name: "10:30" }).hasAttribute("disabled")).toBe(true);
-    expect(within(times).getByRole("radio", { name: "11:00" }).hasAttribute("disabled")).toBe(false);
+    const radios = within(times).getAllByRole("radio");
+    // 10:00 to 20:30, every half hour
+    expect(radios).toHaveLength(22);
+    expect([radios[0]!.textContent, radios.at(-1)!.textContent]).toEqual(["10:00", "20:30"]);
+    expect(radios.filter((r) => !r.hasAttribute("disabled")).map((r) => r.textContent)).toEqual(["10:00", "11:00"]);
 
     const total = screen.getByRole("region", { name: "Total" });
     expect(within(total).getByText("RM 1,050.00")).toBeTruthy();

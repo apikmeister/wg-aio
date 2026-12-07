@@ -15,5 +15,7 @@ export const AUTH_ROUTES = {
 
 // set by proxy.ts on every page request, after removing whatever the visitor sent
 export const SITE_HEADER = "x-wg-site";
+// the path and query the visitor asked for, before the rewrite, so sign-in can bring them back
+export const PATH_HEADER = "x-wg-path";
 // set by proxy.ts when a Demo Mode visitor has no access yet, so the page is the bare gate
 export const GATE_HEADER = "x-wg-gate";

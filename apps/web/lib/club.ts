@@ -1,5 +1,4 @@
 import type { paths } from "@wg/contract/client";
-import { INTL_LOCALE } from "@/lib/locale";
 import { isLocale } from "@/lib/prefs";
 
 type Json<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
@@ -26,14 +25,5 @@ export const localName = (text: Named, locale: string) => (isLocale(locale) ? te
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 
-export const carName = (v: { make: string | null; model: string | null; plate: string | null }) =>
+export const vehicleName = (v: { make: string | null; model: string | null; plate: string | null }) =>
   [v.make, v.model].filter(Boolean).join(" ") || v.plate || "";
-
-// a calendar date from the backend, e.g. a Warranty's last day
-export const formatDate = (day: string, locale: string) =>
-  new Intl.DateTimeFormat(INTL_LOCALE[locale] ?? "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));

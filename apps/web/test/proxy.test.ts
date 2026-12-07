@@ -63,6 +63,15 @@ describe("host routing", () => {
     expect(res.headers.get("x-middleware-request-x-wg-site")).toBe("club");
   });
 
+  it("tells the page the path and query the visitor asked for, ignoring their own claim", async () => {
+    const res = await proxy(
+      fakeRequest("http://club.localhost:3000/book?size=M&services=fine_polish", {
+        headers: { "x-wg-path": "//evil.example" },
+      }),
+    );
+    expect(res.headers.get("x-middleware-request-x-wg-path")).toBe("/book?size=M&services=fine_polish");
+  });
+
   it("strips the same visitor headers from a page request as from an /api call", async () => {
     const res = await proxy(
       fakeRequest("http://club.localhost:3000/", {
@@ -82,7 +91,7 @@ describe("host routing", () => {
     expect(kept.filter((n) => /^x-(forwarded|middleware)-/.test(n))).toEqual([]);
     expect(kept).not.toContain("forwarded");
     expect(kept).not.toContain("x-real-ip");
-    expect(kept.filter((n) => n.startsWith("x-wg-")).sort()).toEqual(["x-wg-client-ip", "x-wg-site"]);
+    expect(kept.filter((n) => n.startsWith("x-wg-")).sort()).toEqual(["x-wg-client-ip", "x-wg-path", "x-wg-site"]);
     expect(kept).toEqual(expect.arrayContaining(["accept", "host", "x-nextjs-request-id"]));
   });
 });

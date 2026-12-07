@@ -1,30 +1,26 @@
 "use client";
 
 import { useId } from "react";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip, ProgressBar, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
+import { Section } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { carName, localName } from "@/lib/club";
+import { localName, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 
-export function useClubHome() {
-  return useQuery({ queryKey: ["club", "home"], queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
-}
-
 export function MemberHome() {
   const t = useTranslations("club.home");
   const tStates = useTranslations("states");
-  const home = useClubHome();
+  const home = useQuery({ queryKey: ["club", "home"], queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
 
   if (home.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
   if (home.isError) return <ProblemState error={home.error} onRetry={() => void home.refetch()} />;
@@ -41,21 +37,6 @@ export function MemberHome() {
         <SignOutButton site="club" />
       </div>
     </>
-  );
-}
-
-export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={id} className="wg-display text-lg font-semibold">
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -132,7 +113,7 @@ function NextVisitCard({ visit }: { visit: NextVisit | null }) {
             <p className="wg-display font-semibold">{formatMyt(visit.start, locale)}</p>
             <p className="text-sm text-muted">{localName(visit.branch.name, locale)}</p>
             <p className="text-sm break-words">
-              {carName(visit.vehicle)}
+              {vehicleName(visit.vehicle)}
               {visit.vehicle.plate && <span className="wg-display font-semibold"> · {visit.vehicle.plate}</span>}
             </p>
             <p className="font-mono text-xs text-muted">{visit.code}</p>

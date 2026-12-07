@@ -228,6 +228,12 @@
       "platinum": "白金卡",
       "black": "黑卡"
     },
+    "sizes": {
+      "S": "小型",
+      "M": "中型",
+      "L": "大型",
+      "XL": "特大型"
+    },
     "home": {
       "welcome": "欢迎回来",
       "points": "积分",
@@ -247,7 +253,7 @@
       "title": "车库",
       "emptyTitle": "车库里还没有车辆",
       "emptyBody": "把车开到任意分店，柜台会为您添加。",
-      "size": "{size} 号车型",
+      "size": "{size}车",
       "warranty": "{product} · 至 {date}",
       "book": "预约",
       "bookCar": "预约 {car}",
@@ -261,8 +267,7 @@
       "branch": "分店",
       "appointment": "建议预约",
       "walkIns": "欢迎直接到店",
-      "sizeClass": "{size} 号车型",
-      "sizeGuide": "您的 {car} 属于 {size} 号车型，这里的价格均按此车型计算。",
+      "sizeGuide": "您的 {car} 属于{size}车，这里的价格均按此尺寸计算。",
       "services": "服务",
       "addOn": "附加",
       "durationH": "{hours} 小时",

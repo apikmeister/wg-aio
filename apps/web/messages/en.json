@@ -227,6 +227,12 @@
       "platinum": "Platinum",
       "black": "Black"
     },
+    "sizes": {
+      "S": "Small",
+      "M": "Medium",
+      "L": "Large",
+      "XL": "XL"
+    },
     "home": {
       "welcome": "Welcome back",
       "points": "Points",
@@ -246,11 +252,11 @@
       "title": "Garage",
       "emptyTitle": "No car in your Garage yet",
       "emptyBody": "Bring your car to any Branch and the counter adds it for you.",
-      "size": "Size {size}",
+      "size": "{size} size",
       "warranty": "{product} · until {date}",
       "book": "Book",
       "bookCar": "Book {car}",
-      "held": "Held: confirm it at a branch",
+      "held": "Held: confirm it at a Branch",
       "noPlate": "No plate"
     },
     "booking": {
@@ -260,8 +266,7 @@
       "branch": "Branch",
       "appointment": "Appointment recommended",
       "walkIns": "Walk-ins welcome",
-      "sizeClass": "Size {size}",
-      "sizeGuide": "Your {car} is size {size}. Every price here is for that size.",
+      "sizeGuide": "Your {car} is {size}. Every price here is for that size.",
       "services": "Services",
       "addOn": "Add-on",
       "durationH": "{hours} h",
@@ -298,7 +303,7 @@
       "nextFree": "These times are still free:",
       "problems": {
         "just-taken": "Someone just took that time.",
-        "vehicle-held": "This car is held: confirm it at a branch first.",
+        "vehicle-held": "This car is held: confirm it at a Branch first.",
         "service-not-offered": "This Branch doesn't offer one of those Services online.",
         "add-on-rule": "That mix of Services doesn't work together.",
         "start-not-offered": "That time isn't offered any more. Pick another.",

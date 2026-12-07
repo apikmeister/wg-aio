@@ -6,7 +6,8 @@ import { serverApi } from "@/lib/server/api";
 import { serverEnv } from "@/lib/server/env";
 import { CLIENT_IP_HEADER } from "@/lib/server/forward";
 import { onGate } from "@/lib/server/request";
-import { AUTH_ROUTES, isSignedInSite } from "@/lib/site";
+import { signInPath } from "@/lib/return-to";
+import { AUTH_ROUTES, PATH_HEADER, isSignedInSite } from "@/lib/site";
 import type { SignedInSite } from "@/lib/site";
 
 // server-drawn pages call the backend directly, never through our own /api
@@ -32,7 +33,8 @@ export const fetchMe = cache(async (site: SignedInSite) => {
 
 export async function requireMe(site: SignedInSite): Promise<Me> {
   const me = await fetchMe(site);
-  if (!me) redirect("/sign-in");
+  // back to the same page and query once signed in, e.g. a Booking hand-off from the public site
+  if (!me) redirect(signInPath((await headers()).get(PATH_HEADER)));
   return me;
 }
 

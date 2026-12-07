@@ -6,12 +6,15 @@ import { ThemeProvider } from "@/components/theme";
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
-function signedInHandler() {
+function signedInHandler(returnTo: string | null = null) {
   let handler: ReturnType<typeof useSignedIn> | undefined;
   function Probe() {
-    handler = useSignedIn();
+    handler = useSignedIn(returnTo);
     return null;
   }
   renderToStaticMarkup(
@@ -47,5 +50,13 @@ describe("signing in", () => {
     expect([...classes].sort()).toEqual(["dark", "wg-dark"]);
     expect(router.replace).toHaveBeenCalledWith("/");
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("goes back to the page that asked for sign-in, query and all, but never off the site", () => {
+    fakeDocument();
+    signedInHandler("/book?size=M&services=fine_polish")({ uiLanguage: "en", theme: "light" });
+    expect(router.replace).toHaveBeenLastCalledWith("/book?size=M&services=fine_polish");
+    signedInHandler("//evil.example/book")({ uiLanguage: "en", theme: "light" });
+    expect(router.replace).toHaveBeenLastCalledWith("/");
   });
 });

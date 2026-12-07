@@ -5,7 +5,7 @@ export const CHERAS = id(901);
 export const KOTA_DAMANSARA = id(902);
 export const CIVIC = id(501);
 export const X5 = id(502);
-export const HELD_CAR = id(503);
+export const HELD_VEHICLE = id(503);
 export const BOOKING = id(601);
 export const CHECKOUT = id(602);
 
@@ -56,7 +56,7 @@ const x5 = {
   warranties: [{ product: "SunTek PPF", coverage: "Full body", startsOn: "2025-01-10", endsOn: "2030-01-10" }],
 };
 
-const held = { id: HELD_CAR, plate: "BKT 4410", ownership: "held" };
+const held = { id: HELD_VEHICLE, plate: "BKT 4410", ownership: "held" };
 
 export const VEHICLES = [civic, x5, held];
 
@@ -130,6 +130,7 @@ export function availabilityBody(over: Record<string, unknown> = {}) {
     date: "2026-12-12",
     durationMin: 630,
     bayType: "general",
+    hours: { opensAt: myt("2026-12-12", "10:00"), closesAt: myt("2026-12-12", "21:00") },
     starts: [
       { start: myt("2026-12-12", "10:00"), readyAt: myt("2026-12-12", "20:30") },
       { start: myt("2026-12-12", "11:00"), readyAt: myt("2026-12-12", "21:30") },

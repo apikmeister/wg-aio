@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockPayment } from "@/components/club/mock-payment";
 import { sendBrowserCallsTo } from "./support/browser-setup";
@@ -103,6 +104,31 @@ describe("the mock payment page", () => {
     checkout({ status: "expired", secondsLeft: 0 });
     expect(await screen.findByRole("heading", { name: "The hold ran out" }, { timeout: 4000 })).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/club/checkouts/{id}").length).toBeGreaterThan(1));
+  });
+
+  it("checks the hold with the server every 10 seconds, so a Demo Clock jump shows", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      renderInApp(<MockPayment id={CHECKOUT} />);
+      await screen.findByRole("button", { name: "Simulate success" });
+      checkout({ secondsLeft: 300 });
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      await waitFor(() => expect(screen.getByRole("timer").textContent).toMatch(/^(5:00|4:59)$/));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("checks the hold again on coming back to the tab", async () => {
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    await screen.findByRole("button", { name: "Simulate success" });
+    checkout({ status: "expired", secondsLeft: 0 });
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    expect(await screen.findByRole("heading", { name: "The hold ran out" })).toBeTruthy();
+    focusManager.setFocused(undefined);
   });
 
   it("says the hold ran out when the server refuses a late simulate", async () => {

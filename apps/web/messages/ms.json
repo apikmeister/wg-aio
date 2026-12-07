@@ -228,6 +228,12 @@
       "platinum": "Platinum",
       "black": "Black"
     },
+    "sizes": {
+      "S": "Kecil",
+      "M": "Sederhana",
+      "L": "Besar",
+      "XL": "XL"
+    },
     "home": {
       "welcome": "Selamat kembali",
       "points": "Mata",
@@ -251,7 +257,7 @@
       "warranty": "{product} · hingga {date}",
       "book": "Tempah",
       "bookCar": "Tempah {car}",
-      "held": "Ditahan: sahkan di cawangan",
+      "held": "Ditahan: sahkan di Cawangan",
       "noPlate": "Tiada nombor plat"
     },
     "booking": {
@@ -261,7 +267,6 @@
       "branch": "Cawangan",
       "appointment": "Temu janji digalakkan",
       "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
-      "sizeClass": "Saiz {size}",
       "sizeGuide": "{car} anda bersaiz {size}. Setiap harga di sini untuk saiz itu.",
       "services": "Servis",
       "addOn": "Tambahan",
@@ -299,7 +304,7 @@
       "nextFree": "Masa ini masih kosong:",
       "problems": {
         "just-taken": "Seseorang baru sahaja mengambil masa itu.",
-        "vehicle-held": "Kereta ini ditahan: sahkan di cawangan dahulu.",
+        "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "service-not-offered": "Cawangan ini tidak menawarkan salah satu Servis itu dalam talian.",
         "add-on-rule": "Gabungan Servis itu tidak boleh digunakan bersama.",
         "start-not-offered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
