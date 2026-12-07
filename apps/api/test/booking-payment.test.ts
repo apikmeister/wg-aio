@@ -225,6 +225,7 @@ describe("GET /api/club/checkouts/{id}", () => {
       secondsLeft: 900,
       methods: ["duitnow_qr", "fpx", "card"],
       booking: { id: b.id, code: b.code, status: "tentative" },
+      job: null,
       quotationRequestId: null,
     });
   });

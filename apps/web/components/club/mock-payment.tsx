@@ -104,7 +104,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
       <p className="text-sm text-muted">{t("demoNote")}</p>
 
       <section className="flex flex-col gap-4 rounded-[var(--radius)] border border-border bg-surface p-5">
-        <p className="text-sm text-muted">{t("forBooking", { code: checkout.booking.code })}</p>
+        {checkout.booking && <p className="text-sm text-muted">{t("forBooking", { code: checkout.booking.code })}</p>}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col">
             <span className="text-xs text-muted">{t("amount")}</span>

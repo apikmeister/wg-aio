@@ -4,6 +4,7 @@ import {
   BOOKING_STATUSES,
   CHECKOUT_PURPOSES,
   CHECKOUT_STATUSES,
+  JOB_STEPS,
   ONLINE_METHODS,
   SIZE_CLASSES,
 } from "../enums.js";
@@ -203,7 +204,10 @@ export const Checkout = z
     // on the Demo Clock, which the browser doesn't know
     secondsLeft: z.number().int(),
     methods: z.array(z.enum(ONLINE_METHODS)),
-    booking: z.strictObject({ id: z.uuid(), code: z.string(), status: z.enum(BOOKING_STATUSES) }),
+    // a Booking's Deposit
+    booking: z.strictObject({ id: z.uuid(), code: z.string(), status: z.enum(BOOKING_STATUSES) }).nullable(),
+    // a Job's balance
+    job: z.strictObject({ id: z.uuid(), code: z.string(), step: z.enum(JOB_STEPS) }).nullable(),
     // set when the Deposit is for an accepted Quotation, so the page can lead back to it
     quotationRequestId: z.uuid().nullable(),
   })
@@ -239,7 +243,7 @@ export const checkoutSimulateRoute = createRoute({
   method: "post",
   path: "/api/club/checkouts/{id}/simulate",
   summary:
-    "Simulate the payment. Success confirms the Booking; failure releases it and its Bay time. A repeat gives the first result.",
+    "Simulate the payment. For a Deposit, success confirms the Booking and failure releases it and its Bay time. For a Job's balance, success spends the held Points, uses the Voucher and records the payment; failure releases the Points. A repeat gives the first result.",
   security: [{ apiKey: [] }],
   request: {
     params: CheckoutParams,
@@ -251,6 +255,6 @@ export const checkoutSimulateRoute = createRoute({
     401: signedOut,
     403: problemResponse("Not the club site, or no Origin"),
     404: noCheckout,
-    409: problemResponse("The hold has run out"),
+    409: problemResponse("The hold has run out, or the chosen Voucher can't be used any more"),
   },
 });

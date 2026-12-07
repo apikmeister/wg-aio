@@ -6,8 +6,9 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { bayClaim, booking, branch, onlineCheckout, payment, quotation } from "../db/schema/index.js";
+import { bayClaim, booking, branch, job, onlineCheckout, payment, quotation } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { expireCheckout, settleOnline } from "../jobs/checkout.js";
 import type { Outbox } from "../messages/outbox.js";
 import { acceptQuotation } from "../quotations/accepted.js";
 import { actorAudit, type ActorAudit } from "../http/actor-audit.js";
@@ -15,12 +16,24 @@ import { sendBookingConfirmed } from "./confirmed.js";
 
 type Tx = Pick<Db, "select" | "insert" | "update" | "delete">;
 type OnlineMethod = (typeof ONLINE_METHODS)[number];
-type CheckoutWithBooking = {
-  checkout: typeof onlineCheckout.$inferSelect;
+type Checkout = typeof onlineCheckout.$inferSelect;
+// a Booking's Deposit or a Job's balance, never both
+type DepositCheckout = {
+  purpose: "deposit";
+  checkout: Checkout;
   booking: typeof booking.$inferSelect;
+  job: null;
   quotationRequestId: string | null;
 };
-type Settling = { found: CheckoutWithBooking; now: Date; record: ActorAudit };
+type BalanceCheckout = {
+  purpose: "job_balance";
+  checkout: Checkout;
+  booking: null;
+  job: typeof job.$inferSelect;
+  quotationRequestId: null;
+};
+type Found = DepositCheckout | BalanceCheckout;
+type Settling = { found: DepositCheckout; now: Date; record: ActorAudit };
 
 // thrown when another call settled the checkout first
 class AlreadySettled extends Error {}
@@ -136,67 +149,90 @@ async function releaseUnpaid(tx: Tx, { found, now, record }: Settling) {
 }
 
 // a settled checkout always gives the same answer
-const outcomeOf = ({ checkout }: CheckoutWithBooking) =>
+const outcomeOf = ({ checkout }: Pick<Found, "checkout">) =>
   checkout.status === "succeeded" || checkout.status === "failed" ? checkout.status : undefined;
 
-// the mock payment page for a Booking's Deposit
+// the mock payment page, for a Booking's Deposit or a Job's balance
 export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
   // someone else's checkout looks the same as one that isn't there
-  async function find(c: Context<AppEnv>, id: string, permission: Permission) {
+  async function find(c: Context<AppEnv>, id: string, use: "read" | "pay"): Promise<Found | undefined> {
     const [row] = await db
-      .select({ checkout: onlineCheckout, booking, quotationRequestId: quotation.requestId })
+      .select({ checkout: onlineCheckout, booking, job, quotationRequestId: quotation.requestId })
       .from(onlineCheckout)
-      .innerJoin(booking, eq(booking.id, onlineCheckout.bookingId))
+      .leftJoin(booking, eq(booking.id, onlineCheckout.bookingId))
+      .leftJoin(job, eq(job.id, onlineCheckout.jobId))
       .leftJoin(quotation, eq(quotation.id, booking.quotationId))
       .where(eq(onlineCheckout.id, id));
-    return row && can(c.get("member"), permission, { customerId: row.booking.customerId }).ok ? row : undefined;
+    if (!row) return undefined;
+    const { checkout, quotationRequestId } = row;
+    let found: Found;
+    if (row.booking) found = { purpose: "deposit", checkout, booking: row.booking, job: null, quotationRequestId };
+    else if (row.job)
+      found = { purpose: "job_balance", checkout, booking: null, job: row.job, quotationRequestId: null };
+    else return undefined;
+    const [customerId, paying]: [string, Permission] =
+      found.purpose === "deposit"
+        ? [found.booking.customerId, "booking.create"]
+        : [found.job.customerId, "checkout.online"];
+    return can(c.get("member"), use === "read" ? "club.view" : paying, { customerId }).ok ? found : undefined;
   }
 
-  const view = ({ checkout, booking: b, quotationRequestId }: CheckoutWithBooking, now: Date) => ({
+  const view = ({ checkout, booking: b, job: j, quotationRequestId }: Found, now: Date) => ({
     id: checkout.id,
     purpose: checkout.purpose,
     amountSen: checkout.amountSen,
     ...checkoutTiming(checkout, now),
     methods: [...ONLINE_METHODS],
-    booking: { id: b.id, code: b.code, status: b.status },
+    booking: b ? { id: b.id, code: b.code, status: b.status } : null,
+    job: j ? { id: j.id, code: j.code, step: j.step } : null,
     quotationRequestId,
   });
 
   app.openapi(checkoutRoute, async (c) => {
-    const found = await find(c, c.req.valid("param").id, "club.view");
+    const found = await find(c, c.req.valid("param").id, "read");
     if (!found) return problem(c, 404, "not-found");
     return c.json(view(found, await clock.now()), 200);
   });
 
   app.openapi(checkoutSimulateRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const { method, outcome } = c.req.valid("json");
-    const found = await find(c, id, "booking.create");
+    const settle = c.req.valid("json");
+    const found = await find(c, id, "pay");
     if (!found) return problem(c, 404, "not-found");
     const now = await clock.now();
-    const answer = (row: CheckoutWithBooking, settled: "succeeded" | "failed") =>
+    const answer = (row: Found, settled: "succeeded" | "failed") =>
       c.json({ outcome: settled, checkout: view(row, now) }, 200);
 
     // a repeat gets the first result
     const first = outcomeOf(found);
     if (first) return answer(found, first);
     if (found.checkout.status !== "open" || found.checkout.expiresAt <= now) {
+      // a balance checkout gives its Points back as soon as anyone notices it ran out
+      if (found.purpose === "job_balance") await db.transaction((tx) => expireCheckout(tx, id));
       return problem(c, 409, "checkout-expired");
     }
 
-    const settling = { found, now, record: actorAudit(c, audit, found.booking) };
-    await db
-      .transaction((tx) =>
-        outcome === "success" ? confirmDeposit(tx, outbox, settling, method) : releaseUnpaid(tx, settling),
-      )
-      .catch((e: unknown) => {
-        if (!(e instanceof AlreadySettled)) throw e;
-      });
+    if (found.purpose === "job_balance") {
+      const acting = { actorId: c.get("member").id, record: actorAudit(c, audit, found.job), now };
+      const refused = await settleOnline(db, found.checkout, settle, acting);
+      if (refused) return problem(c, 409, refused);
+    } else {
+      const settling = { found, now, record: actorAudit(c, audit, found.booking) };
+      await db
+        .transaction((tx) =>
+          settle.outcome === "success"
+            ? confirmDeposit(tx, outbox, settling, settle.method)
+            : releaseUnpaid(tx, settling),
+        )
+        .catch((e: unknown) => {
+          if (!(e instanceof AlreadySettled)) throw e;
+        });
+    }
 
     // a repeat racing this one may have got there first
-    const latest = await find(c, id, "booking.create");
+    const latest = await find(c, id, "pay");
     const settled = latest && outcomeOf(latest);
     return latest && settled ? answer(latest, settled) : problem(c, 409, "checkout-expired");
   });

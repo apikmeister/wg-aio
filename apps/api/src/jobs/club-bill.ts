@@ -4,15 +4,10 @@ import type { AppEnv, Deps } from "../app.js";
 import { checkoutTiming } from "../bookings/checkouts.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import type { ProblemSlug } from "../http/problem.js";
-import { SEN_PER_POINT } from "../points.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict } from "./change.js";
-import { startCheckout } from "./checkout.js";
+import { refusePaying, spentView, startCheckout } from "./checkout.js";
 import { ownJob } from "./club.js";
-
-// the rest are the Points and Voucher rules
-const NOT_NOW: ProblemSlug[] = ["job-not-ready", "fully-covered", "job-changed"];
 
 export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
@@ -29,30 +24,28 @@ export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const row = await ownJob(db, c, c.req.valid("param").id, "checkout.online");
     if (!row) return problem(c, 404, "not-found");
     if (row.step !== "ready") return problem(c, 409, "job-not-ready");
-    const now = await clock.now();
-    const record = actorAudit(c, audit, row);
+    const acting = { actorId: c.get("member").id, record: actorAudit(c, audit, row), now: await clock.now() };
 
     let started: Awaited<ReturnType<typeof startCheckout>> | undefined;
     const refused = await commitOrConflict(
       db,
       async (tx) => {
-        started = await startCheckout(tx, row, choice, { now, record });
+        started = await startCheckout(tx, row, choice, acting);
       },
       "job-changed",
     );
-    if (refused) return problem(c, NOT_NOW.includes(refused) ? 409 : 422, refused);
+    if (refused) return refusePaying(c, refused);
 
     const { checkout, voucherSen } = started!;
+    const spent = spentView(row.id, choice, voucherSen);
+    if (!checkout) return c.json({ ...spent, fullyCovered: true as const }, 200);
     return c.json(
       {
         id: checkout.id,
-        jobId: row.id,
         amountSen: checkout.amountSen,
-        ...checkoutTiming(checkout, now),
+        ...checkoutTiming(checkout, acting.now),
         methods: [...ONLINE_METHODS],
-        points: choice.points,
-        pointsValueSen: choice.points * SEN_PER_POINT,
-        voucher: checkout.voucherId ? { id: checkout.voucherId, valueSen: voucherSen } : null,
+        ...spent,
       },
       201,
     );

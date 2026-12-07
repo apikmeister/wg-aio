@@ -48,6 +48,8 @@ export type BillVoucher = {
 
 export type Bill = {
   job: JobRow;
+  // the Branch's Company: it takes the money, and the Points are spent there
+  companyId: string;
   lines: BillLine[];
   subtotalSen: number;
   tier: Tier;
@@ -63,7 +65,7 @@ export type Bill = {
   balancePaidSen: number;
 };
 
-const coveredSen = (bill: Bill) =>
+export const coveredSen = (bill: Bill) =>
   bill.depositPaidSen + bill.balancePaidSen + bill.pointsSpent * SEN_PER_POINT + (bill.voucherUsed?.valueSen ?? 0);
 
 export const leftBeforePoints = (bill: Bill, voucherSen = 0) =>
@@ -183,7 +185,8 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .innerJoin(branch, eq(branch.id, row.branchId))
     .where(eq(customer.id, row.customerId));
   const { tier, balance, companyId } = owner!;
-  const pct = await discountPctFor(db, tier);
+  // once paying has started the Job keeps its discount, whatever the Tier does
+  const pct = row.tierDiscountPct ?? (await discountPctFor(db, tier));
 
   const subtotalSen = lines.reduce((sum, l) => sum + l.priceSen, 0);
   const discountSen = tierDiscountSen(
@@ -212,10 +215,14 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .orderBy(asc(voucher.expiresAt), asc(voucher.id));
   const used = vouchers.find((v) => v.voucher.usedOnJobId === row.id);
   const usedCovers = used && parseCovers(used.voucher.covers);
+  // older Vouchers didn't keep their value, so theirs is worked out as before
   const voucherUsed = used
     ? {
         id: used.voucher.id,
-        valueSen: (usedCovers && voucherValue(usedCovers, lines, pct, afterDiscountSen - paidSen)) ?? 0,
+        valueSen:
+          used.voucher.usedValueSen ??
+          (usedCovers && voucherValue(usedCovers, lines, pct, afterDiscountSen - paidSen)) ??
+          0,
       }
     : null;
 
@@ -241,6 +248,7 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
   const lots = await freeLots(db, row.customerId, now, row.id);
   return {
     job: row,
+    companyId,
     lines,
     subtotalSen,
     tier,

@@ -17,6 +17,8 @@ import { detailerRoutes } from "./jobs/detailer.js";
 import { jobListRoutes } from "./jobs/lists.js";
 import { jobReadRoutes } from "./jobs/reads.js";
 import { clubBillRoutes } from "./jobs/club-bill.js";
+import { collectRoutes } from "./jobs/collect.js";
+import { counterRoutes } from "./jobs/counter.js";
 import { qcRoutes } from "./jobs/qc.js";
 import { jobRoutes } from "./jobs/routes.js";
 import { clubRoutes } from "./club/routes.js";
@@ -139,6 +141,8 @@ export function createApp(config: Config, deps: Deps) {
   qcRoutes(app, config, deps);
   clubJobRoutes(app, deps);
   clubBillRoutes(app, deps);
+  counterRoutes(app, deps);
+  collectRoutes(app, deps);
   jobReadRoutes(app, deps);
   jobListRoutes(app, deps);
   clubUploadRoutes(app, deps);

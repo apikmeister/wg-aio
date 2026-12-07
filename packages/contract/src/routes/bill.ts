@@ -84,6 +84,17 @@ export const JobCheckout = z
   })
   .openapi("JobCheckout");
 
+// Points and a Voucher that cover everything are spent at once, with no payment page
+export const JobCheckoutCovered = z
+  .strictObject({
+    jobId: z.uuid(),
+    fullyCovered: z.literal(true),
+    points: z.number().int(),
+    pointsValueSen: z.number().int(),
+    voucher: z.strictObject({ id: z.uuid(), valueSen: z.number().int() }).nullable(),
+  })
+  .openapi("JobCheckoutCovered");
+
 const refusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
@@ -109,13 +120,14 @@ export const jobCheckoutRoute = createRoute({
   method: "post",
   path: "/api/club/jobs/{id}/checkout",
   summary:
-    "Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout.",
+    "Choose a Voucher and Points for a Ready Job's bill. The Points go on hold for 15 minutes, soonest expiry first, and the amount still due goes to the mock payment page. Starting again replaces an open checkout. When the Points and Voucher cover everything they are spent straight away.",
   security: [{ apiKey: [] }],
   request: { params: IdParams, body: jsonBody(JobCheckoutBody) },
   responses: {
+    200: ok("Fully covered: the Points are spent and the Voucher used, nothing is left to pay", JobCheckoutCovered),
     201: ok("The checkout", JobCheckout),
     ...refusals,
-    409: problemResponse("The Job isn't Ready, or the Voucher and Points cover the whole bill"),
+    409: problemResponse("The Job isn't Ready, or nothing is left to pay"),
     422: problemResponse(
       "Points not in steps of 20 from 100, more than spendable or than the bill, Points Debt, or a Voucher that can't be used here",
     ),
