@@ -956,6 +956,33 @@ describe("a held Ownership Transfer", () => {
     ]);
   });
 
+  it("cancels the other claims on the plate when one is confirmed, and audits each", async () => {
+    const { booking, transfer } = await heldBooking();
+    const rival = await makeCustomer(pg.db);
+    const [other] = await pg.db
+      .insert(s.ownershipTransfer)
+      .values({
+        vehicleId: booking.vehicleId,
+        fromCustomerId: booking.customerId,
+        toCustomerId: rival.id,
+        status: "held",
+      })
+      .returning();
+
+    await checkedIn(booking.id, { mileageKm: 1, termsAcceptedVersion: TERMS_VERSION, confirmTransferId: transfer.id });
+    const claims = await pg.db
+      .select()
+      .from(s.ownershipTransfer)
+      .where(eq(s.ownershipTransfer.vehicleId, booking.vehicleId));
+    expect(Object.fromEntries(claims.map((c) => [c.id, c.status]))).toEqual({
+      [transfer.id]: "confirmed",
+      [other!.id]: "cancelled",
+    });
+    expect(await auditFor([other!.id])).toEqual([
+      expect.objectContaining({ action: "ownership.cancel", customer_id: rival.id, branch_id: branchId }),
+    ]);
+  });
+
   it("refuses another Vehicle's transfer, a missing one, or one already confirmed, all alike", async () => {
     const { booking } = await heldBooking();
     const other = await heldBooking();

@@ -45,9 +45,12 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   // a plate in someone else's Garage comes back held, with nothing about its owner
   app.openapi(clubVehicleCreateRoute, async (c) => {
-    const actor = { loginId: c.get("auth").login.id, customerId: memberCustomerId(c), clientIp: c.get("clientIp") };
+    const customerId = memberCustomerId(c);
+    if (!can(c.get("member"), "profile.edit", { customerId }).ok) return problem(c, 404, "not-found");
+    const actor = { loginId: c.get("auth").login.id, customerId, clientIp: c.get("clientIp") };
     const added = await addVehicle(db, audit, actor, c.req.valid("json"));
-    return added.ok ? c.json(added.vehicle, 201) : problem(c, 409, added.reason);
+    if (added.ok) return c.json(added.vehicle, 201);
+    return added.reason === "already-in-garage" ? problem(c, 409, added.reason) : problem(c, 422, added.reason);
   });
 
   app.openapi(clubBookingQrRoute, async (c) => {

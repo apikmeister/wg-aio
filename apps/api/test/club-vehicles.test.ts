@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { Garage, OwnedVehicleDetail, Problem, VehicleSummary } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
+import { normalisePlate } from "../src/plate.js";
 import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { makeCustomer, makeVehicle } from "./fixtures.js";
@@ -25,7 +26,7 @@ const vehiclesWithPlate = (plate: string) =>
   pg.db
     .select()
     .from(s.vehicle)
-    .where(eq(s.vehicle.plateNormalised, plate.replace(/\W/g, "").toUpperCase()));
+    .where(eq(s.vehicle.plateNormalised, normalisePlate(plate)));
 
 const city = { plate: " wxy  4401 ", make: "Honda", model: "City", colour: "Meteoroid Grey", sizeClass: "S" };
 
@@ -98,14 +99,14 @@ describe("POST /api/club/vehicles", () => {
 
   describe("a plate in someone else's Garage", () => {
     let seller: Awaited<ReturnType<typeof makeCustomer>>;
-    let car: Awaited<ReturnType<typeof makeVehicle>>;
+    let theirs: Awaited<ReturnType<typeof makeVehicle>>;
     let buyer: Awaited<ReturnType<typeof signInByOtp>>;
     let res: Response;
     let text: string;
 
     beforeAll(async () => {
       seller = await makeCustomer(pg.db, { name: "Seller Test" });
-      car = await makeVehicle(pg.db, seller.id, { plate: "VCD 3303", make: "Toyota", model: "Vios" });
+      theirs = await makeVehicle(pg.db, seller.id, { plate: "VCD 3303", make: "Toyota", model: "Vios" });
       buyer = await signInByOtp(t, pg.db);
       res = await add(buyer.cookie, { plate: "vcd3303", make: "Toyota", model: "Yaris", sizeClass: "M" });
       text = await res.text();
@@ -113,14 +114,17 @@ describe("POST /api/club/vehicles", () => {
 
     it("is held for the Member, showing the plate and nothing else about the Vehicle or its owner", async () => {
       expect(res.status).toBe(201);
-      expect(JSON.parse(text)).toEqual({ id: car.id, plate: "VCD 3303", ownership: "held" });
+      expect(JSON.parse(text)).toEqual({ id: theirs.id, plate: "VCD 3303", ownership: "held" });
       const digits = seller.phone.replace(/\D/g, "");
       for (const secret of [seller.id, seller.name, seller.phone, digits, "Vios"]) expect(text).not.toContain(secret);
-      expect(await garageOf(buyer.cookie)).toEqual([{ id: car.id, plate: "VCD 3303", ownership: "held" }]);
+      expect(await garageOf(buyer.cookie)).toEqual([{ id: theirs.id, plate: "VCD 3303", ownership: "held" }]);
     });
 
     it("records a held Ownership Transfer and leaves the Vehicle with its owner", async () => {
-      const transfers = await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.vehicleId, car.id));
+      const transfers = await pg.db
+        .select()
+        .from(s.ownershipTransfer)
+        .where(eq(s.ownershipTransfer.vehicleId, theirs.id));
       expect(transfers).toEqual([
         expect.objectContaining({
           fromCustomerId: seller.id,
@@ -129,7 +133,7 @@ describe("POST /api/club/vehicles", () => {
           confirmedAt: null,
         }),
       ]);
-      const [row] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, car.id));
+      const [row] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, theirs.id));
       expect(row).toMatchObject({ ownerCustomerId: seller.id, model: "Vios", sizeClass: "M" });
       expect(await vehiclesWithPlate("VCD3303")).toHaveLength(1);
 
@@ -144,7 +148,7 @@ describe("POST /api/club/vehicles", () => {
           customer_id: buyer.me.customerId,
           target_type: "ownership_transfer",
           target_id: transfers[0]!.id,
-          after: { status: "held", vehicleId: car.id },
+          after: { status: "held", vehicleId: theirs.id },
         },
       ]);
     });
@@ -154,27 +158,52 @@ describe("POST /api/club/vehicles", () => {
       expect(again.status).toBe(409);
       expect(await slugOf(again)).toBe("/problems/already-in-garage");
       expect(
-        await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.vehicleId, car.id)),
+        await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.vehicleId, theirs.id)),
       ).toHaveLength(1);
     });
   });
 
-  it("holds a Wheelersgate Stock plate as a transfer from Wheelersgate", async () => {
+  it("lets several Members hold a claim on the same plate", async () => {
+    const seller = await makeCustomer(pg.db);
+    const theirs = await makeVehicle(pg.db, seller.id, { plate: "VCE 3404" });
+    const first = await signInByOtp(t, pg.db);
+    const second = await signInByOtp(t, pg.db);
+    const body = { plate: "VCE 3404", make: "Toyota", model: "Vios", sizeClass: "M" };
+    expect((await add(first.cookie, body)).status).toBe(201);
+    expect((await add(second.cookie, body)).status).toBe(201);
+    const claims = await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.vehicleId, theirs.id));
+    expect(claims.map((c) => [c.toCustomerId, c.status]).sort()).toEqual(
+      [
+        [first.me.customerId, "held"],
+        [second.me.customerId, "held"],
+      ].sort(),
+    );
+  });
+
+  it("refuses a Wheelersgate Stock plate without saying why, and holds nothing", async () => {
     const [stock] = await pg.db
       .insert(s.vehicle)
       .values({ plate: "VEF 4404", make: "Mazda", model: "CX-5", sizeClass: "L", isStock: true })
       .returning();
     const someone = await signInByOtp(t, pg.db);
-    const res = await add(someone.cookie, { plate: "VEF 4404", make: "Mazda", model: "CX-5", sizeClass: "L" });
-    expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: stock!.id, plate: "VEF 4404", ownership: "held" });
-    const transfers = await pg.db
-      .select()
-      .from(s.ownershipTransfer)
-      .where(eq(s.ownershipTransfer.vehicleId, stock!.id));
-    expect(transfers).toEqual([
-      expect.objectContaining({ fromCustomerId: null, toCustomerId: someone.me.customerId, status: "held" }),
-    ]);
+    const res = await add(someone.cookie, { plate: "vef4404", make: "Mazda", model: "CX-5", sizeClass: "L" });
+    expect(res.status).toBe(422);
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ type: "/problems/vehicle-not-addable" });
+    expect(text.toLowerCase()).not.toContain("stock");
+    expect(text).not.toContain(stock!.id);
+    expect(await pg.db.select().from(s.ownershipTransfer).where(eq(s.ownershipTransfer.vehicleId, stock!.id))).toEqual(
+      [],
+    );
+    expect(await garageOf(someone.cookie)).toEqual([]);
+  });
+
+  it("makes one Vehicle when the same plate is added twice at once", async () => {
+    const someone = await signInByOtp(t, pg.db);
+    const body = { plate: "VFG 5050", make: "Honda", model: "Jazz", sizeClass: "S" };
+    const replies = await Promise.all([add(someone.cookie, body), add(someone.cookie, body)]);
+    expect(replies.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await vehiclesWithPlate("VFG 5050")).toHaveLength(1);
   });
 
   it("rejects missing, malformed and unknown fields and adds nothing", async () => {

@@ -78,6 +78,13 @@
       "when": 1796626920556,
       "tag": "0010_job_balance_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796642319774,
+      "tag": "0011_transfer_cancelled",
+      "breakpoints": true
     }
   ]
 }

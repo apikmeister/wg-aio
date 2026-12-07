@@ -9,7 +9,7 @@ import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { bookingRequests, HOLD_MINUTES, lineFields, offeredStart, startsFrom } from "./request.js";
-import { claimSlot, holdOrConfirm, nextStarts } from "./service.js";
+import { claimHeldBy, claimSlot, holdOrConfirm, nextStarts } from "./service.js";
 import type { Claim } from "./service.js";
 import { currentTerms } from "./terms.js";
 
@@ -27,6 +27,9 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [booked] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
     const ownerCustomerId = booked?.ownerCustomerId;
     if (!booked || !ownerCustomerId || !can(member, "booking.create", { customerId: ownerCustomerId }).ok) {
+      if (booked && (await claimHeldBy(db, booked.id, member.customerId))) {
+        return { refused: problem(c, 409, "vehicle-held") };
+      }
       return { refused: problem(c, 404, "not-found") };
     }
     return requests.menuContext(c, branchId, { ...booked, ownerCustomerId });

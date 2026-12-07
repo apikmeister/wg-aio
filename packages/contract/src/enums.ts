@@ -19,7 +19,7 @@ export const SERVICE_PRICING = ["size_class", "quotation"] as const;
 export const OTP_PURPOSES = ["sign_in", "change_phone"] as const;
 export const AUTH_TOKEN_KINDS = ["staff_invite", "password_reset", "email_verify", "site_hop"] as const;
 
-export const TRANSFER_STATUSES = ["held", "confirmed"] as const;
+export const TRANSFER_STATUSES = ["held", "confirmed", "cancelled"] as const;
 export const TERMS_CHANNELS = ["online", "at_checkin"] as const;
 
 export const BOOKING_KINDS = ["service", "inspection_visit", "quotation_work"] as const;

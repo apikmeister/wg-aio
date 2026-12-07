@@ -9427,7 +9427,7 @@
             }
           },
           "409": {
-            "description": "The Vehicle has a held Ownership Transfer: confirm it at a branch first",
+            "description": "The Customer's own claim on this Vehicle is still held: confirm it at a branch first",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9724,7 +9724,7 @@
             }
           },
           "409": {
-            "description": "The Vehicle has a held Ownership Transfer: confirm it at a branch first",
+            "description": "The Customer's own claim on this Vehicle is still held: confirm it at a branch first",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11562,7 +11562,7 @@
             }
           },
           "409": {
-            "description": "The Vehicle has a held Ownership Transfer",
+            "description": "The Customer's own claim on this Vehicle is still held",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12007,6 +12007,16 @@
           },
           "409": {
             "description": "The plate is already in this Customer's Garage",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "That Vehicle can't be added",
             "content": {
               "application/problem+json": {
                 "schema": {

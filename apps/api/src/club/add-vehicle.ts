@@ -4,18 +4,19 @@ import type { VehicleCreateBody, VehicleSummary } from "@wg/contract";
 import type { AuditWriter } from "../audit.js";
 import type { Db } from "../db/client.js";
 import { ownershipTransfer, vehicle } from "../db/schema/index.js";
+import { normalisePlate } from "../plate.js";
 
 type Body = z.infer<typeof VehicleCreateBody>;
 type Actor = { loginId: string; customerId: string; clientIp?: string | undefined };
-type Added = { ok: true; vehicle: z.infer<typeof VehicleSummary> } | { ok: false; reason: "already-in-garage" };
+type Added =
+  | { ok: true; vehicle: z.infer<typeof VehicleSummary> }
+  | { ok: false; reason: "already-in-garage" | "vehicle-not-addable" };
 
-// the same rule as the generated plate_normalised column
-const normalise = (plate: string) => plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const tidy = (plate: string) => plate.trim().toUpperCase().replace(/\s+/g, " ");
 
 export async function addVehicle(db: Db, audit: AuditWriter, actor: Actor, body: Body): Promise<Added> {
   const plate = tidy(body.plate);
-  const key = normalise(plate);
+  const key = normalisePlate(plate);
   const { customerId } = actor;
   const by = { actorLoginId: actor.loginId, customerId };
   const ctx = { clientIp: actor.clientIp };
@@ -47,6 +48,8 @@ export async function addVehicle(db: Db, audit: AuditWriter, actor: Actor, body:
     if (heldForMe.length || found.some((v) => v.ownerCustomerId === customerId)) {
       return { ok: false, reason: "already-in-garage" };
     }
+    // Stock is sold through the showroom, and the refusal doesn't say so
+    if (found.some((v) => v.isStock)) return { ok: false, reason: "vehicle-not-addable" };
 
     const theirs = found[0];
     if (theirs) {

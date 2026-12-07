@@ -104,6 +104,16 @@ describe("can()", () => {
     }
   });
 
+  it("lets a Customer change only their own records, like their Garage, and no Staff role does it for them", () => {
+    const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
+    expect(can(ahmad, "profile.edit", { customerId: "c-ahmad" }).ok).toBe(true);
+    expect(can(ahmad, "profile.edit", { customerId: "c-farah" }).ok).toBe(false);
+    expect(can(ahmad, "profile.edit", {}).ok).toBe(false);
+    for (const staff of [owner, manager, frontDesk, detailer, sales]) {
+      expect(can(staff, "profile.edit", { customerId: "c-ahmad" }).ok).toBe(false);
+    }
+  });
+
   it("needs a Manager PIN for voids, and Front Desk can only ask for one", () => {
     expect(can(manager, "payment.void", { branchId: "cheras" })).toEqual({ ok: true, needs: "managerPin" });
     expect(can(manager, "payment.void", { branchId: "kd" }).ok).toBe(false);

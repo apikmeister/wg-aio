@@ -221,7 +221,7 @@ export const clubQuotationRequestCreateRoute = createRoute({
     401: signedOut,
     403: problemResponse("Not the club site, or no Origin"),
     404: problemResponse("No such Branch, or not this Customer's Vehicle"),
-    409: problemResponse("The Vehicle has a held Ownership Transfer"),
+    409: problemResponse("The Customer's own claim on this Vehicle is still held"),
     422: problemResponse("The Branch does no PPF or window film"),
   },
 });

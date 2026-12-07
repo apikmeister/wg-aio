@@ -14,7 +14,7 @@ import { can } from "../auth/permissions.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { HOLD_MINUTES } from "../bookings/request.js";
 import { loadBranch } from "../bookings/schedule.js";
-import { claimSlot, holdOrConfirm, nextStarts, vehicleHeld } from "../bookings/service.js";
+import { claimHeldBy, claimSlot, holdOrConfirm, nextStarts } from "../bookings/service.js";
 import type { Claim } from "../bookings/service.js";
 import { currentTerms } from "../bookings/terms.js";
 import {
@@ -81,12 +81,12 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [car] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
     const customerId = car?.ownerCustomerId;
     if (!customerId || !can(c.get("member"), "quotation.act", { customerId }).ok) {
+      if (car && (await claimHeldBy(db, car.id, c.get("member").customerId))) return problem(c, 409, "vehicle-held");
       return problem(c, 404, "not-found");
     }
     const [place] = await db.select({ doesFilm: branch.doesFilm }).from(branch).where(eq(branch.id, branchId));
     if (!place) return problem(c, 404, "not-found");
     if (!place.doesFilm) return problem(c, 422, "no-film-here");
-    if (await vehicleHeld(db, vehicleId)) return problem(c, 409, "vehicle-held");
 
     const [row] = await db
       .insert(quotationRequest)
@@ -149,8 +149,10 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { customerId } = request;
 
     const [car] = await db.select().from(vehicle).where(eq(vehicle.id, request.vehicleId));
-    if (car?.ownerCustomerId !== customerId) return problem(c, 404, "not-found");
-    if (await vehicleHeld(db, car.id)) return problem(c, 409, "vehicle-held");
+    if (car?.ownerCustomerId !== customerId) {
+      if (car && (await claimHeldBy(db, car.id, customerId))) return problem(c, 409, "vehicle-held");
+      return problem(c, 404, "not-found");
+    }
 
     const { start: startAt, acceptTermsVersion } = c.req.valid("json");
     const start = new Date(startAt);

@@ -153,6 +153,7 @@ export const clubVehicleCreateRoute = createRoute({
     403: problemResponse("Not the club site, or no Origin"),
     404: problemResponse("Not a Member"),
     409: problemResponse("The plate is already in this Customer's Garage"),
+    422: problemResponse("That Vehicle can't be added"),
   },
 });
 

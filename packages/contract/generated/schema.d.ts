@@ -2018,7 +2018,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Vehicle has a held Ownership Transfer: confirm it at a branch first */
+                /** @description The Customer's own claim on this Vehicle is still held: confirm it at a branch first */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2301,7 +2301,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Vehicle has a held Ownership Transfer: confirm it at a branch first */
+                /** @description The Customer's own claim on this Vehicle is still held: confirm it at a branch first */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4231,7 +4231,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Vehicle has a held Ownership Transfer */
+                /** @description The Customer's own claim on this Vehicle is still held */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4715,6 +4715,15 @@ export interface paths {
                 };
                 /** @description The plate is already in this Customer's Garage */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description That Vehicle can't be added */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
