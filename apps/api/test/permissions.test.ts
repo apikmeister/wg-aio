@@ -74,6 +74,19 @@ describe("can()", () => {
     expect(can(ahmad, "booking.staffCreate", { customerId: "c-ahmad", branchId: "cheras" }).ok).toBe(false);
   });
 
+  it("lets a Customer reschedule and cancel only their own Bookings; staff only at their Branch", () => {
+    const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
+    for (const key of ["booking.reschedule", "booking.cancel"] as const) {
+      expect(can(ahmad, key, { customerId: "c-ahmad" }).ok).toBe(true);
+      expect(can(ahmad, key, { customerId: "c-farah" }).ok).toBe(false);
+      expect(can(frontDesk, key, { branchId: "cheras", customerId: "c-ahmad" }).ok).toBe(true);
+      expect(can(frontDesk, key, { branchId: "klang", customerId: "c-ahmad" }).ok).toBe(false);
+      expect(can(frontDesk, key, { branchId: "cheras", customerId: "c-nurul" }).ok).toBe(false);
+      expect(can(detailer, key, { branchId: "cheras", customerId: "c-ahmad" }).ok).toBe(false);
+      expect(can(sales, key, { customerId: "c-ahmad" }).ok).toBe(false);
+    }
+  });
+
   it("lets a Customer read only their own Member App records", () => {
     const ahmad: Login = { id: "ahmad", role: "customer", branchId: null, customerId: "c-ahmad" };
     expect(can(ahmad, "club.view", { customerId: "c-ahmad" }).ok).toBe(true);

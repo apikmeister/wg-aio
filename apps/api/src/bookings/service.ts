@@ -96,11 +96,20 @@ export function claimSlot<T>(db: Db, claim: Claim, { before, after }: Steps<T>):
 }
 
 // what the loser of a race sees instead
-export async function nextStarts(db: Reader, schedule: BranchSchedule, slots: Slot[], after: Date, bayType: BayType) {
+export async function nextStarts(
+  db: Reader,
+  schedule: BranchSchedule,
+  slots: Slot[],
+  after: Date,
+  bayType: BayType,
+  movingBookingId?: string,
+) {
   const free = await schedule.withFreeBays(
     db,
     slots.filter((s) => s.start > after),
     bayType,
+    undefined,
+    movingBookingId,
   );
   return free.slice(0, 3).map((s) => s.start.toISOString());
 }

@@ -1,0 +1,303 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import {
+  BAY_TYPES,
+  BOOKING_KINDS,
+  BOOKING_SOURCES,
+  BOOKING_STATUSES,
+  DEPOSIT_OUTCOMES,
+  PAYMENT_CHANNELS,
+  PAYMENT_KINDS,
+  PAYMENT_METHODS,
+  SIZE_CLASSES,
+} from "../enums.js";
+import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams } from "../shared.js";
+import { Booking, BookingAvailability, BookingAvailabilityQuery, BookingOptions, BookingStart } from "./booking.js";
+import { BranchRef, LocalText } from "./club.js";
+
+const ok = <T extends z.ZodType>(description: string, schema: T) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+
+const signedOut = problemResponse("Not signed in");
+const invalid = problemResponse("Invalid input");
+const notTheirs = problemResponse("No such Booking, or not this Customer's");
+const notOpen = problemResponse("The Booking isn't waiting for its visit any more");
+
+export const BookingDetailLine = z
+  .strictObject({
+    serviceId: z.uuid().nullable(),
+    name: LocalText,
+    priceSen: z.number().int(),
+    durationMin: z.number().int(),
+  })
+  .openapi("BookingDetailLine");
+
+export const BookingDetail = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    kind: z.enum(BOOKING_KINDS),
+    status: z.enum(BOOKING_STATUSES),
+    source: z.enum(BOOKING_SOURCES),
+    branch: BranchRef,
+    vehicle: z.strictObject({
+      id: z.uuid(),
+      plate: z.string().nullable(),
+      make: z.string().nullable(),
+      model: z.string().nullable(),
+      sizeClass: z.enum(SIZE_CLASSES),
+    }),
+    start: z.iso.datetime(),
+    readyAt: z.iso.datetime(),
+    holdExpiresAt: z.iso.datetime().nullable(),
+    lines: z.array(BookingDetailLine),
+    deposit: z.strictObject({
+      requiredSen: z.number().int(),
+      paidSen: z.number().int(),
+      outcome: z.enum(DEPOSIT_OUTCOMES).nullable(),
+      // the mock payment page while the Deposit is still due
+      checkoutId: z.uuid().nullable(),
+    }),
+    // null on a staff-made Booking until the Customer accepts the Terms at check-in
+    termsVersion: z.number().int().nullable(),
+    cutoff: z.strictObject({ at: z.iso.datetime(), hours: z.number().int(), passed: z.boolean() }),
+    // what a cancel now would do with the Deposit; null when it can't be cancelled
+    ifCancelled: z
+      .strictObject({ depositOutcome: z.enum(["kept", "refunded"]).nullable(), refundSen: z.number().int() })
+      .nullable(),
+    canReschedule: z.boolean(),
+    canCancel: z.boolean(),
+  })
+  .openapi("BookingDetail");
+
+export const AdminBookingDetail = BookingDetail.extend({
+  bay: z.strictObject({ id: z.uuid(), code: z.string(), type: z.enum(BAY_TYPES) }),
+  // in full: Front Desk calls the Customer about their own Branch's Bookings
+  customer: z.strictObject({ id: z.uuid(), name: z.string(), phone: z.string() }),
+  payments: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      kind: z.enum(PAYMENT_KINDS),
+      channel: z.enum(PAYMENT_CHANNELS),
+      method: z.enum(PAYMENT_METHODS),
+      amountSen: z.number().int(),
+      paidAt: z.iso.datetime(),
+    }),
+  ),
+}).openapi("AdminBookingDetail");
+
+export const BookingRescheduleBody = z
+  .strictObject({ start: z.iso.datetime({ offset: true }).openapi({ description: "A start from availability" }) })
+  .openapi("BookingRescheduleBody");
+
+export const RescheduleAvailabilityQuery = z
+  .strictObject({ date: z.iso.date() })
+  .openapi("RescheduleAvailabilityQuery");
+
+export const RescheduleAvailability = z
+  .strictObject({
+    date: z.iso.date(),
+    durationMin: z.number().int(),
+    bayType: z.enum(BAY_TYPES),
+    hours: z.strictObject({ opensAt: z.iso.datetime(), closesAt: z.iso.datetime() }).nullable(),
+    starts: z.array(BookingStart),
+  })
+  .openapi("RescheduleAvailability");
+
+export const clubBookingRoute = createRoute({
+  method: "get",
+  path: "/api/club/bookings/{id}",
+  summary: "One of the signed-in Customer's Bookings, with the cut-off and what a cancel would do with the Deposit",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("Booking", BookingDetail),
+    400: invalid,
+    401: signedOut,
+    403: problemResponse("Not the club site"),
+    404: notTheirs,
+  },
+});
+
+export const clubRescheduleAvailabilityRoute = createRoute({
+  method: "get",
+  path: "/api/club/bookings/{id}/availability",
+  summary: "The starts on one day the Booking can move to, for the same work",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: RescheduleAvailabilityQuery },
+  responses: {
+    200: ok("Starts", RescheduleAvailability),
+    400: invalid,
+    401: signedOut,
+    403: problemResponse("Not the club site"),
+    404: notTheirs,
+  },
+});
+
+export const clubBookingRescheduleRoute = createRoute({
+  method: "post",
+  path: "/api/club/bookings/{id}/reschedule",
+  summary:
+    "Move the Booking to another start, up to the cut-off. The new Bay time is claimed and the old one freed together; the Deposit and Booking Terms carry over.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(BookingRescheduleBody) },
+  responses: {
+    200: ok("The Booking, moved", BookingDetail),
+    400: invalid,
+    401: signedOut,
+    403: problemResponse("Not the club site, or no Origin"),
+    404: notTheirs,
+    409: problemResponse("Past the cut-off, not confirmed, or the time was just taken (with nextStarts)"),
+    422: problemResponse("The start isn't offered"),
+  },
+});
+
+export const clubBookingCancelRoute = createRoute({
+  method: "post",
+  path: "/api/club/bookings/{id}/cancel",
+  summary:
+    "Cancel the Booking, up to the cut-off. The Booking Terms it was made under decide whether the Deposit is refunded.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Booking, cancelled", BookingDetail),
+    400: invalid,
+    401: signedOut,
+    403: problemResponse("Not the club site, or no Origin"),
+    404: notTheirs,
+    409: problemResponse("Past the cut-off, or the Booking isn't waiting for its visit any more"),
+  },
+});
+
+const DEPOSIT_COUNTER_METHODS = ["duitnow_qr", "debit_card", "credit_card"] as const;
+
+// no prices from the client: the server prices every line
+export const StaffBookingBody = z
+  .strictObject({
+    branchId: z.uuid(),
+    vehicleId: z.uuid(),
+    serviceIds: z
+      .array(z.uuid())
+      .min(1)
+      .max(10)
+      .refine((ids) => new Set(ids).size === ids.length, { message: "A Service is listed twice" }),
+    start: z.iso.datetime({ offset: true }),
+    deposit: z
+      .discriminatedUnion("via", [
+        z.strictObject({ via: z.literal("link") }),
+        z.strictObject({ via: z.literal("counter"), method: z.enum(DEPOSIT_COUNTER_METHODS) }),
+      ])
+      .optional()
+      .openapi({
+        description:
+          "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link.",
+      }),
+  })
+  .openapi("StaffBookingBody");
+
+export const StaffBooking = Booking.extend({
+  source: z.literal("staff"),
+  customerId: z.uuid(),
+}).openapi("StaffBooking");
+
+export const StaffBookingOptionsQuery = z
+  .strictObject({ branchId: z.uuid(), vehicleId: z.uuid() })
+  .openapi("StaffBookingOptionsQuery");
+
+export const adminBookingOptionsRoute = createRoute({
+  method: "get",
+  path: "/api/admin/booking/options",
+  summary: "What staff can book for a Customer's Vehicle at their Branch, priced for its Size Class",
+  security: [{ apiKey: [] }],
+  request: { query: StaffBookingOptionsQuery },
+  responses: {
+    200: ok("Options", BookingOptions),
+    ...adminRefusals("No such Branch or Vehicle"),
+    409: problemResponse("The Vehicle has a held Ownership Transfer: confirm it first"),
+  },
+});
+
+export const adminBookingAvailabilityRoute = createRoute({
+  method: "get",
+  path: "/api/admin/booking/availability",
+  summary: "Every start on one day where a suitable Bay is free for the whole work, as for an online Booking",
+  security: [{ apiKey: [] }],
+  request: { query: BookingAvailabilityQuery },
+  responses: {
+    200: ok("Starts", BookingAvailability),
+    ...adminRefusals("No such Branch or Vehicle"),
+    409: problemResponse("The Vehicle has a held Ownership Transfer: confirm it first"),
+    422: problemResponse("An Add-on rule is broken, or the Branch doesn't offer a Service"),
+  },
+});
+
+export const staffBookingCreateRoute = createRoute({
+  method: "post",
+  path: "/api/admin/bookings",
+  summary:
+    "Book for a Customer at the actor's Branch. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(StaffBookingBody) },
+  responses: {
+    201: ok("Held, or confirmed", StaffBooking),
+    ...adminRefusals("No such Branch or Vehicle"),
+    409: problemResponse("The Vehicle is held, or the time was just taken: nextStarts lists the next free ones"),
+    422: problemResponse("An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered"),
+  },
+});
+
+export const adminBookingRoute = createRoute({
+  method: "get",
+  path: "/api/admin/bookings/{id}",
+  summary: "One of the Branch's Bookings, with its payments, the cut-off and what a cancel would do with the Deposit",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("Booking", AdminBookingDetail),
+    ...adminRefusals("No such Booking"),
+  },
+});
+
+export const adminRescheduleAvailabilityRoute = createRoute({
+  method: "get",
+  path: "/api/admin/bookings/{id}/availability",
+  summary: "The starts on one day the Booking can move to, for the same work",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: RescheduleAvailabilityQuery },
+  responses: {
+    200: ok("Starts", RescheduleAvailability),
+    ...adminRefusals("No such Booking"),
+  },
+});
+
+export const adminBookingRescheduleRoute = createRoute({
+  method: "post",
+  path: "/api/admin/bookings/{id}/reschedule",
+  summary:
+    "Move the Booking to another start, at any time. The new Bay time is claimed and the old one freed together; the Deposit and Booking Terms carry over.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(BookingRescheduleBody) },
+  responses: {
+    200: ok("The Booking, moved", AdminBookingDetail),
+    ...adminRefusals("No such Booking"),
+    409: problemResponse("Not confirmed, or the time was just taken (with nextStarts)"),
+    422: problemResponse("The start isn't offered"),
+  },
+});
+
+export const adminBookingCancelRoute = createRoute({
+  method: "post",
+  path: "/api/admin/bookings/{id}/cancel",
+  summary:
+    "Cancel the Booking. Inside the cut-off the Deposit is kept, outside it refunded, as the Booking Terms it was made under say.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Booking, cancelled", AdminBookingDetail),
+    ...adminRefusals("No such Booking"),
+    409: notOpen,
+  },
+});

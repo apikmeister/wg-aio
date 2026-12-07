@@ -62,7 +62,8 @@ export type ProblemSlug =
   | "points-over-bill"
   | "voucher-not-usable"
   | "voucher-already-used"
-  | "fully-covered";
+  | "fully-covered"
+  | "past-cutoff";
 
 type Extra = {
   errors?: { path: string; message: string }[];

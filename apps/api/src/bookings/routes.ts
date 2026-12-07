@@ -4,86 +4,48 @@ import { eq } from "drizzle-orm";
 import { bookingAvailabilityRoute, bookingCreateRoute, bookingOptionsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { branch, customer, termsAcceptance, vehicle } from "../db/schema/index.js";
+import { termsAcceptance, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { numberSettings } from "../settings.js";
-import { discountPctFor } from "../tier-discount.js";
-import { addDays, MINUTE, mytDay } from "../time.js";
+import { MINUTE } from "../time.js";
 import { actorAudit } from "../http/actor-audit.js";
-import { addOnRules, menuFor, pickServices } from "./menu.js";
-import { depositRule, totals } from "./pricing.js";
-import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
-import { claimSlot, holdOrConfirm, nextStarts, vehicleHeld } from "./service.js";
+import { bookingRequests, HOLD_MINUTES, lineFields, offeredStart, startsFrom } from "./request.js";
+import { claimSlot, holdOrConfirm, nextStarts } from "./service.js";
 import type { Claim } from "./service.js";
 import { currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };
 
-export const HOLD_MINUTES = 15;
+export { HOLD_MINUTES };
 
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, audit, outbox } = deps;
+  const { db, audit, outbox } = deps;
+
+  const requests = bookingRequests(deps);
 
   // someone else's Vehicle, or no Vehicle at all, looks the same from outside
   async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {
     const member = c.get("member");
     const [car] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
-    if (!car?.ownerCustomerId || !can(member, "booking.create", { customerId: car.ownerCustomerId }).ok) {
+    const ownerCustomerId = car?.ownerCustomerId;
+    if (!ownerCustomerId || !can(member, "booking.create", { customerId: ownerCustomerId }).ok) {
       return { refused: problem(c, 404, "not-found") };
     }
-    if (await vehicleHeld(db, car.id)) return { refused: problem(c, 409, "vehicle-held") };
-    const [place] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, branchId));
-    if (!place) return { refused: problem(c, 404, "not-found") };
-    const [owner] = await db.select({ tier: customer.tier }).from(customer).where(eq(customer.id, car.ownerCustomerId));
-    const tierDiscountPct = await discountPctFor(db, owner!.tier);
-    return { car, branchId, tierDiscountPct, menu: await menuFor(db, branchId, car.sizeClass) };
+    return requests.menuContext(c, branchId, { ...car, ownerCustomerId });
   }
 
-  // the picked Services checked against the Branch's menu and the Add-on rules
   async function resolveBookingRequest(c: Ctx, request: BookingRequest) {
     const context = await bookingContext(c, request);
     if ("refused" in context) return { refused: context.refused };
-    const picked = pickServices(context.menu, request.serviceIds);
-    if (!picked.ok) {
-      return { refused: problem(c, 422, picked.slug, { errors: [{ path: "serviceIds", message: picked.message }] }) };
-    }
-    const workMin = roundToGrid(picked.items.reduce((sum, i) => sum + i.durationMin, 0));
-    const now = await clock.now();
-    const { "booking.lead_minutes": leadMin } = await numberSettings(db, ["booking.lead_minutes"]);
-    return {
-      ...context,
-      items: picked.items,
-      price: totals(picked.items, context.tierDiscountPct, await depositRule(db)),
-      workMin,
-      bayType: heaviest(picked.items.map((i) => i.bayType)),
-      now,
-      leadMs: leadMin * MINUTE,
-      schedule: await loadBranch(db, request.branchId, now),
-    };
-  }
-
-  type Resolved = Exclude<Awaited<ReturnType<typeof resolveBookingRequest>>, { refused: unknown }>;
-
-  // the starts from this day to the end of the booking window
-  function startsFrom(resolved: Resolved, from: Date) {
-    const { now, schedule, workMin, leadMs } = resolved;
-    const slots = [];
-    const lastDay = mytDay(new Date(now.getTime() + WINDOW));
-    for (let day = mytDay(from); day <= lastDay; day = addDays(day, 1))
-      slots.push(...schedule.slotsOn(day, workMin, leadMs));
-    return slots;
+    return requests.resolve(c, context, request.serviceIds);
   }
 
   app.openapi(bookingCreateRoute, async (c) => {
     const { start: startAt, acceptTermsVersion, ...request } = c.req.valid("json");
     const resolved = await resolveBookingRequest(c, request);
     if ("refused" in resolved) return resolved.refused;
-    const customerId = resolved.car.ownerCustomerId!;
-    const start = new Date(startAt);
-    const slot = resolved.schedule
-      .slotsOn(mytDay(start), resolved.workMin, resolved.leadMs)
-      .find((s) => s.start.getTime() === start.getTime());
+    const customerId = resolved.car.ownerCustomerId;
+    const slot = offeredStart(resolved, new Date(startAt));
     if (!slot) return problem(c, 422, "start-not-offered");
     const terms = await currentTerms(db, customerId, resolved.now);
     if (terms && !terms.acceptedAt && acceptTermsVersion !== terms.version) {
@@ -94,11 +56,7 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const record = actorAudit(c, audit, { branchId: resolved.branchId, customerId });
     const { depositSen } = resolved.price;
     const holdExpiresAt = depositSen > 0 ? new Date(resolved.now.getTime() + HOLD_MINUTES * MINUTE) : null;
-    const lines = resolved.items.map((item) => ({
-      serviceId: item.id,
-      priceSen: item.priceSen,
-      durationMin: item.durationMin,
-    }));
+    const lines = lineFields(resolved);
     const claim: Claim = {
       schedule: resolved.schedule,
       slot,
@@ -173,50 +131,15 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(bookingOptionsRoute, async (c) => {
-    const { branchId, vehicleId } = c.req.valid("query");
-    const context = await bookingContext(c, { branchId, vehicleId });
+    const context = await bookingContext(c, c.req.valid("query"));
     if ("refused" in context) return context.refused;
-    const terms = await currentTerms(db, context.car.ownerCustomerId!, await clock.now());
-    return c.json(
-      {
-        branchId,
-        vehicleId,
-        sizeClass: context.car.sizeClass,
-        services: context.menu.map(({ id, code, name, bayType, isAddOn, priceSen, durationMin }) => ({
-          id,
-          code,
-          name,
-          bayType,
-          isAddOn,
-          priceSen,
-          durationMin,
-        })),
-        addOnRules: addOnRules(context.menu),
-        tierDiscountPct: context.tierDiscountPct,
-        terms: terms ? { version: terms.version, acceptedAt: terms.acceptedAt?.toISOString() ?? null } : null,
-      },
-      200,
-    );
+    return c.json(await requests.options(context), 200);
   });
 
   app.openapi(bookingAvailabilityRoute, async (c) => {
     const { date, ...request } = c.req.valid("query");
     const resolved = await resolveBookingRequest(c, request);
     if ("refused" in resolved) return resolved.refused;
-    const slots = resolved.schedule.slotsOn(date, resolved.workMin, resolved.leadMs);
-    const free = await resolved.schedule.withFreeBays(db, slots, resolved.bayType);
-    const hours = resolved.schedule.hoursOn(date);
-    return c.json(
-      {
-        date,
-        durationMin: resolved.workMin,
-        bayType: resolved.bayType,
-        hours: hours ? { opensAt: hours.open.toISOString(), closesAt: hours.close.toISOString() } : null,
-        starts: free.map((s) => ({ start: s.start.toISOString(), readyAt: s.end.toISOString() })),
-        ...resolved.price,
-        holdMinutes: HOLD_MINUTES,
-      },
-      200,
-    );
+    return c.json(await requests.availability(resolved, date), 200);
   });
 }
