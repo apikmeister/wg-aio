@@ -5,6 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { VehicleFacts } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -67,7 +68,6 @@ const openLink = "underline-offset-4 hover:underline";
 function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
   const t = useTranslations("club.garage");
   const locale = useLocale();
-  const tSizes = useTranslations("club.sizes");
   const name = vehicleName(vehicle);
   return (
     <div className="flex items-start justify-between gap-3">
@@ -75,20 +75,13 @@ function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
         <Link href={`/garage/${vehicle.id}`} className={`font-semibold break-words ${openLink}`}>
           {name}
         </Link>
-        <p className="text-sm text-muted">
-          {vehicle.plate && <span className="wg-display font-semibold text-foreground">{vehicle.plate}</span>}
-          {vehicle.colour && <span> · {vehicle.colour}</span>}
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          <Chip size="sm" variant="soft">
-            {t("size", { size: tSizes(vehicle.sizeClass) })}
-          </Chip>
+        <VehicleFacts vehicle={vehicle}>
           {vehicle.warranties.map((w) => (
             <Chip key={`${w.product}-${w.endsOn}`} size="sm" variant="soft" color="success">
               {t("warranty", { product: w.product, date: formatDate(w.endsOn, locale) })}
             </Chip>
           ))}
-        </div>
+        </VehicleFacts>
       </div>
       <Link
         href={`/book?vehicle=${vehicle.id}`}

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { AddVehicle } from "@/components/club/add-vehicle";
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
+import { ClubBackLink } from "@/components/club/nav";
 import { VehicleDetailScreen } from "@/components/club/vehicle-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { HELD, HELD_VEHICLE, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
@@ -12,7 +13,8 @@ import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/garage" }));
+const at = { path: "/garage" };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => at.path }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -27,6 +29,7 @@ afterAll(async () => {
 beforeEach(() => {
   backend.reset();
   vi.clearAllMocks();
+  at.path = "/garage";
 });
 
 const detail = (body: unknown) => backend.on("GET /api/club/vehicles/{id}", { status: 200, body });
@@ -41,7 +44,6 @@ describe("a Vehicle's page", () => {
     expect(screen.getByText("VFR 365")).toBeTruthy();
     expect(screen.getByText("Large size")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Book a visit" }).getAttribute("href")).toBe(`/book?vehicle=${X5}`);
-    expect(screen.getByRole("link", { name: /Garage/ }).getAttribute("href")).toBe("/garage");
 
     const warranty = screen.getByRole("region", { name: "Warranty" });
     expect(within(warranty).getByText("SunTek PPF")).toBeTruthy();
@@ -106,7 +108,18 @@ describe("a Vehicle's page", () => {
     backend.on("GET /api/club/vehicles/{id}", problemReply("not-found", 404));
     renderInApp(<VehicleDetailScreen id={X5} />);
     expect(await screen.findByText("This Vehicle isn't in your Garage.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Garage/ }).getAttribute("href")).toBe("/garage");
+  });
+
+  it("leads back to the Garage, from a Vehicle and from adding one", () => {
+    for (const path of [`/garage/${X5}`, "/garage/new"]) {
+      at.path = path;
+      const { unmount } = renderInApp(<ClubBackLink />);
+      expect(screen.getByRole("link", { name: /Back to Garage/ }).getAttribute("href")).toBe("/garage");
+      unmount();
+    }
+    at.path = "/garage";
+    renderInApp(<ClubBackLink />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows a failure in the Member's language with a retry", async () => {
@@ -213,21 +226,31 @@ describe("adding a Vehicle", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("can't be sent until a Size Class is picked", () => {
+    renderInApp(<AddVehicle />);
+    fillIn({ size: "" });
+    const button = screen.getByRole("button", { name: "Add to Garage" });
+    expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Large" }));
+    expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(false);
+  });
+
   it("shows the server's validation errors on the fields it names", async () => {
     backend.on(
       "POST /api/club/vehicles",
       problemReply("validation", 400, {
         errors: [
           { path: "plate", message: "Invalid string" },
-          { path: "sizeClass", message: "Invalid option" },
+          { path: "model", message: "Too big" },
+          { path: "somethingElse", message: "Unknown" },
         ],
       }),
     );
     renderInApp(<AddVehicle />);
-    fillIn({ plate: "--", size: "" });
+    fillIn({ plate: "--" });
     save();
     expect(await screen.findByText("Enter the plate as it's on the car, such as WXY 8812.")).toBeTruthy();
-    expect(screen.getByText("Pick a Size Class.")).toBeTruthy();
+    expect(screen.getByText("Enter the model, up to 60 characters.")).toBeTruthy();
     expect(screen.queryByText(/Enter the make/)).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -241,10 +264,19 @@ describe("adding a Vehicle", () => {
     expect(screen.getByText(/trace-0000/)).toBeTruthy();
   });
 
+  it("says plainly when a Vehicle can't be added", async () => {
+    backend.on("POST /api/club/vehicles", problemReply("vehicle-not-addable", 422));
+    renderInApp(<AddVehicle />);
+    fillIn();
+    save();
+    expect(await screen.findByText("That Vehicle can't be added.")).toBeTruthy();
+  });
+
   it("shows a failure in the Member's language", async () => {
     backend.on("POST /api/club/vehicles", problemReply("internal", 500));
     renderInApp(<AddVehicle />, "zh-CN");
     fireEvent.change(screen.getByRole("textbox", { name: "车牌" }), { target: { value: "wxy 4401" } });
+    fireEvent.click(screen.getByRole("radio", { name: "中型" }));
     fireEvent.click(screen.getByRole("button", { name: "加入车库" }));
     expect(await screen.findByText(/trace-0000/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "重试" })).toBeTruthy();

@@ -9,22 +9,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { SIZE_CLASSES } from "@wg/contract/client";
-import { BottomBar, choiceCard } from "@/components/club/parts";
-import { HeldNotice } from "@/components/club/vehicle-detail";
+import { BottomBar, HeldNotice, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, isRetryable } from "@/components/problem-state";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { GARAGE_KEY } from "@/lib/club";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
 const FIELDS = ["plate", "make", "model", "colour", "sizeClass"] as const;
 type Field = (typeof FIELDS)[number];
 
-// the fields a validation problem from the server names
-function fieldsIn(error: unknown): Field[] {
-  const raw = (error as { errors?: unknown } | null)?.errors;
-  const paths = Array.isArray(raw) ? raw.map((e) => (e as { path?: unknown } | null)?.path) : [];
-  return FIELDS.filter((f) => paths.includes(f));
-}
+// refusals this form words itself; anything else gets the shared wording
+const OWN_PROBLEMS = ["already-in-garage", "vehicle-not-addable"] as const;
+type OwnProblem = (typeof OWN_PROBLEMS)[number];
+const ownProblem = (slug: string) => OWN_PROBLEMS.find((p): p is OwnProblem => p === slug);
+const sizeClassOf = (value: unknown) => SIZE_CLASSES.find((s) => s === value) ?? null;
 
 export function AddVehicle() {
   const t = useTranslations("club.addVehicle");
@@ -51,17 +49,10 @@ function AddVehicleForm() {
   const [size, setSize] = useState<SizeClass | null>(null);
 
   const add = useMutation({
-    mutationFn: () =>
+    mutationFn: (sizeClass: SizeClass) =>
       dataOrThrow(
         api.POST("/api/club/vehicles", {
-          // the server checks every field; a missing Size Class comes back as its error
-          body: {
-            plate,
-            make,
-            model,
-            ...(colour.trim() ? { colour } : {}),
-            sizeClass: size as SizeClass,
-          },
+          body: { plate, make, model, ...(colour.trim() ? { colour } : {}), sizeClass },
         }),
       ),
     onSuccess: (added) => {
@@ -71,9 +62,12 @@ function AddVehicleForm() {
     },
   });
 
+  const send = () => {
+    if (size) add.mutate(size);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    add.mutate();
+    send();
   };
 
   if (add.data?.ownership === "held") {
@@ -102,9 +96,9 @@ function AddVehicleForm() {
   }
 
   const problem = add.isError ? problemInfo(add.error) : null;
-  const invalid = add.isError ? fieldsIn(add.error) : [];
+  const invalid = add.isError ? problemFields(add.error, FIELDS) : [];
   const errorFor = (field: Field) => (invalid.includes(field) ? t(`fieldErrors.${field}`) : undefined);
-  const ownText = problem && t.has(`problems.${problem.slug}` as "problems.already-in-garage");
+  const own = problem ? ownProblem(problem.slug) : undefined;
   const showAlert = problem && !(problem.slug === "validation" && invalid.length > 0);
 
   return (
@@ -135,7 +129,7 @@ function AddVehicleForm() {
 
       <RadioGroup
         value={size}
-        onChange={(v) => setSize(v as SizeClass)}
+        onChange={(v) => setSize(sizeClassOf(v))}
         isInvalid={!!errorFor("sizeClass")}
         className="flex flex-col gap-2"
       >
@@ -160,13 +154,13 @@ function AddVehicleForm() {
       {showAlert && (
         <ProblemAlert
           problem={problem}
-          text={ownText ? t(`problems.${problem.slug}` as "problems.already-in-garage") : undefined}
-          onRetry={isRetryable(problem) ? () => add.mutate() : undefined}
+          text={own ? t(`problems.${own}`) : undefined}
+          onRetry={isRetryable(problem) ? send : undefined}
         />
       )}
 
       <BottomBar>
-        <Button type="submit" variant="primary" fullWidth size="lg" isPending={add.isPending}>
+        <Button type="submit" variant="primary" fullWidth size="lg" isDisabled={!size} isPending={add.isPending}>
           {t("save")}
         </Button>
       </BottomBar>

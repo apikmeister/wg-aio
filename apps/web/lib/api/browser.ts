@@ -24,6 +24,14 @@ export type ProblemInfo = {
   traceId?: string;
 };
 
+// the fields a validation problem names, kept to the ones a form knows
+export function problemFields<F extends string>(error: unknown, known: readonly F[]): F[] {
+  const raw = (error as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(raw)) return [];
+  const paths = new Set(raw.map((e: unknown) => (e as { path?: unknown } | null)?.path));
+  return known.filter((f) => paths.has(f));
+}
+
 // turns a problem+json body (or a thrown fetch) into something the forms can phrase
 export function problemInfo(error: unknown): ProblemInfo {
   if (error instanceof TypeError) return { slug: "network" };

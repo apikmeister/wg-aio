@@ -218,7 +218,8 @@
       "book": "Tempah",
       "garage": "Garaj",
       "back": "Kembali ke Utama",
-      "quotations": "Sebut Harga"
+      "quotations": "Sebut Harga",
+      "backToGarage": "Kembali ke Garaj"
     },
     "prefs": {
       "failed": "Tetapan itu tidak disimpan. Cuba lagi."
@@ -422,7 +423,6 @@
     },
     "vehicle": {
       "title": "Kenderaan",
-      "back": "Garaj",
       "book": "Tempah lawatan",
       "warranty": "Waranti",
       "warrantyCover": "{coverage} · hingga {date}",
@@ -465,7 +465,8 @@
         "sizeClass": "Pilih Kelas Saiz."
       },
       "problems": {
-        "already-in-garage": "Nombor plat itu sudah ada dalam Garaj anda."
+        "already-in-garage": "Nombor plat itu sudah ada dalam Garaj anda.",
+        "vehicle-not-addable": "Kenderaan itu tidak boleh ditambah."
       }
     }
   },

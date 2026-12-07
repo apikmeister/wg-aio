@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section } from "@/components/club/parts";
+import { HeldNotice, Section, VehicleFacts } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -22,33 +22,11 @@ export function VehicleDetailScreen({ id }: { id: string }) {
     queryFn: () => dataOrThrow(api.GET("/api/club/vehicles/{vehicleId}", { params: { path: { vehicleId: id } } })),
   });
 
-  let body;
-  if (found.isPending) body = <PageSkeleton label={tStates("loading")} rows={3} />;
-  else if (found.isError && problemInfo(found.error).slug === "not-found") body = <EmptyState title={t("notFound")} />;
-  else if (found.isError) body = <ProblemState error={found.error} onRetry={() => void found.refetch()} />;
-  else if (found.data.ownership === "held") body = <HeldVehicle plate={found.data.plate} />;
-  else body = <OwnedVehicle vehicle={found.data} />;
-
-  return (
-    <>
-      <Link href="/garage" className="self-start text-sm font-semibold underline-offset-4 hover:underline">
-        ← {t("back")}
-      </Link>
-      {body}
-    </>
-  );
-}
-
-export function HeldNotice({ plate }: { plate: string | null }) {
-  const t = useTranslations("club");
-  return (
-    <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-warning/40 bg-surface p-4">
-      <Chip size="sm" variant="soft" color="warning">
-        {t("garage.held")}
-      </Chip>
-      <p className="text-sm text-muted">{t("vehicle.heldBody", { plate: plate ?? t("garage.noPlate") })}</p>
-    </div>
-  );
+  if (found.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
+  if (found.isError && problemInfo(found.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
+  if (found.isError) return <ProblemState error={found.error} onRetry={() => void found.refetch()} />;
+  if (found.data.ownership === "held") return <HeldVehicle plate={found.data.plate} />;
+  return <OwnedVehicle vehicle={found.data} />;
 }
 
 function HeldVehicle({ plate }: { plate: string | null }) {
@@ -63,8 +41,6 @@ function HeldVehicle({ plate }: { plate: string | null }) {
 
 function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
   const t = useTranslations("club.vehicle");
-  const tGarage = useTranslations("club.garage");
-  const tSizes = useTranslations("club.sizes");
   const locale = useLocale();
   const care = vehicle.careReminder;
 
@@ -72,18 +48,13 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
     <>
       <div className="flex flex-col gap-2">
         <h1 className="wg-display text-2xl font-bold break-words">{vehicleName(vehicle)}</h1>
-        <p className="text-sm text-muted">
-          {vehicle.plate && <span className="wg-display font-semibold text-foreground">{vehicle.plate}</span>}
-          {vehicle.colour && <span> · {vehicle.colour}</span>}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Chip size="sm" variant="soft">
-            {tGarage("size", { size: tSizes(vehicle.sizeClass) })}
-          </Chip>
-          <Link href={`/book?vehicle=${vehicle.id}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
-            {t("book")}
-          </Link>
-        </div>
+        <VehicleFacts vehicle={vehicle} />
+        <Link
+          href={`/book?vehicle=${vehicle.id}`}
+          className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}
+        >
+          {t("book")}
+        </Link>
       </div>
 
       {vehicle.warranties.length > 0 && (

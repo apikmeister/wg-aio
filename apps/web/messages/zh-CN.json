@@ -218,7 +218,8 @@
       "book": "预约",
       "garage": "车库",
       "back": "返回首页",
-      "quotations": "报价"
+      "quotations": "报价",
+      "backToGarage": "返回车库"
     },
     "prefs": {
       "failed": "设置未能保存，请重试。"
@@ -422,7 +423,6 @@
     },
     "vehicle": {
       "title": "车辆",
-      "back": "车库",
       "book": "预约到店",
       "warranty": "保修",
       "warrantyCover": "{coverage} · 至 {date}",
@@ -465,7 +465,8 @@
         "sizeClass": "请选择车型尺寸。"
       },
       "problems": {
-        "already-in-garage": "这个车牌已经在您的车库里了。"
+        "already-in-garage": "这个车牌已经在您的车库里了。",
+        "vehicle-not-addable": "无法添加这辆车。"
       }
     }
   },

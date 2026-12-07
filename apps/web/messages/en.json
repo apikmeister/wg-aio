@@ -217,7 +217,8 @@
       "book": "Book",
       "garage": "Garage",
       "back": "Back to Home",
-      "quotations": "Quotations"
+      "quotations": "Quotations",
+      "backToGarage": "Back to Garage"
     },
     "prefs": {
       "failed": "That setting didn't save. Try again."
@@ -421,7 +422,6 @@
     },
     "vehicle": {
       "title": "Vehicle",
-      "back": "Garage",
       "book": "Book a visit",
       "warranty": "Warranty",
       "warrantyCover": "{coverage} · until {date}",
@@ -464,7 +464,8 @@
         "sizeClass": "Pick a Size Class."
       },
       "problems": {
-        "already-in-garage": "That plate is already in your Garage."
+        "already-in-garage": "That plate is already in your Garage.",
+        "vehicle-not-addable": "That Vehicle can't be added."
       }
     }
   },

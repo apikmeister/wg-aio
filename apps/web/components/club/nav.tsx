@@ -17,12 +17,21 @@ const inFlow = (path: string) =>
 
 const isCurrent = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
 
+// a Vehicle's page and adding one lead back to the Garage; the other flows go Home
+const backFrom = (path: string) =>
+  path.startsWith("/garage/")
+    ? ({ href: "/garage", label: "backToGarage" } as const)
+    : inFlow(path)
+      ? ({ href: "/", label: "back" } as const)
+      : null;
+
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
-  if (!inFlow(usePathname())) return null;
+  const back = backFrom(usePathname());
+  if (!back) return null;
   return (
-    <Link href="/" className="text-sm font-semibold underline-offset-4 hover:underline">
-      ← {t("back")}
+    <Link href={back.href} className="text-sm font-semibold underline-offset-4 hover:underline">
+      ← {t(back.label)}
     </Link>
   );
 }
