@@ -5,6 +5,7 @@ import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
 import { isUniqueViolation } from "../db/errors.js";
 import { authToken, branch, login } from "../db/schema/index.js";
+import { linkChannel } from "../messages/outbox.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
@@ -12,7 +13,7 @@ import { byIdentifier } from "./logins.js";
 import type { LoginRow } from "./logins.js";
 import { can, holdsPermission } from "./permissions.js";
 import type { Login as Actor } from "./permissions.js";
-import { linkChannel, sendResetLink } from "./reset-links.js";
+import { sendResetLink } from "./reset-links.js";
 import { recentlyReauthed, revokeSessions, toRole } from "./sessions.js";
 import { newToken, sha256 } from "./tokens.js";
 

@@ -15,7 +15,7 @@ import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
 import { agreedWork, bayClaim, booking, job, jobEvent, login, payment, photo } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { jobLookup } from "./access.js";
+import { jobLookup, refuseAtStep } from "./access.js";
 import {
   addVersion,
   bookedLines,
@@ -45,7 +45,8 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
   async function workAt(c: Ctx, id: string, status: VersionStatus) {
     const found = await jobFor(c, id, "checkin.perform");
     if ("refused" in found) return { refused: found.refused };
-    if (found.row.step !== "checked_in") return { refused: problem(c, 409, "job-closed") };
+    const notNow = refuseAtStep(c, found.row.step, { at: ["checked_in"] });
+    if (notNow) return { refused: notNow };
     const latest = await latestVersion(db, found.row.id);
     if (latest?.status !== status) return { refused: problem(c, 409, "agreed-work-closed") };
     return { ...found, latest };
@@ -313,7 +314,8 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
     const found = await jobFor(c, c.req.valid("param").id, "job.assignDetailer");
     if ("refused" in found) return found.refused;
     const { row, acting } = found;
-    if (row.step !== "checked_in" && row.step !== "in_progress") return problem(c, 409, "job-closed");
+    const notNow = refuseAtStep(c, row.step, { at: ["checked_in", "in_progress"] });
+    if (notNow) return notNow;
     const latest = await latestVersion(db, row.id);
     if (latest?.status !== "agreed") return problem(c, 409, "agreed-work-not-agreed");
     const [detailer] = await db

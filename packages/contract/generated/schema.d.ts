@@ -4469,13 +4469,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The Job */
+                /** @description The Job's new step */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["DetailerJob"];
+                        "application/json": components["schemas"]["JobAdvanced"];
                     };
                 };
                 /** @description Invalid input */
@@ -4514,7 +4514,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Job hasn't started, was cancelled, or another request moved it first */
+                /** @description The Job hasn't started, is collected or cancelled, or another request moved it first */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6813,6 +6813,36 @@ export interface components {
             /** @enum {string} */
             status: "ok";
         };
+        JobAdvanced: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        JobAssignBody: {
+            /** Format: uuid */
+            detailerLoginId: string;
+        };
+        JobCancelBody: {
+            /** @enum {string} */
+            reason: "agreed_work_declined";
+        };
+        JobProblem: {
+            /** Format: uuid */
+            id: string;
+            note: string;
+            photoIds: string[];
+            /** Format: date-time */
+            at: string;
+        };
+        JobProblemBody: {
+            note: string;
+            photoIds?: string[];
+        };
         DetailerJob: {
             /** Format: uuid */
             id: string;
@@ -6854,26 +6884,6 @@ export interface components {
                 /** @enum {string} */
                 purpose: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing";
             }[];
-        };
-        JobAssignBody: {
-            /** Format: uuid */
-            detailerLoginId: string;
-        };
-        JobCancelBody: {
-            /** @enum {string} */
-            reason: "agreed_work_declined";
-        };
-        JobProblem: {
-            /** Format: uuid */
-            id: string;
-            note: string;
-            photoIds: string[];
-            /** Format: date-time */
-            at: string;
-        };
-        JobProblemBody: {
-            note: string;
-            photoIds?: string[];
         };
         MyJobs: {
             jobs: components["schemas"]["DetailerJob"][];

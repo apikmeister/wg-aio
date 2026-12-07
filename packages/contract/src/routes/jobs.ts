@@ -343,6 +343,11 @@ export const DetailerJob = z
 
 export const MyJobs = z.strictObject({ jobs: z.array(DetailerJob) }).openapi("MyJobs");
 
+// the Job's new step and the Bay time it holds after the move
+export const JobAdvanced = z
+  .strictObject({ id: z.uuid(), step: z.enum(JOB_STEPS), start: z.iso.datetime(), end: z.iso.datetime() })
+  .openapi("JobAdvanced");
+
 export const JobProblemBody = z
   .strictObject({
     note: z.string().trim().min(1).max(1000),
@@ -388,12 +393,12 @@ export const jobAdvanceRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { params: IdParams },
   responses: {
-    200: ok("The Job", DetailerJob),
+    200: ok("The Job's new step", JobAdvanced),
     ...adminRefusals,
     403: problemResponse(
       "Not the admin site, outside the actor's Branch or role, not assigned to the Detailer, the actor's own Customer, or the next step is past QC",
     ),
-    409: problemResponse("The Job hasn't started, was cancelled, or another request moved it first"),
+    409: problemResponse("The Job hasn't started, is collected or cancelled, or another request moved it first"),
   },
 });
 

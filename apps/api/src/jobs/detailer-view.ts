@@ -1,14 +1,30 @@
-import { asc, eq, sql } from "drizzle-orm";
+import type { Translated } from "@wg/contract";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { bay, customer, job, photo, vehicle } from "../db/schema/index.js";
+import {
+  agreedWork,
+  agreedWorkLine,
+  bay,
+  customer,
+  job,
+  photo,
+  quotationLine,
+  service,
+  vehicle,
+} from "../db/schema/index.js";
 import { iso } from "../time.js";
-import { agreedWorkView } from "./agreed-work.js";
 
 // the Customer's first name only: a Detailer never sees their phone, Points or history
-export async function detailerJobView(db: Pick<Db, "select">, row: typeof job.$inferSelect) {
-  const [about] = await db
+export async function detailerJobViews(db: Pick<Db, "select" | "selectDistinctOn">, jobIds: string[]) {
+  if (jobIds.length === 0) return [];
+  const jobs = await db
     .select({
-      name: customer.name,
+      id: job.id,
+      code: job.code,
+      step: job.step,
+      damageNotes: job.damageNotes,
+      customerName: customer.name,
       vehicle: { make: vehicle.make, model: vehicle.model, colour: vehicle.colour, plate: vehicle.plate },
       bay: { id: bay.id, code: bay.code },
       start: sql<string>`lower(${job.occupiedRange})`,
@@ -18,28 +34,67 @@ export async function detailerJobView(db: Pick<Db, "select">, row: typeof job.$i
     .innerJoin(customer, eq(customer.id, job.customerId))
     .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
     .innerJoin(bay, eq(bay.id, job.bayId))
-    .where(eq(job.id, row.id));
-  const work = await agreedWorkView(db, row);
+    .where(inArray(job.id, jobIds));
+  const latestVersions = await db
+    .selectDistinctOn([agreedWork.jobId], {
+      id: agreedWork.id,
+      jobId: agreedWork.jobId,
+      version: agreedWork.version,
+      status: agreedWork.status,
+    })
+    .from(agreedWork)
+    .where(inArray(agreedWork.jobId, jobIds))
+    .orderBy(agreedWork.jobId, desc(agreedWork.version));
+  const lines = await db
+    .select({
+      versionId: agreedWorkLine.agreedWorkId,
+      serviceName: service.name,
+      quotationName: quotationLine.description,
+      customDescription: agreedWorkLine.customDescription,
+      durationMin: agreedWorkLine.durationMin,
+    })
+    .from(agreedWorkLine)
+    .leftJoin(service, eq(service.id, agreedWorkLine.serviceId))
+    .leftJoin(quotationLine, eq(quotationLine.id, agreedWorkLine.quotationLineId))
+    .where(
+      inArray(
+        agreedWorkLine.agreedWorkId,
+        latestVersions.map((v) => v.id),
+      ),
+    )
+    .orderBy(asc(agreedWorkLine.id));
   const photos = await db
-    .select({ id: photo.id, purpose: photo.purpose })
+    .select({ id: photo.id, purpose: photo.purpose, ownerId: photo.ownerId })
     .from(photo)
-    .where(eq(photo.ownerId, row.id))
+    .where(inArray(photo.ownerId, jobIds))
     .orderBy(asc(photo.id));
-  return {
-    id: row.id,
-    code: row.code,
-    step: row.step,
-    bay: about!.bay,
-    start: iso(about!.start),
-    end: iso(about!.end),
-    customer: { firstName: about!.name.trim().split(/\s+/)[0]! },
-    vehicle: about!.vehicle,
-    damageNotes: row.damageNotes,
-    agreedWork: {
-      version: work.version,
-      status: work.status,
-      lines: work.lines.map(({ name, customDescription, durationMin }) => ({ name, customDescription, durationMin })),
-    },
-    photos,
-  };
+
+  const byId = new Map(jobs.map((j) => [j.id, j]));
+  return jobIds.map((id) => {
+    const shown = byId.get(id)!;
+    const work = latestVersions.find((v) => v.jobId === id)!;
+    return {
+      id,
+      code: shown.code,
+      step: shown.step,
+      bay: shown.bay,
+      start: iso(shown.start),
+      end: iso(shown.end),
+      customer: { firstName: shown.customerName.trim().split(/\s+/)[0]! },
+      vehicle: shown.vehicle,
+      damageNotes: shown.damageNotes,
+      agreedWork: {
+        version: work.version,
+        status: work.status,
+        lines: lines
+          .filter((l) => l.versionId === work.id)
+          .map((l) => ({
+            name: (l.serviceName ?? l.quotationName ?? null) as z.infer<typeof Translated> | null,
+            customDescription: l.customDescription,
+            durationMin: l.durationMin,
+          })),
+      },
+      photos: photos.filter((p) => p.ownerId === id).map(({ id: photoId, purpose }) => ({ id: photoId, purpose })),
+    };
+  });
 }

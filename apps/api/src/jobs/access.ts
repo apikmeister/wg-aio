@@ -9,8 +9,9 @@ import { problem } from "../http/problem.js";
 import type { Acting } from "./change.js";
 
 type Row = typeof job.$inferSelect;
+type Step = Row["step"];
 
-const STAGE: Partial<Record<Row["step"], NonNullable<Target["jobStage"]>>> = {
+const STAGE: Partial<Record<Step, NonNullable<Target["jobStage"]>>> = {
   checked_in: "checkIn",
   in_progress: "inProgress",
   qc: "qc",
@@ -18,7 +19,7 @@ const STAGE: Partial<Record<Row["step"], NonNullable<Target["jobStage"]>>> = {
   collected: "collected",
 };
 
-export function jobTarget(row: Row): Target {
+export function jobTarget(row: Pick<Row, "step" | "branchId" | "customerId" | "assignedDetailerId">): Target {
   const stage = STAGE[row.step];
   return {
     branchId: row.branchId,
@@ -26,6 +27,19 @@ export function jobTarget(row: Row): Target {
     ...(row.assignedDetailerId ? { assignedDetailerId: row.assignedDetailerId } : {}),
     ...(stage ? { jobStage: stage } : {}),
   };
+}
+
+const OPEN_STEPS: Step[] = ["checked_in", "in_progress", "qc", "ready"];
+
+// the steps a change is allowed at, and what a Job that has gone past them gets
+export type StepRule = { at: Step[]; past?: { status: 403; slug: "forbidden" } };
+
+// the same step is refused the same way on every route
+export function refuseAtStep(c: Context<AppEnv>, step: Step, { at, past }: StepRule) {
+  if (at.includes(step)) return undefined;
+  if (!OPEN_STEPS.includes(step)) return problem(c, 409, "job-closed");
+  if (OPEN_STEPS.indexOf(step) < OPEN_STEPS.indexOf(at[0]!)) return problem(c, 409, "job-not-started");
+  return past ? problem(c, past.status, past.slug) : problem(c, 409, "job-closed");
 }
 
 // loads the Job and checks the actor may act on it; a missing Job is a 404
@@ -36,6 +50,6 @@ export function jobLookup({ db, clock, audit }: Pick<Deps, "db" | "clock" | "aud
     const actor = c.get("auth").actor;
     if (!actor || !can(actor, permission, jobTarget(row)).ok) return { refused: problem(c, 403, "forbidden") };
     const acting: Acting = { actorId: actor.id, record: actorAudit(c, audit, row), now: await clock.now() };
-    return { row, actor, acting };
+    return { row, acting };
   };
 }

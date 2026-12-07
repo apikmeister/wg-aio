@@ -68,12 +68,46 @@ export async function makeCustomer(db: Db, over: Partial<typeof s.customer.$infe
   return row!;
 }
 
-export async function makeVehicle(db: Db, customerId: string) {
+export async function makeVehicle(db: Db, customerId: string, over: Partial<typeof s.vehicle.$inferInsert> = {}) {
   const [row] = await db
     .insert(s.vehicle)
-    .values({ ownerCustomerId: customerId, plate: "WXY 1234", sizeClass: "M", isStock: false })
+    .values({ ownerCustomerId: customerId, plate: "WXY 1234", sizeClass: "M", isStock: false, ...over })
     .returning();
   return row!;
+}
+
+// a Branch open 08:00-18:00 every day, with the given number of General Bays
+export async function makeBranch(db: Db, companyId: string, bayCount = 2) {
+  const i = next();
+  const [branch] = await db
+    .insert(s.branch)
+    .values({
+      companyId,
+      code: `br${i}`,
+      name: { en: `Branch ${i}` },
+      address: { en: "Jalan Test" },
+      phone: fakePhone(),
+      appointmentRecommended: false,
+      doesFilm: false,
+    })
+    .returning();
+  await db
+    .insert(s.branchHours)
+    .values(
+      [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId: branch!.id, weekday, opensAt: "08:00", closesAt: "18:00" })),
+    );
+  const bays = await db
+    .insert(s.bay)
+    .values(
+      Array.from({ length: bayCount }, (_, b) => ({
+        branchId: branch!.id,
+        code: `G${b + 1}`,
+        type: "general" as const,
+        active: true,
+      })),
+    )
+    .returning();
+  return { branch: branch!, bays };
 }
 
 export async function makeBooking(db: Db, org: Org) {

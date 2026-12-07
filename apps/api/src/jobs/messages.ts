@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { linkChannel } from "../auth/reset-links.js";
 import type { Db } from "../db/client.js";
 import { bay, customer, login, notification, vehicle } from "../db/schema/index.js";
+import type { job as jobTable } from "../db/schema/index.js";
+import { linkChannel } from "../messages/outbox.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
 
@@ -44,21 +45,21 @@ export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, 
   });
 }
 
-type Problem = {
-  job: { id: string; code: string; branchId: string; bayId: string; vehicleId: string };
+type ProblemReport = {
+  job: Pick<typeof jobTable.$inferSelect, "code" | "branchId" | "bayId" | "vehicleId">;
   byLoginId: string;
   note: string;
 };
 
 // a Problem goes to the Branch's Front Desk and Branch Manager, each in their own language
-export async function sendProblemReported(via: Pick<Db, "select" | "insert">, outbox: Outbox, problem: Problem) {
-  const { job, byLoginId, note } = problem;
-  const [by] = await via.select({ name: login.staffDisplayName }).from(login).where(eq(login.id, byLoginId));
+export async function sendProblemReported(via: Pick<Db, "select" | "insert">, outbox: Outbox, report: ProblemReport) {
+  const { job, byLoginId, note } = report;
+  const [reporter] = await via.select({ name: login.staffDisplayName }).from(login).where(eq(login.id, byLoginId));
   const [car] = await via
     .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
     .from(vehicle)
     .where(eq(vehicle.id, job.vehicleId));
-  const [place] = await via.select({ code: bay.code }).from(bay).where(eq(bay.id, job.bayId));
+  const [jobBay] = await via.select({ code: bay.code }).from(bay).where(eq(bay.id, job.bayId));
   const staff = await via
     .select({ id: login.id, email: login.email, phone: login.phone, language: login.uiLanguage })
     .from(login)
@@ -71,18 +72,20 @@ export async function sendProblemReported(via: Pick<Db, "select" | "insert">, ou
       ),
     );
   const values = {
-    by: by?.name ?? "",
+    by: reporter?.name ?? "",
     code: job.code,
     vehicle: car?.plate ?? [car?.make, car?.model].filter(Boolean).join(" "),
-    bay: place?.code ?? "",
+    bay: jobBay?.code ?? "",
     note,
   };
   for (const to of staff) {
+    const toAddress = to.email ?? to.phone;
+    if (!toAddress) continue;
     await outbox.send(
       {
         channel: linkChannel(to.email),
         toLoginId: to.id,
-        toAddress: (to.email ?? to.phone)!,
+        toAddress,
         language: to.language,
         event: "job.problem",
         body: render("jobProblem", to.language, values),

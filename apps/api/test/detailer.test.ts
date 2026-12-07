@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
-import { fakePhone, makeCustomer } from "./fixtures.js";
+import { makeBranch, makeCustomer, makeVehicle } from "./fixtures.js";
 import { postToBucket, useStorage } from "./storage.js";
 
 const pg = useDb();
@@ -31,12 +31,10 @@ type DetailerJob = {
   photos: { id: string; purpose: string }[];
 };
 
-let companyId: string;
 let branchId: string;
 let otherBranchId: string;
 let polishId: string;
 const bays: string[] = [];
-let n = 0;
 
 type Who = { id: string; cookie: string };
 const staff = {} as Record<
@@ -46,44 +44,11 @@ const staff = {} as Record<
 let movedDetailer: Who;
 let ownDetailer: Who & { customerId: string };
 
-async function makeBranch() {
-  const i = ++n;
-  const [branch] = await pg.db
-    .insert(s.branch)
-    .values({
-      companyId,
-      code: `d${i}`,
-      name: { en: `Branch ${i}` },
-      address: { en: "Jalan Test" },
-      phone: fakePhone(),
-      appointmentRecommended: false,
-      doesFilm: false,
-    })
-    .returning();
-  const id = branch!.id;
-  await pg.db
-    .insert(s.branchHours)
-    .values([0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId: id, weekday, opensAt: "08:00", closesAt: "18:00" })));
-  const made = await pg.db
-    .insert(s.bay)
-    .values(
-      Array.from({ length: 80 }, (_, b) => ({
-        branchId: id,
-        code: `G${b + 1}`,
-        type: "general" as const,
-        active: true,
-      })),
-    )
-    .returning();
-  return { id, bays: made.map((b) => b.id) };
-}
-
 beforeAll(async () => {
   const [company] = await pg.db
     .insert(s.company)
     .values({ code: "wg_detailing", legalName: "WG Detailing Sdn Bhd", displayName: "WG Detailing" })
     .returning();
-  companyId = company!.id;
   const [polish] = await pg.db
     .insert(s.service)
     .values({
@@ -101,10 +66,10 @@ beforeAll(async () => {
     .returning();
   polishId = polish!.id;
 
-  const branch = await makeBranch();
-  branchId = branch.id;
-  bays.push(...branch.bays);
-  otherBranchId = (await makeBranch()).id;
+  const main = await makeBranch(pg.db, company!.id, 80);
+  branchId = main.branch.id;
+  bays.push(...main.bays.map((b) => b.id));
+  otherBranchId = (await makeBranch(pg.db, company!.id)).branch.id;
 
   const signIn = async (...args: Parameters<typeof makeStaff>): Promise<Who> => {
     const row = await makeStaff(...args);
@@ -132,18 +97,12 @@ async function assignedJob(
   opts: { detailerId?: string | null; customerId?: string; step?: Step; hours?: [string, string]; day?: string } = {},
 ) {
   const customerId = opts.customerId ?? (await makeCustomer(pg.db, { name: "Ahmad Rizal" })).id;
-  const [vehicle] = await pg.db
-    .insert(s.vehicle)
-    .values({
-      ownerCustomerId: customerId,
-      plate: "WXY 8812",
-      make: "Honda",
-      model: "Civic FE",
-      colour: "White",
-      sizeClass: "M",
-      isStock: false,
-    })
-    .returning();
+  const vehicle = await makeVehicle(pg.db, customerId, {
+    plate: "WXY 8812",
+    make: "Honda",
+    model: "Civic FE",
+    colour: "White",
+  });
   const [from, to] = opts.hours ?? ["10:00", "14:00"];
   const day = opts.day ?? TODAY;
   const range = `[${myt(`${day} ${from}`)},${myt(`${day} ${to}`)})`;
@@ -155,7 +114,7 @@ async function assignedJob(
       branchId,
       bayId,
       customerId,
-      vehicleId: vehicle!.id,
+      vehicleId: vehicle.id,
       step: opts.step ?? "in_progress",
       sizeClass: "M",
       mileageKm: 42000,
@@ -296,7 +255,7 @@ describe("advancing a step", () => {
     try {
       const res = await advance(job.id);
       expect(res.status).toBe(200);
-      expect(await res.json()).toMatchObject({
+      expect(await res.json()).toEqual({
         id: job.id,
         step: "qc",
         start: myt(`${TODAY} 10:00`),
@@ -335,7 +294,7 @@ describe("advancing a step", () => {
   });
 
   it("never moves a Job past QC, whoever asks", async () => {
-    for (const step of ["qc", "ready", "collected"] as const) {
+    for (const step of ["qc", "ready"] as const) {
       const job = await assignedJob({ step });
       for (const who of [staff.detailer, staff.desk, staff.manager, staff.owner]) {
         const res = await advance(job.id, who);
@@ -350,16 +309,19 @@ describe("advancing a step", () => {
     expect((await jobRow(job.id)).step).toBe("qc");
   });
 
-  it("refuses a Job that hasn't started or was cancelled", async () => {
+  it("refuses a Job that hasn't started, is collected or was cancelled", async () => {
     const waiting = await assignedJob({ step: "checked_in", detailerId: null });
     const early = await advance(waiting.id, staff.desk);
     expect(early.status).toBe(409);
     expect(await problemType(early)).toBe("/problems/job-not-started");
 
-    const cancelled = await assignedJob({ step: "cancelled" });
-    const closed = await advance(cancelled.id);
-    expect(closed.status).toBe(409);
-    expect(await problemType(closed)).toBe("/problems/job-closed");
+    for (const step of ["collected", "cancelled"] as const) {
+      const job = await assignedJob({ step });
+      const closed = await advance(job.id);
+      expect(closed.status, step).toBe(409);
+      expect(await problemType(closed)).toBe("/problems/job-closed");
+      expect((await jobRow(job.id)).step).toBe(step);
+    }
   });
 
   it("lets the Branch's staff advance a Job too", async () => {
@@ -467,6 +429,22 @@ const reportProblem = (
 ) => t.post(site, `/api/admin/jobs/${id}/problems`, { cookie: who.cookie, body });
 
 describe("reporting a Problem", () => {
+  it("reaches Front Desk with no email by WhatsApp, in their language", async () => {
+    const phoneOnly = await makeStaff(pg.db, "front_desk", branchId, { email: null, uiLanguage: "ms" });
+    try {
+      const job = await assignedJob();
+      expect((await reportProblem(job.id, { note: "Calar pada bonet" })).status).toBe(201);
+      const [message] = await pg.db
+        .select()
+        .from(s.devInboxMessage)
+        .where(and(eq(s.devInboxMessage.event, "job.problem"), eq(s.devInboxMessage.toLoginId, phoneOnly.id)));
+      expect(message).toMatchObject({ channel: "whatsapp", toAddress: phoneOnly.phone, language: "ms" });
+      expect(message!.body).toContain("melaporkan masalah");
+    } finally {
+      await pg.db.update(s.login).set({ staffActive: false }).where(eq(s.login.id, phoneOnly.id));
+    }
+  });
+
   it("records it on the Job and tells the Branch's Front Desk and Manager", async () => {
     const job = await assignedJob();
     const photo = await uploadPhoto(job.id, "job_problem");

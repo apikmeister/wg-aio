@@ -1,26 +1,20 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { jobAdvanceRoute, jobProblemRoute, myJobRoute, myJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
-import { job, jobEvent, photo } from "../db/schema/index.js";
+import { bayClaim, job, jobEvent, photo } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { addDays, iso, mytAt, mytDay } from "../time.js";
-import { jobLookup, jobTarget } from "./access.js";
-import { freeBayTime } from "./bay-time.js";
+import { jobLookup, jobTarget, refuseAtStep } from "./access.js";
+import { endedAt } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
-import { detailerJobView } from "./detailer-view.js";
+import { detailerJobViews } from "./detailer-view.js";
 import { sendProblemReported } from "./messages.js";
 
 export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, outbox } = deps;
   const jobFor = jobLookup(deps);
-
-  const show = async (c: Context<AppEnv>, id: string) => {
-    const [row] = await db.select().from(job).where(eq(job.id, id));
-    return c.json(await detailerJobView(db, row!), 200);
-  };
 
   app.openapi(myJobsRoute, async (c) => {
     const actor = c.get("auth").actor;
@@ -38,33 +32,51 @@ export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       )
       .orderBy(sql`lower(${job.occupiedRange})`, job.id);
     const mine = rows.filter((row) => can(actor, "job.view", jobTarget(row)).ok);
-    return c.json({ jobs: await Promise.all(mine.map((row) => detailerJobView(db, row))) }, 200);
+    return c.json(
+      {
+        jobs: await detailerJobViews(
+          db,
+          mine.map((row) => row.id),
+        ),
+      },
+      200,
+    );
   });
 
   app.openapi(myJobRoute, async (c) => {
-    const found = await jobFor(c, c.req.valid("param").id, "job.view");
-    if ("refused" in found) return found.refused;
-    if (found.row.assignedDetailerId !== found.actor.id) return problem(c, 403, "forbidden");
-    return c.json(await detailerJobView(db, found.row), 200);
+    const lookup = await jobFor(c, c.req.valid("param").id, "job.view");
+    if ("refused" in lookup) return lookup.refused;
+    if (lookup.row.assignedDetailerId !== lookup.acting.actorId) return problem(c, 403, "forbidden");
+    const [view] = await detailerJobViews(db, [lookup.row.id]);
+    return c.json(view!, 200);
   });
 
   // one step only: In Progress to QC. Passing QC is the QC check, never an advance.
   app.openapi(jobAdvanceRoute, async (c) => {
-    const found = await jobFor(c, c.req.valid("param").id, "job.advanceStep");
-    if ("refused" in found) return found.refused;
-    const { row, acting } = found;
-    if (row.step === "checked_in") return problem(c, 409, "job-not-started");
-    if (row.step === "cancelled") return problem(c, 409, "job-closed");
-    if (row.step !== "in_progress") return problem(c, 403, "forbidden");
+    const lookup = await jobFor(c, c.req.valid("param").id, "job.advanceStep");
+    if ("refused" in lookup) return lookup.refused;
+    const { row, acting } = lookup;
+    const notNow = refuseAtStep(c, row.step, { at: ["in_progress"], past: { status: 403, slug: "forbidden" } });
+    if (notNow) return notNow;
 
+    let advanced: { id: string; step: typeof row.step; start: string; end: string } | undefined;
     const conflict = await commitOrConflict(db, async (tx) => {
+      // the car leaves the Bay for QC, so the rest of its time goes back
       const [moved] = await tx
         .update(job)
-        .set({ step: "qc" })
+        .set({ step: "qc", occupiedRange: endedAt(job.occupiedRange, acting.now) })
         .where(and(eq(job.id, row.id), eq(job.step, "in_progress")))
-        .returning({ id: job.id });
+        .returning({
+          id: job.id,
+          step: job.step,
+          start: sql<string>`lower(${job.occupiedRange})`,
+          end: sql<string>`upper(${job.occupiedRange})`,
+        });
       if (!moved) throw new Conflict("job-changed");
-      const freed = await freeBayTime(tx, row.id, acting.now);
+      await tx
+        .update(bayClaim)
+        .set({ timeRange: endedAt(bayClaim.timeRange, acting.now) })
+        .where(eq(bayClaim.jobId, row.id));
       await tx.insert(jobEvent).values(timelineRow(row.id, acting, { kind: "step", data: { step: "qc" } }));
       await acting.record(
         {
@@ -72,29 +84,32 @@ export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           targetType: "job",
           targetId: row.id,
           before: { step: "in_progress" },
-          after: { step: "qc", ...(freed ? { bayFreedAt: iso(acting.now) } : {}) },
+          after: { step: "qc", bayTimeEnd: iso(moved.end) },
         },
         tx,
       );
+      advanced = moved;
     });
     if (conflict) return problem(c, 409, conflict);
-    return show(c, row.id);
+    const { id, step, start, end } = advanced!;
+    return c.json({ id, step, start: iso(start), end: iso(end) }, 200);
   });
 
   app.openapi(jobProblemRoute, async (c) => {
     const { note, photoIds = [] } = c.req.valid("json");
-    const found = await jobFor(c, c.req.valid("param").id, "job.reportProblem");
-    if ("refused" in found) return found.refused;
-    const { row, acting } = found;
-    if (row.step === "collected" || row.step === "cancelled") return problem(c, 409, "job-closed");
+    const lookup = await jobFor(c, c.req.valid("param").id, "job.reportProblem");
+    if ("refused" in lookup) return lookup.refused;
+    const { row, acting } = lookup;
+    const notNow = refuseAtStep(c, row.step, { at: ["checked_in", "in_progress", "qc", "ready"] });
+    if (notNow) return notNow;
     const ids = [...new Set(photoIds)];
-    const known = ids.length
+    const problemPhotos = ids.length
       ? await db
           .select({ id: photo.id })
           .from(photo)
           .where(and(inArray(photo.id, ids), eq(photo.ownerId, row.id), eq(photo.purpose, "job_problem")))
       : [];
-    if (known.length !== ids.length) {
+    if (problemPhotos.length !== ids.length) {
       return problem(c, 422, "unknown-photo", {
         errors: [{ path: "photoIds", message: "Not a Problem photo of this Job" }],
       });

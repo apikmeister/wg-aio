@@ -4456,6 +4456,121 @@
         ],
         "additionalProperties": false
       },
+      "JobAdvanced": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "JobAssignBody": {
+        "type": "object",
+        "properties": {
+          "detailerLoginId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "detailerLoginId"
+        ],
+        "additionalProperties": false
+      },
+      "JobCancelBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "agreed_work_declined"
+            ]
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "JobProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "photoIds",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "JobProblemBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 6
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "additionalProperties": false
+      },
       "DetailerJob": {
         "type": "object",
         "properties": {
@@ -4656,86 +4771,6 @@
           "damageNotes",
           "agreedWork",
           "photos"
-        ],
-        "additionalProperties": false
-      },
-      "JobAssignBody": {
-        "type": "object",
-        "properties": {
-          "detailerLoginId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "detailerLoginId"
-        ],
-        "additionalProperties": false
-      },
-      "JobCancelBody": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "enum": [
-              "agreed_work_declined"
-            ]
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "additionalProperties": false
-      },
-      "JobProblem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "note": {
-            "type": "string"
-          },
-          "photoIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "note",
-          "photoIds",
-          "at"
-        ],
-        "additionalProperties": false
-      },
-      "JobProblemBody": {
-        "type": "object",
-        "properties": {
-          "note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "photoIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 6
-          }
-        },
-        "required": [
-          "note"
         ],
         "additionalProperties": false
       },
@@ -9405,11 +9440,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The Job",
+            "description": "The Job's new step",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetailerJob"
+                  "$ref": "#/components/schemas/JobAdvanced"
                 }
               }
             }
@@ -9455,7 +9490,7 @@
             }
           },
           "409": {
-            "description": "The Job hasn't started, was cancelled, or another request moved it first",
+            "description": "The Job hasn't started, is collected or cancelled, or another request moved it first",
             "content": {
               "application/problem+json": {
                 "schema": {
