@@ -7,6 +7,13 @@ import type { Acting, Writer } from "./change.js";
 
 const STEP_MIN = 30;
 
+// the range ended at `at` when `at` falls inside it, else as it was: an overrun keeps its time
+export function endedAt(range: typeof bayClaim.timeRange | typeof job.occupiedRange, at: Date) {
+  const time = sql`${at.toISOString()}::timestamptz`;
+  return sql<string>`CASE WHEN lower(${range}) < ${time} AND upper(${range}) > ${time}
+    THEN tstzrange(lower(${range}), ${time}) ELSE ${range} END`;
+}
+
 // agreed work longer than the Job's Bay time stretches its claim, 30 minutes of opening hours at a time
 export async function fitBayTime(tx: Writer, row: typeof job.$inferSelect, versionId: string, acting: Acting) {
   const [work] = await tx

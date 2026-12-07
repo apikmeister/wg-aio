@@ -16,6 +16,7 @@ import type { Login as Actor, Permission, Target } from "../auth/permissions.js"
 import type { Db } from "../db/client.js";
 import { job, jobEvent, photo, quotationRequest, upload } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { jobTarget } from "../jobs/access.js";
 import { MINUTE } from "../time.js";
 import { cleanImage } from "./images.js";
 import { cleanKey, quarantineKey } from "./storage.js";
@@ -37,12 +38,15 @@ type PhotoRules = Record<Action, Permission[]> & {
 
 async function jobOwner(db: Db, ownerId: string) {
   const [owner] = await db
-    .select({ branchId: job.branchId, customerId: job.customerId, assignedDetailerId: job.assignedDetailerId })
+    .select({
+      step: job.step,
+      branchId: job.branchId,
+      customerId: job.customerId,
+      assignedDetailerId: job.assignedDetailerId,
+    })
     .from(job)
     .where(eq(job.id, ownerId));
-  if (!owner) return undefined;
-  const { branchId, customerId, assignedDetailerId } = owner;
-  return { target: { branchId, customerId, ...(assignedDetailerId ? { assignedDetailerId } : {}) }, closed: false };
+  return owner && { target: jobTarget(owner), closed: false };
 }
 
 async function requestOwner(db: Db, ownerId: string) {

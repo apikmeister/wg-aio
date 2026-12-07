@@ -11,6 +11,7 @@ import { bookingRoutes } from "./bookings/routes.js";
 import type { Login as Actor } from "./auth/permissions.js";
 import { checkInRoutes } from "./jobs/check-in.js";
 import { clubJobRoutes } from "./jobs/club.js";
+import { detailerRoutes } from "./jobs/detailer.js";
 import { jobRoutes } from "./jobs/routes.js";
 import { clubRoutes } from "./club/routes.js";
 import { memberRoutes } from "./club/member.js";
@@ -124,6 +125,7 @@ export function createApp(config: Config, deps: Deps) {
   checkoutRoutes(app, deps);
   checkInRoutes(app, deps);
   jobRoutes(app, config, deps);
+  detailerRoutes(app, deps);
   clubJobRoutes(app, deps);
   clubUploadRoutes(app, deps);
   clubQuotationRoutes(app, deps);

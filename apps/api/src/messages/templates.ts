@@ -34,6 +34,11 @@ const TEMPLATES = {
     ms: "Kerja untuk kerja Wheelersgate {code} anda telah berubah. Jumlah baharu ialah {total}, naik daripada {booked}. Sila setuju atau tolak di sini: {link}",
     "zh-CN": "您的 Wheelersgate 工单 {code} 的工作已更改。新总额为 {total}，原为 {booked}。请在此同意或拒绝：{link}",
   },
+  jobProblem: {
+    en: "{by} reported a problem on job {code} ({vehicle}, Bay {bay}): {note}",
+    ms: "{by} melaporkan masalah pada kerja {code} ({vehicle}, Bay {bay}): {note}",
+    "zh-CN": "{by} 报告了工单 {code}（{vehicle}，车位 {bay}）的问题：{note}",
+  },
 } satisfies Record<string, Record<Language, string>>;
 
 export type TemplateName = keyof typeof TEMPLATES;

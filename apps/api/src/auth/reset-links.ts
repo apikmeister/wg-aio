@@ -1,6 +1,6 @@
 import type { Db } from "../db/client.js";
 import { authToken } from "../db/schema/index.js";
-import type { Outbox } from "../messages/outbox.js";
+import type { LinkChannel, Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
 import type { LoginRow } from "./logins.js";
@@ -8,10 +8,6 @@ import type { SessionSite } from "./sessions.js";
 import { newToken, sha256 } from "./tokens.js";
 
 const RESET_TTL_MS = HOUR;
-
-export type LinkChannel = "email" | "whatsapp";
-
-export const linkChannel = (email: string | null | undefined): LinkChannel => (email ? "email" : "whatsapp");
 
 export async function sendResetLink(
   deps: { db: Pick<Db, "insert">; outbox: Outbox },

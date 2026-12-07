@@ -4,6 +4,11 @@ import { devInboxMessage } from "../db/schema/index.js";
 
 export type OutgoingMessage = Omit<typeof devInboxMessage.$inferInsert, "id" | "sentAt" | "createdAt">;
 
+export type LinkChannel = "email" | "whatsapp";
+
+// a Login with an email is written to; one without is messaged on its phone
+export const linkChannel = (email: string | null | undefined): LinkChannel => (email ? "email" : "whatsapp");
+
 // given a transaction, the message commits or rolls back with it
 export type Outbox = { send(message: OutgoingMessage, via?: Pick<Db, "insert">): Promise<void> };
 
