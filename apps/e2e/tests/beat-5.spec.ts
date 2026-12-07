@@ -1,60 +1,9 @@
 import { expect, test } from "@playwright/test";
-import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
-import { ACCESS_CODE } from "../support/demo.js";
+import type { Page } from "@playwright/test";
+import { demoHub, fitsThePhone, origin, PHONE, resetDemo, signInAhmad, signInStaff } from "../support/pages.js";
 
-const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} wasn't set by global setup`);
-  return value;
-};
-
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 // Jessica Yap in the seed
 const CX5_OWNER_PHONE = "011-0000 4006";
-
-const fromSite = (site: string) => ({ origin: site, "x-requested-with": "wg-web" });
-
-async function demoHub(browser: Browser, options: BrowserContextOptions = {}) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  await page.goto(`${origin("ORIGIN_ROOT")}/enter/${ACCESS_CODE}`);
-  await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
-  return page;
-}
-
-// the earlier beats leave their own Bookings behind, so this one starts from the seed
-async function resetDemo(page: Page) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
-      headers: fromSite(origin("ORIGIN_ROOT")),
-      data: { confirm: "RESET" },
-    });
-    if (res.status() !== 429 || attempt >= 3) {
-      expect(res.status()).toBe(200);
-      return;
-    }
-    const { retryAfterSeconds = 30 } = (await res.json()) as { retryAfterSeconds?: number };
-    await page.waitForTimeout(retryAfterSeconds * 1000 + 500);
-  }
-}
-
-async function signInAhmad(page: Page) {
-  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/sign-in`));
-  const code = page.getByLabel("6-digit code");
-  const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
-  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  // an earlier beat asked for his code a moment ago, so the next one may have to wait
-  await expect(code.or(tooSoon)).toBeVisible();
-  if (await tooSoon.isVisible()) {
-    const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
-    await page.waitForTimeout(seconds * 1000 + 1000);
-    await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  }
-  await expect(code).toHaveValue(/^\d{6}$/);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
-}
 
 // beat 2: Ahmad's Civic in G2 from 10:00, so the CX-5 can't go there
 async function bookTheCivic(ahmad: Page) {
@@ -65,16 +14,6 @@ async function bookTheCivic(ahmad: Page) {
   await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
   await ahmad.getByRole("button", { name: "Simulate success" }).click();
   await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
-}
-
-async function signInBranchManager(browser: Browser) {
-  const page = await demoHub(browser);
-  await page.getByRole("button", { name: "Use Siew Ling" }).click();
-  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_ADMIN")}/sign-in`));
-  await expect(page.getByLabel("Password")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_ADMIN")}/board`);
-  return page;
 }
 
 async function checkIn(page: Page, plate: string) {
@@ -123,14 +62,6 @@ async function setClock(page: Page, time: string) {
   await page.getByRole("button", { name: /^Demo Panel/ }).click();
 }
 
-async function fitsThePhone(page: Page) {
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-}
-
 const bayRow = (page: Page, code: string) =>
   page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
 
@@ -146,7 +77,7 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   await bookTheCivic(ahmad);
   await ahmad.context().close();
 
-  const manager = await signInBranchManager(browser);
+  const manager = await signInStaff(browser, "Siew Ling", "/board");
   await checkIn(manager, "WXY 8812");
   await startTheAxia(manager);
 
