@@ -9,14 +9,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, VehiclePicker } from "@/components/club/booking/pickers";
 import { BottomBar, Section } from "@/components/club/parts";
-import { ProblemState } from "@/components/problem-state";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { isOwned } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
 import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/photos";
 import { QUOTATIONS_KEY } from "@/lib/quotations";
-import { QuotationProblem } from "@/components/quotation-problem";
 import { useQuotationNames } from "./shared";
 
 export function NewQuotationRequest() {
@@ -122,7 +121,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
   return (
     <>
       <Section title={t("vehicle")}>
-        <VehiclePicker vehicles={vehicles} value={vehicleId} onChange={setVehicleId} />
+        <VehiclePicker label={t("vehicle")} vehicles={vehicles} value={vehicleId} onChange={setVehicleId} />
       </Section>
 
       <Section title={t("branch")}>
@@ -146,7 +145,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
         ))}
       </Section>
 
-      {send.isError && <QuotationProblem words="club.quotations.problems" error={send.error} />}
+      {send.isError && <ScreenProblem messages="club.quotations" error={send.error} />}
 
       <BottomBar>
         <Button

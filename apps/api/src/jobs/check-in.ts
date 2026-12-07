@@ -7,6 +7,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { currentTerms } from "../bookings/terms.js";
 import { resolveCheckInToken } from "../club/check-in-qr.js";
+import { customerCard, vehicleCard } from "../customers.js";
 import {
   bayClaim,
   booking,
@@ -68,14 +69,8 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         booking,
         start: sql<string>`lower(${booking.timeRange})`,
         end: sql<string>`upper(${booking.timeRange})`,
-        customer: { id: customer.id, name: customer.name, phone: customer.phone },
-        vehicle: {
-          id: vehicle.id,
-          plate: vehicle.plate,
-          make: vehicle.make,
-          model: vehicle.model,
-          sizeClass: vehicle.sizeClass,
-        },
+        customer: customerCard,
+        vehicle: vehicleCard,
       })
       .from(booking)
       .innerJoin(customer, eq(customer.id, booking.customerId))

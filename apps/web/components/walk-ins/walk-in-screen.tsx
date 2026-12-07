@@ -10,7 +10,7 @@ import { QueueCard } from "@/components/board/queue-card";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { RegisterForm } from "@/components/walk-ins/register-form";
-import type { SizeClass } from "@/components/walk-ins/register-form";
+import type { SizeClass } from "@/components/customer-fields";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";

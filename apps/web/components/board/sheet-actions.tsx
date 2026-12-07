@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
 import { Button, Description, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
 import { BayRadios } from "@/components/board/bay-radios";
@@ -37,15 +39,31 @@ export function SheetActions(props: Props) {
   const { item } = props;
   if (!actions) return null;
   if (item.kind === "booking") {
-    if (item.status === "no_show") return <UndoNoShow {...props} />;
     return (
       <>
-        {item.clash && item.suggestedMove && <SuggestedMove {...props} />}
-        <MoveForm {...props} />
+        <OpenBooking id={item.id} />
+        {item.status === "no_show" ? (
+          <UndoNoShow {...props} />
+        ) : (
+          <>
+            {item.clash && item.suggestedMove && <SuggestedMove {...props} />}
+            <MoveForm {...props} />
+          </>
+        )}
       </>
     );
   }
   return item.status === "in_progress" ? <ExtendForm {...props} /> : null;
+}
+
+// reschedule, cancel and the payments live on the Booking's own page
+function OpenBooking({ id }: { id: string }) {
+  const t = useTranslations("board.actions");
+  return (
+    <Link href={`/bookings/${id}`} className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
+      {t("openBooking")}
+    </Link>
+  );
 }
 
 function SuggestedMove({ board, item, onDone }: Props) {

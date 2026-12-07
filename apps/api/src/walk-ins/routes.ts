@@ -3,7 +3,7 @@ import { and, eq, max, sql } from "drizzle-orm";
 import { walkInAssignRoute, walkInOptionsRoute, walkInRegisterRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { newReferralCode } from "../auth/tokens.js";
+import { customerByPhone, newCustomerRow, NOBODY } from "../customers.js";
 import { bookable, menuFor, pickServices } from "../bookings/menu.js";
 import { loadBranch, suits } from "../bookings/schedule.js";
 import { currentTerms } from "../bookings/terms.js";
@@ -16,9 +16,6 @@ import { normalisePlate } from "../plate.js";
 import { mytIso } from "../time.js";
 import { allBut, assignFromQueue, assignWalkIn, bayFreeAt, estimateStarts, lockQueue, waitingCars } from "./queue.js";
 import type { Placed, QueueContext } from "./queue.js";
-
-// no Customer has the nil id, so a new phone reads the current Booking Terms as not yet accepted
-const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 async function walkInView(db: Pick<Db, "select">, entryId: string, created: boolean) {
   const [row] = await db
@@ -88,7 +85,7 @@ export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (!actor || !can(actor, "walkin.manage", { branchId: body.branchId }).ok) return problem(c, 403, "forbidden");
     const [branchRow] = await db.select({ id: branch.id }).from(branch).where(eq(branch.id, body.branchId));
     if (!branchRow) return problem(c, 404, "not-found");
-    const [known] = await db.select().from(customer).where(eq(customer.phone, body.phone));
+    const known = await customerByPhone(db, body.phone);
     const target = { branchId: body.branchId, ...(known ? { customerId: known.id } : {}) };
     if (!can(actor, "walkin.manage", target).ok) return problem(c, 403, "forbidden");
     if (!known && !can(actor, "customer.create", target).ok) return problem(c, 403, "forbidden");
@@ -120,18 +117,12 @@ export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         if (!customerRow) {
           const [made] = await tx
             .insert(customer)
-            .values({
-              phone: body.phone,
-              name: body.name ?? "",
-              messageLanguage: body.messageLanguage,
-              tier: "silver",
-              referralCode: newReferralCode(),
-            })
+            .values(newCustomerRow({ phone: body.phone, name: body.name ?? "", messageLanguage: body.messageLanguage }))
             .onConflictDoNothing({ target: customer.phone })
             .returning();
           created = !!made;
           // someone registered the same phone a moment ago
-          [customerRow] = made ? [made] : await tx.select().from(customer).where(eq(customer.phone, body.phone));
+          customerRow = made ?? (await customerByPhone(tx, body.phone));
           if (made) {
             await audit.write(
               {

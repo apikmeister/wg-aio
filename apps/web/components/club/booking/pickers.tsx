@@ -14,42 +14,50 @@ import {
 } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { choiceCard } from "@/components/club/parts";
+import { VehicleLine } from "@/components/vehicle-line";
 import { shiftDay } from "@/lib/board";
-import { isOwned, localName, vehicleName } from "@/lib/club";
-import type { Availability, BookableService, ClubBranch, GarageVehicle } from "@/lib/club";
+import { localName } from "@/lib/club";
+import type { Availability, BookableService, ClubBranch, GarageVehicle, OwnedVehicle } from "@/lib/club";
 import { formatDay, formatPercent, formatRm, intlLocale } from "@/lib/format";
 import { useDuration } from "@/lib/labels";
 
+type PickableVehicle = {
+  id: string;
+  plate: string | null;
+  make?: string | null;
+  model?: string | null;
+  sizeClass?: OwnedVehicle["sizeClass"] | undefined;
+  ownership?: GarageVehicle["ownership"];
+};
+
+// a Member's Garage, or the Vehicles staff found for a Customer; a held plate can't be picked yet
 export function VehiclePicker({
+  label,
   vehicles,
   value,
   onChange,
+  showSize = false,
 }: {
-  vehicles: GarageVehicle[];
+  label: string;
+  vehicles: PickableVehicle[];
   value: string | null;
   onChange: (id: string) => void;
+  showSize?: boolean;
 }) {
   const t = useTranslations("club");
   return (
-    <RadioGroup aria-label={t("booking.vehicle")} value={value} onChange={onChange} className="flex flex-col gap-2">
+    <RadioGroup aria-label={label} value={value} onChange={onChange} className="flex flex-col gap-2">
       {vehicles.map((v) => (
-        <Radio key={v.id} value={v.id} isDisabled={!isOwned(v)} className={choiceCard}>
+        <Radio key={v.id} value={v.id} isDisabled={v.ownership === "held"} className={choiceCard}>
           <Radio.Content>
             <Radio.Control>
               <Radio.Indicator />
             </Radio.Control>
-            <Label className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              {isOwned(v) ? (
-                <>
-                  <span className="font-semibold break-words">{vehicleName(v)}</span>
-                  {v.plate && <span className="wg-display text-sm text-muted">{v.plate}</span>}
-                </>
-              ) : (
-                <span className="wg-display font-semibold">{v.plate ?? t("garage.noPlate")}</span>
-              )}
+            <Label className="min-w-0">
+              <VehicleLine vehicle={showSize ? v : { ...v, sizeClass: undefined }} />
             </Label>
           </Radio.Content>
-          {!isOwned(v) && <Description className="ps-7">{t("garage.held")}</Description>}
+          {v.ownership === "held" && <Description className="ps-7">{t("garage.held")}</Description>}
         </Radio>
       ))}
     </RadioGroup>
@@ -202,10 +210,13 @@ export function DayPicker({
   );
 }
 
-export function Totals({ availability }: { availability: Availability }) {
+// a label on the left, its amount on the right
+export const row = "flex items-baseline justify-between gap-3";
+
+// holdNote: the hold in staff words, where the Customer isn't the reader
+export function Totals({ availability, holdNote }: { availability: Availability; holdNote?: string }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
-  const row = "flex items-baseline justify-between gap-3";
   return (
     <dl className="flex flex-col gap-2 text-sm">
       <div className={row}>
@@ -232,7 +243,7 @@ export function Totals({ availability }: { availability: Availability }) {
       </div>
       <p className="text-xs text-muted">{t("atCheckIn")}</p>
       {availability.depositSen > 0 && (
-        <p className="text-xs text-muted">{t("hold", { minutes: availability.holdMinutes })}</p>
+        <p className="text-xs text-muted">{holdNote ?? t("hold", { minutes: availability.holdMinutes })}</p>
       )}
     </dl>
   );

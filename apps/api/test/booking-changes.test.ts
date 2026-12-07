@@ -884,3 +884,385 @@ describe("staff reschedules, cancels and reads Bookings", () => {
     }
   });
 });
+
+describe("POST /api/admin/booking/customer-lookup", () => {
+  const find = (cookie: string, branchId: string, phone: string, site: "admin" | "club" = "admin") =>
+    t.post(site, "/api/admin/booking/customer-lookup", { cookie, body: { branchId, phone } });
+
+  it("finds the Customer by phone, with the Vehicles they own to book for", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const { customer, vehicle } = await customerAndCar();
+    const second = await makeVehicle(pg.db, customer.id, { plate: null, make: "Honda", model: "HR-V", sizeClass: "L" });
+    const someoneElse = await customerAndCar();
+
+    const res = await find(desk.cookie, b.id, customer.phone);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { customer: unknown; vehicles: { id: string }[] };
+    expect(body.customer).toEqual({ id: customer.id, name: customer.name, phone: customer.phone });
+    expect(body.vehicles.map((v) => v.id).sort()).toEqual([vehicle.id, second.id].sort());
+    expect(body.vehicles).toContainEqual({ id: second.id, plate: null, make: "Honda", model: "HR-V", sizeClass: "L" });
+    expect(body.vehicles.map((v) => v.id)).not.toContain(someoneElse.vehicle.id);
+  });
+
+  it("records who looked up which Customer, without the phone", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const { customer } = await customerAndCar();
+    await find(desk.cookie, b.id, customer.phone);
+    await find(desk.cookie, b.id, customer.phone);
+    const looked = (await auditOf(customer.id)).filter((a) => a.action === "customer.view");
+    expect(looked).toHaveLength(2);
+    expect(looked[0]).toMatchObject({ actor_login_id: desk.id, after: { via: "staff_booking" } });
+    expect(JSON.stringify(looked)).not.toContain(customer.phone);
+  });
+
+  it("says no one has a phone it doesn't know", async () => {
+    const b = await makeBranch();
+    const res = await find(owner.cookie, b.id, fakePhone());
+    expect(res.status).toBe(404);
+    expect(await problemType(res)).toBe("/problems/not-found");
+  });
+
+  it("is refused to a Detailer, Sales, another Branch, the actor's own Customer and other sites", async () => {
+    const b = await makeBranch();
+    const elsewhere = await makeBranch();
+    const { customer } = await customerAndCar();
+    for (const who of [
+      await signedIn("detailer", b.id),
+      sales,
+      await signedIn("front_desk", elsewhere.id),
+      await signedIn("branch_manager", elsewhere.id),
+      await signedIn("front_desk", b.id, customer.id),
+    ]) {
+      expect((await find(who.cookie, b.id, customer.phone)).status).toBe(403);
+    }
+    const mine = await customerAndCar();
+    const ownerOfMine = await signedIn("owner", null, mine.customer.id);
+    expect((await find(ownerOfMine.cookie, b.id, mine.customer.phone)).status).toBe(403);
+    expect((await find(owner.cookie, b.id, customer.phone, "club")).status).toBe(403);
+    expect((await find(other.cookie, b.id, customer.phone)).status).toBe(401);
+    expect((await auditOf(customer.id)).filter((a) => a.action === "customer.view")).toEqual([]);
+  });
+
+  it("rejects invalid input against the contract, and the old query form", async () => {
+    const b = await makeBranch();
+    for (const body of [
+      { branchId: b.id },
+      { phone: "+601100001001" },
+      { branchId: b.id, phone: "0110000100" },
+      { branchId: "chr", phone: "+601100001001" },
+      { branchId: b.id, phone: "+601100001001", name: "x" },
+    ]) {
+      const res = await t.post("admin", "/api/admin/booking/customer-lookup", { cookie: owner.cookie, body });
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    const old = await t.get("admin", `/api/admin/booking/customer?branchId=${b.id}&phone=%2B601100001001`, {
+      cookie: owner.cookie,
+    });
+    expect(old.status).toBe(404);
+  });
+});
+
+describe("POST /api/admin/bookings for a new Customer", () => {
+  const plate = () => `NC ${++n}`;
+  const newCustomer = (over: Record<string, unknown> = {}) => ({
+    phone: fakePhone(),
+    name: "Nur Test",
+    messageLanguage: "ms",
+    vehicle: { plate: plate(), make: "Perodua", model: "Myvi", sizeClass: "M" },
+    ...over,
+  });
+  const customerWith = async (phone: string) => pg.db.select().from(s.customer).where(eq(s.customer.phone, phone));
+  const vehiclesWith = async (plateText: string) =>
+    pg.db
+      .select()
+      .from(s.vehicle)
+      .where(eq(s.vehicle.plateNormalised, plateText.toUpperCase().replace(/[^A-Z0-9]/g, "")));
+
+  it("creates the Customer, their Vehicle and the Booking together, audited", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const i = ++n;
+    const nc = newCustomer({ vehicle: { plate: ` nc  ${i}x `, make: "Perodua", model: "Myvi", sizeClass: "M" } });
+    const res = await staffBook(desk.cookie, {
+      branchId: b.id,
+      newCustomer: nc,
+      serviceIds: [SERVICE.polish],
+      start: at("10:00", LATER),
+      deposit: { via: "link" },
+    });
+    expect(res.status).toBe(201);
+    const made = (await res.json()) as StaffBooking & { vehicleId: string };
+    expect(made).toMatchObject({
+      status: "tentative",
+      source: "staff",
+      estimatedTotalSen: 31000,
+      depositSen: 10000,
+      termsVersion: null,
+    });
+
+    const [created] = await customerWith(nc.phone);
+    expect(created).toMatchObject({ id: made.customerId, name: "Nur Test", messageLanguage: "ms", tier: "silver" });
+    const [car] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, made.vehicleId));
+    expect(car).toMatchObject({
+      ownerCustomerId: made.customerId,
+      plate: `NC ${i}X`,
+      make: "Perodua",
+      model: "Myvi",
+      sizeClass: "M",
+      isStock: false,
+    });
+    expect(await bookingRow(made.id)).toMatchObject({ customerId: made.customerId, vehicleId: made.vehicleId });
+
+    expect(await auditOf(made.customerId)).toMatchObject([
+      { action: "customer.create", actor_login_id: desk.id, after: { via: "staff_booking", messageLanguage: "ms" } },
+    ]);
+    expect(await auditOf(made.vehicleId)).toMatchObject([{ action: "vehicle.add", actor_login_id: desk.id }]);
+    expect(await auditOf(made.id)).toMatchObject([{ action: "booking.create", actor_login_id: desk.id }]);
+    const [msg] = await inbox(pg.db, nc.phone);
+    expect(msg).toMatchObject({ event: "booking.deposit_link" });
+  });
+
+  it("refuses a phone that's already a Customer's, and creates nothing", async () => {
+    const b = await makeBranch();
+    const { customer } = await customerAndCar();
+    const nc = newCustomer({ phone: customer.phone });
+    const res = await staffBook(owner.cookie, {
+      branchId: b.id,
+      newCustomer: nc,
+      serviceIds: [SERVICE.wash],
+      start: at("10:00", LATER),
+    });
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/customer-exists");
+    expect(await customerWith(customer.phone)).toHaveLength(1);
+    expect(await vehiclesWith(nc.vehicle.plate)).toEqual([]);
+  });
+
+  it("refuses a plate in someone else's Garage, or Stock, as adding a Vehicle does", async () => {
+    const b = await makeBranch();
+    const { customer } = await customerAndCar();
+    const taken = plate();
+    await makeVehicle(pg.db, customer.id, { plate: taken });
+    const theirs = newCustomer({
+      vehicle: { plate: taken.replace(" ", "-").toLowerCase(), make: "Proton", model: "X50", sizeClass: "M" },
+    });
+    const body = { branchId: b.id, serviceIds: [SERVICE.wash], start: at("10:00", LATER) };
+    const res = await staffBook(owner.cookie, { ...body, newCustomer: theirs });
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/plate-taken");
+
+    const stock = plate();
+    await pg.db.insert(s.vehicle).values({ plate: stock, sizeClass: "M", isStock: true });
+    const showroom = newCustomer({ vehicle: { plate: stock, make: "Proton", model: "X50", sizeClass: "M" } });
+    const refused = await staffBook(owner.cookie, { ...body, newCustomer: showroom });
+    expect(refused.status).toBe(422);
+    expect(await problemType(refused)).toBe("/problems/vehicle-not-addable");
+
+    expect(await customerWith(theirs.phone)).toEqual([]);
+    expect(await customerWith(showroom.phone)).toEqual([]);
+    expect(await vehiclesWith(taken)).toHaveLength(1);
+  });
+
+  it("leaves no Customer behind when the time was just taken", async () => {
+    const b = await makeBranch(["G1"]);
+    const desk = await signedIn("front_desk", b.id);
+    const { vehicle } = await customerAndCar();
+    const first = await staffBook(desk.cookie, {
+      branchId: b.id,
+      vehicleId: vehicle.id,
+      serviceIds: [SERVICE.polish],
+      start: at("10:00", LATER),
+    });
+    expect(first.status).toBe(201);
+    const nc = newCustomer();
+    // offered a moment ago, gone by the time staff pressed Book
+    const body = { branchId: b.id, newCustomer: nc, serviceIds: [SERVICE.polish], start: at("10:00", LATER) };
+    const lost = await staffBook(desk.cookie, body);
+    expect(lost.status).toBe(409);
+    expect(await problemType(lost)).toBe("/problems/just-taken");
+    expect(await customerWith(nc.phone)).toEqual([]);
+    expect(await vehiclesWith(nc.vehicle.plate)).toEqual([]);
+
+    const again = await staffBook(desk.cookie, { ...body, start: at("12:00", LATER) });
+    expect(again.status).toBe(201);
+    expect(await customerWith(nc.phone)).toHaveLength(1);
+  });
+
+  it("is refused to a Detailer, Sales, another Branch and other sites, creating nothing", async () => {
+    const b = await makeBranch();
+    const elsewhere = await makeBranch();
+    const nc = newCustomer();
+    const body = { branchId: b.id, newCustomer: nc, serviceIds: [SERVICE.wash], start: at("10:00", LATER) };
+    for (const who of [
+      await signedIn("detailer", b.id),
+      sales,
+      await signedIn("front_desk", elsewhere.id),
+      await signedIn("branch_manager", elsewhere.id),
+    ]) {
+      expect((await staffBook(who.cookie, body)).status).toBe(403);
+    }
+    expect((await t.post("club", "/api/admin/bookings", { cookie: owner.cookie, body })).status).toBe(403);
+    expect((await t.post("admin", "/api/admin/bookings", { cookie: other.cookie, body })).status).toBe(401);
+    expect(await customerWith(nc.phone)).toEqual([]);
+  });
+
+  it("rejects invalid input against the contract", async () => {
+    const b = await makeBranch();
+    const { vehicle } = await customerAndCar();
+    const base = { branchId: b.id, serviceIds: [SERVICE.wash], start: at("10:00", LATER) };
+    const car = { plate: "NC 1", make: "Perodua", model: "Myvi", sizeClass: "M" };
+    for (const body of [
+      base,
+      { ...base, vehicleId: vehicle.id, newCustomer: newCustomer() },
+      { ...base, newCustomer: newCustomer({ name: "" }) },
+      { ...base, newCustomer: newCustomer({ phone: "0110000100" }) },
+      { ...base, newCustomer: newCustomer({ messageLanguage: "fr" }) },
+      { ...base, newCustomer: newCustomer({ vehicle: { ...car, plate: "AB#1" } }) },
+      { ...base, newCustomer: newCustomer({ vehicle: { ...car, model: undefined } }) },
+      { ...base, newCustomer: newCustomer({ vehicle: { ...car, sizeClass: "XXL" } }) },
+      { ...base, newCustomer: { ...newCustomer(), tier: "black" } },
+    ]) {
+      expect((await staffBook(owner.cookie, body)).status, JSON.stringify(body)).toBe(400);
+    }
+  });
+});
+
+describe("staff booking options and availability for a new Customer", () => {
+  it("price by the Size Class at the Tier a new Customer starts on", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const options = await t.get("admin", `/api/admin/booking/options?branchId=${b.id}&sizeClass=M`, {
+      cookie: desk.cookie,
+    });
+    expect(options.status).toBe(200);
+    expect(await options.json()).toMatchObject({
+      vehicleId: null,
+      sizeClass: "M",
+      tierDiscountPct: 0,
+      terms: { version: 2, acceptedAt: null },
+    });
+    const query = `branchId=${b.id}&sizeClass=M&serviceIds=${SERVICE.polish}&date=${TODAY}`;
+    const res = await t.get("admin", `/api/admin/booking/availability?${query}`, { cookie: desk.cookie });
+    expect(res.status).toBe(200);
+    const day = (await res.json()) as { starts: { start: string }[]; depositSen: number };
+    expect(day.starts[0]!.start).toBe(at("10:00"));
+    expect(day.depositSen).toBe(10000);
+  });
+
+  it("need a Vehicle or a Size Class, not both, and are refused to Sales", async () => {
+    const b = await makeBranch();
+    const { vehicle } = await customerAndCar();
+    for (const query of [`branchId=${b.id}&vehicleId=${vehicle.id}&sizeClass=M`, `branchId=${b.id}&sizeClass=XXL`]) {
+      expect((await t.get("admin", `/api/admin/booking/options?${query}`, { cookie: owner.cookie })).status).toBe(400);
+    }
+    expect(
+      (await t.get("admin", `/api/admin/booking/options?branchId=${b.id}&sizeClass=M`, { cookie: sales.cookie }))
+        .status,
+    ).toBe(403);
+  });
+});
+
+describe("POST /api/admin/bookings/{id}/deposit", () => {
+  const takeDeposit = (cookie: string, id: string, body: Record<string, unknown>, site: "admin" | "club" = "admin") =>
+    t.post(site, `/api/admin/bookings/${id}/deposit`, { cookie, body });
+
+  async function held(b: Branch, cookie: string) {
+    const { customer, vehicle } = await customerAndCar();
+    const res = await staffBook(cookie, {
+      branchId: b.id,
+      vehicleId: vehicle.id,
+      serviceIds: [SERVICE.polish],
+      start: at("10:00", LATER),
+      deposit: { via: "link" },
+    });
+    expect(res.status).toBe(201);
+    return { customer, made: (await res.json()) as StaffBooking };
+  }
+
+  it("sends the payment link again while the time is held", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const { customer, made } = await held(b, desk.cookie);
+    const res = await takeDeposit(desk.cookie, made.id, { via: "link" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      status: "tentative",
+      deposit: { requiredSen: 10000, paidSen: 0, checkoutId: made.checkoutId },
+    });
+    const sent = await inbox(pg.db, customer.phone);
+    expect(sent.map((m) => m.event)).toEqual(["booking.deposit_link", "booking.deposit_link"]);
+    expect(sent[0]!.body).toContain(`https://club.wg.test/pay/${made.checkoutId}`);
+    expect((await auditOf(made.id)).map((a) => a.action)).toEqual(["booking.create", "booking.deposit_link_sent"]);
+  });
+
+  it("takes the Deposit at the counter, confirming the Booking and closing the link", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const { customer, made } = await held(b, desk.cookie);
+    const res = await takeDeposit(desk.cookie, made.id, { via: "counter", method: "duitnow_qr" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      status: "confirmed",
+      holdExpiresAt: null,
+      deposit: { requiredSen: 10000, paidSen: 10000, checkoutId: null },
+      payments: [{ kind: "deposit", channel: "counter", method: "duitnow_qr", amountSen: 10000 }],
+    });
+    const [paid] = await paymentsOf(made.id);
+    expect(paid).toMatchObject({ recordedByLoginId: desk.id, branchId: b.id, sourceKey: `counter-deposit:${made.id}` });
+    expect((await auditOf(paid!.id)).map((a) => a.action)).toEqual(["payment.create"]);
+    expect((await auditOf(made.id)).map((a) => a.action)).toEqual(["booking.create", "booking.confirm"]);
+    const [checkout] = await pg.db.select().from(s.onlineCheckout).where(eq(s.onlineCheckout.id, made.checkoutId!));
+    expect(checkout?.status).toBe("expired");
+    const [msg] = await inbox(pg.db, customer.phone);
+    expect(msg).toMatchObject({ event: "booking.confirmed" });
+
+    // a second take finds nothing held
+    const again = await takeDeposit(desk.cookie, made.id, { via: "counter", method: "debit_card" });
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/booking-not-held");
+    expect(await paymentsOf(made.id)).toHaveLength(1);
+  });
+
+  it("refuses a Booking that isn't held any more", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const m = await member();
+    const confirmed = await clubBooking(m, b, at("10:00", LATER));
+    const { made } = await held(b, desk.cookie);
+    await pg.owner.query("UPDATE booking SET hold_expires_at = $2 WHERE id = $1", [made.id, at("07:59")]);
+    for (const id of [confirmed, made.id]) {
+      for (const body of [{ via: "link" }, { via: "counter", method: "credit_card" }]) {
+        const res = await takeDeposit(desk.cookie, id, body);
+        expect(res.status, JSON.stringify(body)).toBe(409);
+        expect(await problemType(res)).toBe("/problems/booking-not-held");
+      }
+    }
+    expect(await paymentsOf(made.id)).toEqual([]);
+  });
+
+  it("is refused to a Detailer, Sales, another Branch, the actor's own Customer and other sites", async () => {
+    const b = await makeBranch();
+    const elsewhere = await makeBranch();
+    const { customer, made } = await held(b, owner.cookie);
+    const counter = { via: "counter", method: "debit_card" };
+    for (const who of [
+      await signedIn("detailer", b.id),
+      sales,
+      await signedIn("front_desk", elsewhere.id),
+      await signedIn("front_desk", b.id, customer.id),
+    ]) {
+      expect((await takeDeposit(who.cookie, made.id, counter)).status).toBe(403);
+    }
+    expect((await takeDeposit(owner.cookie, made.id, counter, "club")).status).toBe(403);
+    expect((await takeDeposit(other.cookie, made.id, counter)).status).toBe(401);
+    expect((await takeDeposit(owner.cookie, uuid(), counter)).status).toBe(404);
+    expect((await takeDeposit(owner.cookie, "not-a-uuid", counter)).status).toBe(400);
+    for (const body of [{}, { via: "cash" }, { via: "counter" }, { via: "counter", method: "fpx" }]) {
+      expect((await takeDeposit(owner.cookie, made.id, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await paymentsOf(made.id)).toEqual([]);
+    expect((await bookingRow(made.id)).status).toBe("tentative");
+  });
+});

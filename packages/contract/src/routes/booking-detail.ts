@@ -5,6 +5,7 @@ import {
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   DEPOSIT_OUTCOMES,
+  LANGUAGES,
   PAYMENT_CHANNELS,
   PAYMENT_KINDS,
   PAYMENT_METHODS,
@@ -13,8 +14,9 @@ import {
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
+import { Phone } from "./auth.js";
 import { Booking, BookingAvailability, BookingAvailabilityQuery, BookingOptions, BookingStart } from "./booking.js";
-import { BranchRef, LocalText } from "./club.js";
+import { BranchRef, LocalText, Plate } from "./club.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
@@ -198,28 +200,52 @@ export const clubBookingCancelRoute = createRoute({
 
 const DEPOSIT_COUNTER_METHODS = ["duitnow_qr", "debit_card", "credit_card"] as const;
 
+export const StaffDepositChoice = z
+  .discriminatedUnion("via", [
+    z.strictObject({ via: z.literal("link") }),
+    z.strictObject({ via: z.literal("counter"), method: z.enum(DEPOSIT_COUNTER_METHODS) }),
+  ])
+  .openapi("StaffDepositChoice");
+
+export const StaffNewCustomer = z
+  .strictObject({
+    phone: Phone,
+    name: z.string().trim().min(1).max(100),
+    messageLanguage: z.enum(LANGUAGES),
+    vehicle: z.strictObject({
+      plate: Plate,
+      make: z.string().trim().min(1).max(40),
+      model: z.string().trim().min(1).max(60),
+      sizeClass: z.enum(SIZE_CLASSES),
+    }),
+  })
+  .openapi("StaffNewCustomer");
+
+const oneOf =
+  (a: string, b: string) =>
+  (value: Record<string, unknown>): boolean =>
+    (value[a] === undefined) !== (value[b] === undefined);
+
 // no prices from the client: the server prices every line
 export const StaffBookingBody = z
   .strictObject({
     branchId: z.uuid(),
-    vehicleId: z.uuid(),
+    vehicleId: z.uuid().optional().openapi({ description: "A Vehicle in the Customer's Garage" }),
+    newCustomer: StaffNewCustomer.optional().openapi({
+      description: "Or a Customer who isn't known yet, created with their Vehicle and the Booking together",
+    }),
     serviceIds: z
       .array(z.uuid())
       .min(1)
       .max(10)
       .refine((ids) => new Set(ids).size === ids.length, { message: "A Service is listed twice" }),
     start: z.iso.datetime({ offset: true }),
-    deposit: z
-      .discriminatedUnion("via", [
-        z.strictObject({ via: z.literal("link") }),
-        z.strictObject({ via: z.literal("counter"), method: z.enum(DEPOSIT_COUNTER_METHODS) }),
-      ])
-      .optional()
-      .openapi({
-        description:
-          "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link.",
-      }),
+    deposit: StaffDepositChoice.optional().openapi({
+      description:
+        "When a Deposit is due: a link for the Customer to pay online while the time is held, or taken at the counter now. Left out, it's a link.",
+    }),
   })
+  .refine(oneOf("vehicleId", "newCustomer"), { message: "Give a vehicleId or a newCustomer", path: ["vehicleId"] })
   .openapi("StaffBookingBody");
 
 export const StaffBooking = Booking.extend({
@@ -227,20 +253,70 @@ export const StaffBooking = Booking.extend({
   customerId: z.uuid(),
 }).openapi("StaffBooking");
 
+// a Vehicle in a Garage, or the Size Class of a new Customer's
+const bookedFor = {
+  vehicleId: z.uuid().optional(),
+  sizeClass: z.enum(SIZE_CLASSES).optional(),
+};
+const oneVehicle = { message: "Give a vehicleId or a sizeClass", path: ["vehicleId"] };
+
 export const StaffBookingOptionsQuery = z
-  .strictObject({ branchId: z.uuid(), vehicleId: z.uuid() })
+  .strictObject({ branchId: z.uuid(), ...bookedFor })
+  .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)
   .openapi("StaffBookingOptionsQuery");
+
+export const StaffBookingOptions = BookingOptions.extend({
+  vehicleId: z.uuid().nullable(),
+}).openapi("StaffBookingOptions");
+
+export const StaffBookingAvailabilityQuery = BookingAvailabilityQuery.extend(bookedFor)
+  .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)
+  .openapi("StaffBookingAvailabilityQuery");
+
+export const StaffBookingCustomerBody = z
+  .strictObject({ branchId: z.uuid(), phone: Phone })
+  .openapi("StaffBookingCustomerBody");
+
+export const StaffBookingCustomer = z
+  .strictObject({
+    customer: z.strictObject({ id: z.uuid(), name: z.string(), phone: z.string() }),
+    vehicles: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          plate: z.string().nullable(),
+          make: z.string().nullable(),
+          model: z.string().nullable(),
+          sizeClass: z.enum(SIZE_CLASSES),
+        }),
+      )
+      .openapi({ description: "The Vehicles the Customer owns now" }),
+  })
+  .openapi("StaffBookingCustomer");
+
+export const adminBookingCustomerRoute = createRoute({
+  method: "post",
+  path: "/api/admin/booking/customer-lookup",
+  summary:
+    "Find the Customer to book for by their phone, with the Vehicles they own. The phone goes in the body, and each find is audited.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(StaffBookingCustomerBody) },
+  responses: {
+    200: ok("The Customer", StaffBookingCustomer),
+    ...adminRefusals("No such Branch, or no Customer with that phone"),
+  },
+});
 
 export const adminBookingOptionsRoute = createRoute({
   method: "get",
   path: "/api/admin/booking/options",
-  summary: "What staff can book for a Customer's Vehicle at their Branch, priced for its Size Class",
+  summary:
+    "What staff can book at their Branch for a Customer's Vehicle, or for a new Customer's Vehicle of a Size Class",
   security: [{ apiKey: [] }],
   request: { query: StaffBookingOptionsQuery },
   responses: {
-    200: ok("Options", BookingOptions),
+    200: ok("Options", StaffBookingOptions),
     ...adminRefusals("No such Branch or Vehicle"),
-    409: problemResponse("The Vehicle has a held Ownership Transfer: confirm it first"),
   },
 });
 
@@ -249,11 +325,10 @@ export const adminBookingAvailabilityRoute = createRoute({
   path: "/api/admin/booking/availability",
   summary: "Every start on one day where a suitable Bay is free for the whole work, as for an online Booking",
   security: [{ apiKey: [] }],
-  request: { query: BookingAvailabilityQuery },
+  request: { query: StaffBookingAvailabilityQuery },
   responses: {
     200: ok("Starts", BookingAvailability),
     ...adminRefusals("No such Branch or Vehicle"),
-    409: problemResponse("The Vehicle has a held Ownership Transfer: confirm it first"),
     422: problemResponse("An Add-on rule is broken, or the Branch doesn't offer a Service"),
   },
 });
@@ -262,14 +337,18 @@ export const staffBookingCreateRoute = createRoute({
   method: "post",
   path: "/api/admin/bookings",
   summary:
-    "Book for a Customer at the actor's Branch. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
+    "Book for a Customer at the actor's Branch, or for a new Customer created with their Vehicle in the same step. A Deposit due is paid through a link while the time is held, or taken at the counter. The Booking Terms are accepted at check-in.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(StaffBookingBody) },
   responses: {
     201: ok("Held, or confirmed", StaffBooking),
     ...adminRefusals("No such Branch or Vehicle"),
-    409: problemResponse("The Vehicle is held, or the time was just taken: nextStarts lists the next free ones"),
-    422: problemResponse("An Add-on rule is broken, the Branch doesn't offer a Service, or the start isn't offered"),
+    409: problemResponse(
+      "The phone is already a Customer's, the plate is in someone else's Garage, or the time was just taken: nextStarts lists the next free ones",
+    ),
+    422: problemResponse(
+      "An Add-on rule is broken, the Branch doesn't offer a Service, the start isn't offered, or the Vehicle can't be added",
+    ),
   },
 });
 
@@ -321,6 +400,20 @@ export const adminBookingRescheduleRoute = createRoute({
     ...adminRefusals("No such Booking"),
     409: problemResponse("Not confirmed, or the time was just taken (with nextStarts)"),
     422: problemResponse("The start isn't offered"),
+  },
+});
+
+export const adminBookingDepositRoute = createRoute({
+  method: "post",
+  path: "/api/admin/bookings/{id}/deposit",
+  summary:
+    "For a Booking held for its Deposit: send the Customer the payment link again, or take the Deposit at the counter, which confirms the Booking",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(StaffDepositChoice) },
+  responses: {
+    200: ok("The Booking", AdminBookingDetail),
+    ...adminRefusals("No such Booking"),
+    409: problemResponse("The Booking isn't held for its Deposit any more"),
   },
 });
 

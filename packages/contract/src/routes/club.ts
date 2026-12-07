@@ -127,11 +127,16 @@ export const clubVehicleRoute = createRoute({
 });
 
 // letters and digits, with spaces or hyphens between, as on a number plate
-const PLATE = /^[A-Za-z0-9]+(?:[ -]+[A-Za-z0-9]+)*$/;
+export const Plate = z
+  .string()
+  .trim()
+  .min(1)
+  .max(16)
+  .regex(/^[A-Za-z0-9]+(?:[ -]+[A-Za-z0-9]+)*$/);
 
 export const VehicleCreateBody = z
   .strictObject({
-    plate: z.string().trim().min(1).max(16).regex(PLATE),
+    plate: Plate,
     make: z.string().trim().min(1).max(40),
     model: z.string().trim().min(1).max(60),
     colour: z.string().trim().min(1).max(40).optional(),

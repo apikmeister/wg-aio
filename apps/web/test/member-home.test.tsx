@@ -79,6 +79,9 @@ describe("the Member home", () => {
     const qr = await within(next).findByRole("img", { name: "Check-in QR for BK7Q2M" });
     expect(qr.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/);
     expect(backend.callsTo("GET /api/club/bookings/{id}/qr")[0]?.path).toBe(`/api/club/bookings/${NEXT_VISIT.id}/qr`);
+    expect(within(next).getByRole("link", { name: "View Booking" }).getAttribute("href")).toBe(
+      `/bookings/${NEXT_VISIT.id}`,
+    );
   });
 
   it("lists the Garage with Size Class, Warranty badges, a held plate, and a Book link per car", async () => {

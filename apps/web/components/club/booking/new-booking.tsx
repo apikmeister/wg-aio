@@ -8,16 +8,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, DayPicker, ServicePicker, Totals, VehiclePicker } from "./pickers";
-import { TimeGrid } from "@/components/start-times";
+import {
+  NoTimes,
+  PickedStart,
+  StartProblem,
+  TimeGrid,
+  TimesSkeleton,
+  useDayNav,
+  useStartChoice,
+} from "@/components/start-times";
 import { BottomBar, Section } from "@/components/club/parts";
-import { ProblemAlert, ProblemState, isRetryable } from "@/components/problem-state";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { mytDay, shiftDay } from "@/lib/board";
+import { api, dataOrThrow } from "@/lib/api/browser";
+import { mytDay } from "@/lib/board";
 import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay, formatRm, intlLocale } from "@/lib/format";
+import { formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
 import type { Handoff, SearchParams } from "@/lib/handoff";
 
@@ -83,6 +91,7 @@ type Props = { vehicles: GarageVehicle[]; branches: ClubBranch[]; today: string;
 
 function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const t = useTranslations("club.booking");
+  const tTimes = useTranslations("times");
   const tSizes = useTranslations("club.sizes");
   const locale = useLocale();
   const router = useRouter();
@@ -90,9 +99,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const [vehicleId, setVehicleId] = useState(() => firstVehicle(vehicles, handoff));
   const [branchId, setBranchId] = useState(() => firstBranch(branches, handoff));
   const [codes, setCodes] = useState(handoff.services);
-  const [date, setDate] = useState(today);
-  const [weekStart, setWeekStart] = useState(today);
-  const [start, setStart] = useState<string | null>(null);
+  const { date, weekStart, setWeekStart, goTo } = useDayNav(today);
   const [termsOk, setTermsOk] = useState(false);
 
   const optionsQuery = useQuery({
@@ -124,7 +131,10 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         }),
       ),
   });
-  const chosen = availability.data?.starts.find((s) => start && Date.parse(s.start) === Date.parse(start));
+  const { start, setStart, chosen, gone, onRefused } = useStartChoice(availability.data?.starts, [
+    "club",
+    "availability",
+  ]);
   const needsTerms = !!options?.terms && !options.terms.acceptedAt;
 
   const book = useMutation({
@@ -144,17 +154,12 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
       void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
       if (booking.checkoutId) router.push(`/pay/${booking.checkoutId}`);
     },
-    onError: (error) => {
-      if (problemInfo(error).slug !== "just-taken") return;
-      setStart(null);
-      void queryClient.invalidateQueries({ queryKey: ["club", "availability"] });
-    },
+    onError: onRefused,
   });
 
-  const goTo = (day: string) => {
-    setDate(day);
+  const pickDay = (day: string) => {
+    goTo(day);
     setStart(null);
-    if (day < weekStart || day > shiftDay(weekStart, 6)) setWeekStart(day);
   };
 
   // picking a Service drops any other from a group the server says can't be mixed
@@ -200,6 +205,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
     <>
       <Section title={t("vehicle")}>
         <VehiclePicker
+          label={t("vehicle")}
           vehicles={vehicles}
           value={vehicleId}
           onChange={(id) => {
@@ -224,7 +230,11 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         {!vehicleId || !branchId ? (
           <p className="text-sm text-muted">{t("pickCarAndBranch")}</p>
         ) : optionsQuery.isError ? (
-          <BookingProblem error={optionsQuery.error} onRetry={() => void optionsQuery.refetch()} />
+          <ScreenProblem
+            messages="club.booking"
+            error={optionsQuery.error}
+            onRetry={() => void optionsQuery.refetch()}
+          />
         ) : !options ? (
           <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
         ) : (
@@ -248,37 +258,23 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
       {timesWanted && (
         <>
           <Section title={t("day")}>
-            <DayPicker today={today} weekStart={weekStart} value={date} onChange={goTo} onWeek={setWeekStart} />
+            <DayPicker today={today} weekStart={weekStart} value={date} onChange={pickDay} onWeek={setWeekStart} />
           </Section>
-          <Section title={t("time")}>
+          <Section title={tTimes("time")}>
             {availability.isError ? (
-              <BookingProblem error={availability.error} onRetry={() => void availability.refetch()} />
+              <ScreenProblem
+                messages="club.booking"
+                error={availability.error}
+                onRetry={() => void availability.refetch()}
+              />
             ) : !availability.data ? (
-              <div role="status" aria-label={t("loadingTimes")} className="grid grid-cols-4 gap-2">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} className="h-9 rounded-[var(--radius)]" />
-                ))}
-              </div>
+              <TimesSkeleton />
             ) : availability.data.starts.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-dashed border-border p-4">
-                <p className="font-semibold">{t("noTimes", { day: formatDay(date, locale) })}</p>
-                <Button variant="secondary" size="sm" onPress={() => goTo(shiftDay(date, 1))}>
-                  {t("tryDay", { day: formatDay(shiftDay(date, 1), locale) })}
-                </Button>
-              </div>
+              <NoTimes date={date} onDay={pickDay} />
             ) : (
-              <>
-                <TimeGrid label={t("time")} availability={availability.data} value={start} onChange={setStart} />
-                {chosen && (
-                  <p className="text-sm font-semibold">
-                    {t("dropOff", {
-                      start: formatMyt(chosen.start, locale, "time"),
-                      ready: formatMyt(chosen.readyAt, locale, "time"),
-                    })}
-                  </p>
-                )}
-              </>
+              <TimeGrid label={tTimes("time")} availability={availability.data} value={start} onChange={setStart} />
             )}
+            <PickedStart chosen={chosen} gone={gone} />
           </Section>
           {availability.data && (
             <Section title={t("total")}>
@@ -303,11 +299,12 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         ))}
 
       {book.isError && (
-        <SubmitProblem
+        <StartProblem
           error={book.error}
+          messages="club.booking"
           onPick={(iso) => {
             book.reset();
-            goTo(mytDay(iso));
+            pickDay(mytDay(iso));
             setStart(iso);
           }}
         />
@@ -326,49 +323,6 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         </Button>
       </BottomBar>
     </>
-  );
-}
-
-function useBookingProblemText() {
-  const t = useTranslations("club.booking.problems");
-  return (error: unknown) => {
-    const { slug } = problemInfo(error);
-    return t.has(slug as "not-found") ? t(slug as "not-found") : undefined;
-  };
-}
-
-function BookingProblem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const text = useBookingProblemText();
-  const problem = problemInfo(error);
-  return <ProblemAlert problem={problem} text={text(error)} onRetry={isRetryable(problem) ? onRetry : undefined} />;
-}
-
-function SubmitProblem({ error, onPick }: { error: unknown; onPick: (iso: string) => void }) {
-  const t = useTranslations("club.booking");
-  const locale = useLocale();
-  const text = useBookingProblemText();
-  const problem = problemInfo(error);
-  if (problem.slug !== "just-taken") return <ProblemAlert problem={problem} text={text(error)} />;
-  const next = problem.nextStarts ?? [];
-  return (
-    <Alert status="warning" role="alert">
-      <Alert.Indicator />
-      <Alert.Content className="flex flex-col items-start gap-2">
-        <Alert.Title>{t("problems.just-taken")}</Alert.Title>
-        {next.length > 0 && (
-          <>
-            <Alert.Description>{t("nextFree")}</Alert.Description>
-            <div className="flex flex-wrap gap-2">
-              {next.map((iso) => (
-                <Button key={iso} variant="secondary" size="sm" onPress={() => onPick(iso)}>
-                  {formatMyt(iso, locale)}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-      </Alert.Content>
-    </Alert>
   );
 }
 

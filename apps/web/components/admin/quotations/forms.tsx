@@ -5,7 +5,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Button, CloseButton, Description, FieldError, Input, Label, Skeleton, TextField } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { QuotationProblem } from "@/components/quotation-problem";
+import { ScreenProblem } from "@/components/problem-state";
 import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { shiftDay } from "@/lib/board";
@@ -72,7 +72,7 @@ export function QuotationForm({
     return (
       <Panel label={label} onSubmit={() => undefined}>
         {current.isError ? (
-          <QuotationProblem words="quotations.problems" error={current.error} onRetry={() => void current.refetch()} />
+          <ScreenProblem messages="quotations" error={current.error} onRetry={() => void current.refetch()} />
         ) : (
           <Skeleton className="h-24 w-full rounded-[var(--radius)]" />
         )}
@@ -219,7 +219,7 @@ function LinesForm({
         <Input inputMode="numeric" />
       </TextField>
       <Description>{t("expiryNote")}</Description>
-      {send.isError && <QuotationProblem words="quotations.problems" error={send.error} />}
+      {send.isError && <ScreenProblem messages="quotations" error={send.error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" size="sm" isPending={send.isPending}>
           {revising ? t("sendRevision") : t("send")}
@@ -300,7 +300,7 @@ export function VisitForm({
         </Button>
       </div>
       {starts.isError ? (
-        <QuotationProblem words="quotations.problems" error={starts.error} onRetry={() => void starts.refetch()} />
+        <ScreenProblem messages="quotations" error={starts.error} onRetry={() => void starts.refetch()} />
       ) : !starts.data ? (
         <TimesSkeleton label={t("loadingTimes")} />
       ) : starts.data.starts.length === 0 ? (
@@ -308,7 +308,7 @@ export function VisitForm({
       ) : (
         <TimeGrid label={t("time")} availability={starts.data} value={start} onChange={setStart} />
       )}
-      {book.isError && <QuotationProblem words="quotations.problems" error={book.error} />}
+      {book.isError && <ScreenProblem messages="quotations" error={book.error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" size="sm" isDisabled={!chosen} isPending={book.isPending}>
           {t("book")}

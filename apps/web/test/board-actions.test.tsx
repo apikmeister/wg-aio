@@ -257,6 +257,27 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("opens a Booking's own page from its sheet, but not a Job's", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    expect((await screen.findByRole("link", { name: "New Booking" })).getAttribute("href")).toBe(
+      `/bookings/new?branch=${BRANCH}`,
+    );
+
+    for (const [plate, id] of [
+      ["VCX 5520", s.cx5.id],
+      ["WTV 1818", s.vios.id],
+    ] as const) {
+      const sheet = await openSheet(plate);
+      expect(within(sheet).getByRole("link", { name: "Open Booking" }).getAttribute("href")).toBe(`/bookings/${id}`);
+      fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    const job = await openSheet("BPP 7350");
+    expect(within(job).queryByRole("link", { name: "Open Booking" })).toBeNull();
+  });
+
   it("phrases each refusal in the user's language", async () => {
     const s = story();
     show(boardOf(s.bays, s.queue));
@@ -534,11 +555,13 @@ describe("a Detailer", { timeout: 20_000 }, () => {
     const queue = screen.getByRole("region", { name: "Walk-in Queue" });
     expect(within(queue).queryByRole("button")).toBeNull();
     expect(within(queue).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: "New Booking" })).toBeNull();
 
     for (const plate of ["VCX 5520", "BPP 7350", "WTV 1818"]) {
       const sheet = await openSheet(plate);
       expect(within(sheet).queryByRole("form")).toBeNull();
       expect(within(sheet).queryByRole("button", { name: /Undo|Move|Extend/ })).toBeNull();
+      expect(within(sheet).queryByRole("link", { name: "Open Booking" })).toBeNull();
       fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }

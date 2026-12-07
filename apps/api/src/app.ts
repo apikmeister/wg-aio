@@ -133,7 +133,7 @@ export function createApp(config: Config, deps: Deps) {
   memberRoutes(app);
   bookingRoutes(app, deps);
   checkoutRoutes(app, deps);
-  bookingChangeRoutes(app, deps);
+  bookingChangeRoutes(app, config, deps);
   staffBookingRoutes(app, config, deps);
   checkInRoutes(app, deps);
   jobRoutes(app, config, deps);
