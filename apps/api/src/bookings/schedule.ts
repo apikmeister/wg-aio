@@ -13,6 +13,7 @@ const WEIGHT: Record<BayType, number> = { wash: 0, general: 1, film: 2 };
 // multi-day work can't run on forever looking for open days
 const LONGEST_RUN_DAYS = 90;
 
+export const suits = (bayType: BayType, need: BayType) => WEIGHT[bayType] >= WEIGHT[need];
 export const heaviest = (types: BayType[]) => types.reduce<BayType>((a, b) => (WEIGHT[b] > WEIGHT[a] ? b : a), "wash");
 export const roundToGrid = (minutes: number) => (Math.ceil((minutes * MINUTE) / GRID) * GRID) / MINUTE;
 type Reader = Pick<Db, "select">;
@@ -131,7 +132,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     });
   }
 
-  return { hoursOn, slotsOn, withFreeBays, finishAfter, openMinutes };
+  return { bays, hoursOn, slotsOn, withFreeBays, finishAfter, openMinutes };
 }
 
 export type BranchSchedule = Awaited<ReturnType<typeof loadBranch>>;

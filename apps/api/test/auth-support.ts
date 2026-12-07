@@ -70,6 +70,7 @@ export function authApp(pg: Pg, overrides: Partial<Config> = {}, extraDeps: (d: 
     },
     post: (site: Site, path: string, opts?: Parameters<typeof call>[3]) => call("POST", site, path, opts),
     put: (site: Site, path: string, opts?: Parameters<typeof call>[3]) => call("PUT", site, path, opts),
+    patch: (site: Site, path: string, opts?: Parameters<typeof call>[3]) => call("PATCH", site, path, opts),
     get: (site: Site, path: string, opts?: Parameters<typeof call>[3]) => call("GET", site, path, opts),
   };
 }

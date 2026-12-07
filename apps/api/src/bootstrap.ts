@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import type { Deps } from "./app.js";
 import { createAuditWriter } from "./audit.js";
 import { holdRelease } from "./bookings/holds.js";
+import { noShowSweep } from "./bookings/no-shows.js";
 import { createCacheRefresher } from "./cache.js";
 import { createClock } from "./clock.js";
 import { loadConfig } from "./config.js";
@@ -16,8 +17,12 @@ import { quarantineCleanup } from "./uploads/cleanup.js";
 import { createS3Storage } from "./uploads/storage.js";
 import type { DueJob } from "./due/runner.js";
 
-export const dueJobs = (deps: Pick<Deps, "db" | "clock" | "storage" | "audit">, extra: DueJob[] = []): DueJob[] => [
+export const dueJobs = (
+  deps: Pick<Deps, "db" | "clock" | "storage" | "audit" | "outbox">,
+  extra: DueJob[] = [],
+): DueJob[] => [
   holdRelease(deps),
+  noShowSweep(deps),
   quarantineCleanup(deps),
   quotationExpiry(deps),
   ...extra,
@@ -32,13 +37,14 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const clock = createClock({ db, demoMode: config.demoMode });
   const storage = createS3Storage(config.s3);
   const audit = createAuditWriter({ db, clock, ipSalt: config.ipHashSalt });
+  const outbox = createOutbox({ db, clock });
   return createApp(config, {
-    runDue: createDueRunner(pool, dueJobs({ db, clock, storage, audit })),
+    runDue: createDueRunner(pool, dueJobs({ db, clock, storage, audit, outbox })),
     keyRejections: createKeyRejections(),
     db,
     clock,
     audit,
-    outbox: createOutbox({ db, clock }),
+    outbox,
     cache: createCacheRefresher({ webUrl: config.webUrl, key: config.cacheRefreshKey }),
     storage,
   });

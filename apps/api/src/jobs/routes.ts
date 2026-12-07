@@ -7,12 +7,14 @@ import {
   agreedWorkSendRoute,
   jobAssignRoute,
   jobCancelRoute,
+  jobExtendRoute,
 } from "@wg/contract";
 import type { AgreedWorkBody } from "@wg/contract";
 import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
+import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { agreedWork, bayClaim, booking, job, jobEvent, login, payment, photo } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { jobLookup, refuseAtStep } from "./access.js";
@@ -31,6 +33,8 @@ import { fitBayTime } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting, Writer } from "./change.js";
 import { sendAgreedWorkChanged } from "./messages.js";
+import { extendJob } from "./overrun.js";
+import type { Extension } from "./overrun.js";
 import { adminJobView } from "./view.js";
 
 type Ctx = Context<AppEnv>;
@@ -308,6 +312,28 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
     }
     await tx.update(booking).set({ depositOutcome: "refunded" }).where(eq(booking.id, bookingId));
   }
+
+  app.openapi(jobExtendRoute, async (c) => {
+    const { steps } = c.req.valid("json");
+    const found = await jobFor(c, c.req.valid("param").id, "job.extend");
+    if ("refused" in found) return found.refused;
+    const { row, acting } = found;
+    if (row.step !== "in_progress") return problem(c, 409, "job-not-in-progress");
+    const extending = { ...acting, auditFor: (s: { branchId: string; customerId: string }) => actorAudit(c, audit, s) };
+
+    // a write that took the target Bay first fails the constraint; one more try sees it
+    let extension: Extension | undefined;
+    for (let attempt = 1; !extension; attempt++) {
+      try {
+        extension = await db.transaction((tx) => extendJob(tx, outbox, row.id, steps, extending));
+      } catch (e) {
+        if (e instanceof Conflict) return problem(c, 409, e.slug);
+        if (!isExclusionViolation(e) && !isDeadlock(e)) throw e;
+        if (attempt === 2) return problem(c, 409, "bay-time-clash");
+      }
+    }
+    return c.json(extension, 200);
+  });
 
   app.openapi(jobAssignRoute, async (c) => {
     const { detailerLoginId } = c.req.valid("json");

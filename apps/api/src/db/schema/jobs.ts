@@ -110,7 +110,8 @@ export const jobEvent = pgTable(
       .notNull()
       .references(() => job.id),
     kind: jobEventKind().notNull(),
-    byLoginId: uuid().notNull(),
+    // null when a due job did it
+    byLoginId: uuid(),
     at: tstz().notNull(),
     data: jsonb(),
     ...created,

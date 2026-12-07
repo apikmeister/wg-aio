@@ -8,7 +8,7 @@ import type { Outbox } from "../messages/outbox.js";
 import { mytIso } from "../time.js";
 
 // 12/12/2026 10:00, in MYT
-const dayAndTime = (at: Date) => {
+export const dayAndTime = (at: Date) => {
   const [day, time] = mytIso(at).split("T") as [string, string];
   const [y, m, d] = day.split("-");
   return `${d}/${m}/${y} ${time.slice(0, 5)}`;

@@ -16,11 +16,14 @@ import {
   closedDate,
   customer,
   job,
+  login,
   vehicle,
+  walkInEntry,
 } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
 import { DAY, mytAt, mytDay, mytIso } from "../time.js";
+import { walkInWork } from "./work.js";
 
 const epochMs = (bound: "lower" | "upper", range: AnyColumn) =>
   sql<number>`(extract(epoch FROM ${sql.raw(bound)}(${range})) * 1000)::float8`;
@@ -65,6 +68,41 @@ async function agreedWorkStates(db: Db, jobIds: string[]) {
   };
 }
 
+// Jobs whose overrun left a Booking with no Bay to go to
+async function clashingJobs(db: Db, jobIds: string[]) {
+  const rows = jobIds.length
+    ? await db
+        .select({ jobId: booking.clashJobId })
+        .from(booking)
+        .where(and(inArray(booking.clashJobId, jobIds), inArray(booking.status, ["tentative", "confirmed"])))
+    : [];
+  return new Set(rows.map((r) => r.jobId));
+}
+
+// the Walk-in Queue in order, each car with the Bay type and time its work needs
+async function waitingQueue(db: Db, branchId: string) {
+  const rows = await db
+    .select({ entry: walkInEntry, sizeClass: vehicle.sizeClass, ...vehicleAndCustomer })
+    .from(walkInEntry)
+    .innerJoin(customer, eq(customer.id, walkInEntry.customerId))
+    .innerJoin(vehicle, eq(vehicle.id, walkInEntry.vehicleId))
+    .where(and(eq(walkInEntry.branchId, branchId), eq(walkInEntry.status, "waiting")))
+    .orderBy(asc(walkInEntry.position));
+  return Promise.all(
+    rows.map(async ({ entry, sizeClass, ...r }) => {
+      const work = await walkInWork(db, entry.serviceIds, sizeClass);
+      return {
+        ...r,
+        id: entry.id,
+        position: entry.position,
+        estimatedStart: entry.estimatedStart,
+        bayType: work?.bayType ?? ("film" as const),
+        durationMin: work?.workMin ?? 0,
+      };
+    }),
+  );
+}
+
 export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock } = deps;
 
@@ -92,6 +130,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           id: booking.id,
           bayId: booking.bayId,
           status: booking.status,
+          clashJobId: booking.clashJobId,
           start: epochMs("lower", booking.timeRange),
           end: epochMs("upper", booking.timeRange),
           ...vehicleAndCustomer,
@@ -116,48 +155,76 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           end: epochMs("upper", job.occupiedRange),
           bookingId: job.bookingId,
           bookedEnd: epochMs("upper", booking.timeRange),
+          detailerId: login.id,
+          detailerName: login.staffDisplayName,
           ...vehicleAndCustomer,
         })
         .from(job)
         .innerJoin(customer, eq(customer.id, job.customerId))
         .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
         .leftJoin(booking, eq(booking.id, job.bookingId))
+        .leftJoin(login, eq(login.id, job.assignedDetailerId))
         .where(and(eq(job.branchId, branchId), ne(job.step, "cancelled"), sql`${job.occupiedRange} && ${day}`)),
       openingHours(db, branchId, date),
     ]);
 
-    const agreedWorkOf = await agreedWorkStates(
-      db,
-      jobs.map((j) => j.id),
-    );
+    const jobIds = jobs.map((j) => j.id);
+    const [agreedWorkOf, clashing, queue] = await Promise.all([
+      agreedWorkStates(db, jobIds),
+      clashingJobs(db, jobIds),
+      date === mytDay(now) ? waitingQueue(db, branchId) : [],
+    ]);
     const view = decision.view === "full" ? "full" : "limited";
     const full = view === "full";
-    const shown = (r: Omit<(typeof bookings)[number], "status">) => ({
+    type Shown = Pick<(typeof bookings)[number], "id" | "start" | "end" | keyof typeof vehicleAndCustomer>;
+    const person = (r: Pick<Shown, "name" | "phone">) =>
+      full ? { name: r.name, phone: maskPhone(r.phone) } : { name: r.name.split(" ")[0] ?? "", phone: null };
+    const car = (r: Pick<Shown, "make" | "model" | "plate">) => ({ make: r.make, model: r.model, plate: r.plate });
+    const shown = (r: Shown) => ({
       id: r.id,
       start: mytIso(new Date(r.start)),
       end: mytIso(new Date(r.end)),
-      vehicle: { make: r.make, model: r.model, plate: r.plate },
-      customer: full ? { name: r.name, phone: maskPhone(r.phone) } : { name: r.name.split(" ")[0] ?? "", phone: null },
+      vehicle: car(r),
+      customer: person(r),
     });
     const placed = [
       ...bookings.map((r) => ({
         bayId: r.bayId,
-        item: { kind: "booking" as const, ...shown(r), status: BoardBookingStatus.parse(r.status) },
+        item: {
+          kind: "booking" as const,
+          ...shown(r),
+          clash: r.clashJobId !== null,
+          status: BoardBookingStatus.parse(r.status),
+        },
       })),
       ...jobs.map((r) => ({
         bayId: r.bayId,
         item: {
           kind: "job" as const,
           ...shown(r),
+          clash: clashing.has(r.id),
           status: BoardJobStep.parse(r.status),
           booking: r.bookingId ? { id: r.bookingId, end: mytIso(new Date(r.bookedEnd)) } : null,
           agreedWork: agreedWorkOf(r.id),
+          detailer: r.detailerId ? { id: r.detailerId, name: r.detailerName ?? "" } : null,
         },
       })),
     ].sort((a, b) => a.item.start.localeCompare(b.item.start));
     const itemsOn = (bayId: string) => placed.filter((p) => p.bayId === bayId).map((p) => p.item);
 
     const shownBays = bays.map((b) => ({ ...b, items: itemsOn(b.id) })).filter((b) => b.active || b.items.length > 0);
-    return c.json({ view, pickDay: !decision.todayOnly, date, now: mytIso(now), hours, bays: shownBays }, 200);
+    const shownQueue = queue.map((q) => ({
+      id: q.id,
+      position: q.position,
+      vehicle: car(q),
+      customer: person(q),
+      bayType: q.bayType,
+      durationMin: q.durationMin,
+      estimatedStart: q.estimatedStart ? mytIso(q.estimatedStart) : null,
+    }));
+    return c.json(
+      { view, pickDay: !decision.todayOnly, date, now: mytIso(now), hours, bays: shownBays, queue: shownQueue },
+      200,
+    );
   });
 }

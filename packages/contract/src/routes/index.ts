@@ -13,3 +13,4 @@ export * from "./quotations.js";
 export * from "./run-due.js";
 export * from "./staff.js";
 export * from "./uploads.js";
+export * from "./walk-ins.js";

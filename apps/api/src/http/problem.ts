@@ -46,7 +46,14 @@ export type ProblemSlug =
   | "no-film-here"
   | "quotation-expired"
   | "quotation-closed"
-  | "request-closed";
+  | "request-closed"
+  | "job-not-in-progress"
+  | "bay-unsuitable"
+  | "booking-not-movable"
+  | "not-a-no-show"
+  | "walk-in-not-waiting"
+  | "no-bay-free"
+  | "offer-booking";
 
 type Extra = {
   errors?: { path: string; message: string }[];

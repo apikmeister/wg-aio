@@ -64,6 +64,13 @@
       "when": 1796570176108,
       "tag": "0008_quotation_inspection_visit",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796615657451,
+      "tag": "0010_board_moves",
+      "breakpoints": true
     }
   ]
 }

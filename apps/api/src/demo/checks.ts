@@ -1,10 +1,18 @@
-import type { PoolClient } from "pg";
+import type { Client } from "pg";
+import { createAuditWriter } from "../audit.js";
+import { sweepNoShows } from "../bookings/no-shows.js";
+import { createDb } from "../db/client.js";
+import type { Db } from "../db/client.js";
+import { extendJob } from "../jobs/overrun.js";
+import { createOutbox } from "../messages/outbox.js";
 import { mytAt } from "../time.js";
+import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
 import { bayId, BRANCHES, COMPANY } from "./seed/catalogue.js";
-import { persona } from "./seed/people.js";
+import { persona, staffId } from "./seed/people.js";
+import { STORY_DAY } from "./seed/story.js";
 
-type Query = Pick<PoolClient, "query">;
+type Query = Pick<Client, "query">;
 // a failed check says what it found
 type Check = { name: string; run?: (q: Query, now: Date) => Promise<string | undefined> };
 
@@ -48,8 +56,59 @@ export const SEED_CHECKS: Check[] = [
   { name: "Beat 6 bill" },
   { name: "Beat 7 earn" },
   { name: "+7 days" },
-  { name: "F1 no-show" },
-  { name: "Overrun" },
+  {
+    name: "F1 no-show",
+    run: (q) =>
+      storyMorning(q, async (_db, sweep) => {
+        const vios = () =>
+          one<{ status: string; outcome: string | null; claims: number }>(
+            q,
+            `SELECT b.status, b.deposit_outcome AS outcome,
+               (SELECT count(*)::int FROM bay_claim WHERE booking_id = b.id) AS claims
+             FROM booking b JOIN vehicle v ON v.id = b.vehicle_id WHERE v.plate = 'WTV 1818' AND b.bay_id = $1`,
+            [bayId("chr", "F1")],
+          );
+        await sweep("10:29");
+        const early = await vios();
+        if (early?.status !== "confirmed") return `${early?.status} at 10:29`;
+        await sweep("10:30");
+        return same((await vios()) ?? {}, { status: "no_show", outcome: "kept", claims: 0 });
+      }),
+  },
+  {
+    name: "Overrun",
+    run: (q) =>
+      storyMorning(q, async (db, sweep) => {
+        const at = await sweep("10:40");
+        const axia = await one<{ id: string } | undefined>(
+          q,
+          "SELECT j.id FROM job j JOIN vehicle v ON v.id = j.vehicle_id WHERE v.plate = 'BPP 7350' AND j.step = 'in_progress'",
+        );
+        if (!axia) return "the Axia isn't in progress";
+        const audit = auditAt(db, at);
+        const actorId = staffId("siewling");
+        const auditFor =
+          (subject: { branchId: string; customerId: string }) =>
+          (entry: Parameters<typeof audit.write>[0], via: Pick<Db, "insert">) =>
+            audit.write({ ...entry, ...subject, actorLoginId: actorId }, {}, via);
+        const job = await one<{ customer_id: string }>(q, "SELECT customer_id FROM job WHERE id = $1", [axia.id]);
+        await extendJob(db, outboxAt(db, at), axia.id, 2, {
+          actorId,
+          now: at,
+          record: auditFor({ branchId: BRANCHES.chr.id, customerId: job.customer_id }),
+          auditFor,
+        });
+        return same(await slotOf(q, "booking", "VCX 5520"), { bay: "F1", slot: "13:00-16:30" });
+      }),
+  },
+  {
+    name: "Walk-in Queue",
+    run: (q) =>
+      storyMorning(q, async (_db, sweep) => {
+        await sweep("10:40");
+        return same(await slotOf(q, "job", "VHR 5061"), { bay: "F1", slot: "10:40-12:10" });
+      }),
+  },
   { name: "Rajesh" },
   {
     name: "Farah",
@@ -97,6 +156,45 @@ export const SEED_CHECKS: Check[] = [
   },
   { name: "Background", run: checkBackground },
 ];
+
+const fixedClock = (at: Date) => ({ now: async () => at, realNow: () => at });
+const outboxAt = (db: Db, at: Date) => createOutbox({ db, clock: fixedClock(at) });
+const auditAt = (db: Db, at: Date) => createAuditWriter({ db, clock: fixedClock(at), ipSalt: "seed-check" });
+
+// the beat 5 morning played on top of the seed, then undone; sweep runs the no-show job at a time that day
+async function storyMorning(
+  q: Query,
+  look: (db: Db, sweep: (time: string) => Promise<Date>) => Promise<string | undefined>,
+) {
+  await q.query("SAVEPOINT story_morning");
+  try {
+    await playMorning(q);
+    const db = createDb(q as Client);
+    return await look(db, async (time) => {
+      const at = mytAt(STORY_DAY, time);
+      await sweepNoShows((work) => work(db), db, { outbox: outboxAt(db, at), audit: auditAt(db, at) }, at);
+      return at;
+    });
+  } finally {
+    await q.query("ROLLBACK TO SAVEPOINT story_morning");
+  }
+}
+
+// where a car's live Booking or Job sits on the story day, as "F1" and "13:00-16:30"
+async function slotOf(q: Query, kind: "booking" | "job", plate: string) {
+  const range = kind === "booking" ? "b.time_range" : "b.occupied_range";
+  const live = kind === "booking" ? "b.status = 'confirmed'" : "b.step <> 'cancelled'";
+  const hhmm = (bound: string) => `to_char(${bound}(${range}) AT TIME ZONE 'Asia/Kuala_Lumpur', 'HH24:MI')`;
+  return (
+    (await one<{ bay: string; slot: string } | undefined>(
+      q,
+      `SELECT y.code AS bay, ${hhmm("lower")} || '-' || ${hhmm("upper")} AS slot
+       FROM ${kind} b JOIN vehicle v ON v.id = b.vehicle_id JOIN bay y ON y.id = b.bay_id
+       WHERE v.plate = $1 AND ${live}`,
+      [plate],
+    )) ?? {}
+  );
+}
 
 function same(found: Record<string, unknown>, want: Record<string, unknown>) {
   const off = Object.entries(want).filter(([k, v]) => found[k] !== v);

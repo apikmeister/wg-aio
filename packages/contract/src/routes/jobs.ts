@@ -277,6 +277,40 @@ export const jobAssignRoute = createRoute({
   },
 });
 
+export const JobExtendBody = z
+  .strictObject({ steps: z.number().int().min(1).max(16).openapi({ description: "Each step is 30 minutes" }) })
+  .openapi("JobExtendBody");
+
+const Myt = z.iso.datetime({ offset: true }).openapi({ description: "MYT, written with its +08:00 offset" });
+
+export const JobExtension = z
+  .strictObject({
+    jobId: z.uuid(),
+    end: Myt.openapi({ description: "Where the Job's Bay time ends now" }),
+    moved: z
+      .array(z.strictObject({ bookingId: z.uuid(), bayId: z.uuid(), bayCode: z.string() }))
+      .openapi({ description: "Bookings moved to another Bay at the same time" }),
+    clash: z
+      .strictObject({ bookingId: z.uuid() })
+      .nullable()
+      .openapi({ description: "The Booking no Bay could take; the Job stops at its start" }),
+  })
+  .openapi("JobExtension");
+
+export const jobExtendRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/extend",
+  summary:
+    "Extend an In Progress Job's Bay time. Bookings in the way move to another suitable Bay at the same time; if none is free, the Job stops at that Booking's start and both are flagged as a clash.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(JobExtendBody) },
+  responses: {
+    200: ok("The extension", JobExtension),
+    ...adminRefusals,
+    409: problemResponse("The Job isn't In Progress, or another write kept taking the Bay time"),
+  },
+});
+
 const clubRefusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
