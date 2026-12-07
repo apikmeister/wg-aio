@@ -31,7 +31,7 @@ type Item = {
   detailer?: { id: string; name: string } | null;
 };
 type Board = {
-  bays: { code: string; items: Item[] }[];
+  bays: { id: string; code: string; items: Item[] }[];
   queue: { id: string; position: number; vehicle: { model: string | null }; estimatedStart: string | null }[];
 };
 
@@ -80,8 +80,8 @@ beforeAll(async () => {
   await playMorning(pg.owner);
 }, 180_000);
 
-describe("beat 5 on the Cheras board", () => {
-  it("marks the 10:00 Vios a no-show by 10:40, keeps its Deposit and pulls the HR-V into F1 with a 'your turn'", async () => {
+describe("the Saturday morning on the Cheras board", () => {
+  it("marks the 10:00 Vios a no-show by 10:40 and keeps its Deposit; the Branch Manager pulls the HR-V into F1", async () => {
     const res = await t.post("root", "/api/demo/clock", {
       body: { setTo: "2026-12-12T10:40:00+08:00" },
       cookie: root,
@@ -93,6 +93,22 @@ describe("beat 5 on the Cheras board", () => {
        FROM booking b JOIN vehicle v ON v.id = b.vehicle_id WHERE v.plate = 'WTV 1818'`,
     );
     expect(vios).toEqual({ status: "no_show", deposit_outcome: "kept", claims: 0 });
+
+    const manager = await staff("siewling");
+    const before = await board(manager);
+    expect(plan(before).F1).toEqual([]);
+    expect(before.queue.map((q) => [q.position, q.vehicle.model])).toEqual([
+      [1, "HR-V 1.8 V"],
+      [2, "Bezza 1.3 AV"],
+    ]);
+
+    const f1 = before.bays.find((bay) => bay.code === "F1")!.id;
+    const pulled = await t.post("admin", `/api/admin/walk-ins/${before.queue[0]!.id}/assign`, {
+      body: { bayId: f1 },
+      cookie: manager,
+    });
+    expect(pulled.status).toBe(200);
+    expect(await pulled.json()).toMatchObject({ status: "assigned", job: { bayCode: "F1" } });
 
     const b = await board(await staff("nadia"));
     expect(plan(b).F1).toEqual(["HR-V 10:40-12:10"]);

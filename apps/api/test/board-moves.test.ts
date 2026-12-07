@@ -1,17 +1,23 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { Deps } from "../src/app.js";
 import { noShowSweep } from "../src/bookings/no-shows.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
 import { authApp, inbox, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { fakePhone, makeCustomer, makeVehicle } from "./fixtures.js";
+import { pullWalkInQueue } from "../src/walk-ins/queue.js";
 import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 // the clock reads Sat 12 Dec 2026, 08:00 MYT, when every Branch here opens
-const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [noShowSweep(d)]) }));
+let deps: Deps;
+const t = authApp(pg, {}, (d) => {
+  deps = d;
+  return { runDue: createDueRunner(pg.appPool, [noShowSweep(d)]) };
+});
 
 const TODAY = "2026-12-12";
 const myt = (time: string, day = TODAY) => `${day}T${time}:00+08:00`;
@@ -25,6 +31,8 @@ const SERVICE = {} as Record<Service, string>;
 
 let companyId: string;
 let n = 0;
+// the older Booking Terms gave a no-show's Deposit back; the current ones keep it
+const TERMS = { refund: uuid(), keep: uuid() };
 
 type Branch = { id: string; bay: Record<"W1" | "G1" | "G2" | "F1", string> };
 
@@ -81,7 +89,7 @@ async function bookingAt(
   bay: keyof Branch["bay"],
   from: string,
   to: string,
-  opts: { service?: Service; deposit?: boolean; day?: string } = {},
+  opts: { service?: Service; deposit?: boolean; day?: string; terms?: string } = {},
 ) {
   const { customer, vehicle } = await customerAndCar();
   const service = opts.service ?? "polish";
@@ -102,6 +110,7 @@ async function bookingAt(
       source: "staff",
       createdByLoginId: uuid(),
       qrTokenHash: Buffer.from(uuid()),
+      termsVersionId: opts.terms ?? null,
     })
     .returning();
   await pg.db.insert(s.bookingLine).values({
@@ -176,7 +185,14 @@ const auditOf = async (targetId: string) =>
     )
   ).rows;
 
-type BoardItem = { id: string; kind: string; status: string; clash: boolean; detailer?: { name: string } | null };
+type BoardItem = {
+  id: string;
+  kind: string;
+  status: string;
+  clash: boolean;
+  detailer?: { name: string } | null;
+  suggestedMove?: { bayId: string; start: string } | null;
+};
 type Board = {
   bays: { code: string; items: BoardItem[] }[];
   queue: { id: string; position: number; bayType: string; durationMin: number; estimatedStart: string | null }[];
@@ -219,6 +235,24 @@ beforeAll(async () => {
       .insert(s.serviceRate)
       .values({ serviceId: row!.id, sizeClass: "M", priceSen: RATE[code][0], durationMin: RATE[code][1] });
   }
+  await pg.db.insert(s.bookingTermsVersion).values([
+    {
+      id: TERMS.refund,
+      version: 1,
+      body: { en: "Deposits come back." },
+      cutoffHours: 24,
+      depositRule: { refundBeforeCutoff: true, keepInsideCutoff: false, keepOnNoShow: false },
+      publishedAt: new Date("2025-06-01T01:00:00Z"),
+    },
+    {
+      id: TERMS.keep,
+      version: 2,
+      body: { en: "A no-show keeps the Deposit." },
+      cutoffHours: 24,
+      depositRule: { refundBeforeCutoff: true, keepInsideCutoff: true, keepOnNoShow: true },
+      publishedAt: new Date("2025-12-01T01:00:00Z"),
+    },
+  ]);
   owner = await signedIn("owner", null);
   sales = await signedIn("sales", null);
   clubCookie = (await signInByOtp(t, pg.db)).cookie;
@@ -319,6 +353,32 @@ describe("POST /api/admin/jobs/{id}/extend", () => {
     expect(inF1).toHaveLength(1);
   });
 
+  it("answers a race it keeps losing with what holds the Bay time", async () => {
+    const b = await makeBranch();
+    const job = await jobAt(b, "G1", "08:00", "10:00");
+    const next = await bookingAt(b, "G1", "10:00", "12:00");
+    // every stretch of this Job's claim fails as if another write got there first
+    await pg.owner.query(
+      `CREATE OR REPLACE FUNCTION taken_first() RETURNS trigger LANGUAGE plpgsql AS
+       $$ BEGIN RAISE exclusion_violation USING MESSAGE = 'taken first'; END $$`,
+    );
+    await pg.owner.query(
+      `CREATE TRIGGER taken_first BEFORE UPDATE ON bay_claim FOR EACH ROW
+       WHEN (OLD.job_id = '${job.id}') EXECUTE FUNCTION taken_first()`,
+    );
+    try {
+      const res = await extend(job.id, owner.cookie);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        type: "/problems/bay-time-clash",
+        clash: { bookingId: next.id, jobId: null },
+      });
+    } finally {
+      await pg.owner.query("DROP TRIGGER taken_first ON bay_claim");
+    }
+    expect(await claimOf(next.id)).toEqual({ bay_id: b.bay.G1, slot: "10:00-12:00" });
+  });
+
   it("only extends a Job that is In Progress", async () => {
     const b = await makeBranch();
     const job = await jobAt(b, "G1", "08:00", "10:00", { step: "checked_in" });
@@ -411,8 +471,10 @@ describe("PATCH /api/admin/bookings/{id}/bay-time", () => {
       [one, two].map((x) => move(x.id, owner.cookie, { bayId: b.bay.G2, start: myt("14:00") })),
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
-    const lost = results.find((r) => r.status === 409)!;
-    expect(await problemType(lost)).toBe("/problems/just-taken");
+    const lost = (await results.find((r) => r.status === 409)!.json()) as { type: string; nextStarts: string[] };
+    expect(lost.type).toBe("/problems/just-taken");
+    expect(lost.nextStarts).toHaveLength(3);
+    expect(lost.nextStarts[0]).toBe(new Date(myt("14:30")).toISOString());
     const inG2 = [await claimOf(one.id), await claimOf(two.id)].filter((c) => c?.bay_id === b.bay.G2);
     expect(inG2).toHaveLength(1);
   });
@@ -438,7 +500,7 @@ describe("PATCH /api/admin/bookings/{id}/bay-time", () => {
     expect(await claimOf(booked.id)).toEqual({ bay_id: b.bay.G1, slot: "10:00-12:00" });
   });
 
-  it("gives the time it leaves to a waiting car that fits", async () => {
+  it("leaves the time it frees for Front Desk to give out", async () => {
     const b = await makeBranch();
     await bookingAt(b, "G2", "08:00", "18:00");
     await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
@@ -446,8 +508,7 @@ describe("PATCH /api/admin/bookings/{id}/bay-time", () => {
     const car = await queued(b, "polish", 1);
     expect((await move(booked.id, owner.cookie, { bayId: b.bay.G1, start: myt("14:00") })).status).toBe(200);
     const [entry] = await pg.db.select().from(s.walkInEntry).where(eq(s.walkInEntry.id, car.id));
-    expect(entry?.status).toBe("assigned");
-    expect(await claimOf(entry!.jobId!)).toEqual({ bay_id: b.bay.G1, slot: "08:00-10:00" });
+    expect(entry?.status).toBe("waiting");
   });
 
   it("only moves a Booking still waiting on the board", async () => {
@@ -509,16 +570,17 @@ const statusOf = async (bookingId: string) =>
   ).rows[0];
 
 describe("the no-show sweep", () => {
-  it("pulls a waiting car into a Bay that is free now, with no no-show needed", async () => {
+  it("leaves waiting cars waiting: the freed time goes out from the counter", async () => {
     const b = await makeBranch();
     await bookingAt(b, "G1", "08:00", "18:00");
     await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
+    const missed = await bookingAt(b, "G2", "07:30", "09:30");
     const car = await queued(b, "polish", 1);
     expect((await runDue()).status).toBe(200);
+    expect(await statusOf(missed.id)).toMatchObject({ status: "no_show" });
     const [entry] = await pg.db.select().from(s.walkInEntry).where(eq(s.walkInEntry.id, car.id));
-    expect(await claimOf(entry!.jobId!)).toEqual({ bay_id: b.bay.G2, slot: "08:00-10:00" });
-    const [job] = await pg.db.select().from(s.job).where(eq(s.job.id, entry!.jobId!));
-    expect(job).toMatchObject({ step: "checked_in", mileageKm: 51000, bookingId: null });
+    expect(entry).toMatchObject({ status: "waiting", jobId: null });
+    expect(await inbox(pg.db, car.phone)).toEqual([]);
   });
 
   it("marks a wash after 15 minutes and other work after 30, keeps a paid Deposit and frees the Bay time", async () => {
@@ -543,26 +605,64 @@ describe("the no-show sweep", () => {
     expect(itemOn(board, polishDue.id)?.status).toBe("no_show");
   });
 
+  it("keeps a paid Deposit or gives it back as the Booking Terms it was made under say", async () => {
+    const b = await makeBranch();
+    const kept = await bookingAt(b, "G1", "07:30", "09:30", { deposit: true, terms: TERMS.keep });
+    const refunded = await bookingAt(b, "G2", "07:30", "09:30", { deposit: true, terms: TERMS.refund });
+    expect((await runDue()).status).toBe(200);
+    expect(await statusOf(kept.id)).toEqual({ status: "no_show", deposit_outcome: "kept" });
+    expect(await statusOf(refunded.id)).toEqual({ status: "no_show", deposit_outcome: "refunded" });
+    const payments = await pg.owner.query<{ booking_id: string; kind: string; amount_sen: number }>(
+      "SELECT booking_id, kind, amount_sen FROM payment WHERE booking_id = ANY($1) ORDER BY kind",
+      [[kept.id, refunded.id]],
+    );
+    expect(payments.rows.filter((p) => p.kind === "refund")).toEqual([
+      { booking_id: refunded.id, kind: "refund", amount_sen: 10000 },
+    ]);
+    expect((await auditOf(refunded.id)).map((a) => a.action)).toEqual(["booking.no_show"]);
+    const refundAudit = await pg.owner.query(
+      "SELECT action, reason FROM audit_log WHERE target_type = 'payment' AND customer_id = $1",
+      [refunded.customer.id],
+    );
+    expect(refundAudit.rows).toEqual([{ action: "payment.refund", reason: "no_show_terms" }]);
+  });
+});
+
+// what an early finish calls: the freed Bay time goes down the queue
+const pullQueue = (b: Branch) =>
+  pg.db.transaction((tx) =>
+    pullWalkInQueue(
+      tx,
+      { outbox: deps.outbox, audit: deps.audit },
+      { branchId: b.id, now: new Date(myt("08:00")), byLoginId: null },
+    ),
+  );
+const queueOf = async (b: Branch) =>
+  (
+    await pg.owner.query<{ id: string; status: string; job_id: string | null }>(
+      "SELECT id, status, job_id FROM walk_in_entry WHERE branch_id = $1 ORDER BY position",
+      [b.id],
+    )
+  ).rows;
+
+describe("pulling the Walk-in Queue", () => {
   it("gives the freed time to the first waiting car it suits, which hears it's their turn", async () => {
     const b = await makeBranch();
     await bookingAt(b, "W1", "08:00", "18:00", { service: "wash" });
     await bookingAt(b, "G1", "08:00", "18:00");
     await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
-    const missed = await bookingAt(b, "G2", "07:30", "09:30");
     const film = await queued(b, "film", 1);
     const polish = await queued(b, "polish", 2);
 
-    expect((await runDue()).status).toBe(200);
-    expect(await statusOf(missed.id)).toMatchObject({ status: "no_show" });
-    const entries = await pg.owner.query<{ id: string; status: string; job_id: string | null }>(
-      "SELECT id, status, job_id FROM walk_in_entry WHERE branch_id = $1 ORDER BY position",
-      [b.id],
-    );
-    expect(entries.rows.map((e) => [e.id, e.status])).toEqual([
+    expect(await pullQueue(b)).toHaveLength(1);
+    const entries = await queueOf(b);
+    expect(entries.map((e) => [e.id, e.status])).toEqual([
       [film.id, "waiting"],
       [polish.id, "assigned"],
     ]);
-    expect(await claimOf(entries.rows[1]!.job_id!)).toEqual({ bay_id: b.bay.G2, slot: "08:00-10:00" });
+    expect(await claimOf(entries[1]!.job_id!)).toEqual({ bay_id: b.bay.G2, slot: "08:00-10:00" });
+    const [job] = await pg.db.select().from(s.job).where(eq(s.job.id, entries[1]!.job_id!));
+    expect(job).toMatchObject({ step: "checked_in", mileageKm: 51000, bookingId: null });
     const [turn] = await inbox(pg.db, polish.phone);
     expect(turn).toMatchObject({ event: "walk_in.your_turn" });
     expect(turn!.body).toContain("Bay G2");
@@ -570,18 +670,46 @@ describe("the no-show sweep", () => {
     const board = await boardOf(b, owner.cookie);
     expect(board.queue.map((q) => [q.id, q.position, q.bayType, q.durationMin])).toEqual([[film.id, 1, "film", 240]]);
   });
+
+  it("never lets a later car jump an earlier one the Bay suits", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "W1", "08:00", "18:00", { service: "wash" });
+    await bookingAt(b, "G1", "08:00", "18:00");
+    await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
+    // G2 is free for two hours: enough for the second car, not for the first
+    await bookingAt(b, "G2", "10:00", "18:00");
+    await queued(b, ["polish", "wash"], 1);
+    await queued(b, "polish", 2);
+    expect(await pullQueue(b)).toEqual([]);
+    expect((await queueOf(b)).map((e) => e.status)).toEqual(["waiting", "waiting"]);
+  });
+
+  it("passes over a car the Bay doesn't suit, so a wash can take the Wash Bay ahead of detailing", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "G1", "08:00", "18:00");
+    await bookingAt(b, "G2", "08:00", "18:00");
+    await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
+    const polish = await queued(b, "polish", 1);
+    const wash = await queued(b, "wash", 2);
+    expect(await pullQueue(b)).toMatchObject([{ entryId: wash.id, bayCode: "W1" }]);
+    expect((await queueOf(b)).map((e) => [e.id, e.status])).toEqual([
+      [polish.id, "waiting"],
+      [wash.id, "assigned"],
+    ]);
+  });
 });
 
 // a car waiting in the Walk-in Queue
-async function queued(b: Branch, service: Service, position: number) {
+async function queued(b: Branch, service: Service | Service[], position: number) {
   const { customer, vehicle } = await customerAndCar();
+  const services = Array.isArray(service) ? service : [service];
   const [row] = await pg.db
     .insert(s.walkInEntry)
     .values({
       branchId: b.id,
       customerId: customer.id,
       vehicleId: vehicle.id,
-      serviceIds: [SERVICE[service]],
+      serviceIds: services.map((x) => SERVICE[x]),
       position,
       status: "waiting",
       mileageKm: 51000,
@@ -662,6 +790,8 @@ const walkIn = (b: Branch, over: Record<string, unknown> = {}) => ({
   vehicle: { plate: "WKN 4410", make: "Perodua", model: "Bezza", sizeClass: "M" },
   serviceIds: [SERVICE.polish],
   mileageKm: 61000,
+  placement: { to: "queue" },
+  termsAcceptedVersion: 2,
   ...over,
 });
 type WalkIn = {
@@ -674,17 +804,17 @@ type WalkIn = {
 };
 
 describe("POST /api/admin/walk-ins", () => {
-  it("registers a new Customer by phone in their language and gives the car a free Bay now", async () => {
+  it("registers a new Customer by phone in their language and puts the car in the Bay Front Desk chose", async () => {
     const b = await makeBranch();
     const desk = await signedIn("front_desk", b.id);
-    const body = walkIn(b);
+    const body = walkIn(b, { placement: { to: "bay", bayId: b.bay.G2 } });
     const res = await register(desk.cookie, body);
     expect(res.status).toBe(201);
     const made = (await res.json()) as WalkIn;
     expect(made).toMatchObject({
       status: "assigned",
       customer: { name: "Siti Walk-in", created: true },
-      job: { bayCode: "G1", start: myt("08:00"), end: myt("10:00") },
+      job: { bayCode: "G2", start: myt("08:00"), end: myt("10:00") },
     });
     const [customer] = await pg.db
       .select()
@@ -696,6 +826,38 @@ describe("POST /api/admin/walk-ins", () => {
     const [work] = await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job!.id));
     expect(work).toMatchObject({ version: 1, status: "proposed", totalSen: 30000 });
     expect((await auditOf(made.id)).map((a) => a.action)).toEqual(["walk_in.register", "walk_in.assign"]);
+    const [accepted] = await pg.db
+      .select()
+      .from(s.termsAcceptance)
+      .where(eq(s.termsAcceptance.customerId, customer!.id));
+    expect(accepted).toMatchObject({ termsVersionId: TERMS.keep, channel: "at_checkin", recordedByLoginId: desk.id });
+    expect((await auditOf(customer!.id)).map((a) => a.action)).toEqual(["customer.create", "terms.accept"]);
+    expect(await inbox(pg.db, body.phone as string)).toEqual([]);
+  });
+
+  it("refuses until the Customer accepts the current Booking Terms", async () => {
+    const b = await makeBranch();
+    const res = await register(owner.cookie, walkIn(b, { termsAcceptedVersion: 1 }));
+    expect(res.status).toBe(422);
+    expect(await problemType(res)).toBe("/problems/terms-not-accepted");
+    const entries = await pg.owner.query("SELECT 1 FROM walk_in_entry WHERE branch_id = $1", [b.id]);
+    expect(entries.rows).toHaveLength(0);
+  });
+
+  it("refuses a chosen Bay that doesn't suit the work or isn't free now for all of it", async () => {
+    const b = await makeBranch();
+    const other = await makeBranch();
+    await bookingAt(b, "G1", "09:00", "11:00");
+    for (const bayId of [b.bay.W1, other.bay.G2]) {
+      const res = await register(owner.cookie, walkIn(b, { placement: { to: "bay", bayId } }));
+      expect(res.status).toBe(422);
+      expect(await problemType(res)).toBe("/problems/bay-unsuitable");
+    }
+    const busy = await register(owner.cookie, walkIn(b, { placement: { to: "bay", bayId: b.bay.G1 } }));
+    expect(busy.status).toBe(409);
+    expect(await problemType(busy)).toBe("/problems/no-bay-free");
+    const entries = await pg.owner.query("SELECT 1 FROM walk_in_entry WHERE branch_id = $1", [b.id]);
+    expect(entries.rows).toHaveLength(0);
   });
 
   it("finds a known Customer by phone and leaves their details as they are", async () => {
@@ -708,22 +870,40 @@ describe("POST /api/admin/walk-ins", () => {
     expect(still).toMatchObject({ name: "Known Customer", messageLanguage: "zh-CN" });
   });
 
-  it("queues the car with an estimated start when no suitable Bay is free now", async () => {
+  it("queues the car with an estimated start that counts the cars ahead of it", async () => {
     const b = await makeBranch();
     await bookingAt(b, "G1", "08:00", "11:00");
     await bookingAt(b, "G2", "08:00", "10:30");
     await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
     const res = await register(owner.cookie, walkIn(b));
     expect(res.status).toBe(201);
-    const queuedCar = (await res.json()) as WalkIn;
-    expect(queuedCar).toMatchObject({ status: "waiting", position: 1, estimatedStart: myt("10:30"), job: null });
-    const second = (await (await register(owner.cookie, walkIn(b, { serviceIds: [SERVICE.wash] }))).json()) as WalkIn;
-    expect(second).toMatchObject({ status: "assigned", job: { bayCode: "W1" } });
+    const first = (await res.json()) as WalkIn;
+    expect(first).toMatchObject({ status: "waiting", position: 1, estimatedStart: myt("10:30"), job: null });
+    const wash = walkIn(b, { serviceIds: [SERVICE.wash], placement: { to: "bay", bayId: b.bay.W1 } });
+    expect(await (await register(owner.cookie, wash)).json()).toMatchObject({
+      status: "assigned",
+      job: { bayCode: "W1" },
+    });
+    const second = (await (await register(owner.cookie, walkIn(b))).json()) as WalkIn;
+    expect(second).toMatchObject({ status: "waiting", position: 3, estimatedStart: myt("11:00") });
 
     const board = await boardOf(b, owner.cookie);
     expect(board.queue).toEqual([
-      expect.objectContaining({ id: queuedCar.id, position: 1, estimatedStart: myt("10:30") }),
+      expect.objectContaining({ id: first.id, position: 1, estimatedStart: myt("10:30") }),
+      expect.objectContaining({ id: second.id, position: 3, estimatedStart: myt("11:00") }),
     ]);
+    // G2 frees up early and the first car takes it, so the second one's wait is worked out again
+    await pg.owner.query("DELETE FROM bay_claim WHERE bay_id = $1", [b.bay.G2]);
+    expect((await pull(first.id, owner.cookie)).status).toBe(200);
+    expect((await boardOf(b, owner.cookie)).queue).toEqual([
+      expect.objectContaining({ id: second.id, estimatedStart: myt("10:00") }),
+    ]);
+  });
+
+  it("queues a car Front Desk sends to the queue even with a Bay free now", async () => {
+    const b = await makeBranch();
+    const made = (await (await register(owner.cookie, walkIn(b))).json()) as WalkIn;
+    expect(made).toMatchObject({ status: "waiting", estimatedStart: myt("08:00"), job: null });
   });
 
   it("refuses detailing when no Bay is free for the whole work before closing, so the screen offers a Booking", async () => {
@@ -733,7 +913,7 @@ describe("POST /api/admin/walk-ins", () => {
     await bookingAt(b, "F1", "08:00", "18:00", { service: "film" });
     const res = await register(owner.cookie, walkIn(b));
     expect(res.status).toBe(422);
-    expect(await problemType(res)).toBe("/problems/offer-booking");
+    expect(await problemType(res)).toBe("/problems/no-bay-before-closing");
   });
 
   it("refuses a Service the Branch doesn't offer", async () => {
@@ -762,7 +942,10 @@ describe("POST /api/admin/walk-ins", () => {
   it("rejects invalid input against the contract", async () => {
     const b = await makeBranch();
     for (const over of [
-      { phone: "0123456789" },
+      { phone: fakePhone().slice(1) },
+      { placement: { to: "bay" } },
+      { placement: { to: "somewhere" } },
+      { termsAcceptedVersion: 0 },
       { messageLanguage: "fr" },
       { serviceIds: [] },
       { serviceIds: [SERVICE.polish, SERVICE.polish] },
@@ -773,14 +956,17 @@ describe("POST /api/admin/walk-ins", () => {
     ]) {
       expect((await register(owner.cookie, walkIn(b, over))).status, JSON.stringify(over)).toBe(400);
     }
-    const noMileage: Record<string, unknown> = walkIn(b);
-    delete noMileage.mileageKm;
-    expect((await register(owner.cookie, noMileage)).status).toBe(400);
+    for (const key of ["mileageKm", "placement", "termsAcceptedVersion"]) {
+      const missing: Record<string, unknown> = walkIn(b);
+      delete missing[key];
+      expect((await register(owner.cookie, missing)).status, key).toBe(400);
+    }
     expect((await register(owner.cookie, walkIn(b, { branchId: uuid() }))).status).toBe(404);
   });
 });
 
-const pull = (entryId: string, cookie: string) => t.post("admin", `/api/admin/walk-ins/${entryId}/assign`, { cookie });
+const pull = (entryId: string, cookie: string, body: Record<string, unknown> = {}) =>
+  t.post("admin", `/api/admin/walk-ins/${entryId}/assign`, { cookie, body });
 
 describe("POST /api/admin/walk-ins/{id}/assign", () => {
   it("pulls a waiting car into a Bay free now, sends 'your turn', and lets only one of two pulls win", async () => {
@@ -796,6 +982,21 @@ describe("POST /api/admin/walk-ins/{id}/assign", () => {
     expect(won).toMatchObject({ status: "assigned", job: { bayCode: "G2", start: myt("08:00"), end: myt("10:00") } });
     expect(await problemType(results.find((r) => r.status === 409)!)).toBe("/problems/walk-in-not-waiting");
     expect(await inbox(pg.db, car.phone)).toHaveLength(1);
+  });
+
+  it("takes the Bay Front Desk chooses, if it suits the work and is free now for all of it", async () => {
+    const b = await makeBranch();
+    await bookingAt(b, "G1", "09:00", "11:00");
+    const car = await queued(b, "polish", 1);
+    const unsuitable = await pull(car.id, owner.cookie, { bayId: b.bay.W1 });
+    expect(unsuitable.status).toBe(422);
+    expect(await problemType(unsuitable)).toBe("/problems/bay-unsuitable");
+    const busy = await pull(car.id, owner.cookie, { bayId: b.bay.G1 });
+    expect(busy.status).toBe(409);
+    expect(await problemType(busy)).toBe("/problems/no-bay-free");
+    const res = await pull(car.id, owner.cookie, { bayId: b.bay.F1 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "assigned", job: { bayCode: "F1", start: myt("08:00") } });
   });
 
   it("says so when no suitable Bay is free now", async () => {
@@ -821,7 +1022,10 @@ describe("POST /api/admin/walk-ins/{id}/assign", () => {
     ]) {
       expect((await pull(car.id, who.cookie)).status).toBe(403);
     }
-    expect((await t.post("club", `/api/admin/walk-ins/${car.id}/assign`, { cookie: owner.cookie })).status).toBe(403);
+    expect(
+      (await t.post("club", `/api/admin/walk-ins/${car.id}/assign`, { cookie: owner.cookie, body: {} })).status,
+    ).toBe(403);
+    expect((await pull(car.id, owner.cookie, { bayId: "G1" })).status).toBe(400);
     expect((await pull(car.id, clubCookie)).status).toBe(401);
     expect((await pull("nope", owner.cookie)).status).toBe(400);
     expect((await pull(uuid(), owner.cookie)).status).toBe(404);
@@ -837,6 +1041,29 @@ describe("the board", () => {
     const board = await boardOf(b, owner.cookie);
     expect(itemOn(board, job.id)?.detailer).toEqual({ id: detailer.id, name: "Wan Detailer" });
     expect(itemOn(board, unassigned.id)?.detailer).toBeNull();
+  });
+
+  it("suggests a free suitable Bay for a clashing Booking's whole time, for a one-click move", async () => {
+    const b = await makeBranch();
+    const job = await jobAt(b, "G1", "08:00", "10:00");
+    const g2 = await bookingAt(b, "G2", "09:00", "12:00");
+    await bookingAt(b, "F1", "09:00", "12:00", { service: "film" });
+    const next = await bookingAt(b, "G1", "10:00", "12:00");
+    await extend(job.id, owner.cookie);
+    expect(itemOn(await boardOf(b, owner.cookie), next.id)?.suggestedMove).toBeNull();
+
+    await pg.owner.query("DELETE FROM bay_claim WHERE booking_id = $1", [g2.id]);
+    await pg.owner.query("UPDATE booking SET status = 'cancelled' WHERE id = $1", [g2.id]);
+    const board = await boardOf(b, owner.cookie);
+    expect(itemOn(board, next.id)).toMatchObject({
+      clash: true,
+      suggestedMove: { bayId: b.bay.G2, start: myt("10:00") },
+    });
+    const move = itemOn(board, next.id)!.suggestedMove!;
+    expect(
+      (await t.patch("admin", `/api/admin/bookings/${next.id}/bay-time`, { cookie: owner.cookie, body: move })).status,
+    ).toBe(200);
+    expect(itemOn(await boardOf(b, owner.cookie), next.id)).toMatchObject({ clash: false, suggestedMove: null });
   });
 
   it("shows the Walk-in Queue only on today's board", async () => {

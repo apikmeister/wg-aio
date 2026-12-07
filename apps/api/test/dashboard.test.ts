@@ -33,7 +33,7 @@ const t = demoApp(pg, {}, (d) => ({
   storage: bucket.storage,
   runDue: createDueRunner(
     pg.appPool,
-    dueJobs({ db: d.db, clock: d.clock, storage: bucket.storage, audit: d.audit, outbox: d.outbox }, [recorder]),
+    dueJobs({ db: d.db, clock: d.clock, storage: bucket.storage, audit: d.audit }, [recorder]),
   ),
 }));
 

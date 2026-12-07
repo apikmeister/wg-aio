@@ -23,7 +23,10 @@ import {
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
 import { DAY, mytAt, mytDay, mytIso } from "../time.js";
-import { walkInWork } from "./work.js";
+import { estimateStarts } from "../walk-ins/queue.js";
+import { loadBranch, ON_THE_BOARD } from "../bookings/schedule.js";
+import type { BranchSchedule } from "../bookings/schedule.js";
+import { bookingWork, walkInWork } from "../scheduling/work.js";
 
 const epochMs = (bound: "lower" | "upper", range: AnyColumn) =>
   sql<number>`(extract(epoch FROM ${sql.raw(bound)}(${range})) * 1000)::float8`;
@@ -74,13 +77,13 @@ async function clashingJobs(db: Db, jobIds: string[]) {
     ? await db
         .select({ jobId: booking.clashJobId })
         .from(booking)
-        .where(and(inArray(booking.clashJobId, jobIds), inArray(booking.status, ["tentative", "confirmed"])))
+        .where(and(inArray(booking.clashJobId, jobIds), inArray(booking.status, ON_THE_BOARD)))
     : [];
   return new Set(rows.map((r) => r.jobId));
 }
 
-// the Walk-in Queue in order, each car with the Bay type and time its work needs
-async function waitingQueue(db: Db, branchId: string) {
+// the Walk-in Queue in order, each car with the Bay type and time its work needs and when it could start
+async function waitingQueue(db: Db, schedule: BranchSchedule, branchId: string, now: Date) {
   const rows = await db
     .select({ entry: walkInEntry, sizeClass: vehicle.sizeClass, ...vehicleAndCustomer })
     .from(walkInEntry)
@@ -88,19 +91,36 @@ async function waitingQueue(db: Db, branchId: string) {
     .innerJoin(vehicle, eq(vehicle.id, walkInEntry.vehicleId))
     .where(and(eq(walkInEntry.branchId, branchId), eq(walkInEntry.status, "waiting")))
     .orderBy(asc(walkInEntry.position));
-  return Promise.all(
-    rows.map(async ({ entry, sizeClass, ...r }) => {
-      const work = await walkInWork(db, entry.serviceIds, sizeClass);
-      return {
-        ...r,
-        id: entry.id,
-        position: entry.position,
-        estimatedStart: entry.estimatedStart,
-        bayType: work?.bayType ?? ("film" as const),
-        durationMin: work?.workMin ?? 0,
-      };
-    }),
-  );
+  const works = await Promise.all(rows.map((r) => walkInWork(db, r.entry.serviceIds, r.sizeClass)));
+  const starts = await estimateStarts(db, schedule, now, works);
+  return rows.map((r, i) => ({
+    id: r.entry.id,
+    position: r.entry.position,
+    make: r.make,
+    model: r.model,
+    plate: r.plate,
+    name: r.name,
+    phone: r.phone,
+    estimatedStart: starts[i] ?? null,
+    bayType: works[i]?.bayType ?? ("film" as const),
+    durationMin: works[i]?.workMin ?? 0,
+  }));
+}
+
+// a clashing Booking can go to a suitable Bay that is free for its whole time
+async function suggestedMoves(
+  db: Db,
+  schedule: BranchSchedule,
+  clashing: { id: string; start: number; end: number }[],
+) {
+  const moves = new Map<string, { bayId: string; start: string }>();
+  for (const b of clashing) {
+    const { bayType } = await bookingWork(db, b.id);
+    const slot = { start: new Date(b.start), end: new Date(b.end) };
+    const [free] = await schedule.withFreeBays(db, [slot], bayType);
+    if (free) moves.set(b.id, { bayId: free.bay.id, start: mytIso(slot.start) });
+  }
+  return moves;
 }
 
 export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
@@ -169,23 +189,31 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     ]);
 
     const jobIds = jobs.map((j) => j.id);
-    const [agreedWorkOf, clashing, queue] = await Promise.all([
+    const clashingBookings = bookings.filter((b) => b.clashJobId !== null);
+    const isToday = date === mytDay(now);
+    const schedule = isToday || clashingBookings.length > 0 ? await loadBranch(db, branchId, now) : undefined;
+    const [agreedWorkOf, clashing, queue, moves] = await Promise.all([
       agreedWorkStates(db, jobIds),
       clashingJobs(db, jobIds),
-      date === mytDay(now) ? waitingQueue(db, branchId) : [],
+      isToday && schedule ? waitingQueue(db, schedule, branchId, now) : [],
+      schedule ? suggestedMoves(db, schedule, clashingBookings) : new Map<string, { bayId: string; start: string }>(),
     ]);
     const view = decision.view === "full" ? "full" : "limited";
     const full = view === "full";
     type Shown = Pick<(typeof bookings)[number], "id" | "start" | "end" | keyof typeof vehicleAndCustomer>;
-    const person = (r: Pick<Shown, "name" | "phone">) =>
+    const customerShown = (r: Pick<Shown, "name" | "phone">) =>
       full ? { name: r.name, phone: maskPhone(r.phone) } : { name: r.name.split(" ")[0] ?? "", phone: null };
-    const car = (r: Pick<Shown, "make" | "model" | "plate">) => ({ make: r.make, model: r.model, plate: r.plate });
+    const vehicleShown = (r: Pick<Shown, "make" | "model" | "plate">) => ({
+      make: r.make,
+      model: r.model,
+      plate: r.plate,
+    });
     const shown = (r: Shown) => ({
       id: r.id,
       start: mytIso(new Date(r.start)),
       end: mytIso(new Date(r.end)),
-      vehicle: car(r),
-      customer: person(r),
+      vehicle: vehicleShown(r),
+      customer: customerShown(r),
     });
     const placed = [
       ...bookings.map((r) => ({
@@ -195,6 +223,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           ...shown(r),
           clash: r.clashJobId !== null,
           status: BoardBookingStatus.parse(r.status),
+          suggestedMove: moves.get(r.id) ?? null,
         },
       })),
       ...jobs.map((r) => ({
@@ -216,8 +245,8 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const shownQueue = queue.map((q) => ({
       id: q.id,
       position: q.position,
-      vehicle: car(q),
-      customer: person(q),
+      vehicle: vehicleShown(q),
+      customer: customerShown(q),
       bayType: q.bayType,
       durationMin: q.durationMin,
       estimatedStart: q.estimatedStart ? mytIso(q.estimatedStart) : null,

@@ -6,6 +6,9 @@ import { addDays, DAY, MINUTE, mytAt, mytDay } from "../time.js";
 
 export type Slot = { start: Date; end: Date };
 
+// Booking statuses that hold Bay time
+export const ON_THE_BOARD = ["tentative", "confirmed"] as const;
+
 export const GRID = 30 * MINUTE;
 export const WINDOW = 30 * DAY;
 // a Bay takes its own type of work and anything lighter
@@ -101,8 +104,8 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
       .sort((a, b) => WEIGHT[a.type] - WEIGHT[b.type] || a.code.localeCompare(b.code));
 
   // every slot paired with the first suitable Bay free for all of it
-  async function withFreeBays(via: Reader, slots: Slot[], need: BayType) {
-    const candidates = baysFor(need);
+  async function withFreeBays(via: Reader, slots: Slot[], need: BayType, except: ReadonlySet<string> = new Set()) {
+    const candidates = baysFor(need).filter((b) => !except.has(b.id));
     if (slots.length === 0 || candidates.length === 0) return [];
     const from = slots[0]!.start;
     const to = new Date(Math.max(...slots.map((s) => s.end.getTime())));
@@ -132,7 +135,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     });
   }
 
-  return { bays, hoursOn, slotsOn, withFreeBays, finishAfter, openMinutes };
+  return { bays, baysFor, hoursOn, slotsOn, withFreeBays, finishAfter, openMinutes };
 }
 
 export type BranchSchedule = Awaited<ReturnType<typeof loadBranch>>;

@@ -9,11 +9,11 @@ import {
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
+import { IdParams } from "../shared.js";
 import { BookingStart } from "./booking.js";
 import { LocalText } from "./club.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
-const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
 
 const signedOut = problemResponse("Not signed in");
 const invalid = problemResponse("Invalid input");

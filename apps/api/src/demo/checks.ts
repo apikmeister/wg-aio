@@ -1,11 +1,14 @@
+import { eq } from "drizzle-orm";
 import type { Client } from "pg";
 import { createAuditWriter } from "../audit.js";
 import { sweepNoShows } from "../bookings/no-shows.js";
 import { createDb } from "../db/client.js";
 import type { Db } from "../db/client.js";
+import { walkInEntry, vehicle } from "../db/schema/index.js";
 import { extendJob } from "../jobs/overrun.js";
 import { createOutbox } from "../messages/outbox.js";
 import { mytAt } from "../time.js";
+import { assignFromQueue } from "../walk-ins/queue.js";
 import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
 import { bayId, BRANCHES, COMPANY } from "./seed/catalogue.js";
@@ -72,7 +75,17 @@ export const SEED_CHECKS: Check[] = [
         const early = await vios();
         if (early?.status !== "confirmed") return `${early?.status} at 10:29`;
         await sweep("10:30");
-        return same((await vios()) ?? {}, { status: "no_show", outcome: "kept", claims: 0 });
+        const missed = same((await vios()) ?? {}, { status: "no_show", outcome: "kept", claims: 0 });
+        if (missed) return missed;
+        // nothing is pulled into the freed time until someone at the counter does it
+        await sweep("10:40");
+        const f1 = await one<{ claims: number }>(
+          q,
+          `SELECT count(*)::int AS claims FROM bay_claim
+           WHERE bay_id = $1 AND time_range && tstzrange($2, $3)`,
+          [bayId("chr", "F1"), `${STORY_DAY} 10:00+08`, `${STORY_DAY} 13:00+08`],
+        );
+        return same(f1, { claims: 0 });
       }),
   },
   {
@@ -80,6 +93,7 @@ export const SEED_CHECKS: Check[] = [
     run: (q) =>
       storyMorning(q, async (db, sweep) => {
         const at = await sweep("10:40");
+        await pullHrv(db, at);
         const axia = await one<{ id: string } | undefined>(
           q,
           "SELECT j.id FROM job j JOIN vehicle v ON v.id = j.vehicle_id WHERE v.plate = 'BPP 7350' AND j.step = 'in_progress'",
@@ -87,16 +101,10 @@ export const SEED_CHECKS: Check[] = [
         if (!axia) return "the Axia isn't in progress";
         const audit = auditAt(db, at);
         const actorId = staffId("siewling");
-        const auditFor =
-          (subject: { branchId: string; customerId: string }) =>
-          (entry: Parameters<typeof audit.write>[0], via: Pick<Db, "insert">) =>
-            audit.write({ ...entry, ...subject, actorLoginId: actorId }, {}, via);
-        const job = await one<{ customer_id: string }>(q, "SELECT customer_id FROM job WHERE id = $1", [axia.id]);
         await extendJob(db, outboxAt(db, at), axia.id, 2, {
           actorId,
           now: at,
-          record: auditFor({ branchId: BRANCHES.chr.id, customerId: job.customer_id }),
-          auditFor,
+          auditFor: (subject) => (entry, via) => audit.write({ ...entry, ...subject, actorLoginId: actorId }, {}, via),
         });
         return same(await slotOf(q, "booking", "VCX 5520"), { bay: "F1", slot: "13:00-16:30" });
       }),
@@ -104,8 +112,8 @@ export const SEED_CHECKS: Check[] = [
   {
     name: "Walk-in Queue",
     run: (q) =>
-      storyMorning(q, async (_db, sweep) => {
-        await sweep("10:40");
+      storyMorning(q, async (db, sweep) => {
+        await pullHrv(db, await sweep("10:40"));
         return same(await slotOf(q, "job", "VHR 5061"), { bay: "F1", slot: "10:40-12:10" });
       }),
   },
@@ -161,23 +169,35 @@ const fixedClock = (at: Date) => ({ now: async () => at, realNow: () => at });
 const outboxAt = (db: Db, at: Date) => createOutbox({ db, clock: fixedClock(at) });
 const auditAt = (db: Db, at: Date) => createAuditWriter({ db, clock: fixedClock(at), ipSalt: "seed-check" });
 
-// the beat 5 morning played on top of the seed, then undone; sweep runs the no-show job at a time that day
+// the Saturday morning played on top of the seed, then undone; sweep runs the no-show job at a time that day
 async function storyMorning(
   q: Query,
-  look: (db: Db, sweep: (time: string) => Promise<Date>) => Promise<string | undefined>,
+  check: (db: Db, sweep: (time: string) => Promise<Date>) => Promise<string | undefined>,
 ) {
   await q.query("SAVEPOINT story_morning");
   try {
     await playMorning(q);
     const db = createDb(q as Client);
-    return await look(db, async (time) => {
+    return await check(db, async (time) => {
       const at = mytAt(STORY_DAY, time);
-      await sweepNoShows((work) => work(db), db, { outbox: outboxAt(db, at), audit: auditAt(db, at) }, at);
+      await sweepNoShows((work) => work(db), db, { audit: auditAt(db, at) }, at);
       return at;
     });
   } finally {
     await q.query("ROLLBACK TO SAVEPOINT story_morning");
   }
+}
+
+// the Branch Manager pulls the HR-V from the Walk-in Queue into the Bay the no-show left
+async function pullHrv(db: Db, at: Date) {
+  const [hrv] = await db
+    .select({ id: walkInEntry.id })
+    .from(walkInEntry)
+    .innerJoin(vehicle, eq(vehicle.id, walkInEntry.vehicleId))
+    .where(eq(vehicle.plate, "VHR 5061"));
+  const ctx = { branchId: BRANCHES.chr.id, now: at, byLoginId: staffId("siewling") };
+  const deps = { outbox: outboxAt(db, at), audit: auditAt(db, at) };
+  await assignFromQueue(db, deps, ctx, { entryId: hrv!.id, bayId: bayId("chr", "F1") });
 }
 
 // where a car's live Booking or Job sits on the story day, as "F1" and "13:00-16:30"

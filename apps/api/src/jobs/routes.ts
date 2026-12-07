@@ -14,8 +14,8 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
-import { isDeadlock, isExclusionViolation } from "../db/errors.js";
 import { agreedWork, bayClaim, booking, job, jobEvent, login, payment, photo } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { jobLookup, refuseAtStep } from "./access.js";
 import {
@@ -33,8 +33,8 @@ import { fitBayTime } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting, Writer } from "./change.js";
 import { sendAgreedWorkChanged } from "./messages.js";
-import { extendJob } from "./overrun.js";
-import type { Extension } from "./overrun.js";
+import { clashFor, extendJob } from "./overrun.js";
+import type { Extending, Extension } from "./overrun.js";
 import { adminJobView } from "./view.js";
 
 type Ctx = Context<AppEnv>;
@@ -42,7 +42,7 @@ type JobRow = typeof job.$inferSelect;
 type VersionStatus = (typeof agreedWork.$inferSelect)["status"];
 
 export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
-  const { db, outbox } = deps;
+  const { db, outbox, audit } = deps;
   const jobFor = jobLookup(deps);
 
   // a checked-in Job whose latest Agreed Work version is in the given status
@@ -319,20 +319,22 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
     if ("refused" in found) return found.refused;
     const { row, acting } = found;
     if (row.step !== "in_progress") return problem(c, 409, "job-not-in-progress");
-    const extending = { ...acting, auditFor: (s: { branchId: string; customerId: string }) => actorAudit(c, audit, s) };
+    const extending: Extending = {
+      actorId: acting.actorId,
+      now: acting.now,
+      auditFor: (subject) => actorAudit(c, audit, subject),
+    };
 
-    // a write that took the target Bay first fails the constraint; one more try sees it
     let extension: Extension | undefined;
-    for (let attempt = 1; !extension; attempt++) {
-      try {
-        extension = await db.transaction((tx) => extendJob(tx, outbox, row.id, steps, extending));
-      } catch (e) {
-        if (e instanceof Conflict) return problem(c, 409, e.slug);
-        if (!isExclusionViolation(e) && !isDeadlock(e)) throw e;
-        if (attempt === 2) return problem(c, 409, "bay-time-clash");
-      }
+    const conflict = await commitOrConflict(db, async (tx) => {
+      extension = await extendJob(tx, outbox, row.id, steps, extending);
+    });
+    if (conflict === "bay-time-clash") {
+      const clash = await clashFor(db, row.id, steps, acting.now);
+      return problem(c, 409, conflict, clash ? { clash } : {});
     }
-    return c.json(extension, 200);
+    if (conflict) return problem(c, 409, conflict);
+    return c.json(extension!, 200);
   });
 
   app.openapi(jobAssignRoute, async (c) => {

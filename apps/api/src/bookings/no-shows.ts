@@ -1,20 +1,74 @@
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, sql } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
-import { bookingWork } from "../board/work.js";
 import type { Clock } from "../clock.js";
 import type { Db } from "../db/client.js";
-import { bayClaim, booking, payment, walkInEntry } from "../db/schema/index.js";
+import { bayClaim, booking, bookingTermsVersion, payment } from "../db/schema/index.js";
 import type { DueJob } from "../due/runner.js";
 import type { Writer } from "../jobs/change.js";
-import type { Outbox } from "../messages/outbox.js";
+import { bookingWork } from "../scheduling/work.js";
 import { MINUTE } from "../time.js";
-import { pullWalkInQueue } from "../walk-ins/queue.js";
 
 const GRACE_MIN = { wash: 15, other: 30 };
 
-type Deps = { outbox: Outbox; audit: AuditWriter };
+type Deps = { audit: AuditWriter };
 // runs one change in its own transaction, or straight on a connection already inside one
 export type InTx = <T>(work: (tx: Writer) => Promise<T>) => Promise<T>;
+
+type DepositRule = { keepOnNoShow?: boolean; keepInsideCutoff?: boolean };
+
+// a no-show is always inside the cut-off, so the Booking Terms it was made under decide the Deposit
+async function noShowKeepsDeposit(tx: Writer, termsVersionId: string | null, now: Date) {
+  const [terms] = await tx
+    .select({ rule: bookingTermsVersion.depositRule })
+    .from(bookingTermsVersion)
+    .where(termsVersionId ? eq(bookingTermsVersion.id, termsVersionId) : lte(bookingTermsVersion.publishedAt, now))
+    .orderBy(desc(bookingTermsVersion.publishedAt))
+    .limit(1);
+  const rule = (terms?.rule ?? {}) as DepositRule;
+  return rule.keepOnNoShow ?? rule.keepInsideCutoff ?? true;
+}
+
+async function refundDeposits(tx: Writer, audit: AuditWriter, missed: typeof booking.$inferSelect, now: Date) {
+  const deposits = await tx
+    .select()
+    .from(payment)
+    .where(and(eq(payment.bookingId, missed.id), eq(payment.kind, "deposit"), eq(payment.status, "succeeded")));
+  for (const deposit of deposits) {
+    const [refund] = await tx
+      .insert(payment)
+      .values({
+        bookingId: missed.id,
+        companyId: deposit.companyId,
+        branchId: deposit.branchId,
+        kind: "refund",
+        channel: deposit.channel,
+        method: deposit.method,
+        amountSen: deposit.amountSen,
+        refundsPaymentId: deposit.id,
+        status: "succeeded",
+        recordedByLoginId: null,
+        paidAt: now,
+        sourceKey: `refund:${deposit.id}`,
+      })
+      .onConflictDoNothing({ target: payment.sourceKey })
+      .returning();
+    if (!refund) continue;
+    await audit.write(
+      {
+        action: "payment.refund",
+        actorLoginId: null,
+        branchId: missed.branchId,
+        customerId: missed.customerId,
+        targetType: "payment",
+        targetId: refund.id,
+        after: { kind: "refund", amountSen: refund.amountSen, refundsPaymentId: deposit.id, bookingId: missed.id },
+        reason: "no_show_terms",
+      },
+      {},
+      tx,
+    );
+  }
+}
 
 async function markNoShow(tx: Writer, audit: AuditWriter, id: string, now: Date) {
   const [deposit] = await tx
@@ -22,8 +76,9 @@ async function markNoShow(tx: Writer, audit: AuditWriter, id: string, now: Date)
     .from(payment)
     .where(and(eq(payment.bookingId, id), eq(payment.kind, "deposit"), eq(payment.status, "succeeded")))
     .limit(1);
-  // a no-show is always inside the cut-off, so the Booking Terms keep the Deposit
-  const depositOutcome = deposit ? ("kept" as const) : null;
+  const [found] = await tx.select({ termsVersionId: booking.termsVersionId }).from(booking).where(eq(booking.id, id));
+  const keep = deposit ? await noShowKeepsDeposit(tx, found?.termsVersionId ?? null, now) : false;
+  const depositOutcome = deposit ? (keep ? ("kept" as const) : ("refunded" as const)) : null;
   const [missed] = await tx
     .update(booking)
     .set({ status: "no_show", depositOutcome })
@@ -31,6 +86,7 @@ async function markNoShow(tx: Writer, audit: AuditWriter, id: string, now: Date)
     .returning();
   if (!missed) return;
   await tx.delete(bayClaim).where(eq(bayClaim.bookingId, id));
+  if (depositOutcome === "refunded") await refundDeposits(tx, audit, missed, now);
   await audit.write(
     {
       action: "booking.no_show",
@@ -47,8 +103,8 @@ async function markNoShow(tx: Writer, audit: AuditWriter, id: string, now: Date)
   );
 }
 
-// confirmed Bookings not checked in by the end of their grace period, then any Bay free now to the queue
-export async function sweepNoShows(inTx: InTx, reader: Pick<Db, "select" | "selectDistinct">, deps: Deps, now: Date) {
+// confirmed Bookings not checked in by the end of their grace period
+export async function sweepNoShows(inTx: InTx, reader: Pick<Db, "select">, deps: Deps, now: Date) {
   const candidates = await reader
     .select({ id: booking.id, start: sql<string>`lower(${booking.timeRange})` })
     .from(booking)
@@ -65,20 +121,12 @@ export async function sweepNoShows(inTx: InTx, reader: Pick<Db, "select" | "sele
     if (new Date(c.start).getTime() + grace * MINUTE > now.getTime()) continue;
     await inTx((tx) => markNoShow(tx, deps.audit, c.id, now));
   }
-  // Bay time also frees up as earlier work ends, not only on a no-show
-  const queues = await reader
-    .selectDistinct({ branchId: walkInEntry.branchId })
-    .from(walkInEntry)
-    .where(eq(walkInEntry.status, "waiting"));
-  for (const { branchId } of queues) {
-    await inTx((tx) => pullWalkInQueue(tx, deps, { branchId, now, byLoginId: null }));
-  }
 }
 
 export function noShowSweep(deps: { db: Db; clock: Clock } & Deps): DueJob {
   const { db, clock } = deps;
   return {
-    name: "no-shows and the Walk-in Queue",
+    name: "no-shows",
     async run() {
       await sweepNoShows((work) => db.transaction(work), db, deps, await clock.now());
     },

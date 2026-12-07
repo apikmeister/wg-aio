@@ -25,7 +25,7 @@ async function start(q: Query, bookingId: string, detailer: string) {
   );
 }
 
-// Saturday morning up to 10:40 as beats 2 and 3 leave it: Ahmad's Civic in G2 with Amir, the 10:00 cars under way
+// Saturday morning as the story reaches 10:40: Ahmad's Civic in G2 with Amir, the 10:00 cars under way
 export async function playMorning(q: Query) {
   const ahmad = persona("ahmad").phone;
   const { rows } = await q.query<{ id: string }>(

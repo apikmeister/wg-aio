@@ -2,9 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES, SIZE_CLASSES, WALK_IN_STATUSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
-
-const Myt = z.iso.datetime({ offset: true }).openapi({ description: "MYT, written with its +08:00 offset" });
 
 export const WalkInBody = z
   .strictObject({
@@ -25,6 +24,19 @@ export const WalkInBody = z
       .max(10)
       .refine((ids) => new Set(ids).size === ids.length, { message: "A Service is listed twice" }),
     mileageKm: z.number().int().min(0).max(2_000_000),
+    placement: z
+      .discriminatedUnion("to", [
+        z.strictObject({ to: z.literal("bay"), bayId: z.uuid() }),
+        z.strictObject({ to: z.literal("queue") }),
+      ])
+      .openapi({
+        description: "Front Desk puts the car in a Bay free now for the whole work, or in the Walk-in Queue",
+      }),
+    termsAcceptedVersion: z
+      .number()
+      .int()
+      .positive()
+      .openapi({ description: "The current Booking Terms version the Customer accepted at the counter" }),
   })
   .openapi("WalkInBody");
 
@@ -43,42 +55,41 @@ export const WalkIn = z
   })
   .openapi("WalkIn");
 
-const refusals = {
-  400: problemResponse("Invalid input"),
-  401: problemResponse("Not signed in"),
-  403: problemResponse("Not the admin site, outside the actor's Branch or role, or the actor's own Customer"),
-};
-
 export const walkInRegisterRoute = createRoute({
   method: "post",
   path: "/api/admin/walk-ins",
   summary:
-    "Register a Walk-in by phone, creating the Customer if new. The car gets a Bay now, or joins the Walk-in Queue with an estimated wait.",
+    "Register a Walk-in by phone, creating the Customer if new. Front Desk puts the car in a Bay now, or in the Walk-in Queue with an estimated wait.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(WalkInBody) },
   responses: {
     201: { description: "The Walk-in", content: { "application/json": { schema: WalkIn } } },
-    ...refusals,
-    404: problemResponse("No such Branch"),
-    409: problemResponse("Another request took the Bay time first (just-taken)"),
+    ...adminRefusals("No such Branch"),
+    409: problemResponse(
+      "The chosen Bay isn't free now for the whole work (no-bay-free), or another request took it first (just-taken)",
+    ),
     422: problemResponse(
-      "A Service isn't offered or an Add-on rule is broken, or no Bay is free for the whole detailing before closing (offer-booking)",
+      "A Service isn't offered or an Add-on rule is broken, the Booking Terms weren't accepted, the chosen Bay doesn't suit the work, or no Bay is free for the whole detailing before closing (no-bay-before-closing)",
     ),
   },
 });
 
-const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
+export const WalkInAssignBody = z
+  .strictObject({
+    bayId: z.uuid().optional().openapi({ description: "Left out, the next suitable Bay free now for the whole work" }),
+  })
+  .openapi("WalkInAssignBody");
 
 export const walkInAssignRoute = createRoute({
   method: "post",
   path: "/api/admin/walk-ins/{id}/assign",
-  summary: "Pull a car from the Walk-in Queue into a suitable Bay that is free now for the whole work",
+  summary: "Pull a car from the Walk-in Queue into a Bay that suits it and is free now for the whole work",
   security: [{ apiKey: [] }],
-  request: { params: IdParams },
+  request: { params: IdParams, body: jsonBody(WalkInAssignBody) },
   responses: {
     200: { description: "The Walk-in", content: { "application/json": { schema: WalkIn } } },
-    ...refusals,
-    404: problemResponse("No such Walk-in"),
-    409: problemResponse("The car isn't waiting any more, or no suitable Bay is free for the whole work"),
+    ...adminRefusals("No such Walk-in"),
+    409: problemResponse("The car isn't waiting any more, or the Bay isn't free now for the whole work (no-bay-free)"),
+    422: problemResponse("The chosen Bay doesn't suit the work"),
   },
 });

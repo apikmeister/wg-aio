@@ -2,12 +2,11 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { AGREED_WORK_STATUSES, BAY_TYPES, BOOKING_STATUSES, JOB_STEPS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams, Myt } from "../shared.js";
 
 export const BoardQuery = z
   .strictObject({ branchId: z.uuid(), date: z.iso.date().openapi({ description: "A MYT calendar day" }) })
   .openapi("BoardQuery");
-
-const Myt = z.iso.datetime({ offset: true }).openapi({ description: "MYT, written with its +08:00 offset" });
 
 export const BoardBookingStatus = z.enum(BOOKING_STATUSES).extract(["tentative", "confirmed", "no_show"]);
 export const BoardJobStep = z.enum(JOB_STEPS).exclude(["cancelled"]);
@@ -28,7 +27,15 @@ const BoardItemBase = {
 
 export const BoardItem = z
   .discriminatedUnion("kind", [
-    z.strictObject({ kind: z.literal("booking"), ...BoardItemBase, status: BoardBookingStatus }),
+    z.strictObject({
+      kind: z.literal("booking"),
+      ...BoardItemBase,
+      status: BoardBookingStatus,
+      suggestedMove: z
+        .strictObject({ bayId: z.uuid(), start: Myt })
+        .nullable()
+        .openapi({ description: "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move" }),
+    }),
     z.strictObject({
       kind: z.literal("job"),
       ...BoardItemBase,
@@ -99,8 +106,6 @@ export const boardRoute = createRoute({
   },
 });
 
-const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
-
 export const BookingMoveBody = z
   .strictObject({ bayId: z.uuid(), start: Myt.openapi({ description: "On the 30-minute grid" }) })
   .openapi("BookingMoveBody");
@@ -109,12 +114,7 @@ export const BookingBayTime = z
   .strictObject({ id: z.uuid(), bayId: z.uuid(), bayCode: z.string(), start: Myt, end: Myt })
   .openapi("BookingBayTime");
 
-const bookingRefusals = {
-  400: problemResponse("Invalid input"),
-  401: problemResponse("Not signed in"),
-  403: problemResponse("Not the admin site, outside the actor's Branch or role, or the actor's own Customer"),
-  404: problemResponse("No such Booking"),
-};
+const bookingRefusals = adminRefusals("No such Booking");
 
 export const bookingMoveRoute = createRoute({
   method: "patch",
@@ -125,7 +125,9 @@ export const bookingMoveRoute = createRoute({
   responses: {
     200: { description: "Where the Booking is now", content: { "application/json": { schema: BookingBayTime } } },
     ...bookingRefusals,
-    409: problemResponse("The Booking can't be moved any more, or someone just took that Bay time (just-taken)"),
+    409: problemResponse(
+      "The Booking can't be moved any more, or someone just took that Bay time (just-taken, with the next free starts)",
+    ),
     422: problemResponse("The Bay doesn't suit the work, or the start isn't one the Branch offers"),
   },
 });

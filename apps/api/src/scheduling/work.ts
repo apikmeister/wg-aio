@@ -6,8 +6,10 @@ import { bookingLine, quotationLine, service, serviceRate } from "../db/schema/i
 import type { WorkLine } from "../jobs/agreed-work.js";
 
 type Reader = Pick<Db, "select">;
-type SizeClass = (typeof serviceRate.$inferSelect)["sizeClass"];
+export type SizeClass = (typeof serviceRate.$inferSelect)["sizeClass"];
+// how long the work takes and the lightest Bay type that takes it
 export type Work = { workMin: number; bayType: BayType };
+export type WalkInWork = Work & { lines: WorkLine[] };
 
 // how long a Booking's lines take and the lightest Bay type that fits them all
 export async function bookingWork(db: Reader, bookingId: string): Promise<Work> {
@@ -26,7 +28,11 @@ export async function bookingWork(db: Reader, bookingId: string): Promise<Work> 
 }
 
 // a Walk-in's Services at the car's Size Class, in the order they run
-export async function walkInWork(db: Reader, serviceIds: string[], sizeClass: SizeClass) {
+export async function walkInWork(
+  db: Reader,
+  serviceIds: string[],
+  sizeClass: SizeClass,
+): Promise<WalkInWork | undefined> {
   const rows = await db
     .select({ id: service.id, sort: service.sort, bayType: service.bayType, rate: serviceRate })
     .from(service)
