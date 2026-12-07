@@ -58,6 +58,7 @@ const board = (bays: ReturnType<typeof bay>[], hours: { opensAt: string; closesA
   now: at("10:40"),
   hours,
   bays,
+  queue: [],
 });
 const HOURS = { opensAt: "09:00", closesAt: "21:00" };
 

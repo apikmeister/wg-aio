@@ -41,6 +41,17 @@ export async function menuFor(
   }));
 }
 
+// a menu item as the screens that pick Services see it
+export const bookable = ({ id, code, name, bayType, isAddOn, priceSen, durationMin }: MenuItem) => ({
+  id,
+  code,
+  name,
+  bayType,
+  isAddOn,
+  priceSen,
+  durationMin,
+});
+
 export type ServicePick =
   { ok: true; items: MenuItem[] } | { ok: false; slug: "service-not-offered" | "add-on-rule"; message: string };
 

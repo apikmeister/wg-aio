@@ -4,10 +4,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Chip, Drawer, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/components/board/actions";
+import { Clashes } from "@/components/board/clashes";
+import { DragProvider, DropSlots, useBookingDrag } from "@/components/board/drag";
+import { QueueCard } from "@/components/board/queue-card";
+import { SheetActions } from "@/components/board/sheet-actions";
 import { EmptyState } from "@/components/states";
 import {
   focusRows,
   isoAt,
+  isToday,
   keyOf,
   minutesInto,
   moveFocus,
@@ -19,6 +25,7 @@ import {
 } from "@/lib/board";
 import type { Board, BoardBay, BoardItem, Placed, Span } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
 
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
@@ -53,7 +60,20 @@ export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
   if (!board.hours && empty) return <EmptyState title={t("closed")} body={t("closedBody")} />;
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <BoardActionsProvider board={board}>
+      <DragProvider>
+        <div className="flex min-w-0 flex-col gap-3">
+          <BoardBody board={board} stale={stale} empty={empty} />
+        </div>
+      </DragProvider>
+    </BoardActionsProvider>
+  );
+}
+
+function BoardBody({ board, stale, empty }: { board: Board; stale: boolean; empty: boolean }) {
+  const t = useTranslations("board");
+  return (
+    <>
       {stale && (
         <p role="status" className="text-sm text-danger">
           {t("stale")}
@@ -70,8 +90,11 @@ export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
           {t("emptyDay")}
         </p>
       )}
+      <ActionNotice />
+      <Clashes board={board} />
       <Timeline board={board} />
-    </div>
+      {isToday(board) && <QueueCard board={board} />}
+    </>
   );
 }
 
@@ -179,7 +202,7 @@ function Timeline({ board }: { board: Board }) {
           )}
         </div>
       </div>
-      <DetailSheet opened={opened} view={board.view} onClose={() => setOpenId(null)} />
+      <DetailSheet board={board} opened={opened} onClose={() => setOpenId(null)} />
     </>
   );
 }
@@ -203,9 +226,10 @@ function findItem(board: Board, id: string): Opened | null {
   return null;
 }
 
-type SheetProps = { opened: Opened | null; view: Board["view"]; onClose: () => void };
+type SheetProps = { board: Board; opened: Opened | null; onClose: () => void };
 
-function DetailSheet({ opened, view, onClose }: SheetProps) {
+function DetailSheet({ board, opened, onClose }: SheetProps) {
+  const { view } = board;
   const t = useTranslations("board");
   const text = useItemText();
   if (!opened) return null;
@@ -233,6 +257,11 @@ function DetailSheet({ opened, view, onClose }: SheetProps) {
               <Chip size="sm" variant="soft" color={item.status === "no_show" ? "danger" : "default"}>
                 {t(`status.${item.status}`)}
               </Chip>
+              {item.clash && (
+                <Chip size="sm" variant="soft" color="danger">
+                  {t("clash")}
+                </Chip>
+              )}
             </div>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-3">
@@ -248,7 +277,9 @@ function DetailSheet({ opened, view, onClose }: SheetProps) {
               {view === "full" && item.customer.phone !== null && row(t("detail.phone"), item.customer.phone)}
               {model && row(t("detail.vehicle"), model)}
               {item.vehicle.plate && row(t("detail.plate"), item.vehicle.plate)}
+              {item.kind === "job" && item.detailer && row(t("detail.detailer"), item.detailer.name)}
             </dl>
+            <SheetActions board={board} bay={bay} item={item} onDone={onClose} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>
@@ -302,6 +333,7 @@ function BayRow({ index, bay, grid }: { index: number; bay: BoardBay; grid: Grid
             <ItemButton placed={p} grid={grid} />
           </div>
         ))}
+        <DropSlots board={board} bay={bay} span={span} />
       </div>
     </div>
   );
@@ -327,10 +359,11 @@ export function BoardSkeleton({ label }: { label: string }) {
 function useItemText() {
   const t = useTranslations("board");
   const locale = useLocale();
+  const vehicleLabel = useVehicleLabel();
   return (item: BoardItem) => {
     const kind = item.kind === "booking" ? "booking" : item.booking ? "job" : "walkIn";
     const { make, model: name, plate } = item.vehicle;
-    const vehicle = [make, name, plate].filter(Boolean).join(" ");
+    const vehicle = vehicleLabel(item.vehicle);
     const model = [make, name].filter(Boolean).join(" ");
     const noVehicle = t("noVehicle");
     const title = [plate, model].filter(Boolean).join(" · ") || noVehicle;
@@ -343,36 +376,42 @@ function useItemText() {
     const label = [
       t("itemLabel", {
         kind: t(`kind.${kind}`),
-        vehicle: vehicle || noVehicle,
+        vehicle,
         customer: item.customer.name,
         from,
         to,
         status,
       }),
       overrunPast ? t("overrun", { time: overrunPast }) : null,
+      item.clash ? t("clashLabel") : null,
     ]
       .filter(Boolean)
       .join(". ");
-    return { kind, from, to, overrunPast, status, label, model, title, short };
+    return { kind, from, to, overrunPast, status, label, model, title, short, vehicle };
   };
 }
 
 function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
+  const t = useTranslations("board");
   const text = useItemText();
   const { focusable, onOpen } = grid;
   const { item, overrun } = placed;
-  const { from, to, label, status, short } = text(item);
+  const { from, to, label, status, short, vehicle } = text(item);
+  const movable = !!useBoardActions() && item.kind === "booking" && item.status !== "no_show";
+  const dragProps = useBookingDrag(item.id, vehicle, movable);
   return (
     <button
       type="button"
       aria-label={label}
       aria-haspopup="dialog"
+      {...dragProps}
       {...focusable(keyOf.item(item.id))}
       onClick={() => onOpen(item.id)}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border px-2 py-1 text-left ${ITEM_STYLE[item.status]}`}
+      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border px-2 py-1 text-left ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       <span className="wg-display truncate text-xs font-semibold">
         {item.status === "no_show" && <span className="font-sans font-bold uppercase">{status} · </span>}
+        {item.clash && <span className="font-sans font-bold text-danger uppercase">{t("clash")} · </span>}
         {short}
       </span>
       <span className="truncate text-[11px] opacity-80">

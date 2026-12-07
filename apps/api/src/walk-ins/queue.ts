@@ -185,6 +185,22 @@ export async function assignFromQueue(
   }
   const placed = await bayFreeAt(tx, schedule, ctx.now, work, bayId ? allBut(schedule, bayId) : undefined);
   if (!placed) throw new Conflict("no-bay-free");
+  const placedType = schedule.bays.find((b) => b.id === placed.bay.id)!.type;
+  const ahead = await tx
+    .select({ serviceIds: walkInEntry.serviceIds, sizeClass: vehicle.sizeClass })
+    .from(walkInEntry)
+    .innerJoin(vehicle, eq(vehicle.id, walkInEntry.vehicleId))
+    .where(
+      and(
+        eq(walkInEntry.branchId, ctx.branchId),
+        eq(walkInEntry.status, "waiting"),
+        lt(walkInEntry.position, fresh.entry.position),
+      ),
+    );
+  for (const car of ahead) {
+    const theirs = await walkInWork(tx, car.serviceIds, car.sizeClass);
+    if (theirs && suits(placedType, theirs.bayType)) throw new Conflict("queue-order");
+  }
   await assignWalkIn(tx, { deps, ctx, entry: fresh.entry, work, placed, sizeClass: fresh.sizeClass, turn: true });
   return placed;
 }

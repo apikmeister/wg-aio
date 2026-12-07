@@ -59,6 +59,24 @@ export async function signInStaff(
   return page;
 }
 
+export async function signInAhmad(page: Page) {
+  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
+  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/sign-in`));
+  const code = page.getByLabel("6-digit code");
+  const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
+  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
+  // an earlier beat asked for his code a moment ago, so the next one may have to wait
+  await expect(code.or(tooSoon)).toBeVisible();
+  if (await tooSoon.isVisible()) {
+    const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
+    await page.waitForTimeout(seconds * 1000 + 1000);
+    await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
+  }
+  await expect(code).toHaveValue(/^\d{6}$/);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
+}
+
 export async function fitsThePhone(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

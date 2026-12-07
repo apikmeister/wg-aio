@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { checkInJobRoute, clubJobRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { addOnRules, menuFor } from "../bookings/menu.js";
+import { addOnRules, bookable, menuFor } from "../bookings/menu.js";
 import { branchRef } from "../club/branch-ref.js";
 import { booking, branch, customer, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
@@ -83,15 +83,7 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         customer: owner!,
         vehicle: await vehicleOf(row.vehicleId),
         photos: await photoLinks(row.id, ["job_before"]),
-        services: menu.map(({ id, code, name, bayType, isAddOn, priceSen, durationMin }) => ({
-          id,
-          code,
-          name,
-          bayType,
-          isAddOn,
-          priceSen,
-          durationMin,
-        })),
+        services: menu.map(bookable),
         addOnRules: addOnRules(menu),
         detailers: detailers.map((d) => ({ id: d.id, name: d.name ?? "" })),
       },

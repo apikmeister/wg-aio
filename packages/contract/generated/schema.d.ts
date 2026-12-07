@@ -8174,6 +8174,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/walk-ins/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What Front Desk can register a Walk-in for at one Branch, and the Booking Terms version to accept */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    sizeClass: "S" | "M" | "L" | "XL";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Options */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WalkInOptions"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/walk-ins": {
         parameters: {
             query?: never;
@@ -10079,6 +10154,16 @@ export interface components {
              * @description Left out, the next suitable Bay free now for the whole work
              */
             bayId?: string;
+        };
+        WalkInOptions: {
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            /** @description What the Branch offers, priced for the Size Class */
+            services: components["schemas"]["BookableService"][];
+            /** @description The current Booking Terms version to accept at the counter; null until one is published */
+            termsVersion: number | null;
         };
         WalkInBody: {
             /** Format: uuid */

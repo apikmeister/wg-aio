@@ -22,6 +22,7 @@ export type ProblemInfo = {
   retryAfterSeconds?: number;
   check?: string;
   traceId?: string;
+  nextStarts?: string[];
 };
 
 // the fields a validation problem names, kept to the ones a form knows
@@ -42,6 +43,7 @@ export function problemInfo(error: unknown): ProblemInfo {
     retryAfterSeconds?: unknown;
     check?: unknown;
     traceId?: unknown;
+    nextStarts?: unknown;
   };
   const slug = typeof p.type === "string" ? p.type.split("/").pop()! : "unknown";
   return {
@@ -50,5 +52,8 @@ export function problemInfo(error: unknown): ProblemInfo {
     ...(typeof p.retryAfterSeconds === "number" ? { retryAfterSeconds: p.retryAfterSeconds } : {}),
     ...(typeof p.check === "string" ? { check: p.check } : {}),
     ...(typeof p.traceId === "string" ? { traceId: p.traceId } : {}),
+    ...(Array.isArray(p.nextStarts)
+      ? { nextStarts: p.nextStarts.filter((s): s is string => typeof s === "string") }
+      : {}),
   };
 }

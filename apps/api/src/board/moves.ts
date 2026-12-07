@@ -1,12 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { bookingMoveRoute, undoNoShowRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { loadBooking, moveBayTime } from "../bookings/bay-time.js";
 import { loadBranch, ON_THE_BOARD, suits } from "../bookings/schedule.js";
-import { nextStarts } from "../bookings/service.js";
+import type { Slot } from "../bookings/schedule.js";
 import { bay, bayClaim, booking } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
@@ -29,6 +29,28 @@ export function bookingMoveRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     }
     const record = actorAudit(c, audit, row);
     return { ...found, record };
+  }
+
+  // a retry goes to the Bay it was dropped on, so only that Bay's free starts are any use
+  async function startsOn(bayId: string, slots: Slot[], after: Date, bookingId: string) {
+    const later = slots.filter((s) => s.start > after);
+    if (later.length === 0) return [];
+    const taken = await db
+      .select({ from: sql<string>`lower(${bayClaim.timeRange})`, to: sql<string>`upper(${bayClaim.timeRange})` })
+      .from(bayClaim)
+      .where(
+        and(
+          eq(bayClaim.bayId, bayId),
+          or(isNull(bayClaim.bookingId), ne(bayClaim.bookingId, bookingId)),
+          lt(sql`lower(${bayClaim.timeRange})`, later.at(-1)!.end),
+          gt(sql`upper(${bayClaim.timeRange})`, later[0]!.start),
+        ),
+      );
+    const claims = taken.map((c) => ({ from: new Date(c.from), to: new Date(c.to) }));
+    return later
+      .filter((s) => !claims.some((c) => c.from < s.end && c.to > s.start))
+      .slice(0, 3)
+      .map((s) => s.start.toISOString());
   }
 
   const answer = (id: string, target: { id: string; code: string }, start: Date, end: Date) => ({
@@ -78,7 +100,7 @@ export function bookingMoveRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
     if (conflict === "just-taken") {
       return problem(c, 409, conflict, {
-        nextStarts: await nextStarts(db, schedule, daySlots, slot.start, work.bayType),
+        nextStarts: await startsOn(target.id, daySlots, slot.start, row.id),
       });
     }
     if (conflict) return problem(c, 409, conflict);

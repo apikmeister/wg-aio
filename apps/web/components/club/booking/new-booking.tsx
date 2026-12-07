@@ -349,8 +349,7 @@ function SubmitProblem({ error, onPick }: { error: unknown; onPick: (iso: string
   const text = useBookingProblemText();
   const problem = problemInfo(error);
   if (problem.slug !== "just-taken") return <ProblemAlert problem={problem} text={text(error)} />;
-  const raw = (error as { nextStarts?: unknown }).nextStarts;
-  const next = Array.isArray(raw) ? raw.filter((s): s is string => typeof s === "string") : [];
+  const next = problem.nextStarts ?? [];
   return (
     <Alert status="warning" role="alert">
       <Alert.Indicator />

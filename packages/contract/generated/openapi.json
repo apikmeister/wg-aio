@@ -7250,6 +7250,45 @@
         },
         "additionalProperties": false
       },
+      "WalkInOptions": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            },
+            "description": "What the Branch offers, priced for the Size Class"
+          },
+          "termsVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The current Booking Terms version to accept at the counter; null until one is published"
+          }
+        },
+        "required": [
+          "branchId",
+          "sizeClass",
+          "services",
+          "termsVersion"
+        ],
+        "additionalProperties": false
+      },
       "WalkInBody": {
         "type": "object",
         "properties": {
@@ -15432,6 +15471,93 @@
           },
           "422": {
             "description": "The chosen Bay doesn't suit the work",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/walk-ins/options": {
+      "get": {
+        "summary": "What Front Desk can register a Walk-in for at one Branch, and the Booking Terms version to accept",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S",
+                "M",
+                "L",
+                "XL"
+              ]
+            },
+            "required": true,
+            "name": "sizeClass",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkInOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Branch",
             "content": {
               "application/problem+json": {
                 "schema": {
