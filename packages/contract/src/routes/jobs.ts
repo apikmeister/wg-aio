@@ -4,6 +4,7 @@ import {
   AGREED_WORK_STATUSES,
   BOOKING_KINDS,
   BOOKING_SOURCES,
+  DETAILER_STAGES,
   JOB_STEPS,
   PHOTO_PURPOSES,
   SIZE_CLASSES,
@@ -349,6 +350,7 @@ export const DetailerJob = z
     id: z.uuid(),
     code: z.string(),
     step: z.enum(JOB_STEPS),
+    stage: z.enum(DETAILER_STAGES),
     bay: z.strictObject({ id: z.uuid(), code: z.string() }),
     // the Bay time the Job holds
     start: z.iso.datetime(),

@@ -1,34 +1,37 @@
 "use client";
 
-import { useId, useState } from "react";
-import type { ChangeEvent, FormEvent, ReactNode } from "react";
+import { useId, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { Alert, Button, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { Fact, Facts } from "@/components/check-in/parts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
-import { ProblemState } from "@/components/problem-state";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
-import { detailerStep, POLL_MS } from "@/lib/jobs";
-import type { DetailerJob, JobPhoto } from "@/lib/jobs";
+import { formatMytRange } from "@/lib/demo-time";
+import { POLL_MS } from "@/lib/jobs";
+import type { DetailerJob, DetailerStage } from "@/lib/jobs";
+import { usePhotoLinks } from "@/lib/photo-links";
 import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
 import { myJobsKey } from "./my-jobs-screen";
-import { bayTime, Card, MyJobsProblem, StepDots, vehicleLine } from "./parts";
+import { StepDots, vehicleLine } from "./parts";
 
 const jobKey = (id: string) => [...myJobsKey, id];
 
 export function OneStepView({ id }: { id: string }) {
   const t = useTranslations("myJobs");
   const tStates = useTranslations("states");
+  // the Branch moves the Job on too, so keep watching while the tab is visible
   const read = useQuery({
     queryKey: jobKey(id),
     queryFn: () =>
       dataOrThrow(api.GET("/api/admin/my-jobs/{id}", { params: { path: { id } } })) as Promise<DetailerJob>,
-    // while QC is someone else's move, watch for it
-    refetchInterval: (query) => (query.state.data?.step === "qc" ? POLL_MS : false),
+    refetchInterval: POLL_MS,
   });
 
   if (read.isPending) return <PageSkeleton label={tStates("loading")} rows={4} />;
@@ -51,53 +54,31 @@ function BackLink() {
   );
 }
 
-const OPEN_FOR_PHOTOS = ["check_in", "agreed_work", "in_progress", "qc", "ready"];
+const CLOSED: DetailerJob["step"][] = ["collected", "cancelled"];
 
 function JobView({ job }: { job: DetailerJob }) {
   const t = useTranslations("myJobs");
   const locale = useLocale();
-  const queryClient = useQueryClient();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
-  const step = detailerStep(job);
   const photo = useJobUpload(job.id, "job_progress");
-
-  const refresh = () => queryClient.invalidateQueries({ queryKey: myJobsKey });
-  const advance = useMutation({
-    mutationFn: () => dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: job.id } } })),
-    onSuccess: (moved) => {
-      queryClient.setQueryData<DetailerJob>(jobKey(job.id), (old) => (old ? { ...old, step: moved.step } : old));
-    },
-    onSettled: refresh,
-  });
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
       <div className="flex flex-col gap-3">
         <BackLink />
         <p className="text-sm text-muted tabular-nums">
-          {t("job", { code: job.code })} · {t("bay", { code: job.bay.code })} · {bayTime(job, locale)}
+          {t("job", { code: job.code })} · {t("bay", { code: job.bay.code })} ·{" "}
+          {formatMytRange(job.start, job.end, locale)}
         </p>
-        <h1 className="wg-display text-4xl font-bold break-words">{t(`step.${step}`)}</h1>
-        <StepDots step={step} />
+        <h1 className="wg-display text-4xl font-bold break-words">{t(`step.${job.stage}`)}</h1>
+        <StepDots stage={job.stage} />
       </div>
 
-      {step === "in_progress" && (
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          isPending={advance.isPending}
-          onPress={() => advance.mutate()}
-          className="h-14 text-lg"
-        >
-          {t("next")}
-        </Button>
-      )}
-      <MyJobsProblem error={advance.error} />
-      <StepState step={step} />
+      {job.step === "in_progress" && <NextStep jobId={job.id} />}
+      <StageState stage={job.stage} />
 
-      {OPEN_FOR_PHOTOS.includes(step) && (
+      {!CLOSED.includes(job.step) && (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <PhotoButton photo={photo} />
@@ -142,19 +123,53 @@ function JobView({ job }: { job: DetailerJob }) {
   );
 }
 
-function StepState({ step }: { step: ReturnType<typeof detailerStep> }) {
+function NextStep({ jobId }: { jobId: string }) {
   const t = useTranslations("myJobs");
-  if (step === "qc") return <Panel title={t("waitingTitle")} body={t("waitingBody")} tone="good" />;
-  if (step === "check_in" || step === "agreed_work") {
+  const queryClient = useQueryClient();
+  // a second tap before the first one lands sends nothing
+  const sending = useRef(false);
+  const advance = useMutation({
+    mutationFn: () => dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: jobId } } })),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: myJobsKey });
+      sending.current = false;
+    },
+  });
+  const press = () => {
+    if (sending.current) return;
+    sending.current = true;
+    advance.mutate();
+  };
+  return (
+    <>
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        isPending={advance.isPending}
+        onPress={press}
+        className="h-14 text-lg"
+      >
+        {t("next")}
+      </Button>
+      <ScreenProblem messages="myJobs" error={advance.error} />
+    </>
+  );
+}
+
+function StageState({ stage }: { stage: DetailerStage }) {
+  const t = useTranslations("myJobs");
+  if (stage === "qc") return <Panel title={t("waitingTitle")} body={t("waitingBody")} tone="good" />;
+  if (stage === "check_in" || stage === "agreed_work") {
     return <Panel title={t("notStartedTitle")} body={t("notStartedBody")} />;
   }
-  if (step === "ready") return <Panel title={t("readyTitle")} body={t("readyBody")} tone="good" />;
-  if (step === "collected") return <Panel title={t("collectedTitle")} body={t("collectedBody")} />;
-  if (step === "cancelled") return <Panel title={t("cancelledTitle")} tone="danger" />;
+  if (stage === "ready") return <Panel title={t("readyTitle")} body={t("readyBody")} tone="good" />;
+  if (stage === "collected") return <Panel title={t("collectedTitle")} body={t("collectedBody")} />;
+  if (stage === "cancelled") return <Panel title={t("cancelledTitle")} tone="danger" />;
   return null;
 }
 
-// a job_progress or job_problem upload, one file at a time; returns the recorded photo ids
+// a job_progress or job_problem upload, one file after another; gives back the recorded photo ids
 function useJobUpload(jobId: string, purpose: "job_progress" | "job_problem") {
   const queryClient = useQueryClient();
   const [wrongType, setWrongType] = useState(false);
@@ -194,7 +209,7 @@ function UploadNotes({ upload, wrongType }: Pick<ReturnType<typeof useJobUpload>
           </Alert.Content>
         </Alert>
       )}
-      <MyJobsProblem error={upload.error} />
+      <ScreenProblem messages="myJobs" error={upload.error} />
     </>
   );
 }
@@ -224,8 +239,6 @@ function PhotoButton({ photo }: { photo: ReturnType<typeof useJobUpload> }) {
   );
 }
 
-const MAX_PROBLEM_PHOTOS = 6;
-
 function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () => void; onSent: () => void }) {
   const t = useTranslations("myJobs");
   const inputId = useId();
@@ -254,7 +267,7 @@ function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () 
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
     >
       <h2 className="wg-display text-base font-bold">{t("problemTitle")}</h2>
-      <TextField value={note} onChange={setNote} isRequired maxLength={1000}>
+      <TextField value={note} onChange={setNote} isRequired>
         <Label>{t("problemNote")}</Label>
         <TextArea rows={3} />
       </TextField>
@@ -267,16 +280,17 @@ function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () 
           type="file"
           accept={PHOTO_TYPES.join(",")}
           capture="environment"
+          multiple
           className="sr-only"
-          disabled={upload.isPending || photoIds.length >= MAX_PROBLEM_PHOTOS}
-          onChange={(e) => picked(e, (ids) => setPhotoIds((had) => [...had, ...ids].slice(0, MAX_PROBLEM_PHOTOS)))}
+          disabled={upload.isPending}
+          onChange={(e) => picked(e, (ids) => setPhotoIds((had) => [...had, ...ids]))}
         />
         {photoIds.length > 0 && (
           <span className="text-sm text-muted">{t("photosAdded", { count: photoIds.length })}</span>
         )}
       </div>
       <UploadNotes upload={upload} wrongType={wrongType} />
-      <MyJobsProblem error={send.error} />
+      <ScreenProblem messages="myJobs" error={send.error} />
       <div className="flex gap-3">
         <Button
           type="submit"
@@ -300,7 +314,7 @@ function JobDetails({ job }: { job: DetailerJob }) {
   return (
     <>
       <section className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4">
-        <dl className="grid grid-cols-2 gap-3">
+        <Facts>
           <Fact label={t("customer")}>{job.customer.firstName}</Fact>
           <Fact label={t("plate")}>
             <span className="wg-display tracking-wide">{job.vehicle.plate ?? "—"}</span>
@@ -308,7 +322,7 @@ function JobDetails({ job }: { job: DetailerJob }) {
           <div className="col-span-2">
             <Fact label={t("vehicle")}>{vehicleLine(job.vehicle)}</Fact>
           </div>
-        </dl>
+        </Facts>
         {job.damageNotes && (
           <div className="flex flex-col">
             <span className="text-xs text-muted">{t("damageNotes")}</span>
@@ -316,7 +330,7 @@ function JobDetails({ job }: { job: DetailerJob }) {
           </div>
         )}
       </section>
-      <Card label={t("agreedWork")}>
+      <Panel title={t("agreedWork")} live={false}>
         <ul className="flex flex-col divide-y divide-separator">
           {job.agreedWork.lines.map((line, i) => (
             <li key={i} className="flex items-baseline justify-between gap-3 py-2">
@@ -327,36 +341,9 @@ function JobDetails({ job }: { job: DetailerJob }) {
             </li>
           ))}
         </ul>
-      </Card>
+      </Panel>
     </>
   );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-medium break-words">{children}</dd>
-    </div>
-  );
-}
-
-// links last 5 minutes; ask again a minute before they run out
-const LINK_REFRESH_MS = 4 * 60_000;
-
-function usePhotoLinks(photos: DetailerJob["photos"]): JobPhoto[] {
-  const links = useQueries({
-    queries: photos.map((p) => ({
-      queryKey: ["admin", "photo-link", p.id],
-      queryFn: () => dataOrThrow(api.GET("/api/admin/photos/{photoId}/link", { params: { path: { photoId: p.id } } })),
-      staleTime: LINK_REFRESH_MS,
-      refetchInterval: LINK_REFRESH_MS,
-    })),
-  });
-  return photos.flatMap((p, i) => {
-    const link = links[i]?.data;
-    return link ? [{ ...p, ...link }] : [];
-  });
 }
 
 function JobPhotos({ job }: { job: DetailerJob }) {
@@ -367,14 +354,14 @@ function JobPhotos({ job }: { job: DetailerJob }) {
   return (
     <>
       {job.photos.some(isBefore) && (
-        <Card label={t("beforePhotos")}>
+        <Panel title={t("beforePhotos")} live={false}>
           <PhotoGrid photos={shown.filter(isBefore)} alt={alt} />
-        </Card>
+        </Panel>
       )}
       {job.photos.some((p) => !isBefore(p)) && (
-        <Card label={t("progressPhotos")}>
+        <Panel title={t("progressPhotos")} live={false}>
           <PhotoGrid photos={shown.filter((p) => !isBefore(p))} alt={alt} />
-        </Card>
+        </Panel>
       )}
     </>
   );

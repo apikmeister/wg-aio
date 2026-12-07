@@ -13,6 +13,7 @@ import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
+import { photoLinkQuery } from "@/lib/photo-links";
 import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
 import type { InboxRequest, InboxStatus } from "@/lib/quotation-inbox";
 import { QuotationForm, VisitForm } from "./forms";
@@ -243,9 +244,6 @@ function RequestCard({ request, today }: { request: InboxRequest; today: string 
   );
 }
 
-// each photo link lasts 5 minutes, so it's fetched when shown and kept a little less
-const LINK_FRESH_MS = 4 * 60_000;
-
 function Photos({ ids }: { ids: string[] }) {
   const t = useTranslations("quotations");
   if (ids.length === 0) return <p className="text-sm text-muted">{t("noPhotos")}</p>;
@@ -262,11 +260,7 @@ function Photos({ ids }: { ids: string[] }) {
 
 function Photo({ id, alt }: { id: string; alt: string }) {
   const t = useTranslations("quotations");
-  const link = useQuery({
-    queryKey: ["admin", "photo", id],
-    staleTime: LINK_FRESH_MS,
-    queryFn: () => dataOrThrow(api.GET("/api/admin/photos/{photoId}/link", { params: { path: { photoId: id } } })),
-  });
+  const link = useQuery(photoLinkQuery(id));
   const box = "aspect-[4/3] w-full rounded-[var(--radius)] border border-border bg-background";
   if (link.isError) return <div className={`${box} p-2 text-xs text-muted`}>{t("photoFailed")}</div>;
   if (!link.data) return <div className={`${box} animate-pulse`} />;

@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
-import { ProblemAlert, ProblemState } from "@/components/problem-state";
+import { ProblemAlert, ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
@@ -17,7 +17,7 @@ import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
 import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
 import { AgreedWorkEditor } from "./agreed-work-editor";
-import { CheckInProblem, Fact, Facts } from "./parts";
+import { Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
 
 export function CheckedInJob({ id }: { id: string }) {
@@ -184,7 +184,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
   const cancel = useJobChange(data, () =>
     dataOrThrow(api.POST("/api/admin/jobs/{id}/cancel", { ...path, body: { reason: "agreed_work_declined" } })),
   );
-  const problem = <CheckInProblem error={[send, revert, cancel].find((m) => m.isError)?.error} />;
+  const problem = <ScreenProblem messages="checkIn" error={[send, revert, cancel].find((m) => m.isError)?.error} />;
 
   if (job.step === "cancelled") return <Done text={t("cancelledDone")} />;
   if (job.step !== "checked_in") {
@@ -285,7 +285,7 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
           </div>
         </RadioGroup>
       )}
-      <CheckInProblem error={assign.error} />
+      <ScreenProblem messages="checkIn" error={assign.error} />
       <Button
         variant="primary"
         className="self-start"

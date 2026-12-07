@@ -1,4 +1,4 @@
-import type { Translated } from "@wg/contract";
+import type { DETAILER_STAGES, Translated } from "@wg/contract";
 import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -14,6 +14,12 @@ import {
   vehicle,
 } from "../db/schema/index.js";
 import { iso } from "../time.js";
+import { wasSent } from "./agreed-work.js";
+
+type Step = (typeof job.$inferSelect)["step"];
+
+const stageOf = (step: Step, onAgreedWork: boolean): (typeof DETAILER_STAGES)[number] =>
+  step === "checked_in" ? (onAgreedWork ? "agreed_work" : "check_in") : step;
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 
@@ -71,6 +77,13 @@ export async function detailerJobViews(db: Pick<Db, "select" | "selectDistinctOn
     .where(inArray(photo.ownerId, jobIds))
     .orderBy(asc(photo.id));
 
+  // a checked-in Job moves onto Agreed Work once it's been sent to the Customer or decided
+  const onAgreedWork = new Set<string>();
+  for (const j of jobs.filter((row) => row.step === "checked_in")) {
+    const work = latestVersions.find((v) => v.jobId === j.id)!;
+    if (work.status !== "proposed" || (await wasSent(db, j.id, work.version))) onAgreedWork.add(j.id);
+  }
+
   const byId = new Map(jobs.map((j) => [j.id, j]));
   return jobIds.map((id) => {
     const shown = byId.get(id)!;
@@ -79,6 +92,7 @@ export async function detailerJobViews(db: Pick<Db, "select" | "selectDistinctOn
       id,
       code: shown.code,
       step: shown.step,
+      stage: stageOf(shown.step, onAgreedWork.has(id)),
       bay: shown.bay,
       start: iso(shown.start),
       end: iso(shown.end),

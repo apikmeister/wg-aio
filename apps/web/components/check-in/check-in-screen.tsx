@@ -18,17 +18,17 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { SIZE_CLASSES } from "@wg/contract/client";
-import { ProblemState } from "@/components/problem-state";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { vehicleName } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
+import { formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
 import { toIdentifier } from "@/lib/phone";
 import { CheckedInJob } from "./checked-in-job";
-import { CheckInProblem, Fact, Facts } from "./parts";
+import { Fact, Facts } from "./parts";
 import { QrScanner } from "./qr-scanner";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
@@ -170,7 +170,7 @@ function Finder({ branch }: { branch: AdminBranch }) {
             </Alert.Content>
           </Alert>
         )}
-        {unexplained && <CheckInProblem error={lookup.error} />}
+        {unexplained && <ScreenProblem messages="checkIn" error={lookup.error} />}
         {matches.length > 1 && (
           <ul aria-label={t("matches")} className="flex flex-col gap-2">
             {matches.map((m) => (
@@ -192,7 +192,7 @@ function BookingFound({ match }: { match: CheckInMatch }) {
   const tSizes = useTranslations("club.sizes");
   const locale = useLocale();
   const id = useId();
-  const time = `${formatMyt(match.start, locale, "time")}–${formatMyt(match.readyAt, locale, "time")}`;
+  const time = formatMytRange(match.start, match.readyAt, locale);
   return (
     <section
       aria-labelledby={id}
@@ -315,7 +315,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
         </Checkbox>
       )}
 
-      <CheckInProblem error={checkIn.error} />
+      <ScreenProblem messages="checkIn" error={checkIn.error} />
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={checkIn.isPending}>
         {t("checkIn")}
       </Button>

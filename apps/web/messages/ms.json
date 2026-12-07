@@ -955,7 +955,6 @@
     "photoAlt": "Foto {n}",
     "uploading": "Memuat naik…",
     "wrongType": "Gunakan foto JPEG, PNG atau WebP.",
-    "uploadFailed": "Foto tidak dimuat naik. Cuba lagi.",
     "waitingTitle": "Menunggu semakan kualiti",
     "waitingBody": "Pengurus Cawangan akan menyemak kerja ini. Tiada apa lagi perlu dibuat di sini buat masa ini.",
     "notStartedTitle": "Belum bermula",
@@ -981,7 +980,8 @@
       "job-closed": "Kerja ini sudah bergerak ke langkah lain.",
       "job-not-started": "Kerja ini belum bermula.",
       "unknown-photo": "Satu foto tidak dilampirkan. Ambil semula.",
-      "upload-rejected": "Fail itu bukan foto yang boleh digunakan. Ambil semula."
+      "upload-rejected": "Fail itu bukan foto yang boleh digunakan. Ambil semula.",
+      "validation": "Laporan itu tidak diterima. Pastikan catatan tidak terlalu panjang dan foto tidak terlalu banyak."
     }
   }
 }

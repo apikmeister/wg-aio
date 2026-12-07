@@ -5,9 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { formatMytRange } from "@/lib/demo-time";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob } from "@/lib/jobs";
-import { bayTime, StepChip, vehicleLine } from "./parts";
+import { StageChip, vehicleLine } from "./parts";
 
 export const myJobsKey = ["admin", "my-jobs"];
 
@@ -57,9 +58,9 @@ function JobCard({ job }: { job: DetailerJob }) {
     >
       <span className="flex items-center justify-between gap-2 text-sm text-muted">
         <span className="tabular-nums">
-          {t("bay", { code: job.bay.code })} · {bayTime(job, locale)}
+          {t("bay", { code: job.bay.code })} · {formatMytRange(job.start, job.end, locale)}
         </span>
-        <StepChip job={job} />
+        <StageChip stage={job.stage} />
       </span>
       <span className="wg-display text-lg font-bold break-words">{vehicleLine(job.vehicle)}</span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

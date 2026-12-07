@@ -32,6 +32,16 @@ export const QUOTATION_REQUEST_STATUSES = ["open", "quoted", "inspection_booked"
 export const QUOTATION_STATUSES = ["issued", "accepted", "declined", "expired", "replaced"] as const;
 
 export const JOB_STEPS = ["checked_in", "in_progress", "qc", "ready", "collected", "cancelled"] as const;
+// the dots on the Detailer's view, in order; a checked-in Job is on Agreed Work once that's sent or decided
+export const DETAILER_STAGES = [
+  "check_in",
+  "agreed_work",
+  "in_progress",
+  "qc",
+  "ready",
+  "collected",
+  "cancelled",
+] as const;
 export const AGREED_WORK_STATUSES = ["proposed", "agreed", "declined", "superseded"] as const;
 export const AGREED_WORK_APPROVALS = ["in_app", "in_person", "price_down"] as const;
 export const JOB_EVENT_KINDS = [

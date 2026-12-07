@@ -955,7 +955,6 @@
     "photoAlt": "照片 {n}",
     "uploading": "正在上传…",
     "wrongType": "请使用 JPEG、PNG 或 WebP 照片。",
-    "uploadFailed": "照片没有上传成功，请重试。",
     "waitingTitle": "等待质量检查",
     "waitingBody": "接下来由分店经理检查施工。目前这里无需再操作。",
     "notStartedTitle": "尚未开始",
@@ -981,7 +980,8 @@
       "job-closed": "此工单已进入下一步。",
       "job-not-started": "此工单还没有开始。",
       "unknown-photo": "有一张照片没有附上，请重新拍摄。",
-      "upload-rejected": "该文件不是可用的照片，请重新拍摄。"
+      "upload-rejected": "该文件不是可用的照片，请重新拍摄。",
+      "validation": "此报告未被接受。请检查备注是否过长、照片是否过多。"
     }
   }
 }

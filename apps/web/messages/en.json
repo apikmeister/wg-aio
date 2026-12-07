@@ -954,7 +954,6 @@
     "photoAlt": "Photo {n}",
     "uploading": "Uploading…",
     "wrongType": "Use a JPEG, PNG or WebP photo.",
-    "uploadFailed": "The photo didn't upload. Try again.",
     "waitingTitle": "Waiting for QC",
     "waitingBody": "The Branch Manager checks the work next. Nothing more to do here for now.",
     "notStartedTitle": "Not started yet",
@@ -980,7 +979,8 @@
       "job-closed": "This Job has moved on already.",
       "job-not-started": "This Job hasn't started yet.",
       "unknown-photo": "A photo didn't attach. Take it again.",
-      "upload-rejected": "That file isn't a photo we can use. Take it again."
+      "upload-rejected": "That file isn't a photo we can use. Take it again.",
+      "validation": "That report wasn't accepted. Check the note isn't too long and there aren't too many photos."
     }
   }
 }

@@ -193,11 +193,88 @@ describe("the one-step view", () => {
     expect(dots.querySelector("[aria-current=step]")?.textContent).toBe("QC");
   });
 
-  it("opens on waiting for QC when the Job is already there", async () => {
-    myJob({ step: "qc" });
+  it("sends one advance for a double tap", async () => {
+    myJob();
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    backend.on("POST /api/admin/jobs/{id}/advance", async () => {
+      await held;
+      myJob({ step: "qc" });
+      return {
+        status: 200,
+        body: { id: JOB, step: "qc", start: "2026-12-12T02:00:00.000Z", end: "2026-12-12T03:00:00.000Z" },
+      };
+    });
     renderInApp(<OneStepView id={JOB} />);
-    expect(await screen.findByRole("heading", { name: "Waiting for QC" })).toBeTruthy();
+
+    const next = await screen.findByRole("button", { name: "Done, next step" });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/advance")).toHaveLength(1));
+    fireEvent.click(next);
+    answer();
+    await screen.findByRole("heading", { name: "Waiting for QC" });
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/advance")).toHaveLength(1);
+  });
+
+  // what each step shows, and whether Photo and Problem are offered; the server refuses anything else
+  it.each([
+    { step: "checked_in", stage: "check_in", big: "Check-in", panel: "Not started yet", open: true },
+    { step: "checked_in", stage: "agreed_work", big: "Agreed Work", panel: "Not started yet", open: true },
+    { step: "qc", stage: "qc", big: "QC", panel: "Waiting for QC", open: true },
+    { step: "ready", stage: "ready", big: "Ready", panel: "QC passed", open: true },
+    { step: "collected", stage: "collected", big: "Collected", panel: "Collected", open: false },
+    { step: "cancelled", stage: "cancelled", big: "Cancelled", panel: "This Job was cancelled.", open: false },
+  ])("shows $stage from the server's step", async ({ step, stage, big, panel, open }) => {
+    myJob({ step, stage });
+    renderInApp(<OneStepView id={JOB} />);
+    expect(await screen.findByRole("heading", { level: 1, name: big })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: panel })).toBeTruthy();
+    const current = screen.getByRole("list", { name: "Steps" }).querySelector("[aria-current=step]");
+    expect(current?.textContent ?? "Cancelled").toBe(big);
     expect(screen.queryByRole("button", { name: "Done, next step" })).toBeNull();
+    expect(!!screen.queryByLabelText("Photo")).toBe(open);
+    expect(!!screen.queryByRole("button", { name: "Problem" })).toBe(open);
+  });
+
+  it("keeps itself up to date every few seconds, whatever the step", async () => {
+    myJob();
+    renderInApp(<OneStepView id={JOB} />);
+    await screen.findByRole("heading", { level: 1, name: "In Progress" });
+    // the Branch Manager passes QC on the laptop
+    myJob({ step: "ready" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Ready" }, { timeout: 6_000 })).toBeTruthy();
+  });
+
+  it("shows a skeleton while loading", async () => {
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    backend.on("GET /api/admin/my-jobs/{id}", async () => {
+      await held;
+      return { status: 200, body: detailerJobBody() };
+    });
+    renderInApp(<OneStepView id={JOB} />);
+    expect(await screen.findByRole("status", { name: "Loading" })).toBeTruthy();
+    answer();
+    await screen.findByRole("heading", { level: 1, name: "In Progress" });
+  });
+
+  it("shows the problem with a retry and its trace ID", async () => {
+    backend.on("GET /api/admin/my-jobs/{id}", problemReply("internal", 500));
+    renderInApp(<OneStepView id={JOB} />);
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    myJob();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "In Progress" })).toBeTruthy();
+  });
+
+  it("says when there's no such Job", async () => {
+    backend.on("GET /api/admin/my-jobs/{id}", problemReply("not-found", 404));
+    renderInApp(<OneStepView id={JOB} />);
+    expect(await screen.findByRole("heading", { name: "We couldn't find this Job." })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /All my Jobs/ }).getAttribute("href")).toBe("/my-jobs");
   });
 
   it("takes a progress photo straight to the bucket, then shows it", async () => {
@@ -253,6 +330,36 @@ describe("the one-step view", () => {
       photoIds: [PROBLEM_PHOTO],
     });
     expect(screen.queryByRole("form", { name: "Report a Problem" })).toBeNull();
+  });
+
+  it("sends every Problem photo added and shows the server's refusal", async () => {
+    myJob();
+    const ids = Array.from({ length: 7 }, (_, n) => `0193b6c0-0000-7000-8000-00000000320${n}`);
+    acceptsUploads(ids);
+    backend.on("POST /api/admin/jobs/{id}/problems", problemReply("validation", 400));
+    renderInApp(<OneStepView id={JOB} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Problem" }));
+    const form = screen.getByRole("form", { name: "Report a Problem" });
+    fireEvent.change(within(form).getByRole("textbox", { name: "What's the problem?" }), {
+      target: { value: "Paint lifting all along the door" },
+    });
+    const add = within(form).getByLabelText("Add photos");
+    fireEvent.change(add, { target: { files: ids.slice(0, 4).map((_, n) => png(`p${n}.png`)) } });
+    expect(await within(form).findByText("4 photos added")).toBeTruthy();
+    fireEvent.change(add, { target: { files: ids.slice(4).map((_, n) => png(`q${n}.png`)) } });
+    expect(await within(form).findByText("7 photos added")).toBeTruthy();
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+
+    expect(
+      await within(form).findByText(
+        "That report wasn't accepted. Check the note isn't too long and there aren't too many photos.",
+      ),
+    ).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/problems")[0]?.body).toEqual({
+      note: "Paint lifting all along the door",
+      photoIds: ids,
+    });
   });
 
   it("reports a Problem without photos", async () => {
