@@ -1,9 +1,13 @@
 import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { rateLimit } from "../db/schema/index.js";
+import { MINUTE } from "../time.js";
 
 // lockout: once the limit is reached the window restarts, so the lock lasts a full window
 export type Rule = { limit: number; windowMs: number; lockout?: boolean };
+// every check of a signed-in Staff member's password shares this lock
+export const REAUTH: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
+
 // a bucket with no key (no client IP, say) is skipped
 export type Check = readonly [bucket: string | null | undefined, rule: Rule];
 

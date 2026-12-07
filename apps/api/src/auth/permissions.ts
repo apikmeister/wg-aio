@@ -117,6 +117,14 @@ const PERMISSIONS = {
     owner: anyBranch,
     branchManager: (l, t) => allow(ownBranch(l, t) && (t.staffRole === "frontDesk" || t.staffRole === "detailer")),
   },
+  // a Staff member's own sessions, password, theme and language
+  "staffProfile.edit": {
+    owner: anyBranch,
+    branchManager: anyBranch,
+    frontDesk: anyBranch,
+    detailer: anyBranch,
+    sales: anyBranch,
+  },
   "managerPin.set": { owner: anyBranch, branchManager: anyBranch },
   "managerPin.approve": { owner: anyBranch, branchManager: own },
   "settings.edit": { owner: anyBranch, branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closedDates") },

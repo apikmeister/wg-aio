@@ -156,6 +156,16 @@ describe("can()", () => {
   });
 });
 
+describe("own Profile", () => {
+  it("lets every Staff role edit their own Profile, and no Customer", () => {
+    for (const login of [owner, manager, frontDesk, detailer, sales]) {
+      expect(can(login, "staffProfile.edit", {}).ok, login.role).toBe(true);
+    }
+    const customer: Login = { id: "aina", role: "customer", branchId: null, customerId: "c-aina" };
+    expect(can(customer, "staffProfile.edit", {}).ok).toBe(false);
+  });
+});
+
 describe("holdsPermission()", () => {
   it("says whether a role has a permission at all, whatever the target", () => {
     expect(holdsPermission(owner, "staff.manage")).toBe(true);

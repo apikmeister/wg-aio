@@ -21,12 +21,14 @@ import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { HOUR, MINUTE } from "../time.js";
 import { createAuthKit } from "./kit.js";
+import { REAUTH } from "./limits.js";
 import type { Check, Rule } from "./limits.js";
 import { byIdentifier, loginForPhone, meFor } from "./logins.js";
 import type { LoginRow } from "./logins.js";
 import { createOtpStore } from "./otp.js";
 import { burnPasswordCheck, verifyPassword } from "./password.js";
 import { pinRoutes } from "./pin.js";
+import { profileRoutes } from "./profile.js";
 import { OPEN_RECOVERY_PATHS, recoveryRoutes } from "./recovery.js";
 import {
   clearSessionCookie,
@@ -44,7 +46,6 @@ import { newOtpCode } from "./tokens.js";
 
 const SIGN_IN_ID: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 const SIGN_IN_IP: Rule = { limit: 20, windowMs: 15 * MINUTE, lockout: true };
-const REAUTH: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 const OTP_RESEND: Rule = { limit: 1, windowMs: MINUTE };
 const OTP_PHONE: Rule = { limit: 5, windowMs: HOUR };
 const OTP_IP: Rule = { limit: 20, windowMs: HOUR };
@@ -275,5 +276,6 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   recoveryRoutes(app, kit);
   pinRoutes(app, kit);
+  profileRoutes(app, kit);
   staffRoutes(app, kit);
 }
