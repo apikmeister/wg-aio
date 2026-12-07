@@ -4,30 +4,33 @@ import { useId, useState } from "react";
 import { Button, Checkbox, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ProblemAlert } from "@/components/problem-state";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatRm } from "@/lib/format";
+import { lineName } from "@/lib/jobs";
 import type { AdminJob, CheckInJob, WorkLine } from "@/lib/jobs";
+import { CheckInProblem } from "./parts";
 import { checkInKey } from "./queries";
 
-type Custom = { customDescription: string; priceSen: number; durationMin: number };
-type Draft = { serviceIds: string[]; quotationLineIds: string[]; custom: Custom[] };
+// work typed in at the counter, with no Service or Quotation behind it
+type OtherWork = { customDescription: string; priceSen: number; durationMin: number };
+type Draft = { serviceIds: string[]; quoted: WorkLine[]; otherWork: OtherWork[] };
 
 const draftOf = (lines: WorkLine[]): Draft => ({
   serviceIds: lines.flatMap((l) => (l.serviceId ? [l.serviceId] : [])),
-  quotationLineIds: lines.flatMap((l) => (l.quotationLineId ? [l.quotationLineId] : [])),
-  custom: lines.flatMap((l) =>
+  quoted: lines.filter((l) => l.quotationLineId),
+  otherWork: lines.flatMap((l) =>
     !l.serviceId && !l.quotationLineId && l.customDescription
       ? [{ customDescription: l.customDescription, priceSen: l.priceSen, durationMin: l.durationMin }]
       : [],
   ),
 });
 
-const digits = (v: string) => v.replace(/[^\d.]/g, "");
+const NO_OTHER_WORK = { description: "", price: "", minutes: "" };
+const amount = (v: string) => v.replace(/[^\d.]/g, "");
 
-// staff type a custom line's price in ringgit; it goes to the server in sen like every amount
-const toSen = (rm: string) => Math.round(Number(digits(rm)) * 100);
+// staff type the price in ringgit; it goes to the server in sen like every amount
+const toSen = (rm: string) => Math.round(Number(amount(rm)) * 100);
 
 export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty: (dirty: boolean) => void }) {
   const t = useTranslations("checkIn");
@@ -37,7 +40,7 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
   const work = data.job.agreedWork;
   const [draft, setDraftState] = useState<Draft>(() => draftOf(work.lines));
   const [dirty, setDirtyState] = useState(false);
-  const [extra, setExtra] = useState({ description: "", price: "", minutes: "" });
+  const [newOtherWork, setNewOtherWork] = useState(NO_OTHER_WORK);
 
   const setDraft = (next: Draft) => {
     setDraftState(next);
@@ -53,8 +56,8 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
           body: {
             lines: [
               ...draft.serviceIds.map((serviceId) => ({ serviceId })),
-              ...draft.quotationLineIds.map((quotationLineId) => ({ quotationLineId })),
-              ...draft.custom,
+              ...draft.quoted.flatMap((l) => (l.quotationLineId ? [{ quotationLineId: l.quotationLineId }] : [])),
+              ...draft.otherWork,
             ],
           },
         }),
@@ -71,25 +74,38 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
   const toggle = (id: string, on: boolean) =>
     setDraft({ ...draft, serviceIds: on ? [...draft.serviceIds, id] : draft.serviceIds.filter((s) => s !== id) });
 
-  const canAdd = extra.description.trim() !== "" && digits(extra.price) !== "" && digits(extra.minutes) !== "";
-  const addLine = () => {
-    setDraft({
-      ...draft,
-      custom: [
-        ...draft.custom,
-        {
-          customDescription: extra.description.trim(),
-          priceSen: toSen(extra.price),
-          durationMin: Math.round(Number(digits(extra.minutes))),
-        },
-      ],
-    });
-    setExtra({ description: "", price: "", minutes: "" });
+  const canAdd =
+    newOtherWork.description.trim() !== "" &&
+    amount(newOtherWork.price) !== "" &&
+    newOtherWork.minutes.replace(/\D/g, "") !== "";
+  const addOtherWork = () => {
+    const added = {
+      customDescription: newOtherWork.description.trim(),
+      priceSen: toSen(newOtherWork.price),
+      durationMin: Number(newOtherWork.minutes.replace(/\D/g, "")),
+    };
+    setDraft({ ...draft, otherWork: [...draft.otherWork, added] });
+    setNewOtherWork(NO_OTHER_WORK);
   };
 
+  // quoted work and other work, each with the price the server gave it or the one typed in
+  const lines = [
+    ...draft.quoted.map((l, i) => ({
+      key: `q-${l.quotationLineId}`,
+      name: lineName(l, locale),
+      priceSen: l.priceSen,
+      remove: () => setDraft({ ...draft, quoted: draft.quoted.filter((_, j) => j !== i) }),
+    })),
+    ...draft.otherWork.map((o, i) => ({
+      key: `o-${i}-${o.customDescription}`,
+      name: o.customDescription,
+      priceSen: o.priceSen,
+      remove: () => setDraft({ ...draft, otherWork: draft.otherWork.filter((_, j) => j !== i) }),
+    })),
+  ];
+
   const editable = work.status === "proposed" && data.job.step === "checked_in";
-  const problem = save.isError ? problemInfo(save.error) : null;
-  const problemText = problem && t.has(`problems.${problem.slug}`) ? t(`problems.${problem.slug}`) : undefined;
+  const empty = draft.serviceIds.length + draft.quoted.length + draft.otherWork.length === 0;
 
   return (
     <section
@@ -126,20 +142,15 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
         </ul>
       </div>
 
-      {draft.custom.length > 0 && (
+      {lines.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {draft.custom.map((c, i) => (
-            <li key={`${c.customDescription}-${i}`} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 break-words">{c.customDescription}</span>
+          {lines.map((l) => (
+            <li key={l.key} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 break-words">{l.name}</span>
               <span className="flex shrink-0 items-center gap-2">
-                <span className="tabular-nums">{formatRm(c.priceSen, locale)}</span>
+                <span className="tabular-nums">{formatRm(l.priceSen, locale)}</span>
                 {editable && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("removeLine", { line: c.customDescription })}
-                    onPress={() => setDraft({ ...draft, custom: draft.custom.filter((_, j) => j !== i) })}
-                  >
+                  <Button size="sm" variant="ghost" aria-label={t("removeLine", { line: l.name })} onPress={l.remove}>
                     {t("remove")}
                   </Button>
                 )}
@@ -151,19 +162,22 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
 
       {editable && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_6rem_auto] sm:items-end">
-          <TextField value={extra.description} onChange={(description) => setExtra({ ...extra, description })}>
-            <Label>{t("extraWork")}</Label>
-            <Input autoComplete="off" placeholder={t("extraWorkHint")} />
+          <TextField
+            value={newOtherWork.description}
+            onChange={(description) => setNewOtherWork({ ...newOtherWork, description })}
+          >
+            <Label>{t("otherWork")}</Label>
+            <Input autoComplete="off" placeholder={t("otherWorkHint")} />
           </TextField>
-          <TextField value={extra.price} onChange={(price) => setExtra({ ...extra, price })}>
+          <TextField value={newOtherWork.price} onChange={(price) => setNewOtherWork({ ...newOtherWork, price })}>
             <Label>{t("price")}</Label>
             <Input inputMode="decimal" autoComplete="off" />
           </TextField>
-          <TextField value={extra.minutes} onChange={(minutes) => setExtra({ ...extra, minutes })}>
+          <TextField value={newOtherWork.minutes} onChange={(minutes) => setNewOtherWork({ ...newOtherWork, minutes })}>
             <Label>{t("minutes")}</Label>
             <Input inputMode="numeric" autoComplete="off" />
           </TextField>
-          <Button variant="secondary" isDisabled={!canAdd} onPress={addLine}>
+          <Button variant="secondary" isDisabled={!canAdd} onPress={addOtherWork}>
             {t("addLine")}
           </Button>
         </div>
@@ -181,12 +195,12 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
         {dirty && <p className="text-sm text-muted">{t("unsaved")}</p>}
       </div>
 
-      {problem && <ProblemAlert problem={problem} text={problemText} />}
+      <CheckInProblem error={save.error} />
       {editable && (
         <Button
           variant="secondary"
           className="self-start"
-          isDisabled={!dirty || draft.serviceIds.length + draft.quotationLineIds.length + draft.custom.length === 0}
+          isDisabled={!dirty || empty}
           isPending={save.isPending}
           onPress={() => save.mutate()}
         >

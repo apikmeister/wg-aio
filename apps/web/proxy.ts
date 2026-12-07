@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { usesCamera } from "@/lib/camera";
 import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
@@ -8,9 +9,6 @@ import { GATE_HEADER, PATH_HEADER, SITE_HEADER } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 const REVALIDATE_PATH = "/_internal/revalidate";
-
-// the check-in scanner's camera; site-wide, as a page keeps its first load's policy
-const usesCamera = (site: Site) => site === "admin";
 
 const notFound = () => withSecurityHeaders(new NextResponse(null, { status: 404 }));
 
@@ -89,7 +87,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
 
   const target = new URL(`/${site}${pathname === "/" ? "" : pathname}${search}`, request.url);
   return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp, {
-    camera: usesCamera(site),
+    camera: usesCamera(site, path),
   });
 }
 

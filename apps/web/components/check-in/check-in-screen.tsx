@@ -2,12 +2,23 @@
 
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { Alert, Button, Checkbox, Input, Label, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  FieldError,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { SIZE_CLASSES } from "@wg/contract/client";
-import { ProblemAlert, ProblemState } from "@/components/problem-state";
+import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
@@ -17,6 +28,7 @@ import { formatMyt } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
 import { toIdentifier } from "@/lib/phone";
 import { CheckedInJob } from "./checked-in-job";
+import { CheckInProblem, Fact, Facts } from "./parts";
 import { QrScanner } from "./qr-scanner";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
@@ -158,7 +170,7 @@ function Finder({ branch }: { branch: AdminBranch }) {
             </Alert.Content>
           </Alert>
         )}
-        {unexplained && <ProblemAlert problem={problemInfo(lookup.error)} />}
+        {unexplained && <CheckInProblem error={lookup.error} />}
         {matches.length > 1 && (
           <ul aria-label={t("matches")} className="flex flex-col gap-2">
             {matches.map((m) => (
@@ -195,26 +207,14 @@ function BookingFound({ match }: { match: CheckInMatch }) {
           {match.customer.phone}
         </a>
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="flex min-w-0 flex-col">
-          <dt className="text-xs text-muted">{t("vehicle")}</dt>
-          <dd className="break-words font-medium">{vehicleName(match.vehicle)}</dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs text-muted">{t("plate")}</dt>
-          <dd className="wg-display font-bold">{match.vehicle.plate ?? "—"}</dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs text-muted">{t("sizeClass")}</dt>
-          <dd className="font-medium">{tSizes(match.vehicle.sizeClass)}</dd>
-        </div>
-        <div className="flex flex-col">
-          <dt className="text-xs text-muted">{t("booking")}</dt>
-          <dd className="font-medium">
-            {match.code} · {time}
-          </dd>
-        </div>
-      </dl>
+      <Facts>
+        <Fact label={t("vehicle")}>{vehicleName(match.vehicle)}</Fact>
+        <Fact label={t("plate")}>{match.vehicle.plate ?? "—"}</Fact>
+        <Fact label={t("sizeClass")}>{tSizes(match.vehicle.sizeClass)}</Fact>
+        <Fact label={t("booking")}>
+          {match.code} · {time}
+        </Fact>
+      </Facts>
     </section>
   );
 }
@@ -229,8 +229,10 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
   const [transfer, setTransfer] = useState<string | null>(null);
   const [terms, setTerms] = useState(false);
 
-  const km = mileage.replace(/\D/g, "");
-  const ready = km !== "" && (match.termsToAccept === null || terms);
+  // whole kilometres as the odometer shows them; anything else is a typo to fix, not to guess at
+  const km = mileage.trim();
+  const wholeKm = /^\d+$/.test(km);
+  const ready = wholeKm && (match.termsToAccept === null || terms);
 
   const checkIn = useMutation({
     mutationFn: () =>
@@ -253,8 +255,6 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
     e.preventDefault();
     if (ready) checkIn.mutate();
   };
-  const problem = checkIn.isError ? problemInfo(checkIn.error) : null;
-  const problemText = problem && t.has(`problems.${problem.slug}`) ? t(`problems.${problem.slug}`) : undefined;
 
   return (
     <form
@@ -263,9 +263,10 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
       noValidate
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField value={mileage} onChange={setMileage} isRequired>
+        <TextField value={mileage} onChange={setMileage} isRequired isInvalid={km !== "" && !wholeKm}>
           <Label>{t("mileage")}</Label>
           <Input inputMode="numeric" autoComplete="off" />
+          <FieldError>{t("mileageWhole")}</FieldError>
         </TextField>
         <RadioGroup
           value={size}
@@ -314,7 +315,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
         </Checkbox>
       )}
 
-      {problem && <ProblemAlert problem={problem} text={problemText} />}
+      <CheckInProblem error={checkIn.error} />
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={checkIn.isPending}>
         {t("checkIn")}
       </Button>

@@ -595,9 +595,6 @@
     "decline": "拒绝",
     "replaced": "分店又做了修改。请先查看新版本再决定。",
     "agreedTitle": "谢谢，已确认",
-    "agreedInApp": "现在可以开工了。您可以一步步跟进。",
-    "agreedInPerson": "您已在分店确认。",
-    "agreedPriceDown": "总额降低了，所以无需批准。",
     "follow": "跟进您的工单",
     "declinedTitle": "您已拒绝变动",
     "declinedBody": "分店会按您预约的内容施工，或取消并全额退还您的订金。",
@@ -622,7 +619,13 @@
     "beforePhotos": "施工前照片",
     "afterPhotos": "施工后照片",
     "photoAlt": "照片 {n}",
-    "trackerTitle": "您的工单"
+    "trackerTitle": "您的工单",
+    "refreshFailed": "暂时无法刷新。这是上次的信息，我们会继续尝试。"
+  },
+  "approval": {
+    "in_app": "{who, select, you {您已在应用中同意。现在可以开工了。} other {{name} 已在应用中同意。}}",
+    "in_person": "{who, select, you {您已在分店确认。} other {{name} 已当面同意。}}",
+    "price_down": "总额没有增加，所以无需批准。"
   },
   "checkIn": {
     "title": "登记",
@@ -653,6 +656,7 @@
     "sizeClass": "车型尺寸",
     "booking": "预约",
     "mileage": "里程 (km)",
+    "mileageWhole": "只填整公里数，用数字，例如 48210。",
     "damageNotes": "损伤记录",
     "damageNotesHint": "绕车检查时看到的刮痕、凹痕或掉漆",
     "confirmTransfer": "确认过户给 {name}：已核对车辆注册卡",
@@ -672,8 +676,8 @@
     "agreedWork": "确认工作",
     "version": "第 {version} 版",
     "services": "服务",
-    "extraWork": "额外工作",
-    "extraWorkHint": "修补保险杠刮痕",
+    "otherWork": "其他工作",
+    "otherWorkHint": "修补保险杠刮痕",
     "price": "价格 (RM)",
     "minutes": "分钟",
     "addLine": "添加一项",
@@ -694,11 +698,6 @@
     "declinedBody": "按预约内容施工，或取消工单。取消会全额退还订金。",
     "revert": "按预约内容施工",
     "cancel": "取消并退还订金",
-    "agreed": {
-      "in_app": "{name} 已在应用中同意。",
-      "in_person": "{name} 已当面同意。",
-      "price_down": "已确认：总额没有提高。"
-    },
     "detailer": "美容技师",
     "noDetailers": "本分店没有在职的美容技师。",
     "assign": "指派",

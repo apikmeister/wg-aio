@@ -194,7 +194,7 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
 
     // the scratch becomes a priced line; the totals are the server's
     const work = frontDesk.getByRole("region", { name: "Agreed Work" });
-    await work.getByRole("textbox", { name: "Extra work" }).fill("Bumper scratch touch-up");
+    await work.getByRole("textbox", { name: "Other work" }).fill("Bumper scratch touch-up");
     await work.getByRole("textbox", { name: "Price (RM)" }).fill("80");
     await work.getByRole("textbox", { name: "Minutes" }).fill("30");
     await work.getByRole("button", { name: "Add line" }).click();

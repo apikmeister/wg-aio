@@ -595,9 +595,6 @@
     "decline": "Tolak",
     "replaced": "Cawangan telah mengubahnya sekali lagi. Semak versi baharu sebelum anda membuat keputusan.",
     "agreedTitle": "Terima kasih, sudah dipersetujui",
-    "agreedInApp": "Kerja boleh bermula sekarang. Anda boleh mengikutinya langkah demi langkah.",
-    "agreedInPerson": "Anda telah bersetuju di Cawangan.",
-    "agreedPriceDown": "Jumlah telah turun, jadi tiada apa untuk diluluskan.",
     "follow": "Ikuti Kerja anda",
     "declinedTitle": "Anda menolak perubahan itu",
     "declinedBody": "Cawangan akan membuat kerja yang anda tempah, atau membatalkan dan memulangkan Deposit anda sepenuhnya.",
@@ -622,7 +619,13 @@
     "beforePhotos": "Foto sebelum",
     "afterPhotos": "Foto selepas",
     "photoAlt": "Foto {n}",
-    "trackerTitle": "Kerja anda"
+    "trackerTitle": "Kerja anda",
+    "refreshFailed": "Tidak dapat dikemas kini sekarang. Ini kemas kini terakhir; kami akan terus mencuba."
+  },
+  "approval": {
+    "in_app": "{who, select, you {Anda bersetuju dalam aplikasi. Kerja boleh bermula sekarang.} other {{name} bersetuju dalam aplikasi.}}",
+    "in_person": "{who, select, you {Anda telah bersetuju di Cawangan.} other {{name} bersetuju secara bersemuka.}}",
+    "price_down": "Jumlah tidak naik, jadi tiada apa untuk diluluskan."
   },
   "checkIn": {
     "title": "Daftar masuk",
@@ -653,6 +656,7 @@
     "sizeClass": "Kelas Saiz",
     "booking": "Tempahan",
     "mileage": "Perbatuan (km)",
+    "mileageWhole": "Kilometer penuh sahaja, dalam digit, contohnya 48210.",
     "damageNotes": "Catatan kerosakan",
     "damageNotesHint": "Calar, kemek atau serpihan yang dilihat semasa pemeriksaan",
     "confirmTransfer": "Sahkan pindah milik kepada {name}: kad pendaftaran telah disemak",
@@ -672,8 +676,8 @@
     "agreedWork": "Kerja Dipersetujui",
     "version": "Versi {version}",
     "services": "Perkhidmatan",
-    "extraWork": "Kerja tambahan",
-    "extraWorkHint": "Baiki calar bampar",
+    "otherWork": "Kerja lain",
+    "otherWorkHint": "Baiki calar bampar",
     "price": "Harga (RM)",
     "minutes": "Minit",
     "addLine": "Tambah baris",
@@ -694,11 +698,6 @@
     "declinedBody": "Buat kerja seperti ditempah, atau batalkan Kerja. Pembatalan memulangkan Deposit sepenuhnya.",
     "revert": "Buat kerja yang ditempah",
     "cancel": "Batal dan pulangkan Deposit",
-    "agreed": {
-      "in_app": "{name} bersetuju dalam aplikasi.",
-      "in_person": "{name} bersetuju secara bersemuka.",
-      "price_down": "Dipersetujui: jumlah tidak naik."
-    },
     "detailer": "Detailer",
     "noDetailers": "Tiada Detailer aktif di Cawangan ini.",
     "assign": "Tugaskan",

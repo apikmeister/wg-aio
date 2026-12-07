@@ -25,20 +25,18 @@ async function shrunk(file: File): Promise<Blob> {
   return blob ?? file;
 }
 
-export class BucketRefused extends Error {}
-
 // ask for a presigned POST, send the file straight to the bucket, then have the backend check it
-export async function uploadJobPhoto(jobId: string, file: File, purpose: "job_before" | "job_after" = "job_before") {
+export async function uploadBeforePhoto(jobId: string, file: File) {
   const blob = await shrunk(file);
   const contentType = blob === file ? (file.type as PhotoType) : "image/jpeg";
   const presigned = await dataOrThrow(
-    api.POST("/api/admin/uploads", { body: { purpose, ownerId: jobId, contentType, bytes: blob.size } }),
+    api.POST("/api/admin/uploads", { body: { purpose: "job_before", ownerId: jobId, contentType, bytes: blob.size } }),
   );
   const form = new FormData();
   for (const [name, value] of Object.entries(presigned.fields)) form.append(name, value);
   form.append("file", blob, file.name);
   const sent = await fetch(presigned.url, { method: "POST", body: form });
-  if (!sent.ok) throw new BucketRefused(`bucket said ${sent.status}`);
+  if (!sent.ok) throw new Error(`the bucket answered ${sent.status}`);
   return dataOrThrow(
     api.POST("/api/admin/uploads/{uploadId}/complete", { params: { path: { uploadId: presigned.uploadId } } }),
   );

@@ -1,21 +1,23 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { ChangeEvent, ReactNode } from "react";
-import Link from "next/link";
+import type { ChangeEvent } from "react";
 import { Alert, Button, Label, Radio, RadioGroup } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { Panel } from "@/components/jobs/panel";
+import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
 import { formatCount } from "@/lib/format";
-import { POLL_MS, useSteadyLinks } from "@/lib/jobs";
+import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
-import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
+import { isPhotoType, PHOTO_TYPES, uploadBeforePhoto } from "@/lib/uploads";
 import { AgreedWorkEditor } from "./agreed-work-editor";
+import { CheckInProblem, Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
 
 export function CheckedInJob({ id }: { id: string }) {
@@ -52,15 +54,6 @@ function JobPanels({ data }: { data: CheckInJob }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="break-words font-medium">{children}</dd>
-    </div>
-  );
-}
-
 function JobSummary({ data }: { data: CheckInJob }) {
   const t = useTranslations("checkIn");
   const tSizes = useTranslations("club.sizes");
@@ -74,12 +67,12 @@ function JobSummary({ data }: { data: CheckInJob }) {
         </h2>
         <span className="text-sm text-muted">{t("jobCode", { code: job.code })}</span>
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Facts>
         <Fact label={t("plate")}>{vehicle.plate ?? "—"}</Fact>
         <Fact label={t("sizeClass")}>{tSizes(job.sizeClass)}</Fact>
         <Fact label={t("mileage")}>{formatCount(job.mileageKm, locale)}</Fact>
         <Fact label={t("booking")}>{data.bookingCode ?? "—"}</Fact>
-      </dl>
+      </Facts>
       {job.damageNotes && (
         <p className="text-sm">
           <span className="text-muted">{t("damageNotes")}: </span>
@@ -95,7 +88,6 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
   const queryClient = useQueryClient();
   const headingId = useId();
   const inputId = useId();
-  const photos = useSteadyLinks(data.photos);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [wrongType, setWrongType] = useState(false);
 
@@ -103,7 +95,7 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
     mutationFn: async (files: File[]) => {
       setProgress({ done: 0, total: files.length });
       for (const [i, file] of files.entries()) {
-        await uploadJobPhoto(data.job.id, file);
+        await uploadBeforePhoto(data.job.id, file);
         setProgress({ done: i + 1, total: files.length });
       }
     },
@@ -131,19 +123,8 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
       <h2 id={headingId} className="wg-display text-lg font-bold">
         {t("beforePhotos")}
       </h2>
-      {photos.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {photos.map((p, i) => (
-            <li key={p.id}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a presigned link straight from the bucket */}
-              <img
-                src={p.url}
-                alt={t("photoAlt", { n: i + 1 })}
-                className="aspect-square w-full rounded-[calc(var(--radius)-0.25rem)] border border-border object-cover"
-              />
-            </li>
-          ))}
-        </ul>
+      {data.photos.length > 0 ? (
+        <PhotoGrid photos={data.photos} alt={(n) => t("photoAlt", { n })} />
       ) : (
         <p className="text-sm text-muted">{t("noPhotos")}</p>
       )}
@@ -203,8 +184,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
   const cancel = useJobChange(data, () =>
     dataOrThrow(api.POST("/api/admin/jobs/{id}/cancel", { ...path, body: { reason: "agreed_work_declined" } })),
   );
-  const failed = [send, revert, cancel].find((m) => m.isError);
-  const problem = failed ? <ProblemAlert problem={problemInfo(failed.error)} /> : null;
+  const problem = <CheckInProblem error={[send, revert, cancel].find((m) => m.isError)?.error} />;
 
   if (job.step === "cancelled") return <Done text={t("cancelledDone")} />;
   if (job.step !== "checked_in") {
@@ -214,8 +194,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
 
   if (work.status === "declined") {
     return (
-      <Panel title={t("declined", { name: customer.name })} tone="danger">
-        <p className="text-sm text-muted">{t("declinedBody")}</p>
+      <Panel title={t("declined", { name: customer.name })} body={t("declinedBody")} tone="danger">
         {problem}
         <div className="flex flex-wrap gap-3">
           <Button
@@ -244,8 +223,10 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
   const noPhoto = data.photos.length === 0;
   const blocked = noPhoto || dirty;
   return (
-    <Panel title={work.awaitingCustomer ? t("waiting", { name: customer.name }) : t("sendTitle")}>
-      {!work.awaitingCustomer && <p className="text-sm text-muted">{t("sendBody")}</p>}
+    <Panel
+      title={work.awaitingCustomer ? t("waiting", { name: customer.name }) : t("sendTitle")}
+      body={work.awaitingCustomer ? undefined : t("sendBody")}
+    >
       {noPhoto && <p className="text-sm font-medium">{t("needPhoto")}</p>}
       {dirty && <p className="text-sm font-medium">{t("saveFirst")}</p>}
       {problem}
@@ -282,9 +263,9 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
       api.POST("/api/admin/jobs/{id}/assign", { params: { path: { id: job.id } }, body: { detailerLoginId } }),
     ),
   );
-  const how = job.agreedWork.approval ?? "price_down";
+  const tApproval = useTranslations("approval");
   return (
-    <Panel title={t(`agreed.${how}`, { name: customer.name })} tone="good">
+    <Panel title={tApproval(approvalOf(job.agreedWork), { who: "staff", name: customer.name })} tone="good">
       {data.detailers.length === 0 ? (
         <p className="text-sm text-muted">{t("noDetailers")}</p>
       ) : (
@@ -304,7 +285,7 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
           </div>
         </RadioGroup>
       )}
-      {assign.isError && <ProblemAlert problem={problemInfo(assign.error)} />}
+      <CheckInProblem error={assign.error} />
       <Button
         variant="primary"
         className="self-start"
@@ -318,27 +299,6 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
   );
 }
 
-function Panel({
-  title,
-  tone = "plain",
-  children,
-}: {
-  title: string;
-  tone?: "plain" | "good" | "danger";
-  children: ReactNode;
-}) {
-  const border = tone === "good" ? "border-accent" : tone === "danger" ? "border-danger" : "border-border";
-  return (
-    <section
-      aria-live="polite"
-      className={`flex flex-col gap-3 rounded-[var(--radius)] border bg-surface p-5 ${border}`}
-    >
-      <h2 className="wg-display text-lg font-bold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function Done({ text, good = false }: { text: string; good?: boolean }) {
   const t = useTranslations("checkIn");
   return (
@@ -346,9 +306,10 @@ function Done({ text, good = false }: { text: string; good?: boolean }) {
       <Alert.Indicator />
       <Alert.Content className="flex flex-col items-start gap-2">
         <Alert.Title>{text}</Alert.Title>
-        <Link href="/check-in" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        {/* a full page load, so the scanner gets its camera */}
+        <a href="/check-in" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           {t("next")}
-        </Link>
+        </a>
       </Alert.Content>
     </Alert>
   );

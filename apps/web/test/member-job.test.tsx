@@ -27,6 +27,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const REPLACED = "The Branch changed this again. Check the new version before you decide.";
+const REFRESH_FAILED = "Couldn't refresh just now. This is the last update; we'll keep trying.";
+
 const work = (over: Record<string, unknown> = {}) =>
   backend.on("GET /api/club/jobs/{id}/agreed-work", { status: 200, body: clubAgreedWorkBody(over) });
 
@@ -105,9 +108,7 @@ describe("Agreed Work approval", () => {
     work({ version: 2, totalSen: 121200 });
     fireEvent.click(screen.getByRole("button", { name: "Agree" }));
 
-    expect(
-      await screen.findByText("The Branch changed this again. Check the new version before you decide."),
-    ).toBeTruthy();
+    expect(await screen.findByText(REPLACED)).toBeTruthy();
     expect(await screen.findByText("RM 1,212.00")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Agree" }));
     await waitFor(() =>
@@ -116,6 +117,22 @@ describe("Agreed Work approval", () => {
     expect(backend.callsTo("POST /api/club/jobs/{id}/agreed-work/{version}/decide")[1]?.path).toBe(
       `/api/club/jobs/${JOB}/agreed-work/2/decide`,
     );
+  });
+
+  it("shows a newer version, or a yes given at the counter, without a tap", { timeout: 15_000 }, async () => {
+    work();
+    renderInApp(<AgreedWorkApproval id={JOB} />);
+    await screen.findByRole("button", { name: "Agree" });
+    expect(screen.queryByText(REPLACED)).toBeNull();
+
+    work({ version: 2, totalSen: 121200 });
+    expect(await screen.findByText(REPLACED, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText("RM 1,212.00")).toBeTruthy();
+
+    work({ version: 2, totalSen: 121200, status: "agreed", approval: "in_person", awaitingCustomer: false });
+    expect(await screen.findByText("You agreed at the Branch.", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Agree" })).toBeNull();
+    expect(backend.callsTo("POST /api/club/jobs/{id}/agreed-work/{version}/decide")).toHaveLength(0);
   });
 
   it("says when the Job isn't there", async () => {
@@ -202,6 +219,20 @@ describe("Job tracker", () => {
       expect(PHOTO).toHaveLength(3);
     },
   );
+
+  it("keeps polling after a failed refresh, and says the screen may be behind", { timeout: 15_000 }, async () => {
+    job({ detailerName: null });
+    renderInApp(<JobTracker id={JOB} />);
+    await screen.findByRole("list", { name: "Steps" });
+    expect(screen.queryByText(/is working on it/)).toBeNull();
+    backend.on("GET /api/club/jobs/{id}", problemReply("internal", 500));
+    expect(await screen.findByText(REFRESH_FAILED, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Steps" })).toBeTruthy();
+
+    job();
+    expect(await screen.findByText("Amir is working on it.", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText(REFRESH_FAILED)).toBeNull();
+  });
 
   it("shows a skeleton while loading, and a not-found message", async () => {
     backend.on("GET /api/club/jobs/{id}", problemReply("not-found", 404));

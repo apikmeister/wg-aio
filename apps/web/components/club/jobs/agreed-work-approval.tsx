@@ -1,18 +1,18 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert, Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BottomBar, Section } from "@/components/club/parts";
+import { Panel } from "@/components/jobs/panel";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { localName } from "@/lib/club";
 import { formatRm } from "@/lib/format";
+import { approvalOf, lineName, POLL_MS } from "@/lib/jobs";
 import type { ClubAgreedWork, WorkLine } from "@/lib/jobs";
 
 type Change = "added" | "removed" | "kept";
@@ -44,9 +44,12 @@ export function AgreedWorkApproval({ id }: { id: string }) {
     queryKey: key,
     queryFn: () =>
       dataOrThrow(api.GET("/api/club/jobs/{id}/agreed-work", { params: { path: { id } } })) as Promise<ClubAgreedWork>,
+    // the Branch may change it again, or hear a yes at the counter, while this is open
+    refetchInterval: POLL_MS,
   });
-  // the version on screen when the Branch replaced it
-  const [replaced, setReplaced] = useState<number | null>(null);
+  // the version the Customer first read; a newer one is pointed out before they decide
+  const [seen, setSeen] = useState<number | null>(null);
+  if (work.data && seen === null) setSeen(work.data.version);
 
   const decide = useMutation({
     mutationFn: ({ version, decision }: { version: number; decision: "agree" | "decline" }) =>
@@ -60,13 +63,10 @@ export function AgreedWorkApproval({ id }: { id: string }) {
       queryClient.setQueryData(key, data);
       void queryClient.invalidateQueries({ queryKey: ["club", "job", id, "tracker"] });
     },
-    onError: async (error, { version }) => {
+    onError: async (error) => {
       if (problemInfo(error).slug !== "agreed-work-closed") return;
-      const { data } = await work.refetch();
-      if (data && data.version !== version) {
-        setReplaced(version);
-        decide.reset();
-      }
+      await work.refetch();
+      decide.reset();
     },
   });
 
@@ -78,8 +78,9 @@ export function AgreedWorkApproval({ id }: { id: string }) {
 
   const data = work.data;
   const open = data.status === "proposed" && data.awaitingCustomer;
+  const replaced = open && seen !== null && seen !== data.version;
   const run = (decision: "agree" | "decline") => {
-    setReplaced(null);
+    setSeen(data.version);
     decide.mutate({ version: data.version, decision });
   };
 
@@ -91,7 +92,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
       </div>
 
       <Outcome work={data} />
-      {replaced !== null && replaced !== data.version && (
+      {replaced && (
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content>
@@ -155,16 +156,11 @@ export function AgreedWorkApproval({ id }: { id: string }) {
 
 function Outcome({ work }: { work: ClubAgreedWork }) {
   const t = useTranslations("memberJob");
+  const tApproval = useTranslations("approval");
   if (work.status === "agreed") {
-    const how =
-      work.approval === "in_person"
-        ? t("agreedInPerson")
-        : work.approval === "price_down"
-          ? t("agreedPriceDown")
-          : t("agreedInApp");
     return (
-      <Panel title={t("agreedTitle")} body={how} tone="good">
-        <Link href={`/jobs/${work.jobId}`} className={buttonVariants({ variant: "primary" })}>
+      <Panel title={t("agreedTitle")} body={tApproval(approvalOf(work), { who: "you", name: "" })} tone="good">
+        <Link href={`/jobs/${work.jobId}`} className={`${buttonVariants({ variant: "primary" })} self-start`}>
           {t("follow")}
         </Link>
       </Panel>
@@ -175,34 +171,11 @@ function Outcome({ work }: { work: ClubAgreedWork }) {
   return <p className="text-sm text-muted">{t("approvalLead")}</p>;
 }
 
-function Panel({
-  title,
-  body,
-  tone = "plain",
-  children,
-}: {
-  title: string;
-  body: string;
-  tone?: "good" | "plain";
-  children?: ReactNode;
-}) {
-  return (
-    <section
-      aria-live="polite"
-      className={`flex flex-col items-start gap-2 rounded-[var(--radius)] border bg-surface p-5 ${tone === "good" ? "border-accent" : "border-border"}`}
-    >
-      <h2 className="wg-display text-lg font-bold">{title}</h2>
-      <p className="text-sm text-muted">{body}</p>
-      {children}
-    </section>
-  );
-}
-
 function ChangeRow({ row }: { row: Row }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   const nameId = useId();
-  const name = row.line.name ? localName(row.line.name, locale) : (row.line.customDescription ?? "");
+  const name = lineName(row.line, locale);
   return (
     <li aria-labelledby={nameId} className="flex items-center justify-between gap-3 p-3">
       <div className="flex min-w-0 flex-col items-start gap-1">

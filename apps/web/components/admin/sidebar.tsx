@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { usesCamera } from "@/lib/camera";
 import { DEMO_LINKS, isGroup, sidebarFor } from "@/lib/nav";
 import type { NavLink, StaffRole } from "@/lib/nav";
 
@@ -16,15 +17,16 @@ export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
 
   const item = (l: NavLink) => {
     const active = l.href === "/" ? pathname === "/" : pathname === l.href || pathname.startsWith(`${l.href}/`);
+    const props = {
+      href: l.href,
+      "aria-current": active ? ("page" as const) : undefined,
+      className:
+        "block rounded-[calc(var(--radius)*0.75)] px-3 py-2 text-sm text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground",
+    };
     return (
       <li key={l.href + l.label}>
-        <Link
-          href={l.href}
-          aria-current={active ? "page" : undefined}
-          className="block rounded-[calc(var(--radius)*0.75)] px-3 py-2 text-sm text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
-        >
-          {t(l.label)}
-        </Link>
+        {/* a camera page needs its own page load to get the camera policy */}
+        {usesCamera("admin", l.href) ? <a {...props}>{t(l.label)}</a> : <Link {...props}>{t(l.label)}</Link>}
       </li>
     );
   };

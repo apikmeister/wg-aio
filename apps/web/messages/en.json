@@ -594,9 +594,6 @@
     "decline": "Decline",
     "replaced": "The Branch changed this again. Check the new version before you decide.",
     "agreedTitle": "Thanks, it's agreed",
-    "agreedInApp": "Work can start now. You can follow it step by step.",
-    "agreedInPerson": "You agreed at the Branch.",
-    "agreedPriceDown": "The total went down, so there was nothing to approve.",
     "follow": "Follow your Job",
     "declinedTitle": "You declined the change",
     "declinedBody": "The Branch will do the work you booked, or cancel and refund your Deposit in full.",
@@ -621,7 +618,13 @@
     "beforePhotos": "Before photos",
     "afterPhotos": "After photos",
     "photoAlt": "Photo {n}",
-    "trackerTitle": "Your Job"
+    "trackerTitle": "Your Job",
+    "refreshFailed": "Couldn't refresh just now. This is the last update; we'll keep trying."
+  },
+  "approval": {
+    "in_app": "{who, select, you {You agreed in the app. Work can start now.} other {{name} agreed in the app.}}",
+    "in_person": "{who, select, you {You agreed at the Branch.} other {{name} agreed in person.}}",
+    "price_down": "The total didn't go up, so there was nothing to approve."
   },
   "checkIn": {
     "title": "Check-in",
@@ -652,6 +655,7 @@
     "sizeClass": "Size Class",
     "booking": "Booking",
     "mileage": "Mileage (km)",
+    "mileageWhole": "Whole kilometres only, in digits, like 48210.",
     "damageNotes": "Damage notes",
     "damageNotesHint": "Scratches, dents or chips seen on the walk-round",
     "confirmTransfer": "Confirm the transfer to {name}: the registration card was checked",
@@ -671,8 +675,8 @@
     "agreedWork": "Agreed Work",
     "version": "Version {version}",
     "services": "Services",
-    "extraWork": "Extra work",
-    "extraWorkHint": "Bumper scratch touch-up",
+    "otherWork": "Other work",
+    "otherWorkHint": "Bumper scratch touch-up",
     "price": "Price (RM)",
     "minutes": "Minutes",
     "addLine": "Add line",
@@ -693,11 +697,6 @@
     "declinedBody": "Do the work as booked, or cancel the Job. A cancel refunds the Deposit in full.",
     "revert": "Do the booked work",
     "cancel": "Cancel and refund the Deposit",
-    "agreed": {
-      "in_app": "{name} agreed in the app.",
-      "in_person": "{name} agreed in person.",
-      "price_down": "Agreed: the total didn't go up."
-    },
     "detailer": "Detailer",
     "noDetailers": "No active Detailer at this Branch.",
     "assign": "Assign",

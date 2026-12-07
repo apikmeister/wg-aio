@@ -1,27 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { Chip } from "@heroui/react";
+import { Alert, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section } from "@/components/club/parts";
+import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { POLL_MS, STEPS, useSteadyLinks } from "@/lib/jobs";
+import { POLL_MS, STEPS } from "@/lib/jobs";
 import type { ClubJob, JobPhoto } from "@/lib/jobs";
 
 export function JobTracker({ id }: { id: string }) {
   const t = useTranslations("memberJob");
   const tStates = useTranslations("states");
-  // polled while the tab is visible, like every live screen
+  // polled while the tab is visible, like every live screen, and still after a failed poll
   const job = useQuery({
     queryKey: ["club", "job", id, "tracker"],
     queryFn: () => dataOrThrow(api.GET("/api/club/jobs/{id}", { params: { path: { id } } })),
-    refetchInterval: (query) => (query.state.error ? false : POLL_MS),
+    refetchInterval: POLL_MS,
   });
 
   if (job.isPending) return <PageSkeleton label={tStates("loading")} rows={4} />;
@@ -29,15 +30,26 @@ export function JobTracker({ id }: { id: string }) {
     if (problemInfo(job.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
     return <ProblemState error={job.error} onRetry={() => void job.refetch()} />;
   }
-  return <Tracker job={job.data} />;
+  return (
+    <>
+      {job.isRefetchError && (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("refreshFailed")}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
+      <Tracker job={job.data} />
+    </>
+  );
 }
 
 function Tracker({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
-  const photos = useSteadyLinks(job.photos);
-  const before = photos.filter((p) => p.purpose === "job_before");
-  const after = photos.filter((p) => p.purpose === "job_after");
+  const before = job.photos.filter((p) => p.purpose === "job_before");
+  const after = job.photos.filter((p) => p.purpose === "job_after");
 
   return (
     <>
@@ -128,18 +140,7 @@ function Photos({ title, photos }: { title: string; photos: JobPhoto[] }) {
   const t = useTranslations("memberJob");
   return (
     <Section title={title}>
-      <ul className="grid grid-cols-3 gap-2">
-        {photos.map((p, i) => (
-          <li key={p.id}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a presigned link straight from the bucket */}
-            <img
-              src={p.url}
-              alt={t("photoAlt", { n: i + 1 })}
-              className="aspect-square w-full rounded-[calc(var(--radius)-0.25rem)] border border-border object-cover"
-            />
-          </li>
-        ))}
-      </ul>
+      <PhotoGrid photos={photos} alt={(n) => t("photoAlt", { n })} />
     </Section>
   );
 }

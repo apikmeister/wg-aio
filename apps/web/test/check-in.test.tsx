@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { RouterContext } from "next/dist/shared/lib/router-context.shared-runtime";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Sidebar } from "@/components/admin/sidebar";
 import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { BRANCHES, CHERAS, SERVICE } from "./support/club";
 import {
   AMIR,
+  BOOKED_LINES,
   BOOKING_ID,
   JOB,
   QR_TOKEN,
@@ -61,6 +64,25 @@ afterEach(() => {
 const lookups = () => backend.callsTo("POST /api/admin/checkin/lookup").map((c) => c.body);
 const found = (bookings: unknown[]) =>
   backend.on("POST /api/admin/checkin/lookup", { status: 200, body: { bookings } });
+
+describe("getting to Check-in", () => {
+  // the page keeps the camera policy it first loaded with, so the link can't be a client-side visit
+  it("opens Check-in from the sidebar with a full page load", () => {
+    const nextRouter = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(async () => {}) };
+    renderInApp(
+      <RouterContext.Provider value={nextRouter as never}>
+        <Sidebar role="front_desk" demoMode={false} rootOrigin="http://localhost:3000" />
+      </RouterContext.Provider>,
+    );
+    const checkIn = screen.getByRole("link", { name: "Check-in" });
+    expect(checkIn.getAttribute("href")).toBe("/check-in");
+    expect(fireEvent.click(checkIn)).toBe(true);
+    expect(nextRouter.push).not.toHaveBeenCalled();
+    // the other links stay client-side
+    expect(fireEvent.click(screen.getByRole("link", { name: "Board" }))).toBe(false);
+    expect(nextRouter.push).toHaveBeenCalledWith("/board", expect.anything());
+  });
+});
 
 describe("finding the Booking", () => {
   it("scans the Member App QR with the webcam and shows the Booking found", async () => {
@@ -128,6 +150,29 @@ describe("finding the Booking", () => {
     ]);
   });
 
+  it("shows a skeleton while the Branches load, and a retry when they fail", async () => {
+    backend.on("GET /api/admin/branches", problemReply("internal", 500));
+    renderInApp(<CheckInScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    backend.on("GET /api/admin/branches", { status: 200, body: { branches: [BRANCHES.branches[0]] } });
+    fireEvent.click(retry);
+    expect(await screen.findByRole("textbox", { name: "Phone or plate" })).toBeTruthy();
+  });
+
+  it("reads in Bahasa Melayu and Chinese", async () => {
+    const { unmount } = renderInApp(<CheckInScreen />, "ms");
+    expect(await screen.findByRole("heading", { level: 1, name: "Daftar masuk" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "Telefon atau nombor plat" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cari" })).toBeTruthy();
+    unmount();
+    renderInApp(<CheckInScreen />, "zh-CN");
+    expect(await screen.findByRole("heading", { level: 1, name: "登记" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "电话或车牌" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "搜索" })).toBeTruthy();
+  });
+
   it("says when a search finds nothing today", async () => {
     found([]);
     renderInApp(<CheckInScreen />);
@@ -154,7 +199,7 @@ describe("checking the car in", () => {
 
     const submit = screen.getByRole("button", { name: "Check in" });
     expect(submit.hasAttribute("disabled")).toBe(true);
-    fireEvent.change(screen.getByRole("textbox", { name: "Mileage (km)" }), { target: { value: "42,000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Mileage (km)" }), { target: { value: "42000" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Damage notes" }), {
       target: { value: "Scratch on the rear bumper" },
     });
@@ -176,6 +221,21 @@ describe("checking the car in", () => {
       confirmTransferId: TRANSFER,
       termsAcceptedVersion: 2,
     });
+  });
+
+  it("takes whole kilometres only, and says so rather than guessing", async () => {
+    found([matchBody()]);
+    renderInApp(<CheckInScreen />);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Phone or plate" }), { target: { value: "WXY 8812" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const mileage = await screen.findByRole("textbox", { name: "Mileage (km)" });
+    const submit = screen.getByRole("button", { name: "Check in" });
+    fireEvent.change(mileage, { target: { value: "48210.5" } });
+    expect(await screen.findByText("Whole kilometres only, in digits, like 48210.")).toBeTruthy();
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(mileage, { target: { value: "48210" } });
+    await waitFor(() => expect(screen.queryByText("Whole kilometres only, in digits, like 48210.")).toBeNull());
+    expect(submit.hasAttribute("disabled")).toBe(false);
   });
 
   it("sends only the mileage when nothing else changed", async () => {
@@ -256,7 +316,7 @@ describe("the checked-in Job", () => {
     expect(within(editor).getByRole("checkbox", { name: /Fine Polish/ })).toHaveProperty("checked", true);
     expect(within(editor).getByRole("checkbox", { name: /Premium Car Wash/ })).toHaveProperty("checked", false);
 
-    fireEvent.change(within(editor).getByRole("textbox", { name: "Extra work" }), {
+    fireEvent.change(within(editor).getByRole("textbox", { name: "Other work" }), {
       target: { value: "Bumper scratch touch-up" },
     });
     fireEvent.change(within(editor).getByRole("textbox", { name: "Price (RM)" }), { target: { value: "81" } });
@@ -274,6 +334,45 @@ describe("the checked-in Job", () => {
       ],
     });
     expect(within(editor).getByText("RM 1,050.00")).toBeTruthy();
+  });
+
+  it("lists the accepted Quotation's work with the server's description and price, and can take it out", async () => {
+    const quoted = {
+      serviceId: null,
+      quotationLineId: "0193b6c0-0000-7000-8000-000000001301",
+      name: null,
+      customDescription: "Paint correction, bonnet",
+      priceSen: 45000,
+      durationMin: 120,
+      tierDiscountable: false,
+    };
+    const withQuote = adminJobBody({}, { lines: [...BOOKED_LINES, quoted], totalSen: 150000 });
+    jobRead({ photos: [photoBody(0)] }, withQuote);
+    backend.on("PUT /api/admin/jobs/{id}/agreed-work", { status: 200, body: withQuote });
+    renderInApp(<CheckInScreen job={JOB} />);
+    const editor = await screen.findByRole("region", { name: "Agreed Work" });
+    expect(within(editor).getByText("Paint correction, bonnet")).toBeTruthy();
+    expect(within(editor).getByText("RM 450.00")).toBeTruthy();
+
+    fireEvent.click(within(editor).getByRole("checkbox", { name: /Premium Car Wash/ }));
+    fireEvent.click(within(editor).getByRole("checkbox", { name: /Premium Car Wash/ }));
+    fireEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")).toHaveLength(1));
+    expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")[0]?.body).toEqual({
+      lines: [
+        { serviceId: SERVICE.finePolish },
+        { serviceId: SERVICE.ceramic },
+        { quotationLineId: quoted.quotationLineId },
+      ],
+    });
+
+    fireEvent.click(within(editor).getByRole("button", { name: "Remove Paint correction, bonnet" }));
+    expect(within(editor).queryByText("Paint correction, bonnet")).toBeNull();
+    fireEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")).toHaveLength(2));
+    expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")[1]?.body).toEqual({
+      lines: [{ serviceId: SERVICE.finePolish }, { serviceId: SERVICE.ceramic }],
+    });
   });
 
   it("shows the server's reason when an edit breaks an Add-on rule", async () => {
@@ -347,6 +446,16 @@ describe("the checked-in Job", () => {
     expect(await screen.findByText("In progress with Amir.")).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/jobs/{id}/assign")[0]?.body).toEqual({ detailerLoginId: AMIR });
     expect(screen.getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe("/check-in");
+  });
+
+  it("offers a retry when the Job doesn't load, and tells the outcome in Bahasa Melayu", async () => {
+    backend.on("GET /api/admin/jobs/{id}/check-in", problemReply("internal", 500));
+    renderInApp(<CheckInScreen job={JOB} />, "ms");
+    expect(screen.getByRole("status", { name: "Memuatkan" })).toBeTruthy();
+    const retry = await screen.findByRole("button", { name: "Cuba lagi" });
+    jobRead({ photos: [photoBody(0)] }, adminJobBody({}, { status: "agreed", approval: "in_app" }));
+    fireEvent.click(retry);
+    expect(await screen.findByText("Ahmad Rizal bersetuju dalam aplikasi.")).toBeTruthy();
   });
 
   it("says when the Job is outside the actor's Branch", async () => {

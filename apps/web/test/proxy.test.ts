@@ -108,6 +108,7 @@ describe("security headers", () => {
 
   it("sends a nonce-based CSP without unsafe-eval that forbids framing", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    setTestEnv({ STORAGE_ORIGIN: "https://photos.example.test" });
     const res = await proxy(fakeRequest("http://club.localhost:3000/"));
     const csp = res.headers.get("content-security-policy");
     const d = directives(csp);
@@ -121,6 +122,9 @@ describe("security headers", () => {
     expect(d.get("object-src")).toEqual(["'none'"]);
     expect(d.get("base-uri")).toEqual(["'none'"]);
     expect(d.get("default-src")).toEqual(["'self'"]);
+    // photos go to and come from the bucket directly
+    expect(d.get("connect-src")).toEqual(["'self'", "https://photos.example.test"]);
+    expect(d.get("img-src")).toContain("https://photos.example.test");
     vi.unstubAllEnvs();
   });
 
@@ -150,18 +154,28 @@ describe("security headers", () => {
     "permissions-policy": "camera=()",
   };
 
-  for (const url of ["http://localhost:3000/", "http://club.localhost:3000/sign-in", "http://evil.example/"]) {
+  for (const url of ["http://localhost:3000/", "http://admin.localhost:3000/sign-in", "http://evil.example/"]) {
     it(`sends the other security headers on ${url}`, async () => {
       const res = await proxy(fakeRequest(url));
       for (const [name, value] of Object.entries(expected)) expect(res.headers.get(name)).toBe(value);
     });
   }
 
-  // the check-in scanner is there, and a client-side visit keeps the first page's policy
-  it("lets the admin site use the camera", async () => {
-    const res = await proxy(fakeRequest("http://admin.localhost:3000/sign-in"));
-    expect(res.headers.get("permissions-policy")).toBe("camera=(self)");
-    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  it("allows the camera only on the check-in scanner and the admin photo pages", async () => {
+    const job = "0193b6c0-0000-7000-8000-000000000001";
+    const policy = async (url: string) => (await proxy(fakeRequest(url))).headers.get("permissions-policy");
+    for (const path of ["/check-in", `/jobs/${job}`, `/my-jobs/${job}`]) {
+      expect(await policy(`http://admin.localhost:3000${path}`)).toBe("camera=(self)");
+    }
+    for (const url of [
+      "http://admin.localhost:3000/board",
+      "http://admin.localhost:3000/jobs",
+      `http://admin.localhost:3000/check-in/${job}`,
+      `http://club.localhost:3000/jobs/${job}`,
+      "http://club.localhost:3000/check-in",
+    ]) {
+      expect(await policy(url)).toBe("camera=()");
+    }
   });
 
   it("sends them on a refused /api/internal call too", async () => {
