@@ -36,6 +36,15 @@ export function ProblemState({ error, onRetry }: { error: unknown; onRetry: () =
   );
 }
 
+// a screen's own words for a problem from its "problems" messages, else the general ones
+export function ScreenProblem({ error, messages }: { error: unknown; messages: string }) {
+  const t = useTranslations(messages);
+  if (!error) return null;
+  const problem = problemInfo(error);
+  const key = `problems.${problem.slug}`;
+  return <ProblemAlert problem={problem} text={t.has(key) ? t(key) : undefined} />;
+}
+
 // failures worth trying again as they are; refusals and bad input aren't
 export const isRetryable = ({ slug }: ProblemInfo) => ["internal", "bad-gateway", "network", "unknown"].includes(slug);
 

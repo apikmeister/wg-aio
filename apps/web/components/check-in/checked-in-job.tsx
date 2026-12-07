@@ -8,16 +8,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
-import { ProblemAlert, ProblemState } from "@/components/problem-state";
+import { ProblemAlert, ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
 import { formatCount } from "@/lib/format";
 import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
-import { isPhotoType, PHOTO_TYPES, uploadBeforePhoto } from "@/lib/uploads";
+import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
 import { AgreedWorkEditor } from "./agreed-work-editor";
-import { CheckInProblem, Fact, Facts } from "./parts";
+import { Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
 
 export function CheckedInJob({ id }: { id: string }) {
@@ -95,7 +95,7 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
     mutationFn: async (files: File[]) => {
       setProgress({ done: 0, total: files.length });
       for (const [i, file] of files.entries()) {
-        await uploadBeforePhoto(data.job.id, file);
+        await uploadJobPhoto(data.job.id, file, "job_before");
         setProgress({ done: i + 1, total: files.length });
       }
     },
@@ -184,7 +184,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
   const cancel = useJobChange(data, () =>
     dataOrThrow(api.POST("/api/admin/jobs/{id}/cancel", { ...path, body: { reason: "agreed_work_declined" } })),
   );
-  const problem = <CheckInProblem error={[send, revert, cancel].find((m) => m.isError)?.error} />;
+  const problem = <ScreenProblem messages="checkIn" error={[send, revert, cancel].find((m) => m.isError)?.error} />;
 
   if (job.step === "cancelled") return <Done text={t("cancelledDone")} />;
   if (job.step !== "checked_in") {
@@ -285,7 +285,7 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
           </div>
         </RadioGroup>
       )}
-      <CheckInProblem error={assign.error} />
+      <ScreenProblem messages="checkIn" error={assign.error} />
       <Button
         variant="primary"
         className="self-start"

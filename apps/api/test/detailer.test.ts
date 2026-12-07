@@ -21,6 +21,7 @@ type DetailerJob = {
   id: string;
   code: string;
   step: string;
+  stage: string;
   bay: { id: string; code: string };
   start: string;
   end: string;
@@ -95,7 +96,14 @@ beforeAll(async () => {
 // an In Progress Job with agreed work, its Bay time held today
 let nextBay = 0;
 async function assignedJob(
-  opts: { detailerId?: string | null; customerId?: string; step?: Step; hours?: [string, string]; day?: string } = {},
+  opts: {
+    detailerId?: string | null;
+    customerId?: string;
+    step?: Step;
+    hours?: [string, string];
+    day?: string;
+    workStatus?: "proposed" | "agreed" | "declined";
+  } = {},
 ) {
   const customerId = opts.customerId ?? (await makeCustomer(pg.db, { name: "Ahmad Rizal" })).id;
   const vehicle = await makeVehicle(pg.db, customerId, {
@@ -127,7 +135,13 @@ async function assignedJob(
   await pg.db.insert(s.bayClaim).values({ bayId, timeRange: range, jobId: row!.id });
   const [work] = await pg.db
     .insert(s.agreedWork)
-    .values({ jobId: row!.id, version: 1, status: "agreed", totalSen: 30000, approval: "price_down" })
+    .values({
+      jobId: row!.id,
+      version: 1,
+      status: opts.workStatus ?? "agreed",
+      totalSen: 30000,
+      approval: (opts.workStatus ?? "agreed") === "agreed" ? "price_down" : null,
+    })
     .returning();
   await pg.db.insert(s.agreedWorkLine).values({
     agreedWorkId: work!.id,
@@ -162,6 +176,7 @@ describe("My Jobs and the one-step view", () => {
       id: mine.id,
       code: mine.code,
       step: "in_progress",
+      stage: "in_progress",
       bay: { id: mine.bayId, code: expect.any(String) },
       start: myt(`${TODAY} 10:00`),
       end: myt(`${TODAY} 14:00`),
@@ -179,6 +194,28 @@ describe("My Jobs and the one-step view", () => {
     const one = await myJob(mine.id, staff.detailer);
     expect(one.status).toBe(200);
     expect(await one.json()).toEqual(jobs[1]);
+  });
+
+  it("says which of the Detailer's dots the Job is on: Agreed Work once it's sent or decided", async () => {
+    const fresh = await assignedJob({ step: "checked_in", workStatus: "proposed" });
+    const sent = await assignedJob({ step: "checked_in", workStatus: "proposed" });
+    await pg.db.insert(s.jobEvent).values({
+      jobId: sent.id,
+      kind: "agreed_work",
+      byLoginId: staff.desk.id,
+      at: new Date(),
+      data: { action: "sent", version: 1 },
+    });
+    const agreed = await assignedJob({ step: "checked_in" });
+    const declined = await assignedJob({ step: "checked_in", workStatus: "declined" });
+    const inQc = await assignedJob({ step: "qc" });
+
+    const stages = [];
+    for (const job of [fresh, sent, agreed, declined, inQc]) {
+      const res = await myJob(job.id, staff.detailer);
+      stages.push(((await res.json()) as DetailerJob).stage);
+    }
+    expect(stages).toEqual(["check_in", "agreed_work", "agreed_work", "agreed_work", "qc"]);
   });
 
   it("never sends the Customer's phone, Points or history", async () => {

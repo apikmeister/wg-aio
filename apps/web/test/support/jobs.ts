@@ -158,3 +158,39 @@ export function clubJobBody(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+
+// what a Detailer is shown: a first name, and never a phone, Points or history
+export function detailerJobBody(over: Record<string, unknown> = {}) {
+  const step = (over.step as string | undefined) ?? "in_progress";
+  return {
+    id: JOB,
+    code: "JQ7K2M9X",
+    step,
+    stage: step === "checked_in" ? "check_in" : step,
+    bay: { id: id(1301), code: "G2" },
+    start: myt("2026-12-12", "10:00"),
+    end: myt("2026-12-12", "20:30"),
+    customer: { firstName: "Ahmad" },
+    vehicle: { make: "Honda", model: "Civic FE", colour: "White", plate: "WXY 8812" },
+    damageNotes: "Scratch on the rear bumper",
+    agreedWork: {
+      version: 2,
+      status: "agreed",
+      lines: [...BOOKED_LINES, SCRATCH_LINE].map(({ name, customDescription, durationMin }) => ({
+        name,
+        customDescription,
+        durationMin,
+      })),
+    },
+    photos: [
+      { id: PHOTO[0], purpose: "job_before" },
+      { id: PHOTO[1], purpose: "job_before" },
+    ],
+    ...over,
+  };
+}
+
+export const photoLinkBody = (photoId: string) => ({
+  url: `https://bucket.example.test/clean/${photoId}.webp?sig=1`,
+  expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+});

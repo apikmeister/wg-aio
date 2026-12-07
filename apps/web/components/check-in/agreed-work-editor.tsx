@@ -9,7 +9,7 @@ import { localName } from "@/lib/club";
 import { formatRm } from "@/lib/format";
 import { lineName } from "@/lib/jobs";
 import type { AdminJob, CheckInJob, WorkLine } from "@/lib/jobs";
-import { CheckInProblem } from "./parts";
+import { ScreenProblem } from "@/components/problem-state";
 import { checkInKey } from "./queries";
 
 // work typed in at the counter, with no Service or Quotation behind it
@@ -195,7 +195,7 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
         {dirty && <p className="text-sm text-muted">{t("unsaved")}</p>}
       </div>
 
-      <CheckInProblem error={save.error} />
+      <ScreenProblem messages="checkIn" error={save.error} />
       {editable && (
         <Button
           variant="secondary"

@@ -1,44 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import { chromium, expect, test } from "@playwright/test";
-import type { Browser, BrowserContextOptions, Locator, Page } from "@playwright/test";
-import { ACCESS_CODE } from "../support/demo.js";
+import type { Locator, Page } from "@playwright/test";
+import { demoHub, fitsThePhone, origin, PHONE, photoFiles, resetDemo, signInStaff } from "../support/pages.js";
 
-const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} wasn't set by global setup`);
-  return value;
-};
-
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const AHMAD_PHONE = "+601100001001";
-
-// the same calls the browser makes: from the page's own site, marked as ours
-const fromSite = (site: string) => ({ origin: site, "x-requested-with": "wg-web" });
-
-// each browser gets its own access cookie through the Live Link
-async function demoHub(browser: Browser, options: BrowserContextOptions = {}) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  await page.goto(`${origin("ORIGIN_ROOT")}/enter/${ACCESS_CODE}`);
-  await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
-  return page;
-}
-
-// the earlier beats leave their own Bookings behind, so this one starts from the seed
-async function resetDemo(page: Page) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
-      headers: fromSite(origin("ORIGIN_ROOT")),
-      data: { confirm: "RESET" },
-    });
-    if (res.status() !== 429 || attempt >= 3) {
-      expect(res.status()).toBe(200);
-      return;
-    }
-    const { retryAfterSeconds = 30 } = (await res.json()) as { retryAfterSeconds?: number };
-    await page.waitForTimeout(retryAfterSeconds * 1000 + 500);
-  }
-}
 
 async function signInAhmad(page: Page) {
   await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
@@ -56,16 +21,6 @@ async function signInAhmad(page: Page) {
   await expect(code).toHaveValue(/^\d{6}$/);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
-}
-
-async function signInFrontDesk(browser: Browser) {
-  const page = await demoHub(browser, { permissions: ["camera"] });
-  await page.getByRole("button", { name: "Use Nadia" }).click();
-  await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_ADMIN")}/sign-in`));
-  await expect(page.getByLabel("Password")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(`${origin("ORIGIN_ADMIN")}/board`);
-  return page;
 }
 
 // beat 2's path: Fine Polish and Ceramic Coating at 10:00, the Deposit paid on the mock page
@@ -115,36 +70,6 @@ async function webcamShowing(qr: Locator, path: string) {
   await writeFile(path, Buffer.concat([header, ...Array<Buffer>(10).fill(frame)]));
 }
 
-// three small generated pictures, standing in for the walk-round photos
-async function photoFiles(page: Page) {
-  const urls = await page.evaluate(() =>
-    ["#c0392b", "#2c3e50", "#7f8c8d"].map((colour, i) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 96;
-      canvas.height = 64;
-      const g = canvas.getContext("2d")!;
-      g.fillStyle = colour;
-      g.fillRect(0, 0, 96, 64);
-      g.fillStyle = "#fff";
-      g.fillRect(12 + i * 20, 20, 30, 8);
-      return canvas.toDataURL("image/png");
-    }),
-  );
-  return urls.map((url, i) => ({
-    name: `walk-round-${i + 1}.png`,
-    mimeType: "image/png",
-    buffer: Buffer.from(url.split(",")[1]!, "base64"),
-  }));
-}
-
-async function fitsThePhone(page: Page) {
-  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-}
-
 const rm = (text: string) => Number(/RM\s?([\d,]+\.\d\d)/.exec(text)?.[1]?.replace(/,/g, ""));
 
 test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and follows the Job", async ({
@@ -153,6 +78,7 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
   test.setTimeout(180_000);
 
   const ahmad = await demoHub(browser, PHONE);
+  // the earlier beats leave their own Bookings behind, so this one starts from the seed
   await resetDemo(ahmad);
   await signInAhmad(ahmad);
   await bookTheCivic(ahmad);
@@ -171,7 +97,7 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
 
   try {
     // Nadia opens Check-in from the sidebar and holds the phone up to the webcam
-    const frontDesk = await signInFrontDesk(camera);
+    const frontDesk = await signInStaff(camera, "Nadia", "/board", { permissions: ["camera"] });
     await frontDesk.getByRole("link", { name: "Check-in" }).first().click();
     await expect(frontDesk.getByRole("heading", { level: 1, name: "Check-in" })).toBeVisible();
     const found = frontDesk.getByRole("region", { name: "Booking found" });
@@ -185,7 +111,9 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
     const jobId = new URL(frontDesk.url()).searchParams.get("job")!;
 
     // three photos go straight to the bucket and come back as links
-    await frontDesk.getByLabel("Add before photos").setInputFiles(await photoFiles(frontDesk));
+    await frontDesk
+      .getByLabel("Add before photos")
+      .setInputFiles(await photoFiles(frontDesk, ["walk-round-1.png", "walk-round-2.png", "walk-round-3.png"]));
     const photos = frontDesk.getByRole("region", { name: "Before photos" }).getByRole("img");
     await expect(photos).toHaveCount(3);
     for (const photo of await photos.all()) {

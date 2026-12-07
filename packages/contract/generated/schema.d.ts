@@ -9831,6 +9831,8 @@ export interface components {
             code: string;
             /** @enum {string} */
             step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            /** @enum {string} */
+            stage: "check_in" | "agreed_work" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
             bay: {
                 /** Format: uuid */
                 id: string;

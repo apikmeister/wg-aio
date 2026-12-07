@@ -11,6 +11,8 @@ export type ClubAgreedWork = Json<"/api/club/jobs/{id}/agreed-work", "get">;
 export type ClubJob = Json<"/api/club/jobs/{id}", "get">;
 export type JobPhoto = ClubJob["photos"][number];
 export type JobStep = ClubJob["step"];
+export type DetailerJob = Json<"/api/admin/my-jobs/{id}", "get">;
+export type DetailerStage = DetailerJob["stage"];
 
 // the steps a Job moves through, as the Customer sees them
 export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] as const satisfies JobStep[];
