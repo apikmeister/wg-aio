@@ -6415,6 +6415,7 @@ export interface components {
             id: string;
             code: string;
             name: components["schemas"]["Translated"];
+            doesFilm: boolean;
         };
         Translated: {
             en: string;
@@ -7104,7 +7105,6 @@ export interface components {
         };
         ClubBranch: components["schemas"]["AdminBranch"] & {
             appointmentRecommended: boolean;
-            doesFilm: boolean;
         };
         Photo: {
             /** Format: uuid */

@@ -44,12 +44,16 @@
           },
           "name": {
             "$ref": "#/components/schemas/Translated"
+          },
+          "doesFilm": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "code",
-          "name"
+          "name",
+          "doesFilm"
         ],
         "additionalProperties": false
       },
@@ -2712,14 +2716,10 @@
             "properties": {
               "appointmentRecommended": {
                 "type": "boolean"
-              },
-              "doesFilm": {
-                "type": "boolean"
               }
             },
             "required": [
-              "appointmentRecommended",
-              "doesFilm"
+              "appointmentRecommended"
             ],
             "additionalProperties": false
           }

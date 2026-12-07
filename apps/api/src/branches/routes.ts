@@ -9,7 +9,7 @@ import type { Db } from "../db/client.js";
 import { branch } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 
-const branchName = { id: branch.id, code: branch.code, name: branch.name };
+const branchName = { id: branch.id, code: branch.code, name: branch.name, doesFilm: branch.doesFilm };
 
 async function branchesByName<T extends typeof branchName>(db: Db, fields: T) {
   const rows = await db
@@ -23,7 +23,6 @@ export const memberBranches = (db: Db) =>
   branchesByName(db, {
     ...branchName,
     appointmentRecommended: branch.appointmentRecommended,
-    doesFilm: branch.doesFilm,
   });
 
 export function branchRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "db">) {

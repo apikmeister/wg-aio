@@ -1,4 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import { adminInspectionVisitAvailabilityRoute, adminInspectionVisitRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
@@ -33,18 +34,25 @@ async function waitingForVisit(tx: Tx, requestId: string) {
 export function inspectionVisitRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit, outbox } = deps;
 
-  // the same starts the booking below accepts, with a Bay free for each
-  app.openapi(adminInspectionVisitAvailabilityRoute, async (c) => {
-    const { id } = c.req.valid("param");
-    const { date } = c.req.valid("query");
+  // the request, if this actor may book for it, and the visit starts offered on a day
+  async function visitDay(c: Context<AppEnv>, id: string) {
     const [request] = await db.select().from(quotationRequest).where(eq(quotationRequest.id, id));
     const refused = manageRefusal(c, request);
-    if (refused) return refused;
-
+    if (refused) return { refused };
     const now = await clock.now();
     const { "booking.lead_minutes": leadMin } = await numberSettings(db, ["booking.lead_minutes"]);
     const schedule = await loadBranch(db, request!.branchId, now);
-    const free = await schedule.withFreeBays(db, schedule.slotsOn(date, VISIT_MIN, leadMin * MINUTE), "general");
+    const offered = (day: string) => schedule.slotsOn(day, VISIT_MIN, leadMin * MINUTE);
+    return { request: request!, schedule, offered };
+  }
+
+  // the same starts the booking below accepts, with a Bay free for each
+  app.openapi(adminInspectionVisitAvailabilityRoute, async (c) => {
+    const { date } = c.req.valid("query");
+    const found = await visitDay(c, c.req.valid("param").id);
+    if (found.refused) return found.refused;
+    const { schedule, offered } = found;
+    const free = await schedule.withFreeBays(db, offered(date), "general");
     const hours = schedule.hoursOn(date);
     return c.json(
       {
@@ -59,22 +67,19 @@ export function inspectionVisitRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   app.openapi(adminInspectionVisitRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const [request] = await db.select().from(quotationRequest).where(eq(quotationRequest.id, id));
-    const refused = manageRefusal(c, request);
-    if (refused) return refused;
-    const { branchId, customerId, vehicleId } = request!;
+    const found = await visitDay(c, id);
+    if (found.refused) return found.refused;
+    const { request, schedule } = found;
+    const { branchId, customerId, vehicleId } = request;
 
-    const now = await clock.now();
-    const { "booking.lead_minutes": leadMin } = await numberSettings(db, ["booking.lead_minutes"]);
-    const schedule = await loadBranch(db, branchId, now);
     const start = new Date(c.req.valid("json").start);
-    const offered = schedule.slotsOn(mytDay(start), VISIT_MIN, leadMin * MINUTE);
+    const offered = found.offered(mytDay(start));
     const slot = offered.find((s) => s.start.getTime() === start.getTime());
     if (!slot) return problem(c, 422, "start-not-offered");
     const [car] = await db.select({ sizeClass: vehicle.sizeClass }).from(vehicle).where(eq(vehicle.id, vehicleId));
     const [visit] = await db.select({ id: service.id }).from(service).where(eq(service.code, "inspection_visit"));
 
-    const record = actorAudit(c, audit, request!);
+    const record = actorAudit(c, audit, request);
     const claim: Claim = {
       schedule,
       slot,
