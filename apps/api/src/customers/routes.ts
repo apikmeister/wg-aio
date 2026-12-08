@@ -6,10 +6,12 @@ import { customer } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
+import { customerReadRoutes } from "./reads.js";
 
 // a staff screen behind a role, so saying the phone is taken gives nothing away
 export function customerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
+  customerReadRoutes(app, deps);
 
   app.openapi(customerCreateRoute, async (c) => {
     const who = permittedActor(c, "customer.create");
