@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { demoHub, fitsThePhone, origin, PHONE, resetDemo, signInStaff } from "../support/pages.js";
+import { demoHub, fitsThePhone, origin, PHONE, resetDemo, signInMember, signInStaff } from "../support/pages.js";
 
 const TAN_PHONE = "011-0000 1002";
 const C200 = "2021 Mercedes-Benz C200 Avantgarde";
@@ -9,7 +9,7 @@ const admin = (path: string) => `${origin("ORIGIN_ADMIN")}${path}`;
 const listing = (page: Page, title: string) =>
   page.getByRole("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
-test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Points Pending and the welcome Voucher", async ({
+test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Pending Points and the welcome Voucher, and stays Silver", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -66,6 +66,15 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Point
   await search.press("Enter");
   const messages = hub.getByRole("list", { name: "Dev Inbox" }).getByRole("listitem");
   await expect(messages.filter({ hasText: "您现已成为 WG Club 会员" })).toHaveCount(1);
+
+  // her persona card works now; with no Tier multiplier on a car she stays Silver
+  await hub.goto(`${origin("ORIGIN_ROOT")}/demo`);
+  await signInMember(hub, "Tan Mei Ling");
+  await expect(hub.getByRole("region", { name: "Points" })).toContainText(
+    /1,688 Points pending, available Sat,? 26 Dec 2026/,
+  );
+  await hub.goto(`${origin("ORIGIN_CLUB")}/tier`);
+  await expect(hub.getByRole("region", { name: "Your Tier" })).toContainText("Silver");
   await hub.context().close();
 
   // once more on a phone, in dark mode and BM

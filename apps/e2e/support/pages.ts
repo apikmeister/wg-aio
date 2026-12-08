@@ -68,18 +68,22 @@ export async function signInStaff(
   return page;
 }
 
-export async function signInAhmad(page: Page) {
-  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
+export const signInAhmad = (page: Page) => signInMember(page, "Ahmad Rizal");
+
+// from the Demo Hub, with the persona card asking for the code and filling it in
+export async function signInMember(page: Page, persona: string) {
+  const card = page.getByRole("button", { name: `Use ${persona}` });
+  await card.click();
   await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/sign-in`));
   const code = page.getByLabel("6-digit code");
   const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
-  await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  // an earlier test may have asked for his code a moment ago, so this one may have to wait
+  await card.click();
+  // an earlier test may have asked for their code a moment ago, so this one may have to wait
   await expect(code.or(tooSoon)).toBeVisible();
   if (await tooSoon.isVisible()) {
     const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
     await page.waitForTimeout(seconds * 1000 + 1000);
-    await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
+    await card.click();
   }
   await expect(code).toHaveValue(/^\d{6}$/);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
