@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import { ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
@@ -64,5 +64,48 @@ export const listingStatusRoute = createRoute({
     200: ok("The Listing", AdminListing),
     ...showroomRefusals,
     409: problemResponse("The Listing is sold"),
+  },
+});
+
+export const AdminEnquiry = z
+  .strictObject({
+    id: z.uuid(),
+    listing: z.strictObject({ id: z.uuid(), title: z.string(), status: z.enum(LISTING_STATUSES) }),
+    name: z.string(),
+    // in full: Sales calls or WhatsApps them back
+    phone: z.string(),
+    wantsTestDrive: z.boolean(),
+    // the Customer with this phone, if there is one
+    customerId: z.uuid().nullable(),
+    status: z.enum(ENQUIRY_STATUSES),
+    receivedAt: z.iso.datetime(),
+  })
+  .openapi("AdminEnquiry");
+
+export const AdminEnquiriesQuery = z
+  .strictObject({ status: z.enum(ENQUIRY_STATUSES).optional() })
+  .openapi("AdminEnquiriesQuery");
+
+export const AdminEnquiries = z.strictObject({ enquiries: z.array(AdminEnquiry) }).openapi("AdminEnquiries");
+
+export const adminEnquiriesRoute = createRoute({
+  method: "get",
+  path: "/api/admin/showroom/enquiries",
+  summary: "Enquiries and test-drive requests, newest first, optionally open or closed only. Sales and the Owner.",
+  security: [{ apiKey: [] }],
+  request: { query: AdminEnquiriesQuery },
+  responses: { 200: ok("Enquiries", AdminEnquiries), ...adminRefusals("Not found") },
+});
+
+export const enquiryCloseRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/enquiries/{id}/close",
+  summary: "Close an open Enquiry once Sales has dealt with it",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Enquiry", AdminEnquiry),
+    ...adminRefusals("No such Enquiry"),
+    409: problemResponse("Already closed"),
   },
 });

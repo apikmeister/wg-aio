@@ -1,12 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
-import { json } from "./auth-support.js";
+import { freshIp, json } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
+import { fakePhone, makeCustomer } from "./fixtures.js";
 import { config } from "./support.js";
 
 const pg = useDb();
@@ -92,5 +93,114 @@ describe("Listings", () => {
     const res = await setStatus(sold.id, "available");
     expect(res.status).toBe(409);
     expect(await problemType(res)).toBe("/problems/listing-sold");
+  });
+});
+
+type Enquiry = {
+  id: string;
+  listing: { id: string; title: string; status: string };
+  name: string;
+  phone: string;
+  wantsTestDrive: boolean;
+  customerId: string | null;
+  status: string;
+};
+
+const enquire = (body: Record<string, unknown>, ip = freshIp()) =>
+  t.post("root", "/api/public/enquiries", { body, ip });
+
+const enquiries = async (who: Cookie, query = "") => {
+  const res = await t.get("admin", `/api/admin/showroom/enquiries${query}`, { cookie: who.cookie });
+  expect(res.status).toBe(200);
+  return (await json<{ enquiries: Enquiry[] }>(res)).enquiries;
+};
+
+describe("public Enquiries", () => {
+  it("takes a test-drive request from the public site, linked to the Customer whose phone it is", async () => {
+    const car = await makeListing();
+    const known = await makeCustomer(pg.db, { name: "Rajesh Kumar" });
+    // typed the way people write it: 011-0000 1234
+    const local = `0${known.phone.slice(3, 5)}-${known.phone.slice(5, 9)} ${known.phone.slice(9)}`;
+    const res = await enquire({ listingId: car.id, name: "Rajesh", phone: local, wantsTestDrive: true });
+    expect(res.status).toBe(201);
+    expect(await json(res)).toEqual({ name: "Rajesh" });
+    const mine = (await enquiries(staff.sales, "?status=open")).filter((e) => e.listing.id === car.id);
+    expect(mine).toEqual([
+      expect.objectContaining({
+        listing: { id: car.id, title: "2021 Mercedes-Benz C200 Avantgarde", status: "available" },
+        name: "Rajesh",
+        phone: known.phone,
+        wantsTestDrive: true,
+        customerId: known.id,
+        status: "open",
+      }),
+    ]);
+  });
+
+  it("leaves a stranger's Enquiry unlinked", async () => {
+    const car = await makeListing();
+    const res = await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
+    expect(res.status).toBe(201);
+    expect((await enquiries(staff.owner)).find((e) => e.listing.id === car.id)).toMatchObject({ customerId: null });
+  });
+
+  it("refuses a phone that isn't a Malaysian mobile, a car that's sold or a draft, and bad input", async () => {
+    const car = await makeListing();
+    for (const phone of ["+6531234567", "03-1234 5678", "not a phone", "+60 11-0000"]) {
+      const res = await enquire({ listingId: car.id, name: "Nurul", phone, wantsTestDrive: false });
+      expect(res.status, phone).toBe(422);
+      expect(await problemType(res)).toBe("/problems/invalid-phone");
+    }
+    for (const status of ["sold", "draft"] as const) {
+      const gone = await makeListing({ status });
+      const res = await enquire({ listingId: gone.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
+      expect(res.status, status).toBe(status === "sold" ? 422 : 404);
+    }
+    const extra = await enquire({ listingId: car.id, name: "N", phone: fakePhone(), wantsTestDrive: true, x: 1 });
+    expect(extra.status).toBe(400);
+    expect((await enquire({ listingId: car.id, name: "", phone: fakePhone(), wantsTestDrive: true })).status).toBe(400);
+    expect((await enquiries(staff.sales)).filter((e) => e.listing.id === car.id)).toEqual([]);
+  });
+
+  it("is limited per phone and per client IP", async () => {
+    const car = await makeListing();
+    const phone = fakePhone();
+    const send = (ip: string, to = phone) =>
+      enquire({ listingId: car.id, name: "Nurul", phone: to, wantsTestDrive: false }, ip);
+    for (let i = 0; i < 3; i++) expect((await send(freshIp())).status).toBe(201);
+    const perPhone = await send(freshIp());
+    expect(perPhone.status).toBe(429);
+    expect(Number(perPhone.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    const ip = freshIp();
+    for (let i = 0; i < 10; i++) expect((await send(ip, fakePhone())).status).toBe(201);
+    expect((await send(ip, fakePhone())).status).toBe(429);
+    expect((await send(freshIp(), fakePhone())).status).toBe(201);
+  });
+
+  it("is taken only from the public site", async () => {
+    const car = await makeListing();
+    const body = { listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false };
+    for (const site of ["club", "admin"] as const) {
+      expect((await t.post(site, "/api/public/enquiries", { body, ip: freshIp() })).status, site).toBe(403);
+    }
+  });
+});
+
+describe("Enquiries", () => {
+  it("lets Sales close an open Enquiry, once", async () => {
+    const car = await makeListing();
+    await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
+    const [open] = (await enquiries(staff.sales, "?status=open")).filter((e) => e.listing.id === car.id);
+    const close = () =>
+      t.post("admin", `/api/admin/showroom/enquiries/${open!.id}/close`, { cookie: staff.sales.cookie });
+    const res = await close();
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ id: open!.id, status: "closed" });
+    expect((await enquiries(staff.sales, "?status=open")).map((e) => e.id)).not.toContain(open!.id);
+    expect((await enquiries(staff.sales, "?status=closed")).map((e) => e.id)).toContain(open!.id);
+    const again = await close();
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/enquiry-closed");
   });
 });

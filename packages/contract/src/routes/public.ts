@@ -1,5 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { BAY_TYPES, SERVICE_PRICING, SIZE_CLASSES } from "../enums.js";
+import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
@@ -39,6 +41,35 @@ export const CatalogueService = z
   .openapi("CatalogueService");
 
 export const Catalogue = z.strictObject({ services: z.array(CatalogueService) }).openapi("Catalogue");
+
+// the phone is checked on the server as a Malaysian mobile, however it was typed
+export const PublicEnquiryBody = z
+  .strictObject({
+    listingId: z.uuid(),
+    name: z.string().trim().min(1).max(100),
+    phone: z.string().trim().min(1).max(30),
+    wantsTestDrive: z.boolean(),
+  })
+  .openapi("PublicEnquiryBody");
+
+export const PublicEnquiryReceipt = z.strictObject({ name: z.string() }).openapi("PublicEnquiryReceipt");
+
+export const publicEnquiryRoute = createRoute({
+  method: "post",
+  path: "/api/public/enquiries",
+  summary:
+    "A question or test-drive request about a Listing, from the public site. Limited per client IP and per phone. Whether the phone is a known Customer is never said.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(PublicEnquiryBody) },
+  responses: {
+    201: ok("Received", PublicEnquiryReceipt),
+    400: problemResponse("Invalid input"),
+    403: problemResponse("Not the public site, or no Origin"),
+    404: problemResponse("No such Listing on the public site"),
+    422: problemResponse("Not a Malaysian mobile number, or the car is sold"),
+    429: problemResponse("Too many Enquiries from this IP or for this phone; Retry-After says when"),
+  },
+});
 
 export const publicCatalogueRoute = createRoute({
   method: "get",
