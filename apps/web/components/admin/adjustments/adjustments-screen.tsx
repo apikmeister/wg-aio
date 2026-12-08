@@ -3,9 +3,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
+import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
@@ -29,14 +30,11 @@ export function AdjustmentsScreen() {
   const tStates = useTranslations("states");
   const locale = useLocale();
   const [done, setDone] = useState<{ title: string; text: string } | null>(null);
-  const list = useInfiniteQuery({
-    queryKey: ADJUSTMENTS_KEY,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      dataOrThrow(api.GET("/api/admin/adjustments", { params: { query: pageParam ? { cursor: pageParam } : {} } })),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-  const all = list.data?.pages.flatMap((p) => p.adjustments) ?? [];
+  const { query: list, items: all } = useCursorPages(
+    ADJUSTMENTS_KEY,
+    (cursor) => dataOrThrow(api.GET("/api/admin/adjustments", { params: { query: cursor ? { cursor } : {} } })),
+    (page) => page.adjustments,
+  );
   const pending = all.filter((a) => a.status === "pending");
   const decided = all.filter((a) => a.status !== "pending");
 
@@ -82,16 +80,7 @@ export function AdjustmentsScreen() {
               ))}
             </Panel>
           )}
-          {list.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              isPending={list.isFetchingNextPage}
-              onPress={() => void list.fetchNextPage()}
-            >
-              {t("older")}
-            </Button>
-          )}
+          <LoadOlder query={list} label={t("older")} />
         </>
       )}
     </div>

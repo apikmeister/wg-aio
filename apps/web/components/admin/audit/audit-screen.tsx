@@ -2,8 +2,9 @@
 
 import { Fragment, useId, useState } from "react";
 import { Button, CloseButton, Input, Label, ListBox, Select, TextField } from "@heroui/react";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -51,17 +52,13 @@ function AuditLog({ today }: { today: string }) {
     ...(person ? { actorId: person.id } : {}),
     ...(customer ? { customerId: customer.id } : {}),
   };
-  const log = useInfiniteQuery({
-    queryKey: ["admin", "audit", query],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      dataOrThrow(
-        api.GET("/api/admin/audit", { params: { query: { ...query, ...(pageParam ? { cursor: pageParam } : {}) } } }),
-      ),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    placeholderData: keepPreviousData,
-  });
-  const entries = log.data?.pages.flatMap((p) => p.entries) ?? [];
+  const { query: log, items: entries } = useCursorPages(
+    ["admin", "audit", query],
+    (cursor) =>
+      dataOrThrow(api.GET("/api/admin/audit", { params: { query: { ...query, ...(cursor ? { cursor } : {}) } } })),
+    (page) => page.entries,
+    { keepPrevious: true },
+  );
   // a role without the log gets the refusal and nothing to filter
   const refused = problemInfo(log.error).slug === "forbidden";
 
@@ -112,16 +109,7 @@ function AuditLog({ today }: { today: string }) {
               <EntryRow key={e.id} entry={e} onPerson={setPerson} onCustomer={setCustomer} />
             ))}
           </ul>
-          {log.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              isPending={log.isFetchingNextPage}
-              onPress={() => void log.fetchNextPage()}
-            >
-              {t("older")}
-            </Button>
-          )}
+          <LoadOlder query={log} label={t("older")} />
         </>
       )}
     </>
