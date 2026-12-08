@@ -97,6 +97,14 @@ function PointsCard({ home }: { home: ClubHome }) {
       ) : (
         <p className="text-xs text-muted">{t("topTier")}</p>
       )}
+      <div className="flex flex-wrap gap-2">
+        <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          {t("seePoints")}
+        </Link>
+        <Link href="/tier" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          {t("seeTier")}
+        </Link>
+      </div>
     </section>
   );
 }

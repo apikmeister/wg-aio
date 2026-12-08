@@ -57,6 +57,13 @@ describe("the Member home", () => {
     expect(within(card).getByText(/1,121 Points pending, available Sat, 19 Dec 2026/)).toBeTruthy();
   });
 
+  it("leads from the Points card to the Points and Tier pages", async () => {
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).getByRole("link", { name: "See your Points" }).getAttribute("href")).toBe("/points");
+    expect(within(card).getByRole("link", { name: "Tier and benefits" }).getAttribute("href")).toBe("/tier");
+  });
+
   it("says when there's no Booking yet and offers to book", async () => {
     renderInApp(<MemberHome />);
     const next = await screen.findByRole("region", { name: "Next visit" });

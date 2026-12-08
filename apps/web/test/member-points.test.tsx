@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ClubBackLink } from "@/components/club/nav";
 import { PointsScreen } from "@/components/club/points";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { pointsBody } from "./support/club";
@@ -29,6 +30,11 @@ beforeEach(() => {
 });
 
 describe("the Points page", () => {
+  it("leads back Home", () => {
+    renderInApp(<ClubBackLink />);
+    expect(screen.getByRole("link", { name: /Back to Home/ }).getAttribute("href")).toBe("/");
+  });
+
   it("shows what can be spent now and the balance, both from the server", async () => {
     renderInApp(<PointsScreen />);
     const balance = await screen.findByRole("region", { name: "Ready to spend" });

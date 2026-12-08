@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ClubBackLink } from "@/components/club/nav";
 import { TierScreen } from "@/components/club/tier";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { tierBody } from "./support/club";
@@ -30,6 +31,11 @@ beforeEach(() => {
 });
 
 describe("the Tier page", () => {
+  it("leads back Home", () => {
+    renderInApp(<ClubBackLink />);
+    expect(screen.getByRole("link", { name: /Back to Home/ }).getAttribute("href")).toBe("/");
+  });
+
   it("shows the Tier and the progress on Qualifying Points to the next one, as the server counts them", async () => {
     renderInApp(<TierScreen />);
     const mine = await screen.findByRole("region", { name: "Your Tier" });
