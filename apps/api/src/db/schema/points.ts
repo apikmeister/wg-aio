@@ -85,6 +85,8 @@ export const voucher = pgTable(
     // one Voucher per Job
     usedOnJobId: uuid().unique("voucher_used_on_job"),
     usedOnCarSaleId: uuid(),
+    // the car sale a welcome Voucher came with
+    issuedForCarSaleId: uuid().references(() => carSale.id),
     // what it took off the bill when used, so a later void doesn't move it
     usedValueSen: integer(),
     // the one "Voucher expiring" reminder
@@ -95,6 +97,7 @@ export const voucher = pgTable(
     index().on(t.customerId, t.status, t.expiresAt),
     index().on(t.rewardId),
     index().on(t.expiresAt),
+    index().on(t.issuedForCarSaleId),
     notNegative("voucher_points_spent", t.pointsSpent),
     notNegative("voucher_used_value", t.usedValueSen),
     check(
@@ -102,6 +105,7 @@ export const voucher = pgTable(
       sql`CASE ${t.kind} WHEN 'welcome_ceramic' THEN ${t.rewardId} IS NULL AND ${t.pointsSpent} = 0
         ELSE ${t.rewardId} IS NOT NULL END`,
     ),
+    check("voucher_issued_for_sale", sql`${t.issuedForCarSaleId} IS NULL OR ${t.kind} = 'welcome_ceramic'`),
     check(
       "voucher_used_on",
       sql`num_nonnulls(${t.usedOnJobId}, ${t.usedOnCarSaleId}) = CASE WHEN ${t.status} = 'used' THEN 1 ELSE 0 END`,
