@@ -166,7 +166,7 @@ export function createApp(config: Config, deps: Deps) {
   clubPointsRoutes(app, deps);
   reportRoutes(app, deps);
   adjustmentRoutes(app, config, deps);
-  refundRoutes(app, deps);
+  refundRoutes(app, config, deps);
   auditLogRoutes(app, deps);
   showroomRoutes(app, config, deps);
   customerRoutes(app, deps);

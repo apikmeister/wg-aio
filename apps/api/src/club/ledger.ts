@@ -74,6 +74,7 @@ type LotFields = Pick<
   | "jobId"
   | "carSaleId"
   | "referralId"
+  | "originLotId"
 >;
 type MovementFields = Pick<
   typeof pointsMovement.$inferInsert,
@@ -86,7 +87,7 @@ export type Credit = {
   lot: LotFields;
   // a pending Lot only becomes spendable later
   spendable: boolean;
-  movement: MovementFields & { type: "earn" | "adjust" };
+  movement: MovementFields & { type: "earn" | "adjust" | "return" };
   // source keys are lot:<key>, <type>:<key> and debt_repayment:<key>, so a retry is a no-op
   key: string;
   audit: AuditWriter;
@@ -109,7 +110,7 @@ export async function creditLot(tx: Writer, c: Credit) {
     })
     .returning({ id: pointsLot.id, expiresAt: pointsLot.expiresAt });
 
-  const write = async (type: "earn" | "adjust" | "debt_repayment", points: number, balanceAfter: number) => {
+  const write = async (type: Credit["movement"]["type"] | "debt_repayment", points: number, balanceAfter: number) => {
     const [m] = await tx
       .insert(pointsMovement)
       .values({

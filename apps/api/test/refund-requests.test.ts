@@ -6,9 +6,9 @@ import { createCacheRefresher } from "../src/cache.js";
 import { sha256 } from "../src/auth/tokens.js";
 import { createDueRunner } from "../src/due/runner.js";
 import * as s from "../src/db/schema/index.js";
-import { json, overHttp } from "./auth-support.js";
+import { json, overHttp, PASSWORD } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, problemType } from "./billing.js";
+import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
@@ -23,8 +23,11 @@ const t = gatedApp(pg, (d) => ({
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
 }));
-const { ids, staff, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer } = billingWorld(pg, t);
-const { pointsOf } = overHttp(t);
+const { ids, staff, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer, makeJob } = billingWorld(
+  pg,
+  t,
+);
+const { pointsOf, tierOf } = overHttp(t);
 
 type Json = Record<string, unknown>;
 type Refund = z.infer<typeof RefundRequestView>;
@@ -33,6 +36,9 @@ const HAZE = "Coating haze on the bonnet a few days after collection";
 
 const raise = (body: Json, who: Cookie = staff.manager) =>
   t.post("admin", "/api/admin/refund-requests", { cookie: who.cookie, body });
+
+const approve = (id: string, who: Cookie = staff.owner, password = PASSWORD) =>
+  t.post("admin", `/api/admin/refund-requests/${id}/approve`, { cookie: who.cookie, body: { password } });
 
 const auditOf = async (customerId: string, action: string) => {
   const res = await t.get("admin", `/api/admin/audit?customerId=${customerId}&action=${action}`, {
@@ -43,10 +49,19 @@ const auditOf = async (customerId: string, action: string) => {
 };
 
 // Gold, RM997.50 after the discount: RM100 Deposit online, a RM20 Voucher, 2,000 Points, then RM500 + RM277.50 at the counter
-async function collectedJob() {
-  const { m, job, soonest, later } = await goldPolishAndCoating();
+async function collectedJob(expiring = { soonest: "2028-01-15", voucher: "2027-03-01" }) {
+  const m = await makeClubCustomer("en", "gold");
+  const [later, soonest] = await giveLots(m.customerId, [
+    { points: 2460, expires: "2028-06-01" },
+    { points: 1000, expires: expiring.soonest },
+  ]);
+  const job = await makeJob({ customerId: m.customerId, step: "ready" });
   const token = `voucher-qr-${job.id}`;
-  const voucher = await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, tokenHash: sha256(token) });
+  const voucher = await giveVoucher(m.customerId, {
+    covers: { valueSen: 2000 },
+    tokenHash: sha256(token),
+    expiresAt: new Date(myt(`${expiring.voucher} 12:00`)),
+  });
   const paid = await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
     cookie: staff.desk.cookie,
     body: {
@@ -61,7 +76,7 @@ async function collectedJob() {
   expect(paid.status).toBe(201);
   const collected = await t.post("admin", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie });
   expect(collected.status).toBe(200);
-  return { m, job, voucher, soonest, later };
+  return { m, job, voucher, soonest: soonest!, later: later! };
 }
 
 // made-up Stock, written straight in
@@ -210,6 +225,105 @@ describe("raising a Refund Request on a car sale", () => {
   });
 });
 
+const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
+
+const publicCar = async (id: string) => (await t.get("root", `/api/public/listings/${id}`)).status;
+
+// the Vouchers a Ready Job's bill offers this Customer: a Fine Polish and a Ceramic Coating at the main Branch
+async function vouchersOnNextVisit(customerId: string) {
+  const next = await makeJob({ customerId, step: "ready" });
+  const res = await t.get("admin", `/api/admin/jobs/${next.id}/bill`, { cookie: staff.desk.cookie });
+  expect(res.status).toBe(200);
+  return (await json<{ bill: { vouchers: { id: string }[] } }>(res)).bill.vouchers.map((v) => v.id);
+}
+
+describe("the Owner approving a car sale's refund", () => {
+  it("in full: the money back newest first, Points both ways, the Voucher back and the car back in Stock as a draft", async () => {
+    const { m, car, sale, voucher } = await soldCar();
+    expect(await vouchersOnNextVisit(m.customerId)).toEqual([sale.welcomeVoucher.id]);
+    const raised = await json<Refund>(
+      await raise({ carSaleId: sale.id, amountSen: 16_770_000, reason: "Buyer found a fault" }, staff.sales),
+    );
+    const before = web.calls.length;
+
+    const res = await web.lookDuring(
+      () => publicCar(car.id),
+      () => approve(raised.id),
+    );
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      status: "approved",
+      refunds: [
+        { method: "financing", amountSen: 13_770_000 },
+        { method: "bank_transfer", amountSen: 3_000_000 },
+      ],
+      pointsClawedBack: 1677,
+      lot: { remaining: 0, status: "closed" },
+    });
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([[{ tags: LISTINGS_TAGS }, 404]]);
+
+    expect(await pointsOf(m)).toMatchObject({ balance: 3460, pendingTotal: 0, frozen: 0, debt: 0 });
+    // the sale had moved her up to Gold; the clawback leaves that to the monthly check
+    expect(await tierOf(m)).toMatchObject({ tier: "gold", qualifying: 3460 });
+
+    // the car is Wheelersgate's again, off the public site
+    const garage = await t.get("club", "/api/club/vehicles", { cookie: m.cookie });
+    const models = (await json<{ vehicles: { model: string }[] }>(garage)).vehicles.map((v) => v.model);
+    expect(models).toEqual(["Civic FE"]);
+    const drafts = await t.get("admin", "/api/admin/showroom/listings?status=draft", { cookie: staff.sales.cookie });
+    expect((await json<{ listings: { id: string }[] }>(drafts)).listings.map((l) => l.id)).toContain(car.id);
+    const mine = await t.get("admin", "/api/admin/showroom/my-sales", { cookie: staff.sales.cookie });
+    expect((await json<{ sales: { id: string; status: string }[] }>(mine)).sales).toContainEqual(
+      expect.objectContaining({ id: sale.id, status: "refunded" }),
+    );
+
+    // the car Voucher is back for the next car; the welcome Voucher is gone
+    const lookup = await t.post("admin", "/api/admin/showroom/buyer-lookup", {
+      cookie: staff.sales.cookie,
+      body: { phone: m.phone },
+    });
+    expect(await json(lookup)).toMatchObject({ customer: { vouchers: [expect.objectContaining({ id: voucher.id })] } });
+    expect(await vouchersOnNextVisit(m.customerId)).toEqual([]);
+    for (const action of ["vehicle.transfer.reverse", "voucher.cancel", "voucher.restore", "refund.approve"]) {
+      expect(await auditOf(m.customerId, action), action).toHaveLength(1);
+    }
+  });
+
+  it("in part: RM10,000 back from the financing, 100 Points clawed back, and the car stays sold", async () => {
+    const { m, car, sale, voucher } = await soldCar();
+    const raised = await json<Refund>(
+      await raise({ carSaleId: sale.id, amountSen: 1_000_000, reason: "Scratch on delivery" }, staff.sales),
+    );
+    expect(raised).toMatchObject({ isFull: false });
+    const res = await approve(raised.id);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      refunds: [{ method: "financing", amountSen: 1_000_000 }],
+      pointsClawedBack: 100,
+      lot: { points: 1677, remaining: 1577, status: "pending" },
+    });
+    expect(await pointsOf(m)).toMatchObject({ balance: 1460, pendingTotal: 1577, frozen: 0 });
+    expect(await publicCar(car.id)).toBe(200);
+    const mine = await t.get("admin", "/api/admin/showroom/my-sales", { cookie: staff.sales.cookie });
+    expect((await json<{ sales: { id: string; status: string }[] }>(mine)).sales).toContainEqual(
+      expect.objectContaining({ id: sale.id, status: "partly_refunded" }),
+    );
+    // nothing comes back on a partial refund, and the welcome Voucher stays
+    const lookup = await t.post("admin", "/api/admin/showroom/buyer-lookup", {
+      cookie: staff.sales.cookie,
+      body: { phone: m.phone },
+    });
+    expect((await json<{ customer: { vouchers: { id: string }[] } }>(lookup)).customer.vouchers).not.toContainEqual(
+      expect.objectContaining({ id: voucher.id }),
+    );
+    expect(await vouchersOnNextVisit(m.customerId)).toEqual([sale.welcomeVoucher.id]);
+    // a car sale takes one refund
+    const again = await raise({ carSaleId: sale.id, amountSen: 1000, reason: "More" }, staff.sales);
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/not-refundable");
+  });
+});
+
 const queue = async (who: Cookie, query = "") => {
   const res = await t.get("admin", `/api/admin/refund-requests?${query}`, { cookie: who.cookie });
   expect(res.status).toBe(200);
@@ -264,5 +378,99 @@ describe("the queue", () => {
       cursor = page.nextCursor;
     } while (cursor);
     expect(seen).toEqual(all.map((r) => r.id));
+  });
+});
+
+describe("the Owner approving a Job's refund", () => {
+  it("sends RM300 back through the newest payments and claws back 374 of the 1,096 Points, leaving the rest", async () => {
+    const { m, job } = await collectedJob();
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    expect(await tierOf(m)).toMatchObject({ tier: "gold", qualifying: 4556 });
+
+    const res = await approve(raised.id);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      status: "approved",
+      decidedBy: { id: staff.owner.id },
+      decidedAt: expect.any(String),
+      refunds: [
+        { method: "credit_card", amountSen: 27750 },
+        { method: "duitnow_qr", amountSen: 2250 },
+      ],
+      refundedSen: 30000,
+      pointsClawedBack: 374,
+      lot: { points: 1096, remaining: 722, status: "pending" },
+      canApprove: false,
+      canReject: false,
+    });
+
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 1460, pendingTotal: 722, frozen: 0, debt: 0 });
+    expect(points.movements.map((x) => [x.type, x.category, x.points, x.balanceAfter])[0]).toEqual([
+      "clawback",
+      "job_refund",
+      -374,
+      1460,
+    ]);
+    // the Tier waits for the monthly check
+    expect(await tierOf(m)).toMatchObject({ tier: "gold", qualifying: 4182 });
+
+    // only RM577.50 is left to refund
+    const more = await raise({ jobId: job.id, amountSen: 57751, reason: HAZE });
+    expect(more.status).toBe(422);
+  });
+
+  it("on a full refund sends everything back, the Deposit last, and returns the spent Points and the Voucher", async () => {
+    const { m, job, voucher, soonest } = await collectedJob({ soonest: "2026-12-30", voucher: "2027-03-01" });
+    expect((await pointsOf(m)).expiringSoon).toEqual([]);
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 87750, reason: HAZE }));
+
+    const res = await approve(raised.id);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      status: "approved",
+      isFull: true,
+      refunds: [
+        { method: "credit_card", amountSen: 27750 },
+        { method: "duitnow_qr", amountSen: 50000 },
+        { method: "duitnow_qr", amountSen: 10000 },
+      ],
+      refundedSen: 87750,
+      pointsClawedBack: 1096,
+      lot: { remaining: 0, status: "closed" },
+    });
+
+    // the 2,000 spent come back with their own Lots' expiry, and don't count toward Tier
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({
+      balance: 3460,
+      spendable: 3460,
+      pendingTotal: 0,
+      frozen: 0,
+      debt: 0,
+      expiringSoon: [{ points: 1000, expiresAt: myt("2026-12-30 12:00") }],
+    });
+    expect(
+      points.movements
+        .slice(0, 3)
+        .map((x) => [x.type, x.category, x.points])
+        .sort(),
+    ).toEqual([
+      ["clawback", "job_refund", -1096],
+      ["return", "refund_return", 1000],
+      ["return", "refund_return", 1000],
+    ]);
+    expect(await tierOf(m)).toMatchObject({ tier: "gold", qualifying: 3460 });
+    const returned = await auditOf(m.customerId, "points.return");
+    expect(returned.map((e) => (e.after as Json).originLotId)).toContain(soonest);
+
+    // the Voucher is usable again on the next visit
+    const next = await makeJob({ customerId: m.customerId, step: "ready" });
+    const bill = await t.get("admin", `/api/admin/jobs/${next.id}/bill`, { cookie: staff.desk.cookie });
+    expect((await json<{ bill: { vouchers: { id: string }[] } }>(bill)).bill.vouchers.map((v) => v.id)).toEqual([
+      voucher.id,
+    ]);
+    expect(await auditOf(m.customerId, "voucher.restore")).toHaveLength(1);
+    expect((await raise({ jobId: job.id, amountSen: 1, reason: HAZE })).status).toBe(422);
   });
 });

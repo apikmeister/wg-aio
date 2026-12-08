@@ -1,8 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { refundListRoute, refundRaiseRoute } from "@wg/contract";
+import { refundApproveRoute, refundListRoute, refundRaiseRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { createAuthKit } from "../auth/kit.js";
+import { refusePassword } from "../auth/password-check.js";
 import { can, holdsPermission } from "../auth/permissions.js";
+import type { Config } from "../config.js";
 import { lockCustomer } from "../customers.js";
 import { carSale, customer, job, pointsLot, refundRequest } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -10,6 +14,7 @@ import { badCursor, decodeCursor, encodeCursor, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
+import { approveRefund } from "./approve.js";
 import { earnedLot, paymentsOf } from "./subject.js";
 import type { Subject } from "./subject.js";
 import { oneRefund, raisedMicros, refundView, selectRefunds, visibleTo } from "./view.js";
@@ -17,12 +22,14 @@ import { oneRefund, raisedMicros, refundView, selectRefunds, visibleTo } from ".
 const PAGE = 50;
 
 // a Branch Manager raises on a Job, Sales on a car sale, and the Owner decides with their password
-export function refundRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, audit } = deps;
+export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
+  const { db, clock, audit, cache } = deps;
+  const kit = createAuthKit(config, deps);
 
-  async function subjectOf(body: { jobId: string } | { carSaleId: string }) {
-    if ("jobId" in body) {
-      const [row] = await db.select().from(job).where(eq(job.id, body.jobId));
+  // whose money and Points it is, and whether it can be refunded now
+  async function subjectOf(on: { jobId?: string | null; carSaleId?: string | null }) {
+    if (on.jobId) {
+      const [row] = await db.select().from(job).where(eq(job.id, on.jobId));
       if (!row) return undefined;
       return {
         subject: { jobId: row.id, carSaleId: null } as Subject,
@@ -32,7 +39,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         refundable: row.step === "collected",
       };
     }
-    const [row] = await db.select().from(carSale).where(eq(carSale.id, body.carSaleId));
+    const [row] = await db.select().from(carSale).where(eq(carSale.id, on.carSaleId!));
     if (!row) return undefined;
     return {
       subject: { jobId: null, carSaleId: row.id } as Subject,
@@ -108,6 +115,58 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
     if (refused) return problem(c, refused === "refund-over-paid" ? 422 : 409, refused);
     return c.json(await oneRefund(db, actor, id), 201);
+  });
+
+  // the request, and the Customer and Branch it concerns; the Owner can't decide one for their own Customer
+  async function decidable(c: Context<AppEnv>, id: string) {
+    const { actor } = c.get("auth");
+    if (!actor || !holdsPermission(actor, "refund.approve")) return { refused: problem(c, 403, "forbidden") };
+    const [request] = await db.select().from(refundRequest).where(eq(refundRequest.id, id));
+    if (!request) return { refused: problem(c, 404, "not-found") };
+    const { customerId, branchId } = (await subjectOf(request))!;
+    if (!can(actor, "refund.approve", { customerId }).ok) return { refused: problem(c, 403, "forbidden") };
+    return { actor, customerId, branchId };
+  }
+
+  // the Customer first, as every Points change does, then the request, which must still be open
+  async function stillOpen(tx: Writer, customerId: string, id: string) {
+    await lockCustomer(tx, customerId);
+    const [current] = await tx.select().from(refundRequest).where(eq(refundRequest.id, id)).for("update");
+    if (current!.status !== "open") throw new Conflict("request-closed");
+    return current!;
+  }
+
+  app.openapi(refundApproveRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const found = await decidable(c, id);
+    if ("refused" in found) return found.refused;
+    const { actor, customerId, branchId } = found;
+    const wrong = await refusePassword(kit, c, c.req.valid("json").password);
+    if (wrong) return wrong;
+
+    const now = await clock.now();
+    const record = actorAudit(c, audit, { branchId, customerId });
+    let carTakenBack = false;
+    const refused = await commitOrConflict(
+      db,
+      async (tx) => {
+        const request = await stillOpen(tx, customerId, id);
+        ({ carTakenBack } = await approveRefund(tx, {
+          request,
+          customerId,
+          branchId,
+          actorId: actor.id,
+          now,
+          record,
+          audit,
+          clientIp: c.get("clientIp"),
+        }));
+      },
+      "request-closed",
+    );
+    if (refused) return problem(c, 409, refused);
+    if (carTakenBack) await cache.refresh(["listings"]);
+    return c.json(await oneRefund(db, actor, id), 200);
   });
 
   app.openapi(refundListRoute, async (c) => {
