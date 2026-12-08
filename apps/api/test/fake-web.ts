@@ -1,12 +1,12 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { vi } from "vitest";
 
 export type Refresh = {
   method: string | undefined;
   path: string | undefined;
   authorization: string | undefined;
   body: unknown;
-  // what the look-up set with lookWhileRefreshing saw as the refresh arrived
   seen?: unknown;
 };
 
@@ -37,12 +37,26 @@ export async function startFakeWeb() {
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     calls,
-    answerWith: (code: number) => {
-      status = code;
+    // reads the public site as each refresh arrives, as apps/web would on its next render
+    lookDuring: async <T>(read: () => Promise<unknown>, change: () => T): Promise<Awaited<T>> => {
+      look = read;
+      try {
+        return await change();
+      } finally {
+        look = undefined;
+      }
     },
-    // reads what the public site would get back while a refresh is under way, as apps/web would
-    lookWhileRefreshing: (fn: (() => Promise<unknown>) | undefined) => {
-      look = fn;
+    // keeps the app's error log quiet
+    failing: async <T>(work: () => T, code = 500): Promise<{ result: Awaited<T>; logged: unknown[][] }> => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      status = code;
+      try {
+        const result = await work();
+        return { result, logged: [...logged.mock.calls] as unknown[][] };
+      } finally {
+        status = 200;
+        logged.mockRestore();
+      }
     },
     stop: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };

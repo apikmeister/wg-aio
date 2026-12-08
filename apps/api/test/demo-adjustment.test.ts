@@ -3,9 +3,9 @@ import type { z } from "zod";
 import type { AdjustmentView, AuditEntryView } from "@wg/contract";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
-import { freshIp, json, sessionCookie } from "./auth-support.js";
+import { json } from "./auth-support.js";
 import { useDb } from "./db.js";
-import { DEMO, gatedApp } from "./demo-support.js";
+import { DEMO, gatedApp, personaSession } from "./demo-support.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
@@ -18,15 +18,6 @@ const t = gatedApp(pg, () => ({ demoReset: (ctx) => resetService(ctx), storage: 
 type Adjustment = z.infer<typeof AdjustmentView>;
 type Entry = z.infer<typeof AuditEntryView>;
 
-async function persona(identifier: string) {
-  const res = await t.post("admin", "/api/admin/auth/sign-in", {
-    body: { identifier, password: DEMO.personaPassword },
-    ip: freshIp(),
-  });
-  expect(res.status).toBe(200);
-  return { cookie: sessionCookie(res)! };
-}
-
 let owner: { cookie: string };
 let siewLing: { cookie: string };
 
@@ -38,8 +29,8 @@ beforeAll(async () => {
     realNow: () => t.now(),
   });
   expect((await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" } })).status).toBe(200);
-  owner = await persona("owner@example.test");
-  siewLing = await persona("siewling@example.test");
+  owner = { cookie: await personaSession(t, "owner") };
+  siewLing = { cookie: await personaSession(t, "siewling") };
 }, 120_000);
 
 const pending = async (who: { cookie: string }) =>
