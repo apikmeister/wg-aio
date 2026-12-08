@@ -1678,7 +1678,6 @@
         "listing-not-available": "This car has just been sold or taken off sale. Pick another one.",
         "customer-exists": "A Customer already has this phone. Find them again."
       },
-      "alreadySold": "The {car} has already been sold. Pick another car.",
       "noCars": "No car is for sale right now. Put one up on the <link>Listings</link> page.",
       "split": "Split the payment",
       "removePayment": "Remove payment {n}",
@@ -1692,7 +1691,9 @@
       "pricing": "Pricing the sale",
       "toListings": "See the Listings",
       "toMySales": "My sales",
-      "tooFewPoints": "{name} needs at least {min} spendable Points for a discount on this car."
+      "tooFewPoints": "{name} needs at least {min} spendable Points for a discount on this car.",
+      "notForSale": "The {car} isn't for sale any more. Pick another car.",
+      "pickedNotForSale": "The car you picked isn't for sale any more. Pick another car."
     },
     "listings": {
       "title": "Listings",

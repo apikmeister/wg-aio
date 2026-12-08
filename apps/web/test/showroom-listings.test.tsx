@@ -6,7 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { C200, LISTING_PHOTO, NEW_LISTING, accordListing, listingBody, myt } from "./support/showroom";
+import { C200, LISTING_PHOTO, NEW_LISTING, accordListing, civicListing, listingBody, myt } from "./support/showroom";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/showroom/listings" }));
@@ -72,6 +72,14 @@ describe("the Listings page", () => {
     expect(within(accord).getByText("Sold")).toBeTruthy();
     expect(within(accord).queryByRole("link", { name: "Sell this car" })).toBeNull();
     expect(within(accord).queryAllByRole("button")).toEqual([]);
+  });
+
+  it("offers to sell only the cars on sale, not reserved ones", async () => {
+    listings([civicListing({ status: "reserved" })]);
+    renderInApp(<ListingsScreen />);
+    const civic = await card(/Civic/);
+    expect(within(civic).getByText("Reserved")).toBeTruthy();
+    expect(within(civic).queryByRole("link", { name: "Sell this car" })).toBeNull();
   });
 
   it("adds a car as a draft, with its details and description in each language", async () => {

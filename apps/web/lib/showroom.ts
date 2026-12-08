@@ -34,5 +34,3 @@ export const MY_SALES_KEY = ["admin", "showroom", "my-sales"] as const;
 // "2021 Mercedes-Benz C200 Avantgarde", the way the server titles a car
 export const listingTitle = ({ vehicle: v }: Pick<AdminListing, "vehicle">) =>
   [v.year, v.make, v.model].filter(Boolean).join(" ");
-
-export const isSellable = (status: ListingStatus) => status === "available" || status === "reserved";

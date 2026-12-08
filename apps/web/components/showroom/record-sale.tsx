@@ -19,7 +19,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm, rmInput, toSen } from "@/lib/format";
 import { toIdentifier } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
-import { CAR_SALE_METHODS, LISTINGS_KEY, MY_SALES_KEY, isSellable, listingTitle, lookupBuyer } from "@/lib/showroom";
+import { CAR_SALE_METHODS, LISTINGS_KEY, MY_SALES_KEY, listingTitle, lookupBuyer } from "@/lib/showroom";
 import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCustomer } from "@/lib/showroom";
 import { BuyerCard } from "./buyer-card";
 
@@ -30,23 +30,28 @@ const MOST_LINES = 5;
 export function RecordSaleScreen({ listing }: { listing?: string | undefined }) {
   const t = useTranslations("showroom.sell");
   const listings = useQuery({
-    queryKey: LISTINGS_KEY,
-    queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings")),
+    queryKey: [...LISTINGS_KEY, "available"],
+    queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings", { params: { query: { status: "available" } } })),
   });
   const [listingId, setListingId] = useState<string | null>(listing ?? null);
   const [buyer, setBuyer] = useState<SalesCustomer | null>(null);
-  const [sold, setSold] = useState<CarSaleRecorded | null>(null);
+  const [sold, setSold] = useState<{ sale: CarSaleRecorded; car: AdminListing } | null>(null);
 
-  const picked = listings.data?.listings.find((l) => l.id === listingId) ?? null;
-  // the server's word on the car decides; one sold meanwhile drops out
-  const car = picked && isSellable(picked.status) ? picked : null;
-  const gone = picked && !car ? picked : null;
+  // the server's word on the car decides; one sold or reserved meanwhile drops out
+  const car = listings.data?.listings.find((l) => l.id === listingId) ?? null;
+  // kept so a car that drops out can still be named
+  const [seen, setSeen] = useState<AdminListing | null>(null);
+  if (car && car !== seen) setSeen(car);
+  let gone: string | null = null;
+  if (listings.data && listingId && !car) {
+    gone = seen?.id === listingId ? t("notForSale", { car: listingTitle(seen) }) : t("pickedNotForSale");
+  }
 
   let body;
   if (!listings.data) {
     body = <QueryState query={listings} rows={4} />;
-  } else if (sold && picked && buyer) {
-    body = <Sold sale={sold} car={picked} buyer={buyer} />;
+  } else if (sold && buyer) {
+    body = <Sold sale={sold.sale} car={sold.car} buyer={buyer} />;
   } else {
     body = (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -56,7 +61,7 @@ export function RecordSaleScreen({ listing }: { listing?: string | undefined }) 
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           {car && buyer ? (
-            <Checkout car={car} buyer={buyer} onSold={setSold} />
+            <Checkout car={car} buyer={buyer} onSold={(sale) => setSold({ sale, car })} />
           ) : (
             <Panel title={t("summary")} body={t("summaryEmpty")} live={false} />
           )}
@@ -84,23 +89,22 @@ function CarPicker({
 }: {
   listings: AdminListing[];
   value: string | null;
-  gone: AdminListing | null;
+  gone: string | null;
   onChange: (id: string) => void;
 }) {
   const t = useTranslations("showroom.sell");
   const locale = useLocale();
-  const forSale = listings.filter((l) => isSellable(l.status));
   return (
     <Panel title={t("car")} live={false}>
       {gone && (
         <Alert status="warning" role="alert">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>{t("alreadySold", { car: listingTitle(gone) })}</Alert.Title>
+            <Alert.Title>{gone}</Alert.Title>
           </Alert.Content>
         </Alert>
       )}
-      {forSale.length === 0 && (
+      {listings.length === 0 && (
         <p className="text-sm text-muted">
           {t.rich("noCars", {
             link: (text) => (
@@ -112,7 +116,7 @@ function CarPicker({
         </p>
       )}
       <RadioGroup aria-label={t("car")} value={value} onChange={onChange} className="flex flex-col gap-2">
-        {forSale.map((l) => (
+        {listings.map((l) => (
           <RadioOption key={l.id} value={l.id}>
             {listingTitle(l)} · <span className="tabular-nums">{formatRm(l.priceSen, locale)}</span>
           </RadioOption>

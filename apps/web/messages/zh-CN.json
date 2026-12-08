@@ -1679,7 +1679,6 @@
         "listing-not-available": "这辆车刚刚售出或已下架。请选择另一辆。",
         "customer-exists": "已有客户使用这个电话号码。请重新查找。"
       },
-      "alreadySold": "{car} 已经售出。请选择另一辆车。",
       "noCars": "现在没有在售车辆。请在<link>在售车辆</link>页面上架一辆。",
       "split": "拆分付款",
       "removePayment": "删除第 {n} 笔付款",
@@ -1693,7 +1692,9 @@
       "pricing": "正在计算价格",
       "toListings": "查看在售车辆",
       "toMySales": "我的销售",
-      "tooFewPoints": "{name} 需要至少 {min} 可用积分，才能在这辆车上使用积分折扣。"
+      "tooFewPoints": "{name} 需要至少 {min} 可用积分，才能在这辆车上使用积分折扣。",
+      "notForSale": "{car} 已不再出售。请选择另一辆车。",
+      "pickedNotForSale": "您选择的车辆已不再出售。请选择另一辆车。"
     },
     "listings": {
       "title": "在售车辆",

@@ -11,7 +11,7 @@ import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatCount, formatRm } from "@/lib/format";
-import { LISTINGS_KEY, isSellable, listingTitle } from "@/lib/showroom";
+import { LISTINGS_KEY, listingTitle } from "@/lib/showroom";
 import type { AdminListing, ListingStatus } from "@/lib/showroom";
 import { ListingForm } from "./listing-form";
 
@@ -189,7 +189,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       ) : (
         listing.status !== "sold" && (
           <div className="flex flex-wrap gap-2">
-            {isSellable(listing.status) && (
+            {listing.status === "available" && (
               <Link
                 href={`/showroom/sell?listing=${listing.id}`}
                 className={buttonVariants({ variant: "primary", size: "sm" })}

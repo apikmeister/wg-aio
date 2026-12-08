@@ -39,13 +39,17 @@ const found = (over: Record<string, unknown> = {}) =>
     body: { status: "found", customer: buyerBody(over) },
   });
 
+// the server filters by status, as the screen asks it to
+const listingsOf = (listings: ReturnType<typeof listingBody>[]) =>
+  backend.on("GET /api/admin/showroom/listings", (call) => {
+    const status = call.query.get("status");
+    return { status: 200, body: { listings: listings.filter((l) => !status || l.status === status) } };
+  });
+
 beforeEach(() => {
   backend.reset();
   vi.clearAllMocks();
-  backend.on("GET /api/admin/showroom/listings", {
-    status: 200,
-    body: { listings: [civicListing(), accordListing(), listingBody()] },
-  });
+  listingsOf([civicListing(), accordListing(), listingBody()]);
   backend.on("POST /api/admin/showroom/sales/preview", (call) => ({
     status: 200,
     body: previewBody({ points: (call.body as { points: number }).points }),
@@ -331,21 +335,25 @@ describe("Record a sale", () => {
     expect((within(cars).getByRole("radio", { name: C200_NAME }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it("says so when the car asked for has already been sold", async () => {
+  it("offers only the cars on sale, not reserved ones", async () => {
+    listingsOf([civicListing({ status: "reserved" }), listingBody(), accordListing()]);
+    renderInApp(<RecordSaleScreen />);
+    const cars = await screen.findByRole("radiogroup", { name: "Car" });
+    expect(within(cars).getAllByRole("radio")).toHaveLength(1);
+    expect(within(cars).getByRole("radio", { name: C200_NAME })).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/showroom/listings")[0]?.query.get("status")).toBe("available");
+  });
+
+  it("says so when the car asked for isn't for sale any more", async () => {
     renderInApp(<RecordSaleScreen listing={ACCORD} />);
-    expect(
-      await screen.findByText("The 2021 Honda Accord 1.5 TC-P has already been sold. Pick another car."),
-    ).toBeTruthy();
+    expect(await screen.findByText("The car you picked isn't for sale any more. Pick another car.")).toBeTruthy();
     expect(screen.queryByRole("radio", { name: /Accord/ })).toBeNull();
   });
 
   it("drops a car someone else sold first, once the server refuses the sale", async () => {
     found();
     backend.on("POST /api/admin/showroom/sales", () => {
-      backend.on("GET /api/admin/showroom/listings", {
-        status: 200,
-        body: { listings: [civicListing(), listingBody({ status: "sold" })] },
-      });
+      listingsOf([civicListing(), listingBody({ status: "sold" })]);
       return problemReply("listing-not-available", 422);
     });
     renderInApp(<RecordSaleScreen />);
@@ -357,7 +365,7 @@ describe("Record a sale", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
 
     expect(
-      await screen.findByText("The 2021 Mercedes-Benz C200 Avantgarde has already been sold. Pick another car."),
+      await screen.findByText("The 2021 Mercedes-Benz C200 Avantgarde isn't for sale any more. Pick another car."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Record sale" })).toBeNull();
   });
@@ -368,7 +376,7 @@ describe("Record a sale", () => {
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
-    backend.on("GET /api/admin/showroom/listings", { status: 200, body: { listings: [listingBody()] } });
+    listingsOf([listingBody()]);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("radiogroup", { name: "Car" })).toBeTruthy();
   });
@@ -380,7 +388,7 @@ describe("Record a sale", () => {
   });
 
   it("says when there's no car for sale", async () => {
-    backend.on("GET /api/admin/showroom/listings", { status: 200, body: { listings: [accordListing()] } });
+    listingsOf([accordListing()]);
     renderInApp(<RecordSaleScreen />);
     expect(await screen.findByText(/^No car is for sale right now\. Put one up on the/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Listings" }).getAttribute("href")).toBe("/showroom/listings");

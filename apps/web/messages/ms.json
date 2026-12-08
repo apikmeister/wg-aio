@@ -1679,7 +1679,6 @@
         "listing-not-available": "Kereta ini baru sahaja dijual atau ditarik daripada jualan. Pilih kereta lain.",
         "customer-exists": "Sudah ada Pelanggan dengan nombor ini. Cari mereka semula."
       },
-      "alreadySold": "{car} sudah dijual. Pilih kereta lain.",
       "noCars": "Tiada kereta untuk dijual sekarang. Letakkan satu di halaman <link>Senarai kereta</link>.",
       "split": "Bahagikan bayaran",
       "removePayment": "Buang bayaran {n}",
@@ -1693,7 +1692,9 @@
       "pricing": "Mengira harga jualan",
       "toListings": "Lihat senarai kereta",
       "toMySales": "Jualan saya",
-      "tooFewPoints": "{name} perlu sekurang-kurangnya {min} Mata yang boleh dibelanjakan untuk diskaun kereta ini."
+      "tooFewPoints": "{name} perlu sekurang-kurangnya {min} Mata yang boleh dibelanjakan untuk diskaun kereta ini.",
+      "notForSale": "{car} tidak lagi dijual. Pilih kereta lain.",
+      "pickedNotForSale": "Kereta yang anda pilih tidak lagi dijual. Pilih kereta lain."
     },
     "listings": {
       "title": "Senarai kereta",
