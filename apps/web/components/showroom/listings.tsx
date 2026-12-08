@@ -6,7 +6,7 @@ import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { PhotoUpload } from "@/components/jobs/photo-upload";
+import { PhotoUpload } from "@/components/photo-upload";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";

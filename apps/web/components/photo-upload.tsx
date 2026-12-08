@@ -6,8 +6,8 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
 import { ProblemAlert } from "@/components/problem-state";
 import { problemInfo } from "@/lib/api/browser";
-import { PHOTO_TYPES, takePicked, uploadJobPhoto } from "@/lib/uploads";
-import type { JobPhotoPurpose } from "@/lib/uploads";
+import { PHOTO_TYPES, takePicked, uploadPhoto } from "@/lib/uploads";
+import type { UploadPurpose } from "@/lib/uploads";
 
 type Texts = {
   add: string;
@@ -24,7 +24,7 @@ export function PhotoUpload({
   onSettled,
 }: {
   ownerId: string;
-  purpose: JobPhotoPurpose;
+  purpose: UploadPurpose;
   texts: Texts;
   onSettled: () => Promise<unknown>;
 }) {
@@ -36,7 +36,7 @@ export function PhotoUpload({
     mutationFn: async (files: File[]) => {
       setProgress({ done: 0, total: files.length });
       for (const [i, file] of files.entries()) {
-        await uploadJobPhoto(ownerId, file, purpose);
+        await uploadPhoto(ownerId, file, purpose);
         setProgress({ done: i + 1, total: files.length });
       }
     },

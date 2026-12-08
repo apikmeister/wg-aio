@@ -11,5 +11,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RecordSalePage({ searchParams }: { searchParams: Promise<Search> }) {
   const { listing } = await searchParams;
-  return <RecordSaleScreen listing={typeof listing === "string" && isUuid(listing) ? listing : undefined} />;
+  return <RecordSaleScreen listingId={typeof listing === "string" && isUuid(listing) ? listing : undefined} />;
 }

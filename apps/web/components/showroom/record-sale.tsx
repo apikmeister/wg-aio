@@ -27,24 +27,24 @@ type Line = { method: CarSaleMethod; amount: string; reference: string };
 const NEW_LINE: Line = { method: "bank_transfer", amount: "", reference: "" };
 const MOST_LINES = 5;
 
-export function RecordSaleScreen({ listing }: { listing?: string | undefined }) {
+export function RecordSaleScreen({ listingId }: { listingId?: string | undefined }) {
   const t = useTranslations("showroom.sell");
   const listings = useQuery({
     queryKey: [...LISTINGS_KEY, "available"],
     queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings", { params: { query: { status: "available" } } })),
   });
-  const [listingId, setListingId] = useState<string | null>(listing ?? null);
+  const [pickedId, setPickedId] = useState<string | null>(listingId ?? null);
   const [buyer, setBuyer] = useState<SalesCustomer | null>(null);
   const [sold, setSold] = useState<{ sale: CarSaleRecorded; car: AdminListing } | null>(null);
 
   // the server's word on the car decides; one sold or reserved meanwhile drops out
-  const car = listings.data?.listings.find((l) => l.id === listingId) ?? null;
+  const car = listings.data?.listings.find((l) => l.id === pickedId) ?? null;
   // kept so a car that drops out can still be named
   const [seen, setSeen] = useState<AdminListing | null>(null);
   if (car && car !== seen) setSeen(car);
   let gone: string | null = null;
-  if (listings.data && listingId && !car) {
-    gone = seen?.id === listingId ? t("notForSale", { car: listingTitle(seen) }) : t("pickedNotForSale");
+  if (listings.data && pickedId && !car) {
+    gone = seen?.id === pickedId ? t("notForSale", { car: listingTitle(seen) }) : t("pickedNotForSale");
   }
 
   let body;
@@ -56,7 +56,7 @@ export function RecordSaleScreen({ listing }: { listing?: string | undefined }) 
     body = (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <CarPicker listings={listings.data.listings} value={listingId} gone={gone} onChange={setListingId} />
+          <CarPicker listings={listings.data.listings} value={pickedId} gone={gone} onChange={setPickedId} />
           <BuyerFinder buyer={buyer} onBuyer={setBuyer} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">

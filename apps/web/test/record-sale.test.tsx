@@ -367,7 +367,7 @@ describe("Record a sale", () => {
 
   it("starts from the car picked on the Listings page", async () => {
     found();
-    renderInApp(<RecordSaleScreen listing={C200} />);
+    renderInApp(<RecordSaleScreen listingId={C200} />);
     const cars = await screen.findByRole("radiogroup", { name: "Car" });
     expect((within(cars).getByRole("radio", { name: C200_NAME }) as HTMLInputElement).checked).toBe(true);
   });
@@ -382,7 +382,7 @@ describe("Record a sale", () => {
   });
 
   it("says so when the car asked for isn't for sale any more", async () => {
-    renderInApp(<RecordSaleScreen listing={ACCORD} />);
+    renderInApp(<RecordSaleScreen listingId={ACCORD} />);
     expect(await screen.findByText("The car you picked isn't for sale any more. Pick another car.")).toBeTruthy();
     expect(screen.queryByRole("radio", { name: /Accord/ })).toBeNull();
   });
