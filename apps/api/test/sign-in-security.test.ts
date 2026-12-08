@@ -156,16 +156,14 @@ describe("sign-in security", () => {
     // more than a page of newer sign-ins doesn't push it out
     t.advance(5 * MINUTE);
     const later = t.now();
-    await pg.db
-      .insert(auditLog)
-      .values(
-        Array.from({ length: 60 }, () => ({
-          action: "auth.sign_in",
-          after: { site: "admin" },
-          realAt: later,
-          demoAt: later,
-        })),
-      );
+    await pg.db.insert(auditLog).values(
+      Array.from({ length: 60 }, () => ({
+        action: "auth.sign_in",
+        after: { site: "admin" },
+        realAt: later,
+        demoAt: later,
+      })),
+    );
 
     const view = await viewOf();
     expect(view.events.some((e) => e.kind === "locked" && e.login?.id === desk.id)).toBe(false);
