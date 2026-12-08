@@ -1681,7 +1681,11 @@
         "listing-not-available": "Kereta ini baru sahaja dijual atau ditarik daripada jualan. Pilih kereta lain.",
         "customer-exists": "Sudah ada Pelanggan dengan nombor ini. Cari mereka semula."
       },
-      "alreadySold": "{car} sudah dijual. Pilih kereta lain."
+      "alreadySold": "{car} sudah dijual. Pilih kereta lain.",
+      "noCars": "Tiada kereta untuk dijual sekarang. Letakkan satu di halaman <link>Senarai kereta</link>.",
+      "split": "Bahagikan bayaran",
+      "removePayment": "Buang bayaran {n}",
+      "mustAddUp": "Jumlah semua bayaran mesti sama tepat dengan jumlah bersih. Pelayan akan menyemaknya."
     }
   }
 }

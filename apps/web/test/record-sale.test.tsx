@@ -164,6 +164,45 @@ describe("Record a sale", () => {
     });
   });
 
+  it("splits the money across bank transfer, financing and card, each with its reference", async () => {
+    found();
+    backend.on("POST /api/admin/showroom/sales", (call) =>
+      (call.body as { payments: unknown[] }).payments.length === 3
+        ? { status: 201, body: recordedBody() }
+        : problemReply("payments-mismatch", 422),
+    );
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+    await waitFor(() => expect(line("Net amount")).toMatch(/^RM\s168,800\.00$/));
+
+    const pay = (n: number, method: string, amount: string, reference: string) => {
+      const group = screen.getByRole("group", { name: `Payment ${n}` });
+      fireEvent.click(within(group).getByRole("radio", { name: method }));
+      fireEvent.change(within(group).getByRole("textbox", { name: "Amount (RM)" }), { target: { value: amount } });
+      fireEvent.change(within(group).getByRole("textbox", { name: "Reference" }), { target: { value: reference } });
+    };
+    pay(1, "Bank transfer", "20000", "TT-0005");
+    fireEvent.click(screen.getByRole("button", { name: "Split the payment" }));
+    pay(2, "Financing", "140000", "LOAN-0005");
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+    expect(
+      await screen.findByText("The payments don't add up to the net amount. Check them and try again."),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Split the payment" }));
+    pay(3, "Card", "8800", "CARD-0005");
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+    await screen.findByRole("status", { name: "Sold to Chong Wai Mun (demo)" });
+    expect(backend.callsTo("POST /api/admin/showroom/sales").at(-1)?.body).toMatchObject({
+      payments: [
+        { method: "bank_transfer", amountSen: 2000000, reference: "TT-0005" },
+        { method: "financing", amountSen: 14000000, reference: "LOAN-0005" },
+        { method: "card", amountSen: 880000, reference: "CARD-0005" },
+      ],
+    });
+  });
+
   it("offers no discount to a buyer in Points Debt", async () => {
     found({ pointsDebt: true });
     renderInApp(<RecordSaleScreen />);
@@ -245,5 +284,37 @@ describe("Record a sale", () => {
       await screen.findByText("The 2021 Mercedes-Benz C200 Avantgarde has already been sold. Pick another car."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Record sale" })).toBeNull();
+  });
+
+  it("shows a skeleton while loading, and a retry with the trace id when loading fails", async () => {
+    backend.on("GET /api/admin/showroom/listings", problemReply("internal", 500));
+    renderInApp(<RecordSaleScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    backend.on("GET /api/admin/showroom/listings", { status: 200, body: { listings: [listingBody()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("radiogroup", { name: "Car" })).toBeTruthy();
+  });
+
+  it("says when the role can't record sales", async () => {
+    backend.on("GET /api/admin/showroom/listings", problemReply("forbidden", 403));
+    renderInApp(<RecordSaleScreen />);
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+  });
+
+  it("says when there's no car for sale", async () => {
+    backend.on("GET /api/admin/showroom/listings", { status: 200, body: { listings: [accordListing()] } });
+    renderInApp(<RecordSaleScreen />);
+    expect(await screen.findByText(/^No car is for sale right now\. Put one up on the/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Listings" }).getAttribute("href")).toBe("/showroom/listings");
+  });
+
+  it("reads in Chinese too", async () => {
+    found();
+    renderInApp(<RecordSaleScreen />, "zh-CN");
+    expect(await screen.findByRole("heading", { level: 1, name: "记录销售" })).toBeTruthy();
+    expect(await screen.findByRole("radiogroup", { name: "车辆" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "查找买家" })).toBeTruthy();
   });
 });

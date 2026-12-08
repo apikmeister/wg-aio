@@ -1681,7 +1681,11 @@
         "listing-not-available": "这辆车刚刚售出或已下架。请选择另一辆。",
         "customer-exists": "已有客户使用这个电话号码。请重新查找。"
       },
-      "alreadySold": "{car} 已经售出。请选择另一辆车。"
+      "alreadySold": "{car} 已经售出。请选择另一辆车。",
+      "noCars": "现在没有在售车辆。请在<link>在售车辆</link>页面上架一辆。",
+      "split": "拆分付款",
+      "removePayment": "删除第 {n} 笔付款",
+      "mustAddUp": "所有付款合计必须正好等于净额，服务器会核对。"
     }
   }
 }

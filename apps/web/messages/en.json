@@ -1680,7 +1680,11 @@
         "listing-not-available": "This car has just been sold or taken off sale. Pick another one.",
         "customer-exists": "A Customer already has this phone. Find them again."
       },
-      "alreadySold": "The {car} has already been sold. Pick another car."
+      "alreadySold": "The {car} has already been sold. Pick another car.",
+      "noCars": "No car is for sale right now. Put one up on the <link>Listings</link> page.",
+      "split": "Split the payment",
+      "removePayment": "Remove payment {n}",
+      "mustAddUp": "Together the payments must come to exactly the net amount. The server checks them."
     }
   }
 }

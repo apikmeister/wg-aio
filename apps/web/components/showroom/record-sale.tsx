@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +20,7 @@ import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCu
 
 type Line = { method: CarSaleMethod; amount: string; reference: string };
 const NEW_LINE: Line = { method: "bank_transfer", amount: "", reference: "" };
+const MOST_LINES = 5;
 
 export function RecordSaleScreen({ listing }: { listing?: string | undefined }) {
   const t = useTranslations("showroom.sell");
@@ -92,6 +94,17 @@ function CarPicker({
             <Alert.Title>{t("alreadySold", { car: listingTitle(gone) })}</Alert.Title>
           </Alert.Content>
         </Alert>
+      )}
+      {forSale.length === 0 && (
+        <p className="text-sm text-muted">
+          {t.rich("noCars", {
+            link: (text) => (
+              <Link href="/showroom/listings" className="font-semibold underline underline-offset-4">
+                {text}
+              </Link>
+            ),
+          })}
+        </p>
       )}
       <RadioGroup aria-label={t("car")} value={value} onChange={onChange} className="flex flex-col gap-2">
         {forSale.map((l) => (
@@ -307,8 +320,24 @@ function Checkout({
                 <Label>{t("reference")}</Label>
                 <Input variant="secondary" autoComplete="off" />
               </TextField>
+              {lines.length > 1 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="self-start"
+                  onPress={() => setLines(lines.filter((_, j) => j !== i))}
+                >
+                  {t("removePayment", { n: i + 1 })}
+                </Button>
+              )}
             </fieldset>
           ))}
+          {lines.length < MOST_LINES && (
+            <Button variant="secondary" size="sm" className="self-start" onPress={() => setLines([...lines, NEW_LINE])}>
+              {t("split")}
+            </Button>
+          )}
+          <p className="text-sm text-muted">{t("mustAddUp")}</p>
           <ScreenProblem messages="showroom.sell" error={record.error} />
           <Button type="submit" variant="primary" size="lg" isDisabled={!ready} isPending={record.isPending}>
             {t("record")}
