@@ -1,21 +1,20 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { ChangeEvent } from "react";
 import { Alert, Button, Label, Radio, RadioGroup } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
-import { ProblemAlert, ProblemState, ScreenProblem } from "@/components/problem-state";
+import { PhotoUpload } from "@/components/jobs/photo-upload";
+import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
 import { formatCount } from "@/lib/format";
 import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
-import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
 import { AgreedWorkEditor } from "./agreed-work-editor";
 import { Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
@@ -87,33 +86,6 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
   const t = useTranslations("checkIn");
   const queryClient = useQueryClient();
   const headingId = useId();
-  const inputId = useId();
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [wrongType, setWrongType] = useState(false);
-
-  const upload = useMutation({
-    mutationFn: async (files: File[]) => {
-      setProgress({ done: 0, total: files.length });
-      for (const [i, file] of files.entries()) {
-        await uploadJobPhoto(data.job.id, file, "job_before");
-        setProgress({ done: i + 1, total: files.length });
-      }
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: checkInKey(data.job.id) });
-      setProgress(null);
-    },
-  });
-
-  const picked = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = "";
-    if (files.length === 0) return;
-    const ok = files.every((f) => isPhotoType(f.type));
-    setWrongType(!ok);
-    if (ok) upload.mutate(files);
-  };
-
   const open = data.job.step === "checked_in";
   return (
     <section
@@ -129,29 +101,17 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
         <p className="text-sm text-muted">{t("noPhotos")}</p>
       )}
       {open && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor={inputId} className={`${buttonVariants({ variant: "secondary" })} cursor-pointer`}>
-            {t("addPhotos")}
-          </label>
-          <input
-            id={inputId}
-            type="file"
-            accept={PHOTO_TYPES.join(",")}
-            multiple
-            className="sr-only"
-            disabled={upload.isPending}
-            onChange={picked}
-          />
-          {progress && (
-            <span role="status" className="text-sm text-muted">
-              {t("uploading", progress)}
-            </span>
-          )}
-        </div>
-      )}
-      {wrongType && <ProblemAlert problem={{ slug: "upload-rejected" }} text={t("wrongType")} />}
-      {upload.isError && (
-        <ProblemAlert problem={problemInfo(upload.error)} text={t("uploadFailed")} onRetry={() => upload.reset()} />
+        <PhotoUpload
+          jobId={data.job.id}
+          purpose="job_before"
+          texts={{
+            add: t("addPhotos"),
+            uploading: (progress) => t("uploading", progress),
+            wrongType: t("wrongType"),
+            failed: t("uploadFailed"),
+          }}
+          onSettled={() => queryClient.invalidateQueries({ queryKey: checkInKey(data.job.id) })}
+        />
       )}
     </section>
   );

@@ -243,3 +243,81 @@ export const voucherBody = (over: Record<string, unknown> = {}) => ({
   maxPoints: 3060,
   ...over,
 });
+
+export const paymentBody = (over: Record<string, unknown> = {}) => ({
+  id: PAYMENT[0],
+  kind: "deposit",
+  channel: "online",
+  method: "duitnow_qr",
+  amountSen: 10000,
+  status: "succeeded",
+  paidAt: myt("2026-12-12", "08:05"),
+  voidReason: null,
+  ...over,
+});
+
+const person = (pid: string, name: string) => ({ id: pid, name });
+export const STAFF = {
+  amir: person(AMIR, "Amir"),
+  hafiz: person(HAFIZ, "Hafiz"),
+  siewLing: person(SIEW_LING, "Siew Ling"),
+  owner: person(OWNER, "Owner (demo)"),
+  nadia: person(NADIA, "Nadia"),
+};
+
+export const eventBody = (kind: string, at: string, by: { id: string; name: string } | null, over = {}) => ({
+  kind,
+  at: myt("2026-12-12", at),
+  by,
+  step: null,
+  note: null,
+  detailer: null,
+  agreedWork: null,
+  extendedTo: null,
+  photo: null,
+  ...over,
+});
+
+const MANAGER_CAN = { qc: true, assign: true, extend: true, checkout: true, voidPayment: true, collect: true };
+export const FRONT_DESK_CAN = { ...MANAGER_CAN, qc: false, assign: false };
+
+// Ahmad's Civic at QC, as the Branch Manager sees it
+export function staffJobBody(over: Record<string, unknown> = {}) {
+  return {
+    id: JOB,
+    code: "JQ7K2M9X",
+    step: "qc",
+    branch: { id: CHERAS, code: "chr", name: names("Cheras", "Cheras", "蕉赖") },
+    bay: { id: id(1301), code: "G2" },
+    start: myt("2026-12-12", "10:00"),
+    end: myt("2026-12-12", "20:30"),
+    bookingCode: "BK7Q2M",
+    customer: { id: AHMAD, name: "Ahmad Rizal" },
+    vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+    sizeClass: "M",
+    mileageKm: 42000,
+    damageNotes: "Scratch on the rear bumper",
+    detailer: STAFF.amir,
+    steps: [
+      { step: "checked_in", at: myt("2026-12-12", "10:04") },
+      { step: "in_progress", at: myt("2026-12-12", "10:12") },
+      { step: "qc", at: myt("2026-12-12", "20:10") },
+    ],
+    extensions: [],
+    photos: [photoBody(0), photoBody(1), photoBody(2, "job_progress")],
+    agreedWork: [agreedWorkBody({ status: "agreed", approval: "price_down" })],
+    payments: [paymentBody()],
+    timeline: [
+      eventBody("step", "10:04", STAFF.nadia, { step: "checked_in" }),
+      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "sent", version: 1 } }),
+      eventBody("assign", "10:12", STAFF.nadia, { detailer: STAFF.amir }),
+      eventBody("step", "10:12", STAFF.nadia, { step: "in_progress" }),
+      eventBody("photo", "14:00", STAFF.amir, { photo: "job_progress" }),
+      eventBody("step", "20:10", STAFF.amir, { step: "qc" }),
+    ],
+    detailers: [STAFF.amir, STAFF.hafiz],
+    approvers: [STAFF.owner, STAFF.siewLing],
+    can: MANAGER_CAN,
+    ...over,
+  };
+}
