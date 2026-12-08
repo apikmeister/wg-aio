@@ -1760,6 +1760,18 @@
       "problems": {
         "enquiry-closed": "Pertanyaan ini sudah ditutup."
       }
+    },
+    "mySales": {
+      "title": "Jualan saya",
+      "lead": "Kereta yang anda jual, yang terbaru dahulu, dengan bayaran pembeli dan Mata yang mereka peroleh.",
+      "emptyTitle": "Belum ada jualan",
+      "emptyBody": "Kereta yang anda jual melalui Rekod jualan dipaparkan di sini.",
+      "sold": "Dijual",
+      "buyer": "Pembeli",
+      "net": "Jumlah bersih",
+      "pointsGiven": "Mata diberi",
+      "viewBuyer": "Lihat pembeli",
+      "buyerGone": "Tiada Pelanggan dengan nombor ini lagi."
     }
   }
 }

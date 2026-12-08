@@ -1760,6 +1760,18 @@
       "problems": {
         "enquiry-closed": "这条咨询已经关闭。"
       }
+    },
+    "mySales": {
+      "title": "我的销售",
+      "lead": "您售出的车辆，最新的在前，包括买家支付的金额和获得的积分。",
+      "emptyTitle": "还没有销售",
+      "emptyBody": "通过“记录销售”售出的车辆会显示在这里。",
+      "sold": "售出时间",
+      "buyer": "买家",
+      "net": "净额",
+      "pointsGiven": "赠送积分",
+      "viewBuyer": "查看买家",
+      "buyerGone": "已没有客户使用这个电话号码。"
     }
   }
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Alert, Button, Chip, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
+import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageRadios, RadioOption } from "@/components/customer-fields";
@@ -19,6 +19,7 @@ import { toIdentifier } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
 import { CAR_SALE_METHODS, LISTINGS_KEY, isSellable, listingTitle, lookupBuyer } from "@/lib/showroom";
 import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCustomer } from "@/lib/showroom";
+import { BuyerCard } from "./buyer-card";
 
 type Line = { method: CarSaleMethod; amount: string; reference: string };
 const NEW_LINE: Line = { method: "bank_transfer", amount: "", reference: "" };
@@ -198,31 +199,6 @@ function NewBuyer({ phone, onAdded }: { phone: string; onAdded: () => void }) {
         {t("addBuyer")}
       </Button>
     </form>
-  );
-}
-
-function BuyerCard({ buyer }: { buyer: SalesCustomer }) {
-  const t = useTranslations("showroom.sell");
-  const locale = useLocale();
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-background p-4">
-      <h3 className="wg-display text-lg font-semibold break-words">{buyer.name}</h3>
-      <p className="text-sm break-words text-muted">{buyer.phone}</p>
-      <p className="text-sm">
-        {buyer.pointsDebt ? (
-          <Chip size="sm" variant="soft" color="warning">
-            {t("inDebt")}
-          </Chip>
-        ) : (
-          t("spendable", { count: formatCount(buyer.spendablePoints, locale) })
-        )}
-      </p>
-      {buyer.carsBought.length > 0 && (
-        <p className="text-sm break-words text-muted">
-          {t("carsBought", { cars: buyer.carsBought.map((c) => c.title).join(", ") })}
-        </p>
-      )}
-    </div>
   );
 }
 

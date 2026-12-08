@@ -1759,6 +1759,18 @@
       "problems": {
         "enquiry-closed": "This Enquiry is already closed."
       }
+    },
+    "mySales": {
+      "title": "My sales",
+      "lead": "The cars you've sold, newest first, with what the buyer paid and the Points they earned.",
+      "emptyTitle": "No sales yet",
+      "emptyBody": "Cars you sell from Record a sale show here.",
+      "sold": "Sold",
+      "buyer": "Buyer",
+      "net": "Net amount",
+      "pointsGiven": "Points given",
+      "viewBuyer": "View buyer",
+      "buyerGone": "No Customer has this phone any more."
     }
   }
 }
