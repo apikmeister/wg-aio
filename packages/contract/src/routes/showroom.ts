@@ -200,7 +200,7 @@ export const SalePreview = z
     voucher: SaleVoucher,
     // price - Points discount - Voucher, what the payments must add up to
     netSen: z.number().int(),
-    // floor(net / RM100), with no Tier multiplier
+    // from the net amount at the car earn rate, with no Tier multiplier
     pointsToEarn: z.number().int(),
     spendablePoints: z.number().int(),
     // the most the buyer can spend on this car: spendable, stepped and capped
@@ -235,7 +235,7 @@ export const CarSaleRecorded = z
   .openapi("CarSaleRecorded");
 
 const saleRules =
-  "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's";
+  "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the car discount cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's";
 
 export const salePreviewRoute = createRoute({
   method: "post",
@@ -255,7 +255,7 @@ export const saleRecordRoute = createRoute({
   method: "post",
   path: "/api/admin/showroom/sales",
   summary:
-    "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending for 14 days, Points Debt repaid first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
+    "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending at first, repaying any Points Debt first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(SaleBody) },
   responses: {
