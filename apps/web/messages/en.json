@@ -1684,7 +1684,14 @@
       "noCars": "No car is for sale right now. Put one up on the <link>Listings</link> page.",
       "split": "Split the payment",
       "removePayment": "Remove payment {n}",
-      "mustAddUp": "Together the payments must come to exactly the net amount. The server checks them."
+      "mustAddUp": "Together the payments must come to exactly the net amount. The server checks them.",
+      "inDebt": "In Points Debt",
+      "spendable": "{count} spendable Points",
+      "carsBought": "Bought here before: {cars}",
+      "voucher": "Voucher",
+      "noVoucher": "No Voucher",
+      "voucherLine": "{name} · {value} · until {date}",
+      "pricing": "Pricing the sale"
     }
   }
 }

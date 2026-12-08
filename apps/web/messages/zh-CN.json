@@ -1685,7 +1685,14 @@
       "noCars": "现在没有在售车辆。请在<link>在售车辆</link>页面上架一辆。",
       "split": "拆分付款",
       "removePayment": "删除第 {n} 笔付款",
-      "mustAddUp": "所有付款合计必须正好等于净额，服务器会核对。"
+      "mustAddUp": "所有付款合计必须正好等于净额，服务器会核对。",
+      "inDebt": "有积分欠款",
+      "spendable": "可用 {count} 积分",
+      "carsBought": "曾在这里购车：{cars}",
+      "voucher": "优惠券",
+      "noVoucher": "不用优惠券",
+      "voucherLine": "{name} · {value} · 有效期至 {date}",
+      "pricing": "正在计算价格"
     }
   }
 }

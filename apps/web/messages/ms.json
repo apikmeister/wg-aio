@@ -1685,7 +1685,14 @@
       "noCars": "Tiada kereta untuk dijual sekarang. Letakkan satu di halaman <link>Senarai kereta</link>.",
       "split": "Bahagikan bayaran",
       "removePayment": "Buang bayaran {n}",
-      "mustAddUp": "Jumlah semua bayaran mesti sama tepat dengan jumlah bersih. Pelayan akan menyemaknya."
+      "mustAddUp": "Jumlah semua bayaran mesti sama tepat dengan jumlah bersih. Pelayan akan menyemaknya.",
+      "inDebt": "Dalam Hutang Mata",
+      "spendable": "{count} Mata boleh dibelanjakan",
+      "carsBought": "Pernah membeli di sini: {cars}",
+      "voucher": "Baucar",
+      "noVoucher": "Tiada Baucar",
+      "voucherLine": "{name} · {value} · sehingga {date}",
+      "pricing": "Mengira harga jualan"
     }
   }
 }

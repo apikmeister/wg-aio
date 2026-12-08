@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
+import { Alert, Button, Chip, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageRadios, RadioOption } from "@/components/customer-fields";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { CardsSkeleton } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm, rmInput, toSen } from "@/lib/format";
 import { toIdentifier } from "@/lib/phone";
@@ -200,13 +202,64 @@ function NewBuyer({ phone, onAdded }: { phone: string; onAdded: () => void }) {
 }
 
 function BuyerCard({ buyer }: { buyer: SalesCustomer }) {
+  const t = useTranslations("showroom.sell");
+  const locale = useLocale();
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-background p-4">
       <h3 className="wg-display text-lg font-semibold break-words">{buyer.name}</h3>
       <p className="text-sm break-words text-muted">{buyer.phone}</p>
+      <p className="text-sm">
+        {buyer.pointsDebt ? (
+          <Chip size="sm" variant="soft" color="warning">
+            {t("inDebt")}
+          </Chip>
+        ) : (
+          t("spendable", { count: formatCount(buyer.spendablePoints, locale) })
+        )}
+      </p>
+      {buyer.carsBought.length > 0 && (
+        <p className="text-sm break-words text-muted">
+          {t("carsBought", { cars: buyer.carsBought.map((c) => c.title).join(", ") })}
+        </p>
+      )}
     </div>
   );
 }
+
+function VoucherChoice({
+  buyer,
+  value,
+  onChange,
+}: {
+  buyer: SalesCustomer;
+  value: string | null;
+  onChange: (id: string | null) => void;
+}) {
+  const t = useTranslations("showroom.sell");
+  const locale = useLocale();
+  if (buyer.vouchers.length === 0) return null;
+  return (
+    <RadioGroup
+      value={value ?? NO_VOUCHER}
+      onChange={(v) => onChange(v === NO_VOUCHER ? null : v)}
+      className="flex flex-col gap-2"
+    >
+      <Label>{t("voucher")}</Label>
+      <RadioOption value={NO_VOUCHER}>{t("noVoucher")}</RadioOption>
+      {buyer.vouchers.map((v) => (
+        <RadioOption key={v.id} value={v.id}>
+          {t("voucherLine", {
+            name: v.name ? localName(v.name, locale) : t("voucher"),
+            value: formatRm(v.valueSen, locale),
+            date: formatMyt(v.expiresAt, locale, "date"),
+          })}
+        </RadioOption>
+      ))}
+    </RadioGroup>
+  );
+}
+
+const NO_VOUCHER = "none";
 
 function Checkout({
   car,
@@ -221,7 +274,8 @@ function Checkout({
   const locale = useLocale();
   const [lines, setLines] = useState<Line[]>([NEW_LINE]);
   const [points, setPoints] = useState(0);
-  const choice = { listingId: car.id, buyerCustomerId: buyer.id, points };
+  const [voucherId, setVoucherId] = useState<string | null>(null);
+  const choice = { listingId: car.id, buyerCustomerId: buyer.id, points, ...(voucherId ? { voucherId } : {}) };
   const preview = useQuery({
     queryKey: ["admin", "showroom", "preview", choice],
     queryFn: () => dataOrThrow(api.POST("/api/admin/showroom/sales/preview", { body: choice })) as Promise<SalePreview>,
@@ -264,6 +318,9 @@ function Checkout({
             {preview.data.pointsValueSen > 0 && (
               <Row term={t("pointsDiscount")} value={formatRm(-preview.data.pointsValueSen, locale)} />
             )}
+            {preview.data.voucher && (
+              <Row term={t("voucher")} value={formatRm(-preview.data.voucher.valueSen, locale)} />
+            )}
             <Row term={t("net")} value={formatRm(preview.data.netSen, locale)} strong />
             <Row
               term={t("earns")}
@@ -271,12 +328,21 @@ function Checkout({
             />
           </dl>
         ) : (
-          <QueryState query={preview} rows={2} />
+          !preview.error && <CardsSkeleton label={t("pricing")} heights={["h-32"]} />
         )}
-        <ScreenProblem messages="showroom.sell" error={preview.error} />
+        <ScreenProblem messages="showroom.sell" error={preview.error} onRetry={() => void preview.refetch()} />
       </Panel>
 
       <Panel title={t("discount")} live={false}>
+        <VoucherChoice
+          buyer={buyer}
+          value={voucherId}
+          onChange={(id) => {
+            // the most Points can change with the Voucher, so start them again
+            setVoucherId(id);
+            setPoints(0);
+          }}
+        />
         {preview.data && <CarPoints buyer={buyer} preview={preview.data} points={points} onChange={setPoints} />}
       </Panel>
 

@@ -15,6 +15,8 @@ import {
   civicListing,
   listingBody,
   previewBody,
+  VOUCHER,
+  myt,
   recordedBody,
 } from "./support/showroom";
 
@@ -200,6 +202,44 @@ describe("Record a sale", () => {
         { method: "financing", amountSen: 14000000, reference: "LOAN-0005" },
         { method: "card", amountSen: 880000, reference: "CARD-0005" },
       ],
+    });
+  });
+
+  it("takes off one of the buyer's car Vouchers, at the value the server gives", async () => {
+    found({
+      spendablePoints: 1240,
+      vouchers: [
+        {
+          id: VOUCHER,
+          name: { en: "Trade-in bonus", ms: "Bonus tukar beli", "zh-CN": "以旧换新奖励" },
+          valueSen: 50000,
+          expiresAt: myt("2027-03-01", "00:00"),
+        },
+      ],
+    });
+    backend.on("POST /api/admin/showroom/sales/preview", (call) => {
+      const { points, voucherId } = call.body as { points: number; voucherId?: string };
+      const used = voucherId ? { voucher: { id: VOUCHER, valueSen: 50000 }, netSen: 16830000, pointsToEarn: 1683 } : {};
+      return { status: 200, body: previewBody({ points, spendablePoints: 1240, maxPoints: 1240, ...used }) };
+    });
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+
+    expect(await screen.findByText("1,240 spendable Points")).toBeTruthy();
+    const vouchers = screen.getByRole("radiogroup", { name: "Voucher" });
+    fireEvent.click(within(vouchers).getByRole("radio", { name: /^Trade-in bonus · RM\s500\.00/ }));
+    await waitFor(() => expect(line("Voucher")).toMatch(/^−RM\s500\.00$/));
+    expect(line("Net amount")).toMatch(/^RM\s168,300\.00$/);
+
+    const payment = screen.getByRole("group", { name: "Payment 1" });
+    fireEvent.click(within(payment).getByRole("button", { name: /^Use RM\s168,300\.00$/ }));
+    fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0006" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+    await screen.findByRole("status", { name: "Sold to Chong Wai Mun (demo)" });
+    expect(backend.callsTo("POST /api/admin/showroom/sales")[0]?.body).toMatchObject({
+      voucherId: VOUCHER,
+      payments: [{ amountSen: 16830000 }],
     });
   });
 
