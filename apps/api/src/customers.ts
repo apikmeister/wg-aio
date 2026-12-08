@@ -20,14 +20,21 @@ export const NEW_CUSTOMER_TIER = "silver" as const;
 // no Customer has the nil id, so a new phone reads the current Booking Terms as not yet accepted
 export const NOBODY = "00000000-0000-0000-0000-000000000000";
 
+// merged records are never merged again, so chains stay short
+const MAX_MERGE_HOPS = 10;
+
 // every Points change queues up behind the Customer's row
 export async function lockCustomer(tx: Reader, customerId: string) {
   const [me] = await tx.select().from(customer).where(eq(customer.id, customerId)).for("update");
   return me!;
 }
 
+// a merged record's phone finds the record it was merged into
 export async function customerByPhone(db: Reader, phone: string) {
-  const [found] = await db.select().from(customer).where(eq(customer.phone, phone));
+  let [found] = await db.select().from(customer).where(eq(customer.phone, phone));
+  for (let hops = 0; found?.mergedIntoId && hops < MAX_MERGE_HOPS; hops++) {
+    [found] = await db.select().from(customer).where(eq(customer.id, found.mergedIntoId));
+  }
   return found;
 }
 

@@ -11,7 +11,7 @@ import { makeCustomer } from "./fixtures.js";
 
 const pg = useDb();
 const t = authApp(pg);
-const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
+const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher, lockedRace } = billingWorld(pg, t);
 
 const { tierOf } = overHttp(t);
 
@@ -368,6 +368,129 @@ describe("Logins in a merge", () => {
     expect(await stillSignedIn(other)).toBe(401);
     const again = await signInByOtp(t, pg.db, kept.phone);
     expect(again.me).toMatchObject({ id: other.me.id, customerId: kept.id });
+  });
+});
+
+describe("after a merge", () => {
+  it("finds the kept record by the other record's phone", async () => {
+    const kept = await makeCustomer(pg.db, { name: "Faridah Kept" });
+    const other = await makeCustomer(pg.db, { name: "Faridah" });
+    await merged(kept.id, other.id);
+    const res = await t.post("admin", "/api/admin/booking/customer-lookup", {
+      cookie: staff.desk.cookie,
+      body: { branchId: ids.branch, phone: other.phone },
+    });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ customer: { id: kept.id, name: "Faridah Kept", phone: kept.phone } });
+  });
+
+  it("refuses a merge that's blocked, saying why, and moves nothing", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    const [lot] = await giveLots(other.customerId, [{ points: 500, expires: "2028-01-03" }]);
+    await holdPoints(other.customerId, lot!);
+    const res = await merge(kept.customerId, other.customerId);
+    expect(res.status).toBe(409);
+    expect(await json(res)).toMatchObject({
+      type: "/problems/merge-blocked",
+      blockers: [{ reason: "points_on_hold", customerId: other.customerId }],
+    });
+    expect(await profileOf(other.customerId)).toMatchObject({ mergedInto: null, points: { balance: 500 } });
+
+    const fresh = await makeCustomer(pg.db);
+    expect((await merge(fresh.id, other.customerId, staff.owner)).status).toBe(409);
+    const mergedAway = await makeCustomer(pg.db, { mergedIntoId: fresh.id });
+    const again = await merge(kept.customerId, mergedAway.id);
+    expect(await json(again)).toMatchObject({ blockers: [{ reason: "already_merged", customerId: mergedAway.id }] });
+  });
+
+  it("merges once when the same two records are merged both ways at once", { timeout: 20_000 }, async () => {
+    const a = await makeClubCustomer();
+    const b = await makeClubCustomer();
+    await giveLots(b.customerId, [{ points: 300, expires: "2028-01-03" }]);
+    await giveLots(a.customerId, [{ points: 200, expires: "2028-01-03" }]);
+    const results = await lockedRace(
+      a.customerId,
+      [() => merge(a.customerId, b.customerId), () => merge(b.customerId, a.customerId)],
+      "customer",
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const [x, y] = [await profileOf(a.customerId), await profileOf(b.customerId)];
+    const [kept, gone] = x.mergedInto ? [y, x] : [x, y];
+    expect(gone.mergedInto).toEqual({ id: kept.id, name: "" });
+    expect(kept.mergedInto).toBeNull();
+    expect(kept.points.balance).toBe(500);
+    expect(gone.points.balance).toBe(0);
+  });
+});
+
+describe("merge refusals", () => {
+  it("is refused to Front Desk, Detailers and Sales, and the Owner and any Branch Manager may", async () => {
+    const [a, b] = [await makeCustomer(pg.db), await makeCustomer(pg.db)];
+    for (const who of [staff.desk, staff.detailer, staff.sales]) {
+      const res = await merge(a.id, b.id, who);
+      expect(res.status).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+    expect((await profileOf(b.id)).mergedInto).toBeNull();
+    expect((await merge(a.id, b.id, staff.otherManager)).status).toBe(200);
+    const c = await makeCustomer(pg.db);
+    expect((await merge(a.id, c.id, staff.owner)).status).toBe(200);
+  });
+
+  it("refuses when either record is the actor's own linked Customer", async () => {
+    const other = await makeCustomer(pg.db);
+    for (const [survivorId, otherId] of [
+      [ownManager.customerId, other.id],
+      [other.id, ownManager.customerId],
+    ] as const) {
+      const res = await merge(survivorId, otherId, ownManager);
+      expect(res.status).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+    expect((await profileOf(other.id)).mergedInto).toBeNull();
+    expect((await profileOf(ownManager.customerId)).mergedInto).toBeNull();
+  });
+
+  it("needs the actor's password, right, in this call", async () => {
+    const [a, b] = [await makeCustomer(pg.db), await makeCustomer(pg.db)];
+    const wrong = await merge(a.id, b.id, staff.manager, { password: "cccccccccccc" });
+    expect(wrong.status).toBe(403);
+    expect(await problemType(wrong)).toBe("/problems/wrong-password");
+    expect((await profileOf(b.id)).mergedInto).toBeNull();
+    expect(await auditOf(a.id, "customer.merge")).toEqual([]);
+  });
+
+  it("is only on the admin site, with an admin session", async () => {
+    const [a, b] = [await makeCustomer(pg.db), await makeCustomer(pg.db)];
+    const body = { survivorId: a.id, otherId: b.id, password: PASSWORD, confirmed: true };
+    for (const site of ["club", "root"] as const) {
+      const res = await t.post(site, "/api/admin/customers/merge", { cookie: staff.owner.cookie, body });
+      expect(res.status, site).toBe(403);
+    }
+    const m = await makeClubCustomer();
+    expect((await merge(a.id, b.id, m)).status).toBe(401);
+    expect((await merge(a.id, b.id, {})).status).toBe(401);
+    expect((await profileOf(b.id)).mergedInto).toBeNull();
+  });
+
+  it("answers 404 for a record that isn't there, and rejects invalid input against the contract", async () => {
+    const [a, b] = [await makeCustomer(pg.db), await makeCustomer(pg.db)];
+    expect((await merge(a.id, "0190a000-0000-7000-8000-000000000000")).status).toBe(404);
+    for (const extra of [
+      { confirmed: false },
+      { confirmed: "true" },
+      { confirmed: undefined },
+      { password: "" },
+      { password: undefined },
+      { otherId: a.id },
+      { otherId: "nope" },
+      { balance: 0 },
+    ]) {
+      const res = await merge(a.id, b.id, staff.manager, extra);
+      expect(res.status, JSON.stringify(extra)).toBe(400);
+    }
+    expect((await profileOf(b.id)).mergedInto).toBeNull();
   });
 });
 
