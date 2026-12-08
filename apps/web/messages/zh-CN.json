@@ -256,7 +256,52 @@
       "bookVisit": "预约到店",
       "qrAlt": "{code} 的登记二维码",
       "garage": "车库",
-      "viewBooking": "查看预约"
+      "viewBooking": "查看预约",
+      "seePoints": "查看积分",
+      "seeTier": "等级与权益"
+    },
+    "points": {
+      "title": "积分",
+      "spendable": "可用积分",
+      "balance": "余额：{points} 积分",
+      "pendingTitle": "待生效",
+      "pendingLine": "{points} 积分待生效，{date} 起可用",
+      "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",
+      "onHoldTitle": "暂扣",
+      "onHold": "{points} 积分因付款处理中暂扣",
+      "frozen": "{points} 积分因退款审核中暂扣",
+      "expiringTitle": "即将过期",
+      "expiring": "{points} 积分将于 {date} 过期",
+      "debtTitle": "积分欠额",
+      "debt": "您欠 {points} 积分。之后获得的积分会先用于抵扣，抵清后即可再次使用积分。",
+      "historyTitle": "积分记录",
+      "emptyTitle": "还没有积分",
+      "emptyBody": "到店消费和购车获得的积分会显示在这里。"
+    },
+    "tier": {
+      "title": "等级",
+      "current": "您的等级",
+      "qualifying": "过去 12 个月的定级积分：{points}",
+      "progressTo": "升级至{tier}的进度",
+      "needed": "再获得 {points} 定级积分即可升级至{tier}",
+      "topTier": "您已是最高等级。",
+      "heldUntil": "受邀保级至 {date}",
+      "benefitsTitle": "各等级权益",
+      "from": "定级积分达 {points}",
+      "discount": "美容服务享 {discount} 优惠",
+      "noDiscount": "无美容服务优惠",
+      "multiplier": "积分 ×{multiplier}",
+      "yours": "您的等级",
+      "historyTitle": "等级记录",
+      "reasons": {
+        "qualifying_up": "定级积分达标",
+        "monthly_check": "每月等级审核",
+        "black_invite": "店主邀请",
+        "merge": "记录合并"
+      },
+      "momentTitle": "恭喜升级为{tier}",
+      "momentBody": "您的定级积分让您从{from}升级至{to}。从现在起，美容服务享 {discount} 优惠，积分 ×{multiplier}。",
+      "momentDone": "知道了"
     },
     "garage": {
       "title": "车库",

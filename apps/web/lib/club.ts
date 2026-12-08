@@ -20,6 +20,8 @@ export type BookableService = BookingOptions["services"][number];
 export type Availability = Json<"/api/club/booking/availability", "get">;
 export type Checkout = Json<"/api/club/checkouts/{id}", "get">;
 export type OnlineMethod = Checkout["methods"][number];
+export type ClubPoints = Json<"/api/club/points", "get">;
+export type ClubTier = Json<"/api/club/tier", "get">;
 
 type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 

@@ -11,6 +11,17 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
   );
 }
 
+// one grey block per card the page will draw, each as tall as its card
+export function CardsSkeleton({ label, heights }: { label: string; heights: string[] }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-5">
+      {heights.map((h, i) => (
+        <Skeleton key={i} className={`${h} w-full rounded-[var(--radius)]`} />
+      ))}
+    </div>
+  );
+}
+
 // shaped like a page of rows, never a lone spinner
 export function PageSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
   return (
