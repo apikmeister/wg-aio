@@ -1856,5 +1856,45 @@
     "older": "Load older entries",
     "emptyTitle": "No entries match",
     "emptyBody": "Try another day, or clear a filter."
+  },
+  "adjustments": {
+    "title": "Adjustment Requests",
+    "lead": "Points changes a Branch Manager asked for that are over their limit. Approving or rejecting one needs your password.",
+    "waiting": "Waiting for a decision",
+    "unnamed": "Unnamed Customer",
+    "points": "{points} Points",
+    "askedBy": "Asked by {name}, {branch} · {time}",
+    "noBranch": "no Branch",
+    "status": {
+      "pending": "Waiting",
+      "applied": "Approved",
+      "rejected": "Rejected"
+    },
+    "category": {
+      "goodwill": "Goodwill",
+      "correction": "Correction",
+      "compensation": "Compensation",
+      "data_migration": "Data migration"
+    },
+    "nothingWaiting": "Nothing is waiting",
+    "decided": "Decided",
+    "approvedDone": "Approved {points} Points for {name}.",
+    "rejectedDone": "Rejected {points} Points for {name}.",
+    "approvedBy": "Approved by {name} · {time}",
+    "rejectedBy": "Rejected by {name} · {time}",
+    "decideOn": "Decide on {name}'s request",
+    "qualifying": "Counts toward Tier",
+    "password": "Your password",
+    "approve": "Approve",
+    "reject": "Reject",
+    "problems": {
+      "wrong-password": "That isn't your password. Nothing changed.",
+      "request-closed": "This request was already decided. The list shows what happened.",
+      "not-enough-points": "The Customer doesn't have that many Points to take away.",
+      "forbidden": "You can't decide this request."
+    },
+    "emptyTitle": "No Adjustment Requests yet",
+    "emptyBody": "When a Branch Manager asks for more Points than they may give, the request waits here.",
+    "older": "Load older requests"
   }
 }

@@ -1857,5 +1857,45 @@
     "older": "加载更早的记录",
     "emptyTitle": "没有符合的记录",
     "emptyBody": "换一天试试，或清除筛选。"
+  },
+  "adjustments": {
+    "title": "调整申请",
+    "lead": "分店经理申请的、超出其权限的积分调整。批准或拒绝都需要输入您的密码。",
+    "waiting": "等待决定",
+    "unnamed": "未命名客户",
+    "points": "{points} 积分",
+    "askedBy": "{name}（{branch}）申请 · {time}",
+    "noBranch": "无分店",
+    "status": {
+      "pending": "等待中",
+      "applied": "已批准",
+      "rejected": "已拒绝"
+    },
+    "category": {
+      "goodwill": "善意",
+      "correction": "更正",
+      "compensation": "补偿",
+      "data_migration": "数据迁移"
+    },
+    "nothingWaiting": "没有等待中的申请",
+    "decided": "已决定",
+    "approvedDone": "已为 {name} 批准 {points} 积分。",
+    "rejectedDone": "已拒绝为 {name} 调整 {points} 积分。",
+    "approvedBy": "{name} 批准 · {time}",
+    "rejectedBy": "{name} 拒绝 · {time}",
+    "decideOn": "处理 {name} 的申请",
+    "qualifying": "计入等级",
+    "password": "您的密码",
+    "approve": "批准",
+    "reject": "拒绝",
+    "problems": {
+      "wrong-password": "密码不正确，未做任何更改。",
+      "request-closed": "此申请已有决定，列表中显示了结果。",
+      "not-enough-points": "该客户没有足够的积分可扣除。",
+      "forbidden": "您不能处理此申请。"
+    },
+    "emptyTitle": "暂无调整申请",
+    "emptyBody": "分店经理申请超出其权限的积分时，申请会在这里等待。",
+    "older": "加载更早的申请"
   }
 }

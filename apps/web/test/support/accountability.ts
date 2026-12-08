@@ -42,6 +42,30 @@ export const QC_PASS = entryBody({
   demoAt: myt("2026-12-12", "20:30"),
 });
 
+export const ADJUSTMENT = id(2401);
+export const OTHER_ADJUSTMENT = id(2402);
+export const WONG = id(2102);
+
+export function adjustmentBody(over: Record<string, unknown> = {}) {
+  return {
+    id: ADJUSTMENT,
+    customer: { id: WONG, name: "Wong Kar Mun" },
+    points: 800,
+    category: "compensation",
+    qualifying: false,
+    reason: "Car came back with the rear left door panel missed. Customer had to return.",
+    status: "pending",
+    requester: { id: SIEW_LING, name: "Siew Ling" },
+    branch: CHERAS_REF,
+    requestedAt: myt("2026-12-11", "17:20"),
+    decidedBy: null,
+    decidedAt: null,
+    canApprove: true,
+    canReject: true,
+    ...over,
+  };
+}
+
 export const AHMAD_POINTS = entryBody({
   id: 9003,
   action: "points.spend",

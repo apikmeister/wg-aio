@@ -1857,5 +1857,45 @@
     "older": "Muat catatan lebih lama",
     "emptyTitle": "Tiada catatan yang sepadan",
     "emptyBody": "Cuba hari lain, atau kosongkan penapis."
+  },
+  "adjustments": {
+    "title": "Permohonan pelarasan",
+    "lead": "Perubahan Mata yang dipohon oleh Pengurus Cawangan melebihi had mereka. Meluluskan atau menolaknya memerlukan kata laluan anda.",
+    "waiting": "Menunggu keputusan",
+    "unnamed": "Pelanggan tanpa nama",
+    "points": "{points} Mata",
+    "askedBy": "Dipohon oleh {name}, {branch} · {time}",
+    "noBranch": "tiada Cawangan",
+    "status": {
+      "pending": "Menunggu",
+      "applied": "Diluluskan",
+      "rejected": "Ditolak"
+    },
+    "category": {
+      "goodwill": "Muhibah",
+      "correction": "Pembetulan",
+      "compensation": "Pampasan",
+      "data_migration": "Pemindahan data"
+    },
+    "nothingWaiting": "Tiada yang menunggu",
+    "decided": "Sudah diputuskan",
+    "approvedDone": "{points} Mata untuk {name} diluluskan.",
+    "rejectedDone": "{points} Mata untuk {name} ditolak.",
+    "approvedBy": "Diluluskan oleh {name} · {time}",
+    "rejectedBy": "Ditolak oleh {name} · {time}",
+    "decideOn": "Putuskan permohonan untuk {name}",
+    "qualifying": "Dikira untuk Tahap",
+    "password": "Kata laluan anda",
+    "approve": "Luluskan",
+    "reject": "Tolak",
+    "problems": {
+      "wrong-password": "Itu bukan kata laluan anda. Tiada yang berubah.",
+      "request-closed": "Permohonan ini sudah diputuskan. Senarai menunjukkan apa yang berlaku.",
+      "not-enough-points": "Pelanggan tidak mempunyai Mata sebanyak itu untuk ditolak.",
+      "forbidden": "Anda tidak boleh memutuskan permohonan ini."
+    },
+    "emptyTitle": "Belum ada permohonan pelarasan",
+    "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
+    "older": "Muat permohonan lebih lama"
   }
 }
