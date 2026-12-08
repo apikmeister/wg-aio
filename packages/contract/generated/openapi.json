@@ -17,6 +17,364 @@
       }
     },
     "schemas": {
+      "AdjustmentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "points": {
+            "type": "integer",
+            "description": "Signed: below zero takes Points away"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration"
+            ]
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Counts toward Tier. Only the Owner sets it."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "pending",
+              "rejected"
+            ]
+          },
+          "requester": {
+            "$ref": "#/components/schemas/AdjustmentPerson"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The requester's Branch; null for the Owner"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "decidedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdjustmentPerson"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "canApprove": {
+            "type": "boolean",
+            "description": "Whether the signed-in Login may approve it now"
+          },
+          "canReject": {
+            "type": "boolean",
+            "description": "Whether the signed-in Login may reject it now; the Owner can for their own linked Customer"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "points",
+          "category",
+          "qualifying",
+          "reason",
+          "status",
+          "requester",
+          "branch",
+          "requestedAt",
+          "decidedBy",
+          "decidedAt",
+          "canApprove",
+          "canReject"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "BranchRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalText"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "LocalText": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          },
+          "attemptsLeft": {
+            "type": "integer"
+          },
+          "retryAfterSeconds": {
+            "type": "integer"
+          },
+          "check": {
+            "type": "string"
+          },
+          "nextStarts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "clash": {
+            "type": "object",
+            "properties": {
+              "bookingId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "bookingId",
+              "jobId"
+            ]
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "other-branch",
+              "own-customer"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId"
+        ]
+      },
+      "AdjustmentDecideBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Defaults to what the requester asked for"
+          }
+        },
+        "required": [
+          "decision",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentPage": {
+        "type": "object",
+        "properties": {
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "adjustments",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentBody": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Only the Owner may set true"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "For the Owner's own adjustments over 500, unless re-entered in the last 5 minutes"
+          }
+        },
+        "required": [
+          "customerId",
+          "points",
+          "category",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "BookingAvailability": {
         "type": "object",
         "properties": {
@@ -111,93 +469,6 @@
         ],
         "additionalProperties": false,
         "description": "Drop off at start, ready around readyAt"
-      },
-      "Problem": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer"
-          },
-          "traceId": {
-            "type": "string"
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "path": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "path",
-                "message"
-              ]
-            }
-          },
-          "attemptsLeft": {
-            "type": "integer"
-          },
-          "retryAfterSeconds": {
-            "type": "integer"
-          },
-          "check": {
-            "type": "string"
-          },
-          "nextStarts": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          "clash": {
-            "type": "object",
-            "properties": {
-              "bookingId": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uuid"
-              },
-              "jobId": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uuid"
-              }
-            },
-            "required": [
-              "bookingId",
-              "jobId"
-            ]
-          },
-          "refusal": {
-            "type": "string",
-            "enum": [
-              "other-branch",
-              "own-customer"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "traceId"
-        ]
       },
       "AdminBookingDetail": {
         "allOf": [
@@ -320,45 +591,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "BranchRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "$ref": "#/components/schemas/LocalText"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "additionalProperties": false
-      },
-      "LocalText": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "ms": {
-            "type": "string"
-          },
-          "zh-CN": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en"
-        ],
-        "additionalProperties": false
       },
       "BookingDetailLine": {
         "type": "object",
@@ -2493,6 +2725,191 @@
         },
         "required": [
           "mode"
+        ],
+        "additionalProperties": false
+      },
+      "AuditPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AuditEntryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "example": "points.adjust"
+          },
+          "actor": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null for the system"
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Who the action concerned"
+          },
+          "target": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "before": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Never secrets or full phone numbers"
+          },
+          "after": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Never secrets or full phone numbers"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "realAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it really happened"
+          },
+          "demoAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The Demo Clock's time then; the same as realAt outside Demo Mode"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor",
+          "approver",
+          "branch",
+          "customer",
+          "target",
+          "before",
+          "after",
+          "reason",
+          "realAt",
+          "demoAt"
         ],
         "additionalProperties": false
       },
@@ -7515,6 +7932,272 @@
         ],
         "additionalProperties": false
       },
+      "SecurityView": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEvent"
+            },
+            "description": "The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecuritySession"
+            },
+            "description": "The newest 200 active sessions on either site, newest first"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/SecurityBaseline"
+          }
+        },
+        "required": [
+          "events",
+          "sessions",
+          "baseline"
+        ],
+        "additionalProperties": false
+      },
+      "SecurityEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sign_in",
+              "sign_in_failed",
+              "locked",
+              "sessions_revoked"
+            ]
+          },
+          "login": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null when the identifier matched no Login"
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "club",
+              "admin",
+              null
+            ]
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "identifier",
+              "ip",
+              "password",
+              null
+            ],
+            "description": "For a lockout: what was locked"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time, never the Demo Clock"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "login",
+          "site",
+          "scope",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "SecuritySession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site": {
+            "type": "string",
+            "enum": [
+              "club",
+              "admin"
+            ]
+          },
+          "login": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "owner",
+                  "branch_manager",
+                  "front_desk",
+                  "detailer",
+                  "sales",
+                  null
+                ],
+                "description": "Null for a Customer on the Member App"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "role"
+            ],
+            "additionalProperties": false
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The browser's user agent, as it signed in"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session making this request"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "login",
+          "device",
+          "createdAt",
+          "lastSeenAt",
+          "current"
+        ],
+        "additionalProperties": false
+      },
+      "SecurityBaseline": {
+        "type": "object",
+        "properties": {
+          "passwordMinLength": {
+            "type": "integer"
+          },
+          "signInLockout": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer"
+              },
+              "minutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "attempts",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "otp": {
+            "type": "object",
+            "properties": {
+              "digits": {
+                "type": "integer"
+              },
+              "expiryMinutes": {
+                "type": "integer"
+              },
+              "attempts": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "digits",
+              "expiryMinutes",
+              "attempts"
+            ],
+            "additionalProperties": false
+          },
+          "sessions": {
+            "type": "object",
+            "properties": {
+              "clubDays": {
+                "type": "integer"
+              },
+              "adminHours": {
+                "type": "integer"
+              },
+              "adminIdleMinutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "clubDays",
+              "adminHours",
+              "adminIdleMinutes"
+            ],
+            "additionalProperties": false
+          },
+          "reauthMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passwordMinLength",
+          "signInLockout",
+          "otp",
+          "sessions",
+          "reauthMinutes"
+        ],
+        "additionalProperties": false,
+        "description": "The sign-in rules the server enforces, as it enforces them"
+      },
       "SetPinBody": {
         "type": "object",
         "properties": {
@@ -8839,6 +9522,287 @@
     "parameters": {}
   },
   "paths": {
+    "/api/admin/adjustments/{id}/decide": {
+      "post": {
+        "summary": "The Owner approves or rejects a waiting Adjustment Request after re-entering their password. A request for their own linked Customer can only be rejected.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not the Owner, approving for their own Customer, or a wrong password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Adjustment Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already decided, or takes more Points than the Customer has",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/adjustments": {
+      "get": {
+        "summary": "Adjustment Requests, newest first, rejected ones included. The Owner sees every one, a Branch Manager their own Branch's.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "applied",
+                "pending",
+                "rejected"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Defaults to 50"
+            },
+            "required": false,
+            "description": "Defaults to 50",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of Adjustment Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or a role that never sees Adjustment Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Adjust a Customer's Points with a reason. A Branch Manager's ±500 or less applies now and larger waits for the Owner; the Owner's over 500 applies after password re-entry.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Applied, or waiting for the Owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, a role that can't adjust, the actor's own Customer, a wrong password or none given",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Takes more Points than the Customer has",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/booking/availability": {
       "get": {
         "summary": "Every start on one day where a suitable Bay is free for the whole work, as for an online Booking",
@@ -11000,6 +11964,144 @@
           },
           "422": {
             "description": "No before photo yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/audit": {
+      "get": {
+        "summary": "The audit log, newest first on the Demo Clock, a page at a time. The Owner sees all of it, a Branch Manager only their own Branch's entries.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First MYT day, on the Demo Clock"
+            },
+            "required": false,
+            "description": "First MYT day, on the Demo Clock",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Last MYT day, on the Demo Clock"
+            },
+            "required": false,
+            "description": "Last MYT day, on the Demo Clock",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The person who acted or approved"
+            },
+            "required": false,
+            "description": "The person who acted or approved",
+            "name": "actorId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "customerId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z_]+(\\.[a-z_]+)*$"
+            },
+            "required": false,
+            "name": "action",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Owner may pick a Branch; a Branch Manager only their own"
+            },
+            "required": false,
+            "description": "The Owner may pick a Branch; a Branch Manager only their own",
+            "name": "branchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Defaults to 50"
+            },
+            "required": false,
+            "description": "Defaults to 50",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, a role without the audit log, or another Branch",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16522,6 +17624,124 @@
           },
           "401": {
             "description": "Missing or wrong scheduler key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/security": {
+      "get": {
+        "summary": "Sign-in security for the Owner: recent sign-ins and failures, lockouts, active sessions and the baseline",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sign-in security",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/sessions/{id}/revoke": {
+      "post": {
+        "summary": "The Owner ends anyone's session on either site; its next request is refused",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active session",
             "content": {
               "application/problem+json": {
                 "schema": {

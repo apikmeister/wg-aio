@@ -4,6 +4,8 @@ import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { ONLINE_METHODS } from "@wg/contract";
 import type { Clock } from "../clock.js";
+import { pickLots } from "../club/ledger.js";
+import type { Taken } from "../club/ledger.js";
 import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { job, onlineCheckout, pointsHold, pointsHoldLot } from "../db/schema/index.js";
@@ -16,8 +18,7 @@ import { amountDue, leftBeforePoints, loadBill } from "./bill.js";
 import type { Bill } from "./bill.js";
 import { commitOrConflict, Conflict } from "./change.js";
 import type { Acting, Writer } from "./change.js";
-import { insertBalancePayment, pickLots, spendOnJob, useVoucher } from "./pay.js";
-import type { Taken } from "./pay.js";
+import { insertBalancePayment, spendOnJob, useVoucher } from "./pay.js";
 
 const HOLD_MS = 15 * MINUTE;
 

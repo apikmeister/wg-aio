@@ -1,4 +1,6 @@
 // add new route files here
+export * from "./adjustments.js";
+export * from "./audit-log.js";
 export * from "./auth.js";
 export * from "./bill.js";
 export * from "./board.js";
@@ -19,6 +21,7 @@ export * from "./profile.js";
 export * from "./public.js";
 export * from "./quotations.js";
 export * from "./run-due.js";
+export * from "./security.js";
 export * from "./staff.js";
 export * from "./uploads.js";
 export * from "./walk-ins.js";

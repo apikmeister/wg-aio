@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { and, desc, eq, gt, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, or } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { login, session } from "../db/schema/index.js";
 import { DAY, HOUR, MINUTE } from "../time.js";
@@ -12,8 +12,8 @@ export const SESSION_COOKIE = "__Host-wg_session";
 
 export type SessionSite = "club" | "admin";
 // club rolls on every use; admin has a hard cap plus an idle limit
-const LIFETIME = { club: 30 * DAY, admin: 12 * HOUR } as const;
-const ADMIN_IDLE = 30 * MINUTE;
+export const LIFETIME = { club: 30 * DAY, admin: 12 * HOUR } as const;
+export const ADMIN_IDLE = 30 * MINUTE;
 export const REAUTH_WINDOW = 5 * MINUTE;
 
 const ROLES: Record<NonNullable<LoginRow["staffRole"]>, Role> = {
@@ -115,8 +115,17 @@ export async function revokeSessions(
   return rows.length;
 }
 
-// what a session list shows; idle and expired admin sessions are already over
-// newest first by id (v7, made in order), not by the database clock
+// expired sessions, and idle admin ones, are already over
+export const liveSession = (now: Date) =>
+  and(
+    isNull(session.revokedAt),
+    gt(session.expiresAt, now),
+    or(eq(session.site, "club"), gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE))),
+  );
+
+export const liveAdminSession = (now: Date) => and(eq(session.site, "admin"), liveSession(now));
+
+// what a session list shows, newest first by id (v7, made in order), not by the database clock
 export async function activeAdminSessions(db: Pick<Db, "select">, loginId: string, now: Date) {
   return db
     .select({
@@ -126,15 +135,7 @@ export async function activeAdminSessions(db: Pick<Db, "select">, loginId: strin
       lastSeenAt: session.lastSeenAt,
     })
     .from(session)
-    .where(
-      and(
-        eq(session.loginId, loginId),
-        eq(session.site, "admin"),
-        isNull(session.revokedAt),
-        gt(session.expiresAt, now),
-        gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE)),
-      ),
-    )
+    .where(and(eq(session.loginId, loginId), liveAdminSession(now)))
     .orderBy(desc(session.id));
 }
 
