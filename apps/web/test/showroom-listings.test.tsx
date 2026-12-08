@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListingsScreen } from "@/components/showroom/listings";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { startFakeBackend } from "./support/fake-backend";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 import { C200, LISTING_PHOTO, NEW_LISTING, accordListing, listingBody, myt } from "./support/showroom";
@@ -98,5 +98,60 @@ describe("the Listings page", () => {
       },
     ]);
     expect(await screen.findAllByRole("article")).toHaveLength(3);
+  });
+
+  it("edits a car's price and description from what it holds now", async () => {
+    backend.on("PATCH /api/admin/showroom/listings/{id}", () => {
+      listings([accordListing(), listingBody({ priceSen: 16500000 })]);
+      return { status: 200, body: listingBody({ priceSen: 16500000 }) };
+    });
+    renderInApp(<ListingsScreen />);
+    fireEvent.click(within(await card(/C200/)).getByRole("button", { name: "Edit" }));
+
+    const form = screen.getByRole("form", { name: "Edit 2021 Mercedes-Benz C200 Avantgarde" });
+    const price = within(form).getByRole("textbox", { name: "Price (RM)" }) as HTMLInputElement;
+    expect(price.value).toBe("168800.00");
+    fireEvent.change(price, { target: { value: "165000" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Description (BM, optional)" }), {
+      target: { value: "Seorang pemilik." },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Saved. The public site shows the change.")).toBeTruthy();
+    const [call] = backend.callsTo("PATCH /api/admin/showroom/listings/{id}");
+    expect(call?.path).toBe(`/api/admin/showroom/listings/${C200}`);
+    expect(call?.body).toMatchObject({
+      priceSen: 16500000,
+      description: { en: "One owner, full service history.", ms: "Seorang pemilik." },
+      vehicle: { make: "Mercedes-Benz", model: "C200 Avantgarde", year: 2021, sizeClass: "M" },
+    });
+    expect(within(await card(/C200/)).getByText(/^RM\s165,000\.00$/)).toBeTruthy();
+  });
+
+  it("moves a car between draft, for sale and reserved, and says when it sold meanwhile", async () => {
+    backend.on("POST /api/admin/showroom/listings/{id}/status", (call) =>
+      (call.body as { status: string }).status === "reserved"
+        ? { status: 200, body: listingBody({ status: "reserved" }) }
+        : problemReply("listing-sold", 409),
+    );
+    renderInApp(<ListingsScreen />);
+    const c200 = await card(/C200/);
+    expect(
+      within(c200)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Edit", "Reserve", "Take off the site"]);
+
+    fireEvent.click(within(c200).getByRole("button", { name: "Reserve" }));
+    expect(await within(c200).findByText("Now Reserved.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/showroom/listings/{id}/status").map((c) => c.body)).toEqual([
+      { status: "reserved" },
+    ]);
+    expect(backend.callsTo("POST /api/admin/showroom/listings/{id}/status")[0]?.path).toBe(
+      `/api/admin/showroom/listings/${C200}/status`,
+    );
+
+    fireEvent.click(within(c200).getByRole("button", { name: "Take off the site" }));
+    expect(await within(c200).findByText("This car is sold, so it can't change any more.")).toBeTruthy();
   });
 });

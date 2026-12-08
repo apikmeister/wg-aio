@@ -1727,7 +1727,17 @@
       "transmission": "变速箱",
       "descriptionEn": "描述（英文）",
       "descriptionMs": "描述（马来文，可选）",
-      "descriptionZh": "描述（中文，可选）"
+      "descriptionZh": "描述（中文，可选）",
+      "edit": "编辑",
+      "moves": {
+        "available": "上架出售",
+        "reserved": "预订",
+        "draft": "从网站下架"
+      },
+      "moved": "现在是{status}。",
+      "problems": {
+        "listing-sold": "这辆车已售出，不能再更改。"
+      }
     }
   }
 }

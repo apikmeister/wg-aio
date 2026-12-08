@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { QueryState } from "@/components/problem-state";
+import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatCount, formatRm } from "@/lib/format";
@@ -88,6 +88,20 @@ export function ListingsScreen() {
 function ListingCard({ listing }: { listing: AdminListing }) {
   const t = useTranslations("showroom.listings");
   const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const move = useMutation({
+    mutationFn: (status: (typeof MOVES)[number]) =>
+      dataOrThrow(
+        api.POST("/api/admin/showroom/listings/{id}/status", {
+          params: { path: { id: listing.id } },
+          body: { status },
+        }),
+      ),
+    onSuccess: (moved) => setDone(t("moved", { status: t(`statuses.${moved.status}`) })),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY }),
+  });
   const v = listing.vehicle;
   const details = [
     t("km", { km: formatCount(listing.mileageKm, locale) }),
@@ -131,16 +145,65 @@ function ListingCard({ listing }: { listing: AdminListing }) {
         </ul>
       )}
 
-      {isSellable(listing.status) && (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/showroom/sell?listing=${listing.id}`}
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            {t("sell")}
-          </Link>
-        </div>
+      {done && (
+        <p role="status" className="text-sm font-semibold">
+          {done}
+        </p>
+      )}
+      <ScreenProblem messages="showroom.listings" error={move.error} />
+
+      {editing ? (
+        <ListingForm
+          editing={listing}
+          onCancel={() => setEditing(false)}
+          onDone={(message) => {
+            setEditing(false);
+            setDone(message);
+          }}
+        />
+      ) : (
+        listing.status !== "sold" && (
+          <div className="flex flex-wrap gap-2">
+            {isSellable(listing.status) && (
+              <Link
+                href={`/showroom/sell?listing=${listing.id}`}
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+              >
+                {t("sell")}
+              </Link>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setDone(null);
+                move.reset();
+                setEditing(true);
+              }}
+            >
+              {t("edit")}
+            </Button>
+            {MOVES.filter((s) => s !== listing.status).map((s) => (
+              <Button
+                key={s}
+                size="sm"
+                variant="ghost"
+                isPending={move.isPending && move.variables === s}
+                isDisabled={move.isPending}
+                onPress={() => {
+                  setDone(null);
+                  move.mutate(s);
+                }}
+              >
+                {t(`moves.${s}`)}
+              </Button>
+            ))}
+          </div>
+        )
       )}
     </article>
   );
 }
+
+// Sold only comes from recording a sale
+const MOVES = ["available", "reserved", "draft"] as const;

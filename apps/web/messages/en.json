@@ -1726,7 +1726,17 @@
       "transmission": "Transmission",
       "descriptionEn": "Description (English)",
       "descriptionMs": "Description (BM, optional)",
-      "descriptionZh": "Description (中文, optional)"
+      "descriptionZh": "Description (中文, optional)",
+      "edit": "Edit",
+      "moves": {
+        "available": "Put on sale",
+        "reserved": "Reserve",
+        "draft": "Take off the site"
+      },
+      "moved": "Now {status}.",
+      "problems": {
+        "listing-sold": "This car is sold, so it can't change any more."
+      }
     }
   }
 }

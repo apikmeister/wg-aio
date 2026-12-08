@@ -1727,7 +1727,17 @@
       "transmission": "Transmisi",
       "descriptionEn": "Keterangan (Bahasa Inggeris)",
       "descriptionMs": "Keterangan (BM, pilihan)",
-      "descriptionZh": "Keterangan (中文, pilihan)"
+      "descriptionZh": "Keterangan (中文, pilihan)",
+      "edit": "Sunting",
+      "moves": {
+        "available": "Letak untuk dijual",
+        "reserved": "Tempah",
+        "draft": "Tarik dari laman"
+      },
+      "moved": "Kini {status}.",
+      "problems": {
+        "listing-sold": "Kereta ini sudah dijual, jadi ia tidak boleh diubah lagi."
+      }
     }
   }
 }
