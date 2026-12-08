@@ -115,8 +115,16 @@ export async function revokeSessions(
   return rows.length;
 }
 
-// what a session list shows; idle and expired admin sessions are already over
-// newest first by id (v7, made in order), not by the database clock
+// idle and expired admin sessions are already over
+export const liveAdminSession = (now: Date) =>
+  and(
+    eq(session.site, "admin"),
+    isNull(session.revokedAt),
+    gt(session.expiresAt, now),
+    gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE)),
+  );
+
+// what a session list shows, newest first by id (v7, made in order), not by the database clock
 export async function activeAdminSessions(db: Pick<Db, "select">, loginId: string, now: Date) {
   return db
     .select({
@@ -126,15 +134,7 @@ export async function activeAdminSessions(db: Pick<Db, "select">, loginId: strin
       lastSeenAt: session.lastSeenAt,
     })
     .from(session)
-    .where(
-      and(
-        eq(session.loginId, loginId),
-        eq(session.site, "admin"),
-        isNull(session.revokedAt),
-        gt(session.expiresAt, now),
-        gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE)),
-      ),
-    )
+    .where(and(eq(session.loginId, loginId), liveAdminSession(now)))
     .orderBy(desc(session.id));
 }
 

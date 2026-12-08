@@ -7947,6 +7947,179 @@
         ],
         "additionalProperties": false
       },
+      "SecurityView": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEvent"
+            },
+            "description": "Recent sign-ins, failures, lockouts and revoked sessions, newest first"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecuritySession"
+            },
+            "description": "Every active Admin Portal session, newest first"
+          }
+        },
+        "required": [
+          "events",
+          "sessions"
+        ],
+        "additionalProperties": false
+      },
+      "SecurityEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sign_in",
+              "sign_in_failed",
+              "locked",
+              "sessions_revoked"
+            ]
+          },
+          "login": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null when the identifier matched no Login"
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "club",
+              "admin",
+              null
+            ]
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "identifier",
+              "ip",
+              "password",
+              null
+            ],
+            "description": "For a lockout: what was locked"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Real time, never the Demo Clock"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "login",
+          "site",
+          "scope",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "SecuritySession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "branch_manager",
+                  "front_desk",
+                  "detailer",
+                  "sales"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "role"
+            ],
+            "additionalProperties": false
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The browser's user agent, as it signed in"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session making this request"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "device",
+          "createdAt",
+          "lastSeenAt",
+          "current"
+        ],
+        "additionalProperties": false
+      },
       "SetPinBody": {
         "type": "object",
         "properties": {
@@ -17373,6 +17546,124 @@
           },
           "401": {
             "description": "Missing or wrong scheduler key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/security": {
+      "get": {
+        "summary": "Sign-in security for the Owner: recent sign-ins and failures, lockouts and every active Admin session",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sign-in security",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/sessions/{id}/revoke": {
+      "post": {
+        "summary": "The Owner ends anyone's Admin session; its next request is refused",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active Admin session",
             "content": {
               "application/problem+json": {
                 "schema": {

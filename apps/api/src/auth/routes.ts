@@ -41,6 +41,7 @@ import {
   setSessionCookie,
 } from "./sessions.js";
 import type { SessionSite } from "./sessions.js";
+import { securityRoutes } from "./security.js";
 import { staffRoutes } from "./staff-routes.js";
 import { newOtpCode } from "./tokens.js";
 
@@ -269,4 +270,5 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   pinRoutes(app, kit);
   profileRoutes(app, kit);
   staffRoutes(app, kit);
+  securityRoutes(app, kit);
 }

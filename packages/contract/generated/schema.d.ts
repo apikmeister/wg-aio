@@ -8030,6 +8030,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign-in security for the Owner: recent sign-ins and failures, lockouts and every active Admin session */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sign-in security */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityView"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/sessions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Owner ends anyone's Admin session; its next request is refused */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Session ended */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such active Admin session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/profile/pin": {
         parameters: {
             query?: never;
@@ -11530,6 +11665,60 @@ export interface components {
         RunDueResponse: {
             /** @enum {string} */
             status: "done" | "alreadyRunning";
+        };
+        SecurityView: {
+            /** @description Recent sign-ins, failures, lockouts and revoked sessions, newest first */
+            events: components["schemas"]["SecurityEvent"][];
+            /** @description Every active Admin Portal session, newest first */
+            sessions: components["schemas"]["SecuritySession"][];
+        };
+        SecurityEvent: {
+            id: number;
+            /** @enum {string} */
+            kind: "sign_in" | "sign_in_failed" | "locked" | "sessions_revoked";
+            /** @description Null when the identifier matched no Login */
+            login: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** @enum {string|null} */
+            site: "club" | "admin" | null;
+            /**
+             * @description For a lockout: what was locked
+             * @enum {string|null}
+             */
+            scope: "identifier" | "ip" | "password" | null;
+            /**
+             * Format: date-time
+             * @description Real time, never the Demo Clock
+             */
+            at: string;
+        };
+        SecuritySession: {
+            /** Format: uuid */
+            id: string;
+            login: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+                /** @enum {string} */
+                role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
+            };
+            /** @description The browser's user agent, as it signed in */
+            device: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            lastSeenAt: string;
+            /** @description The session making this request */
+            current: boolean;
         };
         SetPinBody: {
             pin: string;
