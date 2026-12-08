@@ -399,6 +399,129 @@ describe("cancelling a Voucher", () => {
       },
     ]);
   });
+
+  it("takes the Owner's own PIN, and a Branch Manager's own PIN at their own screen", async () => {
+    const first = await redeemedTwenty();
+    expect((await cancel(first.voucher.id, cancelBody(staff.owner), staff.owner)).status).toBe(200);
+    const second = await redeemedTwenty();
+    expect((await cancel(second.voucher.id, cancelBody(staff.manager), staff.manager)).status).toBe(200);
+    for (const { m } of [first, second]) expect((await pointsOf(m)).balance).toBe(400);
+  });
+
+  it("cancels a welcome Voucher, which cost no Points, so none come back", async () => {
+    const m = await makeClubCustomer();
+    const welcome = await welcomeFor(m.customerId);
+    const res = await cancel(welcome.id, cancelBody(staff.manager));
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual({ voucher: { id: welcome.id, status: "cancelled" }, returnedLot: null });
+    expect(await pointsOf(m)).toMatchObject({ balance: 0, movements: [] });
+  });
+
+  it("refuses a used, expired or already cancelled Voucher", async () => {
+    const m = await makeClubCustomer();
+    const refused = [
+      await voucherFor(m.customerId, { status: "used", usedOnCarSaleId: uuid() }),
+      await voucherFor(m.customerId, { status: "expired" }),
+      // its time is up, though the nightly run hasn't marked it
+      await voucherFor(m.customerId, { expiresAt: new Date(myt("2026-12-11 12:00")) }),
+      await voucherFor(m.customerId, { status: "cancelled" }),
+    ];
+    for (const v of refused) {
+      const res = await cancel(v.id, cancelBody(staff.manager));
+      expect(res.status).toBe(409);
+      expect(await problemType(res)).toBe("/problems/voucher-not-cancellable");
+    }
+    const { voucher } = await redeemedTwenty();
+    expect((await cancel(voucher.id, cancelBody(staff.manager))).status).toBe(200);
+    const again = await cancel(voucher.id, cancelBody(staff.manager));
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/voucher-not-cancellable");
+    expect(await pointsOf(m)).toMatchObject({ balance: 0, movements: [] });
+  });
+
+  it("returns the Points once when two cancels race", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    const results = await lockedRace(
+      m.customerId,
+      [() => cancel(voucher.id, cancelBody(staff.manager)), () => cancel(voucher.id, cancelBody(staff.owner))],
+      "customer",
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await pointsOf(m)).movements.map((x) => [x.type, x.points])).toEqual([
+      ["return", 400],
+      ["spend", -400],
+    ]);
+  });
+
+  it("refuses a wrong PIN, leaving the Voucher as it was", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    const res = await cancel(voucher.id, cancelBody(staff.manager, "000000"));
+    expect(res.status).toBe(403);
+    expect(await json(res)).toMatchObject({ type: "/problems/wrong-pin", attemptsLeft: 4 });
+    expect((await walletOf(m))[0]).toMatchObject({ id: voucher.id, status: "active" });
+  });
+
+  it("refuses an approver who isn't a manager of the actor's Branch, or whose own Customer it is", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    const refused: [string, Who, Cookie][] = [
+      ["another Branch's Manager", staff.otherManager, staff.desk],
+      ["Front Desk", staff.desk, staff.desk],
+      ["a Detailer", staff.detailer, staff.desk],
+      ["nobody", { id: uuid(), cookie: "" }, staff.desk],
+      // the Owner's screen belongs to no Branch
+      ["a Branch Manager at the Owner's screen", staff.manager, staff.owner],
+    ];
+    for (const [who, approver, actor] of refused) {
+      const res = await cancel(voucher.id, cancelBody(approver), actor);
+      expect(res.status, who).toBe(403);
+      expect(await problemType(res)).toBe("/problems/approver-not-allowed");
+    }
+    const own = await voucherFor(ownManager.customerId);
+    const res = await cancel(own.id, cancelBody(ownManager));
+    expect(res.status).toBe(403);
+    expect(await problemType(res)).toBe("/problems/approver-not-allowed");
+    expect((await walletOf(m))[0]).toMatchObject({ id: voucher.id, status: "active" });
+  });
+
+  it("refuses a Detailer, Sales, staff whose own Customer it is, and the wrong site", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    const own = await voucherFor(ownManager.customerId);
+    const refused: [string, Cookie, string][] = [
+      ["the Detailer", staff.detailer, voucher.id],
+      ["Sales", staff.sales, voucher.id],
+      ["a Manager whose own Customer it is", ownManager, own.id],
+    ];
+    for (const [who, actor, id] of refused) {
+      const res = await cancel(id, cancelBody(staff.owner), actor);
+      expect(res.status, who).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+    expect((await cancel(voucher.id, cancelBody(staff.manager), staff.desk, "club")).status).toBe(403);
+    expect((await cancel(voucher.id, cancelBody(staff.manager), m, "club")).status).toBe(403);
+    expect((await cancel(voucher.id, cancelBody(staff.manager), m)).status).toBe(401);
+    expect((await cancel(voucher.id, cancelBody(staff.manager), {})).status).toBe(401);
+    expect((await cancel(uuid(), cancelBody(staff.manager))).status).toBe(404);
+    expect((await walletOf(m))[0]).toMatchObject({ id: voucher.id, status: "active" });
+  });
+
+  it("rejects invalid input against the contract", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    for (const body of [
+      {},
+      { ...cancelBody(staff.manager), pin: "12345" },
+      { ...cancelBody(staff.manager), pin: "12345a" },
+      { ...cancelBody(staff.manager), reason: "   " },
+      { ...cancelBody(staff.manager), reason: "x".repeat(501) },
+      { ...cancelBody(staff.manager), approverLoginId: "manager" },
+      { ...cancelBody(staff.manager), points: 400 },
+    ]) {
+      const res = await cancel(voucher.id, body);
+      expect(res.status).toBe(400);
+      expect(await problemType(res)).toBe("/problems/validation");
+    }
+    expect((await cancel("nope", cancelBody(staff.manager))).status).toBe(400);
+    expect((await walletOf(m))[0]).toMatchObject({ id: voucher.id, status: "active" });
+  });
 });
 
 describe("who can see and get Rewards", () => {
@@ -437,7 +560,7 @@ describe("who can see and get Rewards", () => {
     expect(res.status).toBe(201);
     const body = await json<Redeemed>(res);
     expect(body.spendable).toBe(100);
-    expect((await walletOf(own)).map((v) => v.id)).toEqual([body.voucher.id]);
+    expect((await walletOf(own)).map((v) => v.id)).toContain(body.voucher.id);
   });
 
   it("rejects invalid input against the contract", async () => {
