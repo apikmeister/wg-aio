@@ -1379,6 +1379,7 @@
     "title": "Your bill",
     "staffTitle": "Bill",
     "tierDiscount": "{tier} discount ({pct}%)",
+    "afterDiscount": "Total after discount",
     "voucher": "Voucher",
     "points": "Points ({count})",
     "deposit": "Deposit paid",

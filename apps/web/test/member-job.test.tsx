@@ -294,6 +294,7 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
       "Fine PolishRM 520.00",
       "Ceramic CoatingRM 530.00",
       "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
       "Deposit paid−RM 100.00",
       "To payRM 897.50",
     ]);
@@ -314,6 +315,7 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
       "Fine PolishRM 520.00",
       "Ceramic CoatingRM 530.00",
       "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
       "Points (2,000)−RM 100.00",
       "Deposit paid−RM 100.00",
       "To payRM 797.50",
@@ -376,6 +378,7 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
       "Fine PolishRM 520.00",
       "Ceramic CoatingRM 530.00",
       "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
       "Points (2,000)−RM 100.00",
       "Deposit paid−RM 100.00",
       "Paid−RM 797.50",

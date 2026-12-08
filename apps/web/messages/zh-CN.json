@@ -1380,6 +1380,7 @@
     "title": "您的账单",
     "staffTitle": "账单",
     "tierDiscount": "{tier}折扣 ({pct}%)",
+    "afterDiscount": "折扣后合计",
     "voucher": "优惠券",
     "points": "积分 ({count})",
     "deposit": "已付订金",

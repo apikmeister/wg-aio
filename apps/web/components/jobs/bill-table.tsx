@@ -30,6 +30,7 @@ export function BillTable({ bill, title, choice = NO_CHOICE }: { bill: JobBill; 
       label: t("tierDiscount", { tier: tTiers(bill.tier), pct: bill.tierDiscountPct }),
       sen: -bill.tierDiscountSen,
     });
+    rows.push({ label: t("afterDiscount"), sen: bill.afterDiscountSen });
   }
   if (voucher) rows.push({ label: voucher.label, sen: -voucher.valueSen });
   if (points > 0) {

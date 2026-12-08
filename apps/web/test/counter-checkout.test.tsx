@@ -96,6 +96,7 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
       "Fine Polish RM 520.00",
       "Ceramic Coating RM 530.00",
       "Gold discount (5%) −RM 52.50",
+      "Total after discount RM 997.50",
       "Deposit paid −RM 100.00",
       "To pay RM 897.50",
     ]);
