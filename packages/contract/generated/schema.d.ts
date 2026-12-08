@@ -11591,6 +11591,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/vouchers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unused Voucher with a Manager PIN. Its Points come back as a new Lot that is not Qualifying and expires after the Voucher return days. The approver is a Branch Manager of the actor's Branch or the Owner. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoucherCancelBody"];
+                };
+            };
+            responses: {
+                /** @description The cancelled Voucher and the returned Lot */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VoucherCancelled"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role that can't cancel, the actor's own Customer, or the PIN is wrong, locked or not a manager's for this Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Voucher */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Voucher is used, expired or already cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/jobs/{id}/voucher-scan": {
         parameters: {
             query?: never;
@@ -15017,6 +15104,28 @@ export interface components {
             };
             /** @description By start time. A Detailer gets only their own. */
             jobs: components["schemas"]["JobListItem"][];
+        };
+        VoucherCancelled: {
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "cancelled";
+            };
+            returnedLot: {
+                /** Format: uuid */
+                id: string;
+                points: number;
+                /** Format: date-time */
+                expiresAt: string;
+                qualifying: boolean;
+            } | null;
+        };
+        VoucherCancelBody: {
+            /** Format: uuid */
+            approverLoginId: string;
+            pin: string;
+            reason: string;
         };
         VoucherScanBody: {
             voucherToken: string;

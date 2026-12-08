@@ -12236,6 +12236,89 @@
         ],
         "additionalProperties": false
       },
+      "VoucherCancelled": {
+        "type": "object",
+        "properties": {
+          "voucher": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "returnedLot": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "points": {
+                "type": "integer"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "qualifying": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "points",
+              "expiresAt",
+              "qualifying"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "voucher",
+          "returnedLot"
+        ],
+        "additionalProperties": false
+      },
+      "VoucherCancelBody": {
+        "type": "object",
+        "properties": {
+          "approverLoginId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pin": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "approverLoginId",
+          "pin",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "VoucherScanBody": {
         "type": "object",
         "properties": {
@@ -24144,6 +24227,99 @@
           },
           "409": {
             "description": "Not a no-show, or its Bay time has been taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/vouchers/{id}/cancel": {
+      "post": {
+        "summary": "Cancel an unused Voucher with a Manager PIN. Its Points come back as a new Lot that is not Qualifying and expires after the Voucher return days. The approver is a Branch Manager of the actor's Branch or the Owner.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCancelBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The cancelled Voucher and the returned Lot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherCancelled"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, a role that can't cancel, the actor's own Customer, or the PIN is wrong, locked or not a manager's for this Branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Voucher",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Voucher is used, expired or already cancelled",
             "content": {
               "application/problem+json": {
                 "schema": {

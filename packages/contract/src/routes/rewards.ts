@@ -1,7 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { VOUCHER_KINDS, VOUCHER_STATUSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
-import { IdParams } from "../shared.js";
+import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams } from "../shared.js";
+import { SetPinBody } from "./auth.js";
 import { Translated } from "./public.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -104,6 +106,41 @@ export const clubRewardRedeemRoute = createRoute({
     ...customerRefusals,
     404: problemResponse("No Customer for this session, or no such active Reward"),
     422: problemResponse("Not enough spendable Points, or Points Debt"),
+  },
+});
+
+export const VoucherCancelBody = z
+  .strictObject({
+    approverLoginId: z.uuid(),
+    pin: SetPinBody.shape.pin,
+    reason: z.string().trim().min(1).max(500),
+  })
+  .openapi("VoucherCancelBody");
+
+export const VoucherCancelled = z
+  .strictObject({
+    voucher: z.strictObject({ id: z.uuid(), status: z.literal("cancelled") }),
+    // the Points spent on it, back as a new Lot; null for a Voucher that cost none
+    returnedLot: z
+      .strictObject({ id: z.uuid(), points, expiresAt: z.iso.datetime(), qualifying: z.boolean() })
+      .nullable(),
+  })
+  .openapi("VoucherCancelled");
+
+export const voucherCancelRoute = createRoute({
+  method: "post",
+  path: "/api/admin/vouchers/{id}/cancel",
+  summary:
+    "Cancel an unused Voucher with a Manager PIN. Its Points come back as a new Lot that is not Qualifying and expires after the Voucher return days. The approver is a Branch Manager of the actor's Branch or the Owner.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(VoucherCancelBody) },
+  responses: {
+    200: { description: "The cancelled Voucher and the returned Lot", ...json(VoucherCancelled) },
+    ...adminRefusals("No such Voucher"),
+    403: problemResponse(
+      "Not the admin site, a role that can't cancel, the actor's own Customer, or the PIN is wrong, locked or not a manager's for this Branch",
+    ),
+    409: problemResponse("The Voucher is used, expired or already cancelled"),
   },
 });
 
