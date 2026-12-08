@@ -72,7 +72,7 @@ describe("Sign-in security", () => {
 
     const [ahmad] = await items("Active on WG Club");
     expect(within(ahmad!).getByRole("heading", { name: "Ahmad Rizal" })).toBeTruthy();
-    expect(within(ahmad!).getByText("Member · Mozilla/5.0 (iPhone)")).toBeTruthy();
+    expect(within(ahmad!).getByText("Customer · Mozilla/5.0 (iPhone)")).toBeTruthy();
     expect(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" })).toBeTruthy();
   });
 
@@ -86,7 +86,8 @@ describe("Sign-in security", () => {
     const [ahmad] = await items("Active on WG Club");
     fireEvent.click(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" }));
 
-    expect(await screen.findByText("Ended Ahmad Rizal's session on WG Club.")).toBeTruthy();
+    const ended = await screen.findByRole("status", { name: "Session ended" });
+    expect(within(ended).getByText("Ended Ahmad Rizal's session on WG Club.")).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/sessions/{id}/revoke").map((c) => c.path)).toEqual([
       `/api/admin/sessions/${SESSION.ahmad}/revoke`,
     ]);
@@ -181,12 +182,13 @@ describe("Sign-in security", () => {
   });
 
   it.each([
-    ["ms", "Keselamatan log masuk", "Aktif di WG Club", "Tarik balik sesi Ahmad Rizal"],
-    ["zh-CN", "登录安全", "WG Club 上的活跃会话", "撤销 Ahmad Rizal 的会话"],
-  ] as const)("reads in %s too", async (locale, title, club, revoke) => {
+    ["ms", "Keselamatan log masuk", "Aktif di WG Club", "Tarik balik sesi Ahmad Rizal", "Pelanggan"],
+    ["zh-CN", "登录安全", "WG Club 上的活跃会话", "撤销 Ahmad Rizal 的会话", "客户"],
+  ] as const)("reads in %s too", async (locale, title, club, revoke, customer) => {
     renderInApp(<SecurityScreen />, locale);
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
     const [ahmad] = await items(club);
     expect(within(ahmad!).getByRole("button", { name: revoke })).toBeTruthy();
+    expect(within(ahmad!).getByText(`${customer} · Mozilla/5.0 (iPhone)`)).toBeTruthy();
   });
 });

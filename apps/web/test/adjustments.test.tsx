@@ -67,7 +67,8 @@ describe("Adjustment Requests", () => {
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
     fireEvent.click(within(form).getByRole("button", { name: "Approve" }));
 
-    expect(await screen.findByText("Approved +800 Points for Wong Kar Mun.")).toBeTruthy();
+    const box = await screen.findByRole("status", { name: "Approved" });
+    expect(within(box).getByText("Approved +800 Points for Wong Kar Mun.")).toBeTruthy();
     const [call] = backend.callsTo("POST /api/admin/adjustments/{id}/decide");
     expect(call?.path).toBe(`/api/admin/adjustments/${ADJUSTMENT}/decide`);
     expect(call?.body).toEqual({ decision: "approve", password: PASSWORD, qualifying: false });
@@ -113,7 +114,8 @@ describe("Adjustment Requests", () => {
     fireEvent.change(within(request!).getByLabelText("Your password"), { target: { value: PASSWORD } });
     fireEvent.click(within(request!).getByRole("button", { name: "Reject" }));
 
-    expect(await screen.findByText("Rejected +800 Points for Wong Kar Mun.")).toBeTruthy();
+    const rejectedBox = await screen.findByRole("status", { name: "Rejected" });
+    expect(within(rejectedBox).getByText("Rejected +800 Points for Wong Kar Mun.")).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/adjustments/{id}/decide").map((c) => c.body)).toEqual([
       { decision: "reject", password: PASSWORD },
     ]);

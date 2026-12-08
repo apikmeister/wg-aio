@@ -1896,7 +1896,9 @@
     },
     "emptyTitle": "Belum ada permohonan pelarasan",
     "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
-    "older": "Muat permohonan lebih lama"
+    "older": "Muat permohonan lebih lama",
+    "approvedTitle": "Diluluskan",
+    "rejectedTitle": "Ditolak"
   },
   "security": {
     "title": "Keselamatan log masuk",
@@ -1904,12 +1906,6 @@
     "recent": "Log masuk terkini",
     "noLogin": "Tiada Login yang sepadan",
     "unnamed": "Tanpa nama",
-    "kind": {
-      "sign_in": "Log masuk",
-      "sign_in_failed": "Log masuk gagal",
-      "locked": "Dikunci",
-      "sessions_revoked": "Sesi ditamatkan"
-    },
     "noEvents": "Belum ada log masuk",
     "lockouts": "Kuncian",
     "lockoutsLead": "Log masuk yang sedang dikunci selepas terlalu banyak cubaan salah. Setiap satu dibuka semula dengan sendirinya pada masa yang ditunjukkan.",
@@ -1921,7 +1917,6 @@
     },
     "activeOn": "Aktif di {site}",
     "noSessions": "Tiada sesiapa log masuk di sini",
-    "member": "Ahli",
     "thisSession": "Sesi ini",
     "unknownDevice": "Peranti tidak diketahui",
     "times": "Log masuk {signedIn} · Aktif terakhir {lastSeen}",
@@ -1949,7 +1944,9 @@
         "manager_pin": "menetapkan PIN Pengurus"
       }
     },
-    "unlocksAt": "Dibuka pada {time}"
+    "unlocksAt": "Dibuka pada {time}",
+    "customer": "Pelanggan",
+    "endedTitle": "Sesi ditamatkan"
   },
   "howBuilt": {
     "title": "Cara ia dibina dan dijalankan",

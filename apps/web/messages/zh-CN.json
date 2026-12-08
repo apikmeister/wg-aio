@@ -1896,7 +1896,9 @@
     },
     "emptyTitle": "暂无调整申请",
     "emptyBody": "分店经理申请超出其权限的积分时，申请会在这里等待。",
-    "older": "加载更早的申请"
+    "older": "加载更早的申请",
+    "approvedTitle": "已批准",
+    "rejectedTitle": "已拒绝"
   },
   "security": {
     "title": "登录安全",
@@ -1904,12 +1906,6 @@
     "recent": "最近登录",
     "noLogin": "无匹配的账户",
     "unnamed": "未命名",
-    "kind": {
-      "sign_in": "登录",
-      "sign_in_failed": "登录失败",
-      "locked": "已锁定",
-      "sessions_revoked": "会话已结束"
-    },
     "noEvents": "暂无登录记录",
     "lockouts": "锁定",
     "lockoutsLead": "因错误次数过多而当前被锁定的登录。每项都会在显示的时间自动解锁。",
@@ -1921,7 +1917,6 @@
     },
     "activeOn": "{site} 上的活跃会话",
     "noSessions": "这里没有人登录",
-    "member": "会员",
     "thisSession": "当前会话",
     "unknownDevice": "未知设备",
     "times": "登录于 {signedIn} · 最后活动 {lastSeen}",
@@ -1949,7 +1944,9 @@
         "manager_pin": "设置经理 PIN"
       }
     },
-    "unlocksAt": "{time} 解锁"
+    "unlocksAt": "{time} 解锁",
+    "customer": "客户",
+    "endedTitle": "会话已结束"
   },
   "howBuilt": {
     "title": "构建与运行方式",

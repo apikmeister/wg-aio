@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { CardsSkeleton } from "@/components/states";
+import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -21,6 +23,7 @@ const SITES: Site[] = ["admin", "club"];
 
 export function SecurityScreen() {
   const t = useTranslations("security");
+  const tStates = useTranslations("states");
   const security = useQuery({
     queryKey: SECURITY_KEY,
     queryFn: () => dataOrThrow(api.GET("/api/admin/security")),
@@ -31,7 +34,14 @@ export function SecurityScreen() {
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
-      {security.data ? <Loaded security={security.data} /> : <QueryState query={security} />}
+      {security.data ? (
+        <Loaded security={security.data} />
+      ) : (
+        <QueryState
+          query={security}
+          skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-32", "h-32", "h-40", "h-24", "h-40"]} />}
+        />
+      )}
     </div>
   );
 }
@@ -54,6 +64,7 @@ function Loaded({ security }: { security: Security }) {
 
 function Events({ events, empty }: { events: Event[]; empty: string }) {
   const t = useTranslations("security");
+  const tKind = useTranslations("audit.actions.auth");
   const tApp = useTranslations("app");
   const locale = useLocale();
   if (events.length === 0) return <p className="text-sm text-muted">{empty}</p>;
@@ -62,7 +73,7 @@ function Events({ events, empty }: { events: Event[]; empty: string }) {
       {events.map((e) => (
         <li key={e.id} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
           <span className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-semibold">{t(`kind.${e.kind}`)}</span>
+            <span className="font-semibold">{tKind(e.kind)}</span>
             <span className="break-words">{e.login ? (e.login.name ?? t("unnamed")) : t("noLogin")}</span>
           </span>
           <span className="text-xs text-muted tabular-nums">
@@ -119,9 +130,9 @@ function Sessions({ sessions }: { sessions: Session[] }) {
   return (
     <>
       {ended && (
-        <p role="status" className="rounded-[var(--radius)] border border-accent bg-surface p-4 text-sm font-semibold">
-          {ended}
-        </p>
+        <SuccessBox title={t("endedTitle")}>
+          <p>{ended}</p>
+        </SuccessBox>
       )}
       <ScreenProblem error={revoke.error} messages="security" />
       {SITES.map((site) => {
@@ -165,7 +176,7 @@ function SessionRow({
   const tRoles = useTranslations("roles");
   const locale = useLocale();
   const name = s.login.name ?? t("unnamed");
-  const who = s.login.role ? tRoles(s.login.role) : t("member");
+  const who = s.login.role ? tRoles(s.login.role) : t("customer");
   return (
     <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">

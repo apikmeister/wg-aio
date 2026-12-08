@@ -5,7 +5,7 @@ import { Button, CloseButton, Input, Label, ListBox, Select, TextField } from "@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
-import { EmptyState, PageSkeleton } from "@/components/states";
+import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { Json } from "@/lib/club";
@@ -13,6 +13,12 @@ import { formatMyt } from "@/lib/demo-time";
 
 type Entry = Json<"/api/admin/audit", "get">["entries"][number];
 type Named = NonNullable<Entry["actor"]>;
+
+// a row per entry, as tall as a closed one
+function EntriesSkeleton() {
+  const tStates = useTranslations("states");
+  return <CardsSkeleton label={tStates("loading")} heights={["h-24", "h-24", "h-24", "h-24", "h-24"]} />;
+}
 
 export function AuditScreen() {
   const t = useTranslations("audit");
@@ -23,7 +29,11 @@ export function AuditScreen() {
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
-      {clock.data ? <AuditLog today={mytDay(clock.data.now)} /> : <QueryState query={clock} />}
+      {clock.data ? (
+        <AuditLog today={mytDay(clock.data.now)} />
+      ) : (
+        <QueryState query={clock} skeleton={<EntriesSkeleton />} />
+      )}
     </>
   );
 }
@@ -34,7 +44,6 @@ function AuditLog({ today }: { today: string }) {
   const [action, setAction] = useState<string>(ALL);
   const [person, setPerson] = useState<Named | null>(null);
   const [customer, setCustomer] = useState<Named | null>(null);
-  const tStates = useTranslations("states");
 
   const query = {
     ...(day ? { from: day, to: day } : {}),
@@ -91,9 +100,9 @@ function AuditLog({ today }: { today: string }) {
         )}
       </div>
       {!log.data || refused ? (
-        <QueryState query={log} />
+        <QueryState query={log} skeleton={<EntriesSkeleton />} />
       ) : log.isPlaceholderData ? (
-        <PageSkeleton label={tStates("loading")} />
+        <EntriesSkeleton />
       ) : entries.length === 0 ? (
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (

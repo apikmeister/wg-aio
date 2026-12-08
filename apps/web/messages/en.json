@@ -1895,7 +1895,9 @@
     },
     "emptyTitle": "No Adjustment Requests yet",
     "emptyBody": "When a Branch Manager asks for more Points than they may give, the request waits here.",
-    "older": "Load older requests"
+    "older": "Load older requests",
+    "approvedTitle": "Approved",
+    "rejectedTitle": "Rejected"
   },
   "security": {
     "title": "Sign-in security",
@@ -1903,12 +1905,6 @@
     "recent": "Recent sign-ins",
     "noLogin": "No matching Login",
     "unnamed": "Unnamed",
-    "kind": {
-      "sign_in": "Signed in",
-      "sign_in_failed": "Sign-in failed",
-      "locked": "Locked out",
-      "sessions_revoked": "Sessions ended"
-    },
     "noEvents": "No sign-ins yet",
     "lockouts": "Lockouts",
     "lockoutsLead": "Sign-ins locked right now after too many wrong tries. Each unlocks on its own at the time shown.",
@@ -1920,7 +1916,6 @@
     },
     "activeOn": "Active on {site}",
     "noSessions": "No one is signed in here",
-    "member": "Member",
     "thisSession": "This session",
     "unknownDevice": "Unknown device",
     "times": "Signed in {signedIn} · Last active {lastSeen}",
@@ -1948,7 +1943,9 @@
         "manager_pin": "setting a Manager PIN"
       }
     },
-    "unlocksAt": "Unlocks at {time}"
+    "unlocksAt": "Unlocks at {time}",
+    "customer": "Customer",
+    "endedTitle": "Session ended"
   },
   "howBuilt": {
     "title": "How it's built and run",

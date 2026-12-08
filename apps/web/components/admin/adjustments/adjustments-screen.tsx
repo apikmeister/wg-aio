@@ -7,7 +7,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
-import { EmptyState } from "@/components/states";
+import { CardsSkeleton, EmptyState } from "@/components/states";
+import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import type { Json } from "@/lib/club";
@@ -25,8 +26,9 @@ const STATUS_COLOR = { pending: "warning", applied: "success", rejected: "danger
 
 export function AdjustmentsScreen() {
   const t = useTranslations("adjustments");
+  const tStates = useTranslations("states");
   const locale = useLocale();
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ title: string; text: string } | null>(null);
   const list = useInfiniteQuery({
     queryKey: ADJUSTMENTS_KEY,
     initialPageParam: undefined as string | undefined,
@@ -38,13 +40,16 @@ export function AdjustmentsScreen() {
   const pending = all.filter((a) => a.status === "pending");
   const decided = all.filter((a) => a.status !== "pending");
 
-  const onDecided = (a: Decided) =>
-    setDone(
-      t(a.status === "applied" ? "approvedDone" : "rejectedDone", {
+  const onDecided = (a: Decided) => {
+    const approved = a.status === "applied";
+    setDone({
+      title: t(approved ? "approvedTitle" : "rejectedTitle"),
+      text: t(approved ? "approvedDone" : "rejectedDone", {
         points: formatSignedCount(a.points, locale),
         name: a.customer.name ?? t("unnamed"),
       }),
-    );
+    });
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
@@ -53,12 +58,12 @@ export function AdjustmentsScreen() {
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
       {done && (
-        <p role="status" className="rounded-[var(--radius)] border border-accent bg-surface p-4 text-sm font-semibold">
-          {done}
-        </p>
+        <SuccessBox title={done.title}>
+          <p>{done.text}</p>
+        </SuccessBox>
       )}
       {!list.data ? (
-        <QueryState query={list} />
+        <QueryState query={list} skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-64", "h-40"]} />} />
       ) : all.length === 0 ? (
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
