@@ -28,9 +28,9 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
   const kit = createAuthKit(config, deps);
 
   // whose money and Points it is, and whether it can be refunded now
-  async function subjectOf(on: { jobId?: string | null; carSaleId?: string | null }) {
+  async function subjectOf(on: { jobId?: string | null; carSaleId?: string | null }, reader: Writer = db) {
     if (on.jobId) {
-      const [row] = await db.select().from(job).where(eq(job.id, on.jobId));
+      const [row] = await reader.select().from(job).where(eq(job.id, on.jobId));
       if (!row) return undefined;
       return {
         subject: { jobId: row.id, carSaleId: null } as Subject,
@@ -40,7 +40,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
         refundable: row.step === "collected",
       };
     }
-    const [row] = await db.select().from(carSale).where(eq(carSale.id, on.carSaleId!));
+    const [row] = await reader.select().from(carSale).where(eq(carSale.id, on.carSaleId!));
     if (!row) return undefined;
     return {
       subject: { jobId: null, carSaleId: row.id } as Subject,
@@ -60,7 +60,6 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     const { subject, customerId, branchId } = found;
     const target = { refundOf: found.refundOf, customerId, ...(branchId ? { branchId } : {}) };
     if (!can(actor, "refund.raise", target).ok) return problem(c, 403, "forbidden");
-    if (!found.refundable) return problem(c, 409, "not-refundable");
 
     const record = actorAudit(c, audit, { branchId, customerId });
     let id = "";
@@ -68,6 +67,8 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
       db,
       async (tx) => {
         await lockCustomer(tx, customerId);
+        // read again behind the lock, as an approval may have just changed the sale
+        if (!(await subjectOf(body, tx))!.refundable) throw new Conflict("not-refundable");
         const [open] = await tx
           .select({ id: refundRequest.id })
           .from(refundRequest)
