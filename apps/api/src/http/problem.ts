@@ -86,7 +86,8 @@ export type ProblemSlug =
   | "unknown-rate"
   | "not-refundable"
   | "refund-open"
-  | "refund-over-paid";
+  | "refund-over-paid"
+  | "already-merged";
 
 type Extra = {
   errors?: { path: string; message: string }[];

@@ -1,17 +1,19 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { CustomerProfile, CustomerSearchResult } from "@wg/contract";
-import { authApp, json } from "./auth-support.js";
+import { json, makeStaff, overHttp, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import * as s from "../src/db/schema/index.js";
 import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
+import { gatedApp } from "./demo-support.js";
 import { makeCustomer, makeVehicle } from "./fixtures.js";
 
 const pg = useDb();
-const t = authApp(pg);
+const t = gatedApp(pg);
 const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
+const { clockTo } = overHttp(t);
 
 type Profile = z.infer<typeof CustomerProfile>;
 type Found = z.infer<typeof CustomerSearchResult>["customers"][number];
@@ -248,5 +250,91 @@ describe("search refusals", () => {
       const res = await t.get("admin", `/api/admin/customers?${query}`, { cookie: staff.desk.cookie });
       expect(res.status, query).toBe(400);
     }
+  });
+});
+
+// last in the file: it moves the Demo Clock on, and the clock never goes back
+describe("inviting to Black", () => {
+  const ownOwner = {} as { id: string; cookie: string; customerId: string };
+  beforeAll(async () => {
+    const own = await makeCustomer(pg.db);
+    const row = await makeStaff(pg.db, "owner", null, { customerId: own.id, phone: own.phone });
+    Object.assign(ownOwner, { id: row.id, customerId: own.id, cookie: await signInStaff(t, row.email!) });
+    await clockTo("2026-12-20 09:00");
+  });
+
+  const invite = (id: string, who: Cookie = staff.owner) =>
+    t.post("admin", `/api/admin/customers/${id}/black-invite`, { cookie: who.cookie });
+
+  it("holds Black for 12 months from the Demo Clock's now, in the Tier history, audited", async () => {
+    const m = await makeClubCustomer();
+    const res = await invite(m.customerId);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual({ tier: "black", heldUntil: "2027-12-20T09:00:00+08:00" });
+
+    expect((await opened(m.customerId, staff.owner)).tier).toMatchObject({
+      tier: "black",
+      heldUntil: "2027-12-20T09:00:00+08:00",
+      history: [{ fromTier: "silver", toTier: "black", reason: "black_invite", at: "2026-12-20T09:00:00+08:00" }],
+    });
+    expect(await auditOf(m.customerId, "tier.black_invite")).toEqual([
+      expect.objectContaining({
+        actor: expect.objectContaining({ id: staff.owner.id }),
+        before: { tier: "silver", heldUntil: null },
+        after: { tier: "black", heldUntil: "2027-12-20T09:00:00+08:00" },
+      }),
+    ]);
+  });
+
+  it("renews an invitation that's still running from today", async () => {
+    const m = await makeClubCustomer();
+    await pg.db
+      .update(s.customer)
+      .set({ tier: "black", blackInvitedUntil: new Date(myt("2027-02-01 10:00")) })
+      .where(eq(s.customer.id, m.customerId));
+    expect(await json(await invite(m.customerId))).toEqual({
+      tier: "black",
+      heldUntil: "2027-12-20T09:00:00+08:00",
+    });
+    expect((await opened(m.customerId, staff.owner)).tier.history).toEqual([
+      { fromTier: "black", toTier: "black", reason: "black_invite", at: "2026-12-20T09:00:00+08:00" },
+    ]);
+  });
+
+  it("is refused to everyone but the Owner, and on the Owner's own linked Customer", async () => {
+    const m = await makeClubCustomer();
+    for (const who of [staff.manager, staff.desk, staff.detailer, staff.sales]) {
+      const res = await invite(m.customerId, who);
+      expect(res.status).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+    const own = await invite(ownOwner.customerId, ownOwner);
+    expect(own.status).toBe(403);
+    expect(await problemType(own)).toBe("/problems/forbidden");
+    expect((await opened(m.customerId, staff.owner)).tier).toMatchObject({ tier: "silver", history: [] });
+    expect((await opened(ownOwner.customerId, staff.owner)).tier).toMatchObject({ tier: "silver", history: [] });
+  });
+
+  it("is only on the admin site, with an admin session", async () => {
+    const m = await makeClubCustomer();
+    for (const site of ["club", "root"] as const) {
+      const res = await t.post(site, `/api/admin/customers/${m.customerId}/black-invite`, {
+        cookie: staff.owner.cookie,
+      });
+      expect(res.status, site).toBe(403);
+    }
+    expect((await invite(m.customerId, m)).status).toBe(401);
+    expect((await invite(m.customerId, {})).status).toBe(401);
+    expect((await opened(m.customerId, staff.owner)).tier).toMatchObject({ tier: "silver" });
+  });
+
+  it("refuses a merged record, a Customer who isn't there and a bad id", async () => {
+    const kept = await makeCustomer(pg.db);
+    const merged = await makeCustomer(pg.db, { mergedIntoId: kept.id });
+    const res = await invite(merged.id);
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/already-merged");
+    expect((await invite("0190a000-0000-7000-8000-000000000000")).status).toBe(404);
+    expect((await invite("nope")).status).toBe(400);
   });
 });
