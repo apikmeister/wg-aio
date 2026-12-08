@@ -7,12 +7,14 @@ import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { blackInviteRoutes } from "./black-invite.js";
+import { mergeRoutes } from "./merge-routes.js";
 import { customerReadRoutes } from "./reads.js";
 
 // a staff screen behind a role, so saying the phone is taken gives nothing away
 export function customerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
   blackInviteRoutes(app, deps);
+  mergeRoutes(app, deps);
   customerReadRoutes(app, deps);
 
   app.openapi(customerCreateRoute, async (c) => {
