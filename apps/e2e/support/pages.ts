@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import type { Browser, BrowserContextOptions, Locator, Page } from "@playwright/test";
 import { ACCESS_CODE } from "./demo.js";
 
 export const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
@@ -76,6 +76,29 @@ export async function signInAhmad(page: Page) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
 }
+
+// the Demo Panel only moves forward, which is all the story needs
+async function moveDemoClock(page: Page, move: (panel: Locator) => Promise<void>, now: RegExp) {
+  const panel = page.getByRole("region", { name: "Demo Panel" });
+  if (!(await panel.isVisible())) await page.getByRole("button", { name: /^Demo Panel/ }).click();
+  await move(panel);
+  await expect(panel.getByText(now)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Demo Panel/ }).click();
+}
+
+// a time later on the story day, e.g. "10:30"
+export const setClock = (page: Page, time: string) =>
+  moveDemoClock(
+    page,
+    async (panel) => {
+      await panel.getByLabel("Set time (MYT)").fill(`2026-12-12T${time}`);
+      await panel.getByRole("button", { name: "Set", exact: true }).click();
+    },
+    new RegExp(`^Now .*${time}$`),
+  );
+
+export const advanceClock = (page: Page, by: "+1 day" | "+7 days" | "+1 month") =>
+  moveDemoClock(page, (panel) => panel.getByRole("button", { name: by }).click(), /^Now /);
 
 export async function fitsThePhone(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({

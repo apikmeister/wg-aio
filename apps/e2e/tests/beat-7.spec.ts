@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import {
+  advanceClock,
   amirFinishes,
   bookTheCivic,
   demoHub,
@@ -31,14 +32,6 @@ async function collectTheCivic(browser: Browser, ahmad: Page) {
   await payTheBill(ahmad, jobId);
   await handBack(desk, jobId);
   await desk.context().close();
-}
-
-async function sevenDaysLater(page: Page) {
-  await page.getByRole("button", { name: /^Demo Panel/ }).click();
-  const panel = page.getByRole("region", { name: "Demo Panel" });
-  await panel.getByRole("button", { name: "+7 days" }).click();
-  await expect(panel.getByText(/^Now /)).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: /^Demo Panel/ }).click();
 }
 
 test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +7 days makes them spendable", async ({
@@ -96,7 +89,7 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   // a week on, the sale can't be refunded any more and the Points are spendable
   await card.getByRole("link", { name: "See your Points" }).click();
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
-  await sevenDaysLater(ahmad);
+  await advanceClock(ahmad, "+7 days");
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("2,581");
   await expect(ahmad.getByRole("region", { name: "Pending" })).toHaveCount(0);
 

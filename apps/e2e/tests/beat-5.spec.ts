@@ -8,6 +8,7 @@ import {
   origin,
   PHONE,
   resetDemo,
+  setClock,
   signInAhmad,
   signInStaff,
   startWork,
@@ -18,16 +19,6 @@ const CX5_OWNER_PHONE = "011-0000 4006";
 
 // the 10:00 Axia under way with Wei Jie, as the morning would have left it
 const startTheAxia = (page: Page) => startWork(page, "BPP 7350", "Wei Jie");
-
-// the Demo Panel only moves forward, which is all the story needs
-async function setClock(page: Page, time: string) {
-  const panel = page.getByRole("region", { name: "Demo Panel" });
-  if (!(await panel.isVisible())) await page.getByRole("button", { name: /^Demo Panel/ }).click();
-  await panel.getByLabel("Set time (MYT)").fill(`2026-12-12T${time}`);
-  await panel.getByRole("button", { name: "Set", exact: true }).click();
-  await expect(panel.getByText(new RegExp(`^Now .*${time}$`))).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: /^Demo Panel/ }).click();
-}
 
 const bayRow = (page: Page, code: string) =>
   page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
