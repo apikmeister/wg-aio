@@ -4,12 +4,14 @@ import sharp from "sharp";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { ClubRewards, ClubVouchers, RewardRedeemed } from "@wg/contract";
+import type { ClubRewards, ClubVouchers, RewardRedeemed, VoucherCancelled } from "@wg/contract";
+import { hashPassword } from "../src/auth/password.js";
 import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
 import { authApp, json, overHttp, signInByOtp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, NOW, problemType } from "./billing.js";
+import type { Who } from "./billing.js";
 import { useDb } from "./db.js";
 
 // jsqr ships CommonJS typed as an ES default export
@@ -18,12 +20,21 @@ const jsQR = jsQRModule as unknown as typeof jsQRModule.default;
 const pg = useDb();
 const t = authApp(pg);
 const { ids, SERVICE, staff, ownManager, makeClubCustomer, giveLots, lockedRace } = billingWorld(pg, t);
-const { pointsOf } = overHttp(t);
+const { pointsOf, tierOf } = overHttp(t);
+
+const PIN = "111111";
+beforeAll(async () => {
+  const pinHash = await hashPassword(PIN);
+  for (const who of [staff.manager, staff.owner, staff.otherManager, ownManager]) {
+    await pg.db.update(s.login).set({ pinHash }).where(eq(s.login.id, who.id));
+  }
+});
 
 type Site = "root" | "club" | "admin";
 type Rewards = z.infer<typeof ClubRewards>;
 type Redeemed = z.infer<typeof RewardRedeemed>;
 type Wallet = z.infer<typeof ClubVouchers>;
+type Cancelled = z.infer<typeof VoucherCancelled>;
 
 const REWARD = {} as Record<"detailing20" | "freePolish" | "car500" | "retired", string>;
 beforeAll(async () => {
@@ -333,6 +344,63 @@ describe("the Voucher wallet", () => {
   });
 });
 
+const cancelBody = (approver: Who, pin = PIN, reason = "Picked the wrong Reward") => ({
+  approverLoginId: approver.id,
+  pin,
+  reason,
+});
+const cancel = (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
+  t.post(site, `/api/admin/vouchers/${id}/cancel`, { cookie: who.cookie, body });
+
+// a Customer who got the RM20 Reward with all their Points
+async function redeemedTwenty() {
+  const m = await makeClubCustomer();
+  await giveLots(m.customerId, [{ points: 400, expires: "2028-06-01" }]);
+  const { voucher } = await json<Redeemed>(await redeem(REWARD.detailing20, m));
+  return { m, voucher };
+}
+
+describe("cancelling a Voucher", () => {
+  it("takes a manager's PIN, and the Points come back as a new 90-day Lot that doesn't count toward Tier", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    const qualifying = (await tierOf(m)).qualifying;
+
+    const res = await cancel(voucher.id, cancelBody(staff.manager));
+    expect(res.status).toBe(200);
+    expect(await json<Cancelled>(res)).toEqual({
+      voucher: { id: voucher.id, status: "cancelled" },
+      returnedLot: { id: expect.any(String), points: 400, expiresAt: "2027-03-12T00:00:00.000Z", qualifying: false },
+    });
+
+    expect(await walletOf(m)).toEqual([expect.objectContaining({ id: voucher.id, status: "cancelled", qrSvg: null })]);
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 400, spendable: 400 });
+    expect(points.movements[0]).toMatchObject({
+      type: "return",
+      category: "voucher_cancelled",
+      points: 400,
+      balanceAfter: 400,
+      label: "Returned from a cancelled Voucher",
+    });
+    expect((await tierOf(m)).qualifying).toBe(qualifying);
+
+    const { rows } = await pg.owner.query(
+      "SELECT actor_login_id, approver_login_id, branch_id, reason, before, after FROM audit_log WHERE action = 'voucher.cancel' AND target_id = $1",
+      [voucher.id],
+    );
+    expect(rows).toEqual([
+      {
+        actor_login_id: staff.desk.id,
+        approver_login_id: staff.manager.id,
+        branch_id: ids.branch,
+        reason: "Picked the wrong Reward",
+        before: { status: "active" },
+        after: expect.objectContaining({ status: "cancelled", returnedPoints: 400 }),
+      },
+    ]);
+  });
+});
+
 describe("who can see and get Rewards", () => {
   const calls = (cookie?: string) => ({
     list: (site: Site = "club") => t.get(site, "/api/club/rewards", { cookie }),
@@ -341,7 +409,7 @@ describe("who can see and get Rewards", () => {
   });
 
   it("refuses an admin session, even the Owner's or that of a Staff member who is a Customer too", async () => {
-    for (const who of [staff.owner, staff.desk, ownManager, {}]) {
+    for (const who of [staff.owner, staff.desk, ownManager, {}] as Cookie[]) {
       const as = calls(who.cookie);
       expect((await as.list()).status).toBe(401);
       expect((await as.redeem()).status).toBe(401);
