@@ -11,14 +11,12 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMytRange } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
-import { POLL_MS } from "@/lib/jobs";
+import { POLL_MS, staffJobKey } from "@/lib/jobs";
 import type { StaffJob } from "@/lib/jobs";
 import { JobActions } from "./actions";
 import { AgreedWorkVersions, Extensions, JobPhotos, Payments, Steps, Timeline } from "./history";
 
-export const staffJobKey = (id: string) => ["admin", "job", id];
-
-// the Job for Front Desk, the Branch Manager and the Owner, polled while the work goes on
+// polled while the work goes on
 export function useStaffJob(id: string) {
   return useQuery({
     queryKey: staffJobKey(id),

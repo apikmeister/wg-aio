@@ -203,7 +203,7 @@ export const NADIA = id(1603);
 
 // Gold, Fine Polish M + Ceramic Coating M with the RM100 Deposit paid, before Points
 export function clubBillBody(over: Record<string, unknown> = {}) {
-  return {
+  const bill = {
     jobId: JOB,
     jobCode: "JQ7K2M9X",
     lines: BOOKED_LINES.map(({ serviceId, quotationLineId, name, customDescription, priceSen, tierDiscountable }) => ({
@@ -225,12 +225,33 @@ export function clubBillBody(over: Record<string, unknown> = {}) {
     pointsDebt: false,
     maxPoints: 3460,
     pointsSpent: 0,
+    pointsSpentValueSen: 0,
     pointsRule: { step: 20, min: 100, senPerPoint: 5 },
     depositPaidSen: 10000,
     balancePaidSen: 0,
     amountDueSen: 89750,
     ...over,
   };
+  return { ...bill, chosen: { voucher: null, points: 0, pointsValueSen: 0, amountDueSen: bill.amountDueSen } };
+}
+
+// stands in for the server pricing the Voucher and Points a bill read asks about
+export function pricedBillBody(query: URLSearchParams, over: Record<string, unknown> = {}) {
+  const bill = clubBillBody(over);
+  const voucherId = query.get("voucherId");
+  const found = (bill.vouchers as { id: string; valueSen: number }[]).find((v) => v.id === voucherId);
+  const voucher = found ? { id: found.id, valueSen: found.valueSen } : null;
+  const points = Number(query.get("points") ?? 0);
+  const pointsValueSen = points * bill.pointsRule.senPerPoint;
+  const amountDueSen = bill.amountDueSen - (voucher?.valueSen ?? 0) - pointsValueSen;
+  return { ...bill, chosen: { voucher, points, pointsValueSen, amountDueSen } };
+}
+
+// the counter's bill read: priced as above, less the payments typed so far
+export function counterBillBody(query: URLSearchParams, over: Record<string, unknown> = {}, payments: unknown[] = []) {
+  const bill = pricedBillBody(query, over);
+  const typed = query.getAll("paying").reduce((sum, sen) => sum + Number(sen), 0);
+  return { bill, payments, leftToPaySen: bill.chosen.amountDueSen - typed };
 }
 
 export const voucherBody = (over: Record<string, unknown> = {}) => ({
@@ -318,6 +339,7 @@ export function staffJobBody(over: Record<string, unknown> = {}) {
     detailers: [STAFF.amir, STAFF.hafiz],
     approvers: [STAFF.owner, STAFF.siewLing],
     can: MANAGER_CAN,
+    amountDueSen: null,
     ...over,
   };
 }

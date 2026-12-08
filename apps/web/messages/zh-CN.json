@@ -969,14 +969,11 @@
     "voucher": "优惠券",
     "noVoucher": "不使用优惠券",
     "voucherOption": "{name} · {value}",
-    "pointsLabel": "使用积分",
-    "pointsHint": "可用 {spendable}。每次 {step} 积分，至少 {min}。",
     "pointsDebt": "您有积分负债，还清之前不能使用积分。",
     "tooFewPoints": "至少需要 {min} 可用积分才能抵扣账单。",
     "payOnline": "在线支付 {amount}",
     "payWithPoints": "用积分支付",
     "problems": {
-      "points-steps": "积分以 20 为单位使用，每次至少 100。",
       "points-debt": "您有积分负债，还清之前不能使用积分。",
       "not-enough-points": "您的可用积分不足。",
       "points-over-bill": "积分超过了账单所需。",
@@ -1386,7 +1383,10 @@
     "deposit": "已付订金",
     "paid": "已付款",
     "due": "应付",
-    "loading": "正在加载账单"
+    "loading": "正在加载账单",
+    "pointsRule": "积分以 {step} 为单位，至少 {min}。",
+    "spendable": "可用 {spendable}。",
+    "pointsLabel": "要使用的积分"
   },
   "jobDetail": {
     "pageTitle": "工单",
@@ -1516,7 +1516,8 @@
       "job-not-ready": "这张工单还没有完成。",
       "agreed-work-not-agreed": "客户还没有确认确认工作。",
       "not-a-detailer": "请选择这家分店的美容技师。"
-    }
+    },
+    "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。"
   },
   "counter": {
     "title": "柜台结账",
@@ -1536,11 +1537,9 @@
       "debit_card": "借记卡",
       "credit_card": "信用卡"
     },
-    "theRest": "支付余下金额",
-    "amount": "金额",
     "amountRm": "金额 (RM)",
     "removePayment": "删除第 {n} 笔付款",
-    "tooMuch": "其他付款已经足够支付账单。请减少其中一笔。",
+    "tooMuch": "付款金额超过应付金额。请减少其中一笔。",
     "split": "拆分付款",
     "take": "收取 {amount}",
     "takeNoMoney": "用积分和优惠券支付",
@@ -1551,8 +1550,6 @@
     "apply": "使用",
     "scanVoucher": "用相机扫描",
     "closeCamera": "关闭相机",
-    "pointsLabel": "要使用的积分",
-    "pointsHint": "可用 {spendable}。每次 {step} 的倍数，至少 {min}。",
     "pointsDebt": "{name} 有积分欠款，还清前不能使用积分。",
     "tooFewPoints": "{name} 需要至少 {min} 可用积分才能用于账单。",
     "void": "作废",
@@ -1568,7 +1565,6 @@
       "voucher-not-usable": "这张优惠券不能在这里使用。",
       "voucher-already-used": "这张工单已经用过一张优惠券。",
       "payments-mismatch": "付款合计与应付金额不符。请核对账单后重试。",
-      "points-steps": "积分以 20 为单位，至少 100。",
       "points-debt": "客户有积分欠款，不能使用积分。",
       "not-enough-points": "客户现在没有这么多可用积分。",
       "points-over-bill": "积分超过了账单所需。",
@@ -1581,6 +1577,11 @@
       "wrong-pin": "PIN 错误。{count, plural, =0 {没有剩余次数。} other {还剩 # 次。}}",
       "pin-locked": "PIN 因错误次数过多已锁定。请在 {minutes} 分钟后再试。",
       "approver-not-allowed": "此人不能批准这家分店的作废。"
-    }
+    },
+    "leftToPay": "尚需支付：{amount}",
+    "fillRest": "填入 {amount}",
+    "receiptFor": "工单 {code} · {vehicle} · {name}",
+    "total": "合计",
+    "taken": "本次收款"
   }
 }

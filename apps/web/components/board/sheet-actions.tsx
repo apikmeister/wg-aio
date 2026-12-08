@@ -8,12 +8,12 @@ import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
 import { BayRadios } from "@/components/board/bay-radios";
+import { ExtendSteps } from "@/components/board/extend-steps";
 import { openStarts } from "@/lib/board";
 import type { Board, BoardBay, BoardItem } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { STEP_MIN } from "@/lib/jobs";
 import { useDuration, useVehicleLabel } from "@/lib/labels";
-
-const STEP_MIN = 30;
 
 function Section({ label, children, onSubmit }: { label: string; children: ReactNode; onSubmit: () => void }) {
   return (
@@ -160,24 +160,7 @@ function ExtendForm({ item, onDone }: Props) {
       }}
     >
       <p className="text-sm text-muted">{t("extendHint")}</p>
-      <div className="flex items-center gap-2">
-        <Button
-          isIconOnly
-          size="sm"
-          variant="secondary"
-          aria-label={t("lessTime")}
-          isDisabled={steps <= 1}
-          onPress={() => setSteps(steps - 1)}
-        >
-          −
-        </Button>
-        <output aria-live="polite" className="wg-display min-w-20 text-center font-semibold tabular-nums">
-          +{by}
-        </output>
-        <Button isIconOnly size="sm" variant="secondary" aria-label={t("moreTime")} onPress={() => setSteps(steps + 1)}>
-          +
-        </Button>
-      </div>
+      <ExtendSteps steps={steps} onChange={setSteps} />
       <Button type="submit" variant="primary" size="sm" className="self-start" isDisabled={actions.busy}>
         {t("extendBy", { duration: by })}
       </Button>

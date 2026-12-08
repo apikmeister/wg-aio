@@ -13,7 +13,7 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { POLL_MS, STEPS } from "@/lib/jobs";
+import { POLL_MS, STEPS, trackerKey } from "@/lib/jobs";
 import type { ClubJob, JobPhoto } from "@/lib/jobs";
 
 export function JobTracker({ id }: { id: string }) {
@@ -21,7 +21,7 @@ export function JobTracker({ id }: { id: string }) {
   const tStates = useTranslations("states");
   // polled while the tab is visible, like every live screen, and still after a failed poll
   const job = useQuery({
-    queryKey: ["club", "job", id, "tracker"],
+    queryKey: trackerKey(id),
     queryFn: () => dataOrThrow(api.GET("/api/club/jobs/{id}", { params: { path: { id } } })),
     refetchInterval: POLL_MS,
   });

@@ -3,35 +3,27 @@
 import { useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
+import { CollectButton } from "@/components/job-detail/actions";
 import { useStaffJob } from "@/components/job-detail/job-detail-screen";
 import { BillTable } from "@/components/jobs/bill-table";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
-import { formatCount, formatRm } from "@/lib/format";
-import type { AdminJobBill } from "@/lib/jobs";
-import { PayForm } from "./pay-form";
-import type { Paid } from "./pay-form";
+import { formatRm } from "@/lib/format";
+import type { CounterPaid, JobBill, StaffJob } from "@/lib/jobs";
+import { PayForm, useCounterBill } from "./pay-form";
 import { CounterPayments } from "./void-payment";
-
-// under the Job's own key, so anything that changes the Job reads the bill again too
-export const counterBillKey = (id: string) => ["admin", "job", id, "bill"];
 
 export function CounterCheckoutScreen({ id }: { id: string }) {
   const t = useTranslations("counter");
   const tJob = useTranslations("jobDetail");
   const job = useStaffJob(id);
-  const bill = useQuery({
-    queryKey: counterBillKey(id),
-    queryFn: () =>
-      dataOrThrow(api.GET("/api/admin/jobs/{id}/bill", { params: { path: { id } } })) as Promise<AdminJobBill>,
-  });
-  const [receipt, setReceipt] = useState<Paid | null>(null);
+  const bill = useCounterBill(id);
+  const [receipt, setReceipt] = useState<CounterPaid | null>(null);
 
   const slug = problemInfo(bill.error ?? job.error).slug;
   if (slug === "not-found") return <EmptyState title={tJob("notFound")} />;
@@ -63,11 +55,11 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           {receipt ? (
-            <Receipt paid={receipt} jobId={id} />
+            <Receipt paid={receipt} bill={current} job={job.data} />
           ) : current.amountDueSen === 0 ? (
-            <PaidInFull bill={bill.data} jobId={id} />
+            <PaidInFull bill={current} job={job.data} />
           ) : (
-            <PayForm key={current.amountDueSen} bill={current} job={job.data} onPaid={setReceipt} />
+            <PayForm bill={bill.data} job={job.data} onPaid={setReceipt} />
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -78,41 +70,45 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
   );
 }
 
-function PaidInFull({ bill, jobId }: { bill: AdminJobBill; jobId: string }) {
+function PaidInFull({ bill, job }: { bill: JobBill; job: StaffJob }) {
   const t = useTranslations("counter");
   const tBill = useTranslations("bill");
   return (
     <Panel title={t("paidInFull")} body={t("paidInFullBody")} tone="good">
-      <BillTable bill={bill.bill} title={tBill("staffTitle")} />
-      <BackToJob jobId={jobId} />
+      <BillTable bill={bill} title={tBill("staffTitle")} />
+      <CollectButton job={job} />
+      <BackToJob jobId={job.id} />
     </Panel>
   );
 }
 
-// what was just taken, as the server recorded it
-function Receipt({ paid, jobId }: { paid: Paid; jobId: string }) {
+function Receipt({ paid, bill, job }: { paid: CounterPaid; bill: JobBill; job: StaffJob }) {
   const t = useTranslations("counter");
   const tBill = useTranslations("bill");
   const tMethod = useTranslations("jobDetail.methods");
   const locale = useLocale();
-  const rows = [
-    ...(paid.voucher ? [{ label: tBill("voucher"), sen: paid.voucher.valueSen }] : []),
-    ...(paid.points > 0
-      ? [{ label: tBill("points", { count: formatCount(paid.points, locale) }), sen: paid.pointsValueSen }]
-      : []),
-    ...paid.payments.map((p) => ({ label: tMethod(p.method), sen: p.amountSen })),
-  ];
   return (
     <Panel title={t("receiptTitle")} body={t("receiptBody")} tone="good">
-      <ul className="flex flex-col text-sm">
-        {rows.map((row, i) => (
-          <li key={i} className="flex justify-between gap-3 border-b border-separator py-2">
-            <span className="break-words">{row.label}</span>
-            <span className="whitespace-nowrap tabular-nums">{formatRm(row.sen, locale)}</span>
-          </li>
-        ))}
-      </ul>
-      <BackToJob jobId={jobId} />
+      <p className="font-medium break-words">
+        {t("receiptFor", { code: bill.jobCode, vehicle: vehicleName(job.vehicle), name: job.customer.name })}
+      </p>
+      <BillTable bill={bill} title={tBill("staffTitle")} />
+      <p className="flex justify-between gap-3 font-semibold">
+        <span>{t("total")}</span>
+        <span className="tabular-nums">{formatRm(bill.afterDiscountSen, locale)}</span>
+      </p>
+      {paid.payments.length > 0 && (
+        <ul aria-label={t("taken")} className="flex flex-col text-sm">
+          {paid.payments.map((p) => (
+            <li key={p.id} className="flex justify-between gap-3 border-b border-separator py-2">
+              <span className="break-words">{tMethod(p.method)}</span>
+              <span className="whitespace-nowrap tabular-nums">{formatRm(p.amountSen, locale)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <CollectButton job={job} />
+      <BackToJob jobId={job.id} />
     </Panel>
   );
 }
@@ -120,7 +116,7 @@ function Receipt({ paid, jobId }: { paid: Paid; jobId: string }) {
 function BackToJob({ jobId }: { jobId: string }) {
   const t = useTranslations("counter");
   return (
-    <Link href={`/jobs/${jobId}`} className={`${buttonVariants({ variant: "primary" })} self-start`}>
+    <Link href={`/jobs/${jobId}`} className={`${buttonVariants({ variant: "ghost" })} self-start`}>
       {t("backToJob")}
     </Link>
   );

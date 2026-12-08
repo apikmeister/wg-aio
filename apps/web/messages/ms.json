@@ -969,14 +969,11 @@
     "voucher": "Baucar",
     "noVoucher": "Tiada Baucar",
     "voucherOption": "{name} · {value}",
-    "pointsLabel": "Mata untuk digunakan",
-    "pointsHint": "{spendable} boleh dibelanjakan. Langkah {step}, sekurang-kurangnya {min}.",
     "pointsDebt": "Anda ada Mata terhutang, jadi Mata tidak boleh dibelanjakan sehingga ia dibayar.",
     "tooFewPoints": "Anda perlukan sekurang-kurangnya {min} Mata untuk menggunakannya pada bil.",
     "payOnline": "Bayar {amount} dalam talian",
     "payWithPoints": "Bayar dengan Mata",
     "problems": {
-      "points-steps": "Mata digunakan dalam langkah 20, sekurang-kurangnya 100 setiap kali.",
       "points-debt": "Anda ada Mata terhutang, jadi Mata tidak boleh dibelanjakan sehingga ia dibayar.",
       "not-enough-points": "Anda tidak mempunyai Mata sebanyak itu.",
       "points-over-bill": "Mata itu melebihi jumlah bil.",
@@ -1386,7 +1383,10 @@
     "deposit": "Deposit dibayar",
     "paid": "Dibayar",
     "due": "Perlu dibayar",
-    "loading": "Memuatkan bil"
+    "loading": "Memuatkan bil",
+    "pointsRule": "Mata digunakan dalam langkah {step}, sekurang-kurangnya {min}.",
+    "spendable": "{spendable} boleh dibelanjakan.",
+    "pointsLabel": "Mata untuk digunakan"
   },
   "jobDetail": {
     "pageTitle": "Kerja",
@@ -1516,7 +1516,8 @@
       "job-not-ready": "Kerja ini belum Siap.",
       "agreed-work-not-agreed": "Pelanggan belum bersetuju dengan Kerja Dipersetujui.",
       "not-a-detailer": "Pilih Detailer dari Cawangan ini."
-    }
+    },
+    "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu."
   },
   "counter": {
     "title": "Bayaran kaunter",
@@ -1536,11 +1537,9 @@
       "debit_card": "Kad debit",
       "credit_card": "Kad kredit"
     },
-    "theRest": "Mengambil bakinya",
-    "amount": "Jumlah",
     "amountRm": "Jumlah (RM)",
     "removePayment": "Buang bayaran {n}",
-    "tooMuch": "Bayaran lain sudah meliputi bil. Kurangkan salah satu.",
+    "tooMuch": "Bayaran melebihi jumlah perlu dibayar. Kurangkan salah satu.",
     "split": "Bahagikan bayaran",
     "take": "Terima {amount}",
     "takeNoMoney": "Bayar dengan Mata dan Baucar",
@@ -1551,8 +1550,6 @@
     "apply": "Guna",
     "scanVoucher": "Imbas dengan kamera",
     "closeCamera": "Tutup kamera",
-    "pointsLabel": "Mata untuk digunakan",
-    "pointsHint": "{spendable} boleh dibelanjakan. Langkah {step}, sekurang-kurangnya {min}.",
     "pointsDebt": "{name} mempunyai Hutang Mata, jadi Mata tidak boleh dibelanjakan sehingga dibayar balik.",
     "tooFewPoints": "{name} memerlukan sekurang-kurangnya {min} Mata yang boleh dibelanjakan untuk menggunakannya pada bil.",
     "void": "Batal",
@@ -1568,7 +1565,6 @@
       "voucher-not-usable": "Baucar ini tidak sah di sini.",
       "voucher-already-used": "Satu Baucar sudah digunakan pada Kerja ini.",
       "payments-mismatch": "Jumlah bayaran tidak sama dengan yang perlu dibayar. Semak bil dan cuba lagi.",
-      "points-steps": "Mata digunakan dalam langkah 20, sekurang-kurangnya 100.",
       "points-debt": "Pelanggan mempunyai Hutang Mata, jadi Mata tidak boleh dibelanjakan.",
       "not-enough-points": "Pelanggan tidak mempunyai Mata sebanyak itu sekarang.",
       "points-over-bill": "Mata itu melebihi apa yang diperlukan bil.",
@@ -1581,6 +1577,11 @@
       "wrong-pin": "PIN salah. {count, plural, =0 {Tiada cubaan lagi.} other {# cubaan lagi.}}",
       "pin-locked": "PIN itu dikunci selepas terlalu banyak cubaan salah. Cuba lagi dalam {minutes} minit.",
       "approver-not-allowed": "Orang itu tidak boleh meluluskan pembatalan di Cawangan ini."
-    }
+    },
+    "leftToPay": "Baki perlu dibayar: {amount}",
+    "fillRest": "Guna {amount}",
+    "receiptFor": "Kerja {code} · {vehicle} · {name}",
+    "total": "Jumlah",
+    "taken": "Diterima tadi"
   }
 }

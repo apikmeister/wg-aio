@@ -5,7 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { formatCount } from "@/lib/format";
 import type { JobBill } from "@/lib/jobs";
 
-// Points in the server's steps, up to the most it allows; `messages` holds the screen's own words
+export function usePointsRule(bill: JobBill) {
+  const t = useTranslations("bill");
+  const locale = useLocale();
+  return t("pointsRule", {
+    step: formatCount(bill.pointsRule.step, locale),
+    min: formatCount(bill.pointsRule.min, locale),
+  });
+}
+
 export function PointsSlider({
   bill,
   most,
@@ -22,7 +30,9 @@ export function PointsSlider({
   name?: string;
 }) {
   const t = useTranslations(messages);
+  const tBill = useTranslations("bill");
   const locale = useLocale();
+  const rule = usePointsRule(bill);
   const { step, min } = bill.pointsRule;
 
   if (bill.pointsDebt) return <p className="text-sm font-medium">{t("pointsDebt", { name })}</p>;
@@ -30,7 +40,7 @@ export function PointsSlider({
     return <p className="text-sm text-muted">{t("tooFewPoints", { min: formatCount(min, locale), name })}</p>;
   }
 
-  // 0, or at least the minimum: a pull below it lands on whichever end it's nearer
+  // below the minimum, a pull lands on whichever end it's nearer
   const snap = (value: number) => (value > 0 && value < min ? (value < points ? 0 : min) : value);
   return (
     <Slider
@@ -42,7 +52,7 @@ export function PointsSlider({
       className="flex w-full flex-col gap-2"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <Label>{t("pointsLabel")}</Label>
+        <Label>{tBill("pointsLabel")}</Label>
         <Slider.Output className="wg-display font-semibold tabular-nums">{formatCount(points, locale)}</Slider.Output>
       </div>
       <Slider.Track>
@@ -50,11 +60,7 @@ export function PointsSlider({
         <Slider.Thumb />
       </Slider.Track>
       <p className="text-xs text-muted">
-        {t("pointsHint", {
-          spendable: formatCount(bill.spendablePoints, locale),
-          step: formatCount(step, locale),
-          min: formatCount(min, locale),
-        })}
+        {tBill("spendable", { spendable: formatCount(bill.spendablePoints, locale) })} {rule}
       </p>
     </Slider>
   );

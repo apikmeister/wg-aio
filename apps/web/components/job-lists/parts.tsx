@@ -47,7 +47,10 @@ export function BranchPicker({ choice, path }: { choice: BranchChoice; path: str
   );
 }
 
-export function JobRow({ job, withDate = false }: { job: JobListItem; withDate?: boolean }) {
+// a Detailer opens their own view of the Job
+export const jobHref = (id: string, detailer: boolean) => (detailer ? `/my-jobs/${id}` : `/jobs/${id}`);
+
+export function JobRow({ job, href, withDate = false }: { job: JobListItem; href: string; withDate?: boolean }) {
   const t = useTranslations("jobLists");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
@@ -61,11 +64,7 @@ export function JobRow({ job, withDate = false }: { job: JobListItem; withDate?:
         </span>
         <StepChip step={job.step} label={tStep(job.step)} />
       </span>
-      {/* a Detailer gets first names only, and opens their own view */}
-      <Link
-        href={job.customer.name === null ? `/my-jobs/${job.id}` : `/jobs/${job.id}`}
-        className="wg-display text-lg font-bold break-words outline-none after:absolute after:inset-0"
-      >
+      <Link href={href} className="wg-display text-lg font-bold break-words outline-none after:absolute after:inset-0">
         {vehicleLabel(job.vehicle)}
       </Link>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">

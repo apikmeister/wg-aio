@@ -1,3 +1,4 @@
+import type { ChangeEvent } from "react";
 import type { paths } from "@wg/contract/client";
 import { api, dataOrThrow } from "@/lib/api/browser";
 
@@ -10,6 +11,13 @@ type PhotoType = (typeof PHOTO_TYPES)[number];
 const LONG_SIDE = 1600;
 
 export const isPhotoType = (type: string): type is PhotoType => (PHOTO_TYPES as readonly string[]).includes(type);
+
+// empties the input so the same file can be picked again
+export function takePicked(e: ChangeEvent<HTMLInputElement>) {
+  const files = [...(e.target.files ?? [])];
+  e.target.value = "";
+  return { files, allPhotos: files.every((f) => isPhotoType(f.type)) };
+}
 
 // big camera photos shrink to 1600 px on the long side before they leave the browser
 async function shrunk(file: File): Promise<Blob> {

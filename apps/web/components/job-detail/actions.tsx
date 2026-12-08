@@ -2,32 +2,31 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Description, Label, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import { Button, Description, Label, RadioGroup, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { ExtendSteps } from "@/components/board/extend-steps";
+import { RadioOption } from "@/components/customer-fields";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/jobs/photo-upload";
 import { ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { formatRm } from "@/lib/format";
+import { STEP_MIN, staffJobKey } from "@/lib/jobs";
 import type { StaffJob } from "@/lib/jobs";
 import { useDuration } from "@/lib/labels";
 
-const STEP_MIN = 30;
-const MESSAGES = "jobDetail";
-
-// a change to the Job, after which the screen reads it again
 function useJobChange<V, R>(job: StaffJob, call: (vars: V) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: call,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "job", job.id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: staffJobKey(job.id) }),
   });
 }
 
-// what can happen next, by step; only what this actor may do is offered, and the server checks again
 export function JobActions({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
   const latest = job.agreedWork[0];
@@ -59,7 +58,6 @@ export function JobActions({ job }: { job: StaffJob }) {
   }
 }
 
-// the latest QC sent it back: the note stays up until it passes
 function SentBack({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
   const last = job.timeline.findLast((e) => e.kind === "qc_send_back" || e.kind === "qc_pass");
@@ -92,19 +90,14 @@ function AssignDetailer({ job }: { job: StaffJob }) {
           className="flex flex-wrap gap-x-5 gap-y-2"
         >
           {job.detailers.map((d) => (
-            <Radio key={d.id} value={d.id}>
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{d.name}</Label>
-              </Radio.Content>
-            </Radio>
+            <RadioOption key={d.id} value={d.id}>
+              {d.name}
+            </RadioOption>
           ))}
         </RadioGroup>
       )}
       {done && <p className="text-sm font-medium">{t("assigned", { name: done })}</p>}
-      <ScreenProblem messages={MESSAGES} error={assign.error} />
+      <ScreenProblem messages="jobDetail" error={assign.error} />
       <Button
         variant="primary"
         className="self-start"
@@ -127,57 +120,33 @@ function ExtendForm({ job }: { job: StaffJob }) {
   const extend = useJobChange(job, (by: number) =>
     dataOrThrow(api.POST("/api/admin/jobs/{id}/extend", { params: { path: { id: job.id } }, body: { steps: by } })),
   );
-  const by = duration(steps * STEP_MIN);
   const result = extend.data;
   return (
-    <form
-      aria-label={tBoard("extend")}
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        extend.mutate(steps);
-      }}
-    >
-      <h2 className="wg-display text-lg font-bold">{tBoard("extend")}</h2>
-      <p className="text-sm text-muted">{tBoard("extendHint")}</p>
-      <div className="flex items-center gap-2">
-        <Button
-          isIconOnly
-          size="sm"
-          variant="secondary"
-          aria-label={tBoard("lessTime")}
-          isDisabled={steps <= 1}
-          onPress={() => setSteps(steps - 1)}
-        >
-          −
+    <Panel title={tBoard("extend")} body={tBoard("extendHint")} live={false}>
+      <form
+        aria-label={tBoard("extend")}
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          extend.mutate(steps);
+        }}
+      >
+        <ExtendSteps steps={steps} onChange={setSteps} />
+        {result && (
+          <div role="status" className="flex flex-col gap-1 text-sm font-medium">
+            <p>{t("extendedTo", { time: formatMyt(result.end, locale, "time") })}</p>
+            {result.moved.map((m) => (
+              <p key={m.bookingId}>{t("bookingMoved", { bay: m.bayCode })}</p>
+            ))}
+            {result.clash && <p>{t("bookingClash")}</p>}
+          </div>
+        )}
+        <ScreenProblem messages="jobDetail" error={extend.error} />
+        <Button type="submit" variant="primary" size="sm" className="self-start" isPending={extend.isPending}>
+          {tBoard("extendBy", { duration: duration(steps * STEP_MIN) })}
         </Button>
-        <output aria-live="polite" className="wg-display min-w-20 text-center font-semibold tabular-nums">
-          +{by}
-        </output>
-        <Button
-          isIconOnly
-          size="sm"
-          variant="secondary"
-          aria-label={tBoard("moreTime")}
-          onPress={() => setSteps(steps + 1)}
-        >
-          +
-        </Button>
-      </div>
-      {result && (
-        <div role="status" className="flex flex-col gap-1 text-sm font-medium">
-          <p>{t("extendedTo", { time: formatMyt(result.end, locale, "time") })}</p>
-          {result.moved.map((m) => (
-            <p key={m.bookingId}>{t("bookingMoved", { bay: m.bayCode })}</p>
-          ))}
-          {result.clash && <p>{t("bookingClash")}</p>}
-        </div>
-      )}
-      <ScreenProblem messages={MESSAGES} error={extend.error} />
-      <Button type="submit" variant="primary" size="sm" className="self-start" isPending={extend.isPending}>
-        {tBoard("extendBy", { duration: by })}
-      </Button>
-    </form>
+      </form>
+    </Panel>
   );
 }
 
@@ -205,9 +174,9 @@ function QualityCheck({ job }: { job: StaffJob }) {
           wrongType: t("wrongType"),
           failed: t("uploadFailed"),
         }}
-        onSettled={() => queryClient.invalidateQueries({ queryKey: ["admin", "job", job.id] })}
+        onSettled={() => queryClient.invalidateQueries({ queryKey: staffJobKey(job.id) })}
       />
-      <ScreenProblem messages={MESSAGES} error={qc.error} />
+      <ScreenProblem messages="jobDetail" error={qc.error} />
       <Button
         variant="primary"
         className="self-start"
@@ -239,24 +208,40 @@ function QualityCheck({ job }: { job: StaffJob }) {
 
 function ReadyToCollect({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
-  const collect = useJobChange(job, () =>
-    dataOrThrow(api.POST("/api/admin/jobs/{id}/collect", { params: { path: { id: job.id } } })),
-  );
   return (
     <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good">
-      <ScreenProblem messages={MESSAGES} error={collect.error} />
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {job.can.checkout && (
           <Link href={`/jobs/${job.id}/checkout`} className={buttonVariants({ variant: "primary" })}>
             {t("counterCheckout")}
           </Link>
         )}
-        {job.can.collect && (
-          <Button variant="secondary" isPending={collect.isPending} onPress={() => collect.mutate(undefined)}>
-            {t("collect")}
-          </Button>
-        )}
       </div>
+      <CollectButton job={job} />
     </Panel>
+  );
+}
+
+export function CollectButton({ job }: { job: StaffJob }) {
+  const t = useTranslations("jobDetail");
+  const locale = useLocale();
+  const collect = useJobChange(job, () =>
+    dataOrThrow(api.POST("/api/admin/jobs/{id}/collect", { params: { path: { id: job.id } } })),
+  );
+  if (!job.can.collect || job.step !== "ready") return null;
+  const due = job.amountDueSen ?? 0;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {due > 0 && <p className="text-sm text-muted">{t("collectBlocked", { amount: formatRm(due, locale) })}</p>}
+      <ScreenProblem messages="jobDetail" error={collect.error} />
+      <Button
+        variant="secondary"
+        isDisabled={due > 0}
+        isPending={collect.isPending}
+        onPress={() => collect.mutate(undefined)}
+      >
+        {t("collect")}
+      </Button>
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
 import { ProblemAlert } from "@/components/problem-state";
 import { problemInfo } from "@/lib/api/browser";
-import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
+import { PHOTO_TYPES, takePicked, uploadJobPhoto } from "@/lib/uploads";
 import type { JobPhotoPurpose } from "@/lib/uploads";
 
 type Texts = {
@@ -47,12 +47,10 @@ export function PhotoUpload({
   });
 
   const picked = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = "";
+    const { files, allPhotos } = takePicked(e);
     if (files.length === 0) return;
-    const ok = files.every((f) => isPhotoType(f.type));
-    setWrongType(!ok);
-    if (ok) upload.mutate(files);
+    setWrongType(!allPhotos);
+    if (allPhotos) upload.mutate(files);
   };
 
   return (

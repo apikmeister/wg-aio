@@ -28,6 +28,15 @@ export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] a
 
 export const POLL_MS = 3000;
 
+// Bay time is extended in steps of this many minutes
+export const STEP_MIN = 30;
+
+export const staffJobKey = (id: string) => ["admin", "job", id] as const;
+export const counterBillKey = (id: string) => [...staffJobKey(id), "bill"] as const;
+export const clubJobKey = (id: string) => ["club", "job", id] as const;
+export const billKey = (id: string) => [...clubJobKey(id), "bill"] as const;
+export const trackerKey = (id: string) => [...clubJobKey(id), "tracker"] as const;
+
 // a quoted or other-work line has no Service name, only its description
 export const lineName = (line: Pick<WorkLine, "name" | "customDescription">, locale: string) =>
   line.name ? localName(line.name, locale) : (line.customDescription ?? "");

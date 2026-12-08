@@ -12,12 +12,11 @@ import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { Choice } from "@/components/staff/widgets";
 import { useTheme } from "@/components/theme";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { SIX_DIGITS } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 import { PROFILE_KEY } from "./queries";
 import type { StaffMe, StaffProfile } from "./queries";
-
-const SIX_DIGITS = /^\d{6}$/;
 
 function Done({ children }: { children: string }) {
   return (

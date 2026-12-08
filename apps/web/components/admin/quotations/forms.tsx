@@ -17,8 +17,6 @@ import type { InboxQuotation, InboxRequest } from "@/lib/quotation-inbox";
 type Translated = { en: string; ms?: string; "zh-CN"?: string };
 type Line = { key: number; description: string; price: string; serviceId?: string | null; translated?: Translated };
 
-// ringgit as typed, to whole sen; the server checks the range and adds up the total
-
 // a line keeps its translations only while its English is as it was
 function lineText(line: Line) {
   const text = line.description.trim();

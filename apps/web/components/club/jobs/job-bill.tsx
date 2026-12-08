@@ -1,29 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { Button, Label, Radio, RadioGroup, Skeleton } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Label, RadioGroup, Skeleton } from "@heroui/react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BottomBar, choiceCard } from "@/components/club/parts";
-import { BillTable, dueAfter } from "@/components/jobs/bill-table";
-import type { BillChoice } from "@/components/jobs/bill-table";
+import { RadioOption } from "@/components/customer-fields";
+import { useBillChoice } from "@/components/jobs/bill-choice";
+import type { BillChoice } from "@/components/jobs/bill-choice";
+import { BillTable } from "@/components/jobs/bill-table";
 import { Panel } from "@/components/jobs/panel";
-import { PointsSlider } from "@/components/jobs/points-slider";
+import { PointsSlider, usePointsRule } from "@/components/jobs/points-slider";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatRm } from "@/lib/format";
+import { billKey } from "@/lib/jobs";
 import type { JobBill } from "@/lib/jobs";
-
-export const billKey = (jobId: string) => ["club", "job", jobId, "bill"];
 
 export function JobBillPanel({ jobId }: { jobId: string }) {
   const t = useTranslations("bill");
+  const choice = useBillChoice();
   const bill = useQuery({
-    queryKey: billKey(jobId),
+    queryKey: [...billKey(jobId), choice.query],
     queryFn: () =>
-      dataOrThrow(api.GET("/api/club/jobs/{id}/bill", { params: { path: { id: jobId } } })) as Promise<JobBill>,
+      dataOrThrow(
+        api.GET("/api/club/jobs/{id}/bill", { params: { path: { id: jobId }, query: choice.query } }),
+      ) as Promise<JobBill>,
+    placeholderData: keepPreviousData,
   });
 
   if (bill.isPending) {
@@ -34,11 +38,9 @@ export function JobBillPanel({ jobId }: { jobId: string }) {
       </div>
     );
   }
-  if (bill.isError) return <ProblemState error={bill.error} onRetry={() => void bill.refetch()} />;
-  if (bill.data.amountDueSen === 0) {
-    return <Paid bill={bill.data} />;
-  }
-  return <PayBill bill={bill.data} />;
+  if (!bill.data) return <ProblemState error={bill.error} onRetry={() => void bill.refetch()} />;
+  if (bill.data.amountDueSen === 0) return <Paid bill={bill.data} />;
+  return <PayBill bill={bill.data} choice={choice} repricing={bill.isPlaceholderData} />;
 }
 
 function Paid({ bill }: { bill: JobBill }) {
@@ -51,34 +53,19 @@ function Paid({ bill }: { bill: JobBill }) {
   );
 }
 
-function PayBill({ bill }: { bill: JobBill }) {
+function PayBill({ bill, choice, repricing }: { bill: JobBill; choice: BillChoice; repricing: boolean }) {
   const t = useTranslations("memberJob");
   const tBill = useTranslations("bill");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [voucherId, setVoucherId] = useState<string | null>(null);
-  const [wanted, setWanted] = useState(0);
-
-  const voucher = bill.vouchers.find((v) => v.id === voucherId) ?? null;
-  const most = voucher ? voucher.maxPoints : bill.maxPoints;
-  const points = Math.min(wanted, most);
-  const choice: BillChoice = {
-    voucher: voucher && {
-      label: voucher.name ? localName(voucher.name, locale) : tBill("voucher"),
-      valueSen: voucher.valueSen,
-    },
-    points,
-  };
-  const due = dueAfter(bill, choice);
+  const pointsRule = usePointsRule(bill);
+  const due = bill.chosen.amountDueSen;
 
   const pay = useMutation({
     mutationFn: () =>
       dataOrThrow(
-        api.POST("/api/club/jobs/{id}/checkout", {
-          params: { path: { id: bill.jobId } },
-          body: { ...(voucher ? { voucherId: voucher.id } : {}), points },
-        }),
+        api.POST("/api/club/jobs/{id}/checkout", { params: { path: { id: bill.jobId } }, body: choice.query }),
       ),
     onSuccess: (result) => {
       if ("fullyCovered" in result) {
@@ -91,43 +78,49 @@ function PayBill({ bill }: { bill: JobBill }) {
 
   return (
     <>
-      <section className="flex flex-col gap-4 rounded-[var(--radius)] border border-accent bg-surface p-5">
-        <h2 className="wg-display text-lg font-bold">{tBill("title")}</h2>
-        <BillTable bill={bill} title={tBill("title")} choice={choice} />
-      </section>
+      <Panel title={tBill("title")} tone="good" live={false}>
+        <BillTable bill={bill} title={tBill("title")} />
+      </Panel>
 
       {bill.vouchers.length > 0 && !bill.voucherUsed && (
         <RadioGroup
-          value={voucherId ?? "none"}
-          onChange={(v) => setVoucherId(v === "none" ? null : v)}
+          value={choice.voucherId ?? "none"}
+          onChange={(v) => choice.setVoucher(bill, v === "none" ? null : v)}
           className="flex flex-col gap-2"
         >
           <Label>{t("voucher")}</Label>
-          {[null, ...bill.vouchers].map((v) => (
-            <Radio key={v?.id ?? "none"} value={v?.id ?? "none"} className={choiceCard}>
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label className="min-w-0 break-words">
-                  {v
-                    ? t("voucherOption", {
-                        name: v.name ? localName(v.name, locale) : tBill("voucher"),
-                        value: formatRm(v.valueSen, locale),
-                      })
-                    : t("noVoucher")}
-                </Label>
-              </Radio.Content>
-            </Radio>
+          <RadioOption value="none" className={choiceCard}>
+            {t("noVoucher")}
+          </RadioOption>
+          {bill.vouchers.map((v) => (
+            <RadioOption key={v.id} value={v.id} className={choiceCard}>
+              {t("voucherOption", {
+                name: v.name ? localName(v.name, locale) : tBill("voucher"),
+                value: formatRm(v.valueSen, locale),
+              })}
+            </RadioOption>
           ))}
         </RadioGroup>
       )}
 
-      <PointsSlider bill={bill} most={most} points={points} onChange={setWanted} messages="memberJob" />
+      <PointsSlider
+        bill={bill}
+        most={choice.most(bill)}
+        points={choice.points}
+        onChange={choice.setPoints}
+        messages="memberJob"
+      />
 
-      <ScreenProblem messages="memberJob" error={pay.error} />
+      <ScreenProblem messages="memberJob" error={pay.error} texts={{ "points-steps": pointsRule }} />
       <BottomBar>
-        <Button variant="primary" size="lg" fullWidth isPending={pay.isPending} onPress={() => pay.mutate()}>
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          isPending={pay.isPending}
+          isDisabled={repricing}
+          onPress={() => pay.mutate()}
+        >
           {due > 0 ? t("payOnline", { amount: formatRm(due, locale) }) : t("payWithPoints")}
         </Button>
       </BottomBar>

@@ -45,5 +45,10 @@ export const formatDay = (day: string, locale: string) =>
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
 
+export const SIX_DIGITS = /^\d{6}$/;
+
 // typed ringgit like "797.50" to sen, or null when it isn't an amount
 export const toSen = (rm: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(rm.trim()) ? Math.round(Number(rm) * 100) : null);
+
+// and back, for filling a field with what the server says
+export const rmInput = (sen: number) => (sen / 100).toFixed(2);

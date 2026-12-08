@@ -46,10 +46,13 @@ export function ScreenProblem({
   error,
   messages,
   onRetry,
+  texts = {},
 }: {
   error: unknown;
   messages: string;
   onRetry?: (() => void) | undefined;
+  // words for a slug that need the screen's data, such as the server's Points rule
+  texts?: Record<string, string>;
 }) {
   const problemText = useProblemText(messages);
   if (!error) return null;
@@ -57,7 +60,7 @@ export function ScreenProblem({
   return (
     <ProblemAlert
       problem={problem}
-      text={problemText(problem)}
+      text={texts[problem.slug] ?? problemText(problem)}
       onRetry={onRetry && isRetryable(problem) ? onRetry : undefined}
     />
   );

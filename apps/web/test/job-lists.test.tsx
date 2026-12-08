@@ -108,15 +108,14 @@ describe("the Today list", () => {
     expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
   });
 
-  it("shows only the first name when the server sends no full name", async () => {
+  it("shows only the first name when the server sends no full name, and sends a Detailer to their own view", async () => {
     backend.on("GET /api/admin/today", {
       status: 200,
       body: { ...TODAY, jobs: [job(1001, "checked_in", { customer: { firstName: "Ahmad", name: null } })] },
     });
-    renderInApp(<TodayScreen />);
+    renderInApp(<TodayScreen detailer />);
     const group = await screen.findByRole("list", { name: "Checked in" });
     expect(within(group).getByText("Ahmad")).toBeTruthy();
-    // a Detailer sees first names only, and opens their own view of the Job
     expect(within(group).getByRole("link").getAttribute("href")).toBe(`/my-jobs/${id(1001)}`);
   });
 

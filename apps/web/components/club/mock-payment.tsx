@@ -14,6 +14,7 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
 import type { Checkout, OnlineMethod } from "@/lib/club";
 import { formatRm } from "@/lib/format";
+import { clubJobKey } from "@/lib/jobs";
 
 const REDIRECT_MS = 2500;
 const RESYNC_MS = 10_000;
@@ -43,8 +44,7 @@ export function MockPayment({ id }: { id: string }) {
     onSuccess: (result) => {
       queryClient.setQueryData(key, result.checkout);
       void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
-      if (result.checkout.job)
-        void queryClient.invalidateQueries({ queryKey: ["club", "job", result.checkout.job.id] });
+      if (result.checkout.job) void queryClient.invalidateQueries({ queryKey: clubJobKey(result.checkout.job.id) });
     },
   });
 

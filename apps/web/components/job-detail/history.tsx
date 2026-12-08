@@ -1,32 +1,15 @@
 "use client";
 
-import { useId } from "react";
 import type { ReactNode } from "react";
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
-import { lineName, STEPS } from "@/lib/jobs";
+import { lineName, STEP_MIN, STEPS } from "@/lib/jobs";
 import type { JobPayment, JobPhoto, StaffJob, StaffJobEvent } from "@/lib/jobs";
 import { useDuration } from "@/lib/labels";
-
-const STEP_MIN = 30;
-
-export function Block({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5"
-    >
-      <h2 id={id} className="wg-display text-lg font-bold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 export function Steps({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
@@ -35,7 +18,7 @@ export function Steps({ job }: { job: StaffJob }) {
   const current = STEPS.indexOf(job.step as (typeof STEPS)[number]);
   const reached = (step: string) => job.steps.findLast((s) => s.step === step);
   return (
-    <Block title={t("steps")}>
+    <Panel title={t("steps")} live={false}>
       <ol aria-label={t("steps")} className="flex flex-col">
         {STEPS.map((step, i) => {
           const at = reached(step);
@@ -62,7 +45,7 @@ export function Steps({ job }: { job: StaffJob }) {
         })}
       </ol>
       {job.step === "cancelled" && <p className="font-semibold">{t("cancelled")}</p>}
-    </Block>
+    </Panel>
   );
 }
 
@@ -72,7 +55,7 @@ export function Extensions({ job }: { job: StaffJob }) {
   const duration = useDuration();
   if (job.extensions.length === 0) return null;
   return (
-    <Block title={t("extensions")}>
+    <Panel title={t("extensions")} live={false}>
       <ul className="flex flex-col gap-2 text-sm">
         {job.extensions.map((e) => (
           <li key={e.at} className="flex flex-wrap justify-between gap-x-3">
@@ -87,7 +70,7 @@ export function Extensions({ job }: { job: StaffJob }) {
           </li>
         ))}
       </ul>
-    </Block>
+    </Panel>
   );
 }
 
@@ -108,9 +91,9 @@ export function JobPhotos({ job }: { job: StaffJob }) {
 export function PhotoBlock({ title, photos }: { title: string; photos: JobPhoto[] }) {
   const t = useTranslations("jobDetail");
   return (
-    <Block title={title}>
+    <Panel title={title} live={false}>
       <PhotoGrid photos={photos} alt={(n) => t("photoAlt", { n })} />
-    </Block>
+    </Panel>
   );
 }
 
@@ -118,7 +101,7 @@ export function AgreedWorkVersions({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
   const locale = useLocale();
   return (
-    <Block title={t("agreedWork")}>
+    <Panel title={t("agreedWork")} live={false}>
       <ul className="flex flex-col gap-4">
         {job.agreedWork.map((v) => {
           const status = v.awaitingCustomer ? "awaiting" : v.status;
@@ -160,11 +143,10 @@ export function AgreedWorkVersions({ job }: { job: StaffJob }) {
           );
         })}
       </ul>
-    </Block>
+    </Panel>
   );
 }
 
-// every payment on the Job, voided ones struck through; `action` adds a control to a row
 export function Payments({
   payments,
   action,
@@ -178,7 +160,7 @@ export function Payments({
   const tMethod = useTranslations("jobDetail.methods");
   const locale = useLocale();
   return (
-    <Block title={t("payments")}>
+    <Panel title={t("payments")} live={false}>
       {payments.length === 0 ? (
         <p className="text-sm text-muted">{t("noPayments")}</p>
       ) : (
@@ -210,7 +192,7 @@ export function Payments({
         </ul>
       )}
       {children}
-    </Block>
+    </Panel>
   );
 }
 
@@ -219,7 +201,7 @@ export function Timeline({ job }: { job: StaffJob }) {
   const locale = useLocale();
   const say = useEventText();
   return (
-    <Block title={t("timeline")}>
+    <Panel title={t("timeline")} live={false}>
       {job.timeline.length === 0 ? (
         <p className="text-sm text-muted">{t("noTimeline")}</p>
       ) : (
@@ -235,13 +217,12 @@ export function Timeline({ job }: { job: StaffJob }) {
           ))}
         </ol>
       )}
-    </Block>
+    </Panel>
   );
 }
 
 const AGREED_ACTIONS = ["edit", "sent", "agree", "decline"];
 
-// one line of who did what
 function useEventText() {
   const t = useTranslations("jobDetail.events");
   const tPlatform = useTranslations("jobDetail");

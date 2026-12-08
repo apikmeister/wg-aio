@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Input, Label, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import { Button, Input, Label, RadioGroup, TextArea, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { RadioOption } from "@/components/customer-fields";
 import { Payments } from "@/components/job-detail/history";
-import { staffJobKey } from "@/components/job-detail/job-detail-screen";
 import { ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { formatRm } from "@/lib/format";
+import { formatRm, SIX_DIGITS } from "@/lib/format";
+import { staffJobKey } from "@/lib/jobs";
 import type { JobPayment, StaffJob } from "@/lib/jobs";
 
-const SIX_DIGITS = /^\d{6}$/;
-
-// the Job's payments; a balance payment that still stands can be voided with a manager's PIN
 export function CounterPayments({
   job,
   payments,
@@ -101,14 +99,9 @@ function VoidForm({ job, payment, onClose }: { job: StaffJob; payment: JobPaymen
         <RadioGroup value={approver} onChange={setApprover} className="flex flex-col gap-2">
           <Label>{t("approver")}</Label>
           {job.approvers.map((a) => (
-            <Radio key={a.id} value={a.id}>
-              <Radio.Content>
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <Label>{a.name}</Label>
-              </Radio.Content>
-            </Radio>
+            <RadioOption key={a.id} value={a.id}>
+              {a.name}
+            </RadioOption>
           ))}
         </RadioGroup>
       )}

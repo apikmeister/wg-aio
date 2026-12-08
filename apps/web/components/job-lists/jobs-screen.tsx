@@ -9,17 +9,17 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import { STEPS } from "@/lib/jobs";
-import { BranchPicker, JobRow, ListHeader, ListPage, useBranchChoice } from "./parts";
+import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
 import type { BranchChoice, JobListItem } from "./parts";
 
 type Step = JobListItem["step"];
 const ALL = "all";
 const FILTER_STEPS: readonly Step[] = [...STEPS, "cancelled"];
 
-export function JobsScreen({ branch }: { branch?: string | undefined }) {
+export function JobsScreen({ branch, detailer = false }: { branch?: string | undefined; detailer?: boolean }) {
   const t = useTranslations("jobLists");
   const { query, choice } = useBranchChoice(branch);
-  if (query.data && choice) return <BranchJobs choice={choice} />;
+  if (query.data && choice) return <BranchJobs choice={choice} detailer={detailer} />;
   return (
     <ListPage wide>
       <ListHeader title={t("jobsTitle")} />
@@ -28,7 +28,7 @@ export function JobsScreen({ branch }: { branch?: string | undefined }) {
   );
 }
 
-function BranchJobs({ choice }: { choice: BranchChoice }) {
+function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
   const tStep = useTranslations("dashboard.steps");
@@ -119,7 +119,7 @@ function BranchJobs({ choice }: { choice: BranchChoice }) {
         <>
           <ul aria-label={t("jobsTitle")} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {rows.map((job) => (
-              <JobRow key={job.id} job={job} withDate />
+              <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} withDate />
             ))}
           </ul>
           {jobs.hasNextPage && (

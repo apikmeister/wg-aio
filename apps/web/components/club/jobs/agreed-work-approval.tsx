@@ -12,7 +12,7 @@ import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatRm } from "@/lib/format";
-import { approvalOf, lineName, POLL_MS } from "@/lib/jobs";
+import { approvalOf, clubJobKey, lineName, POLL_MS, trackerKey } from "@/lib/jobs";
 import type { ClubAgreedWork, WorkLine } from "@/lib/jobs";
 
 type Change = "added" | "removed" | "kept";
@@ -39,7 +39,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
   const t = useTranslations("memberJob");
   const tStates = useTranslations("states");
   const queryClient = useQueryClient();
-  const key = ["club", "job", id, "agreed-work"];
+  const key = [...clubJobKey(id), "agreed-work"];
   const work = useQuery({
     queryKey: key,
     queryFn: () =>
@@ -61,7 +61,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
       ),
     onSuccess: (data) => {
       queryClient.setQueryData(key, data);
-      void queryClient.invalidateQueries({ queryKey: ["club", "job", id, "tracker"] });
+      void queryClient.invalidateQueries({ queryKey: trackerKey(id) });
     },
     onError: async (error) => {
       if (problemInfo(error).slug !== "agreed-work-closed") return;

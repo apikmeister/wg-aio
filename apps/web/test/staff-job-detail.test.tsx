@@ -45,6 +45,7 @@ const open = async () => {
   return screen.findByRole("heading", { level: 1, name: "Honda Civic FE" });
 };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const spaces = (text: string) => text.replace(/\s+/g, " ").trim();
 const texts = (list: HTMLElement) =>
   within(list)
     .getAllByRole("listitem")
@@ -231,16 +232,27 @@ describe("Job detail", { timeout: 20_000 }, () => {
     expect(backend.callsTo("POST /api/admin/jobs/{id}/extend")[0]?.body).toEqual({ steps: 2 });
   });
 
-  it("links a Ready Job to the counter checkout, and collects once the server agrees", async () => {
-    job({ ...ready, can: FRONT_DESK_CAN });
-    backend.on("POST /api/admin/jobs/{id}/collect", problemReply("not-fully-paid", 409));
+  it("holds Collect back while the server says something is still to pay", async () => {
+    job({ ...ready, amountDueSen: 89750, can: FRONT_DESK_CAN });
     await open();
     expect(screen.getByRole("link", { name: "Counter checkout" }).getAttribute("href")).toBe(`/jobs/${JOB}/checkout`);
+    expect(
+      screen.getByText("RM 897.50 still to pay. Take payment at the counter first.", { normalizer: spaces }),
+    ).toBeTruthy();
+    expect(button("Collect").hasAttribute("disabled")).toBe(true);
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/collect")).toHaveLength(0);
+  });
+
+  it("collects once paid, and shows the server's refusal if it still says no", async () => {
+    job({ ...ready, amountDueSen: 0, can: FRONT_DESK_CAN });
+    backend.on("POST /api/admin/jobs/{id}/collect", problemReply("not-fully-paid", 409));
+    await open();
+    expect(screen.queryByText(/still to pay/)).toBeNull();
     fireEvent.click(button("Collect"));
     expect(await screen.findByText("The bill isn't fully paid yet. Take payment first.")).toBeTruthy();
 
     backend.on("POST /api/admin/jobs/{id}/collect", () => {
-      job({ ...ready, step: "collected", can: FRONT_DESK_CAN });
+      job({ ...ready, step: "collected", amountDueSen: 0, can: FRONT_DESK_CAN });
       return { status: 200, body: adminJobBody({ step: "collected" }) };
     });
     fireEvent.click(button("Collect"));
