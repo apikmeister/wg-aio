@@ -76,25 +76,7 @@
             "$ref": "#/components/schemas/AdjustmentPerson"
           },
           "branch": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "$ref": "#/components/schemas/Translated"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false,
-            "description": "The requester's Branch; null for the Owner"
+            "$ref": "#/components/schemas/BranchRef"
           },
           "requestedAt": {
             "type": "string",
@@ -122,9 +104,13 @@
             "format": "date-time",
             "description": "MYT, written with its +08:00 offset"
           },
-          "canDecide": {
+          "canApprove": {
             "type": "boolean",
-            "description": "Whether the signed-in Login may approve or reject it now"
+            "description": "Whether the signed-in Login may approve it now"
+          },
+          "canReject": {
+            "type": "boolean",
+            "description": "Whether the signed-in Login may reject it now; the Owner can for their own linked Customer"
           }
         },
         "required": [
@@ -140,7 +126,8 @@
           "requestedAt",
           "decidedBy",
           "decidedAt",
-          "canDecide"
+          "canApprove",
+          "canReject"
         ],
         "additionalProperties": false
       },
@@ -161,7 +148,32 @@
         ],
         "additionalProperties": false
       },
-      "Translated": {
+      "BranchRef": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalText"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "The requester's Branch; null for the Owner"
+      },
+      "LocalText": {
         "type": "object",
         "properties": {
           "en": {
@@ -348,7 +360,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "Needed for the Owner's own adjustments over 500"
+            "description": "For the Owner's own adjustments over 500, unless re-entered in the last 5 minutes"
           }
         },
         "required": [
@@ -575,45 +587,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "BranchRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "$ref": "#/components/schemas/LocalText"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "additionalProperties": false
-      },
-      "LocalText": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "ms": {
-            "type": "string"
-          },
-          "zh-CN": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en"
-        ],
-        "additionalProperties": false
       },
       "BookingDetailLine": {
         "type": "object",
@@ -1041,6 +1014,24 @@
           "isAddOn",
           "priceSen",
           "durationMin"
+        ],
+        "additionalProperties": false
+      },
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
         ],
         "additionalProperties": false
       },
@@ -2813,24 +2804,7 @@
             "additionalProperties": false
           },
           "branch": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "$ref": "#/components/schemas/Translated"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/BranchRef"
           },
           "customer": {
             "type": [
@@ -7955,19 +7929,23 @@
             "items": {
               "$ref": "#/components/schemas/SecurityEvent"
             },
-            "description": "Recent sign-ins, failures, lockouts and revoked sessions, newest first"
+            "description": "The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first"
           },
           "sessions": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SecuritySession"
             },
-            "description": "Every active Admin Portal session, newest first"
+            "description": "The newest 200 active sessions on either site, newest first"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/SecurityBaseline"
           }
         },
         "required": [
           "events",
-          "sessions"
+          "sessions",
+          "baseline"
         ],
         "additionalProperties": false
       },
@@ -8057,6 +8035,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "site": {
+            "type": "string",
+            "enum": [
+              "club",
+              "admin"
+            ]
+          },
           "login": {
             "type": "object",
             "properties": {
@@ -8071,14 +8056,19 @@
                 ]
               },
               "role": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "enum": [
                   "owner",
                   "branch_manager",
                   "front_desk",
                   "detailer",
-                  "sales"
-                ]
+                  "sales",
+                  null
+                ],
+                "description": "Null for a Customer on the Member App"
               }
             },
             "required": [
@@ -8112,6 +8102,7 @@
         },
         "required": [
           "id",
+          "site",
           "login",
           "device",
           "createdAt",
@@ -8119,6 +8110,82 @@
           "current"
         ],
         "additionalProperties": false
+      },
+      "SecurityBaseline": {
+        "type": "object",
+        "properties": {
+          "passwordMinLength": {
+            "type": "integer"
+          },
+          "signInLockout": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer"
+              },
+              "minutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "attempts",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "otp": {
+            "type": "object",
+            "properties": {
+              "digits": {
+                "type": "integer"
+              },
+              "expiryMinutes": {
+                "type": "integer"
+              },
+              "attempts": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "digits",
+              "expiryMinutes",
+              "attempts"
+            ],
+            "additionalProperties": false
+          },
+          "sessions": {
+            "type": "object",
+            "properties": {
+              "clubDays": {
+                "type": "integer"
+              },
+              "adminHours": {
+                "type": "integer"
+              },
+              "adminIdleMinutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "clubDays",
+              "adminHours",
+              "adminIdleMinutes"
+            ],
+            "additionalProperties": false
+          },
+          "reauthMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passwordMinLength",
+          "signInLockout",
+          "otp",
+          "sessions",
+          "reauthMinutes"
+        ],
+        "additionalProperties": false,
+        "description": "The sign-in rules the server enforces, as it enforces them"
       },
       "SetPinBody": {
         "type": "object",
@@ -9446,7 +9513,7 @@
   "paths": {
     "/api/admin/adjustments/{id}/decide": {
       "post": {
-        "summary": "The Owner approves or rejects a waiting Adjustment Request after re-entering their password",
+        "summary": "The Owner approves or rejects a waiting Adjustment Request after re-entering their password. A request for their own linked Customer can only be rejected.",
         "security": [
           {
             "apiKey": []
@@ -9505,7 +9572,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, not the Owner, the Owner's own Customer, or a wrong password",
+            "description": "Not the admin site, not the Owner, approving for their own Customer, or a wrong password",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11932,10 +11999,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The person who acted"
+              "description": "The person who acted or approved"
             },
             "required": false,
-            "description": "The person who acted",
+            "description": "The person who acted or approved",
             "name": "actorId",
             "in": "query"
           },
@@ -17559,7 +17626,7 @@
     },
     "/api/admin/security": {
       "get": {
-        "summary": "Sign-in security for the Owner: recent sign-ins and failures, lockouts and every active Admin session",
+        "summary": "Sign-in security for the Owner: recent sign-ins and failures, lockouts, active sessions and the baseline",
         "security": [
           {
             "apiKey": []
@@ -17597,7 +17664,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, or not the Owner",
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17611,7 +17678,7 @@
     },
     "/api/admin/sessions/{id}/revoke": {
       "post": {
-        "summary": "The Owner ends anyone's Admin session; its next request is refused",
+        "summary": "The Owner ends anyone's session on either site; its next request is refused",
         "security": [
           {
             "apiKey": []
@@ -17653,7 +17720,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, or not the Owner",
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17663,7 +17730,7 @@
             }
           },
           "404": {
-            "description": "No such active Admin session",
+            "description": "No such active session",
             "content": {
               "application/problem+json": {
                 "schema": {

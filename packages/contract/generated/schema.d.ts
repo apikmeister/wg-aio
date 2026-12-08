@@ -9,7 +9,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The Owner approves or rejects a waiting Adjustment Request after re-entering their password */
+        /** The Owner approves or rejects a waiting Adjustment Request after re-entering their password. A request for their own linked Customer can only be rejected. */
         post: {
             parameters: {
                 query?: never;
@@ -52,7 +52,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, not the Owner, the Owner's own Customer, or a wrong password */
+                /** @description Not the admin site, not the Owner, approving for their own Customer, or a wrong password */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2375,7 +2375,7 @@ export interface paths {
                     from?: string;
                     /** @description Last MYT day, on the Demo Clock */
                     to?: string;
-                    /** @description The person who acted */
+                    /** @description The person who acted or approved */
                     actorId?: string;
                     customerId?: string;
                     action?: string;
@@ -8037,7 +8037,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sign-in security for the Owner: recent sign-ins and failures, lockouts and every active Admin session */
+        /** Sign-in security for the Owner: recent sign-ins and failures, lockouts, active sessions and the baseline */
         get: {
             parameters: {
                 query?: never;
@@ -8074,7 +8074,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, or not the Owner */
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8102,7 +8102,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The Owner ends anyone's Admin session; its next request is refused */
+        /** The Owner ends anyone's session on either site; its next request is refused */
         post: {
             parameters: {
                 query?: never;
@@ -8139,7 +8139,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, or not the Owner */
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -8148,7 +8148,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description No such active Admin session */
+                /** @description No such active session */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -9735,12 +9735,7 @@ export interface components {
             /** @enum {string} */
             status: "applied" | "pending" | "rejected";
             requester: components["schemas"]["AdjustmentPerson"];
-            /** @description The requester's Branch; null for the Owner */
-            branch: {
-                /** Format: uuid */
-                id: string;
-                name: components["schemas"]["Translated"];
-            } | null;
+            branch: components["schemas"]["BranchRef"];
             /**
              * Format: date-time
              * @description MYT, written with its +08:00 offset
@@ -9752,15 +9747,24 @@ export interface components {
              * @description MYT, written with its +08:00 offset
              */
             decidedAt: string | null;
-            /** @description Whether the signed-in Login may approve or reject it now */
-            canDecide: boolean;
+            /** @description Whether the signed-in Login may approve it now */
+            canApprove: boolean;
+            /** @description Whether the signed-in Login may reject it now; the Owner can for their own linked Customer */
+            canReject: boolean;
         };
         AdjustmentPerson: {
             /** Format: uuid */
             id: string;
             name: string;
         };
-        Translated: {
+        /** @description The requester's Branch; null for the Owner */
+        BranchRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: components["schemas"]["LocalText"];
+        } | null;
+        LocalText: {
             en: string;
             ms?: string;
             "zh-CN"?: string;
@@ -9807,7 +9811,7 @@ export interface components {
             reason: string;
             /** @description Only the Owner may set true */
             qualifying?: boolean;
-            /** @description Needed for the Owner's own adjustments over 500 */
+            /** @description For the Owner's own adjustments over 500, unless re-entered in the last 5 minutes */
             password?: string;
         };
         BookingAvailability: {
@@ -9864,17 +9868,6 @@ export interface components {
                 /** Format: date-time */
                 paidAt: string;
             }[];
-        };
-        BranchRef: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: components["schemas"]["LocalText"];
-        };
-        LocalText: {
-            en: string;
-            ms?: string;
-            "zh-CN"?: string;
         };
         BookingDetailLine: {
             /** Format: uuid */
@@ -9976,6 +9969,11 @@ export interface components {
             isAddOn: boolean;
             priceSen: number;
             durationMin: number;
+        };
+        Translated: {
+            en: string;
+            ms?: string;
+            "zh-CN"?: string;
         };
         AddOnRules: {
             requires: {
@@ -10388,11 +10386,7 @@ export interface components {
                 id: string;
                 name: string | null;
             } | null;
-            branch: {
-                /** Format: uuid */
-                id: string;
-                name: components["schemas"]["Translated"];
-            } | null;
+            branch: components["schemas"]["BranchRef"];
             /** @description Who the action concerned */
             customer: {
                 /** Format: uuid */
@@ -11667,10 +11661,11 @@ export interface components {
             status: "done" | "alreadyRunning";
         };
         SecurityView: {
-            /** @description Recent sign-ins, failures, lockouts and revoked sessions, newest first */
+            /** @description The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first */
             events: components["schemas"]["SecurityEvent"][];
-            /** @description Every active Admin Portal session, newest first */
+            /** @description The newest 200 active sessions on either site, newest first */
             sessions: components["schemas"]["SecuritySession"][];
+            baseline: components["schemas"]["SecurityBaseline"];
         };
         SecurityEvent: {
             id: number;
@@ -11698,12 +11693,17 @@ export interface components {
         SecuritySession: {
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            site: "club" | "admin";
             login: {
                 /** Format: uuid */
                 id: string;
                 name: string | null;
-                /** @enum {string} */
-                role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
+                /**
+                 * @description Null for a Customer on the Member App
+                 * @enum {string|null}
+                 */
+                role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales" | null;
             };
             /** @description The browser's user agent, as it signed in */
             device: string | null;
@@ -11719,6 +11719,25 @@ export interface components {
             lastSeenAt: string;
             /** @description The session making this request */
             current: boolean;
+        };
+        /** @description The sign-in rules the server enforces, as it enforces them */
+        SecurityBaseline: {
+            passwordMinLength: number;
+            signInLockout: {
+                attempts: number;
+                minutes: number;
+            };
+            otp: {
+                digits: number;
+                expiryMinutes: number;
+                attempts: number;
+            };
+            sessions: {
+                clubDays: number;
+                adminHours: number;
+                adminIdleMinutes: number;
+            };
+            reauthMinutes: number;
         };
         SetPinBody: {
             pin: string;
