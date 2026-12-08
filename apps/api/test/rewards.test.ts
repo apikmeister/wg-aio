@@ -1,13 +1,19 @@
 import { eq } from "drizzle-orm";
+import jsQRModule from "jsqr";
+import sharp from "sharp";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { ClubRewards, RewardRedeemed } from "@wg/contract";
+import type { ClubRewards, ClubVouchers, RewardRedeemed } from "@wg/contract";
+import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
 import { authApp, json, overHttp, signInByOtp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, NOW, problemType } from "./billing.js";
+import { billingWorld, myt, NOW, problemType } from "./billing.js";
 import { useDb } from "./db.js";
+
+// jsqr ships CommonJS typed as an ES default export
+const jsQR = jsQRModule as unknown as typeof jsQRModule.default;
 
 const pg = useDb();
 const t = authApp(pg);
@@ -17,6 +23,7 @@ const { pointsOf } = overHttp(t);
 type Site = "root" | "club" | "admin";
 type Rewards = z.infer<typeof ClubRewards>;
 type Redeemed = z.infer<typeof RewardRedeemed>;
+type Wallet = z.infer<typeof ClubVouchers>;
 
 const REWARD = {} as Record<"detailing20" | "freePolish" | "car500" | "retired", string>;
 beforeAll(async () => {
@@ -95,6 +102,54 @@ const auditActions = async (customerId: string) =>
       [customerId],
     )
   ).rows;
+
+const walletOf = async (who: Cookie) => {
+  const res = await t.get("club", "/api/club/vouchers", { cookie: who.cookie });
+  expect(res.status).toBe(200);
+  return (await json<Wallet>(res)).vouchers;
+};
+
+// a Voucher in a state the API can't put it in, or the welcome one a car sale gives
+async function voucherFor(customerId: string, over: Partial<typeof s.voucher.$inferInsert> = {}) {
+  const [row] = await pg.db
+    .insert(s.voucher)
+    .values({
+      customerId,
+      companyId: ids.detailing,
+      rewardId: REWARD.detailing20,
+      kind: "reward",
+      covers: { valueSen: 2000 },
+      pointsSpent: 400,
+      tokenHash: Buffer.from(uuid()),
+      expiresAt: new Date(myt("2027-03-01 12:00")),
+      status: "active",
+      ...over,
+    })
+    .returning();
+  return row!;
+}
+
+const welcomeFor = (customerId: string, expires = "2027-01-20 12:00") =>
+  voucherFor(customerId, {
+    kind: "welcome_ceramic",
+    rewardId: null,
+    pointsSpent: 0,
+    covers: { serviceId: SERVICE.coating },
+    expiresAt: new Date(myt(expires)),
+  });
+
+// renders the SVG and reads the QR back, the way the counter's scanner would
+async function scan(svg: string) {
+  const { data, info } = await sharp(Buffer.from(svg))
+    .resize(400, 400)
+    .flatten({ background: "#fff" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const found = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+  if (!found) throw new Error("no QR in the SVG");
+  return found.data;
+}
 
 describe("the Rewards catalogue", () => {
   it("lists the active Rewards of both Companies with their Points cost, and says an unused Voucher returns nothing", async () => {
@@ -208,21 +263,90 @@ describe("getting a Reward", () => {
   });
 });
 
+describe("the Voucher wallet", () => {
+  it("shows the Customer's own Vouchers with where each is used, its expiry and status, usable ones first", async () => {
+    const m = await makeClubCustomer();
+    await giveLots(m.customerId, [{ points: 10400, expires: "2028-06-01" }]);
+    const car = (await json<Redeemed>(await redeem(REWARD.car500, m))).voucher;
+    const twenty = (await json<Redeemed>(await redeem(REWARD.detailing20, m))).voucher;
+    const welcome = await welcomeFor(m.customerId);
+    const used = await voucherFor(m.customerId, {
+      status: "used",
+      usedOnCarSaleId: uuid(),
+      expiresAt: new Date(myt("2027-02-01 12:00")),
+    });
+    const cancelled = await voucherFor(m.customerId, { status: "cancelled" });
+    // the nightly run hasn't marked it yet
+    const lapsed = await voucherFor(m.customerId, { expiresAt: new Date(myt("2026-12-11 12:00")) });
+    const other = await makeClubCustomer();
+    const theirs = await voucherFor(other.customerId);
+
+    const wallet = await walletOf(m);
+    expect(wallet.map((v) => [v.id, v.status, v.company.code, v.expiresAt, v.qrSvg === null])).toEqual([
+      [welcome.id, "active", "wg_detailing", "2027-01-20T04:00:00.000Z", false],
+      [car.id, "active", "wg_automotives", "2027-06-12T00:00:00.000Z", false],
+      [twenty.id, "active", "wg_detailing", "2027-06-12T00:00:00.000Z", false],
+      [cancelled.id, "cancelled", "wg_detailing", "2027-03-01T04:00:00.000Z", true],
+      [used.id, "used", "wg_detailing", "2027-02-01T04:00:00.000Z", true],
+      [lapsed.id, "expired", "wg_detailing", "2026-12-11T04:00:00.000Z", true],
+    ]);
+    expect(wallet.find((v) => v.id === welcome.id)).toMatchObject({
+      kind: "welcome_ceramic",
+      name: null,
+      company: { id: ids.detailing, name: "WG Detailing" },
+      covers: { service: { id: SERVICE.coating, name: { en: "Ceramic Coating" } } },
+      pointsSpent: 0,
+    });
+    expect(wallet.find((v) => v.id === car.id)).toMatchObject({
+      kind: "reward",
+      name: { en: "RM500 off your next car" },
+      company: { id: ids.automotives, name: "Wheelersgate Automotives" },
+      covers: { valueSen: 50000 },
+      pointsSpent: 10000,
+    });
+    expect((await walletOf(other)).map((v) => v.id)).toEqual([theirs.id]);
+  });
+
+  it("is empty for a Customer with no Vouchers", async () => {
+    expect(await walletOf(await makeClubCustomer())).toEqual([]);
+  });
+
+  it("draws a QR holding an opaque token, the same on every fetch, that is kept only as a hash", async () => {
+    const m = await makeClubCustomer();
+    await giveLots(m.customerId, [{ points: 400, expires: "2028-06-01" }]);
+    const redeemed = await json<Redeemed>(await redeem(REWARD.detailing20, m));
+    const welcome = await welcomeFor(m.customerId);
+
+    const first = await walletOf(m);
+    const again = await walletOf(m);
+    for (const id of [redeemed.voucher.id, welcome.id]) {
+      const token = await scan(first.find((v) => v.id === id)!.qrSvg!);
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(token).not.toContain(id);
+      expect(await scan(again.find((v) => v.id === id)!.qrSvg!)).toBe(token);
+      const [row] = await pg.db.select().from(s.voucher).where(eq(s.voucher.id, id));
+      expect(row!.tokenHash.equals(sha256(token))).toBe(true);
+    }
+    // the QR given when it was redeemed is the same one
+    const inWallet = first.find((v) => v.id === redeemed.voucher.id)!;
+    expect(await scan(redeemed.voucher.qrSvg!)).toBe(await scan(inWallet.qrSvg!));
+  });
+});
+
 describe("who can see and get Rewards", () => {
   const calls = (cookie?: string) => ({
     list: (site: Site = "club") => t.get(site, "/api/club/rewards", { cookie }),
     redeem: (site: Site = "club") => t.post(site, `/api/club/rewards/${REWARD.detailing20}/redeem`, { cookie }),
+    wallet: (site: Site = "club") => t.get(site, "/api/club/vouchers", { cookie }),
   });
 
   it("refuses an admin session, even the Owner's or that of a Staff member who is a Customer too", async () => {
-    for (const who of [staff.owner, staff.desk, ownManager]) {
+    for (const who of [staff.owner, staff.desk, ownManager, {}]) {
       const as = calls(who.cookie);
       expect((await as.list()).status).toBe(401);
       expect((await as.redeem()).status).toBe(401);
+      expect((await as.wallet()).status).toBe(401);
     }
-    const as = calls();
-    expect((await as.list()).status).toBe(401);
-    expect((await as.redeem()).status).toBe(401);
   });
 
   it("refuses a club session on the other sites", async () => {
@@ -232,6 +356,7 @@ describe("who can see and get Rewards", () => {
     for (const site of ["admin", "root"] as const) {
       expect((await as.list(site)).status).toBe(403);
       expect((await as.redeem(site)).status).toBe(403);
+      expect((await as.wallet(site)).status).toBe(403);
     }
     expect((await pointsOf(m)).balance).toBe(1000);
   });
@@ -242,7 +367,9 @@ describe("who can see and get Rewards", () => {
     await giveLots(ownManager.customerId, [{ points: 500, expires: "2028-06-01" }]);
     const res = await redeem(REWARD.detailing20, own);
     expect(res.status).toBe(201);
-    expect(await json(res)).toMatchObject({ spendable: 100 });
+    const body = await json<Redeemed>(res);
+    expect(body.spendable).toBe(100);
+    expect((await walletOf(own)).map((v) => v.id)).toEqual([body.voucher.id]);
   });
 
   it("rejects invalid input against the contract", async () => {
@@ -252,6 +379,7 @@ describe("who can see and get Rewards", () => {
       await t.post("club", "/api/club/rewards/not-a-uuid/redeem", { cookie: m.cookie }),
       await t.post("club", `/api/club/rewards/${REWARD.detailing20}/redeem?customerId=${uuid()}`, { cookie: m.cookie }),
       await t.get("club", `/api/club/rewards?customerId=${uuid()}`, { cookie: m.cookie }),
+      await t.get("club", `/api/club/vouchers?customerId=${uuid()}`, { cookie: m.cookie }),
     ]) {
       expect(res.status).toBe(400);
       expect(await problemType(res)).toBe("/problems/validation");

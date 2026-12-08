@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, asc, eq } from "drizzle-orm";
 import { v7 } from "uuid";
-import { clubRewardRedeemRoute, clubRewardsRoute } from "@wg/contract";
+import { clubRewardRedeemRoute, clubRewardsRoute, clubVouchersRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import type { Config } from "../config.js";
 import { lockCustomer } from "../customers.js";
@@ -15,7 +15,15 @@ import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
 import { pickLots, spendFromLots } from "./ledger.js";
 import { memberCustomerId } from "./member.js";
-import { asCompanyRef, companyRef, coversView, selectVouchers, voucherTokenHash, voucherView } from "./vouchers.js";
+import {
+  asCompanyRef,
+  companyRef,
+  coversView,
+  selectVouchers,
+  voucherTokenHash,
+  voucherView,
+  wallet,
+} from "./vouchers.js";
 import type { Text } from "./vouchers.js";
 
 type Reader = Pick<Db, "select">;
@@ -64,6 +72,10 @@ async function rewardsView(db: Reader, customerId: string, now: Date) {
 export function rewardRoutes(app: OpenAPIHono<AppEnv>, config: Config, { db, clock, audit }: Deps) {
   app.openapi(clubRewardsRoute, async (c) =>
     c.json(await rewardsView(db, memberCustomerId(c), await clock.now()), 200),
+  );
+
+  app.openapi(clubVouchersRoute, async (c) =>
+    c.json({ vouchers: await wallet(db, config.authSecret, memberCustomerId(c), await clock.now()) }, 200),
   );
 
   app.openapi(clubRewardRedeemRoute, async (c) => {
