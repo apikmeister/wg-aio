@@ -22,6 +22,7 @@ export * from "./profile.js";
 export * from "./public.js";
 export * from "./quotations.js";
 export * from "./refunds.js";
+export * from "./rewards.js";
 export * from "./run-due.js";
 export * from "./security.js";
 export * from "./settings.js";

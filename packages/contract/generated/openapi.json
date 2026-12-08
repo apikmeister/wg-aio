@@ -5776,6 +5776,226 @@
         ],
         "additionalProperties": false
       },
+      "RewardRedeemed": {
+        "type": "object",
+        "properties": {
+          "voucher": {
+            "$ref": "#/components/schemas/ClubVoucher"
+          },
+          "spendable": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "voucher",
+          "spendable"
+        ],
+        "additionalProperties": false
+      },
+      "ClubVoucher": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reward",
+              "welcome_ceramic"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "used",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyRef"
+          },
+          "covers": {
+            "$ref": "#/components/schemas/VoucherCovers"
+          },
+          "pointsSpent": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "qrSvg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "name",
+          "company",
+          "covers",
+          "pointsSpent",
+          "expiresAt",
+          "qrSvg"
+        ],
+        "additionalProperties": false
+      },
+      "CompanyRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "wg_detailing",
+              "wg_automotives"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "VoucherCovers": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "valueSen"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "service": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "$ref": "#/components/schemas/Translated"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "service"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ClubRewards": {
+        "type": "object",
+        "properties": {
+          "spendable": {
+            "type": "integer"
+          },
+          "debt": {
+            "type": "integer"
+          },
+          "voucherMonths": {
+            "type": "integer"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubReward"
+            }
+          }
+        },
+        "required": [
+          "spendable",
+          "debt",
+          "voucherMonths",
+          "notice",
+          "rewards"
+        ],
+        "additionalProperties": false
+      },
+      "ClubReward": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyRef"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "pointsCost": {
+            "type": "integer"
+          },
+          "covers": {
+            "$ref": "#/components/schemas/VoucherCovers"
+          },
+          "pointsShort": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "name",
+          "description",
+          "pointsCost",
+          "covers",
+          "pointsShort"
+        ],
+        "additionalProperties": false
+      },
       "ClubSignInBody": {
         "type": "object",
         "properties": {
@@ -17908,6 +18128,151 @@
           },
           "400": {
             "description": "Invalid input, weak password, or a used or expired link",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/rewards/{id}/redeem": {
+      "post": {
+        "summary": "Get a Reward: one transaction spends its Points from the Lots that expire soonest and gives a single-use Voucher that lasts the Voucher months",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new Voucher",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardRedeemed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session, or no such active Reward",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not enough spendable Points, or Points Debt",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/rewards": {
+      "get": {
+        "summary": "The active Rewards of both Companies with their Points cost and what the signed-in Customer still needs, plus the notice that an unused Voucher returns nothing when it expires",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rewards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubRewards"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {
