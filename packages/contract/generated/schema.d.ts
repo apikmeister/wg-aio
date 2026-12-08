@@ -951,10 +951,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A Ready Job's bill at the counter, with its payments */
+        /** A Ready Job's bill at the counter with its payments, priced for a picked Voucher and Points, and what's left after the payments typed so far */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    voucherId?: string;
+                    points?: number | null;
+                    paying?: number[];
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1010,6 +1014,15 @@ export interface paths {
                 };
                 /** @description The Job isn't Ready */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Voucher or Points the paying rules refuse */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6346,7 +6359,10 @@ export interface paths {
         /** The bill for one of the Customer's Ready Jobs: the Tier discount on catalogue Services, usable Vouchers, spendable Points, the most Points allowed, the Deposit paid and the amount due */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    voucherId?: string;
+                    points?: number | null;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -6402,6 +6418,15 @@ export interface paths {
                 };
                 /** @description The Job isn't Ready */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Voucher or Points the paying rules refuse */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -9314,6 +9339,7 @@ export interface components {
         AdminJobBill: {
             bill: components["schemas"]["JobBill"];
             payments: components["schemas"]["JobPayment"][];
+            leftToPaySen: number;
         };
         JobBill: {
             /** Format: uuid */
@@ -9344,6 +9370,16 @@ export interface components {
             depositPaidSen: number;
             balancePaidSen: number;
             amountDueSen: number;
+            chosen: {
+                voucher: {
+                    /** Format: uuid */
+                    id: string;
+                    valueSen: number;
+                } | null;
+                points: number;
+                pointsValueSen: number;
+                amountDueSen: number;
+            };
         };
         BillLine: {
             /** Format: uuid */
@@ -10875,6 +10911,7 @@ export interface components {
             photos: components["schemas"]["JobPhoto"][];
             agreedWork: components["schemas"]["AgreedWork"][];
             payments: components["schemas"]["JobPayment"][];
+            amountDueSen: number | null;
             timeline: components["schemas"]["StaffJobEvent"][];
             detailers: {
                 /** Format: uuid */

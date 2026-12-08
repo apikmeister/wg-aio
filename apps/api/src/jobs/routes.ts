@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   agreedWorkEditRoute,
   agreedWorkRevertRoute,
@@ -14,7 +14,7 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import type { Config } from "../config.js";
-import { agreedWork, bayClaim, booking, job, jobEvent, login, photo } from "../db/schema/index.js";
+import { agreedWork, bayClaim, booking, job, jobEvent, photo } from "../db/schema/index.js";
 import { paidDeposits, refundDeposits } from "../bookings/deposits.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
@@ -33,6 +33,7 @@ import type { WorkLine } from "./agreed-work.js";
 import { fitBayTime } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting, Writer } from "./change.js";
+import { activeDetailers } from "./lookups.js";
 import { sendAgreedWorkChanged } from "./messages.js";
 import { clashFor, extendJob } from "./overrun.js";
 import type { Extending, Extension } from "./overrun.js";
@@ -313,18 +314,7 @@ export function jobRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) 
     if (notNow) return notNow;
     const latest = await latestVersion(db, row.id);
     if (latest?.status !== "agreed") return problem(c, 409, "agreed-work-not-agreed");
-    const [detailer] = await db
-      .select({ id: login.id })
-      .from(login)
-      .where(
-        and(
-          eq(login.id, detailerLoginId),
-          eq(login.staffRole, "detailer"),
-          eq(login.staffActive, true),
-          eq(login.staffBranchId, row.branchId),
-          isNull(login.disabledAt),
-        ),
-      );
+    const [detailer] = await activeDetailers(db, row.branchId, detailerLoginId);
     if (!detailer) return problem(c, 422, "not-a-detailer");
 
     return commitAndShow(c, row.id, async (tx) => {

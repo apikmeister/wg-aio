@@ -265,7 +265,14 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
   };
 }
 
-export function billView(bill: Bill) {
+type Chosen = {
+  voucher: { id: string; valueSen: number } | null;
+  points: number;
+  pointsValueSen: number;
+  amountDueSen: number;
+};
+
+export function billView(bill: Bill, chosen?: Chosen) {
   return {
     jobId: bill.job.id,
     jobCode: bill.job.code,
@@ -293,5 +300,6 @@ export function billView(bill: Bill) {
     depositPaidSen: bill.depositPaidSen,
     balancePaidSen: bill.balancePaidSen,
     amountDueSen: amountDue(bill),
+    chosen: chosen ?? { voucher: null, points: 0, pointsValueSen: 0, amountDueSen: amountDue(bill) },
   };
 }

@@ -42,7 +42,8 @@ type Json = Record<string, unknown>;
 const json = async <T = Json>(res: Response) => (await res.json()) as T;
 
 const club = {
-  bill: (id: string, who: Cookie) => t.get("club", `/api/club/jobs/${id}/bill`, { cookie: who.cookie }),
+  bill: (id: string, who: Cookie, query = "") =>
+    t.get("club", `/api/club/jobs/${id}/bill${query && `?${query}`}`, { cookie: who.cookie }),
   checkout: (id: string, body: unknown, who: Cookie, site: Site = "club") =>
     t.post(site, `/api/club/jobs/${id}/checkout`, { cookie: who.cookie, body }),
   page: (id: string, who: Cookie, site: Site = "club") =>
@@ -51,8 +52,8 @@ const club = {
     t.post(site, `/api/club/checkouts/${id}/simulate`, { cookie: who.cookie, body }),
 };
 const admin = {
-  bill: (id: string, who: Cookie = staff.desk, site: Site = "admin") =>
-    t.get(site, `/api/admin/jobs/${id}/bill`, { cookie: who.cookie }),
+  bill: (id: string, who: Cookie = staff.desk, site: Site = "admin", query = "") =>
+    t.get(site, `/api/admin/jobs/${id}/bill${query && `?${query}`}`, { cookie: who.cookie }),
   counter: (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
     t.post(site, `/api/admin/jobs/${id}/counter-checkout`, { cookie: who.cookie, body }),
   scan: (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
@@ -114,6 +115,64 @@ async function payAtCounter(jobId: string, who: Cookie = staff.desk) {
   expect(res.status).toBe(201);
   return (await json<{ payments: { id: string }[] }>(res)).payments;
 }
+
+describe("the bill with a Voucher and Points picked", () => {
+  const refused = async (res: Response, status: number, slug: string) => {
+    expect(res.status, slug).toBe(status);
+    expect(await problemType(res)).toBe(`/problems/${slug}`);
+  };
+
+  it("works out what's due for the Member's choice by the paying rules, spending nothing", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    expect(await json(await club.bill(job.id, m))).toMatchObject({
+      afterDiscountSen: 99750,
+      amountDueSen: 89750,
+      chosen: { voucher: null, points: 0, pointsValueSen: 0, amountDueSen: 89750 },
+    });
+    expect(await json(await club.bill(job.id, m, "points=2000"))).toMatchObject({
+      afterDiscountSen: 99750,
+      amountDueSen: 89750,
+      chosen: { voucher: null, points: 2000, pointsValueSen: 10000, amountDueSen: 79750 },
+    });
+    const { row } = await scannable(m.customerId);
+    expect(await json(await club.bill(job.id, m, `points=2000&voucherId=${row.id}`))).toMatchObject({
+      chosen: { voucher: { id: row.id, valueSen: 2000 }, points: 2000, amountDueSen: 77750 },
+    });
+    expect(await balanceOf(m.customerId)).toBe(3460);
+    expect(await voucherRow(row.id)).toMatchObject({ status: "active" });
+
+    await refused(await club.bill(job.id, m, "points=90"), 422, "points-steps");
+    await refused(await club.bill(job.id, m, "points=3480"), 422, "not-enough-points");
+    const stranger = await makeClubCustomer();
+    const theirs = await scannable(stranger.customerId);
+    await refused(await club.bill(job.id, m, `voucherId=${theirs.row.id}`), 422, "voucher-not-usable");
+    for (const q of ["points=abc", "points=-20", "points=1.5", "voucherId=nope", "discount=5"]) {
+      expect((await club.bill(job.id, m, q)).status, q).toBe(400);
+    }
+    expect((await club.bill(job.id, stranger, "points=2000")).status).toBe(404);
+  });
+
+  it("gives the counter what's left once the payments typed so far come off", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    const res = await admin.bill(job.id, staff.desk, "admin", "points=2000&paying=50000&paying=20000");
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      bill: { afterDiscountSen: 99750, chosen: { points: 2000, amountDueSen: 79750 } },
+      leftToPaySen: 9750,
+    });
+    expect(await json(await admin.bill(job.id))).toMatchObject({ leftToPaySen: 89750 });
+    expect(await json(await admin.bill(job.id, staff.desk, "admin", "paying=89750&paying=1000"))).toMatchObject({
+      leftToPaySen: -1000,
+    });
+
+    await pg.db.update(s.customer).set({ pointsBalance: -50 }).where(eq(s.customer.id, m.customerId));
+    await refused(await admin.bill(job.id, staff.desk, "admin", "points=200"), 422, "points-debt");
+    for (const q of ["paying=0", "paying=abc", Array.from({ length: 6 }, () => "paying=100").join("&")]) {
+      expect((await admin.bill(job.id, staff.desk, "admin", q)).status, q).toBe(400);
+    }
+    expect((await admin.bill(job.id, staff.detailer, "admin", "points=0")).status).toBe(403);
+  });
+});
 
 describe("paying online", () => {
   it("spends the held Points, records RM797.50 paid online, and the car can be Collected", async () => {

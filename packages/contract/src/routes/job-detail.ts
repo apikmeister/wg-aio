@@ -56,6 +56,8 @@ export const StaffJob = z
     agreedWork: z.array(AgreedWork),
     // the Deposit, balance payments and refunds, voided ones included
     payments: z.array(JobPayment),
+    // still to pay once Ready, so Collect can wait for 0; null before then
+    amountDueSen: z.number().int().nullable(),
     timeline: z.array(StaffJobEvent),
     // the Branch's active Detailers, when the actor may assign one
     detailers: z.array(Person),

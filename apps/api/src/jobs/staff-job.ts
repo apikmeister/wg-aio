@@ -1,15 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { staffJobRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { actorFor } from "../auth/sessions.js";
 import { branchRef } from "../club/branch-ref.js";
-import { bay, booking, branch, customer, job, jobEvent, login, payment, photo, vehicle } from "../db/schema/index.js";
+import { bay, branch, customer, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { jobTarget } from "./access.js";
 import { agreedWorkVersions } from "./agreed-work.js";
-import { paymentsOf } from "./counter.js";
+import { amountDue, loadBill } from "./bill.js";
+import { activeDetailers, bookingCode, customerName, jobPayments } from "./lookups.js";
 import { paymentView } from "./pay.js";
 import { jobPhotoLinks } from "./reads.js";
 
@@ -26,7 +27,7 @@ type EventData = {
 
 // Job detail for Front Desk, the Branch Manager and the Owner
 export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db } = deps;
+  const { db, clock } = deps;
   const photoLinks = jobPhotoLinks(deps);
 
   // staff by their display name; a Customer who decided in the app by theirs
@@ -70,17 +71,10 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       collect: can(actor, "job.collect", target).ok,
     };
 
-    const [owner] = await db
-      .select({ id: customer.id, name: customer.name })
-      .from(customer)
-      .where(eq(customer.id, row.customerId));
     const [car] = await db
       .select({ id: vehicle.id, plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
       .from(vehicle)
       .where(eq(vehicle.id, row.vehicleId));
-    const [booked] = row.bookingId
-      ? await db.select({ code: booking.code }).from(booking).where(eq(booking.id, row.bookingId))
-      : [];
     const events = await db
       .select()
       .from(jobEvent)
@@ -94,25 +88,10 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
     const person = (id: string | null | undefined) => (id ? { id, name: names.get(id) ?? "" } : null);
 
-    const payments = await db
-      .select()
-      .from(payment)
-      .where(paymentsOf(row))
-      .orderBy(asc(payment.paidAt), asc(payment.id));
-    const detailers = allowed.assign
-      ? await db
-          .select({ id: login.id, name: login.staffDisplayName })
-          .from(login)
-          .where(
-            and(
-              eq(login.staffRole, "detailer"),
-              eq(login.staffActive, true),
-              eq(login.staffBranchId, row.branchId),
-              isNull(login.disabledAt),
-            ),
-          )
-          .orderBy(asc(login.staffDisplayName), asc(login.id))
-      : [];
+    const payments = await jobPayments(db, row);
+    const detailers = allowed.assign ? await activeDetailers(db, row.branchId) : [];
+    const amountDueSen =
+      row.step === "ready" || row.step === "collected" ? amountDue(await loadBill(db, row, await clock.now())) : null;
     const managers = allowed.voidPayment
       ? await db
           .select()
@@ -142,8 +121,8 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         bay: { id: row.bayId, code: found.bayCode },
         start: new Date(found.start).toISOString(),
         end: new Date(found.end).toISOString(),
-        bookingCode: booked?.code ?? null,
-        customer: owner!,
+        bookingCode: await bookingCode(db, row.bookingId),
+        customer: await customerName(db, row.customerId),
         vehicle: car!,
         sizeClass: row.sizeClass,
         mileageKm: row.mileageKm,
@@ -164,6 +143,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         photos: await photoLinks(row.id, ["job_before", "job_progress", "job_problem", "job_after"]),
         agreedWork: await agreedWorkVersions(db, row),
         payments: payments.map(paymentView),
+        amountDueSen,
         timeline: events.map((e) => {
           const d = dataOf(e);
           return {
@@ -181,7 +161,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             photo: e.kind === "photo" ? (d.purpose ?? null) : null,
           };
         }),
-        detailers: detailers.map((d) => ({ id: d.id, name: d.name ?? "" })),
+        detailers,
         approvers: approvers.map((a) => ({ id: a.id, name: a.staffDisplayName ?? "" })),
         can: allowed,
       },

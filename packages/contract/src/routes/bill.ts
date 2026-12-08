@@ -60,8 +60,22 @@ export const JobBill = z
     depositPaidSen: z.number().int(),
     balancePaidSen: z.number().int(),
     amountDueSen: z.number().int(),
+    // the Voucher and Points asked about in the query, priced by the paying rules; nothing is spent
+    chosen: z.strictObject({
+      voucher: z.strictObject({ id: z.uuid(), valueSen: z.number().int() }).nullable(),
+      points: z.number().int(),
+      pointsValueSen: z.number().int(),
+      amountDueSen: z.number().int(),
+    }),
   })
   .openapi("JobBill");
+
+export const BillChoiceQuery = z
+  .strictObject({
+    voucherId: z.uuid().optional(),
+    points: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  })
+  .openapi("BillChoiceQuery");
 
 export const JobCheckoutBody = z
   .strictObject({
@@ -110,11 +124,12 @@ export const jobBillRoute = createRoute({
   summary:
     "The bill for one of the Customer's Ready Jobs: the Tier discount on catalogue Services, usable Vouchers, spendable Points, the most Points allowed, the Deposit paid and the amount due",
   security: [{ apiKey: [] }],
-  request: { params: IdParams },
+  request: { params: IdParams, query: BillChoiceQuery },
   responses: {
     200: ok("The bill", JobBill),
     ...refusals,
     409: problemResponse("The Job isn't Ready"),
+    422: problemResponse("A Voucher or Points the paying rules refuse"),
   },
 });
 

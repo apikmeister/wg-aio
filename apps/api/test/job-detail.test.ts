@@ -184,6 +184,20 @@ describe("GET /api/admin/jobs/{id}", () => {
     ]);
   });
 
+  it("says what's still to pay once Ready, so Collect can wait for it", async () => {
+    const before = await makeJob({ step: "qc" });
+    expect(await (await read(before.id)).json()).toMatchObject({ amountDueSen: null });
+
+    const { job } = await storyJob();
+    expect(await (await read(job.id)).json()).toMatchObject({ amountDueSen: 97850 });
+    const paid = await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
+      cookie: staff.desk.cookie,
+      body: { points: 0, payments: [{ method: "duitnow_qr", amountSen: 97850 }] },
+    });
+    expect(paid.status).toBe(201);
+    expect(await (await read(job.id)).json()).toMatchObject({ amountDueSen: 0 });
+  });
+
   it("names the managers whose PIN can approve a void here, and what this actor may do", async () => {
     const { job } = await storyJob();
     const asDesk = (await (await read(job.id, staff.desk)).json()) as Record<string, unknown>;

@@ -4,7 +4,7 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { SetPinBody } from "./auth.js";
-import { BillVoucher, JobBill } from "./bill.js";
+import { BillChoiceQuery, BillVoucher, JobBill } from "./bill.js";
 import { AdminJob } from "./jobs.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -30,8 +30,19 @@ export const AdminJobBill = z
     bill: JobBill,
     // the Deposit, balance payments and refunds, voided ones included
     payments: z.array(JobPayment),
+    // what's due for the choice, less the payments typed so far; below 0 when they come to more
+    leftToPaySen: z.number().int(),
   })
   .openapi("AdminJobBill");
+
+export const CounterBillQuery = BillChoiceQuery.extend({
+  paying: z
+    .preprocess(
+      (v) => (typeof v === "string" ? [v] : v),
+      z.array(z.coerce.number().int().min(1).max(100_000_000)).max(5),
+    )
+    .optional(),
+}).openapi("CounterBillQuery");
 
 export const CounterCheckoutBody = z
   .strictObject({
@@ -72,13 +83,15 @@ const jobRefusals = adminRefusals("No such Job");
 export const adminJobBillRoute = createRoute({
   method: "get",
   path: "/api/admin/jobs/{id}/bill",
-  summary: "A Ready Job's bill at the counter, with its payments",
+  summary:
+    "A Ready Job's bill at the counter with its payments, priced for a picked Voucher and Points, and what's left after the payments typed so far",
   security: [{ apiKey: [] }],
-  request: { params: IdParams },
+  request: { params: IdParams, query: CounterBillQuery },
   responses: {
     200: ok("The bill", AdminJobBill),
     ...jobRefusals,
     409: problemResponse("The Job isn't Ready"),
+    422: problemResponse("A Voucher or Points the paying rules refuse"),
   },
 });
 
