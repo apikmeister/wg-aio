@@ -1,10 +1,10 @@
 import type { Context } from "hono";
 import { sql } from "drizzle-orm";
-import type { AnyColumn } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import { problem } from "./problem.js";
 
 // a page ends at a time, to the microsecond, and a row id
-export const micros = (col: AnyColumn) => sql<string>`(extract(epoch FROM ${col}) * 1000000)::bigint::text`;
+export const micros = (col: AnyColumn | SQL) => sql<string>`(extract(epoch FROM ${col}) * 1000000)::bigint::text`;
 
 export const encodeCursor = (at: string, id: string | number) => Buffer.from(`${at}:${id}`).toString("base64url");
 

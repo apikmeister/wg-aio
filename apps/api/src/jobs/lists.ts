@@ -7,12 +7,13 @@ import type { AppEnv, Deps } from "../app.js";
 import { holdsPermission, jobsVisibleAt } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { bay, branch, customer, job, login, vehicle } from "../db/schema/index.js";
+import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
 import { addDays, mytAt, mytDay, mytIso } from "../time.js";
 import { firstName } from "./detailer-view.js";
 
 const PAGE = 25;
-const startMicros = sql<string>`(extract(epoch FROM lower(${job.occupiedRange})) * 1000000)::bigint::text`;
+const startMicros = micros(sql`lower(${job.occupiedRange})`);
 
 const columns = {
   id: job.id,
@@ -29,13 +30,6 @@ const columns = {
   customerName: customer.name,
   detailerName: login.staffDisplayName,
 };
-
-const encodeCursor = (micros: string, id: string) => Buffer.from(`${micros}:${id}`).toString("base64url");
-const CURSOR = /^(\d{1,17}):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
-function decodeCursor(cursor: string) {
-  const m = CURSOR.exec(Buffer.from(cursor, "base64url").toString());
-  return m ? { micros: m[1]!, id: m[2]! } : undefined;
-}
 
 type Ctx = Context<AppEnv>;
 
@@ -108,10 +102,8 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   app.openapi(jobListRoute, async (c) => {
     const { branchId, step, from, to, cursor, limit = PAGE } = c.req.valid("query");
-    const after = cursor === undefined ? undefined : decodeCursor(cursor);
-    if (cursor !== undefined && !after) {
-      return problem(c, 400, "validation", { errors: [{ path: "cursor", message: "Not a cursor from this list" }] });
-    }
+    const after = cursor === undefined ? undefined : decodeCursor(cursor, UUID);
+    if (cursor !== undefined && !after) return badCursor(c);
     const scope = await scopeFor(c, branchId);
     if ("refused" in scope) return scope.refused;
 
