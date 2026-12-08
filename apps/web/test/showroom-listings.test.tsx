@@ -185,4 +185,37 @@ describe("the Listings page", () => {
       bytes: 300,
     });
   });
+
+  it("says when there are no cars yet", async () => {
+    listings([]);
+    renderInApp(<ListingsScreen />);
+    expect(await screen.findByText("No cars listed yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a car" })).toBeTruthy();
+  });
+
+  it("shows a skeleton while loading, and a retry with the trace id when loading fails", async () => {
+    backend.on("GET /api/admin/showroom/listings", problemReply("internal", 500));
+    renderInApp(<ListingsScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    listings([listingBody()]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await card(/C200/)).toBeTruthy();
+  });
+
+  it("says when the role can't see Listings", async () => {
+    backend.on("GET /api/admin/showroom/listings", problemReply("forbidden", 403));
+    renderInApp(<ListingsScreen />);
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add a car" })).toBeNull();
+  });
+
+  it("reads in Chinese too", async () => {
+    renderInApp(<ListingsScreen />, "zh-CN");
+    expect(await screen.findByRole("heading", { level: 1, name: "在售车辆" })).toBeTruthy();
+    const c200 = await card(/C200/);
+    expect(within(c200).getByText("在售")).toBeTruthy();
+    expect(within(c200).getByRole("link", { name: "出售这辆车" })).toBeTruthy();
+  });
 });
