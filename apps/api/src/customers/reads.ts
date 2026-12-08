@@ -18,7 +18,7 @@ const SEARCH_LIMIT = 20;
 const survivor = alias(customer, "survivor");
 
 // Owner, Branch Manager and Front Desk; Sales has its own narrower view elsewhere
-export function fullViewer(c: Context<AppEnv>, target: Target = {}) {
+function fullViewer(c: Context<AppEnv>, target: Target = {}) {
   const actor = c.get("auth").actor;
   const decision = actor && can(actor, "customer.view", target);
   return decision?.ok && decision.view === "full" ? actor : undefined;
