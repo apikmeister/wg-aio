@@ -8800,6 +8800,12 @@
             "items": {
               "$ref": "#/components/schemas/ServiceRate"
             }
+          },
+          "fromSen": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
