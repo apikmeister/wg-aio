@@ -507,6 +507,26 @@ describe("the sale rules", () => {
     expect(await problemType(again)).toBe("/problems/listing-not-available");
   });
 
+  it("sells a car once when two sales race for it, and spends the buyer's Points once", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    await giveLots(m.customerId, [{ points: 3460, expires: "2028-06-01" }]);
+    // RM168,800 less RM100 of Points
+    const payments = [{ method: "card", amountSen: 16_870_000, reference: "CARD-0002" }];
+    const choice = { listingId: car.id, buyerCustomerId: m.customerId, points: 2000, payments };
+    const raced = await Promise.all([sell(choice), sell(choice, staff.owner)]);
+    expect(raced.map((r) => r.status).sort()).toEqual([201, 422]);
+    expect(await problemType(raced.find((r) => r.status === 422)!)).toBe("/problems/listing-not-available");
+
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 1460, spendable: 1460, pendingTotal: 1687 });
+    expect(points.movements.map((x) => [x.type, x.points])).toEqual([
+      ["earn", 1687],
+      ["spend", -2000],
+    ]);
+    expect(await json(await lookUp(m.phone))).toMatchObject({ customer: { carsBought: [{ listingId: car.id }] } });
+  });
+
   it("needs bank transfer, financing or card payments that add up exactly to the net amount", async () => {
     const car = await makeListing();
     const buyer = await makeCustomer(pg.db);
@@ -643,7 +663,11 @@ describe("who is refused", () => {
     const make = { phone: fakePhone(), name: "Nurul Huda", messageLanguage: "ms" };
     expect((await createCustomer(make, {})).status).toBe(401);
     expect((await createCustomer(make, m)).status).toBe(401);
-    expect((await t.post("club", "/api/admin/customers", { cookie: staff.sales.cookie, body: make })).status).toBe(403);
+    for (const site of ["club", "root"] as Site[]) {
+      const res = await t.post(site, "/api/admin/customers", { cookie: staff.sales.cookie, body: make });
+      expect(res.status, site).toBe(403);
+    }
+    expect(await json(await lookUp(make.phone))).toEqual({ status: "not_found" });
   });
 
   it("never sells to, previews for or looks up the actor's own Customer", async () => {
