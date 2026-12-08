@@ -104,45 +104,49 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
 
     const now = await clock.now();
     let id = "";
-    const refused = await commitOrConflict(db, async (tx) => {
-      const [row] = await tx
-        .insert(adjustmentRequest)
-        .values({
-          customerId: body.customerId,
-          points: body.points,
-          category: body.category,
-          qualifying: body.qualifying ?? false,
-          reason: body.reason,
-          requestedByLoginId: actor.id,
-          status: waits ? "pending" : "applied",
-        })
-        .returning();
-      id = row!.id;
-      if (!waits) {
-        await applyAdjustment(tx, deps, {
-          request: row!,
-          branchId: actor.branchId,
-          approverLoginId: null,
-          now,
-          clientIp: c.get("clientIp"),
-        });
-        return;
-      }
-      await audit.write(
-        {
-          action: "points.adjustment_request",
-          actorLoginId: actor.id,
-          branchId: actor.branchId,
-          customerId: body.customerId,
-          targetType: "adjustment_request",
-          targetId: row!.id,
-          after: { points: body.points, category: body.category, qualifying: row!.qualifying },
-          reason: body.reason,
-        },
-        { clientIp: c.get("clientIp") },
-        tx,
-      );
-    });
+    const refused = await commitOrConflict(
+      db,
+      async (tx) => {
+        const [row] = await tx
+          .insert(adjustmentRequest)
+          .values({
+            customerId: body.customerId,
+            points: body.points,
+            category: body.category,
+            qualifying: body.qualifying ?? false,
+            reason: body.reason,
+            requestedByLoginId: actor.id,
+            status: waits ? "pending" : "applied",
+          })
+          .returning();
+        id = row!.id;
+        if (!waits) {
+          await applyAdjustment(tx, deps, {
+            request: row!,
+            branchId: actor.branchId,
+            approverLoginId: null,
+            now,
+            clientIp: c.get("clientIp"),
+          });
+          return;
+        }
+        await audit.write(
+          {
+            action: "points.adjustment_request",
+            actorLoginId: actor.id,
+            branchId: actor.branchId,
+            customerId: body.customerId,
+            targetType: "adjustment_request",
+            targetId: row!.id,
+            after: { points: body.points, category: body.category, qualifying: row!.qualifying },
+            reason: body.reason,
+          },
+          { clientIp: c.get("clientIp") },
+          tx,
+        );
+      },
+      "conflict",
+    );
     if (refused) return problem(c, 409, refused);
     return c.json(await one(actor, id), 201);
   });
