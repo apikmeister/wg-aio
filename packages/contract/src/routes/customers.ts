@@ -211,3 +211,21 @@ export const customerProfileRoute = createRoute({
     ...adminRefusals("No such Customer"),
   },
 });
+
+export const BlackInvite = z
+  .strictObject({ tier: z.literal("black"), heldUntil: Myt.openapi({ description: "12 months on the Demo Clock" }) })
+  .openapi("BlackInvite");
+
+export const blackInviteRoute = createRoute({
+  method: "post",
+  path: "/api/admin/customers/{id}/black-invite",
+  summary:
+    "The Owner invites a Customer to Black, held for 12 months from now. Sending it again renews it. Never on the Owner's own Customer.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: { description: "Invited", ...json(BlackInvite) },
+    ...adminRefusals("No such Customer"),
+    409: problemResponse("The record was merged into another"),
+  },
+});

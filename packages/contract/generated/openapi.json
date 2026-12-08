@@ -3143,6 +3143,27 @@
         ],
         "additionalProperties": false
       },
+      "BlackInvite": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "black"
+            ]
+          },
+          "heldUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "12 months on the Demo Clock"
+          }
+        },
+        "required": [
+          "tier",
+          "heldUntil"
+        ],
+        "additionalProperties": false
+      },
       "Board": {
         "type": "object",
         "properties": {
@@ -14857,6 +14878,89 @@
           },
           "403": {
             "description": "Not the admin site, a role without the audit log, or another Branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/{id}/black-invite": {
+      "post": {
+        "summary": "The Owner invites a Customer to Black, held for 12 months from now. Sending it again renews it. Never on the Owner's own Customer.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackInvite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record was merged into another",
             "content": {
               "application/problem+json": {
                 "schema": {
