@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
+import { expect } from "vitest";
 import type { z } from "zod";
-import type { Me } from "@wg/contract";
+import type { ClubPoints, ClubTier, DevInboxPage, Me } from "@wg/contract";
 import { createApp } from "../src/app.js";
 import type { Deps } from "../src/app.js";
 import { createAuditWriter } from "../src/audit.js";
@@ -11,7 +12,7 @@ import type { Db } from "../src/db/client.js";
 import * as s from "../src/db/schema/index.js";
 import { createOutbox } from "../src/messages/outbox.js";
 import { fakePhone } from "./fixtures.js";
-import { config, deps, headers } from "./support.js";
+import { config, deps, headers, SCHEDULER_KEY } from "./support.js";
 
 type Site = "root" | "club" | "admin";
 type Pg = { db: Db };
@@ -139,4 +140,39 @@ export async function signInStaff(t: AuthApp, identifier: string, ip = freshIp()
   const res = await t.post("admin", "/api/admin/auth/sign-in", { body: { identifier, password: PASSWORD }, ip });
   if (res.status !== 200) throw new Error(`sign-in failed: ${res.status}`);
   return sessionCookie(res)!;
+}
+
+export const json = async <T = Record<string, unknown>>(res: Response) => (await res.json()) as T;
+export type Cookie = { cookie?: string | undefined };
+export type Points = z.infer<typeof ClubPoints>;
+export type TierView = z.infer<typeof ClubTier>;
+type InboxMessage = z.infer<typeof DevInboxPage>["messages"][number];
+
+// "2026-12-19 08:00" in MYT, as an ISO string
+export const myt = (local: string) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOString();
+
+// the scheduler, the Demo Clock, the Dev Inbox and a Customer's Points and Tier, as a test sees them
+export function overHttp(t: AuthApp) {
+  const read = async <T>(site: Site, path: string, who: Cookie = {}) => {
+    const res = await t.get(site, path, { cookie: who.cookie });
+    expect(res.status, path).toBe(200);
+    return json<T>(res);
+  };
+  const inbox = async (customerId: string) =>
+    (await read<{ messages: InboxMessage[] }>("root", `/api/demo/dev-inbox?customerId=${customerId}`)).messages;
+  return {
+    runDue: () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } }),
+    // moving the Demo Clock runs whatever has come due
+    clockTo: async (local: string) => {
+      const res = await t.post("admin", "/api/demo/clock", { body: { setTo: myt(local) } });
+      expect(res.status, local).toBe(200);
+    },
+    // newest first
+    inbox,
+    // oldest first, of one kind
+    sent: async (customerId: string, event: string) =>
+      (await inbox(customerId)).filter((m) => m.event === event).reverse(),
+    pointsOf: (who: Cookie) => read<Points>("club", "/api/club/points", who),
+    tierOf: (who: Cookie) => read<TierView>("club", "/api/club/tier", who),
+  };
 }

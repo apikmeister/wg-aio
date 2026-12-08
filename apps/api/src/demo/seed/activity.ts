@@ -1,4 +1,4 @@
-import { reminderAt } from "../../club/lots-due.js";
+import { reminderAt } from "../../club/schedule.js";
 import { dayOnly } from "../../club/messages.js";
 import { render } from "../../messages/templates.js";
 import { DAY, MINUTE, MYT_OFFSET } from "../../time.js";

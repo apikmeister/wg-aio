@@ -1,43 +1,8 @@
-import { eq } from "drizzle-orm";
-import type { LANGUAGES, MOVEMENT_CATEGORIES } from "@wg/contract";
-import type { Db } from "../db/client.js";
-import { customer, notification } from "../db/schema/index.js";
-import type { Outbox } from "../messages/outbox.js";
-import { render } from "../messages/templates.js";
-import type { TemplateName } from "../messages/templates.js";
+import type { Language, MOVEMENT_CATEGORIES } from "@wg/contract";
 import { mytDay } from "../time.js";
-
-type Language = (typeof LANGUAGES)[number];
 
 // 20/12/2026, in MYT
 export const dayOnly = (at: Date) => mytDay(at).split("-").reverse().join("/");
-
-type Tell = { event: string; template: TemplateName; values: Record<string, string>; params: Record<string, unknown> };
-
-// a WhatsApp in the Customer's message language, and the same on their bell
-export async function tellCustomer(
-  via: Pick<Db, "select" | "insert">,
-  outbox: Outbox,
-  customerId: string,
-  { event, template, values, params }: Tell,
-) {
-  const [to] = await via
-    .select({ phone: customer.phone, language: customer.messageLanguage })
-    .from(customer)
-    .where(eq(customer.id, customerId));
-  await outbox.send(
-    {
-      channel: "whatsapp",
-      toCustomerId: customerId,
-      toAddress: to!.phone,
-      language: to!.language,
-      event,
-      body: render(template, to!.language, values),
-    },
-    via,
-  );
-  await via.insert(notification).values({ customerId, event, params });
-}
 
 type Category = (typeof MOVEMENT_CATEGORIES)[number];
 

@@ -1,9 +1,8 @@
-import type { Translated } from "@wg/contract";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { bay, branch, customer, login, notification, vehicle } from "../db/schema/index.js";
+import { bay, branch, login, vehicle } from "../db/schema/index.js";
 import type { job as jobTable } from "../db/schema/index.js";
+import { inLanguage, tellCustomer } from "../messages/customer.js";
 import { linkChannel } from "../messages/outbox.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
@@ -23,26 +22,10 @@ type Change = {
 // "Agreed Work changed" by WhatsApp in the Customer's language, and on their bell
 export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, outbox: Outbox, change: Change) {
   const { job, version, totalSen, bookedTotalSen, link } = change;
-  const [to] = await via
-    .select({ phone: customer.phone, language: customer.messageLanguage })
-    .from(customer)
-    .where(eq(customer.id, job.customerId));
-  const event = link ? "agreed_work.approve" : "agreed_work.changed";
-  const values = { code: job.code, total: ringgit(totalSen), booked: ringgit(bookedTotalSen), link: link ?? "" };
-  await outbox.send(
-    {
-      channel: "whatsapp",
-      toCustomerId: job.customerId,
-      toAddress: to!.phone,
-      language: to!.language,
-      event,
-      body: render(link ? "agreedWorkApprove" : "agreedWorkChanged", to!.language, values),
-    },
-    via,
-  );
-  await via.insert(notification).values({
-    customerId: job.customerId,
-    event,
+  await tellCustomer(via, outbox, job.customerId, {
+    event: link ? "agreed_work.approve" : "agreed_work.changed",
+    template: link ? "agreedWorkApprove" : "agreedWorkChanged",
+    values: { code: job.code, total: ringgit(totalSen), booked: ringgit(bookedTotalSen), link: link ?? "" },
     params: { jobId: job.id, code: job.code, version, totalSen, bookedTotalSen },
   });
 }
@@ -57,35 +40,22 @@ type ReadyJob = Pick<typeof jobTable.$inferSelect, "id" | "code" | "customerId" 
 
 // "Job Ready" by WhatsApp in the Customer's message language, and on their bell
 export async function sendJobReady(via: Pick<Db, "select" | "insert">, outbox: Outbox, job: ReadyJob, link: string) {
-  const [to] = await via
-    .select({ phone: customer.phone, language: customer.messageLanguage })
-    .from(customer)
-    .where(eq(customer.id, job.customerId));
   const [place] = await via.select({ name: branch.name }).from(branch).where(eq(branch.id, job.branchId));
   const [vehicleRow] = await via
     .select({ plate: vehicle.plate, make: vehicle.make, model: vehicle.model })
     .from(vehicle)
     .where(eq(vehicle.id, job.vehicleId));
-  const names = place!.name as z.infer<typeof Translated>;
-  await outbox.send(
-    {
-      channel: "whatsapp",
-      toCustomerId: job.customerId,
-      toAddress: to!.phone,
-      language: to!.language,
-      event: "job.ready",
-      body: render("jobReady", to!.language, {
-        vehicle: vehicleName(vehicleRow),
-        branch: names[to!.language] ?? names.en,
-        code: job.code,
-        link,
-      }),
-    },
-    via,
-  );
-  await via
-    .insert(notification)
-    .values({ customerId: job.customerId, event: "job.ready", params: { jobId: job.id, code: job.code } });
+  await tellCustomer(via, outbox, job.customerId, {
+    event: "job.ready",
+    template: "jobReady",
+    values: (language) => ({
+      vehicle: vehicleName(vehicleRow),
+      branch: inLanguage(place!.name, language),
+      code: job.code,
+      link,
+    }),
+    params: { jobId: job.id, code: job.code },
+  });
 }
 
 type ProblemReport = {

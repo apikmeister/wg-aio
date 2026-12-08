@@ -22,7 +22,7 @@ export const PointsMovementView = z
 
 export const ClubPoints = z
   .strictObject({
-    // the cached balance; below zero is Points Debt
+    // below zero is Points Debt
     balance: points,
     // what can be spent right now: nothing while in Points Debt, and never what's on hold
     spendable: points,
@@ -31,7 +31,7 @@ export const ClubPoints = z
     pending: z.array(z.strictObject({ points, availableAt: z.iso.datetime() })),
     onHold: points,
     frozen: points,
-    // available Points that expire in the next 30 days, soonest first
+    // spendable Points that expire in the next 30 days, still listed through their expiry day, soonest first
     expiringSoon: z.array(z.strictObject({ points, expiresAt: z.iso.datetime() })),
     debt: points,
     language: z.enum(LANGUAGES),
@@ -52,6 +52,7 @@ export const TierBenefits = z
 export const ClubTier = z
   .strictObject({
     tier: z.enum(TIERS),
+    // earned in the 12 months up to now, less what was taken back
     qualifying: points,
     // an invited Black Tier isn't checked until then
     heldUntil: z.iso.datetime().nullable(),
@@ -70,21 +71,21 @@ export const ClubTier = z
   })
   .openapi("ClubTier");
 
-const memberRefusals = {
+const customerRefusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
   403: problemResponse("Not the club site"),
-  404: problemResponse("Not a Member"),
+  404: problemResponse("No Customer for this session"),
 };
 
 export const clubPointsRoute = createRoute({
   method: "get",
   path: "/api/club/points",
   summary:
-    "The signed-in Customer's Points: balance, Pending with the date each unlocks, on hold or frozen, expiring soon, Points Debt and the movement history in their message language",
+    "The signed-in Customer's Points: balance, Pending with the date each becomes spendable, on hold or frozen, expiring soon, Points Debt and the movement history in their message language",
   security: [{ apiKey: [] }],
   request: { query: noQuery },
-  responses: { 200: { description: "Points", ...json(ClubPoints) }, ...memberRefusals },
+  responses: { 200: { description: "Points", ...json(ClubPoints) }, ...customerRefusals },
 });
 
 export const clubTierRoute = createRoute({
@@ -94,7 +95,7 @@ export const clubTierRoute = createRoute({
     "The signed-in Customer's Tier, Qualifying Points progress, the benefits of every Tier and an upgrade moment not yet seen",
   security: [{ apiKey: [] }],
   request: { query: noQuery },
-  responses: { 200: { description: "Tier", ...json(ClubTier) }, ...memberRefusals },
+  responses: { 200: { description: "Tier", ...json(ClubTier) }, ...customerRefusals },
 });
 
 export const clubTierSeenRoute = createRoute({
@@ -103,5 +104,5 @@ export const clubTierSeenRoute = createRoute({
   summary: "Mark the signed-in Customer's Tier moment as seen, so it shows once",
   security: [{ apiKey: [] }],
   request: { query: noQuery },
-  responses: { 200: { description: "Tier", ...json(ClubTier) }, ...memberRefusals },
+  responses: { 200: { description: "Tier", ...json(ClubTier) }, ...customerRefusals },
 });

@@ -1,17 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { z } from "zod";
-import type { ClubPoints, ClubTier, DevInboxPage } from "@wg/contract";
 import { dueJobs } from "../src/bootstrap.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { makeStaff, signInStaff } from "./auth-support.js";
+import { json, makeStaff, overHttp, signInStaff } from "./auth-support.js";
+import type { Cookie, TierView } from "./auth-support.js";
 import { billingWorld, myt, problemType } from "./billing.js";
 import type { ClubCustomer, Language } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { memoryStorage } from "./memory-storage.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 const bucket = memoryStorage();
@@ -20,38 +18,14 @@ const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, goldPolishA
   pg,
   t,
 );
+const { runDue, clockTo, inbox, pointsOf, tierOf } = overHttp(t);
 
-type Cookie = { cookie?: string | undefined };
-type Points = z.infer<typeof ClubPoints>;
-type Tier = z.infer<typeof ClubTier>;
 type Site = "root" | "club" | "admin";
-const json = async <T>(res: Response) => (await res.json()) as T;
 
-const pointsOf = async (who: Cookie) => {
-  const res = await t.get("club", "/api/club/points", { cookie: who.cookie });
-  expect(res.status).toBe(200);
-  return json<Points>(res);
-};
-const tierOf = async (who: Cookie) => {
-  const res = await t.get("club", "/api/club/tier", { cookie: who.cookie });
-  expect(res.status).toBe(200);
-  return json<Tier>(res);
-};
 const collect = (id: string, who: Cookie = staff.desk) =>
   t.post("admin", `/api/admin/jobs/${id}/collect`, { cookie: who.cookie });
-const inbox = async (customerId: string) => {
-  const res = await t.get("root", `/api/demo/dev-inbox?customerId=${customerId}`);
-  expect(res.status).toBe(200);
-  return (await json<z.infer<typeof DevInboxPage>>(res)).messages;
-};
-const clockTo = async (local: string) => {
-  const res = await t.post("admin", "/api/demo/clock", { body: { setTo: myt(local) } });
-  expect(res.status).toBe(200);
-};
 
-const runDue = () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
-
-// what a Refund Request does to the Job's Lot and the cached Pending, until it's decided
+// what a Refund Request does to the Job's Lot and the cached Pending, until it's decided; no Refund API yet
 async function freeze(jobId: string, customerId: string, status: "frozen" | "pending") {
   const [lot] = await pg.db.update(s.pointsLot).set({ status }).where(eq(s.pointsLot.jobId, jobId)).returning();
   const delta = status === "frozen" ? -lot!.remaining : lot!.remaining;
@@ -92,7 +66,7 @@ async function collectedSilverJob(m: ClubCustomer) {
   return job;
 }
 
-// Ahmad's start: Gold, 9,140 Qualifying, 3,460 to spend
+// Ahmad's start: Gold, 9,140 Qualifying, 3,460 to spend; written straight in, as a year of earning has no shortcut
 async function ahmadLike(language: Language = "en") {
   const m = await makeClubCustomer(language, "gold");
   await giveLots(m.customerId, [
@@ -112,6 +86,7 @@ async function ahmadLike(language: Language = "en") {
   return m;
 }
 
+// no way to sign up with a Referral code yet
 async function referred(referrer: ClubCustomer, newcomer: ClubCustomer) {
   const [row] = await pg.db
     .insert(s.referral)
@@ -190,12 +165,13 @@ describe("collecting earns Points", () => {
 
     const seen = await t.post("club", "/api/club/tier/seen", { cookie: m.cookie });
     expect(seen.status).toBe(200);
-    expect(await json<Tier>(seen)).toMatchObject({ tier: "platinum", moment: null });
+    expect(await json<TierView>(seen)).toMatchObject({ tier: "platinum", moment: null });
     expect((await tierOf(m)).moment).toBeNull();
   });
 
   it("repays Points Debt first, through a Debt Repayment movement", async () => {
     const small = await makeClubCustomer();
+    // Points Debt comes from a refund taking back spent Points, which has no API yet
     await pg.db.update(s.customer).set({ pointsBalance: -500 }).where(eq(s.customer.id, small.customerId));
     await collectedSilverJob(small);
     const after = await pointsOf(small);
@@ -240,8 +216,8 @@ describe("collecting earns Points", () => {
     for (const [who, actor, id] of refused) expect((await collect(id, actor)).status, who).toBe(403);
     expect((await t.post("club", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie })).status).toBe(403);
     expect(await pointsOf(m)).toMatchObject({ pendingTotal: 0, pending: [] });
-    const ownPoints = await pg.db.select().from(s.pointsLot).where(eq(s.pointsLot.customerId, ownManager.customerId));
-    expect(ownPoints).toEqual([]);
+    // a Staff session can't read Points, so the Dev Inbox shows nothing was earned
+    expect((await inbox(ownManager.customerId)).map((x) => x.event)).not.toContain("points.earned");
   });
 });
 
@@ -268,7 +244,7 @@ describe("Referral rewards", () => {
 describe("the Points and Tier reads", () => {
   const reads = ["/api/club/points", "/api/club/tier"];
 
-  it("show a Member only their own", async () => {
+  it("show a Customer only their own", async () => {
     const { m, job } = await goldPolishAndCoating();
     await payOnline(job.id, m);
     expect((await collect(job.id)).status).toBe(200);
@@ -313,7 +289,7 @@ describe("the Points and Tier reads", () => {
 
 // from here the Demo Clock moves forward
 describe("Pending Points on the Demo Clock", () => {
-  it("become spendable after the lock, and a Referral waits for the new Customer's first Job Lot", async () => {
+  it("become spendable after 7 days, and a Referral waits for the new Customer's first Job Lot", async () => {
     const { m, job } = await goldPolishAndCoating();
     await payOnline(job.id, m);
     expect((await collect(job.id)).status).toBe(200);
@@ -331,7 +307,7 @@ describe("Pending Points on the Demo Clock", () => {
     expect(await pointsOf(friend)).toMatchObject({ spendable: 0, pendingTotal: 300 });
     expect(await pointsOf(newcomer)).toMatchObject({ spendable: 0, pendingTotal: 300, frozen: 1050 });
 
-    // rejected: back to Pending, and it unlocks on the next run with the Referral Lots behind it
+    // rejected: back to Pending, and it becomes spendable on the next run with the Referral Lots behind it
     await freeze(first.id, newcomer.customerId, "pending");
     expect((await runDue()).status).toBe(200);
     expect(await pointsOf(newcomer)).toMatchObject({ spendable: 1350, pendingTotal: 0 });

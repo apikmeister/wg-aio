@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, desc, eq, gt, isNull, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, sql, sum } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { clubPointsRoute, clubTierRoute, clubTierSeenRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
@@ -14,10 +14,11 @@ import {
   tierChange,
 } from "../db/schema/index.js";
 import { freeLots } from "../jobs/bill.js";
-import { addDays, mytDay } from "../time.js";
+import { addDays, mytAt, mytDay } from "../time.js";
 import { memberCustomerId } from "./member.js";
 import { movementLabel } from "./messages.js";
-import { tierRank, tierRules } from "./tiers.js";
+import { lotLive } from "./schedule.js";
+import { qualifyingAt, tierOrder, tierRules } from "./tiers.js";
 
 const HISTORY = 100;
 // the same window as the first expiry reminder
@@ -26,7 +27,7 @@ const EXPIRING_DAYS = 30;
 async function pointsView(db: Db, customerId: string, now: Date) {
   const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
   const mine = eq(pointsLot.customerId, customerId);
-  const live = gt(pointsLot.remaining, 0);
+  const left = gt(pointsLot.remaining, 0);
   const grouped = (at: typeof pointsLot.availableAt | typeof pointsLot.expiresAt, where: SQL | undefined) =>
     db
       .select({ at, points: sum(pointsLot.remaining).mapWith(Number) })
@@ -35,17 +36,11 @@ async function pointsView(db: Db, customerId: string, now: Date) {
       .groupBy(at)
       .orderBy(asc(at));
 
-  const pending = await grouped(pointsLot.availableAt, and(mine, live, eq(pointsLot.status, "pending")));
-  const lastDay = addDays(mytDay(now), EXPIRING_DAYS);
+  const pending = await grouped(pointsLot.availableAt, and(mine, left, eq(pointsLot.status, "pending")));
+  const afterLastDay = mytAt(addDays(mytDay(now), EXPIRING_DAYS + 1));
   const expiring = await grouped(
     pointsLot.expiresAt,
-    and(
-      mine,
-      live,
-      eq(pointsLot.status, "available"),
-      gt(pointsLot.expiresAt, now),
-      sql`(${pointsLot.expiresAt} AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${lastDay}::date`,
-    ),
+    and(mine, left, eq(pointsLot.status, "available"), lotLive(now), lt(pointsLot.expiresAt, afterLastDay)),
   );
   const [frozen] = await db
     .select({ points: sql<number>`coalesce(sum(${pointsLot.remaining}), 0)::int` })
@@ -93,14 +88,14 @@ async function pointsView(db: Db, customerId: string, now: Date) {
 async function tierView(db: Db, customerId: string, now: Date) {
   const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
   const rules = await tierRules(db);
-  const qualifying = me!.qualifyingPoints12m;
-  const above = rules.find((r) => tierRank(r.tier) === tierRank(me!.tier) + 1);
+  const qualifying = await qualifyingAt(db, customerId, now);
+  const above = rules.find((r) => tierOrder(r.tier) === tierOrder(me!.tier) + 1);
   const changes = await db
     .select()
     .from(tierChange)
     .where(eq(tierChange.customerId, customerId))
     .orderBy(desc(tierChange.at), desc(tierChange.createdAt));
-  const unseen = changes.find((c) => !c.seenAt && tierRank(c.toTier) > tierRank(c.fromTier));
+  const unseen = changes.find((c) => !c.seenAt && tierOrder(c.toTier) > tierOrder(c.fromTier));
   const held = me!.tier === "black" && me!.blackInvitedUntil && me!.blackInvitedUntil > now;
   return {
     tier: me!.tier,
@@ -115,7 +110,7 @@ async function tierView(db: Db, customerId: string, now: Date) {
   };
 }
 
-// a Member only ever sees their own Points and Tier
+// a Customer only ever sees their own Points and Tier
 export function clubPointsRoutes(app: OpenAPIHono<AppEnv>, { db, clock }: Pick<Deps, "db" | "clock">) {
   app.openapi(clubPointsRoute, async (c) => c.json(await pointsView(db, memberCustomerId(c), await clock.now()), 200));
 

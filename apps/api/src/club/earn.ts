@@ -1,14 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
-import { customer, pointsLot, pointsMovement, pointsMovementLot, referral } from "../db/schema/index.js";
 import { dayAndTime } from "../bookings/confirmed.js";
+import { lockCustomer } from "../customers.js";
+import { customer, pointsLot, pointsMovement, pointsMovementLot, referral } from "../db/schema/index.js";
 import type { Bill } from "../jobs/bill.js";
 import type { Writer } from "../jobs/change.js";
+import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
 import { numberSettings } from "../settings.js";
 import { addMonths, DAY } from "../time.js";
-import { tellCustomer } from "./messages.js";
-import { changeTier, qualifiedTier, qualifyingAt, tierRank, tierRules } from "./tiers.js";
+import { changeTier, qualifiedTier, qualifyingAt, tierOrder, tierRules } from "./tiers.js";
 
 export type EarnDeps = { outbox: Outbox; audit: AuditWriter };
 
@@ -27,9 +28,6 @@ type Earning = {
   key: string;
   message: { template: "pointsEarned" | "referralEarned"; code?: string };
 };
-
-const lockCustomer = async (tx: Writer, id: string) =>
-  (await tx.select().from(customer).where(eq(customer.id, id)).for("update"))[0]!;
 
 // a Pending Lot that repays any Points Debt first; Qualifying at once, so the Tier can go up straight away
 async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
@@ -130,7 +128,7 @@ async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
   });
 
   const reached = qualifiedTier(await tierRules(tx), qualifying);
-  if (tierRank(reached) > tierRank(me.tier)) {
+  if (tierOrder(reached) > tierOrder(me.tier)) {
     await changeTier(tx, deps, {
       customerId: e.customerId,
       from: me.tier,
@@ -152,7 +150,7 @@ export async function earnOnCollect(tx: Writer, deps: EarnDeps, { bill, now, act
   const settings = await numberSettings(tx, ["lock.job_days", "referral.points"]);
   const availableAt = new Date(now.getTime() + settings["lock.job_days"] * DAY);
   const paidSen = bill.depositPaidSen + bill.balancePaidSen;
-  // whole hundredths keep 1.25 exact: 89,750 sen × 125 ÷ 10,000 = 1,121.875
+  // in whole hundredths, so a multiplier like 1.25 stays exact
   const points = Math.floor((paidSen * Math.round(rule.multiplier * 100)) / 10_000);
   const common = { companyId: bill.companyId, now, availableAt, branchId: job.branchId, actorLoginId: actorId };
   if (points > 0) {

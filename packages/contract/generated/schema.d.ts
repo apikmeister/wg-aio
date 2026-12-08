@@ -4035,7 +4035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in Customer's Points: balance, Pending with the date each unlocks, on hold or frozen, expiring soon, Points Debt and the movement history in their message language */
+        /** The signed-in Customer's Points: balance, Pending with the date each becomes spendable, on hold or frozen, expiring soon, Points Debt and the movement history in their message language */
         get: {
             parameters: {
                 query?: never;
@@ -4081,7 +4081,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not a Member */
+                /** @description No Customer for this session */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4975,7 +4975,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not a Member */
+                /** @description No Customer for this session */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -5049,7 +5049,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not a Member */
+                /** @description No Customer for this session */
                 404: {
                     headers: {
                         [name: string]: unknown;

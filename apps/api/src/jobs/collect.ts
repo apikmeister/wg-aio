@@ -5,9 +5,9 @@ import type { AppEnv, Deps } from "../app.js";
 import { serviceSummary } from "../catalogue.js";
 import { earnOnCollect } from "../club/earn.js";
 import type { EarnDeps } from "../club/earn.js";
+import { lockCustomer } from "../customers.js";
 import {
   careReminder,
-  customer,
   job,
   jobEvent,
   quotation,
@@ -92,7 +92,7 @@ export async function collectJob(
   acting: Acting,
 ) {
   const { now } = acting;
-  await tx.select({ id: customer.id }).from(customer).where(eq(customer.id, found.customerId)).for("update");
+  await lockCustomer(tx, found.customerId);
   const [current] = await tx.select().from(job).where(eq(job.id, found.id)).for("update");
   if (current!.step !== "ready") throw new Conflict("job-changed");
   const bill = await loadBill(tx, current!, now);

@@ -5,11 +5,10 @@ import type { Deps } from "../src/app.js";
 import { noShowSweep } from "../src/bookings/no-shows.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { authApp, inbox, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
+import { authApp, inbox, makeStaff, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { fakePhone, makeCustomer, makeVehicle } from "./fixtures.js";
 import { pullWalkInQueue } from "../src/walk-ins/queue.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 // the clock reads Sat 12 Dec 2026, 08:00 MYT, when every Branch here opens
@@ -581,7 +580,7 @@ describe("PATCH /api/admin/bookings/{id}/bay-time", () => {
   });
 });
 
-const runDue = () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
+const { runDue } = overHttp(t);
 const statusOf = async (bookingId: string) =>
   (
     await pg.owner.query<{ status: string; deposit_outcome: string | null }>(

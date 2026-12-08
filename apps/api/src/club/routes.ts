@@ -30,11 +30,12 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   app.openapi(clubHomeRoute, async (c) => {
     const customerId = memberCustomerId(c);
     const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
+    const now = await clock.now();
     return c.json(
       {
         tier: me!.tier,
-        points: await pointsSummary(db, customerId, me!),
-        nextVisit: await nextVisit(db, customerId, await clock.now()),
+        points: await pointsSummary(db, customerId, me!, now),
+        nextVisit: await nextVisit(db, customerId, now),
         vehicles: await listGarage(db, customerId),
       },
       200,

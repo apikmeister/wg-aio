@@ -1,53 +1,40 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { ClubPoints, ClubTier, DevInboxPage, OwnedVehicleDetail } from "@wg/contract";
+import type { JobBill, OwnedVehicleDetail } from "@wg/contract";
 import { dueJobs } from "../src/bootstrap.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { billingWorld, myt } from "./billing.js";
+import { json, overHttp } from "./auth-support.js";
+import { billingWorld, myt, problemType } from "./billing.js";
 import type { ClubCustomer } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { makeVehicle } from "./fixtures.js";
 import { memoryStorage } from "./memory-storage.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 // one story told in order: the Demo Clock only moves forward
 const pg = useDb();
 const bucket = memoryStorage();
 const t = gatedApp(pg, (d) => ({ runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })) }));
 const { ids, staff, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
-
-type Cookie = { cookie?: string | undefined };
-type Points = z.infer<typeof ClubPoints>;
-type Tier = z.infer<typeof ClubTier>;
-const json = async <T>(res: Response) => (await res.json()) as T;
-
-const pointsOf = async (who: Cookie) => json<Points>(await t.get("club", "/api/club/points", { cookie: who.cookie }));
-const tierOf = async (who: Cookie) => json<Tier>(await t.get("club", "/api/club/tier", { cookie: who.cookie }));
-const sent = async (who: ClubCustomer, event: string) => {
-  const res = await t.get("root", `/api/demo/dev-inbox?customerId=${who.customerId}`);
-  expect(res.status).toBe(200);
-  return (await json<z.infer<typeof DevInboxPage>>(res)).messages.filter((m) => m.event === event).reverse();
-};
-const clockTo = async (local: string) => {
-  const res = await t.post("admin", "/api/demo/clock", { body: { setTo: myt(local) } });
-  expect(res.status, local).toBe(200);
-};
-const runDue = async () => {
-  const res = await t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
-  expect(res.status).toBe(200);
-};
+const http = overHttp(t);
+const { clockTo, pointsOf, tierOf } = http;
+const sent = (who: ClubCustomer, event: string) => http.sent(who.customerId, event);
+const runDue = async () => expect((await http.runDue()).status).toBe(200);
 
 const SERVICE = {} as Record<"coating" | "wash", string>;
 let expiring: ClubCustomer;
 let holdJob: string;
 let wallet: ClubCustomer;
+let walletJob: string;
+let voucherId: string;
 let coated: ClubCustomer & { vehicleId: string };
 let platinum: ClubCustomer;
 let invited: ClubCustomer;
+let latecomer: ClubCustomer;
 
+// Lots earned years back, Tiers and the Black invitation have no API to reach them, so they're written straight in
 beforeAll(async () => {
   const service = (code: string, en: string, flags: { isWash?: boolean; startsCareReminder?: boolean }) => ({
     code,
@@ -88,11 +75,14 @@ beforeAll(async () => {
   holdJob = (await makeJob({ customerId: expiring.customerId, step: "ready" })).id;
 
   wallet = await makeClubCustomer("ms");
-  await giveVoucher(wallet.customerId, { covers: { valueSen: 2000 }, expiresAt: new Date(myt("2027-01-10 12:00")) });
+  voucherId = (
+    await giveVoucher(wallet.customerId, { covers: { valueSen: 2000 }, expiresAt: new Date(myt("2027-01-10 12:00")) })
+  ).id;
+  walletJob = (await makeJob({ customerId: wallet.customerId, step: "ready" })).id;
 
   const owner = await makeClubCustomer();
-  const car = await makeVehicle(pg.db, owner.customerId, { plate: "WCC 1212", make: "Perodua", model: "Myvi" });
-  coated = { ...owner, vehicleId: car.id };
+  const owned = await makeVehicle(pg.db, owner.customerId, { plate: "WCC 1212", make: "Perodua", model: "Myvi" });
+  coated = { ...owner, vehicleId: owned.id };
 
   platinum = await makeClubCustomer("en", "gold");
   await giveLots(platinum.customerId, [{ points: 4000, expires: "2028-01-03" }]);
@@ -112,9 +102,6 @@ beforeAll(async () => {
     at: new Date(myt("2026-03-01 10:00")),
     seenAt: new Date(myt("2026-03-02 10:00")),
   });
-
-  // the scheduler's first look at everyone
-  await runDue();
 });
 
 let lotN = 0;
@@ -137,8 +124,8 @@ function lot(who: ClubCustomer, points: number, expires: string, key: string) {
 const collect = async (jobId: string) =>
   expect((await t.post("admin", `/api/admin/jobs/${jobId}/collect`, { cookie: staff.desk.cookie })).status).toBe(200);
 
-// a Ready Job on the coated car, paid at the counter and Collected
-async function collectOnCar(serviceId: string, priceSen: number) {
+// a Ready Job on the coated Vehicle, paid at the counter and Collected
+async function collectOnVehicle(serviceId: string, priceSen: number) {
   const job = await makeJob({
     customerId: coated.customerId,
     step: "ready",
@@ -159,9 +146,15 @@ const careDue = async () => {
   return (await json<z.infer<typeof OwnedVehicleDetail>>(res)).careReminder;
 };
 
+const walletBill = async () => {
+  const res = await t.get("club", `/api/club/jobs/${walletJob}/bill`, { cookie: wallet.cookie });
+  expect(res.status).toBe(200);
+  return json<z.infer<typeof JobBill>>(res);
+};
+
 describe("WG Club on the Demo Clock", () => {
   it("sets a Care Reminder 3 months after a coating is Collected", async () => {
-    await collectOnCar(SERVICE.coating, 43000);
+    await collectOnVehicle(SERVICE.coating, 43000);
     expect(await careDue()).toEqual({ dueOn: "2027-03-12", paused: false });
   });
 
@@ -214,6 +207,21 @@ describe("WG Club on the Demo Clock", () => {
     expect(await tierOf(invited)).toMatchObject({ tier: "black", heldUntil: myt("2027-03-01 10:00") });
   });
 
+  it("expires an unused Voucher at its time, can't use it after, and gives nothing back for it", async () => {
+    await clockTo("2027-01-10 11:59");
+    expect((await walletBill()).vouchers.map((v) => v.id)).toEqual([voucherId]);
+    await clockTo("2027-01-10 12:00");
+    await runDue();
+    expect((await walletBill()).vouchers).toEqual([]);
+    const tried = await t.post("club", `/api/club/jobs/${walletJob}/checkout`, {
+      cookie: wallet.cookie,
+      body: { voucherId, points: 0 },
+    });
+    expect(tried.status).toBe(422);
+    expect(await problemType(tried)).toBe("/problems/voucher-not-usable");
+    expect(await pointsOf(wallet)).toMatchObject({ balance: 0, pendingTotal: 0, movements: [] });
+  });
+
   it("sends the 7-day reminder at 10:00, and nothing twice", async () => {
     await clockTo("2027-01-13 10:00");
     await runDue();
@@ -226,12 +234,14 @@ describe("WG Club on the Demo Clock", () => {
     ]);
   });
 
-  it("expires what's left at 00:05, oldest first", async () => {
+  it("keeps Points spendable through their expiry day, then expires them at 00:05, oldest first", async () => {
     await clockTo("2027-01-21 00:04");
-    expect(await pointsOf(expiring)).toMatchObject({ balance: 2200, spendable: 1700 });
+    expect(await pointsOf(expiring)).toMatchObject({ balance: 2200, spendable: 2200 });
+    expect((await pointsOf(expiring)).expiringSoon[0]).toEqual({ points: 400, expiresAt: myt("2027-01-20 12:00") });
     await clockTo("2027-01-21 00:05");
     const after = await pointsOf(expiring);
     expect(after).toMatchObject({ balance: 1700, spendable: 1700 });
+    expect(after.expiringSoon[0]).toEqual({ points: 200, expiresAt: myt("2027-01-21 12:00") });
     expect(after.movements.slice(0, 2).map((m) => [m.type, m.points, m.balanceAfter, m.at, m.label])).toEqual([
       ["expire", -100, 1700, myt("2027-01-21 00:05"), "Expired"],
       ["expire", -400, 1800, myt("2027-01-21 00:05"), "Expired"],
@@ -241,6 +251,7 @@ describe("WG Club on the Demo Clock", () => {
   });
 
   it("never expires Points while they're on hold", async () => {
+    // the 200 from the 21st is still spendable, so the hold takes it first
     await clockTo("2027-01-22 00:00");
     const started = await t.post("club", `/api/club/jobs/${holdJob}/checkout`, {
       cookie: expiring.cookie,
@@ -248,22 +259,31 @@ describe("WG Club on the Demo Clock", () => {
     });
     expect(started.status).toBe(201);
     await clockTo("2027-01-22 00:05");
-    expect(await pointsOf(expiring)).toMatchObject({ balance: 1500, onHold: 500 });
-    // the hold runs out at 00:15 and goes back, and only then do they expire
+    expect(await pointsOf(expiring)).toMatchObject({ balance: 1700, spendable: 1200, onHold: 500 });
+    // the hold runs out at 00:15 and goes back, and only then does the 200 expire
     await clockTo("2027-01-22 00:16");
-    expect(await pointsOf(expiring)).toMatchObject({ balance: 1000, spendable: 1000, onHold: 0 });
+    expect(await pointsOf(expiring)).toMatchObject({ balance: 1500, spendable: 1500, onHold: 0 });
+    await clockTo("2027-01-23 00:05");
+    expect(await pointsOf(expiring)).toMatchObject({ balance: 1000, spendable: 1000 });
   });
 
-  it("keeps an invited Black until its 12 months are up, then checks it like anyone else", async () => {
+  it("checks a Customer who joined since the last 1st on the next one", async () => {
+    latecomer = await makeClubCustomer("en", "gold");
     await clockTo("2027-02-01 00:15");
+    expect(await tierOf(latecomer)).toMatchObject({
+      tier: "silver",
+      history: [{ fromTier: "gold", toTier: "silver", reason: "monthly_check", at: myt("2027-02-01 00:15") }],
+    });
+  });
+
+  it("keeps an invited Black until the moment its 12 months are up", async () => {
     expect((await tierOf(platinum)).tier).toBe("silver");
     expect((await tierOf(invited)).tier).toBe("black");
-    await clockTo("2027-02-28 23:59");
-    expect((await tierOf(invited)).tier).toBe("black");
+    // the 1 Mar check runs at 00:15, before the invitation ends at 10:00
     await clockTo("2027-03-01 00:15");
-    expect(await tierOf(invited)).toMatchObject({ tier: "platinum", heldUntil: null });
-    await runDue();
-    expect((await tierOf(invited)).tier).toBe("platinum");
+    expect(await tierOf(invited)).toMatchObject({ tier: "black", heldUntil: myt("2027-03-01 10:00") });
+    await clockTo("2027-03-01 10:00");
+    expect(await tierOf(invited)).toMatchObject({ tier: "black", heldUntil: null });
   });
 
   it("sends the Care Reminder at 10:00 on its due date, and a Premium Car Wash starts the count again", async () => {
@@ -276,9 +296,27 @@ describe("WG Club on the Demo Clock", () => {
       "It's time for your Perodua Myvi (WCC 1212)'s coating care wash. Book a Premium Car Wash at any WG Detailing Branch to keep the coating at its best.",
     ]);
 
-    await collectOnCar(SERVICE.wash, 3000);
+    await collectOnVehicle(SERVICE.wash, 3000);
     expect(await careDue()).toEqual({ dueOn: "2027-06-12", paused: false });
+  });
+
+  it("checks the invited Black like anyone else once its 12 months are up", async () => {
+    await clockTo("2027-04-01 00:15");
+    expect(await tierOf(invited)).toMatchObject({ tier: "platinum", heldUntil: null });
+    await runDue();
+    expect((await tierOf(invited)).tier).toBe("platinum");
+  });
+
+  it("sends the next Care Reminder 3 months after the wash", async () => {
     await clockTo("2027-06-12 10:00");
     expect(await sent(coated, "care_reminder.due")).toHaveLength(2);
+  });
+
+  it("counts Qualifying Points over the last 12 months as of the read, not the last check", async () => {
+    // the coating was earned on 12 Dec 2026 at 08:00, the wash on 12 Mar 2027
+    await clockTo("2027-12-12 07:59");
+    expect((await tierOf(coated)).qualifying).toBe(460);
+    await clockTo("2027-12-12 08:00");
+    expect((await tierOf(coated)).qualifying).toBe(30);
   });
 });

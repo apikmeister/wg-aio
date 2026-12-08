@@ -1,21 +1,12 @@
-import type { Translated } from "@wg/contract";
 import { eq, sql } from "drizzle-orm";
-import type { z } from "zod";
 import { dayAndTime } from "../bookings/confirmed.js";
-import { bay, booking, branch, customer, notification } from "../db/schema/index.js";
+import { bay, booking, branch } from "../db/schema/index.js";
 import type { Writer } from "../jobs/change.js";
+import { inLanguage, tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
-import { render } from "../messages/templates.js";
 
-async function recipient(tx: Writer, customerId: string, branchId: string) {
-  const [to] = await tx
-    .select({ phone: customer.phone, language: customer.messageLanguage, branchName: branch.name })
-    .from(customer)
-    .innerJoin(branch, eq(branch.id, branchId))
-    .where(eq(customer.id, customerId));
-  const names = to!.branchName as z.infer<typeof Translated>;
-  return { ...to!, branch: names[to!.language] ?? names.en, names };
-}
+const branchNames = async (tx: Writer, branchId: string) =>
+  (await tx.select({ name: branch.name }).from(branch).where(eq(branch.id, branchId)))[0]!.name;
 
 const TEMPLATE = { moved: "bookingMoved", rescheduled: "bookingRescheduled", delay: "delayNotice" } as const;
 
@@ -34,54 +25,33 @@ export async function sendBookingNotice(tx: Writer, outbox: Outbox, bookingId: s
     .innerJoin(bay, eq(bay.id, booking.bayId))
     .where(eq(booking.id, bookingId));
   const { code, customerId, branchId, bayCode } = row!;
-  const to = await recipient(tx, customerId, branchId);
+  const names = await branchNames(tx, branchId);
   const start = new Date(row!.start);
-  const event = kind === "delay" ? "booking.delay" : "booking.moved";
-  await outbox.send(
-    {
-      channel: "whatsapp",
-      toCustomerId: customerId,
-      toAddress: to.phone,
-      language: to.language,
-      event,
-      body: render(TEMPLATE[kind], to.language, {
-        code,
-        branch: to.branch,
-        start: dayAndTime(start),
-        ready: dayAndTime(new Date(row!.readyAt)),
-        bay: bayCode,
-      }),
-    },
-    tx,
-  );
-  await tx.insert(notification).values({
-    customerId,
-    event,
-    params: { bookingId, code, branch: to.names, bay: bayCode, start: start.toISOString() },
+  await tellCustomer(tx, outbox, customerId, {
+    event: kind === "delay" ? "booking.delay" : "booking.moved",
+    template: TEMPLATE[kind],
+    values: (language) => ({
+      code,
+      branch: inLanguage(names, language),
+      start: dayAndTime(start),
+      ready: dayAndTime(new Date(row!.readyAt)),
+      bay: bayCode,
+    }),
+    params: { bookingId, code, branch: names, bay: bayCode, start: start.toISOString() },
   });
 }
 
-// "Your turn" when a car leaves the Walk-in Queue for a Bay
+// "Your turn" when a Vehicle leaves the Walk-in Queue for a Bay
 export async function sendYourTurn(
   tx: Writer,
   outbox: Outbox,
   turn: { customerId: string; branchId: string; jobId: string; bayCode: string },
 ) {
-  const to = await recipient(tx, turn.customerId, turn.branchId);
-  await outbox.send(
-    {
-      channel: "whatsapp",
-      toCustomerId: turn.customerId,
-      toAddress: to.phone,
-      language: to.language,
-      event: "walk_in.your_turn",
-      body: render("yourTurn", to.language, { branch: to.branch, bay: turn.bayCode }),
-    },
-    tx,
-  );
-  await tx.insert(notification).values({
-    customerId: turn.customerId,
+  const names = await branchNames(tx, turn.branchId);
+  await tellCustomer(tx, outbox, turn.customerId, {
     event: "walk_in.your_turn",
-    params: { jobId: turn.jobId, branch: to.names, bay: turn.bayCode },
+    template: "yourTurn",
+    values: (language) => ({ branch: inLanguage(names, language), bay: turn.bayCode }),
+    params: { jobId: turn.jobId, branch: names, bay: turn.bayCode },
   });
 }

@@ -12925,7 +12925,7 @@
     },
     "/api/club/points": {
       "get": {
-        "summary": "The signed-in Customer's Points: balance, Pending with the date each unlocks, on hold or frozen, expiring soon, Points Debt and the movement history in their message language",
+        "summary": "The signed-in Customer's Points: balance, Pending with the date each becomes spendable, on hold or frozen, expiring soon, Points Debt and the movement history in their message language",
         "security": [
           {
             "apiKey": []
@@ -12973,7 +12973,7 @@
             }
           },
           "404": {
-            "description": "Not a Member",
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13819,7 +13819,7 @@
             }
           },
           "404": {
-            "description": "Not a Member",
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13881,7 +13881,7 @@
             }
           },
           "404": {
-            "description": "Not a Member",
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {

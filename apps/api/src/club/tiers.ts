@@ -1,20 +1,22 @@
 import { eq, sql } from "drizzle-orm";
 import { TIERS } from "@wg/contract";
+import type { Tier } from "@wg/contract";
 import type { AuditWriter } from "../audit.js";
 import type { Db } from "../db/client.js";
 import { customer, tierChange } from "../db/schema/index.js";
+import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
 import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
-import { tellCustomer } from "./messages.js";
 
-export type Tier = (typeof TIERS)[number];
 export type TierRule = { tier: Tier; threshold: number; discountPct: number; multiplier: number };
 type Reader = Pick<Db, "select">;
 type Writer = Pick<Db, "select" | "insert" | "update">;
 
-export const tierRank = (tier: Tier) => TIERS.indexOf(tier);
+// Silver first, Black last
+export const tierOrder = (tier: Tier) => TIERS.indexOf(tier);
 
+// every Tier's threshold, detailing discount and Points multiplier, from the Settings
 export async function tierRules(db: Reader): Promise<TierRule[]> {
   const keys = TIERS.flatMap((t) => [`tier.${t}.threshold`, `tier.${t}.discount_pct`, `tier.${t}.multiplier`] as const);
   const v = await numberSettings(db, keys);
@@ -82,7 +84,7 @@ export async function changeTier(tx: Writer, deps: TierDeps, change: Change) {
     {},
     tx,
   );
-  const up = tierRank(to) > tierRank(from);
+  const up = tierOrder(to) > tierOrder(from);
   const rule = (await tierRules(tx)).find((r) => r.tier === to)!;
   await tellCustomer(tx, deps.outbox, customerId, {
     event: "tier.change",

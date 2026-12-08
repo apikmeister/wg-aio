@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "../src/auth/password.js";
 import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
-import { authApp, makeStaff, signInStaff } from "./auth-support.js";
+import { authApp, json, makeStaff, signInStaff } from "./auth-support.js";
+import type { Cookie } from "./auth-support.js";
 import { billingWorld, NOW, problemType } from "./billing.js";
 import type { ClubCustomer, Who } from "./billing.js";
 import { useDb } from "./db.js";
@@ -36,10 +37,8 @@ beforeAll(async () => {
   }
 });
 
-type Cookie = { cookie?: string | undefined };
 type Site = "club" | "admin";
 type Json = Record<string, unknown>;
-const json = async <T = Json>(res: Response) => (await res.json()) as T;
 
 const club = {
   bill: (id: string, who: Cookie, query = "") =>

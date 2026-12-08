@@ -1,6 +1,6 @@
 import { lastReminderDue } from "../../club/lots-due.js";
 import { voucherReminderAt } from "../../club/reminders-due.js";
-import { tierCheckAt } from "../../club/tier-check.js";
+import { tierCheckAt } from "../../club/schedule.js";
 import { SEN_PER_POINT } from "../../points.js";
 import { DAY, MINUTE } from "../../time.js";
 import {

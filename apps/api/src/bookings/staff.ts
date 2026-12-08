@@ -52,16 +52,15 @@ async function addCustomer(
   record: ActorAudit,
   fresh: NewCustomer,
   ids: { customerId: string; vehicleId: string },
+  now: Date,
 ) {
   const [made] = await tx
     .insert(customer)
     .values(
-      newCustomerRow({
-        id: ids.customerId,
-        phone: fresh.phone,
-        name: fresh.name,
-        messageLanguage: fresh.messageLanguage,
-      }),
+      newCustomerRow(
+        { id: ids.customerId, phone: fresh.phone, name: fresh.name, messageLanguage: fresh.messageLanguage },
+        now,
+      ),
     )
     .onConflictDoNothing({ target: customer.phone })
     .returning({ id: customer.id });
@@ -193,7 +192,7 @@ export function staffBookingRoutes(app: OpenAPIHono<AppEnv>, config: Config, dep
     };
     const ids = { customerId, vehicleId: bookedVehicleId };
     const made = await claimSlot(db, claim, {
-      ...(newCustomer ? { before: (tx: Tx) => addCustomer(tx, record, newCustomer, ids) } : {}),
+      ...(newCustomer ? { before: (tx: Tx) => addCustomer(tx, record, newCustomer, ids, resolved.now) } : {}),
       after: async (tx, { row, bay }) => {
         await record(
           {

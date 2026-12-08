@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { customer, login } from "../db/schema/index.js";
-import { newReferralCode } from "./tokens.js";
+import { newCustomerRow } from "../customers.js";
 
 export type LoginRow = typeof login.$inferSelect;
 type Language = LoginRow["uiLanguage"];
@@ -23,7 +23,7 @@ export const meFor = (row: LoginRow, site: "club" | "admin") => ({
 });
 
 // the Login for a verified phone, claiming or creating its Customer as needed
-export async function loginForPhone(db: Db, phone: string, language: Language | undefined) {
+export async function loginForPhone(db: Db, phone: string, language: Language | undefined, now: Date) {
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(login).where(eq(login.phone, phone)).for("update");
     if (existing?.disabledAt) return undefined;
@@ -34,7 +34,7 @@ export async function loginForPhone(db: Db, phone: string, language: Language | 
     if (!record) {
       [record] = await tx
         .insert(customer)
-        .values({ phone, name: "", messageLanguage: language ?? "en", tier: "silver", referralCode: newReferralCode() })
+        .values(newCustomerRow({ phone, name: "", messageLanguage: language ?? "en" }, now))
         .returning();
     }
     if (existing) {

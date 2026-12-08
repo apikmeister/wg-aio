@@ -1,17 +1,16 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
 import type { InTx } from "../bookings/no-shows.js";
+import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { customer, pointsLot, pointsMovement, pointsMovementLot } from "../db/schema/index.js";
-import type { Writer } from "../jobs/change.js";
+import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
-import { addDays, DAY, mytAt, mytDay } from "../time.js";
-import { dayOnly, tellCustomer } from "./messages.js";
+import { DAY, mytDay } from "../time.js";
+import { dayOnly } from "./messages.js";
+import { expiryRunAt, liveFrom, lotLive, reminderAt } from "./schedule.js";
 
 type Reader = Pick<Db, "select" | "selectDistinct">;
-
-const lockCustomer = async (tx: Writer, id: string) =>
-  (await tx.select().from(customer).where(eq(customer.id, id)).for("update"))[0]!;
 
 const customersWith = async (db: Reader, where: ReturnType<typeof and>) =>
   (await db.selectDistinct({ id: pointsLot.customerId }).from(pointsLot).where(where)).map((r) => r.id);
@@ -21,19 +20,19 @@ const notHeld = sql`NOT EXISTS (SELECT 1 FROM points_hold_lot hl JOIN points_hol
   WHERE hl.lot_id = points_lot.id AND h.status = 'held')`;
 
 // a Referral Lot waits until the new Customer's first Job Lot has become spendable
-const firstJobLotUnlocked = sql`NOT EXISTS (
+const firstJobLotSpendable = sql`NOT EXISTS (
   SELECT 1 FROM referral r
   JOIN LATERAL (SELECT j.status FROM points_lot j WHERE j.customer_id = r.new_customer_id
     AND j.category = 'job_payment' ORDER BY j.earned_at, j.id LIMIT 1) first ON true
   WHERE r.id = points_lot.referral_id AND first.status IN ('pending', 'frozen'))`;
 
-// Pending Lots past their lock become spendable, Job and car Lots before the Referral Lots that follow them
-export async function unlockPending(inTx: InTx, db: Reader, audit: AuditWriter, now: Date) {
+// Pending Lots whose time has come become spendable, Job and car Lots before the Referral Lots that follow them
+export async function releasePending(inTx: InTx, db: Reader, audit: AuditWriter, now: Date) {
   for (const referrals of [false, true]) {
     const due = and(
       eq(pointsLot.status, "pending"),
       lte(pointsLot.availableAt, now),
-      referrals ? and(isNotNull(pointsLot.referralId), firstJobLotUnlocked) : isNull(pointsLot.referralId),
+      referrals ? and(isNotNull(pointsLot.referralId), firstJobLotSpendable) : isNull(pointsLot.referralId),
     );
     for (const customerId of await customersWith(db, due)) {
       await inTx(async (tx) => {
@@ -55,7 +54,7 @@ export async function unlockPending(inTx: InTx, db: Reader, audit: AuditWriter, 
         for (const lot of lots) {
           await audit.write(
             {
-              action: "points.unlock",
+              action: "points.available",
               actorLoginId: null,
               customerId,
               targetType: "points_lot",
@@ -72,19 +71,13 @@ export async function unlockPending(inTx: InTx, db: Reader, audit: AuditWriter, 
   }
 }
 
-// the daily expiry run at 00:05 MYT, the latest one at or before now
-export function expiryRunAt(now: Date) {
-  const today = mytAt(mytDay(now), "00:05");
-  return today <= now ? today : mytAt(addDays(mytDay(now), -1), "00:05");
-}
-
-// what's left in each Lot past its expiry goes, oldest first; a Lot on hold waits for the hold to end
+// what's left in each Lot past its expiry day goes, oldest first; a Lot on hold waits for the hold to end
 export async function expireLots(inTx: InTx, db: Reader, audit: AuditWriter, now: Date) {
   const run = expiryRunAt(now);
   const due = and(
     eq(pointsLot.status, "available"),
     gt(pointsLot.remaining, 0),
-    lte(pointsLot.expiresAt, run),
+    lt(pointsLot.expiresAt, liveFrom(now)),
     notHeld,
   );
   for (const customerId of await customersWith(db, due)) {
@@ -133,9 +126,6 @@ export async function expireLots(inTx: InTx, db: Reader, audit: AuditWriter, now
   }
 }
 
-// 10:00 MYT, the given number of days before an expiry day
-export const reminderAt = (expiresAt: Date, days: number) => mytAt(addDays(mytDay(expiresAt), -days), "10:00");
-
 // the latest of the 30- and 7-day reminders whose time has come
 export const lastReminderDue = (expiresAt: Date, now: Date) =>
   ([30, 7] as const).findLast((d) => reminderAt(expiresAt, d) <= now);
@@ -147,12 +137,12 @@ function reminderDue(lot: typeof pointsLot.$inferSelect, now: Date) {
   return days;
 }
 
-// "400 Points expire on 20/12/2026", 30 and 7 days before, sent at 10:00
+// what expires on one day, 30 and 7 days before, sent at 10:00
 export async function remindExpiring(inTx: InTx, db: Reader, outbox: Outbox, now: Date) {
   const soon = and(
     eq(pointsLot.status, "available"),
     gt(pointsLot.remaining, 0),
-    gt(pointsLot.expiresAt, now),
+    lotLive(now),
     lte(pointsLot.expiresAt, new Date(now.getTime() + 31 * DAY)),
     or(isNull(pointsLot.expiryRemindedDays), eq(pointsLot.expiryRemindedDays, 30)),
   );

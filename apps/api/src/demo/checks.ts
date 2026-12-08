@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import type { Client } from "pg";
 import { createAuditWriter } from "../audit.js";
-import { CLUB_DUE } from "../club/due.js";
+import { clubDueJobs } from "../club/due.js";
 import { collectJob } from "../jobs/collect.js";
 import { insertOnlineDeposit } from "../bookings/checkouts.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import { sweepNoShows } from "../bookings/no-shows.js";
+import type { InTx } from "../bookings/no-shows.js";
 import { depositRule, totals } from "../bookings/pricing.js";
 import { createDb } from "../db/client.js";
 import type { Db } from "../db/client.js";
@@ -37,7 +38,7 @@ const AHMAD = persona("ahmad").phone;
 const FARAH = persona("farah").phone;
 const TAN = persona("tan").phone;
 const RAJESH = persona("rajesh").phone;
-const BEAT_6 = mytAt(STORY_DAY, "20:30");
+const AHMAD_PAYS = mytAt(STORY_DAY, "20:30");
 
 // story numbers come straight from the demo script
 export const SEED_CHECKS: Check[] = [
@@ -79,7 +80,7 @@ export const SEED_CHECKS: Check[] = [
         try {
           const { bill, checkout } = await payForCivic(db, civic);
           if (!checkout) return "no payment page";
-          const paid = await loadBill(db, civic, BEAT_6);
+          const paid = await loadBill(db, civic, AHMAD_PAYS);
           return same(
             { afterDiscount: bill.afterDiscountSen, online: checkout.amountSen, covered: coveredSen(paid) },
             { afterDiscount: 99750, online: 79750, covered: 99750 },
@@ -96,16 +97,32 @@ export const SEED_CHECKS: Check[] = [
       storyMorning(q, async (db) => {
         const collected = await civicCollected(db);
         if (typeof collected === "string") return collected;
+        const told = async (events: string[], at: Date, about = "") =>
+          (
+            await one<{ n: number }>(
+              q,
+              `SELECT count(*)::int AS n FROM dev_inbox_message m JOIN customer c ON c.id = m.to_customer_id
+               WHERE c.phone = $1 AND m.event = ANY($2) AND m.sent_at = $3 AND strpos(m.body, $4) > 0`,
+              [AHMAD, events, at, about],
+            )
+          ).n;
         const row = await one<Record<string, unknown>>(
           q,
-          `SELECT c.tier, c.qualifying_points_12m AS q, c.points_pending AS pend,
-             (SELECT due_on::text FROM care_reminder WHERE vehicle_id = $2) AS care,
-             (SELECT count(*)::int FROM dev_inbox_message m WHERE m.to_customer_id = c.id
-                AND m.event IN ('points.earned', 'tier.change') AND m.sent_at = $3) AS told
-           FROM customer c WHERE c.phone = $1`,
-          [AHMAD, collected.vehicleId, BEAT_6],
+          `SELECT c.tier, c.qualifying_points_12m AS q, c.points_pending AS pend FROM customer c WHERE c.phone = $1`,
+          [AHMAD],
         );
-        return same(row ?? {}, { tier: "platinum", q: 10261, pend: 1121, care: "2027-03-12", told: 2 });
+        const earned = same(
+          { ...row, told: await told(["points.earned", "tier.change"], AHMAD_PAYS) },
+          { tier: "platinum", q: 10261, pend: 1121, told: 2 },
+        );
+        if (earned) return earned;
+        // the coating starts the Civic's Care Reminder, sent at 10:00 three months on
+        const early = mytAt("2027-03-12", "09:59");
+        const due = mytAt("2027-03-12", "10:00");
+        await clubDueAt(db, early);
+        await clubDueAt(db, due);
+        const care = (at: Date) => told(["care_reminder.due"], at, "WXY 8812");
+        return same({ early: await care(early), due: await care(due) }, { early: 0, due: 1 });
       }),
   },
   {
@@ -292,17 +309,25 @@ function storyMorning(
 
 // every WG Club job the scheduler would run at that moment
 async function clubDueAt(db: Db, at: Date) {
-  const deps = { db, clock: fixedClock(at), audit: auditAt(db, at), outbox: outboxAt(db, at) };
-  for (const [, run] of CLUB_DUE) await run((work) => work(db), deps, at);
+  const deps = { db, clock: fixedClock(at), audit: auditAt(db, at), outbox: outboxAt(db, at), inTx: inPlace(db) };
+  for (const job of clubDueJobs(deps)) await job.run();
+}
+const inPlace =
+  (db: Db): InTx =>
+  (work) =>
+    work(db);
+
+// someone working on the Civic at the time Ahmad pays, written to the audit log as them
+function onCivic(db: Db, civic: typeof job.$inferSelect, actorId: string) {
+  const audit = auditAt(db, AHMAD_PAYS);
+  const record: ActorAudit = (entry, via) =>
+    audit.write({ ...entry, actorLoginId: actorId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
+  return { audit, acting: { now: AHMAD_PAYS, record, actorId } };
 }
 
 // he chooses 2,000 Points and no Voucher, through the same rules as the Member App, and pays the rest
 async function payForCivic(db: Db, civic: typeof job.$inferSelect) {
-  const audit = auditAt(db, BEAT_6);
-  const actorLoginId = personaLoginId("ahmad");
-  const record: ActorAudit = (entry, via) =>
-    audit.write({ ...entry, actorLoginId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
-  const acting = { now: BEAT_6, record, actorId: actorLoginId };
+  const { acting } = onCivic(db, civic, personaLoginId("ahmad"));
   const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, acting);
   if (checkout) await payBalanceOnline(db, checkout, "duitnow_qr", acting);
   return { bill, checkout };
@@ -315,11 +340,8 @@ async function civicCollected(db: Db) {
   try {
     const { checkout } = await payForCivic(db, civic);
     if (!checkout) return "no payment page";
-    const audit = auditAt(db, BEAT_6);
-    const actorId = staffId(FRONT_DESK.chr);
-    const record: ActorAudit = (entry, via) =>
-      audit.write({ ...entry, actorLoginId: actorId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
-    await collectJob(db, { outbox: outboxAt(db, BEAT_6), audit }, civic, { now: BEAT_6, record, actorId });
+    const { audit, acting } = onCivic(db, civic, staffId(FRONT_DESK.chr));
+    await collectJob(db, { outbox: outboxAt(db, AHMAD_PAYS), audit }, civic, acting);
     return civic;
   } catch (e) {
     if (e instanceof Conflict) return `refused: ${e.slug}`;

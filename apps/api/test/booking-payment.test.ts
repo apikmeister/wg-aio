@@ -3,10 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { holdRelease } from "../src/bookings/holds.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { authApp, inbox, makeStaff, MINUTE, signInByOtp, signInStaff } from "./auth-support.js";
+import { authApp, inbox, makeStaff, MINUTE, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { fakePhone, makeVehicle } from "./fixtures.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 // the clock reads Sat 12 Dec 2026, 08:00 MYT
@@ -142,7 +141,7 @@ const deposits = (bookingId: string) => pg.db.select().from(s.payment).where(eq(
 const bell = (customerId: string) =>
   pg.db.select().from(s.notification).where(eq(s.notification.customerId, customerId));
 const claims = (bookingId: string) => pg.db.select().from(s.bayClaim).where(eq(s.bayClaim.bookingId, bookingId));
-const runDue = () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
+const { runDue } = overHttp(t);
 
 beforeAll(async () => {
   const [company] = await pg.db
