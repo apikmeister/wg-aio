@@ -28,15 +28,8 @@ export async function pickLots(tx: Writer, customerId: string, points: number, n
   return taken;
 }
 
-// the Spend comes out of the given Lots; the caller holds the Customer's row lock
-export async function spendOnJob(
-  tx: Writer,
-  { bill, now, actorId, record }: Paying,
-  taken: Taken[],
-  sourceKey: string,
-) {
-  const points = taken.reduce((sum, t) => sum + t.points, 0);
-  if (points === 0) return;
+// takes the picked Points out of their Lots, closing any it empties
+export async function drawFromLots(tx: Writer, taken: Taken[]) {
   for (const t of taken) {
     const [lot] = await tx
       .update(pointsLot)
@@ -49,6 +42,18 @@ export async function spendOnJob(
       .returning({ id: pointsLot.id });
     if (!lot) throw new Conflict("not-enough-points");
   }
+}
+
+// the Spend comes out of the given Lots; the caller holds the Customer's row lock
+export async function spendOnJob(
+  tx: Writer,
+  { bill, now, actorId, record }: Paying,
+  taken: Taken[],
+  sourceKey: string,
+) {
+  const points = taken.reduce((sum, t) => sum + t.points, 0);
+  if (points === 0) return;
+  await drawFromLots(tx, taken);
   const { job } = bill;
   const [me] = await tx
     .update(customer)

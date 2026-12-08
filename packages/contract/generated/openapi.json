@@ -17,6 +17,348 @@
       }
     },
     "schemas": {
+      "AdjustmentView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "points": {
+            "type": "integer",
+            "description": "Signed: below zero takes Points away"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration"
+            ]
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Counts toward Tier. Only the Owner sets it."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "pending",
+              "rejected"
+            ]
+          },
+          "requester": {
+            "$ref": "#/components/schemas/AdjustmentPerson"
+          },
+          "branch": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "$ref": "#/components/schemas/Translated"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The requester's Branch; null for the Owner"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "decidedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdjustmentPerson"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "canDecide": {
+            "type": "boolean",
+            "description": "Whether the signed-in Login may approve or reject it now"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "points",
+          "category",
+          "qualifying",
+          "reason",
+          "status",
+          "requester",
+          "branch",
+          "requestedAt",
+          "decidedBy",
+          "decidedAt",
+          "canDecide"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Translated": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "ms": {
+            "type": "string"
+          },
+          "zh-CN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          },
+          "attemptsLeft": {
+            "type": "integer"
+          },
+          "retryAfterSeconds": {
+            "type": "integer"
+          },
+          "check": {
+            "type": "string"
+          },
+          "nextStarts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "clash": {
+            "type": "object",
+            "properties": {
+              "bookingId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "bookingId",
+              "jobId"
+            ]
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "other-branch",
+              "own-customer"
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "traceId"
+        ]
+      },
+      "AdjustmentDecideBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Defaults to what the requester asked for"
+          }
+        },
+        "required": [
+          "decision",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentPage": {
+        "type": "object",
+        "properties": {
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "adjustments",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AdjustmentBody": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "qualifying": {
+            "type": "boolean",
+            "description": "Only the Owner may set true"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Needed for the Owner's own adjustments over 500"
+          }
+        },
+        "required": [
+          "customerId",
+          "points",
+          "category",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
       "BookingAvailability": {
         "type": "object",
         "properties": {
@@ -111,93 +453,6 @@
         ],
         "additionalProperties": false,
         "description": "Drop off at start, ready around readyAt"
-      },
-      "Problem": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer"
-          },
-          "traceId": {
-            "type": "string"
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "path": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "path",
-                "message"
-              ]
-            }
-          },
-          "attemptsLeft": {
-            "type": "integer"
-          },
-          "retryAfterSeconds": {
-            "type": "integer"
-          },
-          "check": {
-            "type": "string"
-          },
-          "nextStarts": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          "clash": {
-            "type": "object",
-            "properties": {
-              "bookingId": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uuid"
-              },
-              "jobId": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uuid"
-              }
-            },
-            "required": [
-              "bookingId",
-              "jobId"
-            ]
-          },
-          "refusal": {
-            "type": "string",
-            "enum": [
-              "other-branch",
-              "own-customer"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "traceId"
-        ]
       },
       "AdminBookingDetail": {
         "allOf": [
@@ -786,24 +1041,6 @@
           "isAddOn",
           "priceSen",
           "durationMin"
-        ],
-        "additionalProperties": false
-      },
-      "Translated": {
-        "type": "object",
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "ms": {
-            "type": "string"
-          },
-          "zh-CN": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en"
         ],
         "additionalProperties": false
       },
@@ -8839,6 +9076,287 @@
     "parameters": {}
   },
   "paths": {
+    "/api/admin/adjustments/{id}/decide": {
+      "post": {
+        "summary": "The Owner approves or rejects a waiting Adjustment Request after re-entering their password",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDecideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not the Owner, the Owner's own Customer, or a wrong password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Adjustment Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already decided, or takes more Points than the Customer has",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/adjustments": {
+      "get": {
+        "summary": "Adjustment Requests, newest first, rejected ones included. The Owner sees every one, a Branch Manager their own Branch's.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "applied",
+                "pending",
+                "rejected"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Defaults to 50"
+            },
+            "required": false,
+            "description": "Defaults to 50",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of Adjustment Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or a role that never sees Adjustment Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Adjust a Customer's Points with a reason. A Branch Manager's ±500 or less applies now and larger waits for the Owner; the Owner's over 500 applies after password re-entry.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Applied, or waiting for the Owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, a role that can't adjust, the actor's own Customer, a wrong password or none given",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Takes more Points than the Customer has",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/booking/availability": {
       "get": {
         "summary": "Every start on one day where a suitable Bay is free for the whole work, as for an online Booking",
