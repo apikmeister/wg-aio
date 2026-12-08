@@ -150,7 +150,11 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
     .first();
   await nadiaSession.getByRole("button", { name: "Revoke Nadia's session" }).click();
   await expect(owner.getByText("Ended Nadia's session on WG Admin.")).toBeVisible();
-  await expect(owner.getByRole("region", { name: "Security baseline" })).toContainText("argon2id");
+  const baseline = owner.getByRole("region", { name: "Security baseline" });
+  await expect(baseline).toContainText("argon2id");
+  await expect(baseline.getByRole("list", { name: /^Password re-entry within the last 5 minutes/ })).toContainText(
+    "Customer Merge",
+  );
 
   // and how it's all built and run, from the sidebar's demo links
   await owner.getByRole("navigation", { name: "Demo" }).getByRole("link", { name: "How it's built and run" }).click();
@@ -159,6 +163,9 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   for (const region of ["Architecture", "Security checklist", "Backups"]) {
     await expect(owner.getByRole("region", { name: region })).toBeVisible();
   }
+  await expect(owner.getByRole("region", { name: "Security checklist" })).toContainText(
+    "Sign-in locks after 5 wrong passwords for one sign-in name, or 20 from one network address",
+  );
   await expect(owner.getByRole("table", { name: "Pinned versions" })).toContainText("drizzle-orm");
 
   // once more on a phone, in dark mode and BM
