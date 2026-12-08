@@ -117,7 +117,9 @@ export function walkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         if (!customerRow) {
           const [made] = await tx
             .insert(customer)
-            .values(newCustomerRow({ phone: body.phone, name: body.name ?? "", messageLanguage: body.messageLanguage }))
+            .values(
+              newCustomerRow({ phone: body.phone, name: body.name ?? "", messageLanguage: body.messageLanguage }, now),
+            )
             .onConflictDoNothing({ target: customer.phone })
             .returning();
           created = !!made;

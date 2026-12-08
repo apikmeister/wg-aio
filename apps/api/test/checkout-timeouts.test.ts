@@ -4,20 +4,18 @@ import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
 import { checkoutExpiry } from "../src/jobs/checkout.js";
 import { MINUTE } from "../src/time.js";
-import { authApp } from "./auth-support.js";
+import { authApp, json, overHttp } from "./auth-support.js";
+import type { Cookie } from "./auth-support.js";
 import { billingWorld, problemType } from "./billing.js";
 import type { ClubCustomer } from "./billing.js";
 import { useDb } from "./db.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 // only the Member App and the scheduler here, so moving the clock doesn't sign staff out mid-file
 const pg = useDb();
 const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [checkoutExpiry(d)]) }));
 const { goldPolishAndCoating, lockedRace } = billingWorld(pg, t);
 
-type Cookie = { cookie?: string | undefined };
-const json = async <T = Record<string, unknown>>(res: Response) => (await res.json()) as T;
-const runDue = () => t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
+const { runDue } = overHttp(t);
 const page = (id: string, who: Cookie) => t.get("club", `/api/club/checkouts/${id}`, { cookie: who.cookie });
 const simulate = (id: string, who: Cookie) =>
   t.post("club", `/api/club/checkouts/${id}/simulate`, {

@@ -170,7 +170,7 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     if (wait > 0) return problem(c, 429, "locked", { retryAfterSeconds: wait });
 
     const result = await otp.check(phone, "sign_in", code, now);
-    const row = result.ok ? await loginForPhone(db, phone, language) : undefined;
+    const row = result.ok ? await loginForPhone(db, phone, language, await clock.now()) : undefined;
     if (!row) {
       await countFailure(c, checks, "club", null, now);
       return problem(c, 401, "wrong-code", { attemptsLeft: result.ok ? 0 : result.attemptsLeft });

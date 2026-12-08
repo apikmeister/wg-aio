@@ -1,6 +1,7 @@
 import type { Translated } from "@wg/contract";
 import { and, asc, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { lotLive } from "../club/schedule.js";
 import type { Db } from "../db/client.js";
 import {
   agreedWork,
@@ -122,7 +123,7 @@ export async function freeLots(db: Reader, customerId: string, now: Date, except
         eq(pointsLot.customerId, customerId),
         eq(pointsLot.status, "available"),
         lte(pointsLot.availableAt, now),
-        gt(pointsLot.expiresAt, now),
+        lotLive(now),
         gt(pointsLot.remaining, 0),
       ),
     )

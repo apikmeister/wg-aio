@@ -1,3 +1,6 @@
+import { reminderAt } from "../../club/schedule.js";
+import { dayOnly } from "../../club/messages.js";
+import { render } from "../../messages/templates.js";
 import { DAY, MINUTE, MYT_OFFSET } from "../../time.js";
 import type { Builder, Customer, Happening } from "./builder.js";
 import { DETAILERS, FRONT_DESK } from "./builder.js";
@@ -35,11 +38,6 @@ const TEXT = {
     en: "Your Wheelersgate code is {code}. It expires in 5 minutes. Never share it with anyone.",
     ms: "Kod Wheelersgate anda ialah {code}. Sah selama 5 minit. Jangan kongsi dengan sesiapa.",
     "zh-CN": "您的 Wheelersgate 验证码是 {code}，5 分钟内有效。请勿告诉任何人。",
-  },
-  expiry: {
-    en: "{points} of your WG Club Points expire on {date}. Spend them at any WG Detailing Branch.",
-    ms: "{points} Mata WG Club anda akan luput pada {date}. Gunakannya di mana-mana cawangan WG Detailing.",
-    "zh-CN": "您有 {points} WG Club 积分将于 {date} 到期，可在任何 WG Detailing 分店使用。",
   },
 } satisfies Record<string, Record<Language, string>>;
 
@@ -96,10 +94,17 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
       when: clock(plan.start),
     });
   }
+  // the 30-day reminder the scheduler sent, worded as it words them
   const rajeshLot = rows.pointsLot.find((l) => l.customerId === story.rajesh.id && l.amount === 400)!;
-  say(story.rajesh, "points.expiry_notice", "expiry", at("2026-11-20", "10:00"), {
-    points: "400",
-    date: shortDay(rajeshLot.expiresAt),
+  inbox.push({
+    channel: "whatsapp",
+    toCustomerId: story.rajesh.id,
+    toLoginId: story.rajesh.loginId,
+    toAddress: story.rajesh.spec.phone,
+    language: story.rajesh.spec.language,
+    event: "points.expiring",
+    body: render("pointsExpiring", story.rajesh.spec.language, { points: "400", date: dayOnly(rajeshLot.expiresAt) }),
+    sentAt: reminderAt(rajeshLot.expiresAt, 30),
   });
   // keep the inbox near its usual size, never dropping a persona's messages
   const minOtps = 8;

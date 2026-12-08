@@ -1,7 +1,9 @@
 export const LANGUAGES = ["en", "ms", "zh-CN"] as const;
+export type Language = (typeof LANGUAGES)[number];
 export const THEMES = ["light", "dark"] as const;
 export const SIZE_CLASSES = ["S", "M", "L", "XL"] as const;
 export const TIERS = ["silver", "gold", "platinum", "black"] as const;
+export type Tier = (typeof TIERS)[number];
 export const STAFF_ROLES = ["owner", "branch_manager", "front_desk", "detailer", "sales"] as const;
 // the Staff roles that belong to one Branch
 export const BRANCH_ROLES = [

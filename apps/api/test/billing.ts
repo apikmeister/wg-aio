@@ -2,13 +2,15 @@ import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { beforeAll } from "vitest";
 import * as s from "../src/db/schema/index.js";
-import { makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
+import type { Language } from "@wg/contract";
+import { makeStaff, myt, signInByOtp, signInStaff } from "./auth-support.js";
 import type { AuthApp } from "./auth-support.js";
 import type { startDb } from "./db.js";
 import { makeBranch, makeCustomer, makeVehicle } from "./fixtures.js";
 
+export { myt };
+export type { Language };
 type Pg = Awaited<ReturnType<typeof startDb>>;
-export type Language = (typeof s.customer.$inferInsert)["messageLanguage"];
 export type Step = (typeof s.job.$inferInsert)["step"];
 export type Who = { id: string; cookie: string };
 export type ClubCustomer = { cookie: string; phone: string; customerId: string };
@@ -16,7 +18,6 @@ type Line = Omit<typeof s.agreedWorkLine.$inferInsert, "agreedWorkId" | "duratio
 type LotSpec = { points: number; expires: string; status?: "available" | "pending" | "frozen"; company?: string };
 type VoucherSpec = Partial<typeof s.voucher.$inferInsert> & { covers: unknown };
 
-export const myt = (local: string) => new Date(`${local.replace(" ", "T")}:00+08:00`).toISOString();
 export const TODAY = "2026-12-12";
 // what the test clock reads: Sat 12 Dec 2026, 08:00 MYT
 export const NOW = new Date(myt(`${TODAY} 08:00`));

@@ -4474,6 +4474,183 @@
         ],
         "additionalProperties": false
       },
+      "ClubPoints": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "integer"
+          },
+          "spendable": {
+            "type": "integer"
+          },
+          "pendingTotal": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "type": "integer"
+                },
+                "availableAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "points",
+                "availableAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "onHold": {
+            "type": "integer"
+          },
+          "frozen": {
+            "type": "integer"
+          },
+          "expiringSoon": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "type": "integer"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "points",
+                "expiresAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "debt": {
+            "type": "integer"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PointsMovementView"
+            }
+          }
+        },
+        "required": [
+          "balance",
+          "spendable",
+          "pendingTotal",
+          "pending",
+          "onHold",
+          "frozen",
+          "expiringSoon",
+          "debt",
+          "language",
+          "movements"
+        ],
+        "additionalProperties": false
+      },
+      "PointsMovementView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "earn",
+              "spend",
+              "expire",
+              "clawback",
+              "adjust",
+              "return",
+              "merge",
+              "debt_repayment"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "job_payment",
+              "car_purchase",
+              "referral_referrer",
+              "referral_new",
+              "detailing_checkout",
+              "car_purchase_discount",
+              "reward_redemption",
+              "scheduled_expiry",
+              "job_refund",
+              "car_sale_cancellation",
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration",
+              "voucher_cancelled",
+              "refund_return",
+              "merge_out",
+              "merge_in",
+              "debt_repayment"
+            ]
+          },
+          "points": {
+            "type": "integer"
+          },
+          "balanceAfter": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "category",
+          "points",
+          "balanceAfter",
+          "at",
+          "company",
+          "label"
+        ],
+        "additionalProperties": false
+      },
       "PreferencesBody": {
         "type": "object",
         "properties": {
@@ -4764,6 +4941,187 @@
         "required": [
           "email",
           "password"
+        ],
+        "additionalProperties": false
+      },
+      "ClubTier": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "qualifying": {
+            "type": "integer"
+          },
+          "heldUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "next": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              },
+              "threshold": {
+                "type": "integer"
+              },
+              "needed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tier",
+              "threshold",
+              "needed"
+            ],
+            "additionalProperties": false
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierBenefits"
+            }
+          },
+          "moment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "fromTier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              },
+              "toTier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "fromTier",
+              "toTier",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fromTier": {
+                  "type": "string",
+                  "enum": [
+                    "silver",
+                    "gold",
+                    "platinum",
+                    "black"
+                  ]
+                },
+                "toTier": {
+                  "type": "string",
+                  "enum": [
+                    "silver",
+                    "gold",
+                    "platinum",
+                    "black"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "qualifying_up",
+                    "monthly_check",
+                    "black_invite",
+                    "merge"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "fromTier",
+                "toTier",
+                "reason",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "tier",
+          "qualifying",
+          "heldUntil",
+          "next",
+          "tiers",
+          "moment",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "TierBenefits": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "threshold": {
+            "type": "integer"
+          },
+          "discountPct": {
+            "type": "number"
+          },
+          "multiplier": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "tier",
+          "threshold",
+          "discountPct",
+          "multiplier"
         ],
         "additionalProperties": false
       },
@@ -12565,6 +12923,68 @@
         }
       }
     },
+    "/api/club/points": {
+      "get": {
+        "summary": "The signed-in Customer's Points: balance, Pending with the date each becomes spendable, on hold or frozen, expiring soon, Points Debt and the movement history in their message language",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubPoints"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/profile/preferences": {
       "put": {
         "summary": "Save the signed-in Member's interface language and theme to their Login",
@@ -13338,6 +13758,130 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/tier": {
+      "get": {
+        "summary": "The signed-in Customer's Tier, Qualifying Points progress, the benefits of every Tier and an upgrade moment not yet seen",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubTier"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/tier/seen": {
+      "post": {
+        "summary": "Mark the signed-in Customer's Tier moment as seen, so it shows once",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubTier"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {

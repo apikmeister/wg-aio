@@ -4,11 +4,10 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { dueJobs } from "../src/bootstrap.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { authApp, DAY, inbox, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
+import { authApp, DAY, inbox, makeStaff, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { fakePhone, makeVehicle } from "./fixtures.js";
 import { postToBucket, useStorage } from "./storage.js";
-import { SCHEDULER_KEY } from "./support.js";
 
 const pg = useDb();
 const bucket = useStorage();
@@ -1061,8 +1060,7 @@ describe("two things at once on one Quotation", () => {
 
 // last, because it moves the clock two weeks on
 describe("expiry", () => {
-  const runDue = () =>
-    t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
+  const { runDue } = overHttp(t);
 
   it("comes 14 days after issue on the Demo Clock; run-due marks it, and it can't be accepted", async () => {
     const m = await makeMember();

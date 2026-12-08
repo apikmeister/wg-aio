@@ -3,11 +3,11 @@ import { holdRelease } from "../src/bookings/holds.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { freshIp, latestCode, MINUTE, sessionCookie } from "./auth-support.js";
+import { freshIp, latestCode, MINUTE, overHttp, sessionCookie } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { both, DEMO, demoApp, enter } from "./demo-support.js";
 import { memoryStorage } from "./memory-storage.js";
-import { config, SCHEDULER_KEY } from "./support.js";
+import { config } from "./support.js";
 
 const pg = useDb();
 
@@ -308,8 +308,7 @@ describe("a wash at noon", () => {
 
 // last, because it moves the clock on
 describe("the 15-minute hold", () => {
-  const runDue = () =>
-    t.post("root", "/api/internal/run-due", { headers: { authorization: `Bearer ${SCHEDULER_KEY}` } });
+  const { runDue } = overHttp(t);
 
   it("is released by run-due once 15 minutes pass on the Demo Clock, and the times are offered again", async () => {
     const [ahmad, lim] = await Promise.all([signIn(AHMAD), signIn(LIM)]);

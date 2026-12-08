@@ -408,6 +408,8 @@ describe("Pending Points", () => {
       .set({ pointsBalance: 1460, pointsPending: 1121, qualifyingPoints12m: 10261, tier: "platinum" })
       .where(eq(s.customer.id, ahmadId));
 
+    // read at 20:30, once the Points are earned
+    t.advance(collected.getTime() - t.now().getTime());
     const { points } = await home(ahmad);
     expect(points).toMatchObject({ spendable: 1460, pending: 1121, qualifying: 10261 });
     expect(points.soonestAvailable).toEqual({ points: 1121, availableAt: "2026-12-19T12:30:00.000Z" });

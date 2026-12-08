@@ -4,8 +4,9 @@ import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { ONLINE_METHODS } from "@wg/contract";
 import type { Clock } from "../clock.js";
+import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
-import { customer, job, onlineCheckout, pointsHold, pointsHoldLot } from "../db/schema/index.js";
+import { job, onlineCheckout, pointsHold, pointsHoldLot } from "../db/schema/index.js";
 import type { DueJob } from "../due/runner.js";
 import { problem } from "../http/problem.js";
 import type { ProblemSlug } from "../http/problem.js";
@@ -60,12 +61,6 @@ export function checkoutExpiry({ db, clock }: { db: Db; clock: Clock }): DueJob 
       });
     },
   };
-}
-
-// every Points change queues up behind the Customer's row
-async function lockCustomer(tx: Writer, customerId: string) {
-  const [me] = await tx.select().from(customer).where(eq(customer.id, customerId)).for("update");
-  return me!;
 }
 
 // the Customer, then the Job, which must still be Ready; from here on the Job keeps its Tier discount

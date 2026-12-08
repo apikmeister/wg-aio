@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, primaryKey, smallint, text, uuid } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { bytea, created, id, notNegative, positive, spendSteps, timestamps, tstz } from "./columns.js";
 import {
@@ -87,6 +87,8 @@ export const voucher = pgTable(
     usedOnCarSaleId: uuid(),
     // what it took off the bill when used, so a later void doesn't move it
     usedValueSen: integer(),
+    // the one "Voucher expiring" reminder
+    remindedAt: tstz(),
     ...timestamps,
   },
   (t) => [
@@ -132,6 +134,8 @@ export const pointsLot = pgTable(
     voucherId: uuid().references(() => voucher.id),
     // the Lot a refund_return or merge_in Lot was made from
     originLotId: uuid().references((): AnyPgColumn => pointsLot.id),
+    // the last expiry reminder sent: 30 or 7 days before
+    expiryRemindedDays: smallint(),
     sourceKey: text().notNull().unique("points_lot_source_key"),
     ...timestamps,
   },
@@ -148,6 +152,7 @@ export const pointsLot = pgTable(
     index().on(t.originLotId),
     positive("points_lot_amount", t.amount),
     check("points_lot_remaining", sql`${t.remaining} BETWEEN 0 AND ${t.amount}`),
+    check("points_lot_expiry_reminded", sql`${t.expiryRemindedDays} IN (30, 7)`),
   ],
 );
 

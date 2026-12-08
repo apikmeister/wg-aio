@@ -4028,6 +4028,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Points: balance, Pending with the date each becomes spendable, on hold or frozen, expiring soon, Points Debt and the movement history in their message language */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Points */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubPoints"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/profile/preferences": {
         parameters: {
             query?: never;
@@ -4835,6 +4907,150 @@ export interface paths {
                 };
                 /** @description Not signed in */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/tier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Tier, Qualifying Points progress, the benefits of every Tier and an upgrade moment not yet seen */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubTier"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/tier/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the signed-in Customer's Tier moment as seen, so it shows once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubTier"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10159,6 +10375,45 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        ClubPoints: {
+            balance: number;
+            spendable: number;
+            pendingTotal: number;
+            pending: {
+                points: number;
+                /** Format: date-time */
+                availableAt: string;
+            }[];
+            onHold: number;
+            frozen: number;
+            expiringSoon: {
+                points: number;
+                /** Format: date-time */
+                expiresAt: string;
+            }[];
+            debt: number;
+            /** @enum {string} */
+            language: "en" | "ms" | "zh-CN";
+            movements: components["schemas"]["PointsMovementView"][];
+        };
+        PointsMovementView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "earn" | "spend" | "expire" | "clawback" | "adjust" | "return" | "merge" | "debt_repayment";
+            /** @enum {string} */
+            category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new" | "detailing_checkout" | "car_purchase_discount" | "reward_redemption" | "scheduled_expiry" | "job_refund" | "car_sale_cancellation" | "goodwill" | "correction" | "compensation" | "data_migration" | "voucher_cancelled" | "refund_return" | "merge_out" | "merge_in" | "debt_repayment";
+            points: number;
+            balanceAfter: number;
+            /** Format: date-time */
+            at: string;
+            company: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            label: string;
+        };
         PreferencesBody: {
             /** @enum {string} */
             uiLanguage?: "en" | "ms" | "zh-CN";
@@ -10237,6 +10492,45 @@ export interface components {
         ClubSignInBody: {
             email: components["schemas"]["Email"];
             password: string;
+        };
+        ClubTier: {
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            qualifying: number;
+            /** Format: date-time */
+            heldUntil: string | null;
+            next: {
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+                threshold: number;
+                needed: number;
+            } | null;
+            tiers: components["schemas"]["TierBenefits"][];
+            moment: {
+                /** @enum {string} */
+                fromTier: "silver" | "gold" | "platinum" | "black";
+                /** @enum {string} */
+                toTier: "silver" | "gold" | "platinum" | "black";
+                /** Format: date-time */
+                at: string;
+            } | null;
+            history: {
+                /** @enum {string} */
+                fromTier: "silver" | "gold" | "platinum" | "black";
+                /** @enum {string} */
+                toTier: "silver" | "gold" | "platinum" | "black";
+                /** @enum {string} */
+                reason: "qualifying_up" | "monthly_check" | "black_invite" | "merge";
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        TierBenefits: {
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            threshold: number;
+            discountPct: number;
+            multiplier: number;
         };
         VehicleCreateBody: {
             plate: string;
