@@ -95,6 +95,8 @@ describe("Record a sale", () => {
       "/showroom/listings",
     );
     expect(within(sold).getByRole("link", { name: "My sales" }).getAttribute("href")).toBe("/showroom/my-sales");
+    // so the Listings page shows the car as sold straight away
+    await waitFor(() => expect(backend.callsTo("GET /api/admin/showroom/listings")).toHaveLength(2));
     expect(backend.callsTo("POST /api/admin/showroom/sales").map((c) => c.body)).toEqual([
       {
         listingId: C200,

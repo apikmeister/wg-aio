@@ -18,7 +18,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm, rmInput, toSen } from "@/lib/format";
 import { toIdentifier } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
-import { CAR_SALE_METHODS, LISTINGS_KEY, isSellable, listingTitle, lookupBuyer } from "@/lib/showroom";
+import { CAR_SALE_METHODS, LISTINGS_KEY, MY_SALES_KEY, isSellable, listingTitle, lookupBuyer } from "@/lib/showroom";
 import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCustomer } from "@/lib/showroom";
 import { BuyerCard } from "./buyer-card";
 
@@ -259,6 +259,7 @@ function Checkout({
     placeholderData: keepPreviousData,
   });
   const typed = lines.map((l) => toSen(l.amount));
+  const queryClient = useQueryClient();
   const settled = preview.data !== undefined && !preview.isPlaceholderData && !preview.isError;
   const ready = settled && lines.every((l, i) => (typed[i] ?? 0) > 0 && l.reference.trim() !== "");
 
@@ -272,11 +273,14 @@ function Checkout({
           },
         }),
       ) as Promise<CarSaleRecorded>,
-    onSuccess: onSold,
+    onSuccess: (sale) => {
+      onSold(sale);
+      void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY });
+      void queryClient.invalidateQueries({ queryKey: MY_SALES_KEY });
+    },
   });
 
   // a car sold by someone else meanwhile: reload the Listings so it drops out
-  const queryClient = useQueryClient();
   const carGone = [preview.error, record.error].some((e) => e && problemInfo(e).slug === "listing-not-available");
   useEffect(() => {
     if (carGone) void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY });
