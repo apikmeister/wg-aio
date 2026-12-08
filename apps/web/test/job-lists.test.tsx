@@ -222,10 +222,11 @@ describe("the Jobs list", () => {
     expect(within(rows[0]!).getByText("Ready")).toBeTruthy();
     expect(within(rows[0]!).getByText(/7 Dec 2026/)).toBeTruthy();
     expect(within(rows[1]!).getByText("Cancelled")).toBeTruthy();
-    expect(within(list).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
-      `/jobs/${id(1001)}`,
-      `/jobs/${id(1002)}`,
-    ]);
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([`/jobs/${id(1001)}`, `/jobs/${id(1002)}`]);
     expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(CHERAS);
     expect(lastQuery("GET /api/admin/jobs")?.has("cursor")).toBe(false);
 
