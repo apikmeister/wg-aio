@@ -72,6 +72,7 @@ describe("Reset demo", () => {
       Rajesh: "passed",
       Farah: "passed",
       Tan: "passed",
+      "Tan's C200": "passed",
       Liability: "passed",
       Background: "passed",
     });

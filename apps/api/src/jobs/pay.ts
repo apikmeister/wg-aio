@@ -1,7 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
-import { drawFromLots } from "../club/ledger.js";
+import { and, eq } from "drizzle-orm";
+import { spendFromLots } from "../club/ledger.js";
 import type { Taken } from "../club/ledger.js";
-import { customer, payment, pointsMovement, pointsMovementLot, voucher } from "../db/schema/index.js";
+import { payment, voucher } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 import type { Bill } from "./bill.js";
 import { Conflict } from "./change.js";
@@ -20,23 +20,13 @@ export async function spendOnJob(
   taken: Taken[],
   sourceKey: string,
 ) {
-  const points = taken.reduce((sum, t) => sum + t.points, 0);
-  if (points === 0) return;
-  await drawFromLots(tx, taken);
+  if (taken.every((t) => t.points === 0)) return;
   const { job } = bill;
-  const [me] = await tx
-    .update(customer)
-    .set({ pointsBalance: sql`${customer.pointsBalance} - ${points}` })
-    .where(eq(customer.id, job.customerId))
-    .returning({ balance: customer.pointsBalance });
-  const [movement] = await tx
-    .insert(pointsMovement)
-    .values({
+  const spent = await spendFromLots(
+    tx,
+    {
       customerId: job.customerId,
-      type: "spend",
       category: "detailing_checkout",
-      points: -points,
-      balanceAfter: me!.balance,
       companyId: bill.companyId,
       branchId: job.branchId,
       actorLoginId: actorId,
@@ -44,17 +34,15 @@ export async function spendOnJob(
       linkedId: job.id,
       at: now,
       sourceKey,
-    })
-    .returning({ id: pointsMovement.id });
-  await tx
-    .insert(pointsMovementLot)
-    .values(taken.map((t) => ({ movementId: movement!.id, lotId: t.lotId, points: -t.points })));
+    },
+    taken,
+  );
   await record(
     {
       action: "points.spend",
       targetType: "points_movement",
-      targetId: movement!.id,
-      after: { jobId: job.id, points, balanceAfter: me!.balance, lots: taken },
+      targetId: spent.movementId,
+      after: { jobId: job.id, points: spent.points, balanceAfter: spent.balanceAfter, lots: taken },
     },
     tx,
   );

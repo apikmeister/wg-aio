@@ -48,6 +48,8 @@ import { adminQuotationRoutes } from "./quotations/admin.js";
 import { clubQuotationRoutes } from "./quotations/club.js";
 import { inspectionVisitRoutes } from "./quotations/inspection.js";
 import { reportRoutes } from "./reports/routes.js";
+import { showroomRoutes } from "./showroom/routes.js";
+import { customerRoutes } from "./customers/routes.js";
 import { clubUploadRoutes, uploadRoutes } from "./uploads/routes.js";
 import { walkInRoutes } from "./walk-ins/routes.js";
 import type { Storage } from "./uploads/storage.js";
@@ -163,6 +165,8 @@ export function createApp(config: Config, deps: Deps) {
   reportRoutes(app, deps);
   adjustmentRoutes(app, config, deps);
   auditLogRoutes(app, deps);
+  showroomRoutes(app, config, deps);
+  customerRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

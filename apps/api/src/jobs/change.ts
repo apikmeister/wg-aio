@@ -22,20 +22,29 @@ export const timelineRow = (
   entry: Pick<typeof jobEvent.$inferInsert, "kind" | "data">,
 ) => ({ jobId, byLoginId: actorId, at: now, ...entry });
 
-// the slug of what stopped the change, or undefined once committed; a lost race gets one more try
+// what the change returned once committed, or the slug of what stopped it; a lost race gets one more try
+export async function commitOrRefuse<T>(
+  db: Db,
+  change: (tx: Writer) => Promise<T>,
+  raced: ProblemSlug = "bay-time-clash",
+): Promise<{ done: T } | { refused: ProblemSlug }> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return { done: await db.transaction(change) };
+    } catch (e) {
+      if (e instanceof Conflict) return { refused: e.slug };
+      if (!isExclusionViolation(e) && !isDeadlock(e)) throw e;
+      if (attempt === 2) return { refused: raced };
+    }
+  }
+}
+
+// the slug of what stopped the change, or undefined once committed
 export async function commitOrConflict(
   db: Db,
   change: (tx: Writer) => Promise<void>,
   raced: ProblemSlug = "bay-time-clash",
 ): Promise<ProblemSlug | undefined> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await db.transaction(change);
-      return undefined;
-    } catch (e) {
-      if (e instanceof Conflict) return e.slug;
-      if (!isExclusionViolation(e) && !isDeadlock(e)) throw e;
-      if (attempt === 2) return raced;
-    }
-  }
+  const result = await commitOrRefuse(db, change, raced);
+  return "refused" in result ? result.refused : undefined;
 }
