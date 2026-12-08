@@ -17,9 +17,11 @@ import { Conflict } from "../jobs/change.js";
 import { coveredSen, loadBill } from "../jobs/bill.js";
 import { payBalanceOnline, startCheckout } from "../jobs/checkout.js";
 import { extendJob } from "../jobs/overrun.js";
+import { newCustomerRow } from "../customers.js";
 import { createOutbox } from "../messages/outbox.js";
+import { recordSale } from "../showroom/sale.js";
 import { discountPctFor } from "../tier-discount.js";
-import { mytAt } from "../time.js";
+import { mytAt, mytDay } from "../time.js";
 import { assignFromQueue } from "../walk-ins/queue.js";
 import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
@@ -27,6 +29,7 @@ import { FRONT_DESK } from "./seed/builder.js";
 import { bayId, BRANCHES, COMPANY, serviceId } from "./seed/catalogue.js";
 import { persona, personaLoginId, staffId } from "./seed/people.js";
 import { STORY_DAY } from "./seed/story.js";
+import { seedId } from "./seed/util.js";
 
 type Query = Pick<Client, "query">;
 // a failed check says what it found
@@ -254,6 +257,46 @@ export const SEED_CHECKS: Check[] = [
       const row = await one<{ n: number }>(q, "SELECT count(*)::int AS n FROM customer WHERE phone = $1", [TAN]);
       return row.n === 0 ? undefined : "she already exists";
     },
+  },
+  {
+    name: "Beat 8 sale",
+    run: (q, now) =>
+      throwaway(q, "beat8", async (db) => {
+        const tan = persona("tan");
+        const [buyer] = await db
+          .insert(customer)
+          .values(newCustomerRow({ phone: tan.phone, name: tan.name, messageLanguage: tan.language }, now))
+          .returning();
+        const audit = auditAt(db, now);
+        const actorId = staffId("marcus");
+        try {
+          const sold = await recordSale(
+            db,
+            { outbox: outboxAt(db, now), audit, clubOrigin: "https://club.invalid" },
+            {
+              listingId: seedId("listing:c200"),
+              buyerCustomerId: buyer!.id,
+              points: 0,
+              payments: [{ method: "bank_transfer", amountSen: 16_880_000, reference: "TT-C200" }],
+              actorId,
+              now,
+              record: (entry, via) => audit.write({ ...entry, actorLoginId: actorId, branchId: null }, {}, via),
+            },
+          );
+          const row = await one<{ tier: string; pend: number }>(
+            q,
+            "SELECT tier, points_pending AS pend FROM customer WHERE id = $1",
+            [buyer!.id],
+          );
+          return same(
+            { earned: sold.pointsEarned, until: mytDay(sold.pointsAvailableAt), ...row },
+            { earned: 1688, until: "2026-12-26", tier: "silver", pend: 1688 },
+          );
+        } catch (e) {
+          if (e instanceof Conflict) return `sale refused: ${e.slug}`;
+          throw e;
+        }
+      }),
   },
   {
     name: "Liability",
