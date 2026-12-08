@@ -92,15 +92,12 @@
             "description": "MYT, written with its +08:00 offset"
           },
           "decidedBy": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/AdjustmentPerson"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },

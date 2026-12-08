@@ -11000,7 +11000,7 @@ export interface components {
              * @description MYT, written with its +08:00 offset
              */
             requestedAt: string;
-            decidedBy: components["schemas"]["AdjustmentPerson"] & (Record<string, never> | null);
+            decidedBy: components["schemas"]["AdjustmentPerson"] | null;
             /**
              * Format: date-time
              * @description MYT, written with its +08:00 offset

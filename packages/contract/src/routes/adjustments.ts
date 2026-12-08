@@ -22,7 +22,7 @@ export const AdjustmentView = z
     requester: AdjustmentPerson,
     branch: z.union([BranchRef, z.null()]).openapi({ description: "The requester's Branch; null for the Owner" }),
     requestedAt: Myt,
-    decidedBy: AdjustmentPerson.nullable(),
+    decidedBy: z.union([AdjustmentPerson, z.null()]),
     decidedAt: Myt.nullable(),
     canApprove: z.boolean().openapi({ description: "Whether the signed-in Login may approve it now" }),
     canReject: z.boolean().openapi({
