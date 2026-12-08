@@ -283,7 +283,6 @@
       "title": "Tier",
       "current": "Your Tier",
       "qualifying": "{points} Qualifying Points in the last 12 months",
-      "progressTo": "Progress to {tier}",
       "needed": "{points} more Qualifying Points to {tier}",
       "topTier": "You're at the top Tier.",
       "heldUntil": "Held by invitation until {date}",

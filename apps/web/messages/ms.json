@@ -284,7 +284,6 @@
       "title": "Tahap",
       "current": "Tahap anda",
       "qualifying": "{points} Mata Kelayakan dalam 12 bulan lalu",
-      "progressTo": "Kemajuan ke {tier}",
       "needed": "{points} lagi Mata Kelayakan ke {tier}",
       "topTier": "Anda sudah di Tahap tertinggi.",
       "heldUntil": "Dikekalkan melalui jemputan hingga {date}",

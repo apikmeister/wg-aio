@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button, Chip, ProgressBar } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section } from "@/components/club/parts";
+import { Section, TierProgress, dividedList, heroCard, panelCard } from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -63,12 +63,9 @@ function MovedUp({ moment, tier, onDone }: { moment: Moment; tier: ClubTier; onD
   const tTiers = useTranslations("club.tiers");
   const locale = useLocale();
   const id = useId();
-  const benefits = tier.tiers.find((b) => b.tier === moment.toTier);
+  const benefits = tier.tiers.find((rule) => rule.tier === moment.toTier);
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col items-start gap-3 rounded-[var(--radius)] border-2 border-accent bg-surface p-5 text-surface-foreground"
-    >
+    <section aria-labelledby={id} className={`${heroCard} items-start border-2 border-accent`}>
       <h2 id={id} className="wg-display text-3xl font-bold">
         {t("momentTitle", { tier: tTiers(moment.toTier) })}
       </h2>
@@ -96,10 +93,7 @@ function MyTier({ tier }: { tier: ClubTier }) {
   const id = useId();
   const next = tier.next;
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5 text-surface-foreground"
-    >
+    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
       <h2 id={id} className="text-sm font-semibold text-muted">
         {t("current")}
       </h2>
@@ -109,22 +103,9 @@ function MyTier({ tier }: { tier: ClubTier }) {
         <p className="text-sm text-muted">{t("heldUntil", { date: formatMyt(tier.heldUntil, locale, "date") })}</p>
       )}
       {next ? (
-        <ProgressBar
-          aria-label={t("progressTo", { tier: tTiers(next.tier) })}
-          value={tier.qualifying}
-          minValue={0}
-          maxValue={next.threshold}
-          color="accent"
-          size="sm"
-          className="gap-1.5"
-        >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-          <span className="text-xs text-muted">
-            {t("needed", { points: formatCount(next.needed, locale), tier: tTiers(next.tier) })}
-          </span>
-        </ProgressBar>
+        <TierProgress value={tier.qualifying} max={next.threshold} tier={next.tier}>
+          {t("needed", { points: formatCount(next.needed, locale), tier: tTiers(next.tier) })}
+        </TierProgress>
       ) : (
         <p className="text-sm text-muted">{t("topTier")}</p>
       )}
@@ -139,29 +120,29 @@ function Benefits({ tier }: { tier: ClubTier }) {
   return (
     <Section title={t("benefitsTitle")}>
       <ul className="flex flex-col gap-2">
-        {tier.tiers.map((b) => {
-          const mine = b.tier === tier.tier;
+        {tier.tiers.map((rule) => {
+          const mine = rule.tier === tier.tier;
           return (
             <li
-              key={b.tier}
+              key={rule.tier}
               aria-current={mine ? "true" : undefined}
-              className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4 aria-[current=true]:border-accent"
+              className={`${panelCard} border border-border aria-[current=true]:border-accent`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="wg-display text-lg font-bold">{tTiers(b.tier)}</span>
+                <span className="wg-display text-lg font-bold">{tTiers(rule.tier)}</span>
                 {mine && (
                   <Chip size="sm" color="accent">
                     {t("yours")}
                   </Chip>
                 )}
               </div>
-              <span className="text-sm text-muted">{t("from", { points: formatCount(b.threshold, locale) })}</span>
+              <span className="text-sm text-muted">{t("from", { points: formatCount(rule.threshold, locale) })}</span>
               <span className="text-sm">
-                {b.discountPct > 0
-                  ? t("discount", { discount: formatPercent(b.discountPct, locale) })
+                {rule.discountPct > 0
+                  ? t("discount", { discount: formatPercent(rule.discountPct, locale) })
                   : t("noDiscount")}
               </span>
-              <span className="text-sm">{t("multiplier", { multiplier: formatCount(b.multiplier, locale) })}</span>
+              <span className="text-sm">{t("multiplier", { multiplier: formatCount(rule.multiplier, locale) })}</span>
             </li>
           );
         })}
@@ -177,7 +158,7 @@ function History({ tier }: { tier: ClubTier }) {
   if (tier.history.length === 0) return null;
   return (
     <Section title={t("historyTitle")}>
-      <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
+      <ul className={dividedList}>
         {tier.history.map((h) => (
           <li key={`${h.at}-${h.toTier}`} className="flex flex-col gap-0.5 px-4 py-3">
             <span className="font-semibold">

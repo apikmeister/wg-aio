@@ -2,12 +2,12 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { Chip, ProgressBar } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { Section, heroCard } from "@/components/club/parts";
+import { Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
@@ -73,10 +73,7 @@ function PointsCard({ home }: { home: ClubHome }) {
   const next = points.nextTier;
 
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5 text-surface-foreground"
-    >
+    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
       <div className="flex items-center justify-between gap-2">
         <h2 id={id} className="text-sm font-semibold text-muted">
           {t("points")}
@@ -97,26 +94,13 @@ function PointsCard({ home }: { home: ClubHome }) {
         </p>
       )}
       {next ? (
-        <ProgressBar
-          aria-label={t("progressTo", { tier: tTiers(next.tier) })}
-          value={points.qualifying}
-          minValue={0}
-          maxValue={next.qualifying}
-          color="accent"
-          size="sm"
-          className="gap-1.5"
-        >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-          <span className="text-xs text-muted">
-            {t("qualifying", {
-              have: formatCount(points.qualifying, locale),
-              need: formatCount(next.qualifying, locale),
-              tier: tTiers(next.tier),
-            })}
-          </span>
-        </ProgressBar>
+        <TierProgress value={points.qualifying} max={next.qualifying} tier={next.tier}>
+          {t("qualifying", {
+            have: formatCount(points.qualifying, locale),
+            need: formatCount(next.qualifying, locale),
+            tier: tTiers(next.tier),
+          })}
+        </TierProgress>
       ) : (
         <p className="text-xs text-muted">{t("topTier")}</p>
       )}

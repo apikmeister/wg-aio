@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section } from "@/components/club/parts";
+import { Section, dividedList, heroCard, panelCard } from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -38,18 +38,13 @@ export function PointsScreen() {
   );
 }
 
-const panel = "flex flex-col gap-2 rounded-[var(--radius)] border bg-surface p-4";
-
 function Balance({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");
   const locale = useLocale();
   const id = useId();
   const balance = points.balance < 0 ? formatSignedCount(points.balance, locale) : formatCount(points.balance, locale);
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-5 text-surface-foreground"
-    >
+    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
       <h2 id={id} className="text-sm font-semibold text-muted">
         {t("spendable")}
       </h2>
@@ -65,7 +60,7 @@ function Debt({ points }: { points: ClubPoints }) {
   const id = useId();
   if (points.debt === 0) return null;
   return (
-    <section aria-labelledby={id} className={`${panel} border-danger/50`}>
+    <section aria-labelledby={id} className={`${panelCard} border border-danger/50`}>
       <h2 id={id} className="wg-display font-semibold text-danger">
         {t("debtTitle")}
       </h2>
@@ -80,7 +75,7 @@ function Pending({ points }: { points: ClubPoints }) {
   if (points.pending.length === 0) return null;
   return (
     <Section title={t("pendingTitle")}>
-      <div className={`${panel} border-border`}>
+      <div className={`${panelCard} border border-border`}>
         <ul className="flex flex-col gap-1">
           {points.pending.map((p) => (
             <li key={p.availableAt} className="font-semibold">
@@ -104,7 +99,7 @@ function OnHold({ points }: { points: ClubPoints }) {
   if (points.onHold === 0 && points.frozen === 0) return null;
   return (
     <Section title={t("onHoldTitle")}>
-      <ul className={`${panel} border-border`}>
+      <ul className={`${panelCard} border border-border`}>
         {points.onHold > 0 && <li>{t("onHold", { points: formatCount(points.onHold, locale) })}</li>}
         {points.frozen > 0 && <li>{t("frozen", { points: formatCount(points.frozen, locale) })}</li>}
       </ul>
@@ -118,7 +113,7 @@ function Expiring({ points }: { points: ClubPoints }) {
   if (points.expiringSoon.length === 0) return null;
   return (
     <Section title={t("expiringTitle")}>
-      <ul className={`${panel} border-warning/50`}>
+      <ul className={`${panelCard} border border-warning/50`}>
         {points.expiringSoon.map((p) => (
           <li key={p.expiresAt}>
             {t("expiring", { points: formatCount(p.points, locale), date: formatMyt(p.expiresAt, locale, "date") })}
@@ -137,7 +132,7 @@ function History({ points }: { points: ClubPoints }) {
       {points.movements.length === 0 ? (
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
-        <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
+        <ul className={dividedList}>
           {points.movements.map((m) => (
             <li key={m.id} className="flex items-start justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 flex-col gap-0.5">

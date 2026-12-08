@@ -284,7 +284,6 @@
       "title": "等级",
       "current": "您的等级",
       "qualifying": "过去 12 个月的定级积分：{points}",
-      "progressTo": "升级至{tier}的进度",
       "needed": "再获得 {points} 定级积分即可升级至{tier}",
       "topTier": "您已是最高等级。",
       "heldUntil": "受邀保级至 {date}",
