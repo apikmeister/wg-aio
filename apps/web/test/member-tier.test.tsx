@@ -132,6 +132,17 @@ describe("the Tier page", () => {
     expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
   });
 
+  it("reads in 中文, the moment included", async () => {
+    tier();
+    renderInApp(<TierScreen />, "zh-CN");
+    expect(await screen.findByRole("region", { name: "恭喜升级为白金卡" })).toBeTruthy();
+    const mine = screen.getByRole("region", { name: "您的等级" });
+    expect(within(mine).getByText("白金卡")).toBeTruthy();
+    expect(within(mine).getByText("再获得 14,733 定级积分即可升级至黑卡")).toBeTruthy();
+    const benefits = screen.getByRole("region", { name: "各等级权益" });
+    expect(within(benefits).getByText("美容服务享 5% 优惠")).toBeTruthy();
+  });
+
   it("says the Member can't see this when the server refuses, with nothing to retry", async () => {
     backend.on("GET /api/club/tier", problemReply("forbidden", 403));
     renderInApp(<TierScreen />);

@@ -158,6 +158,16 @@ describe("the Points page", () => {
     expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
   });
 
+  it("reads in 中文", async () => {
+    renderInApp(<PointsScreen />, "zh-CN");
+    expect(screen.getByRole("heading", { level: 1, name: "积分" })).toBeTruthy();
+    const balance = await screen.findByRole("region", { name: "可用积分" });
+    expect(within(balance).getByText("余额：1,473 积分")).toBeTruthy();
+    const pending = screen.getByRole("region", { name: "待生效" });
+    expect(within(pending).getByRole("listitem").textContent).toMatch(/^1,121 积分待生效，.*2026.*起可用$/);
+    expect(screen.getByRole("region", { name: "积分记录" })).toBeTruthy();
+  });
+
   it("says the Member can't see this when the server refuses, with nothing to retry", async () => {
     backend.on("GET /api/club/points", problemReply("forbidden", 403));
     renderInApp(<PointsScreen />);
