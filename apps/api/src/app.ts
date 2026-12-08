@@ -27,6 +27,7 @@ import { jobRoutes } from "./jobs/routes.js";
 import { clubRoutes } from "./club/routes.js";
 import { memberRoutes } from "./club/member.js";
 import { clubPointsRoutes } from "./club/points-read.js";
+import { rewardRoutes } from "./club/rewards.js";
 import type { Auth } from "./auth/sessions.js";
 import { bookingMoveRoutes } from "./board/moves.js";
 import { boardRoutes } from "./board/routes.js";
@@ -164,6 +165,7 @@ export function createApp(config: Config, deps: Deps) {
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);
   clubPointsRoutes(app, deps);
+  rewardRoutes(app, config, deps);
   reportRoutes(app, deps);
   adjustmentRoutes(app, config, deps);
   refundRoutes(app, config, deps);
