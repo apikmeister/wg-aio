@@ -7,6 +7,7 @@ import {
   origin,
   PHONE,
   photoFiles,
+  readFromPage,
   resetDemo,
   signInAhmad,
   signInStaff,
@@ -131,12 +132,12 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
     await expect(frontDesk.getByText("Waiting for Ahmad Rizal to approve on their phone.")).toBeVisible();
 
     // the WhatsApp in the Dev Inbox carries the link he taps
-    const inbox = await ahmad.request.get(
+    const inbox = await readFromPage<{ messages: { channel: string; body: string }[] }>(
+      ahmad,
       `${origin("ORIGIN_CLUB")}/api/demo/dev-inbox?phone=${encodeURIComponent(AHMAD_PHONE)}`,
     );
-    expect(inbox.status()).toBe(200);
-    const { messages } = (await inbox.json()) as { messages: { channel: string; body: string }[] };
-    const link = messages
+    expect(inbox.status).toBe(200);
+    const link = inbox.body.messages
       .map((m) => /https?:\/\/\S+\/jobs\/[0-9a-f-]{36}\/agreed-work/.exec(m.body)?.[0])
       .find(Boolean);
     expect(link).toBe(`${origin("ORIGIN_CLUB")}/jobs/${jobId}/agreed-work`);
