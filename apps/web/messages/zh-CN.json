@@ -1629,5 +1629,46 @@
     "receiptFor": "工单 {code} · {vehicle} · {name}",
     "total": "合计",
     "taken": "本次收款"
+  },
+  "showroom": {
+    "sell": {
+      "title": "记录销售",
+      "lead": "选择车辆，用电话号码查找买家，然后收款。销售价格由服务器计算。",
+      "car": "车辆",
+      "buyer": "买家",
+      "phone": "买家电话",
+      "phonePlaceholder": "011-0000 1001",
+      "find": "查找买家",
+      "summary": "本次销售",
+      "summaryEmpty": "选择车辆并找到买家，即可查看价格、折扣和买家将获得的积分。",
+      "price": "价格",
+      "net": "净额",
+      "earns": "买家获得的积分",
+      "pointsCount": "{count} 积分",
+      "payment": "付款",
+      "paymentN": "第 {n} 笔付款",
+      "method": "付款方式",
+      "methods": {
+        "bank_transfer": "银行转账",
+        "financing": "贷款",
+        "card": "银行卡"
+      },
+      "amountRm": "金额 (RM)",
+      "useNet": "使用 {amount}",
+      "reference": "参考号",
+      "record": "记录销售",
+      "soldTo": "已售给 {name}",
+      "soldFor": "{car} 以 {amount} 售出。",
+      "pointsPending": "{count} 积分待生效，{date} 起可用。",
+      "welcome": "买家还获得欢迎陶瓷镀膜优惠券（有效期至 {date}），以及加入 WG Club 的 WhatsApp 邀请。",
+      "newBuyer": "新买家",
+      "noRecord": "还没有客户使用 {phone}。请先添加，再把车卖给他们。",
+      "name": "姓名",
+      "addBuyer": "添加买家",
+      "discount": "积分折扣",
+      "pointsDiscount": "积分折扣",
+      "noPoints": "{name} 的可用积分不够折扣。",
+      "pointsHint": "{name} 的 {spendable} 可用积分中，最多 {most} 可用于这辆车，以 20 为单位，至少 100。"
+    }
   }
 }

@@ -1628,5 +1628,46 @@
     "receiptFor": "Job {code} · {vehicle} · {name}",
     "total": "Total",
     "taken": "Taken now"
+  },
+  "showroom": {
+    "sell": {
+      "title": "Record a sale",
+      "lead": "Pick the car, find the buyer by phone, then take the payments. The server prices the sale.",
+      "car": "Car",
+      "buyer": "Buyer",
+      "phone": "Buyer's phone",
+      "phonePlaceholder": "011-0000 1001",
+      "find": "Find buyer",
+      "summary": "The sale",
+      "summaryEmpty": "Pick a car and find the buyer to see the price, the discount and the Points they'll earn.",
+      "price": "Price",
+      "net": "Net amount",
+      "earns": "Points the buyer earns",
+      "pointsCount": "{count} Points",
+      "payment": "Payments",
+      "paymentN": "Payment {n}",
+      "method": "Method",
+      "methods": {
+        "bank_transfer": "Bank transfer",
+        "financing": "Financing",
+        "card": "Card"
+      },
+      "amountRm": "Amount (RM)",
+      "useNet": "Use {amount}",
+      "reference": "Reference",
+      "record": "Record sale",
+      "soldTo": "Sold to {name}",
+      "soldFor": "{car} sold for {amount}.",
+      "pointsPending": "{count} Points, Pending until {date}.",
+      "welcome": "They also get the welcome Ceramic Coating Voucher, valid until {date}, and a WhatsApp invite to WG Club.",
+      "newBuyer": "New buyer",
+      "noRecord": "No Customer has {phone} yet. Add them to sell them the car.",
+      "name": "Name",
+      "addBuyer": "Add buyer",
+      "discount": "Points discount",
+      "pointsDiscount": "Points discount",
+      "noPoints": "{name} doesn't have enough spendable Points for a discount.",
+      "pointsHint": "Up to {most} of {name}'s {spendable} spendable Points can go on this car, in steps of 20 from 100."
+    }
   }
 }

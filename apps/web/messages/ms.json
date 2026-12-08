@@ -1629,5 +1629,46 @@
     "receiptFor": "Kerja {code} · {vehicle} · {name}",
     "total": "Jumlah",
     "taken": "Diterima tadi"
+  },
+  "showroom": {
+    "sell": {
+      "title": "Rekod jualan",
+      "lead": "Pilih kereta, cari pembeli dengan nombor telefon, kemudian terima bayaran. Pelayan yang mengira harga jualan.",
+      "car": "Kereta",
+      "buyer": "Pembeli",
+      "phone": "Telefon pembeli",
+      "phonePlaceholder": "011-0000 1001",
+      "find": "Cari pembeli",
+      "summary": "Jualan",
+      "summaryEmpty": "Pilih kereta dan cari pembeli untuk melihat harga, diskaun dan Mata yang akan mereka peroleh.",
+      "price": "Harga",
+      "net": "Jumlah bersih",
+      "earns": "Mata yang diperoleh pembeli",
+      "pointsCount": "{count} Mata",
+      "payment": "Bayaran",
+      "paymentN": "Bayaran {n}",
+      "method": "Kaedah",
+      "methods": {
+        "bank_transfer": "Pindahan bank",
+        "financing": "Pembiayaan",
+        "card": "Kad"
+      },
+      "amountRm": "Jumlah (RM)",
+      "useNet": "Guna {amount}",
+      "reference": "Rujukan",
+      "record": "Rekod jualan",
+      "soldTo": "Dijual kepada {name}",
+      "soldFor": "{car} dijual pada harga {amount}.",
+      "pointsPending": "{count} Mata, belum tersedia sehingga {date}.",
+      "welcome": "Mereka juga menerima Baucar Salutan Seramik alu-aluan, sah sehingga {date}, dan jemputan WhatsApp ke WG Club.",
+      "newBuyer": "Pembeli baharu",
+      "noRecord": "Belum ada Pelanggan dengan {phone}. Tambah mereka untuk menjual kereta ini.",
+      "name": "Nama",
+      "addBuyer": "Tambah pembeli",
+      "discount": "Diskaun Mata",
+      "pointsDiscount": "Diskaun Mata",
+      "noPoints": "{name} tidak mempunyai Mata yang cukup untuk diskaun.",
+      "pointsHint": "Sehingga {most} daripada {spendable} Mata {name} yang boleh dibelanjakan boleh digunakan untuk kereta ini, dalam langkah 20 bermula 100."
+    }
   }
 }
