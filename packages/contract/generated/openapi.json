@@ -8568,6 +8568,52 @@
         ],
         "additionalProperties": false
       },
+      "PricesSetting": {
+        "type": "object",
+        "properties": {
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceRate"
+            },
+            "minItems": 1,
+            "maxItems": 400
+          }
+        },
+        "required": [
+          "rates"
+        ],
+        "additionalProperties": false
+      },
+      "PriceRate": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "priceSen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "serviceId",
+          "sizeClass",
+          "priceSen"
+        ],
+        "additionalProperties": false
+      },
       "PublicBookingTerms": {
         "type": "object",
         "properties": {
@@ -19539,6 +19585,78 @@
           },
           "404": {
             "description": "No such photo",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/prices": {
+      "put": {
+        "summary": "Sets the price of each listed Service at each listed Size Class; the rest keep theirs. Bookings already made keep the prices they were made at. Needs the password re-entered first.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricesSetting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricesSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A Service isn't priced by Size Class",
             "content": {
               "application/problem+json": {
                 "schema": {

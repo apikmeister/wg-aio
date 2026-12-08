@@ -8602,6 +8602,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the price of each listed Service at each listed Size Class; the rest keep theirs. Bookings already made keep the prices they were made at. Needs the password re-entered first. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PricesSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PricesSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Service isn't priced by Size Class */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/booking-terms": {
         parameters: {
             query?: never;
@@ -12992,6 +13068,16 @@ export interface components {
             approverLoginId: string;
             pin: string;
             reason: string;
+        };
+        PricesSetting: {
+            rates: components["schemas"]["PriceRate"][];
+        };
+        PriceRate: {
+            /** Format: uuid */
+            serviceId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            priceSen: number;
         };
         PublicBookingTerms: {
             version: number;
