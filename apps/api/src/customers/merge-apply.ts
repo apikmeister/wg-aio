@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, notExists } from "drizzle-orm";
+import { and, asc, desc, eq, lt, ne, notExists } from "drizzle-orm";
 import type { Login as Actor } from "../auth/permissions.js";
 import type { AuditWriter } from "../audit.js";
 import { lockCustomer } from "../customers.js";
@@ -70,7 +70,7 @@ type Movement = Omit<typeof pointsMovement.$inferInsert, "type" | "branchId" | "
 
 // each open Lot is closed with Merge Out and made again on the record kept with Merge In, as it was
 async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m: Merging) {
-  const write = async (movement: Movement, lotId: string) => {
+  const write = async (movement: Movement, lotId?: string) => {
     const [row] = await tx
       .insert(pointsMovement)
       .values({
@@ -82,7 +82,7 @@ async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m
         at: m.now,
       })
       .returning({ id: pointsMovement.id });
-    await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId, points: movement.points });
+    if (lotId) await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId, points: movement.points });
   };
 
   const lots = await tx
@@ -147,6 +147,38 @@ async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m
       },
       made!.id,
     );
+  }
+
+  // Debt has no Lot, so it moves as a pair of movements of its own, under the Company it was taken for
+  if (balances.other < 0) {
+    const debt = -balances.other;
+    const [last] = await tx
+      .select({ companyId: pointsMovement.companyId })
+      .from(pointsMovement)
+      .where(and(eq(pointsMovement.customerId, other.id), lt(pointsMovement.points, 0)))
+      .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
+      .limit(1);
+    balances.other = 0;
+    balances.kept -= debt;
+    const moving = { companyId: last!.companyId };
+    await write({
+      ...moving,
+      customerId: other.id,
+      category: "merge_out",
+      points: debt,
+      balanceAfter: 0,
+      linkedId: survivor.id,
+      sourceKey: `merge_out:debt:${other.id}`,
+    });
+    await write({
+      ...moving,
+      customerId: survivor.id,
+      category: "merge_in",
+      points: -debt,
+      balanceAfter: balances.kept,
+      linkedId: other.id,
+      sourceKey: `merge_in:debt:${other.id}`,
+    });
   }
   return balances;
 }

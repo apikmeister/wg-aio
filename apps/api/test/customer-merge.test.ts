@@ -60,6 +60,21 @@ async function holdPoints(customerId: string, lotId: string) {
   await pg.db.insert(s.pointsHoldLot).values({ holdId: hold!.id, lotId, points: 100 });
 }
 
+// a refund clawback, which has no API yet, written to the ledger with the Debt it leaves
+async function clawedIntoDebt(customerId: string, points: number) {
+  await pg.db.insert(s.pointsMovement).values({
+    customerId,
+    type: "clawback",
+    category: "job_refund",
+    points: -points,
+    balanceAfter: -points,
+    companyId: ids.detailing,
+    at: new Date(NOW.getTime() - 60 * MINUTE),
+    sourceKey: `test:clawback:${customerId}`,
+  });
+  await pg.db.update(s.customer).set({ pointsBalance: -points }).where(eq(s.customer.id, customerId));
+}
+
 async function openRefund(jobId: string) {
   await pg.db.insert(s.refundRequest).values({
     jobId,
@@ -240,6 +255,26 @@ describe("merging Points", () => {
       ["merge", "merge_out", -200],
       ["merge", "merge_out", -300],
       ["merge", "merge_out", -600],
+    ]);
+  });
+
+  it("moves Points Debt the same way", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    await clawedIntoDebt(other.customerId, 150);
+    expect((await previewed(kept.customerId, other.customerId)).moves).toMatchObject({ debt: 150, lots: 0 });
+
+    expect((await merged(kept.customerId, other.customerId)).moved).toMatchObject({ debt: 150 });
+    const now = await profileOf(kept.customerId);
+    expect(now.points).toMatchObject({ balance: -150, debt: 150 });
+    expect(now.points.movements.map((m) => [m.type, m.category, m.points, m.balanceAfter])).toEqual([
+      ["merge", "merge_in", -150, -150],
+    ]);
+    const gone = await profileOf(other.customerId);
+    expect(gone.points).toMatchObject({ balance: 0, debt: 0 });
+    expect(gone.points.movements.map((m) => [m.type, m.category, m.points, m.balanceAfter])).toEqual([
+      ["merge", "merge_out", 150, 0],
+      ["clawback", "job_refund", -150, -150],
     ]);
   });
 });
