@@ -2,9 +2,11 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { MockPayment } from "@/components/club/mock-payment";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { CHECKOUT, checkoutBody } from "./support/club";
+import { clubBillBody } from "./support/jobs";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -211,6 +213,25 @@ describe("paying a Job's bill on the mock page", () => {
     expect(await screen.findByRole("heading", { name: "Bill paid" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to your Job" }).getAttribute("href")).toBe(`/jobs/${JOB_ID}`);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/jobs/${JOB_ID}`), { timeout: 4000 });
+  });
+
+  it("reads the Job's bill again once paid, so the Job doesn't show the old amount", async () => {
+    checkout(jobBalance());
+    backend.on("GET /api/club/jobs/{id}/bill", { status: 200, body: clubBillBody() });
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "succeeded", checkout: jobBalance({ status: "succeeded", secondsLeft: 0 }) },
+    });
+    renderInApp(
+      <>
+        <MockPayment id={CHECKOUT} />
+        <JobBillPanel jobId={JOB_ID} />
+      </>,
+    );
+    await screen.findByRole("table", { name: "Your bill" });
+    expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+    await waitFor(() => expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(2));
   });
 
   it("leads back to the Job to try again after a failure", async () => {

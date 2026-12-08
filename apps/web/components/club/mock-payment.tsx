@@ -43,6 +43,8 @@ export function MockPayment({ id }: { id: string }) {
     onSuccess: (result) => {
       queryClient.setQueryData(key, result.checkout);
       void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      if (result.checkout.job)
+        void queryClient.invalidateQueries({ queryKey: ["club", "job", result.checkout.job.id] });
     },
   });
 
