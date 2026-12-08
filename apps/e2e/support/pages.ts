@@ -22,7 +22,7 @@ export async function demoHub(browser: Browser, options: BrowserContextOptions =
   return page;
 }
 
-// back to the seed, waiting out the rate limit if an earlier beat reset a moment ago
+// back to the seed, waiting out the rate limit if a reset ran a moment ago
 export async function resetDemo(page: Page) {
   for (let attempt = 1; ; attempt++) {
     const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
@@ -65,7 +65,7 @@ export async function signInAhmad(page: Page) {
   const code = page.getByLabel("6-digit code");
   const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
   await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  // an earlier beat asked for his code a moment ago, so the next one may have to wait
+  // an earlier test may have asked for his code a moment ago, so this one may have to wait
   await expect(code.or(tooSoon)).toBeVisible();
   if (await tooSoon.isVisible()) {
     const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
@@ -109,7 +109,7 @@ export async function photoFiles(page: Page, names: string[]) {
   }));
 }
 
-// beat 2's path: Ahmad's Civic in G2 from 10:00, the Deposit paid on the mock page
+// Ahmad's Civic in G2 from 10:00, the Deposit paid on the mock page
 export async function bookTheCivic(ahmad: Page) {
   await ahmad.goto(`${origin("ORIGIN_CLUB")}/book?size=M&branch=chr&services=fine_polish,ceramic_coating`);
   await ahmad.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();

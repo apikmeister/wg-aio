@@ -15,7 +15,7 @@ import {
 
 const AHMAD_PHONE = "011-0000 1001";
 
-// beat 4's end: Amir adds a progress photo and moves the Civic on to QC
+// Amir adds a progress photo and moves the Civic on to QC
 async function amirFinishes(browser: Browser) {
   const amir = await signInStaff(browser, "Amir", "/my-jobs", PHONE);
   await amir.getByRole("link", { name: /Honda Civic FE/ }).click();
