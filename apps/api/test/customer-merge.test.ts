@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { CustomerProfile, MergePreview, MergeResult } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
-import { authApp, json, MINUTE, overHttp, PASSWORD } from "./auth-support.js";
+import { authApp, json, MINUTE, overHttp, PASSWORD, signInByOtp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, NOW, problemType } from "./billing.js";
 import { useDb } from "./db.js";
@@ -308,6 +308,66 @@ describe("the Tier after a merge", () => {
     await giveLots(other.customerId, [{ points: 100, expires: "2028-01-03" }]);
     await merged(kept.customerId, other.customerId);
     expect((await profileOf(kept.customerId)).tier).toMatchObject({ tier: "gold", qualifying: 100, history: [] });
+  });
+});
+
+describe("Logins in a merge", () => {
+  const stillSignedIn = async (who: Cookie) => (await t.get("club", "/api/club/points", { cookie: who.cookie })).status;
+
+  it("keeps the kept record's Login, disables the other's and signs it out, moving its email over", async () => {
+    const kept = await makeClubCustomer();
+    const other = await signInByOtp(t, pg.db);
+    await pg.db
+      .update(s.login)
+      .set({ email: `${other.me.id}@example.test`, emailVerifiedAt: NOW })
+      .where(eq(s.login.id, other.me.id));
+
+    expect((await merged(kept.customerId, other.me.customerId!)).moved).toMatchObject({
+      login: "disable_other",
+      emailMoves: true,
+    });
+    expect(await stillSignedIn(other)).toBe(401);
+    expect(await stillSignedIn(kept)).toBe(200);
+    expect((await profileOf(kept.customerId)).login).toEqual({
+      status: "active",
+      email: `${other.me.id}@example.test`,
+      emailVerified: true,
+    });
+    expect((await profileOf(other.me.customerId!)).login).toEqual({
+      status: "disabled",
+      email: null,
+      emailVerified: false,
+    });
+  });
+
+  it("leaves the kept Login's own email alone", async () => {
+    const kept = await signInByOtp(t, pg.db);
+    const other = await signInByOtp(t, pg.db);
+    for (const who of [kept, other]) {
+      await pg.db
+        .update(s.login)
+        .set({ email: `${who.me.id}@example.test` })
+        .where(eq(s.login.id, who.me.id));
+    }
+    expect((await merged(kept.me.customerId!, other.me.customerId!)).moved).toMatchObject({ emailMoves: false });
+    expect((await profileOf(kept.me.customerId!)).login).toMatchObject({ email: `${kept.me.id}@example.test` });
+    expect((await profileOf(other.me.customerId!)).login).toMatchObject({
+      status: "disabled",
+      email: `${other.me.id}@example.test`,
+    });
+  });
+
+  it("moves the other record's Login to the kept one when only the other has one, so they can still sign in", async () => {
+    const kept = await makeCustomer(pg.db);
+    const other = await signInByOtp(t, pg.db);
+    expect((await merged(kept.id, other.me.customerId!)).moved).toMatchObject({ login: "move_other" });
+
+    expect((await profileOf(kept.id)).login).toMatchObject({ status: "active" });
+    expect((await profileOf(other.me.customerId!)).login).toMatchObject({ status: "unclaimed" });
+    // the Login now carries the kept record's phone, so the old session ends and a fresh sign-in lands on it
+    expect(await stillSignedIn(other)).toBe(401);
+    const again = await signInByOtp(t, pg.db, kept.phone);
+    expect(again.me).toMatchObject({ id: other.me.id, customerId: kept.id });
   });
 });
 

@@ -78,6 +78,7 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps
           otherId: body.otherId,
           actor,
           now,
+          realNow: clock.realNow(),
           clientIp: c.get("clientIp"),
         }),
       "merge-blocked",

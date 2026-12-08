@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, lt, ne, notExists } from "drizzle-orm";
 import type { Login as Actor } from "../auth/permissions.js";
+import { revokeSessions } from "../auth/sessions.js";
 import { qualifyingAt, raiseTier } from "../club/tiers.js";
 import type { TierDeps } from "../club/tiers.js";
 import { lockCustomer } from "../customers.js";
@@ -10,6 +11,7 @@ import {
   customer,
   enquiry,
   job,
+  login,
   notification,
   ownershipTransfer,
   pointsLot,
@@ -23,7 +25,7 @@ import {
 } from "../db/schema/index.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
-import { holdings, mergeBlockers, mergeMoves, openLotsOf } from "./merge.js";
+import { holdings, loginPlan, loginsOf, mergeBlockers, mergeMoves, openLotsOf } from "./merge.js";
 import type { CustomerRow } from "./merge.js";
 
 export type Merging = {
@@ -31,6 +33,8 @@ export type Merging = {
   otherId: string;
   actor: Actor;
   now: Date;
+  // sessions and Logins run on real time, never the Demo Clock
+  realNow: Date;
   clientIp?: string | undefined;
 };
 
@@ -184,6 +188,43 @@ async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m
   return balances;
 }
 
+// the kept record's Login stays; the other's is disabled, or moves over when it's the only one
+async function mergeLogins(tx: Writer, deps: TierDeps, survivor: CustomerRow, other: CustomerRow, m: Merging) {
+  const logins = await loginsOf(tx, survivor.id, other.id);
+  const theirs = logins.other;
+  if (!theirs) return;
+  const { emailMoves } = loginPlan(logins);
+  if (logins.kept) {
+    await tx
+      .update(login)
+      .set({ disabledAt: m.realNow, ...(emailMoves ? { email: null, emailVerifiedAt: null } : {}) })
+      .where(eq(login.id, theirs.id));
+    if (emailMoves) {
+      await tx
+        .update(login)
+        .set({ email: theirs.email, emailVerifiedAt: theirs.emailVerifiedAt })
+        .where(eq(login.id, logins.kept.id));
+    }
+  } else {
+    // a Customer's Login carries its Customer's phone
+    await tx.update(login).set({ customerId: survivor.id, phone: survivor.phone }).where(eq(login.id, theirs.id));
+  }
+  const count = await revokeSessions(tx, theirs.id, m.realNow);
+  await deps.audit.write(
+    {
+      action: "auth.sessions_revoked",
+      actorLoginId: m.actor.id,
+      branchId: m.actor.branchId,
+      customerId: survivor.id,
+      targetType: "login",
+      targetId: theirs.id,
+      after: { count, reason: logins.kept ? "customer_merge_disabled" : "customer_merge_moved" },
+    },
+    { clientIp: m.clientIp },
+    tx,
+  );
+}
+
 // both rows locked in id order, so two merges of the same pair can't deadlock
 export async function mergeInto(tx: Writer, deps: TierDeps, m: Merging) {
   const [first, second] = [m.survivorId, m.otherId].sort();
@@ -224,6 +265,7 @@ export async function mergeInto(tx: Writer, deps: TierDeps, m: Merging) {
     actorLoginId: m.actor.id,
     reason: "merge",
   });
+  await mergeLogins(tx, deps, survivor, other, m);
 
   const reread = async (id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
   const after = {
