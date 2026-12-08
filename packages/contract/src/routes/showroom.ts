@@ -3,6 +3,7 @@ import { ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
+import { Phone } from "./auth.js";
 import { Translated } from "./public.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -108,4 +109,53 @@ export const enquiryCloseRoute = createRoute({
     ...adminRefusals("No such Enquiry"),
     409: problemResponse("Already closed"),
   },
+});
+
+// what Sales may see of a Customer: no detailing history, Jobs, photos or Points ledger
+export const SalesCustomer = z
+  .strictObject({
+    id: z.uuid(),
+    name: z.string(),
+    // in full: this is Sales' own buyer
+    phone: z.string(),
+    // nothing while in Points Debt
+    spendablePoints: z.number().int(),
+    pointsDebt: z.boolean(),
+    // active Vouchers usable at Wheelersgate Automotives, soonest expiry first
+    vouchers: z.array(
+      z.strictObject({
+        id: z.uuid(),
+        name: Translated.nullable(),
+        valueSen: z.number().int(),
+        expiresAt: z.iso.datetime(),
+      }),
+    ),
+    carsBought: z.array(
+      z.strictObject({
+        carSaleId: z.uuid(),
+        listingId: z.uuid(),
+        title: z.string(),
+        priceSen: z.number().int(),
+        soldAt: z.iso.datetime(),
+      }),
+    ),
+  })
+  .openapi("SalesCustomer");
+
+export const BuyerLookupBody = z.strictObject({ phone: Phone }).openapi("BuyerLookupBody");
+
+export const BuyerLookup = z
+  .discriminatedUnion("status", [
+    z.strictObject({ status: z.literal("found"), customer: SalesCustomer }),
+    z.strictObject({ status: z.literal("not_found") }),
+  ])
+  .openapi("BuyerLookup");
+
+export const buyerLookupRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/buyer-lookup",
+  summary: "Find a car buyer by phone, with the limited Customer view Sales may see. Each find is audited.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(BuyerLookupBody) },
+  responses: { 200: ok("Found or not", BuyerLookup), ...adminRefusals("Not found") },
 });

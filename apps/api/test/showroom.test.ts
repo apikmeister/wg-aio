@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
@@ -14,7 +15,7 @@ const pg = useDb();
 const web = await startFakeWeb();
 afterAll(() => web.stop());
 const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
-const { staff } = billingWorld(pg, t);
+const { ids, staff, ownManager, auditFor, giveLots, giveVoucher } = billingWorld(pg, t);
 
 type Listing = { id: string; status: string; priceSen: number; vehicle: { make: string; model: string } };
 type Status = (typeof s.listing.$inferInsert)["status"];
@@ -202,5 +203,84 @@ describe("Enquiries", () => {
     const again = await close();
     expect(again.status).toBe(409);
     expect(await problemType(again)).toBe("/problems/enquiry-closed");
+  });
+});
+
+const lookUp = (phone: string, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/showroom/buyer-lookup", { cookie: who.cookie, body: { phone } });
+
+const createCustomer = (body: Record<string, unknown>, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/customers", { cookie: who.cookie, body });
+
+// a RM1,000-off-your-next-car Voucher, the kind usable at Wheelersgate Automotives
+const carVoucher = (customerId: string, valueSen = 100_000) =>
+  giveVoucher(customerId, { companyId: ids.automotives, covers: { valueSen } });
+
+describe("finding the buyer", () => {
+  it("shows Sales only the limited view: name, phone, spendable Points, car Vouchers and cars bought", async () => {
+    const buyer = await makeCustomer(pg.db, { name: "Ahmad Rizal", tier: "gold" });
+    await giveLots(buyer.id, [
+      { points: 3460, expires: "2028-01-15" },
+      { points: 500, expires: "2028-03-01", status: "pending" },
+    ]);
+    const forCar = await carVoucher(buyer.id);
+    await giveVoucher(buyer.id, { covers: { valueSen: 2000 } });
+    const res = await lookUp(buyer.phone);
+    expect(res.status).toBe(200);
+    const body = await json<{ status: string; customer: Record<string, unknown> }>(res);
+    expect(body).toEqual({
+      status: "found",
+      customer: {
+        id: buyer.id,
+        name: "Ahmad Rizal",
+        phone: buyer.phone,
+        spendablePoints: 3460,
+        pointsDebt: false,
+        vouchers: [
+          { id: forCar.id, name: { en: "RM20 off" }, valueSen: 100_000, expiresAt: forCar.expiresAt.toISOString() },
+        ],
+        carsBought: [],
+      },
+    });
+    expect(await auditFor(buyer.id, "customer.view")).toEqual([
+      expect.objectContaining({ actor_login_id: staff.sales.id, after: { via: "showroom" } }),
+    ]);
+  });
+
+  it("says not_found for a phone nobody has, and Sales creates the buyer", async () => {
+    const phone = fakePhone();
+    const missing = await lookUp(phone);
+    expect(missing.status).toBe(200);
+    expect(await json(missing)).toEqual({ status: "not_found" });
+
+    const made = await createCustomer({ phone, name: "Tan Mei Ling", messageLanguage: "zh-CN" });
+    expect(made.status).toBe(201);
+    const created = await json<{ id: string }>(made);
+    expect(created).toEqual({
+      id: expect.any(String),
+      name: "Tan Mei Ling",
+      phone,
+      messageLanguage: "zh-CN",
+      tier: "silver",
+    });
+    expect(await auditFor(created.id, "customer.create")).toEqual([
+      expect.objectContaining({ actor_login_id: staff.sales.id, after: { via: "admin", messageLanguage: "zh-CN" } }),
+    ]);
+    expect(await json(await lookUp(phone))).toMatchObject({
+      status: "found",
+      customer: { id: created.id, spendablePoints: 0, vouchers: [], carsBought: [] },
+    });
+
+    const again = await createCustomer({ phone, name: "Someone Else", messageLanguage: "en" }, staff.desk);
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/customer-exists");
+  });
+
+  it("flags Points Debt, which leaves nothing to spend", async () => {
+    const buyer = await makeCustomer(pg.db);
+    await pg.db.update(s.customer).set({ pointsBalance: -300 }).where(eq(s.customer.id, buyer.id));
+    expect(await json(await lookUp(buyer.phone))).toMatchObject({
+      customer: { spendablePoints: 0, pointsDebt: true },
+    });
   });
 });
