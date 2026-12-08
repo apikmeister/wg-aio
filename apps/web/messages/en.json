@@ -257,7 +257,9 @@
       "garage": "Garage",
       "viewBooking": "View Booking",
       "seePoints": "See your Points",
-      "seeTier": "Tier and benefits"
+      "seeTier": "Tier and benefits",
+      "momentBody": "Your Qualifying Points took you from {from} to {to}.",
+      "momentLink": "See your new benefits"
     },
     "points": {
       "title": "Points",

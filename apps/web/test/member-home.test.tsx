@@ -5,7 +5,7 @@ import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
 import { MemberPrefs } from "@/components/club/prefs";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { ME, NEXT_VISIT, VEHICLES, X5, homeBody } from "./support/club";
+import { ME, NEXT_VISIT, VEHICLES, X5, homeBody, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -62,6 +62,24 @@ describe("the Member home", () => {
     const card = await screen.findByRole("region", { name: "Points" });
     expect(within(card).getByRole("link", { name: "See your Points" }).getAttribute("href")).toBe("/points");
     expect(within(card).getByRole("link", { name: "Tier and benefits" }).getAttribute("href")).toBe("/tier");
+  });
+
+  it("shows a move up to a new Tier as soon as it happens, leading into the Tier page", async () => {
+    backend.on("GET /api/club/tier", { status: 200, body: tierBody() });
+    renderInApp(<MemberHome />);
+    const moment = await screen.findByRole("region", { name: "You're Platinum" });
+    expect(within(moment).getByText("Your Qualifying Points took you from Gold to Platinum.")).toBeTruthy();
+    expect(within(moment).getByRole("link", { name: "See your new benefits" }).getAttribute("href")).toBe("/tier");
+    expect(backend.callsTo("POST /api/club/tier/seen")).toHaveLength(0);
+  });
+
+  it("has no Tier moment once it's been seen", async () => {
+    backend.on("GET /api/club/tier", { status: 200, body: tierBody({ moment: null }) });
+    renderInApp(<MemberHome />);
+    await screen.findByRole("region", { name: "Points" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/tier")).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole("region", { name: /^You're/ })).toBeNull();
   });
 
   it("says when there's no Booking yet and offers to book", async () => {

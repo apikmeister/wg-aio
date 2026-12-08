@@ -258,7 +258,9 @@
       "garage": "Garaj",
       "viewBooking": "Lihat Tempahan",
       "seePoints": "Lihat Mata anda",
-      "seeTier": "Tahap dan faedah"
+      "seeTier": "Tahap dan faedah",
+      "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}.",
+      "momentLink": "Lihat faedah baharu anda"
     },
     "points": {
       "title": "Mata",

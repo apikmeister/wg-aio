@@ -258,7 +258,9 @@
       "garage": "车库",
       "viewBooking": "查看预约",
       "seePoints": "查看积分",
-      "seeTier": "等级与权益"
+      "seeTier": "等级与权益",
+      "momentBody": "您的定级积分让您从{from}升级至{to}。",
+      "momentLink": "查看新权益"
     },
     "points": {
       "title": "积分",

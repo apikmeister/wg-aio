@@ -16,6 +16,13 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+// cards that take their border colour from the caller: border-border, border-accent and so on
+export const heroCard = "flex flex-col gap-3 rounded-[var(--radius)] border bg-surface p-5 text-surface-foreground";
+export const panelCard = "flex flex-col gap-2 rounded-[var(--radius)] border bg-surface p-4";
+
+export const dividedList =
+  "flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface";
+
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
   "w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";

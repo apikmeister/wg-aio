@@ -57,6 +57,11 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await ahmad.goto(club("/"));
   const card = ahmad.getByRole("region", { name: "Points" });
   await expect(card).toContainText(/1,121 Points pending, available Sat, 19 Dec 2026/);
+  // the Pending Points already count, so Qualifying crosses 10,000 and home says so
+  const moment = ahmad.getByRole("region", { name: "You're Platinum" });
+  await expect(moment).toContainText("from Gold to Platinum");
+  await fitsThePhone(ahmad);
+
   await card.getByRole("link", { name: "See your Points" }).click();
   await expect(ahmad).toHaveURL(club("/points"));
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
@@ -66,24 +71,30 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await expect(ahmad.getByRole("region", { name: "History" }).getByRole("listitem").first()).toContainText("+1,121");
   await fitsThePhone(ahmad);
 
-  // the Pending Points already count, so Qualifying crosses 10,000
-  const seen = ahmad.waitForResponse((r) => r.url().endsWith("/api/club/tier/seen") && r.ok());
-  await ahmad.goto(club("/tier"));
-  const moment = ahmad.getByRole("region", { name: "You're Platinum" });
+  // back Home the moment is still waiting, since he hasn't closed it
+  await ahmad.getByRole("link", { name: /Back to Home/ }).click();
+  await moment.getByRole("link", { name: "See your new benefits" }).click();
+  await expect(ahmad).toHaveURL(club("/tier"));
   await expect(moment).toContainText("from Gold to Platinum");
   await expect(ahmad.getByRole("region", { name: "Your Tier" })).toContainText(
     "10,261 Qualifying Points in the last 12 months",
   );
   await fitsThePhone(ahmad);
+  const seen = ahmad.waitForResponse((r) => r.url().endsWith("/api/club/tier/seen") && r.ok());
+  await moment.getByRole("button", { name: "Got it" }).click();
   await seen;
+  await expect(moment).toHaveCount(0);
 
-  // shown once: it doesn't come back
+  // closed once, it doesn't come back
   await ahmad.reload();
   await expect(ahmad.getByRole("region", { name: "Your Tier" })).toContainText("Platinum");
   await expect(moment).toHaveCount(0);
+  await ahmad.getByRole("link", { name: /Back to Home/ }).click();
+  await expect(card).toBeVisible();
+  await expect(moment).toHaveCount(0);
 
   // a week on, the sale can't be refunded any more and the Points are spendable
-  await ahmad.goto(club("/points"));
+  await card.getByRole("link", { name: "See your Points" }).click();
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
   await sevenDaysLater(ahmad);
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("2,581");

@@ -7,13 +7,13 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { Section } from "@/components/club/parts";
+import { Section, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { localName, vehicleName } from "@/lib/club";
+import { TIER_KEY, localName, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
@@ -29,6 +29,7 @@ export function MemberHome() {
   return (
     <>
       <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
+      <TierMoment />
       <PointsCard home={home.data} />
       <NextVisitCard visit={home.data.nextVisit} />
       <Section title={t("garage")}>
@@ -38,6 +39,28 @@ export function MemberHome() {
         <SignOutButton site="club" />
       </div>
     </>
+  );
+}
+
+// a move up not yet seen; it stays until the Member closes it on the Tier page
+function TierMoment() {
+  const t = useTranslations("club");
+  const id = useId();
+  const tier = useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
+  const moment = tier.data?.moment;
+  if (!moment) return null;
+  return (
+    <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>
+      <h2 id={id} className="wg-display text-2xl font-bold">
+        {t("tier.momentTitle", { tier: t(`tiers.${moment.toTier}`) })}
+      </h2>
+      <p className="text-sm">
+        {t("home.momentBody", { from: t(`tiers.${moment.fromTier}`), to: t(`tiers.${moment.toTier}`) })}
+      </p>
+      <Link href="/tier" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
+        {t("home.momentLink")}
+      </Link>
+    </section>
   );
 }
 
