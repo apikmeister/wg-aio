@@ -435,3 +435,132 @@ describe("recording a car sale", () => {
     expect(await tierOf(m)).toMatchObject({ tier: "platinum", qualifying: 10688 });
   });
 });
+
+describe("the sale rules", () => {
+  // the preview and the sale refuse the same way, and nothing moves
+  async function refusedBoth(choice: Omit<SaleBody, "payments">, slug: string) {
+    const quoted = await preview(choice);
+    expect(quoted.status, `preview ${slug}`).toBe(422);
+    expect(await problemType(quoted)).toBe(`/problems/${slug}`);
+    const sold = await sell(choice);
+    expect(sold.status, `sale ${slug}`).toBe(422);
+    expect(await problemType(sold)).toBe(`/problems/${slug}`);
+  }
+
+  it("caps the Points discount at RM2,000, in steps of 20 from 100, within what's spendable", async () => {
+    const car = await makeListing();
+    const rich = await makeCustomer(pg.db);
+    await giveLots(rich.id, [{ points: 50_000, expires: "2028-06-01" }]);
+    const choice = (points: number) => ({ listingId: car.id, buyerCustomerId: rich.id, points });
+    const atCap = await preview(choice(40_000));
+    expect(atCap.status).toBe(200);
+    expect(await json(atCap)).toMatchObject({ pointsValueSen: 200_000, maxPoints: 40_000, spendablePoints: 50_000 });
+    await refusedBoth(choice(40_020), "points-over-cap");
+    await refusedBoth(choice(110), "points-steps");
+    await refusedBoth(choice(80), "points-steps");
+
+    const modest = await makeCustomer(pg.db);
+    await giveLots(modest.id, [{ points: 3460, expires: "2028-06-01" }]);
+    await refusedBoth({ listingId: car.id, buyerCustomerId: modest.id, points: 3480 }, "not-enough-points");
+
+    const owing = await makeCustomer(pg.db);
+    await giveLots(owing.id, [{ points: 400, expires: "2028-06-01" }]);
+    await pg.db.update(s.customer).set({ pointsBalance: -100 }).where(eq(s.customer.id, owing.id));
+    await refusedBoth({ listingId: car.id, buyerCustomerId: owing.id, points: 100 }, "points-debt");
+
+    expect((await listings(staff.sales, "?status=available")).map((l) => l.id)).toContain(car.id);
+    expect(await json(await lookUp(rich.phone))).toMatchObject({ customer: { spendablePoints: 50_000 } });
+  });
+
+  it("takes only an active Automotives Voucher of the buyer's", async () => {
+    const car = await makeListing();
+    const buyer = await makeCustomer(pg.db);
+    const other = await makeCustomer(pg.db);
+    const vouchers = [
+      await giveVoucher(buyer.id, { covers: { valueSen: 2000 } }),
+      await carVoucher(other.id),
+      await giveVoucher(buyer.id, { companyId: ids.automotives, covers: { valueSen: 100_000 }, status: "cancelled" }),
+      await giveVoucher(buyer.id, {
+        companyId: ids.automotives,
+        covers: { valueSen: 100_000 },
+        expiresAt: new Date(myt("2026-12-01 12:00")),
+      }),
+    ];
+    for (const v of vouchers) {
+      await refusedBoth(
+        { listingId: car.id, buyerCustomerId: buyer.id, points: 0, voucherId: v.id },
+        "voucher-not-usable",
+      );
+    }
+  });
+
+  it("sells only an Available or Reserved car", async () => {
+    const buyer = await makeCustomer(pg.db);
+    for (const status of ["sold", "draft"] as const) {
+      const car = await makeListing({ status });
+      await refusedBoth({ listingId: car.id, buyerCustomerId: buyer.id, points: 0 }, "listing-not-available");
+    }
+    const reserved = await makeListing({ status: "reserved" });
+    expect((await sell({ listingId: reserved.id, buyerCustomerId: buyer.id, points: 0 })).status).toBe(201);
+    const again = await sell({ listingId: reserved.id, buyerCustomerId: (await makeCustomer(pg.db)).id, points: 0 });
+    expect(again.status).toBe(422);
+    expect(await problemType(again)).toBe("/problems/listing-not-available");
+  });
+
+  it("needs bank transfer, financing or card payments that add up exactly to the net amount", async () => {
+    const car = await makeListing();
+    const buyer = await makeCustomer(pg.db);
+    const off = [
+      [{ method: "bank_transfer", amountSen: 16_879_999, reference: "TT-1" }],
+      [{ method: "financing", amountSen: 16_880_001, reference: "LN-1" }],
+      [
+        { method: "card", amountSen: 1_000_000, reference: "CARD-1" },
+        { method: "financing", amountSen: 15_000_000, reference: "LN-2" },
+      ],
+    ];
+    for (const payments of off) {
+      const res = await sell({ listingId: car.id, buyerCustomerId: buyer.id, points: 0, payments });
+      expect(res.status).toBe(422);
+      expect(await problemType(res)).toBe("/problems/payments-mismatch");
+    }
+    expect((await listings(staff.sales, "?status=available")).map((l) => l.id)).toContain(car.id);
+    expect(await json(await lookUp(buyer.phone))).toMatchObject({ customer: { carsBought: [] } });
+  });
+
+  it("previews without changing anything", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    await giveLots(m.customerId, [{ points: 3460, expires: "2028-06-01" }]);
+    const rm1000 = await carVoucher(m.customerId);
+    const choice = { listingId: car.id, buyerCustomerId: m.customerId, points: 3000, voucherId: rm1000.id };
+    expect((await preview(choice)).status).toBe(200);
+    expect((await preview(choice)).status).toBe(200);
+    expect(await pointsOf(m)).toMatchObject({ balance: 3460, spendable: 3460, pendingTotal: 0, movements: [] });
+    expect(await json(await lookUp(m.phone))).toMatchObject({ customer: { vouchers: [{ id: rm1000.id }] } });
+    expect((await listings(staff.sales, "?status=available")).map((l) => l.id)).toContain(car.id);
+    expect(await inbox(m.customerId)).toEqual([]);
+  });
+
+  it("rejects money and methods the contract doesn't allow", async () => {
+    const car = await makeListing();
+    const buyer = await makeCustomer(pg.db);
+    const choice = { listingId: car.id, buyerCustomerId: buyer.id, points: 0 };
+    const bad: Record<string, unknown>[] = [
+      { ...choice, payments: [{ method: "duitnow_qr", amountSen: 16_880_000, reference: "X" }] },
+      { ...choice, payments: [{ method: "card", amountSen: 16_880_000 }] },
+      { ...choice, payments: [] },
+      { ...choice, netSen: 100, payments: C200_PAID },
+      { ...choice, points: -20, payments: C200_PAID },
+      { ...choice, listingId: "C200", payments: C200_PAID },
+    ];
+    for (const body of bad) {
+      const res = await t.post("admin", "/api/admin/showroom/sales", { cookie: staff.sales.cookie, body });
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(await problemType(res)).toBe("/problems/validation");
+    }
+    const priced = await preview({ ...choice, priceSen: 1 } as never);
+    expect(priced.status).toBe(400);
+    const unknown = await preview({ listingId: car.id, buyerCustomerId: car.id, points: 0 });
+    expect(unknown.status).toBe(404);
+  });
+});
