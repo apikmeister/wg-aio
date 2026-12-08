@@ -223,6 +223,35 @@ describe("taking Points away", () => {
   });
 });
 
+describe("the audit trail", () => {
+  it("records raising, applying, approving and rejecting, with who asked and who decided", async () => {
+    const m = await makeClubCustomer();
+    await raise(compensation(m.customerId, 200));
+    const approved = await json<Adjustment>(await raise(compensation(m.customerId, 900)));
+    await decide(approved.id, { decision: "approve", password: PASSWORD });
+    const rejected = await json<Adjustment>(await raise(compensation(m.customerId, 1000)));
+    await decide(rejected.id, { decision: "reject", password: PASSWORD });
+
+    const res = await t.get("admin", `/api/admin/audit?customerId=${m.customerId}`, { cookie: staff.owner.cookie });
+    const entries = (await json<{ entries: Json[] }>(res)).entries;
+    const who = (e: Json) => [
+      e.action,
+      (e.actor as { id: string } | null)?.id,
+      (e.approver as { id: string } | null)?.id ?? null,
+      (e.after as { points: number }).points,
+    ];
+    expect(entries.map(who)).toEqual([
+      ["points.adjustment_reject", staff.owner.id, null, 1000],
+      ["points.adjustment_request", staff.manager.id, null, 1000],
+      ["points.adjust", staff.manager.id, staff.owner.id, 900],
+      ["points.adjustment_request", staff.manager.id, null, 900],
+      ["points.adjust", staff.manager.id, null, 200],
+    ]);
+    expect(entries.every((e) => e.reason === "Missed a panel, customer came back")).toBe(true);
+    expect(entries.every((e) => (e.branch as { id: string }).id === ids.branch)).toBe(true);
+  });
+});
+
 describe("the queue", () => {
   it("shows a Branch Manager only what their own Branch raised, and the Owner everything", async () => {
     const m = await makeClubCustomer();
