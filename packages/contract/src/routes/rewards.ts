@@ -68,6 +68,13 @@ export const ClubVoucher = z
 
 export const RewardRedeemed = z.strictObject({ voucher: ClubVoucher, spendable: points }).openapi("RewardRedeemed");
 
+export const ClubVouchers = z
+  .strictObject({
+    // usable ones first, soonest expiry first; then the rest, latest expiry first
+    vouchers: z.array(ClubVoucher),
+  })
+  .openapi("ClubVouchers");
+
 const customerRefusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
@@ -98,4 +105,14 @@ export const clubRewardRedeemRoute = createRoute({
     404: problemResponse("No Customer for this session, or no such active Reward"),
     422: problemResponse("Not enough spendable Points, or Points Debt"),
   },
+});
+
+export const clubVouchersRoute = createRoute({
+  method: "get",
+  path: "/api/club/vouchers",
+  summary:
+    "The signed-in Customer's Voucher wallet: where each Voucher can be used, what it covers, its expiry and status, and the QR of each one that can still be used",
+  security: [{ apiKey: [] }],
+  request: { query: noQuery },
+  responses: { 200: { description: "Vouchers", ...json(ClubVouchers) }, ...customerRefusals },
 });

@@ -6405,6 +6405,21 @@
         ],
         "additionalProperties": false
       },
+      "ClubVouchers": {
+        "type": "object",
+        "properties": {
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubVoucher"
+            }
+          }
+        },
+        "required": [
+          "vouchers"
+        ],
+        "additionalProperties": false
+      },
       "CounterCheckout": {
         "type": "object",
         "properties": {
@@ -18766,6 +18781,68 @@
           },
           "429": {
             "description": "Locked",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/vouchers": {
+      "get": {
+        "summary": "The signed-in Customer's Voucher wallet: where each Voucher can be used, what it covers, its expiry and status, and the QR of each one that can still be used",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vouchers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubVouchers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {
