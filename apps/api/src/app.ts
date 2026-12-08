@@ -6,6 +6,7 @@ import { healthRoute, runDueRoute } from "@wg/contract";
 import type { AuditWriter } from "./audit.js";
 import type { CacheRefresher } from "./cache.js";
 import { adjustmentRoutes } from "./adjustments/routes.js";
+import { auditLogRoutes } from "./audit-log/routes.js";
 import { authRoutes } from "./auth/routes.js";
 import { bookingChangeRoutes } from "./bookings/changes.js";
 import { checkoutRoutes } from "./bookings/checkouts.js";
@@ -161,6 +162,7 @@ export function createApp(config: Config, deps: Deps) {
   clubPointsRoutes(app, deps);
   reportRoutes(app, deps);
   adjustmentRoutes(app, config, deps);
+  auditLogRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 

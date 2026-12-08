@@ -2360,6 +2360,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The audit log, newest first on the Demo Clock, a page at a time. The Owner sees all of it, a Branch Manager only their own Branch's entries. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from?: string;
+                    /** @description Last MYT day, on the Demo Clock */
+                    to?: string;
+                    /** @description The person who acted */
+                    actorId?: string;
+                    customerId?: string;
+                    action?: string;
+                    /** @description The Owner may pick a Branch; a Branch Manager only their own */
+                    branchId?: string;
+                    cursor?: string;
+                    /** @description Defaults to 50 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of entries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without the audit log, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/board": {
         parameters: {
             query?: never;
@@ -10156,6 +10233,61 @@ export interface components {
         AgreedWorkSendBody: {
             /** @enum {string} */
             mode: "send_to_customer" | "confirmed_in_person";
+        };
+        AuditPage: {
+            entries: components["schemas"]["AuditEntryView"][];
+            nextCursor: string | null;
+        };
+        AuditEntryView: {
+            id: number;
+            /** @example points.adjust */
+            action: string;
+            /** @description Null for the system */
+            actor: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            approver: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            branch: {
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["Translated"];
+            } | null;
+            /** @description Who the action concerned */
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            target: {
+                type: string;
+                /** Format: uuid */
+                id: string | null;
+            } | null;
+            /** @description Never secrets or full phone numbers */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Never secrets or full phone numbers */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description When it really happened
+             */
+            realAt: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's time then; the same as realAt outside Demo Mode
+             */
+            demoAt: string;
         };
         Board: {
             /**
