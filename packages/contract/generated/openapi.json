@@ -8122,6 +8122,20 @@
         ],
         "additionalProperties": false
       },
+      "VoucherScanBody": {
+        "type": "object",
+        "properties": {
+          "voucherToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "voucherToken"
+        ],
+        "additionalProperties": false
+      },
       "WalkIn": {
         "type": "object",
         "properties": {
@@ -16974,6 +16988,109 @@
           },
           "409": {
             "description": "Not a no-show, or its Bay time has been taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/voucher-scan": {
+      "post": {
+        "summary": "Check a scanned Voucher QR against a Ready Job's bill before paying: what it takes off and the most Points allowed with it. Nothing is used yet.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherScanBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Voucher as it applies to this bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillVoucher"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't Ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such Voucher, not this Customer's, not usable on this bill, or one is already used",
             "content": {
               "application/problem+json": {
                 "schema": {

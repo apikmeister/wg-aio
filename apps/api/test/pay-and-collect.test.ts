@@ -55,6 +55,8 @@ const admin = {
     t.get(site, `/api/admin/jobs/${id}/bill`, { cookie: who.cookie }),
   counter: (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
     t.post(site, `/api/admin/jobs/${id}/counter-checkout`, { cookie: who.cookie, body }),
+  scan: (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
+    t.post(site, `/api/admin/jobs/${id}/voucher-scan`, { cookie: who.cookie, body }),
   void: (id: string, body: unknown, who: Cookie = staff.desk, site: Site = "admin") =>
     t.post(site, `/api/admin/payments/${id}/void`, { cookie: who.cookie, body }),
   collect: (id: string, who: Cookie = staff.desk, site: Site = "admin") =>
@@ -453,6 +455,33 @@ describe("paying at the counter", () => {
       expect.objectContaining({ kind: "deposit", channel: "online", amountSen: 10000, voidReason: null }),
       expect.objectContaining({ kind: "balance", channel: "counter", amountSen: 89750 }),
     ]);
+  });
+
+  it("turns a scanned Voucher QR into what it takes off this bill, before anything is paid", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    const { token, row } = await scannable(m.customerId);
+    const res = await admin.scan(job.id, { voucherToken: token });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ id: row.id, kind: "reward", valueSen: 2000, maxPoints: 3460 });
+    expect(await voucherRow(row.id)).toMatchObject({ status: "active" });
+
+    const refused = async (res: Response, slug: string) => {
+      expect(res.status, slug).toBe(422);
+      expect(await problemType(res)).toBe(`/problems/${slug}`);
+    };
+    await refused(await admin.scan(job.id, { voucherToken: "voucher-qr-nobody-has-this" }), "voucher-not-usable");
+    const stranger = await makeClubCustomer();
+    const theirs = await scannable(stranger.customerId);
+    await refused(await admin.scan(job.id, { voucherToken: theirs.token }), "voucher-not-usable");
+    await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, status: "used", usedOnJobId: job.id });
+    await refused(await admin.scan(job.id, { voucherToken: token }), "voucher-already-used");
+
+    for (const who of [staff.detailer, staff.sales, staff.otherManager]) {
+      expect((await admin.scan(job.id, { voucherToken: token }, who)).status).toBe(403);
+    }
+    expect((await admin.scan(job.id, { voucherToken: token }, m, "club")).status).toBe(403);
+    expect((await admin.scan(job.id, { voucherToken: "" })).status).toBe(400);
+    expect((await admin.scan((await makeJob({ step: "qc" })).id, { voucherToken: token })).status).toBe(409);
   });
 
   it("refuses payments that don't add up to what's due", async () => {

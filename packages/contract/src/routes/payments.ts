@@ -4,7 +4,7 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { SetPinBody } from "./auth.js";
-import { JobBill } from "./bill.js";
+import { BillVoucher, JobBill } from "./bill.js";
 import { AdminJob } from "./jobs.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -55,6 +55,10 @@ export const CounterCheckout = z
   })
   .openapi("CounterCheckout");
 
+export const VoucherScanBody = z
+  .strictObject({ voucherToken: CounterCheckoutBody.shape.voucherToken.unwrap() })
+  .openapi("VoucherScanBody");
+
 export const PaymentVoidBody = z
   .strictObject({
     approverLoginId: z.uuid(),
@@ -75,6 +79,21 @@ export const adminJobBillRoute = createRoute({
     200: ok("The bill", AdminJobBill),
     ...jobRefusals,
     409: problemResponse("The Job isn't Ready"),
+  },
+});
+
+export const voucherScanRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/voucher-scan",
+  summary:
+    "Check a scanned Voucher QR against a Ready Job's bill before paying: what it takes off and the most Points allowed with it. Nothing is used yet.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(VoucherScanBody) },
+  responses: {
+    200: ok("The Voucher as it applies to this bill", BillVoucher),
+    ...jobRefusals,
+    409: problemResponse("The Job isn't Ready"),
+    422: problemResponse("No such Voucher, not this Customer's, not usable on this bill, or one is already used"),
   },
 });
 

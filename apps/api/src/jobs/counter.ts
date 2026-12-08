@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, asc, eq, ne, or } from "drizzle-orm";
-import { adminJobBillRoute, counterCheckoutRoute, paymentVoidRoute } from "@wg/contract";
+import { adminJobBillRoute, counterCheckoutRoute, paymentVoidRoute, voucherScanRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { verifyManagerPin } from "../auth/pin.js";
@@ -38,6 +38,23 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .where(paymentsOf(row))
       .orderBy(asc(payment.paidAt), asc(payment.id));
     return c.json({ bill: billView(await loadBill(db, row, acting.now)), payments: payments.map(paymentView) }, 200);
+  });
+
+  app.openapi(voucherScanRoute, async (c) => {
+    const lookup = await jobFor(c, c.req.valid("param").id, "checkout.counter");
+    if ("refused" in lookup) return lookup.refused;
+    const { row, acting } = lookup;
+    const notNow = refuseAtStep(c, row.step, { at: ["ready"] });
+    if (notNow) return notNow;
+    const [scanned] = await db
+      .select({ id: voucher.id })
+      .from(voucher)
+      .where(eq(voucher.tokenHash, sha256(c.req.valid("json").voucherToken)));
+    const bill = billView(await loadBill(db, row, acting.now));
+    if (bill.voucherUsed) return problem(c, 422, "voucher-already-used");
+    const usable = bill.vouchers.find((v) => v.id === scanned?.id);
+    if (!usable) return problem(c, 422, "voucher-not-usable");
+    return c.json(usable, 200);
   });
 
   app.openapi(counterCheckoutRoute, async (c) => {
