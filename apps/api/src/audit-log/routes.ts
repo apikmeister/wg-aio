@@ -1,9 +1,10 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { auditLogRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
+import { branchRef } from "../club/branch-ref.js";
 import { auditLog, branch, customer, login } from "../db/schema/index.js";
 import { badCursor, decodeCursor, encodeCursor, micros } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
@@ -39,7 +40,7 @@ export function auditLogRoutes(app: OpenAPIHono<AppEnv>, { db }: Pick<Deps, "db"
         demoMicros,
         actorName: sql<string | null>`coalesce(${actor.staffDisplayName}, ${actorCustomer.name})`,
         approverName: approver.staffDisplayName,
-        branch: { id: branch.id, name: branch.name },
+        branch: { id: branch.id, code: branch.code, name: branch.name },
         customerName: customer.name,
       })
       .from(auditLog)
@@ -51,7 +52,8 @@ export function auditLogRoutes(app: OpenAPIHono<AppEnv>, { db }: Pick<Deps, "db"
       .where(
         and(
           branchId ? eq(auditLog.branchId, branchId) : undefined,
-          q.actorId ? eq(auditLog.actorLoginId, q.actorId) : undefined,
+          // a person is in an entry whether they did it or approved it
+          q.actorId ? or(eq(auditLog.actorLoginId, q.actorId), eq(auditLog.approverLoginId, q.actorId)) : undefined,
           q.customerId ? eq(auditLog.customerId, q.customerId) : undefined,
           q.action ? eq(auditLog.action, q.action) : undefined,
           q.from ? gte(auditLog.demoAt, mytAt(q.from)) : undefined,
@@ -73,7 +75,7 @@ export function auditLogRoutes(app: OpenAPIHono<AppEnv>, { db }: Pick<Deps, "db"
           action: e.action,
           actor: e.actorLoginId ? { id: e.actorLoginId, name: r.actorName } : null,
           approver: e.approverLoginId ? { id: e.approverLoginId, name: r.approverName } : null,
-          branch: r.branch?.id ? { id: r.branch.id, name: r.branch.name as { en: string } } : null,
+          branch: r.branch ? branchRef(r.branch) : null,
           customer: e.customerId ? { id: e.customerId, name: r.customerName } : null,
           target: e.targetType ? { type: e.targetType, id: e.targetId } : null,
           before: e.before as Snapshot,

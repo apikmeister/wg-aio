@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { AuditEntryView } from "@wg/contract";
-import { json, overHttp } from "./auth-support.js";
+import { json, overHttp, PASSWORD } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, problemType } from "./billing.js";
 import { useDb } from "./db.js";
@@ -74,6 +74,24 @@ describe("the audit log", () => {
     const signIns = await entries(staff.owner, `action=auth.sign_in&actorId=${staff.desk.id}`);
     expect(signIns.length).toBeGreaterThan(0);
     expect(signIns.every((e) => e.action === "auth.sign_in" && e.actor?.id === staff.desk.id)).toBe(true);
+  });
+
+  it("finds a person whether they acted or approved", async () => {
+    const m = await makeClubCustomer();
+    const raised = await json<{ id: string }>(await adjust(m.customerId, 700));
+    const approved = await t.post("admin", `/api/admin/adjustments/${raised.id}/decide`, {
+      cookie: staff.owner.cookie,
+      body: { decision: "approve", password: PASSWORD },
+    });
+    expect(approved.status).toBe(200);
+
+    const query = `action=points.adjust&customerId=${m.customerId}`;
+    for (const person of [staff.manager.id, staff.owner.id]) {
+      expect(await entries(staff.owner, `${query}&actorId=${person}`)).toEqual([
+        expect.objectContaining({ actor: expect.objectContaining({ id: staff.manager.id }) }),
+      ]);
+    }
+    expect((await entries(staff.owner, `${query}&actorId=${staff.desk.id}`)).length).toBe(0);
   });
 
   it("pages newest first by Demo Clock time, without repeats or gaps", async () => {

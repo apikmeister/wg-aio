@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { problemResponse } from "../problem.js";
 import { Myt } from "../shared.js";
-import { Translated } from "./public.js";
+import { BranchRef } from "./club.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Named = z.strictObject({ id: z.uuid(), name: z.string().nullable() });
@@ -16,7 +16,7 @@ export const AuditEntryView = z
     action: z.string().openapi({ example: "points.adjust" }),
     actor: Named.nullable().openapi({ description: "Null for the system" }),
     approver: Named.nullable(),
-    branch: z.strictObject({ id: z.uuid(), name: Translated }).nullable(),
+    branch: BranchRef.nullable(),
     customer: Named.nullable().openapi({ description: "Who the action concerned" }),
     target: z.strictObject({ type: z.string(), id: z.uuid().nullable() }).nullable(),
     before: Snapshot,
@@ -31,7 +31,7 @@ export const AuditQuery = z
   .strictObject({
     from: z.iso.date().optional().openapi({ description: "First MYT day, on the Demo Clock" }),
     to: z.iso.date().optional().openapi({ description: "Last MYT day, on the Demo Clock" }),
-    actorId: z.uuid().optional().openapi({ description: "The person who acted" }),
+    actorId: z.uuid().optional().openapi({ description: "The person who acted or approved" }),
     customerId: z.uuid().optional(),
     action: z
       .string()
