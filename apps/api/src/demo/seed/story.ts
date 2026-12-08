@@ -720,6 +720,7 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
       companyId: COMPANY.detailing,
       kind: "welcome_ceramic",
       covers: { serviceId: serviceId("ceramic_coating") },
+      issuedForCarSaleId: saleId,
       pointsSpent: 0,
       tokenHash: seedHash(`voucher:welcome:${key}`),
       expiresAt: addMonths(soldAt, 6),
