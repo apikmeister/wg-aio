@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, lt, ne, notExists } from "drizzle-orm";
 import type { Login as Actor } from "../auth/permissions.js";
-import type { AuditWriter } from "../audit.js";
+import { qualifyingAt, raiseTier } from "../club/tiers.js";
+import type { TierDeps } from "../club/tiers.js";
 import { lockCustomer } from "../customers.js";
 import {
   adjustmentRequest,
@@ -184,7 +185,7 @@ async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m
 }
 
 // both rows locked in id order, so two merges of the same pair can't deadlock
-export async function mergeInto(tx: Writer, deps: { audit: AuditWriter }, m: Merging) {
+export async function mergeInto(tx: Writer, deps: TierDeps, m: Merging) {
   const [first, second] = [m.survivorId, m.otherId].sort();
   const locked = [await lockCustomer(tx, first!), await lockCustomer(tx, second!)];
   const survivor = locked.find((r) => r.id === m.survivorId)!;
@@ -199,12 +200,30 @@ export async function mergeInto(tx: Writer, deps: { audit: AuditWriter }, m: Mer
   const balances = await moveLots(tx, survivor, other, m);
   await tx
     .update(customer)
-    .set({ pointsBalance: balances.other, pointsPending: other.pointsPending - balances.pending })
+    .set({
+      pointsBalance: balances.other,
+      pointsPending: other.pointsPending - balances.pending,
+      qualifyingPoints12m: await qualifyingAt(tx, other.id, m.now),
+    })
     .where(eq(customer.id, other.id));
+  // the other record now counts toward the kept one's Qualifying Points
+  const qualifying = await qualifyingAt(tx, survivor.id, m.now);
   await tx
     .update(customer)
-    .set({ pointsBalance: balances.kept, pointsPending: survivor.pointsPending + balances.pending })
+    .set({
+      pointsBalance: balances.kept,
+      pointsPending: survivor.pointsPending + balances.pending,
+      qualifyingPoints12m: qualifying,
+    })
     .where(eq(customer.id, survivor.id));
+  await raiseTier(tx, deps, {
+    customerId: survivor.id,
+    from: survivor.tier,
+    qualifying,
+    at: m.now,
+    actorLoginId: m.actor.id,
+    reason: "merge",
+  });
 
   const reread = async (id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
   const after = {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { CustomerProfile, MergePreview, MergeResult } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
-import { authApp, json, MINUTE, PASSWORD } from "./auth-support.js";
+import { authApp, json, MINUTE, overHttp, PASSWORD } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, NOW, problemType } from "./billing.js";
 import { useDb } from "./db.js";
@@ -12,6 +12,8 @@ import { makeCustomer } from "./fixtures.js";
 const pg = useDb();
 const t = authApp(pg);
 const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
+
+const { tierOf } = overHttp(t);
 
 type Preview = z.infer<typeof MergePreview>;
 type Profile = z.infer<typeof CustomerProfile>;
@@ -276,6 +278,36 @@ describe("merging Points", () => {
       ["merge", "merge_out", 150, 0],
       ["clawback", "job_refund", -150, -150],
     ]);
+  });
+});
+
+describe("the Tier after a merge", () => {
+  it("counts both records' Qualifying Points, used-up Lots too, and raises the Tier now", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    await giveLots(kept.customerId, [{ points: 1000, expires: "2028-01-03" }]);
+    const [, spent] = await giveLots(other.customerId, [
+      { points: 1200, expires: "2028-01-03" },
+      { points: 1000, expires: "2028-01-03" },
+    ]);
+    await pg.db.update(s.pointsLot).set({ remaining: 0, status: "closed" }).where(eq(s.pointsLot.id, spent!));
+    await pg.db.update(s.customer).set({ pointsBalance: 1200 }).where(eq(s.customer.id, other.customerId));
+
+    await merged(kept.customerId, other.customerId);
+    expect((await profileOf(kept.customerId)).tier).toMatchObject({
+      tier: "gold",
+      qualifying: 3200,
+      history: [{ fromTier: "silver", toTier: "gold", reason: "merge", at: "2026-12-12T08:00:00+08:00" }],
+    });
+    expect(await tierOf(kept)).toMatchObject({ tier: "gold", qualifying: 3200 });
+  });
+
+  it("leaves a drop for the monthly check", async () => {
+    const kept = await makeClubCustomer("en", "gold");
+    const other = await makeClubCustomer();
+    await giveLots(other.customerId, [{ points: 100, expires: "2028-01-03" }]);
+    await merged(kept.customerId, other.customerId);
+    expect((await profileOf(kept.customerId)).tier).toMatchObject({ tier: "gold", qualifying: 100, history: [] });
   });
 });
 
