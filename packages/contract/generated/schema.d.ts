@@ -8450,6 +8450,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/customers/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a Customer Merge would move to the record kept, and anything blocking it */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The record that's kept */
+                    survivorId: string;
+                    /** @description The record merged into it */
+                    otherId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MergePreview"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not a Branch Manager or the Owner, or either record is the actor's own */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge two Customer records after password re-entry. The record kept gets the other's Vehicles, history, Lots (with their expiry) and Debt; the other points to it from then on. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MergeBody"];
+                };
+            };
+            responses: {
+                /** @description Merged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MergeResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not a Branch Manager or the Owner, either record is the actor's own, or a wrong password */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Blocked: a Points hold, an open Refund Request or a record already merged */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Locked after too many wrong passwords */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/my-jobs/{id}": {
         parameters: {
             query?: never;
@@ -13773,6 +13944,81 @@ export interface components {
         ListingStatusBody: {
             /** @enum {string} */
             status: "draft" | "available" | "reserved";
+        };
+        MergePreview: {
+            survivor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Masked */
+                phone: string;
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+            };
+            other: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Masked */
+                phone: string;
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+            };
+            moves: components["schemas"]["MergeMoves"];
+            /** @description Empty when the merge can go ahead */
+            blockers: components["schemas"]["MergeBlocker"][];
+        };
+        MergeMoves: {
+            vehicles: number;
+            bookings: number;
+            jobs: number;
+            vouchers: number;
+            /** @description Open Lots, each closed and made again on the record kept */
+            lots: number;
+            /** @description Spendable Points in those Lots */
+            points: number;
+            pendingPoints: number;
+            /** @description Points Debt that moves */
+            debt: number;
+            /**
+             * @description disable_other: both have a Login and the other's is disabled; move_other: only the other has one and it moves
+             * @enum {string}
+             */
+            login: "none" | "disable_other" | "move_other";
+            /** @description The other Login's email moves to the kept Login, which has none */
+            emailMoves: boolean;
+        };
+        MergeBlocker: {
+            /** @enum {string} */
+            reason: "points_on_hold" | "refund_open" | "already_merged";
+            /** Format: uuid */
+            customerId: string;
+        };
+        MergeResult: {
+            /** Format: uuid */
+            survivorId: string;
+            /** Format: uuid */
+            otherId: string;
+            moved: components["schemas"]["MergeMoves"];
+        };
+        MergeBody: {
+            /**
+             * Format: uuid
+             * @description The record that's kept
+             */
+            survivorId: string;
+            /**
+             * Format: uuid
+             * @description The record merged into it
+             */
+            otherId: string;
+            /** @description Re-entered for this merge */
+            password: string;
+            /**
+             * @description The actor saw the warning
+             * @enum {boolean}
+             */
+            confirmed: true;
         };
         DetailerJob: {
             /** Format: uuid */

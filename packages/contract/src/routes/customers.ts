@@ -229,3 +229,98 @@ export const blackInviteRoute = createRoute({
     409: problemResponse("The record was merged into another"),
   },
 });
+
+export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"] as const;
+export const MERGE_LOGINS = ["none", "disable_other", "move_other"] as const;
+
+const MergePair = {
+  survivorId: z.uuid().openapi({ description: "The record that's kept" }),
+  otherId: z.uuid().openapi({ description: "The record merged into it" }),
+};
+const twoRecords = (p: { survivorId: string; otherId: string }) => p.survivorId !== p.otherId;
+const notTheSame = { message: "Pick two different records", path: ["otherId"] };
+
+export const MergePreviewQuery = z.strictObject(MergePair).refine(twoRecords, notTheSame).openapi("MergePreviewQuery");
+
+const MergeSide = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  phone: z.string().openapi({ description: "Masked" }),
+  tier: z.enum(TIERS),
+});
+
+export const MergeMoves = z
+  .strictObject({
+    vehicles: z.number().int(),
+    bookings: z.number().int(),
+    jobs: z.number().int(),
+    vouchers: z.number().int(),
+    lots: z.number().int().openapi({ description: "Open Lots, each closed and made again on the record kept" }),
+    points: z.number().int().openapi({ description: "Spendable Points in those Lots" }),
+    pendingPoints: z.number().int(),
+    debt: z.number().int().openapi({ description: "Points Debt that moves" }),
+    login: z.enum(MERGE_LOGINS).openapi({
+      description:
+        "disable_other: both have a Login and the other's is disabled; move_other: only the other has one and it moves",
+    }),
+    emailMoves: z.boolean().openapi({ description: "The other Login's email moves to the kept Login, which has none" }),
+  })
+  .openapi("MergeMoves");
+
+export const MergeBlocker = z
+  .strictObject({ reason: z.enum(MERGE_BLOCKERS), customerId: z.uuid() })
+  .openapi("MergeBlocker");
+
+export const MergePreview = z
+  .strictObject({
+    survivor: MergeSide,
+    other: MergeSide,
+    moves: MergeMoves,
+    blockers: z.array(MergeBlocker).openapi({ description: "Empty when the merge can go ahead" }),
+  })
+  .openapi("MergePreview");
+
+const mergeRefusals = {
+  ...adminRefusals("No such Customer"),
+  403: problemResponse("Not the admin site, not a Branch Manager or the Owner, or either record is the actor's own"),
+};
+
+export const mergePreviewRoute = createRoute({
+  method: "get",
+  path: "/api/admin/customers/merge-preview",
+  summary: "What a Customer Merge would move to the record kept, and anything blocking it",
+  security: [{ apiKey: [] }],
+  request: { query: MergePreviewQuery },
+  responses: { 200: { description: "The preview", ...json(MergePreview) }, ...mergeRefusals },
+});
+
+export const MergeBody = z
+  .strictObject({
+    ...MergePair,
+    password: z.string().min(1).max(256).openapi({ description: "Re-entered for this merge" }),
+    confirmed: z.literal(true).openapi({ description: "The actor saw the warning" }),
+  })
+  .refine(twoRecords, notTheSame)
+  .openapi("MergeBody");
+
+export const MergeResult = z
+  .strictObject({ survivorId: z.uuid(), otherId: z.uuid(), moved: MergeMoves })
+  .openapi("MergeResult");
+
+export const mergeRoute = createRoute({
+  method: "post",
+  path: "/api/admin/customers/merge",
+  summary:
+    "Merge two Customer records after password re-entry. The record kept gets the other's Vehicles, history, Lots (with their expiry) and Debt; the other points to it from then on.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(MergeBody) },
+  responses: {
+    200: { description: "Merged", ...json(MergeResult) },
+    ...mergeRefusals,
+    403: problemResponse(
+      "Not the admin site, not a Branch Manager or the Owner, either record is the actor's own, or a wrong password",
+    ),
+    409: problemResponse("Blocked: a Points hold, an open Refund Request or a record already merged"),
+    429: problemResponse("Locked after too many wrong passwords"),
+  },
+});

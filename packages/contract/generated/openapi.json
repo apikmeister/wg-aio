@@ -8933,6 +8933,229 @@
         ],
         "additionalProperties": false
       },
+      "MergePreview": {
+        "type": "object",
+        "properties": {
+          "survivor": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Masked"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone",
+              "tier"
+            ],
+            "additionalProperties": false
+          },
+          "other": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Masked"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone",
+              "tier"
+            ],
+            "additionalProperties": false
+          },
+          "moves": {
+            "$ref": "#/components/schemas/MergeMoves"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeBlocker"
+            },
+            "description": "Empty when the merge can go ahead"
+          }
+        },
+        "required": [
+          "survivor",
+          "other",
+          "moves",
+          "blockers"
+        ],
+        "additionalProperties": false
+      },
+      "MergeMoves": {
+        "type": "object",
+        "properties": {
+          "vehicles": {
+            "type": "integer"
+          },
+          "bookings": {
+            "type": "integer"
+          },
+          "jobs": {
+            "type": "integer"
+          },
+          "vouchers": {
+            "type": "integer"
+          },
+          "lots": {
+            "type": "integer",
+            "description": "Open Lots, each closed and made again on the record kept"
+          },
+          "points": {
+            "type": "integer",
+            "description": "Spendable Points in those Lots"
+          },
+          "pendingPoints": {
+            "type": "integer"
+          },
+          "debt": {
+            "type": "integer",
+            "description": "Points Debt that moves"
+          },
+          "login": {
+            "type": "string",
+            "enum": [
+              "none",
+              "disable_other",
+              "move_other"
+            ],
+            "description": "disable_other: both have a Login and the other's is disabled; move_other: only the other has one and it moves"
+          },
+          "emailMoves": {
+            "type": "boolean",
+            "description": "The other Login's email moves to the kept Login, which has none"
+          }
+        },
+        "required": [
+          "vehicles",
+          "bookings",
+          "jobs",
+          "vouchers",
+          "lots",
+          "points",
+          "pendingPoints",
+          "debt",
+          "login",
+          "emailMoves"
+        ],
+        "additionalProperties": false
+      },
+      "MergeBlocker": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "points_on_hold",
+              "refund_open",
+              "already_merged"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "customerId"
+        ],
+        "additionalProperties": false
+      },
+      "MergeResult": {
+        "type": "object",
+        "properties": {
+          "survivorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moved": {
+            "$ref": "#/components/schemas/MergeMoves"
+          }
+        },
+        "required": [
+          "survivorId",
+          "otherId",
+          "moved"
+        ],
+        "additionalProperties": false
+      },
+      "MergeBody": {
+        "type": "object",
+        "properties": {
+          "survivorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record that's kept"
+          },
+          "otherId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record merged into it"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Re-entered for this merge"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The actor saw the warning"
+          }
+        },
+        "required": [
+          "survivorId",
+          "otherId",
+          "password",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      },
       "DetailerJob": {
         "type": "object",
         "properties": {
@@ -20688,6 +20911,184 @@
           },
           "409": {
             "description": "The Listing is sold",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/merge-preview": {
+      "get": {
+        "summary": "What a Customer Merge would move to the record kept, and anything blocking it",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record that's kept"
+            },
+            "required": true,
+            "description": "The record that's kept",
+            "name": "survivorId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record merged into it"
+            },
+            "required": true,
+            "description": "The record merged into it",
+            "name": "otherId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not a Branch Manager or the Owner, or either record is the actor's own",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/merge": {
+      "post": {
+        "summary": "Merge two Customer records after password re-entry. The record kept gets the other's Vehicles, history, Lots (with their expiry) and Debt; the other points to it from then on.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not a Branch Manager or the Owner, either record is the actor's own, or a wrong password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Blocked: a Points hold, an open Refund Request or a record already merged",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
             "content": {
               "application/problem+json": {
                 "schema": {
