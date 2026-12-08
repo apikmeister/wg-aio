@@ -2045,31 +2045,19 @@
       "steps": {
         "wash": {
           "name": "Clean",
-          "ticks": [
-            "Hand wash",
-            "Wheels and tyres",
-            "Vacuum inside"
-          ]
+          "ticks": ["Hand wash", "Wheels and tyres", "Vacuum inside"]
         },
         "seal": {
           "name": "Clean + beading",
-          "ticks": [
-            "Clean, plus Hydro Sealant",
-            "Protects for weeks"
-          ]
+          "ticks": ["Clean, plus Hydro Sealant", "Protects for weeks"]
         },
         "polish": {
           "name": "Gloss back",
-          "ticks": [
-            "Swirls polished out"
-          ]
+          "ticks": ["Swirls polished out"]
         },
         "ceramic": {
           "name": "Gloss that lasts",
-          "ticks": [
-            "Gloss back, plus ceramic",
-            "Our longest protection"
-          ]
+          "ticks": ["Gloss back, plus ceramic", "Our longest protection"]
         }
       },
       "shine": "Shine {level} of 4",

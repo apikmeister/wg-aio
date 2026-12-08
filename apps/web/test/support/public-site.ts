@@ -67,7 +67,12 @@ export const CATALOGUE_SERVICES = [
   priced(7011, "sanitising", ["Sanitising Treatment", "Rawatan Sanitasi", "杀菌消毒"], [51, 61, 71, 81]),
   quoted(7012, "partial_ppf", ["Partial PPF", "PPF Separa", "局部漆面保护膜"], 159900),
   quoted(7013, "full_ppf", ["Full Car PPF", "PPF Penuh", "全车漆面保护膜"], 299900),
-  quoted(7014, "headlight_mirror_ppf", ["Headlights & Side Mirrors PPF", "PPF Lampu & Cermin Sisi", "大灯与后视镜保护膜"], 39900),
+  quoted(
+    7014,
+    "headlight_mirror_ppf",
+    ["Headlights & Side Mirrors PPF", "PPF Lampu & Cermin Sisi", "大灯与后视镜保护膜"],
+    39900,
+  ),
   quoted(7015, "window_film", ["Window Film", "Filem Tingkap", "车窗隔热膜"], null),
 ];
 

@@ -29,7 +29,11 @@ export function HandoffDialog({
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-sm text-pretty text-muted">{t("body")}</p>
             {carried && (
-              <div role="group" aria-label={t("carried", { size: carried.size })} className="rounded-xl bg-default p-4 text-sm">
+              <div
+                role="group"
+                aria-label={t("carried", { size: carried.size })}
+                className="rounded-xl bg-default p-4 text-sm"
+              >
                 <p className="text-muted">{t("carried", { size: carried.size })}</p>
                 <p className="mt-1">{carried.services.join(" + ")}</p>
                 <p className="wg-display mt-2 text-lg font-semibold tabular-nums">

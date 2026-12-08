@@ -2,13 +2,27 @@
 
 import { useState } from "react";
 import { buttonVariants } from "@heroui/styles";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { EstimateTray } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
+import { PriceBay } from "@/components/public/price-bay";
 import { SiteHeader } from "@/components/public/site-header";
-import type { ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
+import { localName } from "@/lib/club";
+import { formatPrice } from "@/lib/format";
+import { NO_CHOICE, chosenCodes, handoffHref, listTotal, priceOf } from "@/lib/public-site";
+import type {
+  Choice,
+  ClockNow,
+  Loaded,
+  PublicBranches,
+  PublicCatalogue,
+  PublicListings,
+  SizeClass,
+} from "@/lib/public-site";
 
 export function PublicHome({
   clubOrigin,
+  catalogue,
 }: {
   clubOrigin: string;
   catalogue: Loaded<PublicCatalogue>;
@@ -16,19 +30,58 @@ export function PublicHome({
   listings: Loaded<PublicListings>;
   clock: Loaded<ClockNow>;
 }) {
+  const t = useTranslations("public.prices");
+  const locale = useLocale();
+  const [size, setSize] = useState<SizeClass>("M");
+  const [choice, setChoice] = useState<Choice>(NO_CHOICE);
   const [handoff, setHandoff] = useState(false);
 
+  const services = catalogue.data?.services ?? [];
+  const codes = chosenCodes(services, choice, size);
+  const lines = codes.map((code) => ({
+    code,
+    name: localName(services.find((s) => s.code === code)!.name, locale),
+    priceSen: priceOf(services, code, size)!,
+  }));
+  const totalSen = listTotal(services, codes, size);
+
   return (
-    <div id="top" className="flex flex-1 flex-col">
+    <div id="top" className={`flex flex-1 flex-col ${codes.length > 0 ? "pb-32" : ""}`}>
       <SiteHeader onClub={() => setHandoff(true)} />
       <main className="flex flex-1 flex-col">
         <Hero />
+        <PriceBay
+          catalogue={catalogue}
+          size={size}
+          onSize={setSize}
+          choice={choice}
+          onChoice={setChoice}
+          quoteHref={new URL("/quotes/new", clubOrigin).toString()}
+          onClub={() => setHandoff(true)}
+        />
       </main>
+      {codes.length > 0 && (
+        <EstimateTray
+          size={size}
+          lines={lines}
+          totalSen={totalSen}
+          onClear={() => setChoice(NO_CHOICE)}
+          onBook={() => setHandoff(true)}
+        />
+      )}
       <HandoffDialog
         isOpen={handoff}
         onClose={() => setHandoff(false)}
-        href={`${clubOrigin}/book`}
-        carried={null}
+        href={handoffHref(clubOrigin, size, codes)}
+        carried={
+          codes.length > 0
+            ? {
+                size: t(`sizes.${size}.name`),
+                services: lines.map((l) => l.name),
+                estimate: formatPrice(totalSen, locale),
+              }
+            : null
+        }
       />
     </div>
   );
@@ -41,7 +94,10 @@ function Hero() {
   return (
     <section className="dark wg-dark relative overflow-hidden border-b border-white/10 bg-[#0b0b0c] text-[#efebe2]">
       <div role="img" aria-label={t("photo")} className="h-[64svh] min-h-[28rem] w-full bg-[#151517]" />
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/40 to-transparent" />
+      <div
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/40 to-transparent"
+      />
       <div className="absolute inset-x-0 bottom-0">
         <div className="mx-auto max-w-6xl px-4 pb-12 md:px-6">
           <h1 className="wg-display max-w-3xl text-4xl leading-[1.04] font-semibold text-balance md:text-6xl">

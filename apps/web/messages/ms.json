@@ -2046,31 +2046,19 @@
       "steps": {
         "wash": {
           "name": "Bersih",
-          "ticks": [
-            "Cucian tangan",
-            "Rim dan tayar",
-            "Vakum dalaman"
-          ]
+          "ticks": ["Cucian tangan", "Rim dan tayar", "Vakum dalaman"]
         },
         "seal": {
           "name": "Bersih + manik air",
-          "ticks": [
-            "Bersih, dengan Hydro Sealant",
-            "Melindungi berminggu-minggu"
-          ]
+          "ticks": ["Bersih, dengan Hydro Sealant", "Melindungi berminggu-minggu"]
         },
         "polish": {
           "name": "Kilat semula",
-          "ticks": [
-            "Calar halus digilap keluar"
-          ]
+          "ticks": ["Calar halus digilap keluar"]
         },
         "ceramic": {
           "name": "Kilat tahan lama",
-          "ticks": [
-            "Kilat semula, dengan seramik",
-            "Perlindungan paling lama kami"
-          ]
+          "ticks": ["Kilat semula, dengan seramik", "Perlindungan paling lama kami"]
         }
       },
       "shine": "Kilat {level} daripada 4",
