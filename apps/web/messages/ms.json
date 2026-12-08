@@ -1897,5 +1897,49 @@
     "emptyTitle": "Belum ada permohonan pelarasan",
     "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
     "older": "Muat permohonan lebih lama"
+  },
+  "security": {
+    "title": "Keselamatan log masuk",
+    "lead": "Siapa yang log masuk, siapa yang gagal, dan setiap sesi yang masih dibuka di WG Admin dan WG Club. Masa di sini ialah masa sebenar, bukan Jam Demo.",
+    "recent": "Log masuk terkini",
+    "noLogin": "Tiada Login yang sepadan",
+    "unnamed": "Tanpa nama",
+    "kind": {
+      "sign_in": "Log masuk",
+      "sign_in_failed": "Log masuk gagal",
+      "locked": "Dikunci",
+      "sessions_revoked": "Sesi ditamatkan"
+    },
+    "noEvents": "Belum ada log masuk",
+    "lockouts": "Kuncian",
+    "lockoutsLead": "Log masuk yang dikunci selepas terlalu banyak cubaan salah. Ia dibuka semula dengan sendirinya.",
+    "noLockouts": "Tiada kuncian kebelakangan ini",
+    "scope": {
+      "identifier": "Dikunci mengikut nama log masuk",
+      "ip": "Dikunci mengikut alamat rangkaian",
+      "password": "Masukan semula kata laluan dikunci"
+    },
+    "activeOn": "Aktif di {site}",
+    "noSessions": "Tiada sesiapa log masuk di sini",
+    "member": "Ahli",
+    "thisSession": "Sesi ini",
+    "unknownDevice": "Peranti tidak diketahui",
+    "times": "Log masuk {signedIn} · Aktif terakhir {lastSeen}",
+    "revoke": "Tarik balik",
+    "revokeFor": "Tarik balik sesi {name}",
+    "ended": "Sesi {name} di {site} telah ditamatkan.",
+    "problems": {
+      "not-found": "Sesi itu sudah tamat."
+    },
+    "baselineTitle": "Asas keselamatan",
+    "baselineLead": "Peraturan yang dikuatkuasakan pelayan pada setiap log masuk, seperti yang dilaporkannya.",
+    "baseline": {
+      "password": "Kata laluan sekurang-kurangnya {length} aksara, di-hash dengan argon2id.",
+      "lockout": "Log masuk dikunci selama {minutes} minit selepas {attempts} cubaan gagal, mengikut nama log masuk dan alamat rangkaian.",
+      "otp": "Kod log masuk ialah {digits} digit, sah selama {minutes} minit dan membenarkan {attempts} cubaan.",
+      "club": "Sesi WG Club kekal {days} hari dari lawatan terakhir.",
+      "admin": "Sesi WG Admin kekal paling lama {hours} jam, dan tamat selepas {idle} minit tidak aktif.",
+      "reauth": "Meluluskan Mata melebihi {limit}, Bayaran balik, pertukaran peranan dan suntingan harga meminta kata laluan semula selepas {minutes} minit."
+    }
   }
 }

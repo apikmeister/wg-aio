@@ -1897,5 +1897,49 @@
     "emptyTitle": "暂无调整申请",
     "emptyBody": "分店经理申请超出其权限的积分时，申请会在这里等待。",
     "older": "加载更早的申请"
+  },
+  "security": {
+    "title": "登录安全",
+    "lead": "谁登录了、谁登录失败，以及 WG Admin 和 WG Club 上仍然有效的所有会话。这里的时间是真实时间，不是演示时钟。",
+    "recent": "最近登录",
+    "noLogin": "无匹配的账户",
+    "unnamed": "未命名",
+    "kind": {
+      "sign_in": "登录",
+      "sign_in_failed": "登录失败",
+      "locked": "已锁定",
+      "sessions_revoked": "会话已结束"
+    },
+    "noEvents": "暂无登录记录",
+    "lockouts": "锁定",
+    "lockoutsLead": "因错误次数过多而被锁定的登录，会自动解锁。",
+    "noLockouts": "最近没有锁定",
+    "scope": {
+      "identifier": "按登录名锁定",
+      "ip": "按网络地址锁定",
+      "password": "重新输入密码已锁定"
+    },
+    "activeOn": "{site} 上的活跃会话",
+    "noSessions": "这里没有人登录",
+    "member": "会员",
+    "thisSession": "当前会话",
+    "unknownDevice": "未知设备",
+    "times": "登录于 {signedIn} · 最后活动 {lastSeen}",
+    "revoke": "撤销",
+    "revokeFor": "撤销 {name} 的会话",
+    "ended": "已结束 {name} 在 {site} 上的会话。",
+    "problems": {
+      "not-found": "该会话已经结束。"
+    },
+    "baselineTitle": "安全基线",
+    "baselineLead": "服务器对每次登录执行的规则，按其报告列出。",
+    "baseline": {
+      "password": "密码至少 {length} 个字符，使用 argon2id 加密存储。",
+      "lockout": "连续 {attempts} 次失败后，按登录名和网络地址锁定 {minutes} 分钟。",
+      "otp": "登录验证码为 {digits} 位数字，{minutes} 分钟内有效，可尝试 {attempts} 次。",
+      "club": "WG Club 会话自最后一次访问起保持 {days} 天。",
+      "admin": "WG Admin 会话最长 {hours} 小时，闲置 {idle} 分钟后结束。",
+      "reauth": "批准超过 {limit} 的积分、退款、角色变更和价格修改时，超过 {minutes} 分钟需重新输入密码。"
+    }
   }
 }

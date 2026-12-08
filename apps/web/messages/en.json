@@ -1896,5 +1896,49 @@
     "emptyTitle": "No Adjustment Requests yet",
     "emptyBody": "When a Branch Manager asks for more Points than they may give, the request waits here.",
     "older": "Load older requests"
+  },
+  "security": {
+    "title": "Sign-in security",
+    "lead": "Who signed in, who couldn't, and every session still open on WG Admin and WG Club. Times here are real, never the Demo Clock.",
+    "recent": "Recent sign-ins",
+    "noLogin": "No matching Login",
+    "unnamed": "Unnamed",
+    "kind": {
+      "sign_in": "Signed in",
+      "sign_in_failed": "Sign-in failed",
+      "locked": "Locked out",
+      "sessions_revoked": "Sessions ended"
+    },
+    "noEvents": "No sign-ins yet",
+    "lockouts": "Lockouts",
+    "lockoutsLead": "Sign-ins locked after too many wrong tries. They unlock on their own.",
+    "noLockouts": "No lockouts lately",
+    "scope": {
+      "identifier": "Locked by the sign-in name",
+      "ip": "Locked by network address",
+      "password": "Password re-entry locked"
+    },
+    "activeOn": "Active on {site}",
+    "noSessions": "No one is signed in here",
+    "member": "Member",
+    "thisSession": "This session",
+    "unknownDevice": "Unknown device",
+    "times": "Signed in {signedIn} · Last active {lastSeen}",
+    "revoke": "Revoke",
+    "revokeFor": "Revoke {name}'s session",
+    "ended": "Ended {name}'s session on {site}.",
+    "problems": {
+      "not-found": "That session has already ended."
+    },
+    "baselineTitle": "Security baseline",
+    "baselineLead": "The rules the server enforces on every sign-in, as it reports them.",
+    "baseline": {
+      "password": "Passwords are at least {length} characters, hashed with argon2id.",
+      "lockout": "Sign-in locks for {minutes} minutes after {attempts} failed tries, per sign-in name and per network address.",
+      "otp": "Sign-in codes are {digits} digits, last {minutes} minutes and allow {attempts} tries.",
+      "club": "WG Club sessions last {days} days from the last visit.",
+      "admin": "WG Admin sessions last {hours} hours at most, and end after {idle} minutes idle.",
+      "reauth": "Approving Points over {limit}, Refunds, role changes and price edits ask for the password again after {minutes} minutes."
+    }
   }
 }

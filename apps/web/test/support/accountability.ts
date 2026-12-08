@@ -66,6 +66,76 @@ export function adjustmentBody(over: Record<string, unknown> = {}) {
   };
 }
 
+export const SESSION = { owner: id(2501), siewLing: id(2502), ahmad: id(2503) };
+
+export function securityBody(over: Record<string, unknown> = {}) {
+  return {
+    events: [
+      {
+        id: 7003,
+        kind: "locked",
+        login: null,
+        site: "club",
+        scope: "identifier",
+        at: myt("2026-12-08", "13:58"),
+      },
+      {
+        id: 7002,
+        kind: "sign_in_failed",
+        login: { id: SIEW_LING, name: "Siew Ling" },
+        site: "admin",
+        scope: null,
+        at: myt("2026-12-08", "13:40"),
+      },
+      {
+        id: 7001,
+        kind: "sign_in",
+        login: { id: OWNER, name: "Owner (demo)" },
+        site: "admin",
+        scope: null,
+        at: myt("2026-12-08", "13:30"),
+      },
+    ],
+    sessions: [
+      {
+        id: SESSION.ahmad,
+        site: "club",
+        login: { id: AHMAD, name: "Ahmad Rizal", role: null },
+        device: "Mozilla/5.0 (iPhone)",
+        createdAt: myt("2026-12-08", "13:35"),
+        lastSeenAt: myt("2026-12-08", "14:10"),
+        current: false,
+      },
+      {
+        id: SESSION.siewLing,
+        site: "admin",
+        login: { id: SIEW_LING, name: "Siew Ling", role: "branch_manager" },
+        device: null,
+        createdAt: myt("2026-12-08", "13:41"),
+        lastSeenAt: myt("2026-12-08", "14:05"),
+        current: false,
+      },
+      {
+        id: SESSION.owner,
+        site: "admin",
+        login: { id: OWNER, name: "Owner (demo)", role: "owner" },
+        device: "Mozilla/5.0 (Macintosh)",
+        createdAt: myt("2026-12-08", "13:30"),
+        lastSeenAt: myt("2026-12-08", "14:12"),
+        current: true,
+      },
+    ],
+    baseline: {
+      passwordMinLength: 10,
+      signInLockout: { attempts: 5, minutes: 15 },
+      otp: { digits: 6, expiryMinutes: 5, attempts: 3 },
+      sessions: { clubDays: 30, adminHours: 12, adminIdleMinutes: 30 },
+      reauthMinutes: 5,
+    },
+    ...over,
+  };
+}
+
 export const AHMAD_POINTS = entryBody({
   id: 9003,
   action: "points.spend",
