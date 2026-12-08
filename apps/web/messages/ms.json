@@ -1912,8 +1912,8 @@
     },
     "noEvents": "Belum ada log masuk",
     "lockouts": "Kuncian",
-    "lockoutsLead": "Log masuk yang dikunci selepas terlalu banyak cubaan salah. Ia dibuka semula dengan sendirinya.",
-    "noLockouts": "Tiada kuncian kebelakangan ini",
+    "lockoutsLead": "Log masuk yang sedang dikunci selepas terlalu banyak cubaan salah. Setiap satu dibuka semula dengan sendirinya pada masa yang ditunjukkan.",
+    "noLockouts": "Tiada sesiapa yang dikunci",
     "scope": {
       "identifier": "Dikunci mengikut nama log masuk",
       "ip": "Dikunci mengikut alamat rangkaian",
@@ -1935,12 +1935,21 @@
     "baselineLead": "Peraturan yang dikuatkuasakan pelayan pada setiap log masuk, seperti yang dilaporkannya.",
     "baseline": {
       "password": "Kata laluan sekurang-kurangnya {length} aksara, di-hash dengan argon2id.",
-      "lockout": "Log masuk dikunci selama {minutes} minit selepas {attempts} cubaan gagal, mengikut nama log masuk dan alamat rangkaian.",
+      "lockout": "Log masuk dikunci selama {minutes} minit selepas {attempts} kata laluan salah untuk satu nama log masuk, atau {addressAttempts} dari satu alamat rangkaian.",
       "otp": "Kod log masuk ialah {digits} digit, sah selama {minutes} minit dan membenarkan {attempts} cubaan.",
       "club": "Sesi WG Club kekal {days} hari dari lawatan terakhir.",
       "admin": "Sesi WG Admin kekal paling lama {hours} jam, dan tamat selepas {idle} minit tidak aktif.",
-      "reauth": "Meluluskan Mata melebihi {limit}, Bayaran balik, pertukaran peranan dan suntingan harga meminta kata laluan semula selepas {minutes} minit."
-    }
+      "reauth": "Kata laluan perlu dimasukkan semula dalam {minutes} minit terakhir untuk:",
+      "reauthFor": {
+        "adjustments_over_limit": "meluluskan Permohonan pelarasan melebihi {limit}, dan pelarasan Pemilik sendiri melebihi {limit}",
+        "staff_role_change": "pertukaran peranan Kakitangan",
+        "refund_approval": "meluluskan Permohonan bayaran balik",
+        "customer_merge": "Penggabungan Pelanggan",
+        "terms_and_prices": "suntingan Terma Tempahan atau harga",
+        "manager_pin": "menetapkan PIN Pengurus"
+      }
+    },
+    "unlocksAt": "Dibuka pada {time}"
   },
   "howBuilt": {
     "title": "Cara ia dibina dan dijalankan",

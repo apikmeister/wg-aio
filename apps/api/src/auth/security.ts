@@ -1,13 +1,21 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { LOCK_SCOPES, SESSION_SITES, sessionRevokeRoute, securityRoute } from "@wg/contract";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import {
+  ADJUSTMENT_LIMIT,
+  LOCK_SCOPES,
+  REAUTH_ACTIONS,
+  SESSION_SITES,
+  securityBaselineRoute,
+  sessionRevokeRoute,
+  securityRoute,
+} from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import { auditLog, customer, login, session } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { DAY, HOUR, MINUTE, mytIso } from "../time.js";
 import type { AuthKit } from "./kit.js";
-import { SIGN_IN_ID } from "./limits.js";
+import { REAUTH, SIGN_IN_ID, SIGN_IN_IP } from "./limits.js";
 import { OTP_MAX_ATTEMPTS, OTP_TTL_MS } from "./otp.js";
 import { PASSWORD_MIN_LENGTH } from "./password.js";
 import { can } from "./permissions.js";
@@ -24,18 +32,26 @@ const EVENTS = {
 } as const;
 type Action = keyof typeof EVENTS;
 
+// how long each kind of lockout lasts from the moment it locked
+const LOCK_MS = { identifier: SIGN_IN_ID.windowMs, ip: SIGN_IN_IP.windowMs, password: REAUTH.windowMs };
+const LONGEST_LOCK = Math.max(...Object.values(LOCK_MS));
+
 const pick = <T extends string>(options: readonly T[], value: unknown) => options.find((o) => o === value) ?? null;
 
 const BASELINE = {
   passwordMinLength: PASSWORD_MIN_LENGTH,
-  signInLockout: { attempts: SIGN_IN_ID.limit, minutes: SIGN_IN_ID.windowMs / MINUTE },
+  signInLockout: {
+    attempts: SIGN_IN_ID.limit,
+    addressAttempts: SIGN_IN_IP.limit,
+    minutes: SIGN_IN_ID.windowMs / MINUTE,
+  },
   otp: { digits: OTP_DIGITS, expiryMinutes: OTP_TTL_MS / MINUTE, attempts: OTP_MAX_ATTEMPTS },
   sessions: {
     clubDays: LIFETIME.club / DAY,
     adminHours: LIFETIME.admin / HOUR,
     adminIdleMinutes: ADMIN_IDLE / MINUTE,
   },
-  reauthMinutes: REAUTH_WINDOW / MINUTE,
+  reauth: { minutes: REAUTH_WINDOW / MINUTE, adjustmentsOver: ADJUSTMENT_LIMIT, actions: [...REAUTH_ACTIONS] },
 };
 
 // on the Member App a Login is a Customer, whatever else it is
@@ -49,6 +65,8 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const { actor } = c.get("auth");
     return actor && can(actor, "security.view", {}).ok ? actor : undefined;
   };
+
+  app.openapi(securityBaselineRoute, (c) => c.json(BASELINE, 200));
 
   app.openapi(securityRoute, async (c) => {
     if (!owner(c)) return problem(c, 403, "forbidden");
@@ -68,6 +86,19 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
       .where(inArray(auditLog.action, Object.keys(EVENTS)))
       .orderBy(desc(auditLog.realAt), desc(auditLog.id))
       .limit(RECENT);
+    const locks = await db
+      .select({
+        id: auditLog.id,
+        loginId: auditLog.actorLoginId,
+        name: sql<string | null>`coalesce(${login.staffDisplayName}, ${customer.name})`,
+        after: auditLog.after,
+        realAt: auditLog.realAt,
+      })
+      .from(auditLog)
+      .leftJoin(login, eq(login.id, auditLog.actorLoginId))
+      .leftJoin(customer, eq(customer.id, login.customerId))
+      .where(and(eq(auditLog.action, "auth.locked"), gt(auditLog.realAt, new Date(now.getTime() - LONGEST_LOCK))))
+      .orderBy(desc(auditLog.realAt), desc(auditLog.id));
     const sessions = await db
       .select({
         s: session,
@@ -93,6 +124,22 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
             scope: pick(LOCK_SCOPES, after.scope),
             at: mytIso(e.realAt),
           };
+        }),
+        lockouts: locks.flatMap((l) => {
+          const after = (l.after ?? {}) as Record<string, unknown>;
+          const scope = pick(LOCK_SCOPES, after.scope);
+          const until = scope && l.realAt.getTime() + LOCK_MS[scope];
+          if (!scope || !until || until <= now.getTime()) return [];
+          return [
+            {
+              id: l.id,
+              login: l.loginId ? { id: l.loginId, name: l.name } : null,
+              site: pick(SESSION_SITES, after.site),
+              scope,
+              at: mytIso(l.realAt),
+              until: mytIso(new Date(until)),
+            },
+          ];
         }),
         sessions: sessions.map(({ s, name, role }) => ({
           id: s.id,

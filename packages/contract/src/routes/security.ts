@@ -9,6 +9,16 @@ export const SECURITY_EVENTS = ["sign_in", "sign_in_failed", "locked", "sessions
 // what a lockout locked: the identifier signed in with, the client IP, or a signed-in Staff member's password
 export const LOCK_SCOPES = ["identifier", "ip", "password"] as const;
 
+// what asks a signed-in Staff member for their password again
+export const REAUTH_ACTIONS = [
+  "adjustments_over_limit",
+  "staff_role_change",
+  "refund_approval",
+  "customer_merge",
+  "terms_and_prices",
+  "manager_pin",
+] as const;
+
 export const SecurityEvent = z
   .strictObject({
     id: z.number().int(),
@@ -22,6 +32,20 @@ export const SecurityEvent = z
     at: Myt.openapi({ description: "Real time, never the Demo Clock" }),
   })
   .openapi("SecurityEvent");
+
+export const SecurityLockout = z
+  .strictObject({
+    id: z.number().int().openapi({ description: "The audit entry that recorded the lockout" }),
+    login: z
+      .strictObject({ id: z.uuid(), name: z.string().nullable() })
+      .nullable()
+      .openapi({ description: "Null when the identifier matched no Login" }),
+    site: z.enum(SESSION_SITES).nullable(),
+    scope: z.enum(LOCK_SCOPES),
+    at: Myt.openapi({ description: "When it locked, in real time" }),
+    until: Myt.openapi({ description: "When it unlocks on its own, in real time" }),
+  })
+  .openapi("SecurityLockout");
 
 export const SecuritySession = z
   .strictObject({
@@ -42,10 +66,18 @@ export const SecuritySession = z
 export const SecurityBaseline = z
   .strictObject({
     passwordMinLength: z.number().int(),
-    signInLockout: z.strictObject({ attempts: z.number().int(), minutes }),
+    signInLockout: z.strictObject({
+      attempts: z.number().int().openapi({ description: "Wrong passwords for one sign-in name" }),
+      addressAttempts: z.number().int().openapi({ description: "Wrong passwords from one network address" }),
+      minutes,
+    }),
     otp: z.strictObject({ digits: z.number().int(), expiryMinutes: minutes, attempts: z.number().int() }),
     sessions: z.strictObject({ clubDays: z.number().int(), adminHours: z.number().int(), adminIdleMinutes: minutes }),
-    reauthMinutes: minutes,
+    reauth: z.strictObject({
+      minutes: minutes.openapi({ description: "How recently the password must have been entered" }),
+      adjustmentsOver: z.number().int().openapi({ description: "Points above which an adjustment needs it" }),
+      actions: z.array(z.enum(REAUTH_ACTIONS)),
+    }),
   })
   .openapi("SecurityBaseline", { description: "The sign-in rules the server enforces, as it enforces them" });
 
@@ -54,6 +86,9 @@ export const SecurityView = z
     events: z
       .array(SecurityEvent)
       .openapi({ description: "The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first" }),
+    lockouts: z
+      .array(SecurityLockout)
+      .openapi({ description: "Every lockout still in force, however old its audit entry, newest first" }),
     sessions: z
       .array(SecuritySession)
       .openapi({ description: "The newest 200 active sessions on either site, newest first" }),
@@ -75,6 +110,14 @@ export const securityRoute = createRoute({
     401: refusals[401],
     403: refusals[403],
   },
+});
+
+export const securityBaselineRoute = createRoute({
+  method: "get",
+  path: "/api/public/security-baseline",
+  summary: "The sign-in rules the server enforces, for the How it's built page",
+  security: [{ apiKey: [] }],
+  responses: { 200: { description: "The baseline", ...json(SecurityBaseline) } },
 });
 
 export const sessionRevokeRoute = createRoute({

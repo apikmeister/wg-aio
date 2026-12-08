@@ -68,6 +68,25 @@ export function adjustmentBody(over: Record<string, unknown> = {}) {
 
 export const SESSION = { owner: id(2501), siewLing: id(2502), ahmad: id(2503) };
 
+export const securityBaseline = () => ({
+  passwordMinLength: 10,
+  signInLockout: { attempts: 5, addressAttempts: 20, minutes: 15 },
+  otp: { digits: 6, expiryMinutes: 5, attempts: 3 },
+  sessions: { clubDays: 30, adminHours: 12, adminIdleMinutes: 30 },
+  reauth: {
+    minutes: 5,
+    adjustmentsOver: 500,
+    actions: [
+      "adjustments_over_limit",
+      "staff_role_change",
+      "refund_approval",
+      "customer_merge",
+      "terms_and_prices",
+      "manager_pin",
+    ],
+  },
+});
+
 export function securityBody(over: Record<string, unknown> = {}) {
   return {
     events: [
@@ -125,13 +144,26 @@ export function securityBody(over: Record<string, unknown> = {}) {
         current: true,
       },
     ],
-    baseline: {
-      passwordMinLength: 10,
-      signInLockout: { attempts: 5, minutes: 15 },
-      otp: { digits: 6, expiryMinutes: 5, attempts: 3 },
-      sessions: { clubDays: 30, adminHours: 12, adminIdleMinutes: 30 },
-      reauthMinutes: 5,
-    },
+    // the lockouts still in force, which the server lists apart from the recent events
+    lockouts: [
+      {
+        id: 7003,
+        login: null,
+        site: "club",
+        scope: "identifier",
+        at: myt("2026-12-08", "13:58"),
+        until: myt("2026-12-08", "14:13"),
+      },
+      {
+        id: 6120,
+        login: { id: SIEW_LING, name: "Siew Ling" },
+        site: "admin",
+        scope: "password",
+        at: myt("2026-12-08", "14:02"),
+        until: myt("2026-12-08", "14:17"),
+      },
+    ],
+    baseline: securityBaseline(),
     ...over,
   };
 }

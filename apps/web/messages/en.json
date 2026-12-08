@@ -1911,8 +1911,8 @@
     },
     "noEvents": "No sign-ins yet",
     "lockouts": "Lockouts",
-    "lockoutsLead": "Sign-ins locked after too many wrong tries. They unlock on their own.",
-    "noLockouts": "No lockouts lately",
+    "lockoutsLead": "Sign-ins locked right now after too many wrong tries. Each unlocks on its own at the time shown.",
+    "noLockouts": "Nobody is locked out",
     "scope": {
       "identifier": "Locked by the sign-in name",
       "ip": "Locked by network address",
@@ -1934,12 +1934,21 @@
     "baselineLead": "The rules the server enforces on every sign-in, as it reports them.",
     "baseline": {
       "password": "Passwords are at least {length} characters, hashed with argon2id.",
-      "lockout": "Sign-in locks for {minutes} minutes after {attempts} failed tries, per sign-in name and per network address.",
+      "lockout": "Sign-in locks for {minutes} minutes after {attempts} wrong passwords for one sign-in name, or {addressAttempts} from one network address.",
       "otp": "Sign-in codes are {digits} digits, last {minutes} minutes and allow {attempts} tries.",
       "club": "WG Club sessions last {days} days from the last visit.",
       "admin": "WG Admin sessions last {hours} hours at most, and end after {idle} minutes idle.",
-      "reauth": "Approving Points over {limit}, Refunds, role changes and price edits ask for the password again after {minutes} minutes."
-    }
+      "reauth": "Password re-entry within the last {minutes} minutes is needed for:",
+      "reauthFor": {
+        "adjustments_over_limit": "approving Adjustment Requests over {limit}, and the Owner's own adjustments over {limit}",
+        "staff_role_change": "Staff role changes",
+        "refund_approval": "approving Refund Requests",
+        "customer_merge": "Customer Merge",
+        "terms_and_prices": "edits to Booking Terms or prices",
+        "manager_pin": "setting a Manager PIN"
+      }
+    },
+    "unlocksAt": "Unlocks at {time}"
   },
   "howBuilt": {
     "title": "How it's built and run",

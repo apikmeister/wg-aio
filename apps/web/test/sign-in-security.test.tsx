@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SecurityScreen } from "@/components/admin/security/security-screen";
-import { SESSION, securityBody } from "./support/accountability";
+import { SESSION, securityBaseline, securityBody } from "./support/accountability";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -47,12 +47,16 @@ describe("Sign-in security", () => {
     expect(within(locked!).getByText("WG Club · Tue, 8 Dec 2026, 13:58")).toBeTruthy();
   });
 
-  it("picks out the lockouts and what each one locked", async () => {
+  it("lists the lockouts the server says are still in force, and when each unlocks", async () => {
     renderInApp(<SecurityScreen />);
-    const [locked] = await items("Lockouts");
-    expect(within(locked!).getByText("No matching Login")).toBeTruthy();
-    expect(within(locked!).getByText("Locked by the sign-in name")).toBeTruthy();
-    expect(within(locked!).getByText("WG Club · Tue, 8 Dec 2026, 13:58")).toBeTruthy();
+    const [club, password] = await items("Lockouts");
+    expect(within(club!).getByText("No matching Login")).toBeTruthy();
+    expect(within(club!).getByText("Locked by the sign-in name")).toBeTruthy();
+    expect(within(club!).getByText("WG Club · Tue, 8 Dec 2026, 13:58 · Unlocks at 14:13")).toBeTruthy();
+    // not among the recent events, but still locked
+    expect(within(password!).getByText("Siew Ling")).toBeTruthy();
+    expect(within(password!).getByText("Password re-entry locked")).toBeTruthy();
+    expect(within(password!).getByText("WG Admin · Tue, 8 Dec 2026, 14:02 · Unlocks at 14:17")).toBeTruthy();
   });
 
   it("shows the active sessions on both sites, this one marked and without Revoke", async () => {
@@ -98,26 +102,62 @@ describe("Sign-in security", () => {
     expect(await screen.findByText("That session has already ended.")).toBeTruthy();
   });
 
-  it("lists the baseline the server enforces", async () => {
+  it("lists the baseline the server enforces, re-entry included", async () => {
+    security(
+      securityBody({
+        baseline: {
+          ...securityBaseline(),
+          reauth: { minutes: 7, adjustmentsOver: 600, actions: ["adjustments_over_limit", "customer_merge"] },
+        },
+      }),
+    );
     renderInApp(<SecurityScreen />);
-    const baseline = (await items("Security baseline")).map((i) => i.textContent);
-    expect(baseline).toEqual([
+    const baseline = await screen.findByRole("region", { name: "Security baseline" });
+    for (const line of [
       "Passwords are at least 10 characters, hashed with argon2id.",
-      "Sign-in locks for 15 minutes after 5 failed tries, per sign-in name and per network address.",
+      "Sign-in locks for 15 minutes after 5 wrong passwords for one sign-in name, or 20 from one network address.",
       "Sign-in codes are 6 digits, last 5 minutes and allow 3 tries.",
       "WG Club sessions last 30 days from the last visit.",
       "WG Admin sessions last 12 hours at most, and end after 30 minutes idle.",
-      "Approving Points over 500, Refunds, role changes and price edits ask for the password again after 5 minutes.",
+    ]) {
+      expect(within(baseline).getByText(line)).toBeTruthy();
+    }
+    const reauth = within(baseline).getByRole("list", {
+      name: "Password re-entry within the last 7 minutes is needed for:",
+    });
+    expect(
+      within(reauth)
+        .getAllByRole("listitem")
+        .map((i) => i.textContent),
+    ).toEqual(["approving Adjustment Requests over 600, and the Owner's own adjustments over 600", "Customer Merge"]);
+  });
+
+  it("names every action the server asks the password again for", async () => {
+    renderInApp(<SecurityScreen />);
+    const reauth = await screen.findByRole("list", {
+      name: "Password re-entry within the last 5 minutes is needed for:",
+    });
+    expect(
+      within(reauth)
+        .getAllByRole("listitem")
+        .map((i) => i.textContent),
+    ).toEqual([
+      "approving Adjustment Requests over 500, and the Owner's own adjustments over 500",
+      "Staff role changes",
+      "approving Refund Requests",
+      "Customer Merge",
+      "edits to Booking Terms or prices",
+      "setting a Manager PIN",
     ]);
   });
 
   it("says when nothing has happened and no one is signed in", async () => {
-    security(securityBody({ events: [], sessions: [] }));
+    security(securityBody({ events: [], sessions: [], lockouts: [] }));
     renderInApp(<SecurityScreen />);
     expect(
       within(await screen.findByRole("region", { name: "Recent sign-ins" })).getByText("No sign-ins yet"),
     ).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Lockouts" })).getByText("No lockouts lately")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Lockouts" })).getByText("Nobody is locked out")).toBeTruthy();
     expect(
       within(screen.getByRole("region", { name: "Active on WG Admin" })).getByText("No one is signed in here"),
     ).toBeTruthy();

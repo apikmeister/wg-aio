@@ -9288,6 +9288,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/security-baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-in rules the server enforces, for the How it's built page */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The baseline */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityBaseline"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/security": {
         parameters: {
             query?: never;
@@ -13243,9 +13279,39 @@ export interface components {
             amountSen: number;
             reference: string;
         };
+        /** @description The sign-in rules the server enforces, as it enforces them */
+        SecurityBaseline: {
+            passwordMinLength: number;
+            signInLockout: {
+                /** @description Wrong passwords for one sign-in name */
+                attempts: number;
+                /** @description Wrong passwords from one network address */
+                addressAttempts: number;
+                minutes: number;
+            };
+            otp: {
+                digits: number;
+                expiryMinutes: number;
+                attempts: number;
+            };
+            sessions: {
+                clubDays: number;
+                adminHours: number;
+                adminIdleMinutes: number;
+            };
+            reauth: {
+                /** @description How recently the password must have been entered */
+                minutes: number;
+                /** @description Points above which an adjustment needs it */
+                adjustmentsOver: number;
+                actions: ("adjustments_over_limit" | "staff_role_change" | "refund_approval" | "customer_merge" | "terms_and_prices" | "manager_pin")[];
+            };
+        };
         SecurityView: {
             /** @description The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first */
             events: components["schemas"]["SecurityEvent"][];
+            /** @description Every lockout still in force, however old its audit entry, newest first */
+            lockouts: components["schemas"]["SecurityLockout"][];
             /** @description The newest 200 active sessions on either site, newest first */
             sessions: components["schemas"]["SecuritySession"][];
             baseline: components["schemas"]["SecurityBaseline"];
@@ -13272,6 +13338,30 @@ export interface components {
              * @description Real time, never the Demo Clock
              */
             at: string;
+        };
+        SecurityLockout: {
+            /** @description The audit entry that recorded the lockout */
+            id: number;
+            /** @description Null when the identifier matched no Login */
+            login: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** @enum {string|null} */
+            site: "club" | "admin" | null;
+            /** @enum {string} */
+            scope: "identifier" | "ip" | "password";
+            /**
+             * Format: date-time
+             * @description When it locked, in real time
+             */
+            at: string;
+            /**
+             * Format: date-time
+             * @description When it unlocks on its own, in real time
+             */
+            until: string;
         };
         SecuritySession: {
             /** Format: uuid */
@@ -13302,25 +13392,6 @@ export interface components {
             lastSeenAt: string;
             /** @description The session making this request */
             current: boolean;
-        };
-        /** @description The sign-in rules the server enforces, as it enforces them */
-        SecurityBaseline: {
-            passwordMinLength: number;
-            signInLockout: {
-                attempts: number;
-                minutes: number;
-            };
-            otp: {
-                digits: number;
-                expiryMinutes: number;
-                attempts: number;
-            };
-            sessions: {
-                clubDays: number;
-                adminHours: number;
-                adminIdleMinutes: number;
-            };
-            reauthMinutes: number;
         };
         SetPinBody: {
             pin: string;

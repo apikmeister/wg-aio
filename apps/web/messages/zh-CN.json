@@ -1912,8 +1912,8 @@
     },
     "noEvents": "暂无登录记录",
     "lockouts": "锁定",
-    "lockoutsLead": "因错误次数过多而被锁定的登录，会自动解锁。",
-    "noLockouts": "最近没有锁定",
+    "lockoutsLead": "因错误次数过多而当前被锁定的登录。每项都会在显示的时间自动解锁。",
+    "noLockouts": "目前没有人被锁定",
     "scope": {
       "identifier": "按登录名锁定",
       "ip": "按网络地址锁定",
@@ -1935,12 +1935,21 @@
     "baselineLead": "服务器对每次登录执行的规则，按其报告列出。",
     "baseline": {
       "password": "密码至少 {length} 个字符，使用 argon2id 加密存储。",
-      "lockout": "连续 {attempts} 次失败后，按登录名和网络地址锁定 {minutes} 分钟。",
+      "lockout": "同一登录名输错密码 {attempts} 次，或同一网络地址输错 {addressAttempts} 次后，登录锁定 {minutes} 分钟。",
       "otp": "登录验证码为 {digits} 位数字，{minutes} 分钟内有效，可尝试 {attempts} 次。",
       "club": "WG Club 会话自最后一次访问起保持 {days} 天。",
       "admin": "WG Admin 会话最长 {hours} 小时，闲置 {idle} 分钟后结束。",
-      "reauth": "批准超过 {limit} 的积分、退款、角色变更和价格修改时，超过 {minutes} 分钟需重新输入密码。"
-    }
+      "reauth": "以下操作需要在最近 {minutes} 分钟内重新输入密码：",
+      "reauthFor": {
+        "adjustments_over_limit": "批准超过 {limit} 的调整申请，以及老板本人超过 {limit} 的调整",
+        "staff_role_change": "员工角色变更",
+        "refund_approval": "批准退款申请",
+        "customer_merge": "客户合并",
+        "terms_and_prices": "修改预约条款或价格",
+        "manager_pin": "设置经理 PIN"
+      }
+    },
+    "unlocksAt": "{time} 解锁"
   },
   "howBuilt": {
     "title": "构建与运行方式",

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ADJUSTMENT_LIMIT } from "@wg/contract";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -13,6 +12,7 @@ import { formatMyt } from "@/lib/demo-time";
 
 type Security = Json<"/api/admin/security", "get">;
 type Event = Security["events"][number];
+type Lockout = Security["lockouts"][number];
 type Session = Security["sessions"][number];
 type Site = Session["site"];
 
@@ -38,7 +38,6 @@ export function SecurityScreen() {
 
 function Loaded({ security }: { security: Security }) {
   const t = useTranslations("security");
-  const lockouts = security.events.filter((e) => e.kind === "locked");
   return (
     <>
       <Sessions sessions={security.sessions} />
@@ -46,14 +45,14 @@ function Loaded({ security }: { security: Security }) {
         <Events events={security.events} empty={t("noEvents")} />
       </Panel>
       <Panel title={t("lockouts")} body={t("lockoutsLead")} live={false}>
-        <Events events={lockouts} empty={t("noLockouts")} withScope />
+        <Lockouts lockouts={security.lockouts} />
       </Panel>
       <Baseline baseline={security.baseline} />
     </>
   );
 }
 
-function Events({ events, empty, withScope = false }: { events: Event[]; empty: string; withScope?: boolean }) {
+function Events({ events, empty }: { events: Event[]; empty: string }) {
   const t = useTranslations("security");
   const tApp = useTranslations("app");
   const locale = useLocale();
@@ -66,12 +65,36 @@ function Events({ events, empty, withScope = false }: { events: Event[]; empty: 
             <span className="font-semibold">{t(`kind.${e.kind}`)}</span>
             <span className="break-words">{e.login ? (e.login.name ?? t("unnamed")) : t("noLogin")}</span>
           </span>
-          {withScope && e.scope && <span className="text-sm">{t(`scope.${e.scope}`)}</span>}
           <span className="text-xs text-muted tabular-nums">
             {e.site ? `${tApp(e.site)} · ${formatMyt(e.at, locale)}` : formatMyt(e.at, locale)}
           </span>
         </li>
       ))}
+    </ul>
+  );
+}
+
+function Lockouts({ lockouts }: { lockouts: Lockout[] }) {
+  const t = useTranslations("security");
+  const tApp = useTranslations("app");
+  const locale = useLocale();
+  if (lockouts.length === 0) return <p className="text-sm text-muted">{t("noLockouts")}</p>;
+  return (
+    <ul className="flex flex-col divide-y divide-separator">
+      {lockouts.map((l) => {
+        const when = [
+          ...(l.site ? [tApp(l.site)] : []),
+          formatMyt(l.at, locale),
+          t("unlocksAt", { time: formatMyt(l.until, locale, "time") }),
+        ];
+        return (
+          <li key={l.id} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
+            <span className="font-semibold break-words">{l.login ? (l.login.name ?? t("unnamed")) : t("noLogin")}</span>
+            <span className="text-sm">{t(`scope.${l.scope}`)}</span>
+            <span className="text-xs text-muted tabular-nums">{when.join(" · ")}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -180,13 +203,17 @@ function SessionRow({
 function Baseline({ baseline: b }: { baseline: Security["baseline"] }) {
   const t = useTranslations("security.baseline");
   const tSecurity = useTranslations("security");
+  const reauthId = useId();
   const lines = [
     t("password", { length: b.passwordMinLength }),
-    t("lockout", { attempts: b.signInLockout.attempts, minutes: b.signInLockout.minutes }),
+    t("lockout", {
+      attempts: b.signInLockout.attempts,
+      addressAttempts: b.signInLockout.addressAttempts,
+      minutes: b.signInLockout.minutes,
+    }),
     t("otp", { digits: b.otp.digits, minutes: b.otp.expiryMinutes, attempts: b.otp.attempts }),
     t("club", { days: b.sessions.clubDays }),
     t("admin", { hours: b.sessions.adminHours, idle: b.sessions.adminIdleMinutes }),
-    t("reauth", { limit: ADJUSTMENT_LIMIT, minutes: b.reauthMinutes }),
   ];
   return (
     <Panel title={tSecurity("baselineTitle")} body={tSecurity("baselineLead")} live={false}>
@@ -194,6 +221,14 @@ function Baseline({ baseline: b }: { baseline: Security["baseline"] }) {
         {lines.map((line) => (
           <li key={line}>{line}</li>
         ))}
+        <li>
+          <span id={reauthId}>{t("reauth", { minutes: b.reauth.minutes })}</span>
+          <ul aria-labelledby={reauthId} className="mt-1 flex list-[circle] flex-col gap-1 pl-5">
+            {b.reauth.actions.map((action) => (
+              <li key={action}>{t(`reauthFor.${action}`, { limit: b.reauth.adjustmentsOver })}</li>
+            ))}
+          </ul>
+        </li>
       </ul>
     </Panel>
   );
