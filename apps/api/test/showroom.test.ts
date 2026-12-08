@@ -280,6 +280,18 @@ describe("managing Listings", () => {
     expect((await link(staff.sales)).status).toBe(200);
     expect((await link(staff.desk)).status).toBe(403);
     expect((await askUpload(car.id, file.length, staff.desk)).status).toBe(403);
+
+    // the public site gets a lasting path that sends it on to a fresh link
+    const onSite = await json<{ photo: { id: string; url: string } }>(
+      await t.get("root", `/api/public/listings/${car.id}`),
+    );
+    expect(onSite.photo).toEqual({ id: photo.id, url: `/api/public/listings/${car.id}/photos/${photo.id}` });
+    const sent = await t.get("root", onSite.photo.url);
+    expect(sent.status).toBe(302);
+    expect((await fetch(sent.headers.get("location")!)).status).toBe(200);
+    expect((await t.get("root", `/api/public/listings/${car.id}/photos/${crypto.randomUUID()}`)).status).toBe(404);
+    await setStatus(car.id, "draft");
+    expect((await t.get("root", onSite.photo.url)).status).toBe(404);
   });
 });
 

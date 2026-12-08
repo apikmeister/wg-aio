@@ -9,9 +9,9 @@ import type { Db } from "../db/client.js";
 import { branch } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 
-const branchName = { id: branch.id, code: branch.code, name: branch.name, doesFilm: branch.doesFilm };
+export const branchName = { id: branch.id, code: branch.code, name: branch.name, doesFilm: branch.doesFilm };
 
-async function branchesByName<T extends typeof branchName>(db: Db, fields: T) {
+export async function branchesByName<T extends typeof branchName>(db: Db, fields: T) {
   const rows = await db
     .select(fields)
     .from(branch)
