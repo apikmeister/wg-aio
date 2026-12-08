@@ -49,7 +49,7 @@ import { clubQuotationRoutes } from "./quotations/club.js";
 import { inspectionVisitRoutes } from "./quotations/inspection.js";
 import { reportRoutes } from "./reports/routes.js";
 import { showroomRoutes } from "./showroom/routes.js";
-import { customerRoutes } from "./customer-routes.js";
+import { customerRoutes } from "./customers/routes.js";
 import { clubUploadRoutes, uploadRoutes } from "./uploads/routes.js";
 import { walkInRoutes } from "./walk-ins/routes.js";
 import type { Storage } from "./uploads/storage.js";

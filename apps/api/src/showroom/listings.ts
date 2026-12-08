@@ -6,8 +6,9 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import type { Db } from "../db/client.js";
 import { listing, vehicle } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
-import { showroomActor, showroomAudit } from "./access.js";
 
 type Reader = Pick<Db, "select">;
 
@@ -44,7 +45,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, audit, cache } = deps;
 
   app.openapi(adminListingsRoute, async (c) => {
-    const who = showroomActor(c, "showroom.listings");
+    const who = permittedActor(c, "showroom.listings");
     if ("refused" in who) return who.refused;
     const { status } = c.req.valid("query");
     const rows = await db
@@ -57,13 +58,13 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(listingStatusRoute, async (c) => {
-    const who = showroomActor(c, "showroom.listings");
+    const who = permittedActor(c, "showroom.listings");
     if ("refused" in who) return who.refused;
     const { id } = c.req.valid("param");
     const { status } = c.req.valid("json");
     const found = await findListing(db, id);
     if (!found) return problem(c, 404, "not-found");
-    const record = showroomAudit(c, audit);
+    const record = actorAudit(c, audit, { branchId: null, customerId: null });
     const changed = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(listing)
@@ -74,7 +75,6 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       await record(
         {
           action: "listing.status",
-          customerId: null,
           targetType: "listing",
           targetId: id,
           before: { status: found.listing.status },

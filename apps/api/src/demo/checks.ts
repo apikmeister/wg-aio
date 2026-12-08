@@ -11,6 +11,7 @@ import { depositRule, totals } from "../bookings/pricing.js";
 import { createDb } from "../db/client.js";
 import type { Db } from "../db/client.js";
 import { booking, bookingLine, customer, job, walkInEntry, vehicle } from "../db/schema/index.js";
+import { auditAs } from "../http/actor-audit.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 import { addVersion, bookedLines, repriced } from "../jobs/agreed-work.js";
 import { Conflict } from "../jobs/change.js";
@@ -280,7 +281,7 @@ export const SEED_CHECKS: Check[] = [
               payments: [{ method: "bank_transfer", amountSen: 16_880_000, reference: "TT-C200" }],
               actorId,
               now,
-              record: (entry, via) => audit.write({ ...entry, actorLoginId: actorId, branchId: null }, {}, via),
+              record: auditAs(audit, actorId, { branchId: null, customerId: buyer!.id }),
             },
           );
           const row = await one<{ tier: string; pend: number }>(

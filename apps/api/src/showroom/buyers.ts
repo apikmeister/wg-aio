@@ -1,47 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Translated } from "@wg/contract";
 import { buyerLookupRoute } from "@wg/contract";
-import { and, asc, desc, eq, gt, ne } from "drizzle-orm";
-import type { z } from "zod";
+import { and, desc, eq, ne } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
 import { customerByPhone } from "../customers.js";
 import type { Db } from "../db/client.js";
-import { carSale, company, customer, listing, reward, vehicle, voucher } from "../db/schema/index.js";
+import { carSale, customer, listing, vehicle } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
 import { freeLots } from "../jobs/bill.js";
-import { showroomActor, showroomAudit } from "./access.js";
-import { carTitle } from "./enquiries.js";
+import { carTitle, carVouchers } from "./lookups.js";
 
 type Reader = Pick<Db, "select">;
-type Name = z.infer<typeof Translated>;
-
-export async function companyId(db: Reader, code: "wg_automotives" | "wg_detailing") {
-  const [row] = await db.select({ id: company.id }).from(company).where(eq(company.code, code));
-  return row!.id;
-}
-
-// a value Voucher of this Customer's that Wheelersgate Automotives takes off a car, with what it's worth
-export async function carVouchers(db: Reader, customerId: string, now: Date) {
-  const automotives = await companyId(db, "wg_automotives");
-  const rows = await db
-    .select({ voucher, name: reward.name })
-    .from(voucher)
-    .leftJoin(reward, eq(reward.id, voucher.rewardId))
-    .where(
-      and(
-        eq(voucher.customerId, customerId),
-        eq(voucher.companyId, automotives),
-        eq(voucher.status, "active"),
-        gt(voucher.expiresAt, now),
-      ),
-    )
-    .orderBy(asc(voucher.expiresAt), asc(voucher.id));
-  return rows.flatMap(({ voucher: v, name }) => {
-    const valueSen = (v.covers as { valueSen?: unknown } | null)?.valueSen;
-    return typeof valueSen === "number"
-      ? [{ id: v.id, name: name as Name | null, valueSen, expiresAt: v.expiresAt }]
-      : [];
-  });
-}
 
 // what Sales sees: spendable Points, car Vouchers and the cars bought here, nothing about detailing
 export async function salesCustomer(db: Reader, row: typeof customer.$inferSelect, now: Date) {
@@ -75,20 +44,14 @@ export function buyerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
 
   app.openapi(buyerLookupRoute, async (c) => {
-    const who = showroomActor(c, "showroom.recordSale");
+    const who = permittedActor(c, "showroom.recordSale");
     if ("refused" in who) return who.refused;
     const found = await customerByPhone(db, c.req.valid("json").phone);
     if (!found) return c.json({ status: "not_found" as const }, 200);
-    const own = showroomActor(c, "showroom.recordSale", found.id);
+    const own = permittedActor(c, "showroom.recordSale", { customerId: found.id });
     if ("refused" in own) return own.refused;
-    await showroomAudit(c, audit)(
-      {
-        action: "customer.view",
-        customerId: found.id,
-        targetType: "customer",
-        targetId: found.id,
-        after: { via: "showroom" },
-      },
+    await actorAudit(c, audit, { branchId: null, customerId: found.id })(
+      { action: "customer.view", targetType: "customer", targetId: found.id, after: { via: "showroom" } },
       db,
     );
     return c.json({ status: "found" as const, customer: await salesCustomer(db, found, await clock.now()) }, 200);

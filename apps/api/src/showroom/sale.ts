@@ -17,16 +17,14 @@ import {
 } from "../db/schema/index.js";
 import { freeLots } from "../jobs/bill.js";
 import { Conflict } from "../jobs/change.js";
-import type { Writer } from "../jobs/change.js";
+import type { Acting, Writer } from "../jobs/change.js";
 import { pickLots, spendFromLots } from "../club/ledger.js";
 import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
 import { POINTS_MIN, POINTS_STEP, SEN_PER_POINT, spendableStep } from "../points.js";
 import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
-import type { ShowroomAudit } from "./access.js";
-import { carVouchers, companyId } from "./buyers.js";
-import { carTitle } from "./enquiries.js";
+import { carTitle, carVouchers, companyIdByCode } from "./lookups.js";
 
 type Reader = Pick<Db, "select">;
 
@@ -91,7 +89,8 @@ export async function priceSale(db: Reader, choice: SaleChoice, now: Date) {
 }
 
 export type SaleDeps = { outbox: Outbox; audit: AuditWriter; clubOrigin: string };
-type Selling = SaleChoice & { payments: CarPayment[]; actorId: string; now: Date; record: ShowroomAudit };
+// record is the audit about the buyer
+type Selling = SaleChoice & Acting & { payments: CarPayment[] };
 
 // everything in one transaction: the money, the Points both ways, the car changing hands and the welcome
 export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
@@ -102,10 +101,9 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
   if (sale.payments.reduce((sum, p) => sum + p.amountSen, 0) !== view.netSen) {
     throw new Conflict("payments-mismatch");
   }
-  const automotives = await companyId(tx, "wg_automotives");
+  const automotives = await companyIdByCode(tx, "wg_automotives");
   const title = carTitle(car.vehicle);
-  const audit = (entry: Omit<Parameters<ShowroomAudit>[0], "customerId">) =>
-    record({ customerId: buyer.id, ...entry }, tx);
+  const audit = (entry: Parameters<Acting["record"]>[0]) => record(entry, tx);
 
   const saleId = v7();
   await tx.insert(carSale).values({
@@ -227,13 +225,15 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
     template: "clubInvite",
     values: { car: title, link: `${deps.clubOrigin}/sign-in` },
   });
-  const pointsAvailableAt = await earnOnCarSale(
-    tx,
-    deps,
-    { customerId: buyer.id, companyId: automotives, carSaleId: saleId, points: view.pointsToEarn, car: title },
+  const pointsAvailableAt = await earnOnCarSale(tx, deps, {
+    customerId: buyer.id,
+    companyId: automotives,
+    carSaleId: saleId,
+    points: view.pointsToEarn,
+    car: title,
     now,
     actorId,
-  );
+  });
 
   const { "voucher.months": months } = await numberSettings(tx, ["voucher.months"]);
   const [coating] = await tx.select({ id: service.id }).from(service).where(eq(service.code, "ceramic_coating"));
@@ -241,7 +241,7 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
     .insert(voucher)
     .values({
       customerId: buyer.id,
-      companyId: await companyId(tx, "wg_detailing"),
+      companyId: await companyIdByCode(tx, "wg_detailing"),
       kind: "welcome_ceramic",
       covers: { serviceId: coating!.id },
       pointsSpent: 0,

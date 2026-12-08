@@ -108,10 +108,19 @@ async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
   });
 }
 
-type CarBought = { customerId: string; companyId: string; carSaleId: string; points: number; car: string };
+type CarBought = {
+  customerId: string;
+  companyId: string;
+  carSaleId: string;
+  points: number;
+  car: string;
+  now: Date;
+  actorId: string;
+};
 
 // a car's Points are Pending for longer than a Job's, and never get the Tier multiplier
-export async function earnOnCarSale(tx: Writer, deps: EarnDeps, sale: CarBought, now: Date, actorId: string) {
+export async function earnOnCarSale(tx: Writer, deps: EarnDeps, sale: CarBought) {
+  const { now, actorId } = sale;
   const { "lock.car_days": days } = await numberSettings(tx, ["lock.car_days"]);
   const availableAt = new Date(now.getTime() + days * DAY);
   if (sale.points > 0) {

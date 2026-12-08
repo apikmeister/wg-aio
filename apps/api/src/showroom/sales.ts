@@ -3,23 +3,23 @@ import type { Context } from "hono";
 import { salePreviewRoute, saleRecordRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import type { Config } from "../config.js";
-import { commitOrConflict, Conflict } from "../jobs/change.js";
+import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
-import { showroomActor, showroomAudit } from "./access.js";
+import { commitOrRefuse, Conflict } from "../jobs/change.js";
 import { priceSale, recordSale, SaleNotFound } from "./sale.js";
 import type { SaleChoice } from "./sale.js";
 
 type Ctx = Context<AppEnv>;
-type Recorded = Awaited<ReturnType<typeof recordSale>>;
 
 export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock, audit, outbox, cache } = deps;
 
   // the role first, then the buyer, who can't be the actor's own Customer; then the sale rules
   async function priced(c: Ctx, choice: SaleChoice) {
-    const who = showroomActor(c, "showroom.recordSale");
+    const who = permittedActor(c, "showroom.recordSale");
     if ("refused" in who) return { refused: who.refused };
-    const own = showroomActor(c, "showroom.recordSale", choice.buyerCustomerId);
+    const own = permittedActor(c, "showroom.recordSale", { customerId: choice.buyerCustomerId });
     if ("refused" in own) return { refused: own.refused };
     const now = await clock.now();
     try {
@@ -42,22 +42,20 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     const checked = await priced(c, choice);
     if ("refused" in checked) return checked.refused;
     const { now, actorId } = checked;
-    const record = showroomAudit(c, audit);
-    let sold: Recorded | undefined;
-    const refused = await commitOrConflict(
+    const record = actorAudit(c, audit, { branchId: null, customerId: choice.buyerCustomerId });
+    const result = await commitOrRefuse(
       db,
-      async (tx) => {
-        sold = await recordSale(
+      (tx) =>
+        recordSale(
           tx,
           { outbox, audit, clubOrigin: config.origins.club },
           { ...choice, payments, actorId, now, record },
-        );
-      },
+        ),
       "listing-not-available",
     );
-    if (refused) return problem(c, 422, refused);
+    if ("refused" in result) return problem(c, 422, result.refused);
     await cache.refresh(["listings"]);
-    const s = sold!;
+    const s = result.done;
     return c.json(
       {
         id: s.id,

@@ -1,18 +1,19 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { customerCreateRoute } from "@wg/contract";
-import type { AppEnv, Deps } from "./app.js";
-import { can } from "./auth/permissions.js";
-import { newCustomerRow } from "./customers.js";
-import { customer } from "./db/schema/index.js";
-import { problem } from "./http/problem.js";
+import type { AppEnv, Deps } from "../app.js";
+import { newCustomerRow } from "../customers.js";
+import { customer } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
+import { problem } from "../http/problem.js";
 
 // a staff screen behind a role, so saying the phone is taken gives nothing away
 export function customerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
 
   app.openapi(customerCreateRoute, async (c) => {
-    const actor = c.get("auth").actor;
-    if (!actor || !can(actor, "customer.create", {}).ok) return problem(c, 403, "forbidden");
+    const who = permittedActor(c, "customer.create");
+    if ("refused" in who) return who.refused;
     const { phone, name, messageLanguage } = c.req.valid("json");
     const now = await clock.now();
     const made = await db.transaction(async (tx) => {
@@ -22,17 +23,13 @@ export function customerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .onConflictDoNothing({ target: customer.phone })
         .returning();
       if (!row) return undefined;
-      await audit.write(
+      await actorAudit(c, audit, { branchId: who.actor.branchId, customerId: row.id })(
         {
           action: "customer.create",
-          actorLoginId: actor.id,
-          branchId: actor.branchId,
-          customerId: row.id,
           targetType: "customer",
           targetId: row.id,
           after: { via: "admin", messageLanguage },
         },
-        { clientIp: c.get("clientIp") },
         tx,
       );
       return row;

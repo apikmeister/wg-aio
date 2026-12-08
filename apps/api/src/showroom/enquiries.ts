@@ -9,10 +9,12 @@ import type { Config } from "../config.js";
 import { customerByPhone } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { enquiry, listing, vehicle } from "../db/schema/index.js";
+import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { malaysianMobile } from "../phone.js";
 import { HOUR } from "../time.js";
-import { showroomActor, showroomAudit } from "./access.js";
+import { carTitle } from "./lookups.js";
 
 const PER_IP: Rule = { limit: 10, windowMs: HOUR };
 const PER_PHONE: Rule = { limit: 3, windowMs: HOUR };
@@ -22,9 +24,6 @@ type Row = {
   listing: typeof listing.$inferSelect;
   vehicle: typeof vehicle.$inferSelect;
 };
-
-export const carTitle = (v: Pick<typeof vehicle.$inferSelect, "year" | "make" | "model">) =>
-  [v.year, v.make, v.model].filter(Boolean).join(" ");
 
 const enquiryView = ({ enquiry: e, listing: l, vehicle: v }: Row) => ({
   id: e.id,
@@ -77,7 +76,7 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
   });
 
   app.openapi(adminEnquiriesRoute, async (c) => {
-    const who = showroomActor(c, "showroom.enquiries");
+    const who = permittedActor(c, "showroom.enquiries");
     if ("refused" in who) return who.refused;
     const { status } = c.req.valid("query");
     const rows = await withListing(db)
@@ -87,12 +86,12 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
   });
 
   app.openapi(enquiryCloseRoute, async (c) => {
-    const who = showroomActor(c, "showroom.enquiries");
+    const who = permittedActor(c, "showroom.enquiries");
     if ("refused" in who) return who.refused;
     const { id } = c.req.valid("param");
     const [found] = await withListing(db).where(eq(enquiry.id, id));
     if (!found) return problem(c, 404, "not-found");
-    const record = showroomAudit(c, audit);
+    const record = actorAudit(c, audit, { branchId: null, customerId: found.enquiry.customerId });
     const closed = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(enquiry)
@@ -103,7 +102,6 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
       await record(
         {
           action: "enquiry.close",
-          customerId: row.customerId,
           targetType: "enquiry",
           targetId: id,
           before: { status: "open" },
