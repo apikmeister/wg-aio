@@ -154,7 +154,6 @@ async function clawBack(tx: Writer, a: Approving, paidSen: number) {
   await a.record(
     {
       action: "points.clawback",
-      approverLoginId: a.actorId,
       targetType: "points_movement",
       targetId: movement!.id,
       before: { balance: me.pointsBalance, lotRemaining: lot.remaining },
@@ -218,7 +217,6 @@ async function returnSpentPoints(tx: Writer, a: Approving) {
     await a.record(
       {
         action: "points.return",
-        approverLoginId: a.actorId,
         targetType: "points_lot",
         targetId: credit.lot.id,
         after: {
@@ -264,8 +262,6 @@ async function restoreVoucher(tx: Writer, a: Approving) {
     },
     tx,
   );
-  // the public Listings need refreshing once this commits
-  return { carTakenBack: !!r.carSaleId && r.isFull };
 }
 
 // the car goes back into Stock as a draft, and the welcome Voucher goes if it hasn't been used
