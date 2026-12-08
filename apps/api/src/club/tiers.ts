@@ -94,6 +94,24 @@ export async function changeTier(tx: Writer, deps: TierDeps, change: Change) {
   });
 }
 
+// upgrades happen at once; downgrades wait for the monthly check
+export async function raiseTier(
+  tx: Writer,
+  deps: TierDeps,
+  r: { customerId: string; from: Tier; qualifying: number; at: Date; actorLoginId: string | null },
+) {
+  const reached = qualifiedTier(await tierRules(tx), r.qualifying);
+  if (tierOrder(reached) <= tierOrder(r.from)) return;
+  await changeTier(tx, deps, {
+    customerId: r.customerId,
+    from: r.from,
+    to: reached,
+    reason: "qualifying_up",
+    at: r.at,
+    actorLoginId: r.actorLoginId,
+  });
+}
+
 export const TIER_NAMES: Record<Tier, string> = {
   silver: "Silver",
   gold: "Gold",

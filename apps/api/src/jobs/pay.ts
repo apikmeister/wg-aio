@@ -1,48 +1,17 @@
-import { and, eq, gte, sql } from "drizzle-orm";
-import { customer, payment, pointsLot, pointsMovement, pointsMovementLot, voucher } from "../db/schema/index.js";
+import { and, eq, sql } from "drizzle-orm";
+import { drawFromLots } from "../club/ledger.js";
+import type { Taken } from "../club/ledger.js";
+import { customer, payment, pointsMovement, pointsMovementLot, voucher } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
-import { freeLots } from "./bill.js";
 import type { Bill } from "./bill.js";
 import { Conflict } from "./change.js";
 import type { Writer } from "./change.js";
-
-export type Taken = { lotId: string; points: number };
 
 // who pays which bill, when, and how it's audited
 export type Paying = { bill: Bill; now: Date; actorId: string; record: ActorAudit };
 
 type PaymentRow = typeof payment.$inferSelect;
 type Paid = Pick<PaymentRow, "channel" | "method" | "amountSen" | "recordedByLoginId" | "sourceKey">;
-
-// the Lots that expire soonest, leaving alone what's on hold
-export async function pickLots(tx: Writer, customerId: string, points: number, now: Date) {
-  const taken: Taken[] = [];
-  let wanted = points;
-  for (const lot of await freeLots(tx, customerId, now)) {
-    if (wanted === 0) break;
-    const take = Math.min(lot.free, wanted);
-    taken.push({ lotId: lot.id, points: take });
-    wanted -= take;
-  }
-  if (wanted > 0) throw new Conflict("not-enough-points");
-  return taken;
-}
-
-// takes the picked Points out of their Lots, closing any it empties
-export async function drawFromLots(tx: Writer, taken: Taken[]) {
-  for (const t of taken) {
-    const [lot] = await tx
-      .update(pointsLot)
-      .set({
-        remaining: sql`${pointsLot.remaining} - ${t.points}`,
-        status: sql`CASE WHEN ${pointsLot.remaining} = ${t.points} THEN 'closed'::lot_status ELSE ${pointsLot.status} END`,
-      })
-      // a frozen Lot can't be spent, even if it was held before the freeze
-      .where(and(eq(pointsLot.id, t.lotId), eq(pointsLot.status, "available"), gte(pointsLot.remaining, t.points)))
-      .returning({ id: pointsLot.id });
-    if (!lot) throw new Conflict("not-enough-points");
-  }
-}
 
 // the Spend comes out of the given Lots; the caller holds the Customer's row lock
 export async function spendOnJob(

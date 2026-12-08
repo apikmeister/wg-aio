@@ -1,15 +1,16 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
 import { dayAndTime } from "../bookings/confirmed.js";
 import { lockCustomer } from "../customers.js";
-import { customer, pointsLot, pointsMovement, pointsMovementLot, referral } from "../db/schema/index.js";
+import { customer, referral } from "../db/schema/index.js";
 import type { Bill } from "../jobs/bill.js";
 import type { Writer } from "../jobs/change.js";
 import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
 import { numberSettings } from "../settings.js";
 import { addMonths, DAY } from "../time.js";
-import { changeTier, qualifiedTier, qualifyingAt, tierOrder, tierRules } from "./tiers.js";
+import { creditLot } from "./ledger.js";
+import { raiseTier, tierRules } from "./tiers.js";
 
 export type EarnDeps = { outbox: Outbox; audit: AuditWriter };
 
@@ -33,111 +34,70 @@ type Earning = {
 async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
   const me = await lockCustomer(tx, e.customerId);
   const { "expiry.months": months } = await numberSettings(tx, ["expiry.months"]);
-  const repaid = Math.min(e.points, Math.max(0, -me.pointsBalance));
-  const left = e.points - repaid;
-  const [lot] = await tx
-    .insert(pointsLot)
-    .values({
-      customerId: e.customerId,
+  const credit = await creditLot(tx, {
+    me,
+    lot: {
       companyId: e.companyId,
       category: e.category,
       amount: e.points,
-      remaining: left,
       earnedAt: e.now,
       availableAt: e.availableAt,
       expiresAt: addMonths(e.now, months),
       qualifying: true,
-      status: left > 0 ? "pending" : "closed",
       jobId: e.jobId ?? null,
       referralId: e.referralId ?? null,
-      sourceKey: `lot:${e.key}`,
-    })
-    .returning();
-  const movement = async (
-    type: "earn" | "debt_repayment",
-    category: typeof pointsMovement.$inferInsert.category,
-    points: number,
-    balanceAfter: number,
-  ) => {
-    const [row] = await tx
-      .insert(pointsMovement)
-      .values({
-        customerId: e.customerId,
-        type,
-        category,
-        points,
-        balanceAfter,
-        companyId: e.companyId,
-        branchId: e.branchId,
-        actorLoginId: e.actorLoginId,
-        linkedType: e.link.type,
-        linkedId: e.link.id,
-        at: e.now,
-        sourceKey: `${type}:${e.key}`,
-      })
-      .returning({ id: pointsMovement.id });
-    await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId: lot!.id, points });
-    return row!.id;
-  };
-  const earned = await movement("earn", e.category, e.points, me.pointsBalance);
-  const repaidId = repaid
-    ? await movement("debt_repayment", "debt_repayment", -repaid, me.pointsBalance + repaid)
-    : null;
-
-  const qualifying = await qualifyingAt(tx, e.customerId, e.now);
-  await tx
-    .update(customer)
-    .set({
-      pointsBalance: sql`${customer.pointsBalance} + ${repaid}`,
-      pointsPending: sql`${customer.pointsPending} + ${left}`,
-      qualifyingPoints12m: qualifying,
-    })
-    .where(eq(customer.id, e.customerId));
-  const audit = (entry: Parameters<AuditWriter["write"]>[0]) =>
-    deps.audit.write(
-      { actorLoginId: e.actorLoginId, branchId: e.branchId, customerId: e.customerId, ...entry },
-      {},
-      tx,
-    );
-  await audit({
-    action: "points.earn",
-    targetType: "points_lot",
-    targetId: lot!.id,
-    after: { category: e.category, points: e.points, pending: left, availableAt: e.availableAt.toISOString(), earned },
+    },
+    spendable: false,
+    movement: {
+      type: "earn",
+      category: e.category,
+      branchId: e.branchId,
+      actorLoginId: e.actorLoginId,
+      linkedType: e.link.type,
+      linkedId: e.link.id,
+      at: e.now,
+    },
+    key: e.key,
+    audit: deps.audit,
   });
-  if (repaidId) {
-    await audit({
-      action: "points.debt_repay",
-      targetType: "points_movement",
-      targetId: repaidId,
-      before: { balance: me.pointsBalance },
-      after: { balance: me.pointsBalance + repaid, repaid },
-    });
-  }
+  await deps.audit.write(
+    {
+      action: "points.earn",
+      actorLoginId: e.actorLoginId,
+      branchId: e.branchId,
+      customerId: e.customerId,
+      targetType: "points_lot",
+      targetId: credit.lot.id,
+      after: {
+        category: e.category,
+        points: e.points,
+        pending: credit.left,
+        availableAt: e.availableAt.toISOString(),
+        earned: credit.movementId,
+      },
+    },
+    {},
+    tx,
+  );
 
   await tellCustomer(tx, deps.outbox, e.customerId, {
     event: "points.earned",
     template: e.message.template,
     values: { points: e.points.toLocaleString("en-US"), code: e.message.code ?? "", date: dayAndTime(e.availableAt) },
     params: {
-      lotId: lot!.id,
+      lotId: credit.lot.id,
       points: e.points,
       availableAt: e.availableAt.toISOString(),
       code: e.message.code ?? null,
     },
   });
-
-  const reached = qualifiedTier(await tierRules(tx), qualifying);
-  if (tierOrder(reached) > tierOrder(me.tier)) {
-    await changeTier(tx, deps, {
-      customerId: e.customerId,
-      from: me.tier,
-      to: reached,
-      reason: "qualifying_up",
-      at: e.now,
-      actorLoginId: e.actorLoginId,
-    });
-  }
+  await raiseTier(tx, deps, {
+    customerId: e.customerId,
+    from: me.tier,
+    qualifying: credit.qualifying,
+    at: e.now,
+    actorLoginId: e.actorLoginId,
+  });
 }
 
 type Collecting = { bill: Bill; now: Date; actorId: string };
