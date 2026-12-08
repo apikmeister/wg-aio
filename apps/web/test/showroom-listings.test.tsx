@@ -21,6 +21,7 @@ afterAll(async () => {
   await backend.close();
 });
 
+const NEW_PHOTO = "0193b6c0-0000-7000-8000-000000005502";
 const C200_PHOTO = {
   id: LISTING_PHOTO,
   url: `https://bucket.example.test/clean/${LISTING_PHOTO}.webp`,
@@ -153,5 +154,35 @@ describe("the Listings page", () => {
 
     fireEvent.click(within(c200).getByRole("button", { name: "Take off the site" }));
     expect(await within(c200).findByText("This car is sold, so it can't change any more.")).toBeTruthy();
+  });
+
+  it("adds photos to a Listing through the uploads, then shows what the server kept", async () => {
+    backend.on("POST /api/admin/uploads", {
+      status: 201,
+      body: {
+        uploadId: "0193b6c0-0000-7000-8000-000000005601",
+        url: `${backend.url}/bucket`,
+        fields: { key: "quarantine/x", Policy: "p" },
+        expiresAt: myt("2026-12-12", "10:05"),
+      },
+    });
+    backend.on("POST /bucket", { status: 204 });
+    backend.on("POST /api/admin/uploads/{uploadId}/complete", () => {
+      const second = { ...C200_PHOTO, id: NEW_PHOTO, url: `https://bucket.example.test/clean/${NEW_PHOTO}.webp` };
+      listings([accordListing(), listingBody({ photos: [C200_PHOTO, second] })]);
+      return { status: 201, body: {} };
+    });
+    renderInApp(<ListingsScreen />);
+    const c200 = await card(/C200/);
+
+    const file = new File([new Uint8Array(300)], "c200-side.png", { type: "image/png" });
+    fireEvent.change(within(c200).getByLabelText("Add photos"), { target: { files: [file] } });
+    expect(await within(c200).findByRole("img", { name: "Photo 2 of 2" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/uploads")[0]?.body).toEqual({
+      purpose: "listing",
+      ownerId: C200,
+      contentType: "image/png",
+      bytes: 300,
+    });
   });
 });

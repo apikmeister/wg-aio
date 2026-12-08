@@ -1737,7 +1737,11 @@
       "moved": "现在是{status}。",
       "problems": {
         "listing-sold": "这辆车已售出，不能再更改。"
-      }
+      },
+      "addPhotos": "添加照片",
+      "uploading": "正在上传第 {done} 张，共 {total} 张…",
+      "wrongType": "请使用 JPEG、PNG 或 WebP 照片。",
+      "uploadFailed": "有一张照片没有上传成功。请重试那张。"
     }
   }
 }

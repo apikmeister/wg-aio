@@ -1737,7 +1737,11 @@
       "moved": "Kini {status}.",
       "problems": {
         "listing-sold": "Kereta ini sudah dijual, jadi ia tidak boleh diubah lagi."
-      }
+      },
+      "addPhotos": "Tambah foto",
+      "uploading": "Memuat naik {done} daripada {total}…",
+      "wrongType": "Gunakan foto JPEG, PNG atau WebP.",
+      "uploadFailed": "Satu foto tidak dimuat naik. Cuba foto itu sekali lagi."
     }
   }
 }

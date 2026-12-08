@@ -6,6 +6,7 @@ import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { PhotoUpload } from "@/components/jobs/photo-upload";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -143,6 +144,20 @@ function ListingCard({ listing }: { listing: AdminListing }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {listing.status !== "sold" && (
+        <PhotoUpload
+          ownerId={listing.id}
+          purpose="listing"
+          texts={{
+            add: t("addPhotos"),
+            uploading: (progress) => t("uploading", progress),
+            wrongType: t("wrongType"),
+            failed: t("uploadFailed"),
+          }}
+          onSettled={() => queryClient.invalidateQueries({ queryKey: LISTINGS_KEY })}
+        />
       )}
 
       {done && (
