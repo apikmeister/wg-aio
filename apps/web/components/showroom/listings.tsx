@@ -1,0 +1,146 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Button, Chip } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
+import { useQuery } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { QueryState } from "@/components/problem-state";
+import { EmptyState } from "@/components/states";
+import { api, dataOrThrow } from "@/lib/api/browser";
+import { formatCount, formatRm } from "@/lib/format";
+import { LISTINGS_KEY, isSellable, listingTitle } from "@/lib/showroom";
+import type { AdminListing, ListingStatus } from "@/lib/showroom";
+import { ListingForm } from "./listing-form";
+
+const TONE: Record<ListingStatus, "default" | "accent" | "success" | "warning"> = {
+  draft: "default",
+  available: "success",
+  reserved: "warning",
+  sold: "default",
+};
+
+export function ListingsScreen() {
+  const t = useTranslations("showroom.listings");
+  const [adding, setAdding] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const listings = useQuery({
+    queryKey: LISTINGS_KEY,
+    queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings")),
+  });
+
+  let body;
+  if (!listings.data) {
+    body = <QueryState query={listings} rows={3} />;
+  } else if (listings.data.listings.length === 0) {
+    body = <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
+  } else {
+    body = (
+      <ul aria-label={t("title")} className="flex flex-col gap-3">
+        {listings.data.listings.map((l) => (
+          <li key={l.id}>
+            <ListingCard listing={l} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
+          <p className="text-sm text-muted">{t("lead")}</p>
+        </div>
+        {listings.data && !adding && (
+          <Button
+            variant="primary"
+            onPress={() => {
+              setDone(null);
+              setAdding(true);
+            }}
+          >
+            {t("add")}
+          </Button>
+        )}
+      </div>
+      {done && (
+        <p role="status" className="text-sm font-semibold">
+          {done}
+        </p>
+      )}
+      {adding && (
+        <ListingForm
+          onCancel={() => setAdding(false)}
+          onDone={(message) => {
+            setAdding(false);
+            setDone(message);
+          }}
+        />
+      )}
+      {body}
+    </div>
+  );
+}
+
+function ListingCard({ listing }: { listing: AdminListing }) {
+  const t = useTranslations("showroom.listings");
+  const locale = useLocale();
+  const v = listing.vehicle;
+  const details = [
+    t("km", { km: formatCount(listing.mileageKm, locale) }),
+    listing.body,
+    listing.transmission,
+    v.colour,
+  ].filter(Boolean);
+
+  return (
+    <article
+      aria-labelledby={`listing-${listing.id}`}
+      className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 id={`listing-${listing.id}`} className="wg-display text-lg font-semibold break-words">
+            {listingTitle(listing)}
+          </h2>
+          <p className="wg-display text-xl font-bold tabular-nums">{formatRm(listing.priceSen, locale)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Chip size="sm" variant="soft" color={TONE[listing.status]}>
+            {t(`statuses.${listing.status}`)}
+          </Chip>
+        </div>
+      </div>
+      <p className="text-sm break-words text-muted">{details.join(" · ")}</p>
+
+      {listing.photos.length > 0 && (
+        <ul aria-label={t("photos")} className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {listing.photos.map((p, i) => (
+            <li key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a presigned link that expires in minutes */}
+              <img
+                src={p.url}
+                alt={t("photoAlt", { n: i + 1, count: listing.photos.length })}
+                className="aspect-[4/3] w-full rounded-[var(--radius)] border border-border bg-background object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {isSellable(listing.status) && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/showroom/sell?listing=${listing.id}`}
+            className={buttonVariants({ variant: "primary", size: "sm" })}
+          >
+            {t("sell")}
+          </Link>
+        </div>
+      )}
+    </article>
+  );
+}

@@ -11,6 +11,7 @@ export const VOUCHER = id(5201);
 export const SALE = id(5301);
 export const ENQUIRY = id(5401);
 export const LISTING_PHOTO = id(5501);
+export const NEW_LISTING = id(5004);
 export { myt };
 
 export function listingBody(over: Record<string, unknown> = {}) {

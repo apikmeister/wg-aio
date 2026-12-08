@@ -1693,6 +1693,41 @@
       "noVoucher": "不用优惠券",
       "voucherLine": "{name} · {value} · 有效期至 {date}",
       "pricing": "正在计算价格"
+    },
+    "listings": {
+      "title": "在售车辆",
+      "lead": "Wheelersgate Automotives 的车辆，价格从低到高。草稿不会显示在公开网站上。",
+      "emptyTitle": "还没有上架车辆",
+      "emptyBody": "添加车辆后，它会以草稿显示在这里，直到您将其上架出售。",
+      "km": "{km} 公里",
+      "statuses": {
+        "draft": "草稿",
+        "available": "在售",
+        "reserved": "已预订",
+        "sold": "已售出"
+      },
+      "photos": "照片",
+      "photoAlt": "第 {n} 张，共 {count} 张",
+      "sell": "出售这辆车",
+      "add": "添加车辆",
+      "addSubmit": "添加车辆",
+      "editTitle": "编辑 {car}",
+      "save": "保存更改",
+      "cancel": "取消",
+      "added": "已作为草稿添加。准备好后再上架出售。",
+      "saved": "已保存。公开网站已显示更改。",
+      "make": "品牌",
+      "model": "型号",
+      "year": "年份",
+      "colour": "颜色",
+      "sizeClass": "尺寸级别",
+      "priceRm": "价格 (RM)",
+      "mileage": "里程 (公里)",
+      "body": "车身",
+      "transmission": "变速箱",
+      "descriptionEn": "描述（英文）",
+      "descriptionMs": "描述（马来文，可选）",
+      "descriptionZh": "描述（中文，可选）"
     }
   }
 }

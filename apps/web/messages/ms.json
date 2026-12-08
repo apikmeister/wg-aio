@@ -1693,6 +1693,41 @@
       "noVoucher": "Tiada Baucar",
       "voucherLine": "{name} · {value} · sehingga {date}",
       "pricing": "Mengira harga jualan"
+    },
+    "listings": {
+      "title": "Senarai kereta",
+      "lead": "Kereta Wheelersgate Automotives, yang termurah dahulu. Draf tidak dipaparkan di laman awam.",
+      "emptyTitle": "Belum ada kereta disenaraikan",
+      "emptyBody": "Tambah kereta dan ia dipaparkan di sini sebagai draf sehingga anda meletakkannya untuk dijual.",
+      "km": "{km} km",
+      "statuses": {
+        "draft": "Draf",
+        "available": "Tersedia",
+        "reserved": "Ditempah",
+        "sold": "Dijual"
+      },
+      "photos": "Foto",
+      "photoAlt": "Foto {n} daripada {count}",
+      "sell": "Jual kereta ini",
+      "add": "Tambah kereta",
+      "addSubmit": "Tambah kereta",
+      "editTitle": "Sunting {car}",
+      "save": "Simpan perubahan",
+      "cancel": "Batal",
+      "added": "Ditambah sebagai draf. Letakkan untuk dijual apabila sudah sedia.",
+      "saved": "Disimpan. Laman awam memaparkan perubahan ini.",
+      "make": "Jenama",
+      "model": "Model",
+      "year": "Tahun",
+      "colour": "Warna",
+      "sizeClass": "Kelas Saiz",
+      "priceRm": "Harga (RM)",
+      "mileage": "Perbatuan (km)",
+      "body": "Badan",
+      "transmission": "Transmisi",
+      "descriptionEn": "Keterangan (Bahasa Inggeris)",
+      "descriptionMs": "Keterangan (BM, pilihan)",
+      "descriptionZh": "Keterangan (中文, pilihan)"
     }
   }
 }
