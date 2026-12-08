@@ -27,8 +27,11 @@ const t = demoApp(pg, {}, () => ({
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
   storage: bucket.storage,
 }));
-const refreshedEverything = (since: number) =>
-  web.calls.slice(since).some((c) => (c.body as { tags: string[] }).tags.length === ALL_CACHE_TAGS.length);
+// the time the public site reads, as a refresh arrives
+const publicClock = async () => {
+  const res = await t.get("root", "/api/public/clock", { cookie: root });
+  return ((await res.json()) as { now: string }).now;
+};
 
 type Persona = {
   kind: string;
@@ -147,18 +150,28 @@ describe("the Demo Clock", () => {
     expect(await clockNow()).toBe(STORY_START);
     const runs = dueRuns;
     const refreshes = web.calls.length;
-    const day = await t.post("admin", "/api/demo/clock", { body: { advance: "1d" }, cookie: admin });
-    expect(day.status).toBe(200);
-    expect(await day.json()).toEqual({ now: "2026-12-13T00:00:00.000Z" });
-    expect(await clockNow()).toBe("2026-12-13T00:00:00.000Z");
-    expect(dueRuns).toBe(runs + 1);
-    expect(refreshedEverything(refreshes)).toBe(true);
+    web.lookWhileRefreshing(publicClock);
+    try {
+      const day = await t.post("admin", "/api/demo/clock", { body: { advance: "1d" }, cookie: admin });
+      expect(day.status).toBe(200);
+      expect(await day.json()).toEqual({ now: "2026-12-13T00:00:00.000Z" });
+      expect(await clockNow()).toBe("2026-12-13T00:00:00.000Z");
+      expect(dueRuns).toBe(runs + 1);
 
-    await t.post("admin", "/api/demo/clock", { body: { advance: "7d" }, cookie: admin });
-    expect(await clockNow()).toBe("2026-12-20T00:00:00.000Z");
-    // 20 Dec 08:00 MYT plus a month is 20 Jan 08:00 MYT
-    await t.post("club", "/api/demo/clock", { body: { advance: "1M" }, cookie: club });
-    expect(await clockNow()).toBe("2027-01-20T00:00:00.000Z");
+      await t.post("admin", "/api/demo/clock", { body: { advance: "7d" }, cookie: admin });
+      expect(await clockNow()).toBe("2026-12-20T00:00:00.000Z");
+      // 20 Dec 08:00 MYT plus a month is 20 Jan 08:00 MYT
+      await t.post("club", "/api/demo/clock", { body: { advance: "1M" }, cookie: club });
+      expect(await clockNow()).toBe("2027-01-20T00:00:00.000Z");
+    } finally {
+      web.lookWhileRefreshing(undefined);
+    }
+    // every tag, once each move is in
+    expect(web.calls.slice(refreshes).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: ALL_CACHE_TAGS }, "2026-12-13T00:00:00.000Z"],
+      [{ tags: ALL_CACHE_TAGS }, "2026-12-20T00:00:00.000Z"],
+      [{ tags: ALL_CACHE_TAGS }, "2027-01-20T00:00:00.000Z"],
+    ]);
 
     const moves = await pg.owner.query<{ before: { now: string }; after: { now: string }; demo_at: Date }>(
       "SELECT before, after, demo_at FROM audit_log WHERE action = 'demo.clock_move' ORDER BY id",
@@ -318,14 +331,17 @@ describe("the Reset demo route", () => {
     const refreshes = web.calls.length;
     const stray = `clean/${randomUUID()}.webp`;
     bucket.objects.set(stray, new Date(t.now().getTime() - DAY));
-    const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) });
+    web.lookWhileRefreshing(publicClock);
+    const res = await t
+      .post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) })
+      .finally(() => web.lookWhileRefreshing(undefined));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
     expect(body.now).toBe(STORY_START);
     expect(body.checks).toContainEqual({ name: "Ahmad's start", status: "passed" });
     expect(body.checks).toContainEqual({ name: "Rajesh", status: "passed" });
     expect(await clockNow()).toBe(STORY_START);
-    expect(refreshedEverything(refreshes)).toBe(true);
+    expect(web.calls.slice(refreshes).map((c) => [c.body, c.seen])).toEqual([[{ tags: ALL_CACHE_TAGS }, STORY_START]]);
     expect(bucket.objects.has(stray)).toBe(false);
 
     const again = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: root });
