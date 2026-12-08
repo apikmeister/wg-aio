@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
-import { freshIp, json, overHttp, signInByOtp } from "./auth-support.js";
+import { freshIp, json, makeStaff, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
@@ -15,7 +15,7 @@ const pg = useDb();
 const web = await startFakeWeb();
 afterAll(() => web.stop());
 const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
-const { ids, staff, ownManager, auditFor, giveLots, giveVoucher, makeClubCustomer } = billingWorld(pg, t);
+const { ids, staff, auditFor, giveLots, giveVoucher, makeClubCustomer } = billingWorld(pg, t);
 const { inbox, pointsOf, tierOf } = overHttp(t);
 
 type Listing = { id: string; status: string; priceSen: number; vehicle: { make: string; model: string } };
@@ -562,5 +562,130 @@ describe("the sale rules", () => {
     expect(priced.status).toBe(400);
     const unknown = await preview({ listingId: car.id, buyerCustomerId: car.id, points: 0 });
     expect(unknown.status).toBe(404);
+  });
+});
+
+describe("who is refused", () => {
+  type Site = "root" | "club" | "admin";
+  type Call = { name: string; method: "get" | "post"; path: string; body?: unknown };
+
+  // a Sales login that is also a Customer, buying for themselves
+  async function salesWithOwnCustomer() {
+    const own = await makeCustomer(pg.db);
+    const row = await makeStaff(pg.db, "sales", null, { customerId: own.id, phone: own.phone });
+    return { customer: own, cookie: await signInStaff(t, row.email!) };
+  }
+
+  async function showroomCalls(): Promise<Call[]> {
+    const car = await makeListing();
+    const buyer = await makeCustomer(pg.db);
+    await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
+    const [open] = (await enquiries(staff.sales)).filter((e) => e.listing.id === car.id);
+    const choice = { listingId: car.id, buyerCustomerId: buyer.id, points: 0 };
+    return [
+      { name: "listings", method: "get", path: "/api/admin/showroom/listings" },
+      {
+        name: "listing status",
+        method: "post",
+        path: `/api/admin/showroom/listings/${car.id}/status`,
+        body: { status: "reserved" },
+      },
+      { name: "enquiries", method: "get", path: "/api/admin/showroom/enquiries" },
+      { name: "close enquiry", method: "post", path: `/api/admin/showroom/enquiries/${open!.id}/close` },
+      { name: "buyer lookup", method: "post", path: "/api/admin/showroom/buyer-lookup", body: { phone: buyer.phone } },
+      { name: "preview", method: "post", path: "/api/admin/showroom/sales/preview", body: choice },
+      { name: "sale", method: "post", path: "/api/admin/showroom/sales", body: { ...choice, payments: C200_PAID } },
+    ];
+  }
+
+  const call = (site: Site, c: Call, cookie?: string) =>
+    t[c.method](site, c.path, { cookie, ...(c.body === undefined ? {} : { body: c.body }) });
+
+  it("refuses Front Desk, Detailers and Branch Managers on every showroom endpoint, and changes nothing", async () => {
+    const calls = await showroomCalls();
+    for (const [who, actor] of [
+      ["Front Desk", staff.desk],
+      ["a Detailer", staff.detailer],
+      ["a Branch Manager", staff.manager],
+      ["another Branch's Manager", staff.otherManager],
+    ] as const) {
+      for (const c of calls) {
+        const res = await call("admin", c, actor.cookie);
+        expect(res.status, `${who} ${c.name}`).toBe(403);
+        expect(await problemType(res)).toBe("/problems/forbidden");
+      }
+    }
+    const [, status] = calls;
+    expect((await listings(staff.sales)).find((l) => status!.path.includes(l.id))).toMatchObject({
+      status: "available",
+    });
+    expect((await enquiries(staff.sales, "?status=closed")).map((e) => e.id)).not.toContain(
+      calls[3]!.path.split("/")[5],
+    );
+  });
+
+  it("lets the Owner do what Sales does", async () => {
+    for (const c of await showroomCalls()) {
+      const res = await call("admin", c, staff.owner.cookie);
+      expect(res.status, c.name).toBeLessThan(300);
+    }
+  });
+
+  it("refuses no session, a Customer's session and the other sites", async () => {
+    const m = await makeClubCustomer();
+    for (const c of await showroomCalls()) {
+      expect((await call("admin", c)).status, `no session ${c.name}`).toBe(401);
+      expect((await call("admin", c, m.cookie)).status, `club cookie ${c.name}`).toBe(401);
+      for (const site of ["club", "root"] as Site[]) {
+        expect((await call(site, c, staff.sales.cookie)).status, `${site} ${c.name}`).toBe(403);
+      }
+    }
+    const make = { phone: fakePhone(), name: "Nurul Huda", messageLanguage: "ms" };
+    expect((await createCustomer(make, {})).status).toBe(401);
+    expect((await createCustomer(make, m)).status).toBe(401);
+    expect((await t.post("club", "/api/admin/customers", { cookie: staff.sales.cookie, body: make })).status).toBe(403);
+  });
+
+  it("never sells to, previews for or looks up the actor's own Customer", async () => {
+    const me = await salesWithOwnCustomer();
+    const car = await makeListing();
+    const choice = { listingId: car.id, buyerCustomerId: me.customer.id, points: 0 };
+    for (const res of [await lookUp(me.customer.phone, me), await preview(choice, me), await sell(choice, me)]) {
+      expect(res.status).toBe(403);
+    }
+    expect(await auditFor(me.customer.id, "customer.view")).toEqual([]);
+    expect((await listings(staff.sales, "?status=available")).map((l) => l.id)).toContain(car.id);
+    // someone else can still sell to them
+    expect((await sell(choice)).status).toBe(201);
+  });
+
+  it("lets Front Desk and Managers create Customers, but not Detailers", async () => {
+    const body = () => ({ phone: fakePhone(), name: "Nurul Huda", messageLanguage: "ms" });
+    expect((await createCustomer(body(), staff.detailer)).status).toBe(403);
+    for (const who of [staff.desk, staff.manager, staff.owner]) {
+      expect((await createCustomer(body(), who)).status).toBe(201);
+    }
+    for (const bad of [
+      { ...body(), phone: "0123456789" },
+      { ...body(), messageLanguage: "fr" },
+      { ...body(), name: "" },
+      { ...body(), tier: "black" },
+    ]) {
+      expect((await createCustomer(bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+  });
+
+  it("rejects bad input on the showroom reads and lookups", async () => {
+    const bad = [
+      t.get("admin", "/api/admin/showroom/listings?status=gone", { cookie: staff.sales.cookie }),
+      t.get("admin", "/api/admin/showroom/enquiries?status=new", { cookie: staff.sales.cookie }),
+      t.get("admin", "/api/admin/showroom/listings?buyer=x", { cookie: staff.sales.cookie }),
+      lookUp("011-0000 1001"),
+      t.post("admin", `/api/admin/showroom/listings/not-a-uuid/status`, {
+        cookie: staff.sales.cookie,
+        body: { status: "reserved" },
+      }),
+    ];
+    for (const res of await Promise.all(bad)) expect(res.status).toBe(400);
   });
 });
