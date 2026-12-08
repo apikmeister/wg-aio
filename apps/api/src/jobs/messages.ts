@@ -48,7 +48,7 @@ export async function sendAgreedWorkChanged(via: Pick<Db, "select" | "insert">, 
 }
 
 // "Honda Civic FE (WXY 8812)", or whichever half is known
-const vehicleName = (row: { plate: string | null; make: string | null; model: string | null } | undefined) => {
+export const vehicleName = (row: { plate: string | null; make: string | null; model: string | null } | undefined) => {
   const name = [row?.make, row?.model].filter(Boolean).join(" ");
   return name && row?.plate ? `${name} (${row.plate})` : name || row?.plate || "";
 };

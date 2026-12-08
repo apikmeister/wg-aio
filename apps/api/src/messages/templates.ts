@@ -66,6 +66,41 @@ const TEMPLATES = {
     ms: "{vehicle} anda sudah siap di Wheelersgate {branch}. Lihat bil untuk kerja {code} dan bayar di sini: {link}",
     "zh-CN": "您的 {vehicle} 已在 Wheelersgate {branch} 完工。请在此查看工单 {code} 的账单并付款：{link}",
   },
+  pointsEarned: {
+    en: "You earned {points} WG Club Points for job {code}. They can be spent from {date}.",
+    ms: "Anda memperoleh {points} Mata WG Club untuk kerja {code}. Mata ini boleh dibelanjakan mulai {date}.",
+    "zh-CN": "您的工单 {code} 获得 {points} WG Club 积分，可于 {date} 起使用。",
+  },
+  referralEarned: {
+    en: "You earned {points} WG Club Points for a referral. They can be spent from {date}.",
+    ms: "Anda memperoleh {points} Mata WG Club daripada rujukan. Mata ini boleh dibelanjakan mulai {date}.",
+    "zh-CN": "您通过推荐获得 {points} WG Club 积分，可于 {date} 起使用。",
+  },
+  tierUp: {
+    en: "Congratulations, you're now WG Club {tier}! Enjoy {discount}% off detailing and {multiplier}× Points.",
+    ms: "Tahniah, anda kini WG Club {tier}! Nikmati diskaun {discount}% untuk detailing dan {multiplier}× Mata.",
+    "zh-CN": "恭喜您升级为 WG Club {tier} 会员！享受美容服务 {discount}% 折扣及 {multiplier} 倍积分。",
+  },
+  tierDown: {
+    en: "Your WG Club Tier is now {tier}, after this month's check of the Qualifying Points you earned in the last 12 months.",
+    ms: "Tahap WG Club anda kini {tier}, selepas semakan bulanan Mata Layak yang anda peroleh dalam 12 bulan lalu.",
+    "zh-CN": "根据本月对您过去 12 个月合格积分的检查，您的 WG Club 等级现为 {tier}。",
+  },
+  pointsExpiring: {
+    en: "{points} of your WG Club Points expire on {date}. Spend them at any WG Detailing Branch.",
+    ms: "{points} Mata WG Club anda akan luput pada {date}. Gunakannya di mana-mana cawangan WG Detailing.",
+    "zh-CN": "您有 {points} WG Club 积分将于 {date} 到期，可在任何 WG Detailing 分店使用。",
+  },
+  voucherExpiring: {
+    en: "Your WG Club Voucher {name} expires on {date}. An unused Voucher returns nothing, so use it before then.",
+    ms: "Baucar WG Club anda {name} akan luput pada {date}. Baucar yang tidak digunakan tidak dipulangkan, jadi gunakannya sebelum itu.",
+    "zh-CN": "您的 WG Club 优惠券 {name} 将于 {date} 到期。未使用的优惠券不予退还，请在此之前使用。",
+  },
+  careReminder: {
+    en: "It's time for your {vehicle}'s coating care wash. Book a Premium Car Wash at any WG Detailing Branch to keep the coating at its best.",
+    ms: "Sudah tiba masa cucian penjagaan salutan untuk {vehicle} anda. Tempah Premium Car Wash di mana-mana cawangan WG Detailing untuk memastikan salutan sentiasa terbaik.",
+    "zh-CN": "您的 {vehicle} 镀膜该做养护洗车了。请到任意 WG Detailing 分店预约 Premium Car Wash，让镀膜保持最佳状态。",
+  },
   yourTurn: {
     en: "It's your turn at Wheelersgate {branch}. Please bring your car to Bay {bay}.",
     ms: "Giliran anda di Wheelersgate {branch}. Sila bawa kereta anda ke Bay {bay}.",

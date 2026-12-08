@@ -1,0 +1,133 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { and, asc, desc, eq, gt, isNull, sql, sum } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { clubPointsRoute, clubTierRoute, clubTierSeenRoute } from "@wg/contract";
+import type { AppEnv, Deps } from "../app.js";
+import type { Db } from "../db/client.js";
+import {
+  company,
+  customer,
+  pointsHold,
+  pointsHoldLot,
+  pointsLot,
+  pointsMovement,
+  tierChange,
+} from "../db/schema/index.js";
+import { freeLots } from "../jobs/bill.js";
+import { addDays, mytDay } from "../time.js";
+import { memberCustomerId } from "./member.js";
+import { movementLabel } from "./messages.js";
+import { tierRank, tierRules } from "./tiers.js";
+
+const HISTORY = 100;
+// the same window as the first expiry reminder
+const EXPIRING_DAYS = 30;
+
+async function pointsView(db: Db, customerId: string, now: Date) {
+  const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
+  const mine = eq(pointsLot.customerId, customerId);
+  const live = gt(pointsLot.remaining, 0);
+  const grouped = (at: typeof pointsLot.availableAt | typeof pointsLot.expiresAt, where: SQL | undefined) =>
+    db
+      .select({ at, points: sum(pointsLot.remaining).mapWith(Number) })
+      .from(pointsLot)
+      .where(where)
+      .groupBy(at)
+      .orderBy(asc(at));
+
+  const pending = await grouped(pointsLot.availableAt, and(mine, live, eq(pointsLot.status, "pending")));
+  const lastDay = addDays(mytDay(now), EXPIRING_DAYS);
+  const expiring = await grouped(
+    pointsLot.expiresAt,
+    and(
+      mine,
+      live,
+      eq(pointsLot.status, "available"),
+      gt(pointsLot.expiresAt, now),
+      sql`(${pointsLot.expiresAt} AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= ${lastDay}::date`,
+    ),
+  );
+  const [frozen] = await db
+    .select({ points: sql<number>`coalesce(sum(${pointsLot.remaining}), 0)::int` })
+    .from(pointsLot)
+    .where(and(mine, eq(pointsLot.status, "frozen")));
+  const [held] = await db
+    .select({ points: sql<number>`coalesce(sum(${pointsHoldLot.points}), 0)::int` })
+    .from(pointsHoldLot)
+    .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
+    .where(and(eq(pointsHold.customerId, customerId), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
+  const movements = await db
+    .select({ m: pointsMovement, companyName: company.displayName })
+    .from(pointsMovement)
+    .innerJoin(company, eq(company.id, pointsMovement.companyId))
+    .where(eq(pointsMovement.customerId, customerId))
+    .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
+    .limit(HISTORY);
+
+  const debt = Math.max(0, -me!.pointsBalance);
+  const language = me!.messageLanguage;
+  const free = debt ? [] : await freeLots(db, customerId, now);
+  return {
+    balance: me!.pointsBalance,
+    spendable: free.reduce((s, l) => s + l.free, 0),
+    pendingTotal: me!.pointsPending,
+    pending: pending.map((p) => ({ points: p.points, availableAt: p.at.toISOString() })),
+    onHold: held!.points,
+    frozen: frozen!.points,
+    expiringSoon: expiring.map((p) => ({ points: p.points, expiresAt: p.at.toISOString() })),
+    debt,
+    language,
+    movements: movements.map(({ m, companyName }) => ({
+      id: m.id,
+      type: m.type,
+      category: m.category,
+      points: m.points,
+      balanceAfter: m.balanceAfter,
+      at: m.at.toISOString(),
+      company: { id: m.companyId, name: companyName },
+      label: movementLabel(m.category, language),
+    })),
+  };
+}
+
+async function tierView(db: Db, customerId: string, now: Date) {
+  const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
+  const rules = await tierRules(db);
+  const qualifying = me!.qualifyingPoints12m;
+  const above = rules.find((r) => tierRank(r.tier) === tierRank(me!.tier) + 1);
+  const changes = await db
+    .select()
+    .from(tierChange)
+    .where(eq(tierChange.customerId, customerId))
+    .orderBy(desc(tierChange.at), desc(tierChange.createdAt));
+  const unseen = changes.find((c) => !c.seenAt && tierRank(c.toTier) > tierRank(c.fromTier));
+  const held = me!.tier === "black" && me!.blackInvitedUntil && me!.blackInvitedUntil > now;
+  return {
+    tier: me!.tier,
+    qualifying,
+    heldUntil: held ? me!.blackInvitedUntil!.toISOString() : null,
+    next: above
+      ? { tier: above.tier, threshold: above.threshold, needed: Math.max(0, above.threshold - qualifying) }
+      : null,
+    tiers: rules,
+    moment: unseen ? { fromTier: unseen.fromTier, toTier: unseen.toTier, at: unseen.at.toISOString() } : null,
+    history: changes.map((c) => ({ fromTier: c.fromTier, toTier: c.toTier, reason: c.reason, at: c.at.toISOString() })),
+  };
+}
+
+// a Member only ever sees their own Points and Tier
+export function clubPointsRoutes(app: OpenAPIHono<AppEnv>, { db, clock }: Pick<Deps, "db" | "clock">) {
+  app.openapi(clubPointsRoute, async (c) => c.json(await pointsView(db, memberCustomerId(c), await clock.now()), 200));
+
+  app.openapi(clubTierRoute, async (c) => c.json(await tierView(db, memberCustomerId(c), await clock.now()), 200));
+
+  app.openapi(clubTierSeenRoute, async (c) => {
+    const customerId = memberCustomerId(c);
+    const now = await clock.now();
+    await db
+      .update(tierChange)
+      .set({ seenAt: now })
+      .where(and(eq(tierChange.customerId, customerId), isNull(tierChange.seenAt)));
+    return c.json(await tierView(db, customerId, now), 200);
+  });
+}

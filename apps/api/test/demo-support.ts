@@ -1,3 +1,4 @@
+import { beforeAll } from "vitest";
 import type { Deps } from "../src/app.js";
 import type { DemoConfig } from "../src/config.js";
 import { authApp, freshIp } from "./auth-support.js";
@@ -29,3 +30,18 @@ export async function enter(t: AuthApp, site: Site = "root", code = DEMO.accessC
 }
 
 export const both = (...cookies: (string | undefined)[]) => cookies.filter(Boolean).join("; ");
+
+// a Demo Mode app whose every call carries that site's access cookie, so the plain sign-in helpers work behind the gate
+export function gatedApp(pg: Pg, extraDeps?: (d: Deps) => Partial<Deps>): AuthApp {
+  const raw = demoApp(pg, {}, extraDeps);
+  const access = {} as Record<Site, string>;
+  beforeAll(async () => {
+    for (const site of ["root", "club", "admin"] as const) access[site] = await enter(raw, site);
+  });
+  type Call = AuthApp["post"];
+  const gated =
+    (call: Call): Call =>
+    (site, path, opts = {}) =>
+      call(site, path, { ...opts, cookie: both(access[site], opts.cookie) });
+  return { ...raw, post: gated(raw.post), put: gated(raw.put), patch: gated(raw.patch), get: gated(raw.get) };
+}

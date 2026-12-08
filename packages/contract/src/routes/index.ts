@@ -6,6 +6,7 @@ export * from "./booking.js";
 export * from "./booking-detail.js";
 export * from "./branches.js";
 export * from "./club.js";
+export * from "./club-points.js";
 export * from "./dashboard.js";
 export * from "./demo.js";
 export * from "./health.js";

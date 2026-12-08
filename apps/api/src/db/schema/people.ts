@@ -26,6 +26,8 @@ export const customer = pgTable(
     messageLanguage: language().notNull(),
     tier: tier().notNull(),
     blackInvitedUntil: tstz(),
+    // the monthly Tier check this Customer has been through; null until the first run sees them
+    tierCheckedAt: tstz(),
     // cached, written in the same transaction as each movement
     pointsBalance: integer().notNull().default(0),
     pointsPending: integer().notNull().default(0),

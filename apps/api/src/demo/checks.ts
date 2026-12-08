@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { Client } from "pg";
 import { createAuditWriter } from "../audit.js";
+import { CLUB_DUE } from "../club/due.js";
+import { collectJob } from "../jobs/collect.js";
 import { insertOnlineDeposit } from "../bookings/checkouts.js";
 import { menuFor, pickServices } from "../bookings/menu.js";
 import { sweepNoShows } from "../bookings/no-shows.js";
@@ -20,6 +22,7 @@ import { mytAt } from "../time.js";
 import { assignFromQueue } from "../walk-ins/queue.js";
 import { playMorning } from "./morning.js";
 import { CATEGORY_SERVICES, TARGETS } from "./seed/background.js";
+import { FRONT_DESK } from "./seed/builder.js";
 import { bayId, BRANCHES, COMPANY, serviceId } from "./seed/catalogue.js";
 import { persona, personaLoginId, staffId } from "./seed/people.js";
 import { STORY_DAY } from "./seed/story.js";
@@ -33,6 +36,8 @@ const one = async <T>(q: Query, sql: string, params: unknown[] = []) => (await q
 const AHMAD = persona("ahmad").phone;
 const FARAH = persona("farah").phone;
 const TAN = persona("tan").phone;
+const RAJESH = persona("rajesh").phone;
+const BEAT_6 = mytAt(STORY_DAY, "20:30");
 
 // story numbers come straight from the demo script
 export const SEED_CHECKS: Check[] = [
@@ -71,18 +76,10 @@ export const SEED_CHECKS: Check[] = [
       storyMorning(q, async (db) => {
         const { civic, problem } = await civicAtReady(db);
         if (!civic) return problem;
-        const at = mytAt(STORY_DAY, "20:30");
-        const audit = auditAt(db, at);
-        const actorLoginId = personaLoginId("ahmad");
-        const record: ActorAudit = (entry, via) =>
-          audit.write({ ...entry, actorLoginId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
         try {
-          // he chooses 2,000 Points and no Voucher, through the same rules as the Member App, and pays the rest
-          const acting = { now: at, record, actorId: actorLoginId };
-          const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, acting);
+          const { bill, checkout } = await payForCivic(db, civic);
           if (!checkout) return "no payment page";
-          await payBalanceOnline(db, checkout, "duitnow_qr", acting);
-          const paid = await loadBill(db, civic, at);
+          const paid = await loadBill(db, civic, BEAT_6);
           return same(
             { afterDiscount: bill.afterDiscountSen, online: checkout.amountSen, covered: coveredSen(paid) },
             { afterDiscount: 99750, online: 79750, covered: 99750 },
@@ -93,8 +90,43 @@ export const SEED_CHECKS: Check[] = [
         }
       }),
   },
-  { name: "Beat 7 earn" },
-  { name: "+7 days" },
+  {
+    name: "Beat 7 earn",
+    run: (q) =>
+      storyMorning(q, async (db) => {
+        const collected = await civicCollected(db);
+        if (typeof collected === "string") return collected;
+        const row = await one<Record<string, unknown>>(
+          q,
+          `SELECT c.tier, c.qualifying_points_12m AS q, c.points_pending AS pend,
+             (SELECT due_on::text FROM care_reminder WHERE vehicle_id = $2) AS care,
+             (SELECT count(*)::int FROM dev_inbox_message m WHERE m.to_customer_id = c.id
+                AND m.event IN ('points.earned', 'tier.change') AND m.sent_at = $3) AS told
+           FROM customer c WHERE c.phone = $1`,
+          [AHMAD, collected.vehicleId, BEAT_6],
+        );
+        return same(row ?? {}, { tier: "platinum", q: 10261, pend: 1121, care: "2027-03-12", told: 2 });
+      }),
+  },
+  {
+    name: "+7 days",
+    run: (q) =>
+      storyMorning(q, async (db) => {
+        const collected = await civicCollected(db);
+        if (typeof collected === "string") return collected;
+        const at = mytAt("2026-12-19", "20:30");
+        await clubDueAt(db, at);
+        const row = await one<Record<string, unknown>>(
+          q,
+          `SELECT c.points_balance AS bal, c.points_pending AS pend,
+             (SELECT COALESCE(sum(remaining), 0)::int FROM points_lot l WHERE l.customer_id = c.id
+                AND l.status = 'available' AND l.expires_at > $2) AS lots_bal
+           FROM customer c WHERE c.phone = $1`,
+          [AHMAD, at],
+        );
+        return same(row ?? {}, { bal: 2581, pend: 0, lots_bal: 2581 });
+      }),
+  },
   {
     name: "F1 no-show",
     run: (q) =>
@@ -153,7 +185,35 @@ export const SEED_CHECKS: Check[] = [
         return same(await slotOf(q, "job", "VHR 5061"), { bay: "F1", slot: "10:40-12:10" });
       }),
   },
-  { name: "Rajesh" },
+  {
+    name: "Rajesh",
+    run: (q) =>
+      throwaway(q, "rajesh", async (db) => {
+        // his 400 Points expire on 20 Dec; the 30-day reminder went out in November
+        const told = async () =>
+          (
+            await q.query<{ event: string; body: string }>(
+              `SELECT m.event, m.body FROM dev_inbox_message m JOIN customer c ON c.id = m.to_customer_id
+               WHERE c.phone = $1 AND m.sent_at >= $2 ORDER BY m.sent_at`,
+              [RAJESH, mytAt("2026-12-13", "00:00")],
+            )
+          ).rows;
+        await clubDueAt(db, mytAt("2026-12-13", "09:59"));
+        if ((await told()).length) return "told before 10:00";
+        await clubDueAt(db, mytAt("2026-12-13", "10:00"));
+        await clubDueAt(db, mytAt("2026-12-19", "20:30"));
+        const sent = await told();
+        return same(
+          {
+            messages: sent.length,
+            event: sent[0]?.event,
+            points: sent[0]?.body.includes("400"),
+            date: sent[0]?.body.includes("20/12/2026"),
+          },
+          { messages: 1, event: "points.expiring", points: true, date: true },
+        );
+      }),
+  },
   {
     name: "Farah",
     async run(q) {
@@ -205,22 +265,65 @@ const fixedClock = (at: Date) => ({ now: async () => at, realNow: () => at });
 const outboxAt = (db: Db, at: Date) => createOutbox({ db, clock: fixedClock(at) });
 const auditAt = (db: Db, at: Date) => createAuditWriter({ db, clock: fixedClock(at), ipSalt: "seed-check" });
 
+// work on top of the seed that is undone afterwards
+async function throwaway(q: Query, name: string, check: (db: Db) => Promise<string | undefined>) {
+  await q.query(`SAVEPOINT ${name}`);
+  try {
+    return await check(createDb(q as Client));
+  } finally {
+    await q.query(`ROLLBACK TO SAVEPOINT ${name}`);
+  }
+}
+
 // the Saturday morning played on top of the seed, then undone; sweep runs the no-show job at a time that day
-async function storyMorning(
+function storyMorning(
   q: Query,
   check: (db: Db, sweep: (time: string) => Promise<Date>) => Promise<string | undefined>,
 ) {
-  await q.query("SAVEPOINT story_morning");
-  try {
+  return throwaway(q, "story_morning", async (db) => {
     await playMorning(q);
-    const db = createDb(q as Client);
-    return await check(db, async (time) => {
+    return check(db, async (time) => {
       const at = mytAt(STORY_DAY, time);
       await sweepNoShows((work) => work(db), db, { audit: auditAt(db, at) }, at);
       return at;
     });
-  } finally {
-    await q.query("ROLLBACK TO SAVEPOINT story_morning");
+  });
+}
+
+// every WG Club job the scheduler would run at that moment
+async function clubDueAt(db: Db, at: Date) {
+  const deps = { db, clock: fixedClock(at), audit: auditAt(db, at), outbox: outboxAt(db, at) };
+  for (const [, run] of CLUB_DUE) await run((work) => work(db), deps, at);
+}
+
+// he chooses 2,000 Points and no Voucher, through the same rules as the Member App, and pays the rest
+async function payForCivic(db: Db, civic: typeof job.$inferSelect) {
+  const audit = auditAt(db, BEAT_6);
+  const actorLoginId = personaLoginId("ahmad");
+  const record: ActorAudit = (entry, via) =>
+    audit.write({ ...entry, actorLoginId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
+  const acting = { now: BEAT_6, record, actorId: actorLoginId };
+  const { bill, checkout } = await startCheckout(db, civic, { points: 2000 }, acting);
+  if (checkout) await payBalanceOnline(db, checkout, "duitnow_qr", acting);
+  return { bill, checkout };
+}
+
+// paid as the story has it, then the Front Desk hands the Civic back
+async function civicCollected(db: Db) {
+  const { civic, problem } = await civicAtReady(db);
+  if (!civic) return problem;
+  try {
+    const { checkout } = await payForCivic(db, civic);
+    if (!checkout) return "no payment page";
+    const audit = auditAt(db, BEAT_6);
+    const actorId = staffId(FRONT_DESK.chr);
+    const record: ActorAudit = (entry, via) =>
+      audit.write({ ...entry, actorLoginId: actorId, branchId: civic.branchId, customerId: civic.customerId }, {}, via);
+    await collectJob(db, { outbox: outboxAt(db, BEAT_6), audit }, civic, { now: BEAT_6, record, actorId });
+    return civic;
+  } catch (e) {
+    if (e instanceof Conflict) return `refused: ${e.slug}`;
+    throw e;
   }
 }
 

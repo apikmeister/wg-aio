@@ -24,6 +24,7 @@ import { qcRoutes } from "./jobs/qc.js";
 import { jobRoutes } from "./jobs/routes.js";
 import { clubRoutes } from "./club/routes.js";
 import { memberRoutes } from "./club/member.js";
+import { clubPointsRoutes } from "./club/points-read.js";
 import type { Auth } from "./auth/sessions.js";
 import { bookingMoveRoutes } from "./board/moves.js";
 import { boardRoutes } from "./board/routes.js";
@@ -156,6 +157,7 @@ export function createApp(config: Config, deps: Deps) {
   walkInRoutes(app, deps);
   branchRoutes(app, deps);
   clubRoutes(app, config, deps);
+  clubPointsRoutes(app, deps);
   reportRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));

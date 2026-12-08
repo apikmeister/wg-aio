@@ -55,7 +55,7 @@ describe("Reset demo", () => {
     first = await service({ clientIp: "203.0.113.7" });
   }, 120_000);
 
-  it("succeeds and names the checks still to be built", () => {
+  it("succeeds and passes every check", () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect(first.now).toEqual(STORY_START);
@@ -64,12 +64,12 @@ describe("Reset demo", () => {
       "Ahmad's start": "passed",
       "G2 at 10:00": "passed",
       "Beat 6 bill": "passed",
-      "Beat 7 earn": "not-built-yet",
-      "+7 days": "not-built-yet",
+      "Beat 7 earn": "passed",
+      "+7 days": "passed",
       "F1 no-show": "passed",
       Overrun: "passed",
       "Walk-in Queue": "passed",
-      Rajesh: "not-built-yet",
+      Rajesh: "passed",
       Farah: "passed",
       Tan: "passed",
       Liability: "passed",
@@ -238,7 +238,7 @@ describe("Reset demo", () => {
   it("fills about 80 Dev Inbox messages from the last 5 days and 900 audit entries from the last 7", async () => {
     const inbox = await one<{ n: number; rajesh: number }>(
       `SELECT count(*)::int AS n,
-         count(*) FILTER (WHERE to_address = '+601100001004' AND event = 'points.expiry_notice')::int AS rajesh
+         count(*) FILTER (WHERE to_address = '+601100001004' AND event = 'points.expiring')::int AS rajesh
        FROM dev_inbox_message`,
     );
     expect(Math.abs(inbox.n - 80)).toBeLessThanOrEqual(4);

@@ -31,10 +31,7 @@ const recorder: DueJob = {
 const t = demoApp(pg, {}, (d) => ({
   demoReset: (ctx) => resetService(ctx),
   storage: bucket.storage,
-  runDue: createDueRunner(
-    pg.appPool,
-    dueJobs({ db: d.db, clock: d.clock, storage: bucket.storage, audit: d.audit }, [recorder]),
-  ),
+  runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage }, [recorder])),
 }));
 
 type Dashboard = z.infer<typeof DashboardSchema>;

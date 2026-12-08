@@ -1,3 +1,6 @@
+import { lastReminderDue } from "../../club/lots-due.js";
+import { voucherReminderAt } from "../../club/reminders-due.js";
+import { tierCheckAt } from "../../club/tier-check.js";
 import { SEN_PER_POINT } from "../../points.js";
 import { DAY, MINUTE } from "../../time.js";
 import {
@@ -875,7 +878,12 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
       c.row.firstJobCollectedAt = c.firstCollected ?? null;
     }
     rows.pointsLot.sort((a, b) => (a.id! < b.id! ? -1 : 1));
+    // whatever the scheduler would already have sent or checked by now
     for (const r of rows.careReminder) if (r.dueOn < dayOf(now) && !r.lastSentAt) r.lastSentAt = at(r.dueOn, "10:00");
+    for (const lot of rows.pointsLot) lot.expiryRemindedDays = lastReminderDue(lot.expiresAt, now) ?? null;
+    for (const v of rows.voucher)
+      if (voucherReminderAt(v.expiresAt) <= now) v.remindedAt = voucherReminderAt(v.expiresAt);
+    for (const c of rows.customer) c.tierCheckedAt = tierCheckAt(now);
     return rows;
   }
 
