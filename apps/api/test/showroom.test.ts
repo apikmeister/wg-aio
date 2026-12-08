@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
 import { freshIp, json, makeStaff, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
@@ -28,6 +28,25 @@ type Listing = { id: string; status: string; priceSen: number; vehicle: { make: 
 type Status = (typeof s.listing.$inferInsert)["status"];
 
 const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
+
+// what the public site shows for a car, or the status it answers with
+const publicCar = async (id: string) => {
+  const res = await t.get("root", `/api/public/listings/${id}`);
+  return res.status === 200 ? json<{ status: string; priceSen: number; photo: unknown }>(res) : res.status;
+};
+
+const publicIds = async () =>
+  (await json<{ listings: { id: string }[] }>(await t.get("root", "/api/public/listings"))).listings.map((l) => l.id);
+
+// makes a change while the fake web hook reads the public site as each refresh arrives
+async function refreshing<T>(look: () => Promise<unknown>, change: () => Promise<T>) {
+  web.lookWhileRefreshing(look);
+  try {
+    return await change();
+  } finally {
+    web.lookWhileRefreshing(undefined);
+  }
+}
 
 // made-up Stock, written straight in
 async function makeListing(over: { priceSen?: number; status?: Status; model?: string } = {}) {
@@ -85,12 +104,23 @@ describe("Listings", () => {
   it("lets Sales reserve a car and put it back, refreshing the public Listings each time", async () => {
     const car = await makeListing();
     const before = web.calls.length;
-    const res = await setStatus(car.id, "reserved");
+    const res = await refreshing(
+      () => publicCar(car.id),
+      () => setStatus(car.id, "reserved"),
+    );
     expect(res.status).toBe(200);
     expect(await json(res)).toMatchObject({ id: car.id, status: "reserved" });
     expect((await listings(staff.sales, "?status=reserved")).map((l) => l.id)).toContain(car.id);
-    expect((await setStatus(car.id, "draft")).status).toBe(200);
-    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }, { tags: LISTINGS_TAGS }]);
+    const drafted = await refreshing(
+      () => publicCar(car.id),
+      () => setStatus(car.id, "draft"),
+    );
+    expect(drafted.status).toBe(200);
+    // each refresh comes once the change is in, so the public site never caches the old one
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ status: "reserved" })],
+      [{ tags: LISTINGS_TAGS }, 404],
+    ]);
   });
 
   it("takes a draft off the public site, so it gets no Enquiries, and puts it back when it's for sale", async () => {
@@ -181,10 +211,14 @@ describe("managing Listings", () => {
   });
 
   it("can put a new car straight up for sale", async () => {
-    const res = await createListing(newCar({ status: "available" }), staff.owner);
+    const before = web.calls.length;
+    const res = await refreshing(publicIds, () => createListing(newCar({ status: "available" }), staff.owner));
     expect(res.status).toBe(201);
     const made = await json<AdminListing>(res);
     expect(made).toMatchObject({ status: "available", published: true });
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: LISTINGS_TAGS }, expect.arrayContaining([made.id])],
+    ]);
     const ask = { listingId: made.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false };
     expect((await enquire(ask)).status).toBe(201);
   });
@@ -192,11 +226,15 @@ describe("managing Listings", () => {
   it("edits a car's price and details, audited with what changed, and refreshes the public Listings", async () => {
     const car = await json<AdminListing>(await createListing(newCar({ status: "available" })));
     const before = web.calls.length;
-    const res = await editListing(car.id, {
-      priceSen: 13_580_000,
-      mileageKm: 21_400,
-      vehicle: { colour: "Meteoroid Grey" },
-    });
+    const res = await refreshing(
+      () => publicCar(car.id),
+      () =>
+        editListing(car.id, {
+          priceSen: 13_580_000,
+          mileageKm: 21_400,
+          vehicle: { colour: "Meteoroid Grey" },
+        }),
+    );
     expect(res.status).toBe(200);
     expect(await json(res)).toMatchObject({
       id: car.id,
@@ -206,7 +244,9 @@ describe("managing Listings", () => {
       transmission: "CVT",
       vehicle: { make: "Honda", colour: "Meteoroid Grey" },
     });
-    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ priceSen: 13_580_000, colour: "Meteoroid Grey" })],
+    ]);
     expect(await auditFor(car.id, "listing.edit")).toEqual([
       expect.objectContaining({
         actor_login_id: staff.sales.id,
@@ -214,6 +254,22 @@ describe("managing Listings", () => {
       }),
     ]);
     expect((await listings(staff.sales)).find((l) => l.id === car.id)).toMatchObject({ priceSen: 13_580_000 });
+  });
+
+  it("keeps every change to a car when the public site can't be refreshed", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    web.answerWith(500);
+    try {
+      const made = await createListing(newCar({ status: "available" }));
+      expect(made.status).toBe(201);
+      const car = await json<AdminListing>(made);
+      expect((await editListing(car.id, { priceSen: 12_990_000 })).status).toBe(200);
+      expect((await setStatus(car.id, "reserved")).status).toBe(200);
+      expect(await publicCar(car.id)).toMatchObject({ status: "reserved", priceSen: 12_990_000 });
+    } finally {
+      web.answerWith(200);
+      logged.mockRestore();
+    }
   });
 
   it("never edits a sold car, and refuses input the contract doesn't allow", async () => {
@@ -265,13 +321,16 @@ describe("managing Listings", () => {
     const presigned = await json<{ uploadId: string; url: string; fields: Record<string, string> }>(asked);
     expect((await postToBucket(presigned, file)).status).toBe(204);
     const before = web.calls.length;
-    const done = await t.post("admin", `/api/admin/uploads/${presigned.uploadId}/complete`, {
-      cookie: staff.sales.cookie,
-    });
+    const done = await refreshing(
+      () => publicCar(car.id),
+      () => t.post("admin", `/api/admin/uploads/${presigned.uploadId}/complete`, { cookie: staff.sales.cookie }),
+    );
     expect(done.status).toBe(201);
     const photo = await json<{ id: string }>(done);
     expect(photo).toMatchObject({ purpose: "listing", ownerId: car.id, width: 1600, height: 800 });
-    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ photo: expect.objectContaining({ id: photo.id }) })],
+    ]);
 
     const shown = (await listings(staff.owner)).find((l) => l.id === car.id) as AdminListing;
     expect(shown.photos).toEqual([{ id: photo.id, url: expect.any(String), expiresAt: expect.any(String) }]);
@@ -520,7 +579,10 @@ describe("recording a car sale", () => {
     expect(quote.status).toBe(200);
     expect(await json(quote)).toMatchObject({ priceSen: 16_880_000, netSen: 16_880_000, pointsToEarn: 1688 });
 
-    const res = await sell({ listingId: car.id, buyerCustomerId: tan.id, points: 0 });
+    const res = await refreshing(
+      () => publicCar(car.id),
+      () => sell({ listingId: car.id, buyerCustomerId: tan.id, points: 0 }),
+    );
     expect(res.status).toBe(201);
     const sale = await json<Sold>(res);
     expect(sale).toMatchObject({
@@ -532,7 +594,9 @@ describe("recording a car sale", () => {
       payments: C200_PAID,
       welcomeVoucher: { expiresAt: myt("2027-06-12 08:00") },
     });
-    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ status: "sold" })],
+    ]);
     expect((await listings(staff.sales, "?status=sold")).map((l) => l.id)).toContain(car.id);
     expect(await json(await lookUp(phone))).toMatchObject({
       customer: {
