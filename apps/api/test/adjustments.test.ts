@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { AdjustmentView } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
-import { authApp, json, makeStaff, overHttp, PASSWORD, signInStaff } from "./auth-support.js";
+import { authApp, json, makeStaff, MINUTE, overHttp, PASSWORD, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, myt, problemType } from "./billing.js";
+import { billingWorld, myt, NOW, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { makeCustomer } from "./fixtures.js";
 
@@ -22,6 +22,21 @@ const raise = (body: Json, who: Cookie = staff.manager) =>
   t.post("admin", "/api/admin/adjustments", { cookie: who.cookie, body });
 const decide = (id: string, body: Json, who: Cookie = staff.owner) =>
   t.post("admin", `/api/admin/adjustments/${id}/decide`, { cookie: who.cookie, body });
+// a refund clawback, which has no API yet, written to the ledger with the balance it leaves
+async function clawedIntoDebt(customerId: string, points: number) {
+  await pg.db.insert(s.pointsMovement).values({
+    customerId,
+    type: "clawback",
+    category: "job_refund",
+    points: -points,
+    balanceAfter: -points,
+    companyId: ids.detailing,
+    at: NOW,
+    sourceKey: `test:clawback:${uuid()}`,
+  });
+  await pg.db.update(s.customer).set({ pointsBalance: -points }).where(eq(s.customer.id, customerId));
+}
+
 const queue = async (who: Cookie, query = "") => {
   const res = await t.get("admin", `/api/admin/adjustments?${query}`, { cookie: who.cookie });
   expect(res.status).toBe(200);
@@ -55,7 +70,13 @@ describe("raising an adjustment", () => {
     const res = await raise(compensation(m.customerId, 501));
     expect(res.status).toBe(201);
     const raised = await json<Adjustment>(res);
-    expect(raised).toMatchObject({ status: "pending", decidedBy: null, decidedAt: null, canDecide: false });
+    expect(raised).toMatchObject({
+      status: "pending",
+      decidedBy: null,
+      decidedAt: null,
+      canApprove: false,
+      canReject: false,
+    });
     expect(await pointsOf(m)).toMatchObject({ balance: 0, movements: [] });
 
     const waiting = (await queue(staff.owner)).find((a) => a.id === raised.id);
@@ -68,7 +89,8 @@ describe("raising an adjustment", () => {
       status: "pending",
       requester: { id: staff.manager.id, name: expect.stringMatching(/^Staff \d+$/) },
       branch: { id: ids.branch, name: { en: expect.stringMatching(/^Branch \d+$/) } },
-      canDecide: true,
+      canApprove: true,
+      canReject: true,
     });
   });
 });
@@ -83,7 +105,8 @@ describe("the Owner deciding", () => {
       status: "applied",
       decidedBy: { id: staff.owner.id },
       decidedAt: expect.any(String),
-      canDecide: false,
+      canApprove: false,
+      canReject: false,
     });
 
     const points = await pointsOf(m);
@@ -180,6 +203,22 @@ describe("the Owner's own adjustment", () => {
     expect((await raise(compensation(m.customerId, 500), staff.owner)).status).toBe(201);
     expect(await pointsOf(m)).toMatchObject({ balance: 500 });
   });
+
+  it("counts a password re-entered in the last 5 minutes", async () => {
+    const m = await makeClubCustomer();
+    const reauth = await t.post("admin", "/api/admin/auth/reauth", {
+      cookie: staff.owner.cookie,
+      body: { password: PASSWORD },
+    });
+    expect(reauth.status).toBe(204);
+    expect((await raise(compensation(m.customerId, 600), staff.owner)).status).toBe(201);
+
+    t.advance(5 * MINUTE + 1000);
+    const late = await raise(compensation(m.customerId, 700), staff.owner);
+    expect(late.status).toBe(403);
+    expect(await problemType(late)).toBe("/problems/reauth-required");
+    expect(await pointsOf(m)).toMatchObject({ balance: 600 });
+  });
 });
 
 describe("taking Points away", () => {
@@ -209,16 +248,27 @@ describe("taking Points away", () => {
     expect((await queue(staff.manager)).map((a) => a.customer.id)).not.toContain(m.customerId);
   });
 
-  it("repays Points Debt first when adding Points", async () => {
+  it("repays Points Debt first when adding Points, and audits the repayment", async () => {
     const m = await makeClubCustomer();
-    // Points Debt comes from a refund taking back spent Points, which has no API yet
-    await pg.db.update(s.customer).set({ pointsBalance: -100 }).where(eq(s.customer.id, m.customerId));
+    await clawedIntoDebt(m.customerId, 100);
     await raise(compensation(m.customerId, 300));
     const points = await pointsOf(m);
     expect(points).toMatchObject({ balance: 200, spendable: 200, debt: 0 });
     expect(points.movements.map((x) => [x.type, x.points, x.balanceAfter])).toEqual([
       ["debt_repayment", -100, 200],
       ["adjust", 300, 200],
+      ["clawback", -100, -100],
+    ]);
+
+    const res = await t.get("admin", `/api/admin/audit?action=points.debt_repay&customerId=${m.customerId}`, {
+      cookie: staff.owner.cookie,
+    });
+    expect((await json<{ entries: Json[] }>(res)).entries).toEqual([
+      expect.objectContaining({
+        actor: expect.objectContaining({ id: staff.manager.id }),
+        before: { balance: -100 },
+        after: { balance: 200, repaid: 100 },
+      }),
     ]);
   });
 });
@@ -307,6 +357,8 @@ describe("refusals", () => {
         await raise(compensation(m.customerId, 100), actor),
         await t.get("admin", "/api/admin/adjustments", { cookie: actor.cookie }),
         await decide(waiting.id, { decision: "approve", password: PASSWORD }, actor),
+        // a role that never decides can't learn which ids exist
+        await decide(uuid(), { decision: "reject", password: PASSWORD }, actor),
       ]) {
         expect(res.status, who).toBe(403);
         expect(await problemType(res)).toBe("/problems/forbidden");
@@ -327,7 +379,8 @@ describe("refusals", () => {
     expect(await pointsOf(m)).toMatchObject({ balance: 0 });
     expect((await queue(staff.manager)).find((a) => a.id === waiting.id)).toMatchObject({
       status: "pending",
-      canDecide: false,
+      canApprove: false,
+      canReject: false,
     });
   });
 
@@ -340,14 +393,28 @@ describe("refusals", () => {
     // someone else raises it; the Owner still can't approve it for themselves
     const waiting = await json<Adjustment>(await raise(compensation(ownOwner.customerId, 800)));
     const listed = (await queue(ownOwner)).find((a) => a.id === waiting.id);
-    expect(listed).toMatchObject({ canDecide: false });
+    expect(listed).toMatchObject({ canApprove: false, canReject: true });
     const decided = await decide(waiting.id, { decision: "approve", password: PASSWORD }, ownOwner);
     expect(decided.status).toBe(403);
     expect(await problemType(decided)).toBe("/problems/forbidden");
     expect((await queue(staff.owner)).find((a) => a.id === waiting.id)).toMatchObject({
       status: "pending",
-      canDecide: true,
+      canApprove: true,
+      canReject: true,
     });
+  });
+
+  it("lets the Owner reject a request for their own linked Customer, which moves nothing", async () => {
+    const waiting = await json<Adjustment>(await raise(compensation(ownOwner.customerId, 900)));
+    const wrong = await decide(waiting.id, { decision: "reject", password: "cccccccccccc" }, ownOwner);
+    expect(wrong.status).toBe(403);
+    const res = await decide(waiting.id, { decision: "reject", password: PASSWORD }, ownOwner);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ status: "rejected", decidedBy: { id: ownOwner.id } });
+    const audited = await t.get("admin", `/api/admin/audit?customerId=${ownOwner.customerId}&action=points.adjust`, {
+      cookie: staff.owner.cookie,
+    });
+    expect((await json<{ entries: unknown[] }>(audited)).entries).toEqual([]);
   });
 
   it("is only on the admin site, with an admin session", async () => {
@@ -361,7 +428,7 @@ describe("refusals", () => {
       const path = `/api/admin/adjustments/${waiting.id}/decide`;
       expect((await t.post(site, path, { cookie: staff.owner.cookie, body: decision })).status).toBe(403);
     }
-    // a Member's session means nothing here
+    // a Customer's Member App session means nothing here
     expect((await raise(body, m)).status).toBe(401);
     expect((await t.get("admin", "/api/admin/adjustments", { cookie: m.cookie })).status).toBe(401);
     expect((await decide(waiting.id, decision, m)).status).toBe(401);

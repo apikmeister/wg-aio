@@ -58,9 +58,10 @@ describe("Siew Ling's +800 Compensation", () => {
       status: "pending",
       requester: { name: "Siew Ling" },
       branch: { name: { en: expect.stringContaining("Cheras") } },
-      canDecide: false,
+      canApprove: false,
+      canReject: false,
     });
-    expect(await pending(owner)).toEqual([{ ...mine, canDecide: true }]);
+    expect(await pending(owner)).toEqual([{ ...mine, canApprove: true, canReject: true }]);
   });
 
   it("is approved by the Owner with their password, and the Customer's Points go up by 800", async () => {

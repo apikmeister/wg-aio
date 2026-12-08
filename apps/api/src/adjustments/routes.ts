@@ -3,12 +3,14 @@ import type { Context } from "hono";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { adjustmentDecideRoute, adjustmentListRoute, adjustmentRaiseRoute } from "@wg/contract";
+import { ADJUSTMENT_LIMIT, adjustmentDecideRoute, adjustmentListRoute, adjustmentRaiseRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { checkOwnPassword } from "../auth/password-check.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
+import { recentlyReauthed } from "../auth/sessions.js";
+import { branchRef } from "../club/branch-ref.js";
 import type { Config } from "../config.js";
 import { adjustmentRequest, branch, customer, login } from "../db/schema/index.js";
 import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cursor.js";
@@ -16,13 +18,11 @@ import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
 import { mytIso } from "../time.js";
 import { applyAdjustment } from "./apply.js";
+import type { AdjustmentRow } from "./apply.js";
 
 type Ctx = Context<AppEnv>;
-type Request = typeof adjustmentRequest.$inferSelect;
 
 const PAGE = 50;
-// a Branch Manager's own limit; beyond it the Owner decides, or re-enters their password
-const LIMIT = 500;
 
 const requester = alias(login, "requester");
 const decider = alias(login, "decider");
@@ -34,7 +34,7 @@ function selectAdjustments(db: Deps["db"], where: (SQL | undefined)[]) {
       r: adjustmentRequest,
       customerName: customer.name,
       requesterName: requester.staffDisplayName,
-      branch: { id: branch.id, name: branch.name },
+      branch: { id: branch.id, code: branch.code, name: branch.name },
       deciderName: decider.staffDisplayName,
       requestedMicros,
     })
@@ -59,11 +59,13 @@ const viewFor = (actor: Actor) => (row: Row) => {
     reason: r.reason,
     status: r.status,
     requester: { id: r.requestedByLoginId, name: row.requesterName ?? "" },
-    branch: row.branch?.id ? { id: row.branch.id, name: row.branch.name as { en: string } } : null,
+    branch: row.branch ? branchRef(row.branch) : null,
     requestedAt: mytIso(r.createdAt),
     decidedBy: r.decidedByLoginId ? { id: r.decidedByLoginId, name: row.deciderName ?? "" } : null,
     decidedAt: r.decidedAt ? mytIso(r.decidedAt) : null,
-    canDecide: r.status === "pending" && can(actor, "points.adjust.approve", { customerId: r.customerId }).ok,
+    canApprove: r.status === "pending" && can(actor, "points.adjust.approve", { customerId: r.customerId }).ok,
+    // the Owner may turn down a request for their own linked Customer, just not approve it
+    canReject: r.status === "pending" && holdsPermission(actor, "points.adjust.approve"),
   };
 };
 
@@ -71,6 +73,7 @@ const viewFor = (actor: Actor) => (row: Row) => {
 export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const kit = createAuthKit(config, deps);
   const { db, clock, audit } = deps;
+  const { auditCtx } = kit;
 
   const one = async (actor: Actor, id: string) => {
     const [row] = await selectAdjustments(db, [eq(adjustmentRequest.id, id)]);
@@ -97,7 +100,12 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
     if (!target) return problem(c, 404, "not-found");
 
     const waits = decision.needs === "ownerApproval";
-    if (!waits && Math.abs(body.points) > LIMIT) {
+    // a password re-entered in the last few minutes counts too
+    if (
+      !waits &&
+      Math.abs(body.points) > ADJUSTMENT_LIMIT &&
+      !recentlyReauthed(c.get("auth").reauthAt, clock.realNow())
+    ) {
       const refused = await passwordRefusal(c, body.password);
       if (refused) return refused;
     }
@@ -126,7 +134,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
             branchId: actor.branchId,
             approverLoginId: null,
             now,
-            clientIp: c.get("clientIp"),
+            ...auditCtx(c),
           });
           return;
         }
@@ -141,7 +149,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
             after: { points: body.points, category: body.category, qualifying: row!.qualifying },
             reason: body.reason,
           },
-          { clientIp: c.get("clientIp") },
+          auditCtx(c),
           tx,
         );
       },
@@ -184,9 +192,10 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
     const { actor } = c.get("auth");
     const { id } = c.req.valid("param");
     const body = c.req.valid("json");
+    if (!actor || !holdsPermission(actor, "points.adjust.approve")) return problem(c, 403, "forbidden");
     const [found] = await db.select().from(adjustmentRequest).where(eq(adjustmentRequest.id, id));
     if (!found) return problem(c, 404, "not-found");
-    if (!actor || !can(actor, "points.adjust.approve", { customerId: found.customerId }).ok) {
+    if (body.decision === "approve" && !can(actor, "points.adjust.approve", { customerId: found.customerId }).ok) {
       return problem(c, 403, "forbidden");
     }
     const wrong = await passwordRefusal(c, body.password);
@@ -207,7 +216,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
         if (current!.status !== "pending") throw new Conflict("request-closed");
 
         if (body.decision === "approve") {
-          const request: Request = { ...current!, qualifying: body.qualifying ?? current!.qualifying };
+          const request: AdjustmentRow = { ...current!, qualifying: body.qualifying ?? current!.qualifying };
           if (request.qualifying !== current!.qualifying) {
             await tx
               .update(adjustmentRequest)
@@ -219,7 +228,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
             branchId,
             approverLoginId: actor.id,
             now,
-            clientIp: c.get("clientIp"),
+            ...auditCtx(c),
           });
           return;
         }
@@ -244,7 +253,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
             },
             reason: current!.reason,
           },
-          { clientIp: c.get("clientIp") },
+          auditCtx(c),
           tx,
         );
       },

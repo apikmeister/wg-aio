@@ -136,6 +136,8 @@ export const MOVEMENT_CATEGORIES = [
 export const HOLD_STATUSES = ["held", "spent", "released"] as const;
 export const ADJUSTMENT_CATEGORIES = ["goodwill", "correction", "compensation", "data_migration"] as const;
 export const ADJUSTMENT_STATUSES = ["applied", "pending", "rejected"] as const;
+// a Branch Manager's adjustment up to this many Points either way applies at once
+export const ADJUSTMENT_LIMIT = 500;
 export const TIER_CHANGE_REASONS = ["qualifying_up", "monthly_check", "black_invite", "merge"] as const;
 export const VOUCHER_KINDS = ["reward", "welcome_ceramic"] as const;
 export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as const;

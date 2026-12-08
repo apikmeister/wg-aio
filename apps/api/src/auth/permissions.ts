@@ -1,3 +1,5 @@
+import { ADJUSTMENT_LIMIT } from "@wg/contract";
+
 // a Customer acts only on the Member App, on their own records
 export type Role = "owner" | "branchManager" | "frontDesk" | "detailer" | "sales" | "customer";
 
@@ -90,7 +92,7 @@ const PERMISSIONS = {
     // no amount means no decision, not zero
     branchManager: (_l, { amount }) => {
       if (amount === undefined || !Number.isFinite(amount)) return no;
-      return Math.abs(amount) <= 500 ? yes : { ok: true, needs: "ownerApproval" };
+      return Math.abs(amount) <= ADJUSTMENT_LIMIT ? yes : { ok: true, needs: "ownerApproval" };
     },
   },
   "points.adjust.approve": { owner: anyBranch },

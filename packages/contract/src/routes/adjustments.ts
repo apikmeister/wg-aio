@@ -1,9 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ADJUSTMENT_CATEGORIES, ADJUSTMENT_STATUSES } from "../enums.js";
+import { ADJUSTMENT_CATEGORIES, ADJUSTMENT_LIMIT, ADJUSTMENT_STATUSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
-import { Translated } from "./public.js";
+import { BranchRef } from "./club.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Password = z.string().min(1).max(256);
@@ -20,14 +20,14 @@ export const AdjustmentView = z
     reason: z.string(),
     status: z.enum(ADJUSTMENT_STATUSES),
     requester: AdjustmentPerson,
-    branch: z
-      .strictObject({ id: z.uuid(), name: Translated })
-      .nullable()
-      .openapi({ description: "The requester's Branch; null for the Owner" }),
+    branch: BranchRef.nullable().openapi({ description: "The requester's Branch; null for the Owner" }),
     requestedAt: Myt,
     decidedBy: AdjustmentPerson.nullable(),
     decidedAt: Myt.nullable(),
-    canDecide: z.boolean().openapi({ description: "Whether the signed-in Login may approve or reject it now" }),
+    canApprove: z.boolean().openapi({ description: "Whether the signed-in Login may approve it now" }),
+    canReject: z.boolean().openapi({
+      description: "Whether the signed-in Login may reject it now; the Owner can for their own linked Customer",
+    }),
   })
   .openapi("AdjustmentView");
 
@@ -43,15 +43,16 @@ export const AdjustmentBody = z
     category: z.enum(ADJUSTMENT_CATEGORIES),
     reason: z.string().trim().min(1).max(500),
     qualifying: z.boolean().optional().openapi({ description: "Only the Owner may set true" }),
-    password: Password.optional().openapi({ description: "Needed for the Owner's own adjustments over 500" }),
+    password: Password.optional().openapi({
+      description: `For the Owner's own adjustments over ${ADJUSTMENT_LIMIT}, unless re-entered in the last 5 minutes`,
+    }),
   })
   .openapi("AdjustmentBody");
 
 export const adjustmentRaiseRoute = createRoute({
   method: "post",
   path: "/api/admin/adjustments",
-  summary:
-    "Adjust a Customer's Points with a reason. A Branch Manager's ±500 or less applies now and larger waits for the Owner; the Owner's over 500 applies after password re-entry.",
+  summary: `Adjust a Customer's Points with a reason. A Branch Manager's ±${ADJUSTMENT_LIMIT} or less applies now and larger waits for the Owner; the Owner's over ${ADJUSTMENT_LIMIT} applies after password re-entry.`,
   security: [{ apiKey: [] }],
   request: { body: jsonBody(AdjustmentBody) },
   responses: {
@@ -103,13 +104,14 @@ export const AdjustmentDecideBody = z
 export const adjustmentDecideRoute = createRoute({
   method: "post",
   path: "/api/admin/adjustments/{id}/decide",
-  summary: "The Owner approves or rejects a waiting Adjustment Request after re-entering their password",
+  summary:
+    "The Owner approves or rejects a waiting Adjustment Request after re-entering their password. A request for their own linked Customer can only be rejected.",
   security: [{ apiKey: [] }],
   request: { params: IdParams, body: jsonBody(AdjustmentDecideBody) },
   responses: {
     200: { description: "Decided", ...json(AdjustmentView) },
     ...adminRefusals("No such Adjustment Request"),
-    403: problemResponse("Not the admin site, not the Owner, the Owner's own Customer, or a wrong password"),
+    403: problemResponse("Not the admin site, not the Owner, approving for their own Customer, or a wrong password"),
     409: problemResponse("Already decided, or takes more Points than the Customer has"),
     429: problemResponse("Locked after too many wrong passwords"),
   },
