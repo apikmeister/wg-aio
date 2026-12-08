@@ -1692,7 +1692,9 @@
       "voucher": "优惠券",
       "noVoucher": "不用优惠券",
       "voucherLine": "{name} · {value} · 有效期至 {date}",
-      "pricing": "正在计算价格"
+      "pricing": "正在计算价格",
+      "toListings": "查看在售车辆",
+      "toMySales": "我的销售"
     },
     "listings": {
       "title": "在售车辆",

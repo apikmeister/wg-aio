@@ -43,6 +43,19 @@ const card = async (name: RegExp) => {
 };
 
 describe("the Listings page", () => {
+  it("leads on to the Enquiries and to recording a sale", async () => {
+    renderInApp(<ListingsScreen />);
+    const showroom = await screen.findByRole("navigation", { name: "Showroom" });
+    expect(
+      within(showroom)
+        .getAllByRole("link")
+        .map((l) => [l.textContent, l.getAttribute("href")]),
+    ).toEqual([
+      ["Enquiries", "/showroom/enquiries"],
+      ["Record a sale", "/showroom/sell"],
+    ]);
+  });
+
   it("lists each car with its price, details, photos and status, with a way to sell the ones for sale", async () => {
     renderInApp(<ListingsScreen />);
     const c200 = await card(/C200/);

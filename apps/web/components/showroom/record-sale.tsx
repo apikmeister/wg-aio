@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
 import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -461,6 +462,14 @@ function Sold({ sale, car, buyer }: { sale: CarSaleRecorded; car: AdminListing; 
         })}
       </p>
       <p>{t("welcome", { date: formatMyt(sale.welcomeVoucher.expiresAt, locale, "date") })}</p>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/showroom/listings" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          {t("toListings")}
+        </Link>
+        <Link href="/showroom/my-sales" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          {t("toMySales")}
+        </Link>
+      </div>
     </SuccessBox>
   );
 }

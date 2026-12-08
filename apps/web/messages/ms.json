@@ -1692,7 +1692,9 @@
       "voucher": "Baucar",
       "noVoucher": "Tiada Baucar",
       "voucherLine": "{name} · {value} · sehingga {date}",
-      "pricing": "Mengira harga jualan"
+      "pricing": "Mengira harga jualan",
+      "toListings": "Lihat senarai kereta",
+      "toMySales": "Jualan saya"
     },
     "listings": {
       "title": "Senarai kereta",

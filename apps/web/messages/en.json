@@ -1691,7 +1691,9 @@
       "voucher": "Voucher",
       "noVoucher": "No Voucher",
       "voucherLine": "{name} · {value} · until {date}",
-      "pricing": "Pricing the sale"
+      "pricing": "Pricing the sale",
+      "toListings": "See the Listings",
+      "toMySales": "My sales"
     },
     "listings": {
       "title": "Listings",

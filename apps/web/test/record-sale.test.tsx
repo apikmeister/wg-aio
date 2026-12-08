@@ -91,6 +91,10 @@ describe("Record a sale", () => {
     const sold = await screen.findByRole("status", { name: "Sold to Chong Wai Mun (demo)" });
     expect(within(sold).getByText(/1,688 Points, Pending until .*26 Dec 2026/)).toBeTruthy();
     expect(within(sold).getByText(/welcome Ceramic Coating Voucher, valid until .*12 Jun 2027/)).toBeTruthy();
+    expect(within(sold).getByRole("link", { name: "See the Listings" }).getAttribute("href")).toBe(
+      "/showroom/listings",
+    );
+    expect(within(sold).getByRole("link", { name: "My sales" }).getAttribute("href")).toBe("/showroom/my-sales");
     expect(backend.callsTo("POST /api/admin/showroom/sales").map((c) => c.body)).toEqual([
       {
         listingId: C200,

@@ -24,6 +24,7 @@ const TONE: Record<ListingStatus, "default" | "accent" | "success" | "warning"> 
 
 export function ListingsScreen() {
   const t = useTranslations("showroom.listings");
+  const tNav = useTranslations("nav");
   const [adding, setAdding] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const listings = useQuery({
@@ -54,6 +55,15 @@ export function ListingsScreen() {
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted">{t("lead")}</p>
+          {/* the Owner's sidebar has only Listings, so the rest of the Showroom starts here */}
+          <nav aria-label={tNav("showroom")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+            <Link href="/showroom/enquiries" className="underline-offset-4 hover:underline">
+              {tNav("enquiries")}
+            </Link>
+            <Link href="/showroom/sell" className="underline-offset-4 hover:underline">
+              {tNav("recordSale")}
+            </Link>
+          </nav>
         </div>
         {listings.data && !adding && (
           <Button
