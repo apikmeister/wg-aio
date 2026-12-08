@@ -5,7 +5,7 @@ import { Button, Chip, ProgressBar } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section } from "@/components/club/parts";
-import { ProblemState } from "@/components/problem-state";
+import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { TIER_KEY } from "@/lib/club";
@@ -24,17 +24,18 @@ export function TierScreen() {
   return (
     <>
       <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-      {tier.isPending ? (
-        <CardsSkeleton label={tStates("loading")} heights={["h-40", "h-28", "h-28", "h-28"]} />
-      ) : tier.isError ? (
-        <ProblemState error={tier.error} onRetry={() => void tier.refetch()} />
-      ) : (
+      {tier.data ? (
         <>
           {moment.showing && <MovedUp moment={moment.showing} tier={tier.data} onDone={moment.dismiss} />}
           <MyTier tier={tier.data} />
           <Benefits tier={tier.data} />
           <History tier={tier.data} />
         </>
+      ) : (
+        <QueryState
+          query={tier}
+          skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-40", "h-28", "h-28", "h-28"]} />}
+        />
       )}
     </>
   );

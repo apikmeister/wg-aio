@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section } from "@/components/club/parts";
-import { ProblemState } from "@/components/problem-state";
+import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import type { ClubPoints } from "@/lib/club";
@@ -19,11 +19,7 @@ export function PointsScreen() {
   return (
     <>
       <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-      {points.isPending ? (
-        <CardsSkeleton label={tStates("loading")} heights={["h-32", "h-24", "h-64"]} />
-      ) : points.isError ? (
-        <ProblemState error={points.error} onRetry={() => void points.refetch()} />
-      ) : (
+      {points.data ? (
         <>
           <Balance points={points.data} />
           <Debt points={points.data} />
@@ -32,6 +28,11 @@ export function PointsScreen() {
           <Expiring points={points.data} />
           <History points={points.data} />
         </>
+      ) : (
+        <QueryState
+          query={points}
+          skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-32", "h-24", "h-64"]} />}
+        />
       )}
     </>
   );

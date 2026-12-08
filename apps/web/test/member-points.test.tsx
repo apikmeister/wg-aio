@@ -158,6 +158,13 @@ describe("the Points page", () => {
     expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
   });
 
+  it("says the Member can't see this when the server refuses, with nothing to retry", async () => {
+    backend.on("GET /api/club/points", problemReply("forbidden", 403));
+    renderInApp(<PointsScreen />);
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("shows the problem in the Member's language with its trace id, and a retry that loads the page", async () => {
     backend.on("GET /api/club/points", problemReply("internal", 500));
     renderInApp(<PointsScreen />, "ms");
