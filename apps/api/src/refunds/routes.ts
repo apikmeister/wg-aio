@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { refundApproveRoute, refundListRoute, refundRaiseRoute } from "@wg/contract";
+import { refundApproveRoute, refundListRoute, refundRaiseRoute, refundRejectRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { refusePassword } from "../auth/password-check.js";
@@ -15,6 +15,7 @@ import { problem } from "../http/problem.js";
 import { commitOrConflict, Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { approveRefund } from "./approve.js";
+import { freeze, thaw } from "./freeze.js";
 import { earnedLot, paymentsOf } from "./subject.js";
 import type { Subject } from "./subject.js";
 import { oneRefund, raisedMicros, refundView, selectRefunds, visibleTo } from "./view.js";
@@ -93,7 +94,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
           })
           .returning();
         id = row!.id;
-        const frozen = await freeze(tx, subject);
+        const frozen = await freeze(tx, await earnedLot(tx, subject));
         await record(
           {
             action: "refund.raise",
@@ -169,6 +170,50 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     return c.json(await oneRefund(db, actor, id), 200);
   });
 
+  app.openapi(refundRejectRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const body = c.req.valid("json");
+    const found = await decidable(c, id);
+    if ("refused" in found) return found.refused;
+    const { actor, customerId, branchId } = found;
+    const wrong = await refusePassword(kit, c, body.password);
+    if (wrong) return wrong;
+
+    const now = await clock.now();
+    const record = actorAudit(c, audit, { branchId, customerId });
+    const refused = await commitOrConflict(
+      db,
+      async (tx) => {
+        const request = await stillOpen(tx, customerId, id);
+        const lot = await earnedLot(tx, request);
+        const thawed = lot && (await thaw(tx, lot, now));
+        await tx
+          .update(refundRequest)
+          .set({ status: "rejected", decidedByLoginId: actor.id, decidedAt: now })
+          .where(eq(refundRequest.id, id));
+        await record(
+          {
+            action: "refund.reject",
+            targetType: "refund_request",
+            targetId: id,
+            before: { status: "open", lotStatus: lot?.status ?? null },
+            after: {
+              status: "rejected",
+              amountSen: request.amountSen,
+              raisedBy: request.raisedByLoginId,
+              lotStatus: thawed?.status ?? null,
+            },
+            reason: body.reason,
+          },
+          tx,
+        );
+      },
+      "request-closed",
+    );
+    if (refused) return problem(c, 409, refused);
+    return c.json(await oneRefund(db, actor, id), 200);
+  });
+
   app.openapi(refundListRoute, async (c) => {
     const { actor } = c.get("auth");
     if (!actor || !(holdsPermission(actor, "refund.raise") || holdsPermission(actor, "refund.approve"))) {
@@ -196,17 +241,4 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
       200,
     );
   });
-}
-
-// the sale's own Lot can't be spent while the request is open, so it leaves the balance or the Pending
-async function freeze(tx: Writer, subject: Subject) {
-  const lot = await earnedLot(tx, subject);
-  if (!lot || (lot.status !== "available" && lot.status !== "pending")) return undefined;
-  await tx.update(pointsLot).set({ status: "frozen" }).where(eq(pointsLot.id, lot.id));
-  const cached = lot.status === "available" ? customer.pointsBalance : customer.pointsPending;
-  await tx
-    .update(customer)
-    .set({ [lot.status === "available" ? "pointsBalance" : "pointsPending"]: sql`${cached} - ${lot.remaining}` })
-    .where(eq(customer.id, lot.customerId));
-  return lot;
 }

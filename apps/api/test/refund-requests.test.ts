@@ -225,6 +225,54 @@ describe("raising a Refund Request on a car sale", () => {
   });
 });
 
+const reject = (
+  id: string,
+  who: Cookie = staff.owner,
+  body: Json = { password: PASSWORD, reason: "Buffed out free" },
+) => t.post("admin", `/api/admin/refund-requests/${id}/reject`, { cookie: who.cookie, body });
+
+describe("the Owner rejecting", () => {
+  it("keeps the money where it is and puts the Job's Lot back to Pending, with the reason audited", async () => {
+    const { m, job } = await collectedJob();
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    const res = await reject(raised.id);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      status: "rejected",
+      decidedBy: { id: staff.owner.id },
+      refunds: [],
+      refundedSen: 0,
+      pointsClawedBack: 0,
+      lot: { points: 1096, remaining: 1096, status: "pending" },
+      canApprove: false,
+      canReject: false,
+    });
+    expect(await pointsOf(m)).toMatchObject({
+      pendingTotal: 1096,
+      pending: [{ points: 1096, availableAt: myt("2026-12-19 08:00") }],
+      frozen: 0,
+    });
+    expect(await auditOf(m.customerId, "refund.reject")).toEqual([
+      expect.objectContaining({ actor: expect.objectContaining({ id: staff.owner.id }), reason: "Buffed out free" }),
+    ]);
+
+    const late = await approve(raised.id);
+    expect(late.status).toBe(409);
+    expect(await problemType(late)).toBe("/problems/request-closed");
+    expect((await reject(raised.id)).status).toBe(409);
+    expect((await raise({ jobId: job.id, amountSen: 30000, reason: HAZE })).status).toBe(201);
+  });
+
+  it("puts a car sale's Lot back too", async () => {
+    const { m, sale } = await soldCar();
+    const raised = await json<Refund>(
+      await raise({ carSaleId: sale.id, amountSen: 1_000_000, reason: "Scratch" }, staff.sales),
+    );
+    expect((await reject(raised.id)).status).toBe(200);
+    expect(await pointsOf(m)).toMatchObject({ pendingTotal: 1677, frozen: 0, balance: 1460 });
+  });
+});
+
 const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
 
 const publicCar = async (id: string) => (await t.get("root", `/api/public/listings/${id}`)).status;

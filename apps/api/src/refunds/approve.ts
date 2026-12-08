@@ -20,6 +20,7 @@ import {
 import type { ActorAudit } from "../http/actor-audit.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
+import { thaw } from "./freeze.js";
 import { earnedLot, paymentsOf, refundKey } from "./subject.js";
 import type { Subject } from "./subject.js";
 
@@ -108,28 +109,24 @@ async function clawedBefore(tx: Writer, r: RefundRow) {
 // unfreezes the sale's own Lot and takes the clawback out of it; whatever it can't cover becomes Points Debt
 async function clawBack(tx: Writer, a: Approving, paidSen: number) {
   const { request: r, now } = a;
-  const lot = await earnedLot(tx, subjectOf(r));
-  if (!lot) return 0;
+  const earned = await earnedLot(tx, subjectOf(r));
+  if (!earned) return 0;
+  const lot = await thaw(tx, earned, now);
   const owed = lot.amount - (await clawedBefore(tx, r));
   const points = r.isFull ? owed : Math.min(owed, Math.floor((lot.amount * r.amountSen) / paidSen));
+  if (points <= 0) return 0;
 
-  const frozen = lot.status === "frozen";
-  const status = frozen ? (lot.availableAt <= now ? "available" : "pending") : lot.status;
-  const taken = Math.min(lot.remaining, Math.max(points, 0));
+  const taken = Math.min(lot.remaining, points);
   const remaining = lot.remaining - taken;
-  // what the Lot now adds to the cached balance or Pending, against what it added before
-  const delta = remaining - (frozen ? 0 : lot.remaining);
   await tx
     .update(pointsLot)
-    .set({ remaining, status: remaining === 0 ? "closed" : status })
+    .set({ remaining, ...(remaining === 0 ? { status: "closed" as const } : {}) })
     .where(eq(pointsLot.id, lot.id));
-
   const me = await lockCustomer(tx, a.customerId);
-  const shortfall = Math.max(points, 0) - taken;
-  const balance = me.pointsBalance + (status === "available" ? delta : 0) - shortfall;
-  const pending = me.pointsPending + (status === "pending" ? delta : 0);
+  const shortfall = points - taken;
+  const balance = me.pointsBalance - (lot.status === "available" ? taken : 0) - shortfall;
+  const pending = me.pointsPending - (lot.status === "pending" ? taken : 0);
   await tx.update(customer).set({ pointsBalance: balance, pointsPending: pending }).where(eq(customer.id, me.id));
-  if (points <= 0) return 0;
 
   const [movement] = await tx
     .insert(pointsMovement)
