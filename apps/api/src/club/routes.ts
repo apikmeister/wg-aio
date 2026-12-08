@@ -13,7 +13,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { meFor } from "../auth/logins.js";
 import { can } from "../auth/permissions.js";
 import { savePreferences } from "../auth/preferences.js";
-import { memberBranches } from "../branches/routes.js";
+import { memberBranches } from "../branches/lookups.js";
 import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";

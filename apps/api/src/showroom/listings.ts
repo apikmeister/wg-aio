@@ -9,9 +9,7 @@ import { listing, photo, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
-import { MINUTE } from "../time.js";
-
-const LINK_EXPIRY_MS = 5 * MINUTE;
+import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
 type Status = (typeof listing.$inferSelect)["status"];
 type Row = { listing: typeof listing.$inferSelect; vehicle: typeof vehicle.$inferSelect };

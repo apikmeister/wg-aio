@@ -1,8 +1,8 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, gte, inArray, ne, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { Translated } from "@wg/contract";
+import type { PublicListingStatus, Translated } from "@wg/contract";
 import {
   publicBookingTermsRoute,
   publicBranchesRoute,
@@ -14,18 +14,13 @@ import {
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { termsInForce } from "../bookings/terms.js";
-import { branchesByName, branchName } from "../branches/routes.js";
+import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
 import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { carTitle } from "../showroom/lookups.js";
-import { mytDay } from "../time.js";
-
-// Postgres gives times as HH:MM:SS
-const hhmm = (time: string | null) => time?.slice(0, 5) ?? null;
-
-const onPublicSite = and(eq(listing.published, true), ne(listing.status, "draft"));
-const PHOTO_LINK_SECONDS = 5 * 60;
+import { carTitle, onPublicSite } from "../showroom/lookups.js";
+import { hhmm, mytDay } from "../time.js";
+import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
 export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, storage } = deps;
@@ -54,7 +49,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
   });
 
-  // only what the drawer shows: no Stock or vehicle ids
+  // no Stock or vehicle ids on the public site
   async function publicListings(where?: SQL) {
     const rows = await db
       .select({ listing, vehicle })
@@ -74,7 +69,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       const first = photos.find((p) => p.ownerId === l.id);
       return {
         id: l.id,
-        status: l.status as "available" | "reserved" | "sold",
+        status: l.status as z.infer<typeof PublicListingStatus>,
         title: carTitle(v),
         priceSen: l.priceSen,
         mileageKm: l.mileageKm,
@@ -102,7 +97,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .innerJoin(listing, eq(listing.id, photo.ownerId))
       .where(and(eq(photo.id, photoId), eq(photo.purpose, "listing"), eq(listing.id, id), onPublicSite));
     if (!found) return problem(c, 404, "not-found");
-    return c.redirect(await storage.presignGet(found.objectKey, PHOTO_LINK_SECONDS), 302);
+    return c.redirect(await storage.presignGet(found.objectKey, LINK_EXPIRY_MS / 1000), 302);
   });
 
   app.openapi(publicBookingTermsRoute, async (c) => {
@@ -136,7 +131,11 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           address: b.address as z.infer<typeof Translated>,
           hours: hours
             .filter((h) => h.branchId === b.id)
-            .map((h) => ({ weekday: h.weekday, opensAt: hhmm(h.opensAt), closesAt: hhmm(h.closesAt) })),
+            .map((h) => ({
+              weekday: h.weekday,
+              opensAt: h.opensAt && hhmm(h.opensAt),
+              closesAt: h.closesAt && hhmm(h.closesAt),
+            })),
           // a date with no Branch closes them all
           closedDates: closed
             .filter((d) => d.branchId === null || d.branchId === b.id)

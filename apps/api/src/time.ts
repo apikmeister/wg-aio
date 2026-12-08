@@ -10,6 +10,8 @@ export const MYT_OFFSET = 8 * HOUR;
 export const mytAt = (day: string, time = "00:00") => new Date(`${day}T${time}:00+08:00`);
 export const mytDay = (d: Date) => new Date(d.getTime() + MYT_OFFSET).toISOString().slice(0, 10);
 export const mytIso = (d: Date) => `${new Date(d.getTime() + MYT_OFFSET).toISOString().slice(0, 19)}+08:00`;
+// Postgres gives times as HH:MM:SS
+export const hhmm = (time: string) => time.slice(0, 5);
 
 // same MYT wall time, n calendar months on; the 31st becomes the month's last day
 export function addMonths(d: Date, n: number) {

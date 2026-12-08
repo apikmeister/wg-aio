@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES, SERVICE_PRICING, SIZE_CLASSES } from "../enums.js";
+import { BAY_TYPES, LISTING_STATUSES, SERVICE_PRICING, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { IdParams } from "../shared.js";
@@ -107,10 +107,12 @@ export const publicBranchesRoute = createRoute({
   responses: { 200: ok("Branches", PublicBranches) },
 });
 
+export const PublicListingStatus = z.enum(LISTING_STATUSES).exclude(["draft"]);
+
 export const PublicListing = z
   .strictObject({
     id: z.uuid(),
-    status: z.enum(["available", "reserved", "sold"]),
+    status: PublicListingStatus,
     title: z.string(),
     priceSen: z.number().int(),
     mileageKm: z.number().int(),

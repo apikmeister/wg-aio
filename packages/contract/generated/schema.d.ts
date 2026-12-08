@@ -8660,7 +8660,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description A Service isn't priced by Size Class */
+                /** @description A Service isn't priced by Size Class (unknown-rate), or another save changed the prices first (conflict) */
                 422: {
                     headers: {
                         [name: string]: unknown;

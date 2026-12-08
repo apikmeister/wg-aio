@@ -22,7 +22,6 @@ export const PricesSetting = z
   })
   .openapi("PricesSetting");
 
-// what every Thin settings area can refuse
 const settingsRefusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
@@ -39,6 +38,8 @@ export const pricesSettingRoute = createRoute({
   responses: {
     200: { description: "Saved", content: { "application/json": { schema: PricesSetting } } },
     ...settingsRefusals,
-    422: problemResponse("A Service isn't priced by Size Class"),
+    422: problemResponse(
+      "A Service isn't priced by Size Class (unknown-rate), or another save changed the prices first (conflict)",
+    ),
   },
 });
