@@ -5,6 +5,7 @@ import { Alert, Button, Label, Radio, RadioGroup } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -16,7 +17,6 @@ import { formatCount } from "@/lib/format";
 import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
 import { AgreedWorkEditor } from "./agreed-work-editor";
-import { Fact, Facts } from "./parts";
 import { checkInKey } from "./queries";
 
 export function CheckedInJob({ id }: { id: string }) {

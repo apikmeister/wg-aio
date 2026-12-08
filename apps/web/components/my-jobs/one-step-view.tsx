@@ -6,7 +6,7 @@ import { Alert, Button, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Fact, Facts } from "@/components/check-in/parts";
+import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";

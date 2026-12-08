@@ -1,17 +1,5 @@
-import type { paths } from "@wg/contract/client";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import type { Json } from "@/lib/club";
-
-type Created<P extends keyof paths> = paths[P] extends {
-  post: { responses: { 201: { content: { "application/json": infer B } } } };
-}
-  ? B
-  : never;
-type Sent<P extends keyof paths> = paths[P] extends {
-  post: { requestBody?: { content: { "application/json": infer B } } };
-}
-  ? B
-  : never;
+import type { Created, Json, Sent } from "@/lib/club";
 
 export type AdminListing = Json<"/api/admin/showroom/listings", "get">["listings"][number];
 export type ListingStatus = AdminListing["status"];

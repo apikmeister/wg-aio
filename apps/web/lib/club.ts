@@ -7,6 +7,18 @@ export type Json<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] 
   ? B
   : never;
 
+export type Created<P extends keyof paths> = paths[P] extends {
+  post: { responses: { 201: { content: { "application/json": infer B } } } };
+}
+  ? B
+  : never;
+
+export type Sent<P extends keyof paths> = paths[P] extends {
+  post: { requestBody?: { content: { "application/json": infer B } } };
+}
+  ? B
+  : never;
+
 export type ClubHome = Json<"/api/club/home", "get">;
 export type GarageVehicle = ClubHome["vehicles"][number];
 export type OwnedVehicle = Extract<GarageVehicle, { ownership: "owned" }>;

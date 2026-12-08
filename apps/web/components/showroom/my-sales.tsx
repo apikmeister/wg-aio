@@ -3,6 +3,7 @@
 import { Button } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { Fact, Facts } from "@/components/facts";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -60,12 +61,12 @@ function SaleCard({ sale }: { sale: MySale }) {
       <h2 id={`sale-${sale.id}`} className="wg-display text-lg font-semibold break-words">
         {sale.car.title}
       </h2>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <Fact term={t("sold")} value={formatMyt(sale.soldAt, locale)} />
-        <Fact term={t("buyer")} value={`${sale.buyer.name} · ${sale.buyer.phone}`} />
-        <Fact term={t("net")} value={formatRm(sale.netSen, locale)} />
-        <Fact term={t("pointsGiven")} value={formatCount(sale.pointsGiven, locale)} />
-      </dl>
+      <Facts>
+        <Fact label={t("sold")}>{formatMyt(sale.soldAt, locale)}</Fact>
+        <Fact label={t("buyer")}>{`${sale.buyer.name} · ${sale.buyer.phone}`}</Fact>
+        <Fact label={t("net")}>{formatRm(sale.netSen, locale)}</Fact>
+        <Fact label={t("pointsGiven")}>{formatCount(sale.pointsGiven, locale)}</Fact>
+      </Facts>
       {buyer.data?.status === "found" ? (
         <BuyerCard buyer={buyer.data.customer} />
       ) : buyer.data ? (
@@ -83,14 +84,5 @@ function SaleCard({ sale }: { sale: MySale }) {
       )}
       <ScreenProblem messages="showroom.mySales" error={buyer.error} />
     </article>
-  );
-}
-
-function Fact({ term, value }: { term: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-muted">{term}</dt>
-      <dd className="font-medium break-words tabular-nums">{value}</dd>
-    </div>
   );
 }

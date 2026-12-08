@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PhotoUpload } from "@/components/photo-upload";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
-import { EmptyState } from "@/components/states";
+import { Done, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatCount, formatRm } from "@/lib/format";
 import { LISTINGS_KEY, listingTitle } from "@/lib/showroom";
@@ -77,11 +77,7 @@ export function ListingsScreen() {
           </Button>
         )}
       </div>
-      {done && (
-        <p role="status" className="text-sm font-semibold">
-          {done}
-        </p>
-      )}
+      {done && <Done>{done}</Done>}
       {adding && (
         <ListingForm
           onCancel={() => setAdding(false)}
@@ -170,11 +166,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
         />
       )}
 
-      {done && (
-        <p role="status" className="text-sm font-semibold">
-          {done}
-        </p>
-      )}
+      {done && <Done>{done}</Done>}
       <ScreenProblem messages="showroom.listings" error={move.error} />
 
       {editing ? (

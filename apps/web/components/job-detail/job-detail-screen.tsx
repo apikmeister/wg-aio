@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
-import { Fact, Facts } from "@/components/check-in/parts";
+import { Fact, Facts } from "@/components/facts";
 import { StepChip } from "@/components/jobs/step-chip";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";

@@ -11,6 +11,15 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
   );
 }
 
+// a short line saying an action worked
+export function Done({ children }: { children: string }) {
+  return (
+    <p role="status" className="text-sm font-semibold">
+      {children}
+    </p>
+  );
+}
+
 // one grey block per card the page will draw, each as tall as its card
 // written out in full so Tailwind sees each class
 type CardHeight = "h-24" | "h-28" | "h-32" | "h-40" | "h-64";
