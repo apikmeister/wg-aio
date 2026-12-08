@@ -194,3 +194,52 @@ export const photoLinkBody = (photoId: string) => ({
   url: `https://bucket.example.test/clean/${photoId}.webp?sig=1`,
   expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
 });
+
+export const VOUCHER = id(1401);
+export const PAYMENT = [id(1501), id(1502), id(1503)] as const;
+export const SIEW_LING = id(1601);
+export const OWNER = id(1602);
+export const NADIA = id(1603);
+
+// Gold, Fine Polish M + Ceramic Coating M with the RM100 Deposit paid, before Points
+export function clubBillBody(over: Record<string, unknown> = {}) {
+  return {
+    jobId: JOB,
+    jobCode: "JQ7K2M9X",
+    lines: BOOKED_LINES.map(({ serviceId, quotationLineId, name, customDescription, priceSen, tierDiscountable }) => ({
+      serviceId,
+      quotationLineId,
+      name,
+      customDescription,
+      priceSen,
+      tierDiscountable,
+    })),
+    subtotalSen: 105000,
+    tier: "gold",
+    tierDiscountPct: 5,
+    tierDiscountSen: 5250,
+    afterDiscountSen: 99750,
+    vouchers: [],
+    voucherUsed: null,
+    spendablePoints: 3460,
+    pointsDebt: false,
+    maxPoints: 3460,
+    pointsSpent: 0,
+    pointsRule: { step: 20, min: 100, senPerPoint: 5 },
+    depositPaidSen: 10000,
+    balancePaidSen: 0,
+    amountDueSen: 89750,
+    ...over,
+  };
+}
+
+export const voucherBody = (over: Record<string, unknown> = {}) => ({
+  id: VOUCHER,
+  kind: "reward",
+  name: names("RM20 off detailing", "Diskaun RM20 dandanan", "精致护理减RM20"),
+  covers: { valueSen: 2000 },
+  expiresAt: "2027-03-01T04:00:00.000Z",
+  valueSen: 2000,
+  maxPoints: 3060,
+  ...over,
+});

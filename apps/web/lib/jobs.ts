@@ -13,6 +13,12 @@ export type JobPhoto = ClubJob["photos"][number];
 export type JobStep = ClubJob["step"];
 export type DetailerJob = Json<"/api/admin/my-jobs/{id}", "get">;
 export type DetailerStage = DetailerJob["stage"];
+export type JobBill = Json<"/api/club/jobs/{id}/bill", "get">;
+export type BillVoucher = JobBill["vouchers"][number];
+export type AdminJobBill = Json<"/api/admin/jobs/{id}/bill", "get">;
+export type JobPayment = AdminJobBill["payments"][number];
+export type StaffJob = Json<"/api/admin/jobs/{id}", "get">;
+export type StaffJobEvent = StaffJob["timeline"][number];
 
 // the steps a Job moves through, as the Customer sees them
 export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] as const satisfies JobStep[];
@@ -20,7 +26,7 @@ export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] a
 export const POLL_MS = 3000;
 
 // a quoted or other-work line has no Service name, only its description
-export const lineName = (line: WorkLine, locale: string) =>
+export const lineName = (line: Pick<WorkLine, "name" | "customDescription">, locale: string) =>
   line.name ? localName(line.name, locale) : (line.customDescription ?? "");
 
 // agreed with no approval recorded means the total didn't go up

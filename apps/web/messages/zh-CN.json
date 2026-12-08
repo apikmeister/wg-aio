@@ -335,7 +335,13 @@
       "expiredBody": "所选时间已释放，请重新选择时间预约。",
       "bookAgain": "重新预约",
       "goHome": "返回首页",
-      "notFound": "找不到这笔付款。"
+      "notFound": "找不到这笔付款。",
+      "forJob": "工单 {code}",
+      "paidJobTitle": "账单已支付",
+      "paidJobBody": "您的车正在等您。正在返回您的工单…",
+      "backToJob": "返回您的工单",
+      "failedJobBody": "您的积分已释放。请返回工单重新支付。",
+      "expiredJobBody": "您的积分已释放。请返回工单重新支付。"
     },
     "quotations": {
       "title": "报价",
@@ -955,7 +961,30 @@
     "afterPhotos": "施工后照片",
     "photoAlt": "照片 {n}",
     "trackerTitle": "您的工单",
-    "refreshFailed": "暂时无法刷新。这是上次的信息，我们会继续尝试。"
+    "refreshFailed": "暂时无法刷新。这是上次的信息，我们会继续尝试。",
+    "readyNow": "您的车已可取车。",
+    "collectedNow": "已取车。感谢您的光临！",
+    "paidTitle": "已付款，等待取车",
+    "paidBody": "取车时请在柜台出示此页面。",
+    "voucher": "优惠券",
+    "noVoucher": "不使用优惠券",
+    "voucherOption": "{name} · {value}",
+    "pointsLabel": "使用积分",
+    "pointsHint": "可用 {spendable}。每次 {step} 积分，至少 {min}。",
+    "pointsDebt": "您有积分负债，还清之前不能使用积分。",
+    "tooFewPoints": "至少需要 {min} 可用积分才能抵扣账单。",
+    "payOnline": "在线支付 {amount}",
+    "payWithPoints": "用积分支付",
+    "problems": {
+      "points-steps": "积分以 20 为单位使用，每次至少 100。",
+      "points-debt": "您有积分负债，还清之前不能使用积分。",
+      "not-enough-points": "您的可用积分不足。",
+      "points-over-bill": "积分超过了账单所需。",
+      "voucher-not-usable": "该优惠券不能用于此账单。",
+      "voucher-already-used": "此工单已使用过一张优惠券。",
+      "nothing-due": "已没有需要支付的金额。",
+      "job-not-ready": "您的车尚未完工。"
+    }
   },
   "approval": {
     "in_app": "{who, select, you {您已在应用中同意。现在可以开工了。} other {{name} 已在应用中同意。}}",
@@ -1346,5 +1375,16 @@
       "common": "这是最常见的密码之一。",
       "other": "服务器不接受这个密码。"
     }
+  },
+  "bill": {
+    "title": "您的账单",
+    "staffTitle": "账单",
+    "tierDiscount": "{tier}折扣 ({pct}%)",
+    "voucher": "优惠券",
+    "points": "积分 ({count})",
+    "deposit": "已付订金",
+    "paid": "已付款",
+    "due": "应付",
+    "loading": "正在加载账单"
   }
 }

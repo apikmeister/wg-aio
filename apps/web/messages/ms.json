@@ -335,7 +335,13 @@
       "expiredBody": "Masa anda telah dilepaskan. Pilih masa sekali lagi untuk menempah.",
       "bookAgain": "Cuba lagi",
       "goHome": "Pergi ke Utama",
-      "notFound": "Kami tidak menemui bayaran itu."
+      "notFound": "Kami tidak menemui bayaran itu.",
+      "forJob": "Kerja {code}",
+      "paidJobTitle": "Bil dibayar",
+      "paidJobBody": "Kereta anda sedang menunggu. Membawa anda kembali ke Kerja anda…",
+      "backToJob": "Kembali ke Kerja anda",
+      "failedJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
+      "expiredJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula."
     },
     "quotations": {
       "title": "Sebut Harga",
@@ -955,7 +961,30 @@
     "afterPhotos": "Foto selepas",
     "photoAlt": "Foto {n}",
     "trackerTitle": "Kerja anda",
-    "refreshFailed": "Tidak dapat dikemas kini sekarang. Ini kemas kini terakhir; kami akan terus mencuba."
+    "refreshFailed": "Tidak dapat dikemas kini sekarang. Ini kemas kini terakhir; kami akan terus mencuba.",
+    "readyNow": "Kereta anda sudah siap.",
+    "collectedNow": "Sudah diambil. Terima kasih kerana datang!",
+    "paidTitle": "Sudah dibayar, menunggu diambil",
+    "paidBody": "Tunjukkan skrin ini di kaunter semasa mengambil kereta anda.",
+    "voucher": "Baucar",
+    "noVoucher": "Tiada Baucar",
+    "voucherOption": "{name} · {value}",
+    "pointsLabel": "Mata untuk digunakan",
+    "pointsHint": "{spendable} boleh dibelanjakan. Langkah {step}, sekurang-kurangnya {min}.",
+    "pointsDebt": "Anda ada Mata terhutang, jadi Mata tidak boleh dibelanjakan sehingga ia dibayar.",
+    "tooFewPoints": "Anda perlukan sekurang-kurangnya {min} Mata untuk menggunakannya pada bil.",
+    "payOnline": "Bayar {amount} dalam talian",
+    "payWithPoints": "Bayar dengan Mata",
+    "problems": {
+      "points-steps": "Mata digunakan dalam langkah 20, sekurang-kurangnya 100 setiap kali.",
+      "points-debt": "Anda ada Mata terhutang, jadi Mata tidak boleh dibelanjakan sehingga ia dibayar.",
+      "not-enough-points": "Anda tidak mempunyai Mata sebanyak itu.",
+      "points-over-bill": "Mata itu melebihi jumlah bil.",
+      "voucher-not-usable": "Baucar itu tidak boleh digunakan pada bil ini.",
+      "voucher-already-used": "Satu Baucar sudah digunakan pada Kerja ini.",
+      "nothing-due": "Tiada lagi yang perlu dibayar.",
+      "job-not-ready": "Kereta anda belum siap."
+    }
   },
   "approval": {
     "in_app": "{who, select, you {Anda bersetuju dalam aplikasi. Kerja boleh bermula sekarang.} other {{name} bersetuju dalam aplikasi.}}",
@@ -1346,5 +1375,16 @@
       "common": "Itu antara kata laluan yang paling biasa.",
       "other": "Pelayan tidak menerima kata laluan itu."
     }
+  },
+  "bill": {
+    "title": "Bil anda",
+    "staffTitle": "Bil",
+    "tierDiscount": "Diskaun {tier} ({pct}%)",
+    "voucher": "Baucar",
+    "points": "Mata ({count})",
+    "deposit": "Deposit dibayar",
+    "paid": "Dibayar",
+    "due": "Perlu dibayar",
+    "loading": "Memuatkan bil"
   }
 }

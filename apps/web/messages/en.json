@@ -334,7 +334,13 @@
       "expiredBody": "Your time was released. Pick a time again to book.",
       "bookAgain": "Try again",
       "goHome": "Go to Home",
-      "notFound": "We couldn't find that payment."
+      "notFound": "We couldn't find that payment.",
+      "forJob": "Job {code}",
+      "paidJobTitle": "Bill paid",
+      "paidJobBody": "Your car is waiting for you. Taking you back to your Job…",
+      "backToJob": "Back to your Job",
+      "failedJobBody": "Your Points were released. Go back to your Job to pay again.",
+      "expiredJobBody": "Your Points were released. Go back to your Job to pay again."
     },
     "quotations": {
       "title": "Quotations",
@@ -954,7 +960,30 @@
     "afterPhotos": "After photos",
     "photoAlt": "Photo {n}",
     "trackerTitle": "Your Job",
-    "refreshFailed": "Couldn't refresh just now. This is the last update; we'll keep trying."
+    "refreshFailed": "Couldn't refresh just now. This is the last update; we'll keep trying.",
+    "readyNow": "Your car is ready.",
+    "collectedNow": "Collected. Thanks for coming in!",
+    "paidTitle": "Paid, waiting for collection",
+    "paidBody": "Show this screen at the counter when you pick up your car.",
+    "voucher": "Voucher",
+    "noVoucher": "No Voucher",
+    "voucherOption": "{name} · {value}",
+    "pointsLabel": "Points to use",
+    "pointsHint": "{spendable} spendable. Steps of {step}, at least {min}.",
+    "pointsDebt": "You have Points Debt, so no Points can be spent until it's repaid.",
+    "tooFewPoints": "You need at least {min} spendable Points to use them on a bill.",
+    "payOnline": "Pay {amount} online",
+    "payWithPoints": "Pay with Points",
+    "problems": {
+      "points-steps": "Points go in steps of 20, at least 100 at a time.",
+      "points-debt": "You have Points Debt, so no Points can be spent until it's repaid.",
+      "not-enough-points": "You don't have that many spendable Points.",
+      "points-over-bill": "That's more Points than the bill needs.",
+      "voucher-not-usable": "That Voucher can't be used on this bill.",
+      "voucher-already-used": "A Voucher is already used on this Job.",
+      "nothing-due": "There's nothing left to pay.",
+      "job-not-ready": "Your car isn't ready yet."
+    }
   },
   "approval": {
     "in_app": "{who, select, you {You agreed in the app. Work can start now.} other {{name} agreed in the app.}}",
@@ -1345,5 +1374,16 @@
       "common": "That's one of the most common passwords.",
       "other": "The server didn't accept that password."
     }
+  },
+  "bill": {
+    "title": "Your bill",
+    "staffTitle": "Bill",
+    "tierDiscount": "{tier} discount ({pct}%)",
+    "voucher": "Voucher",
+    "points": "Points ({count})",
+    "deposit": "Deposit paid",
+    "paid": "Paid",
+    "due": "To pay",
+    "loading": "Loading the bill"
   }
 }

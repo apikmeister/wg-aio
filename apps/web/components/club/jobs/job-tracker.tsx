@@ -5,6 +5,7 @@ import { Alert, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { Section } from "@/components/club/parts";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
@@ -72,6 +73,7 @@ function Tracker({ job }: { job: ClubJob }) {
       )}
 
       <Status job={job} />
+      {job.step === "ready" && <JobBillPanel jobId={job.id} />}
 
       <Section title={t("steps")}>
         <Steps job={job} />
@@ -87,6 +89,8 @@ function Status({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   if (job.step === "cancelled") return <p className="font-semibold">{t("cancelled")}</p>;
+  if (job.step === "collected") return <p className="font-semibold">{t("collectedNow")}</p>;
+  if (job.step === "ready") return <p className="wg-display text-lg font-bold">{t("readyNow")}</p>;
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       {job.step === "in_progress" && job.detailerName && (
