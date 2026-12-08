@@ -1,6 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { CustomerProfile, MergePreview } from "@wg/contract";
+import type { CustomerProfile, MergePreview, MergeResult } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
 import { authApp, json, MINUTE, PASSWORD } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
@@ -10,7 +11,7 @@ import { makeCustomer } from "./fixtures.js";
 
 const pg = useDb();
 const t = authApp(pg);
-const { staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
+const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
 
 type Preview = z.infer<typeof MergePreview>;
 type Profile = z.infer<typeof CustomerProfile>;
@@ -24,7 +25,7 @@ const merge = (survivorId: string, otherId: string, who: Cookie = staff.manager,
 const merged = async (survivorId: string, otherId: string, who: Cookie = staff.manager) => {
   const res = await merge(survivorId, otherId, who);
   expect(res.status).toBe(200);
-  return json(res);
+  return json<z.infer<typeof MergeResult>>(res);
 };
 const profileOf = async (id: string) => {
   const res = await t.get("admin", `/api/admin/customers/${id}`, { cookie: staff.owner.cookie });
@@ -171,6 +172,74 @@ describe("merging", () => {
         },
         after: { survivor: { ...nothing, vehicles: 2, bookings: 2, jobs: 2, vouchers: 1 }, other: nothing },
       }),
+    ]);
+  });
+});
+
+describe("merging Points", () => {
+  it("closes the other record's open Lots and makes them again on the record kept, keeping their expiry", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    await giveLots(kept.customerId, [{ points: 400, expires: "2027-09-01" }]);
+    const [detailing, automotives, pending, spent] = await giveLots(other.customerId, [
+      { points: 700, expires: "2028-01-03" },
+      { points: 300, expires: "2027-06-01", company: ids.automotives },
+      { points: 200, expires: "2028-01-03", status: "pending" },
+      { points: 500, expires: "2027-12-01" },
+    ]);
+    // some already spent, one not Qualifying, and one used up
+    await pg.db.update(s.pointsLot).set({ remaining: 600 }).where(eq(s.pointsLot.id, detailing!));
+    await pg.db.update(s.pointsLot).set({ qualifying: false }).where(eq(s.pointsLot.id, automotives!));
+    await pg.db.update(s.pointsLot).set({ remaining: 0, status: "closed" }).where(eq(s.pointsLot.id, spent!));
+    await pg.db
+      .update(s.customer)
+      .set({ pointsBalance: 900, pointsPending: 200 })
+      .where(eq(s.customer.id, other.customerId));
+
+    const result = await merged(kept.customerId, other.customerId);
+    expect(result.moved).toMatchObject({ lots: 3, points: 900, pendingPoints: 200, debt: 0 });
+
+    const now = await profileOf(kept.customerId);
+    expect(now.points).toMatchObject({ balance: 1300, pending: 200, debt: 0 });
+    const madeFrom = new Map(now.points.lots.filter((l) => l.originLotId).map((l) => [l.originLotId, l]));
+    const detailingCo = { id: ids.detailing, name: "WG Detailing" };
+    expect(madeFrom.get(automotives!)).toMatchObject({
+      category: "merge_in",
+      company: { id: ids.automotives, name: "Wheelersgate Automotives" },
+      amount: 300,
+      remaining: 300,
+      status: "available",
+      earnedAt: "2026-01-03T12:00:00+08:00",
+      expiresAt: "2027-06-01T12:00:00+08:00",
+      qualifying: false,
+    });
+    expect(madeFrom.get(detailing!)).toMatchObject({
+      company: detailingCo,
+      amount: 600,
+      remaining: 600,
+      status: "available",
+      expiresAt: "2028-01-03T12:00:00+08:00",
+      qualifying: true,
+    });
+    expect(madeFrom.get(pending!)).toMatchObject({
+      amount: 200,
+      remaining: 200,
+      status: "pending",
+      availableAt: "2026-12-19T12:00:00+08:00",
+      expiresAt: "2028-01-03T12:00:00+08:00",
+    });
+    expect(madeFrom.has(spent!)).toBe(false);
+    expect(now.points.movements.filter((m) => m.category === "merge_in").map((m) => m.points)).toEqual(
+      expect.arrayContaining([300, 600, 200]),
+    );
+
+    const gone = await profileOf(other.customerId);
+    expect(gone.points).toMatchObject({ balance: 0, pending: 0, debt: 0 });
+    expect(gone.points.lots.every((l) => l.remaining === 0 && l.status === "closed")).toBe(true);
+    expect(gone.points.movements.map((m) => [m.type, m.category, m.points]).sort()).toEqual([
+      ["merge", "merge_out", -200],
+      ["merge", "merge_out", -300],
+      ["merge", "merge_out", -600],
     ]);
   });
 });

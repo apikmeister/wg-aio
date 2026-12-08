@@ -1,4 +1,4 @@
-import { and, eq, ne, notExists } from "drizzle-orm";
+import { and, asc, eq, ne, notExists } from "drizzle-orm";
 import type { Login as Actor } from "../auth/permissions.js";
 import type { AuditWriter } from "../audit.js";
 import { lockCustomer } from "../customers.js";
@@ -11,6 +11,9 @@ import {
   job,
   notification,
   ownershipTransfer,
+  pointsLot,
+  pointsMovement,
+  pointsMovementLot,
   quotationRequest,
   referral,
   vehicle,
@@ -19,7 +22,8 @@ import {
 } from "../db/schema/index.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
-import { holdings, mergeBlockers, mergeMoves } from "./merge.js";
+import { holdings, mergeBlockers, mergeMoves, openLotsOf } from "./merge.js";
+import type { CustomerRow } from "./merge.js";
 
 export type Merging = {
   survivorId: string;
@@ -62,6 +66,91 @@ async function repoint(tx: Writer, from: string, to: string) {
     .where(and(eq(customer.referredByCustomerId, from), ne(customer.id, to)));
 }
 
+type Movement = Omit<typeof pointsMovement.$inferInsert, "type" | "branchId" | "actorLoginId" | "linkedType" | "at">;
+
+// each open Lot is closed with Merge Out and made again on the record kept with Merge In, as it was
+async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m: Merging) {
+  const write = async (movement: Movement, lotId: string) => {
+    const [row] = await tx
+      .insert(pointsMovement)
+      .values({
+        ...movement,
+        type: "merge",
+        branchId: m.actor.branchId,
+        actorLoginId: m.actor.id,
+        linkedType: "customer",
+        at: m.now,
+      })
+      .returning({ id: pointsMovement.id });
+    await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId, points: movement.points });
+  };
+
+  const lots = await tx
+    .select()
+    .from(pointsLot)
+    .where(openLotsOf(other.id))
+    .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id))
+    .for("update");
+  const balances = { other: other.pointsBalance, kept: survivor.pointsBalance, pending: 0 };
+  for (const lot of lots) {
+    const points = lot.remaining;
+    // pending Points aren't in the balance yet
+    if (lot.status === "pending") balances.pending += points;
+    else {
+      balances.other -= points;
+      balances.kept += points;
+    }
+    await tx.update(pointsLot).set({ remaining: 0, status: "closed" }).where(eq(pointsLot.id, lot.id));
+    await write(
+      {
+        customerId: other.id,
+        category: "merge_out",
+        points: -points,
+        balanceAfter: balances.other,
+        companyId: lot.companyId,
+        linkedId: survivor.id,
+        sourceKey: `merge_out:${lot.id}`,
+      },
+      lot.id,
+    );
+    const [made] = await tx
+      .insert(pointsLot)
+      .values({
+        customerId: survivor.id,
+        companyId: lot.companyId,
+        category: "merge_in",
+        amount: points,
+        remaining: points,
+        earnedAt: lot.earnedAt,
+        availableAt: lot.availableAt,
+        expiresAt: lot.expiresAt,
+        qualifying: lot.qualifying,
+        status: lot.status,
+        jobId: lot.jobId,
+        carSaleId: lot.carSaleId,
+        referralId: lot.referralId,
+        voucherId: lot.voucherId,
+        originLotId: lot.id,
+        expiryRemindedDays: lot.expiryRemindedDays,
+        sourceKey: `lot:merge_in:${lot.id}`,
+      })
+      .returning({ id: pointsLot.id });
+    await write(
+      {
+        customerId: survivor.id,
+        category: "merge_in",
+        points,
+        balanceAfter: balances.kept,
+        companyId: lot.companyId,
+        linkedId: other.id,
+        sourceKey: `merge_in:${lot.id}`,
+      },
+      made!.id,
+    );
+  }
+  return balances;
+}
+
 // both rows locked in id order, so two merges of the same pair can't deadlock
 export async function mergeInto(tx: Writer, deps: { audit: AuditWriter }, m: Merging) {
   const [first, second] = [m.survivorId, m.otherId].sort();
@@ -75,6 +164,15 @@ export async function mergeInto(tx: Writer, deps: { audit: AuditWriter }, m: Mer
 
   await repoint(tx, other.id, survivor.id);
   await tx.update(customer).set({ mergedIntoId: survivor.id }).where(eq(customer.id, other.id));
+  const balances = await moveLots(tx, survivor, other, m);
+  await tx
+    .update(customer)
+    .set({ pointsBalance: balances.other, pointsPending: other.pointsPending - balances.pending })
+    .where(eq(customer.id, other.id));
+  await tx
+    .update(customer)
+    .set({ pointsBalance: balances.kept, pointsPending: survivor.pointsPending + balances.pending })
+    .where(eq(customer.id, survivor.id));
 
   const reread = async (id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
   const after = {
