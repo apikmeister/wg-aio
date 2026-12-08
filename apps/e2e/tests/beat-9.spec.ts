@@ -3,17 +3,14 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import { PERSONA_PASSWORD } from "../support/demo.js";
 import {
   amirFinishes,
-  bookTheCivic,
   demoHub,
   fitsThePhone,
   handBack,
   origin,
   passQc,
-  payTheBill,
   PHONE,
   resetDemo,
   setClock,
-  signInAhmad,
   signInStaff,
   startWork,
 } from "../support/pages.js";
@@ -24,12 +21,37 @@ const root = (path: string) => `${origin("ORIGIN_ROOT")}${path}`;
 const bayRow = (page: Page, code: string) =>
   page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
 
+// Front Desk books Ahmad's Civic at the counter, so he needn't be sent another sign-in code
+async function bookTheCivicForAhmad(desk: Page) {
+  await desk.goto(admin("/bookings/new"));
+  await desk.getByRole("textbox", { name: "Customer's mobile number" }).fill("011-0000 1001");
+  await desk.getByRole("button", { name: "Find" }).click();
+  await desk
+    .getByText(/Honda Civic FE/)
+    .first()
+    .click();
+  await desk.getByText("Fine Polish", { exact: true }).first().click();
+  await desk.getByText("Ceramic Coating", { exact: true }).first().click();
+  await desk.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();
+  await desk.getByRole("radiogroup", { name: "Deposit" }).getByText("Take it at the counter now").click();
+  await desk.getByRole("radiogroup", { name: "Payment method" }).getByText("Debit card", { exact: true }).click();
+  await desk.getByRole("button", { name: "Make the Booking" }).click();
+  await expect(desk.getByRole("status", { name: "Booked" })).toContainText("Bay G2");
+}
+
+// 2,000 of his Points and the rest by DuitNow QR, taken at the counter
+async function payAtTheCounter(desk: Page, jobId: string) {
+  await desk.goto(admin(`/jobs/${jobId}/checkout`));
+  await desk.getByRole("slider", { name: "Points to use" }).fill("2000");
+  await desk.getByRole("button", { name: /^Use RM\s797\.50$/ }).click();
+  await desk.getByRole("button", { name: /^Take RM\s797\.50$/ }).click();
+  await expect(desk.getByRole("region", { name: "Paid" })).toBeVisible();
+}
+
 // the day so far: the Civic booked and worked on, the Axia's overrun moving the CX-5, QC passed and the bill paid
 async function theDaySoFar(browser: Browser) {
-  const ahmad = await demoHub(browser, PHONE);
-  await signInAhmad(ahmad);
-  await bookTheCivic(ahmad);
   const desk = await signInStaff(browser, "Nadia", "/board");
+  await bookTheCivicForAhmad(desk);
   const jobId = await startWork(desk, "WXY 8812", "Amir");
   await startWork(desk, "BPP 7350", "Wei Jie");
 
@@ -49,10 +71,9 @@ async function theDaySoFar(browser: Browser) {
   await manager.goto(admin(`/jobs/${jobId}`));
   await passQc(manager);
   await manager.context().close();
-  await payTheBill(ahmad, jobId);
+  await payAtTheCounter(desk, jobId);
   await handBack(desk, jobId);
   await desk.context().close();
-  await ahmad.context().close();
 }
 
 async function onlyAction(filters: Locator, action: string) {
@@ -131,13 +152,14 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await expect(
     owner.getByRole("region", { name: "Active on WG Admin" }).getByRole("listitem").filter({ hasText: "This session" }),
   ).toHaveCount(1);
-  const ahmadSession = owner
-    .getByRole("region", { name: "Active on WG Club" })
+  await expect(owner.getByRole("region", { name: "Active on WG Club" })).toBeVisible();
+  const nadiaSession = owner
+    .getByRole("region", { name: "Active on WG Admin" })
     .getByRole("listitem")
-    .filter({ hasText: "Ahmad Rizal" })
+    .filter({ hasText: "Nadia" })
     .first();
-  await ahmadSession.getByRole("button", { name: "Revoke Ahmad Rizal's session" }).click();
-  await expect(owner.getByText("Ended Ahmad Rizal's session on WG Club.")).toBeVisible();
+  await nadiaSession.getByRole("button", { name: "Revoke Nadia's session" }).click();
+  await expect(owner.getByText("Ended Nadia's session on WG Admin.")).toBeVisible();
   await expect(owner.getByRole("region", { name: "Security baseline" })).toContainText("argon2id");
 
   // and how it's all built and run, from the sidebar's demo links
