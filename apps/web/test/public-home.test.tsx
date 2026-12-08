@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
@@ -460,5 +460,72 @@ describe("the Showroom", () => {
     await renderHome();
     fireEvent.click(within(within(showroom()).getByRole("alert")).getByRole("button", { name: "Try again" }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+});
+
+describe("the hand-off and the rest of the page", () => {
+  it("explains WG Club and shows what it carries over, priced again there", async () => {
+    await renderHome();
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    pick("Gloss that lasts");
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Estimate" })).getByRole("button", { name: "Book in WG Club" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).getByText(/^WG Club is WG Detailing's free member app\./)).toBeTruthy();
+    const carried = within(dialog).getByRole("group", { name: "Carried over · Medium" });
+    expect(within(carried).getByText("Fine Polish + Ceramic Coating + Leather Cleaning & Treatment")).toBeTruthy();
+    expect(within(carried).getByText("Estimate RM 1,633")).toBeTruthy();
+    expect(within(carried).getByText("Confirmed at check-in")).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Continue in WG Club" })).toBeNull());
+  });
+
+  it("goes to a plain new Booking when nothing is picked", async () => {
+    await renderHome();
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Book" }));
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).queryByRole("group")).toBeNull();
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/book",
+    );
+  });
+
+  it("ends with each Branch's contacts, the Booking Terms and the photo credits", async () => {
+    await renderHome();
+    const contact = screen.getByRole("region", { name: "Contact" });
+    expect(within(contact).getByText("Cheras")).toBeTruthy();
+    expect(within(contact).getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
+    expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
+    expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
+    expect(
+      within(contact).getByText("Photos borrowed from WG Detailing's Instagram and website for this concept demo."),
+    ).toBeTruthy();
+  });
+
+  it("loads behind a skeleton shaped like the page", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/loading");
+    renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+
+  it("reads in 中文", async () => {
+    await renderHome("zh-CN");
+    expect(screen.getByRole("heading", { level: 1, name: "日常用车的高端护理" })).toBeTruthy();
+    const bay = screen.getByRole("region", { name: "您的车需要什么？" });
+    expect(within(bay).getByRole("radio", { name: /中型/ })).toHaveProperty("checked", true);
+    expect(within(within(bay).getByRole("group", { name: "持久光泽" })).getByTestId("step-price").textContent).toBe(
+      "RM 792",
+    );
+    expect(within(bay).getByRole("checkbox", { name: /真皮座椅/ })).toBeTruthy();
+    const cheras = within(screen.getByRole("region", { name: "分行" })).getByRole("article", { name: "蕉赖" });
+    expect(within(cheras).getByText("营业中")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "在售车辆" })).getByRole("radio", { name: "在售" })).toBeTruthy();
+
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "预约" }));
+    expect(await screen.findByRole("dialog", { name: "在 WG Club 继续" })).toBeTruthy();
   });
 });

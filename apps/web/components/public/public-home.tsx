@@ -4,6 +4,7 @@ import { useState } from "react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchesSection } from "@/components/public/branches";
+import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay } from "@/components/public/price-bay";
@@ -66,6 +67,7 @@ export function PublicHome({
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
+        <Contact branches={branches} />
       </main>
       {codes.length > 0 && (
         <EstimateTray
