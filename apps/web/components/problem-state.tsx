@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Alert, Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -70,12 +71,15 @@ export function ScreenProblem({
 export function QueryState({
   query,
   rows = 4,
+  skeleton,
 }: {
   query: { isPending: boolean; error: unknown; refetch: () => unknown };
   rows?: number;
+  // a skeleton shaped like the screen, in place of plain rows
+  skeleton?: ReactNode;
 }) {
   const tStates = useTranslations("states");
-  if (query.isPending && !query.error) return <PageSkeleton label={tStates("loading")} rows={rows} />;
+  if (query.isPending && !query.error) return skeleton ?? <PageSkeleton label={tStates("loading")} rows={rows} />;
   if (problemInfo(query.error).slug === "forbidden") return <EmptyState title={tStates("refused")} />;
   return <ProblemState error={query.error} onRetry={() => void query.refetch()} />;
 }

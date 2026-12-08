@@ -11,6 +11,20 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
   );
 }
 
+// one grey block per card the page will draw, each as tall as its card
+// written out in full so Tailwind sees each class
+type CardHeight = "h-24" | "h-28" | "h-32" | "h-40" | "h-64";
+
+export function CardsSkeleton({ label, heights }: { label: string; heights: CardHeight[] }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-5">
+      {heights.map((h, i) => (
+        <Skeleton key={i} className={`${h} w-full rounded-[var(--radius)]`} />
+      ))}
+    </div>
+  );
+}
+
 // shaped like a page of rows, never a lone spinner
 export function PageSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
   return (

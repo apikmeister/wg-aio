@@ -17,11 +17,13 @@ const inFlow = (path: string) =>
 
 const isCurrent = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
 
-// a Vehicle's page and adding one lead back to the Garage; the other flows and a Booking go Home
+const BACK_HOME = ["/points", "/tier"];
+
+// a Vehicle's page and adding one lead back to the Garage; the other flows, a Booking and the pages above go Home
 const backFrom = (path: string) =>
   path.startsWith("/garage/")
     ? ({ href: "/garage", label: "backToGarage" } as const)
-    : inFlow(path) || path.startsWith("/bookings/")
+    : inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
       ? ({ href: "/", label: "back" } as const)
       : null;
 

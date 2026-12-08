@@ -20,6 +20,8 @@ export type BookableService = BookingOptions["services"][number];
 export type Availability = Json<"/api/club/booking/availability", "get">;
 export type Checkout = Json<"/api/club/checkouts/{id}", "get">;
 export type OnlineMethod = Checkout["methods"][number];
+export type ClubPoints = Json<"/api/club/points", "get">;
+export type ClubTier = Json<"/api/club/tier", "get">;
 
 type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 
@@ -27,6 +29,7 @@ type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined
 export const localName = (text: Named, locale: string) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
 
 export const GARAGE_KEY = ["club", "vehicles"] as const;
+export const TIER_KEY = ["club", "tier"] as const;
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 

@@ -1,8 +1,8 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-import { Chip } from "@heroui/react";
+import { Chip, ProgressBar } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import type { OwnedVehicle } from "@/lib/club";
+import type { ClubTier, OwnedVehicle } from "@/lib/club";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
@@ -13,6 +13,44 @@ export function Section({ title, children }: { title: string; children: ReactNod
       </h2>
       {children}
     </section>
+  );
+}
+
+// cards that take their border from the caller, e.g. "border border-border"
+export const heroCard = "flex flex-col gap-3 rounded-[var(--radius)] bg-surface p-5 text-surface-foreground";
+export const panelCard = "flex flex-col gap-2 rounded-[var(--radius)] bg-surface p-4";
+
+export const dividedList =
+  "flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface";
+
+// Qualifying Points toward the next Tier, as the server counts them
+export function TierProgress({
+  value,
+  max,
+  tier,
+  children,
+}: {
+  value: number;
+  max: number;
+  tier: ClubTier["tier"];
+  children: ReactNode;
+}) {
+  const t = useTranslations("club");
+  return (
+    <ProgressBar
+      aria-label={t("home.progressTo", { tier: t(`tiers.${tier}`) })}
+      value={value}
+      minValue={0}
+      maxValue={max}
+      color="accent"
+      size="sm"
+      className="gap-1.5"
+    >
+      <ProgressBar.Track>
+        <ProgressBar.Fill />
+      </ProgressBar.Track>
+      <span className="text-xs text-muted">{children}</span>
+    </ProgressBar>
   );
 }
 

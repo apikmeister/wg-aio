@@ -223,3 +223,60 @@ export const ME = {
   uiLanguage: "en",
   theme: "light",
 };
+
+const DETAILING = { id: id(951), name: "WG Detailing" };
+
+const movement = (n: number, type: string, category: string, points: number, at: string, label: string) => ({
+  id: id(1100 + n),
+  type,
+  category,
+  points,
+  balanceAfter: 0,
+  at,
+  company: DETAILING,
+  label,
+});
+
+// after a paid visit: the earn still Pending, the Points spent on the bill already gone
+export function pointsBody(over: Record<string, unknown> = {}) {
+  return {
+    balance: 1473,
+    spendable: 1461,
+    pendingTotal: 1121,
+    pending: [{ points: 1121, availableAt: myt("2026-12-19", "20:30") }],
+    onHold: 0,
+    frozen: 0,
+    expiringSoon: [],
+    debt: 0,
+    language: "en",
+    movements: [
+      movement(1, "earn", "job_payment", 1121, myt("2026-12-12", "20:40"), "Points from a Job"),
+      movement(2, "spend", "detailing_checkout", -2000, myt("2026-12-12", "20:35"), "Paid toward a Job"),
+    ],
+    ...over,
+  };
+}
+
+const TIER_RULES = [
+  { tier: "silver", threshold: 0, discountPct: 0, multiplier: 1 },
+  { tier: "gold", threshold: 3000, discountPct: 5, multiplier: 1.25 },
+  { tier: "platinum", threshold: 10000, discountPct: 10, multiplier: 1.5 },
+  { tier: "black", threshold: 25000, discountPct: 15, multiplier: 2 },
+];
+
+// just moved up to Platinum, the moment not seen yet
+export function tierBody(over: Record<string, unknown> = {}) {
+  return {
+    tier: "platinum",
+    qualifying: 10261,
+    heldUntil: null,
+    next: { tier: "black", threshold: 25000, needed: 14733 },
+    tiers: TIER_RULES,
+    moment: { fromTier: "gold", toTier: "platinum", at: myt("2026-12-12", "20:40") },
+    history: [
+      { fromTier: "gold", toTier: "platinum", reason: "qualifying_up", at: myt("2026-12-12", "20:40") },
+      { fromTier: "silver", toTier: "gold", reason: "qualifying_up", at: myt("2025-11-15", "12:00") },
+    ],
+    ...over,
+  };
+}

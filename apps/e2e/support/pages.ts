@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import type { Browser, BrowserContextOptions, Locator, Page } from "@playwright/test";
 import { ACCESS_CODE } from "./demo.js";
 
 export const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
@@ -77,6 +77,29 @@ export async function signInAhmad(page: Page) {
   await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
 }
 
+// the Demo Panel only moves forward, which is all the story needs
+async function moveDemoClock(page: Page, move: (panel: Locator) => Promise<void>, now: RegExp) {
+  const panel = page.getByRole("region", { name: "Demo Panel" });
+  if (!(await panel.isVisible())) await page.getByRole("button", { name: /^Demo Panel/ }).click();
+  await move(panel);
+  await expect(panel.getByText(now)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Demo Panel/ }).click();
+}
+
+// a time later on the story day, e.g. "10:30"
+export const setClock = (page: Page, time: string) =>
+  moveDemoClock(
+    page,
+    async (panel) => {
+      await panel.getByLabel("Set time (MYT)").fill(`2026-12-12T${time}`);
+      await panel.getByRole("button", { name: "Set", exact: true }).click();
+    },
+    new RegExp(`^Now .*${time}$`),
+  );
+
+export const advanceClock = (page: Page, by: "+1 day" | "+7 days" | "+1 month") =>
+  moveDemoClock(page, (panel) => panel.getByRole("button", { name: by }).click(), /^Now /);
+
 export async function fitsThePhone(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -146,4 +169,43 @@ export async function startWork(page: Page, plate: string, detailer: string) {
   await page.getByRole("button", { name: "Assign" }).click();
   await expect(page.getByText(new RegExp(`^In progress with ${detailer}`))).toBeVisible();
   return jobId;
+}
+
+// Amir adds a progress photo and moves the Civic on to QC
+export async function amirFinishes(browser: Browser) {
+  const amir = await signInStaff(browser, "Amir", "/my-jobs", PHONE);
+  await amir.getByRole("link", { name: /Honda Civic FE/ }).click();
+  await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
+  await amir.getByLabel("Photo", { exact: true }).setInputFiles(await photoFiles(amir, ["polish-progress.png"]));
+  await expect(amir.getByRole("region", { name: "Progress photos" }).getByRole("img")).toHaveCount(1);
+  await amir.getByRole("button", { name: "Done, next step" }).click();
+  await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible();
+  await amir.context().close();
+}
+
+// on the Job's page: the after photos, then Pass QC
+export async function passQc(page: Page) {
+  const qc = page.getByRole("region", { name: "Quality check" });
+  await qc.getByLabel("Add after photos").setInputFiles(await photoFiles(page, ["after-1.png", "after-2.png"]));
+  await expect(qc.getByRole("img")).toHaveCount(2);
+  await qc.getByRole("button", { name: "Pass QC" }).click();
+  await expect(page.getByText(/^Ready for .+ to collect\.$/)).toBeVisible();
+}
+
+// Ahmad's bill for the Civic: 2,000 Points, then RM797.50 on the mock page
+export async function payTheBill(ahmad: Page, jobId: string) {
+  await ahmad.goto(`${origin("ORIGIN_CLUB")}/jobs/${jobId}`);
+  await expect(ahmad.getByText("Your car is ready.")).toBeVisible();
+  await ahmad.getByRole("slider", { name: "Points to use" }).fill("2000");
+  await ahmad.getByRole("button", { name: /^Pay RM\s797\.50 online$/ }).click();
+  await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
+  await ahmad.getByRole("button", { name: "Simulate success" }).click();
+  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/jobs/${jobId}`, { timeout: 15_000 });
+  await expect(ahmad.getByRole("region", { name: "Paid, waiting for collection" })).toBeVisible();
+}
+
+export async function handBack(desk: Page, jobId: string) {
+  await desk.goto(`${origin("ORIGIN_ADMIN")}/jobs/${jobId}`);
+  await desk.getByRole("button", { name: "Collect" }).click();
+  await expect(desk.getByText("Collected. The car has gone home.")).toBeVisible();
 }

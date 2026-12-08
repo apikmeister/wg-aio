@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import type { Browser } from "@playwright/test";
 import {
+  amirFinishes,
   bookTheCivic,
   demoHub,
   fitsThePhone,
   origin,
+  passQc,
   PHONE,
-  photoFiles,
   resetDemo,
   signInAhmad,
   signInStaff,
@@ -14,18 +14,6 @@ import {
 } from "../support/pages.js";
 
 const AHMAD_PHONE = "011-0000 1001";
-
-// Amir adds a progress photo and moves the Civic on to QC
-async function amirFinishes(browser: Browser) {
-  const amir = await signInStaff(browser, "Amir", "/my-jobs", PHONE);
-  await amir.getByRole("link", { name: /Honda Civic FE/ }).click();
-  await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
-  await amir.getByLabel("Photo", { exact: true }).setInputFiles(await photoFiles(amir, ["polish-progress.png"]));
-  await expect(amir.getByRole("region", { name: "Progress photos" }).getByRole("img")).toHaveCount(1);
-  await amir.getByRole("button", { name: "Done, next step" }).click();
-  await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible();
-  await amir.context().close();
-}
 
 test("beat 6: QC with after photos, Ahmad pays with Points and online, and the Civic is collected", async ({
   browser,
@@ -49,9 +37,7 @@ test("beat 6: QC with after photos, Ahmad pays with Points and online, and the C
   await expect(manager).toHaveURL(`${origin("ORIGIN_ADMIN")}/jobs/${jobId}`);
   const qc = manager.getByRole("region", { name: "Quality check" });
   await expect(qc.getByText("Add at least one after photo first.")).toBeVisible();
-  await qc.getByLabel("Add after photos").setInputFiles(await photoFiles(manager, ["after-1.png", "after-2.png"]));
-  await expect(qc.getByRole("img")).toHaveCount(2);
-  await qc.getByRole("button", { name: "Pass QC" }).click();
+  await passQc(manager);
   await expect(manager.getByText("Ready for Ahmad Rizal to collect.")).toBeVisible();
   await expect(manager.getByRole("list", { name: "Timeline" })).toContainText("Siew Ling passed QC");
   await manager.context().close();

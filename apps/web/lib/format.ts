@@ -13,6 +13,10 @@ export function formatRm(sen: number, locale: string) {
 
 export const formatCount = (n: number, locale: string) => new Intl.NumberFormat(intlLocale(locale)).format(n);
 
+// "+1,121" or "−2,000", with a real minus sign
+export const formatSignedCount = (n: number, locale: string) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCount(Math.abs(n), locale)}`;
+
 // zero shows as a dash so the figures that matter stand out
 export const formatRmOrDash = (sen: number, locale: string) => (sen === 0 ? "—" : formatRm(sen, locale));
 

@@ -2,18 +2,18 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { Chip, ProgressBar } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { Section } from "@/components/club/parts";
+import { Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { localName, vehicleName } from "@/lib/club";
+import { TIER_KEY, localName, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
@@ -29,6 +29,7 @@ export function MemberHome() {
   return (
     <>
       <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
+      <TierMoment />
       <PointsCard home={home.data} />
       <NextVisitCard visit={home.data.nextVisit} />
       <Section title={t("garage")}>
@@ -41,6 +42,28 @@ export function MemberHome() {
   );
 }
 
+// a move up not yet seen; it stays until the Member closes it on the Tier page
+function TierMoment() {
+  const t = useTranslations("club");
+  const id = useId();
+  const tier = useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
+  const moment = tier.data?.moment;
+  if (!moment) return null;
+  return (
+    <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>
+      <h2 id={id} className="wg-display text-2xl font-bold">
+        {t("tier.momentTitle", { tier: t(`tiers.${moment.toTier}`) })}
+      </h2>
+      <p className="text-sm">
+        {t("home.momentBody", { from: t(`tiers.${moment.fromTier}`), to: t(`tiers.${moment.toTier}`) })}
+      </p>
+      <Link href="/tier" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
+        {t("home.momentLink")}
+      </Link>
+    </section>
+  );
+}
+
 function PointsCard({ home }: { home: ClubHome }) {
   const t = useTranslations("club.home");
   const tTiers = useTranslations("club.tiers");
@@ -50,10 +73,7 @@ function PointsCard({ home }: { home: ClubHome }) {
   const next = points.nextTier;
 
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5 text-surface-foreground"
-    >
+    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
       <div className="flex items-center justify-between gap-2">
         <h2 id={id} className="text-sm font-semibold text-muted">
           {t("points")}
@@ -74,29 +94,24 @@ function PointsCard({ home }: { home: ClubHome }) {
         </p>
       )}
       {next ? (
-        <ProgressBar
-          aria-label={t("progressTo", { tier: tTiers(next.tier) })}
-          value={points.qualifying}
-          minValue={0}
-          maxValue={next.qualifying}
-          color="accent"
-          size="sm"
-          className="gap-1.5"
-        >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-          <span className="text-xs text-muted">
-            {t("qualifying", {
-              have: formatCount(points.qualifying, locale),
-              need: formatCount(next.qualifying, locale),
-              tier: tTiers(next.tier),
-            })}
-          </span>
-        </ProgressBar>
+        <TierProgress value={points.qualifying} max={next.qualifying} tier={next.tier}>
+          {t("qualifying", {
+            have: formatCount(points.qualifying, locale),
+            need: formatCount(next.qualifying, locale),
+            tier: tTiers(next.tier),
+          })}
+        </TierProgress>
       ) : (
         <p className="text-xs text-muted">{t("topTier")}</p>
       )}
+      <div className="flex flex-wrap gap-2">
+        <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          {t("seePoints")}
+        </Link>
+        <Link href="/tier" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          {t("seeTier")}
+        </Link>
+      </div>
     </section>
   );
 }
