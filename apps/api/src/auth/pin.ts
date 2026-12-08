@@ -17,7 +17,10 @@ const MAX_TRIES = 5;
 const LOCK_MS = 15 * MINUTE;
 
 export type PinResult =
-  { ok: true } | { ok: false; reason: "not-allowed" | "locked" } | { ok: false; reason: "wrong"; triesLeft: number };
+  | { ok: true }
+  | { ok: false; reason: "not-allowed" }
+  | { ok: false; reason: "locked"; retryAfterSeconds: number }
+  | { ok: false; reason: "wrong"; triesLeft: number };
 
 // approves one action at a counter; it never becomes a session
 export async function verifyManagerPin(
@@ -40,7 +43,10 @@ export async function verifyManagerPin(
     .set({ pinFailedCount: sql`${login.pinFailedCount} + 1` })
     .where(and(eq(login.id, row.id), or(isNull(login.pinLockedUntil), lte(login.pinLockedUntil, now))))
     .returning({ tries: login.pinFailedCount });
-  if (!counted) return { ok: false, reason: "locked" };
+  if (!counted) {
+    const wait = (row.pinLockedUntil?.getTime() ?? now.getTime() + LOCK_MS) - now.getTime();
+    return { ok: false, reason: "locked", retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)) };
+  }
 
   if (await verifyPassword(row.pinHash, opts.pin)) {
     await db.update(login).set({ pinFailedCount: 0, pinLockedUntil: null }).where(eq(login.id, row.id));
@@ -56,7 +62,7 @@ export async function verifyManagerPin(
     { action: "auth.pin_locked", actorLoginId: row.id, branchId: opts.branchId },
     { clientIp: opts.clientIp },
   );
-  return { ok: false, reason: "locked" };
+  return { ok: false, reason: "locked", retryAfterSeconds: LOCK_MS / 1000 };
 }
 
 export function pinRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {

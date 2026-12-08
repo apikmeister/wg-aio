@@ -6,7 +6,7 @@ import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict } from "./change.js";
-import { refusePaying, spentView, startCheckout } from "./checkout.js";
+import { priced, refusePaying, spentView, startCheckout } from "./checkout.js";
 import { ownJob } from "./club.js";
 
 export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
@@ -16,7 +16,11 @@ export function clubBillRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const row = await ownJob(db, c, c.req.valid("param").id, "club.view");
     if (!row) return problem(c, 404, "not-found");
     if (row.step !== "ready") return problem(c, 409, "job-not-ready");
-    return c.json(billView(await loadBill(db, row, await clock.now())), 200);
+    const { voucherId, points = 0 } = c.req.valid("query");
+    const bill = await loadBill(db, row, await clock.now());
+    const chosen = priced(bill, { voucherId, points });
+    if ("refused" in chosen) return refusePaying(c, chosen.refused);
+    return c.json(billView(bill, chosen), 200);
   });
 
   app.openapi(jobCheckoutRoute, async (c) => {

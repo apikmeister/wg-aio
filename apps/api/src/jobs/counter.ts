@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, ne, or } from "drizzle-orm";
-import { adminJobBillRoute, counterCheckoutRoute, paymentVoidRoute } from "@wg/contract";
+import { and, eq, ne } from "drizzle-orm";
+import { adminJobBillRoute, counterCheckoutRoute, paymentVoidRoute, voucherScanRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { verifyManagerPin } from "../auth/pin.js";
@@ -12,15 +12,11 @@ import { problem } from "../http/problem.js";
 import { jobLookup, jobTarget, refuseAtStep } from "./access.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict, Conflict } from "./change.js";
-import { lockForPaying, priceChoice, refusePaying, spendChoice, spentView } from "./checkout.js";
+import { lockForPaying, priceChoice, priced, refusePaying, spendChoice, spentView } from "./checkout.js";
+import { jobPayments } from "./lookups.js";
 import { insertBalancePayment, paymentView } from "./pay.js";
 
-type JobRow = typeof job.$inferSelect;
 type PaymentRow = typeof payment.$inferSelect;
-
-// the Deposit of the Job's Booking, the Job's own payments and the refunds of either
-const paymentsOf = (row: Pick<JobRow, "id" | "bookingId">) =>
-  row.bookingId ? or(eq(payment.jobId, row.id), eq(payment.bookingId, row.bookingId)) : eq(payment.jobId, row.id);
 
 // Front Desk takes payment, and a manager's PIN voids it
 export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
@@ -32,12 +28,36 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if ("refused" in lookup) return lookup.refused;
     const { row, acting } = lookup;
     if (row.step !== "ready" && row.step !== "collected") return problem(c, 409, "job-not-ready");
-    const payments = await db
-      .select()
-      .from(payment)
-      .where(paymentsOf(row))
-      .orderBy(asc(payment.paidAt), asc(payment.id));
-    return c.json({ bill: billView(await loadBill(db, row, acting.now)), payments: payments.map(paymentView) }, 200);
+    const { voucherId, points = 0, paying = [] } = c.req.valid("query");
+    const bill = await loadBill(db, row, acting.now);
+    const chosen = priced(bill, { voucherId, points });
+    if ("refused" in chosen) return refusePaying(c, chosen.refused);
+    const payments = await jobPayments(db, row);
+    return c.json(
+      {
+        bill: billView(bill, chosen),
+        payments: payments.map(paymentView),
+        leftToPaySen: chosen.amountDueSen - paying.reduce((sum, sen) => sum + sen, 0),
+      },
+      200,
+    );
+  });
+
+  app.openapi(voucherScanRoute, async (c) => {
+    const lookup = await jobFor(c, c.req.valid("param").id, "checkout.counter");
+    if ("refused" in lookup) return lookup.refused;
+    const { row, acting } = lookup;
+    const notNow = refuseAtStep(c, row.step, { at: ["ready"] });
+    if (notNow) return notNow;
+    const [scanned] = await db
+      .select({ id: voucher.id })
+      .from(voucher)
+      .where(eq(voucher.tokenHash, sha256(c.req.valid("json").voucherToken)));
+    const bill = billView(await loadBill(db, row, acting.now));
+    if (bill.voucherUsed) return problem(c, 422, "voucher-already-used");
+    const usable = bill.vouchers.find((v) => v.id === scanned?.id);
+    if (!usable) return problem(c, 422, "voucher-not-usable");
+    return c.json(usable, 200);
   });
 
   app.openapi(counterCheckoutRoute, async (c) => {
@@ -63,9 +83,9 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const refused = await commitOrConflict(
       db,
       async (tx) => {
-        const { balance, bill } = await lockForPaying(tx, row, acting.now);
+        const bill = await lockForPaying(tx, row, acting.now);
         const choice = { voucherId, points };
-        const { voucherSen, amountSen } = priceChoice(bill, balance, choice);
+        const { voucherSen, amountSen } = priceChoice(bill, choice);
         if (payments.reduce((sum, p) => sum + p.amountSen, 0) !== amountSen) throw new Conflict("payments-mismatch");
         const paying = await spendChoice(tx, bill, choice, voucherSen, acting);
         const key = randomUUID();
@@ -118,7 +138,10 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     });
     if (!pinCheck.ok) {
       if (pinCheck.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: pinCheck.triesLeft });
-      return problem(c, 403, pinCheck.reason === "locked" ? "pin-locked" : "approver-not-allowed");
+      if (pinCheck.reason === "locked") {
+        return problem(c, 403, "pin-locked", { retryAfterSeconds: pinCheck.retryAfterSeconds });
+      }
+      return problem(c, 403, "approver-not-allowed");
     }
 
     const record = actorAudit(c, audit, owner);

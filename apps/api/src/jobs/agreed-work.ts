@@ -147,22 +147,23 @@ export async function namedBookedLines(db: Reader, bookingId: string | null) {
   }));
 }
 
-export async function agreedWorkView(db: Reader, job: Job) {
-  const latest = (await latestVersion(db, job.id))!;
+type VersionRow = typeof agreedWork.$inferSelect;
+
+async function versionView(db: Reader, job: Job, version: VersionRow, bookedTotalSen: number) {
   const lines = await db
     .select({ line: agreedWorkLine, serviceName: service.name, quotationName: quotationLine.description })
     .from(agreedWorkLine)
     .leftJoin(service, eq(service.id, agreedWorkLine.serviceId))
     .leftJoin(quotationLine, eq(quotationLine.id, agreedWorkLine.quotationLineId))
-    .where(eq(agreedWorkLine.agreedWorkId, latest.id))
+    .where(eq(agreedWorkLine.agreedWorkId, version.id))
     .orderBy(asc(agreedWorkLine.id));
   return {
-    version: latest.version,
-    status: latest.status,
-    approval: latest.approval,
-    totalSen: latest.totalSen,
-    bookedTotalSen: totalOf(await bookedLines(db, job.bookingId)),
-    awaitingCustomer: latest.status === "proposed" && (await wasSent(db, job.id, latest.version)),
+    version: version.version,
+    status: version.status,
+    approval: version.approval,
+    totalSen: version.totalSen,
+    bookedTotalSen,
+    awaitingCustomer: version.status === "proposed" && (await wasSent(db, job.id, version.version)),
     lines: lines.map(({ line, serviceName, quotationName }) => ({
       serviceId: line.serviceId,
       quotationLineId: line.quotationLineId,
@@ -173,4 +174,16 @@ export async function agreedWorkView(db: Reader, job: Job) {
       tierDiscountable: line.tierDiscountable,
     })),
   };
+}
+
+export async function agreedWorkView(db: Reader, job: Job) {
+  const latest = (await latestVersion(db, job.id))!;
+  return versionView(db, job, latest, totalOf(await bookedLines(db, job.bookingId)));
+}
+
+// every version, newest first
+export async function agreedWorkVersions(db: Reader, job: Job) {
+  const rows = await db.select().from(agreedWork).where(eq(agreedWork.jobId, job.id)).orderBy(desc(agreedWork.version));
+  const booked = totalOf(await bookedLines(db, job.bookingId));
+  return Promise.all(rows.map((v) => versionView(db, job, v, booked)));
 }

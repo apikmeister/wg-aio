@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { SIZE_CLASSES } from "@wg/contract/client";
 import { useTranslations } from "next-intl";
@@ -7,6 +8,27 @@ import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 
 export type SizeClass = (typeof SIZE_CLASSES)[number];
+
+export function RadioOption({
+  value,
+  className,
+  children,
+}: {
+  value: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Radio value={value} {...(className ? { className } : {})}>
+      <Radio.Content>
+        <Radio.Control>
+          <Radio.Indicator />
+        </Radio.Control>
+        <Label className="min-w-0 break-words">{children}</Label>
+      </Radio.Content>
+    </Radio>
+  );
+}
 
 // a short row of radios under one label
 export function InlineRadios<T extends string>({
@@ -29,14 +51,9 @@ export function InlineRadios<T extends string>({
       <Label>{label}</Label>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {values.map((v) => (
-          <Radio key={v} value={v}>
-            <Radio.Content>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <Label>{name(v)}</Label>
-            </Radio.Content>
-          </Radio>
+          <RadioOption key={v} value={v}>
+            {name(v)}
+          </RadioOption>
         ))}
       </div>
       {hint && <Description>{hint}</Description>}

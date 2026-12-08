@@ -22,7 +22,7 @@ export async function demoHub(browser: Browser, options: BrowserContextOptions =
   return page;
 }
 
-// back to the seed, waiting out the rate limit if an earlier beat reset a moment ago
+// back to the seed, waiting out the rate limit if a reset ran a moment ago
 export async function resetDemo(page: Page) {
   for (let attempt = 1; ; attempt++) {
     const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
@@ -65,7 +65,7 @@ export async function signInAhmad(page: Page) {
   const code = page.getByLabel("6-digit code");
   const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
   await page.getByRole("button", { name: "Use Ahmad Rizal" }).click();
-  // an earlier beat asked for his code a moment ago, so the next one may have to wait
+  // an earlier test may have asked for his code a moment ago, so this one may have to wait
   await expect(code.or(tooSoon)).toBeVisible();
   if (await tooSoon.isVisible()) {
     const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
@@ -107,4 +107,43 @@ export async function photoFiles(page: Page, names: string[]) {
     mimeType: "image/png",
     buffer: Buffer.from(url.split(",")[1]!, "base64"),
   }));
+}
+
+// Ahmad's Civic in G2 from 10:00, the Deposit paid on the mock page
+export async function bookTheCivic(ahmad: Page) {
+  await ahmad.goto(`${origin("ORIGIN_CLUB")}/book?size=M&branch=chr&services=fine_polish,ceramic_coating`);
+  await ahmad.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();
+  await ahmad.getByText("I accept the Booking Terms (version 2)").click();
+  await ahmad.getByRole("button", { name: /^Pay RM\s100\.00 Deposit$/ }).click();
+  await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
+  await ahmad.getByRole("button", { name: "Simulate success" }).click();
+  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
+}
+
+// checks in today's Booking for the plate and returns the new Job's id
+export async function checkIn(page: Page, plate: string) {
+  await page.goto(`${origin("ORIGIN_ADMIN")}/check-in`);
+  await page.getByRole("textbox", { name: "Phone or plate" }).fill(plate);
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("region", { name: "Booking found" })).toContainText(plate);
+  await page.getByRole("textbox", { name: "Mileage (km)" }).fill("48210");
+  // a Booking made by staff has its Booking Terms ticked here
+  const terms = page.getByText(/accepted the Booking Terms/);
+  if (await terms.isVisible()) await terms.click();
+  await page.getByRole("button", { name: "Check in", exact: true }).click();
+  await expect(page).toHaveURL(/\/check-in\?job=[0-9a-f-]{36}$/);
+  return new URL(page.url()).searchParams.get("job")!;
+}
+
+// checked in with a walk-round photo, the booked work confirmed in person and a Detailer on it
+export async function startWork(page: Page, plate: string, detailer: string) {
+  const jobId = await checkIn(page, plate);
+  await page.getByLabel("Add before photos").setInputFiles(await photoFiles(page, ["walk-round.png"]));
+  await expect(page.getByRole("region", { name: "Before photos" }).getByRole("img")).toHaveCount(1);
+  await page.getByRole("button", { name: "Confirmed in person" }).click();
+  const detailers = page.getByRole("radiogroup", { name: "Detailer" });
+  await detailers.getByText(detailer, { exact: true }).click({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Assign" }).click();
+  await expect(page.getByText(new RegExp(`^In progress with ${detailer}`))).toBeVisible();
+  return jobId;
 }

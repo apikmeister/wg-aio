@@ -2,9 +2,11 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { MockPayment } from "@/components/club/mock-payment";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { CHECKOUT, checkoutBody } from "./support/club";
+import { clubBillBody } from "./support/jobs";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -183,5 +185,64 @@ describe("the mock payment page", () => {
     checkout();
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(await screen.findByRole("heading", { level: 1, name: "支付订金" })).toBeTruthy();
+  });
+});
+
+describe("paying a Job's bill on the mock page", () => {
+  const JOB_ID = "0193b6c0-0000-7000-8000-000000001001";
+  const jobBalance = (over: Record<string, unknown> = {}) =>
+    checkoutBody({
+      purpose: "job_balance",
+      amountSen: 79750,
+      booking: null,
+      job: { id: JOB_ID, code: "JQ7K2M9X", step: "ready" },
+      ...over,
+    });
+
+  it("names the Job, and goes back to it once paid", async () => {
+    checkout(jobBalance());
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "succeeded", checkout: jobBalance({ status: "succeeded", secondsLeft: 0 }) },
+    });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Pay the bill" })).toBeTruthy();
+    expect(screen.getByText("Job JQ7K2M9X")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+
+    expect(await screen.findByRole("heading", { name: "Bill paid" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to your Job" }).getAttribute("href")).toBe(`/jobs/${JOB_ID}`);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/jobs/${JOB_ID}`), { timeout: 4000 });
+  });
+
+  it("reads the Job's bill again once paid, so the Job doesn't show the old amount", async () => {
+    checkout(jobBalance());
+    backend.on("GET /api/club/jobs/{id}/bill", { status: 200, body: clubBillBody() });
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "succeeded", checkout: jobBalance({ status: "succeeded", secondsLeft: 0 }) },
+    });
+    renderInApp(
+      <>
+        <MockPayment id={CHECKOUT} />
+        <JobBillPanel jobId={JOB_ID} />
+      </>,
+    );
+    await screen.findByRole("table", { name: "Your bill" });
+    expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+    await waitFor(() => expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(2));
+  });
+
+  it("leads back to the Job to try again after a failure", async () => {
+    checkout(jobBalance());
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "failed", checkout: jobBalance({ status: "failed", secondsLeft: 0 }) },
+    });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate failure" }));
+    expect(await screen.findByText("Your Points were released. Go back to your Job to pay again.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(`/jobs/${JOB_ID}`);
   });
 });

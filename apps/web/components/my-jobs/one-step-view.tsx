@@ -17,7 +17,7 @@ import { formatMytRange } from "@/lib/demo-time";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob, DetailerStage } from "@/lib/jobs";
 import { usePhotoLinks } from "@/lib/photo-links";
-import { isPhotoType, PHOTO_TYPES, uploadJobPhoto } from "@/lib/uploads";
+import { PHOTO_TYPES, takePicked, uploadJobPhoto } from "@/lib/uploads";
 import { myJobsKey } from "./my-jobs-screen";
 import { StepDots, vehicleLine } from "./parts";
 
@@ -182,12 +182,10 @@ function useJobUpload(jobId: string, purpose: "job_progress" | "job_problem") {
     onSettled: () => queryClient.invalidateQueries({ queryKey: jobKey(jobId) }),
   });
   const picked = (e: ChangeEvent<HTMLInputElement>, then?: (ids: string[]) => void) => {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = "";
+    const { files, allPhotos } = takePicked(e);
     if (files.length === 0) return;
-    const ok = files.every((f) => isPhotoType(f.type));
-    setWrongType(!ok);
-    if (ok) upload.mutate(files, then ? { onSuccess: then } : {});
+    setWrongType(!allPhotos);
+    if (allPhotos) upload.mutate(files, then ? { onSuccess: then } : {});
   };
   return { upload, wrongType, picked };
 }

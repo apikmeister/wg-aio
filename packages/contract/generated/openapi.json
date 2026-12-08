@@ -1188,11 +1188,15 @@
             "items": {
               "$ref": "#/components/schemas/JobPayment"
             }
+          },
+          "leftToPaySen": {
+            "type": "integer"
           }
         },
         "required": [
           "bill",
-          "payments"
+          "payments",
+          "leftToPaySen"
         ],
         "additionalProperties": false
       },
@@ -1271,6 +1275,29 @@
           "pointsSpent": {
             "type": "integer"
           },
+          "pointsSpentValueSen": {
+            "type": "integer"
+          },
+          "pointsRule": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "senPerPoint": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "step",
+              "min",
+              "senPerPoint"
+            ],
+            "additionalProperties": false
+          },
           "depositPaidSen": {
             "type": "integer"
           },
@@ -1279,6 +1306,47 @@
           },
           "amountDueSen": {
             "type": "integer"
+          },
+          "chosen": {
+            "type": "object",
+            "properties": {
+              "voucher": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "valueSen": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "valueSen"
+                ],
+                "additionalProperties": false
+              },
+              "points": {
+                "type": "integer"
+              },
+              "pointsValueSen": {
+                "type": "integer"
+              },
+              "amountDueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "voucher",
+              "points",
+              "pointsValueSen",
+              "amountDueSen"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1296,9 +1364,12 @@
           "pointsDebt",
           "maxPoints",
           "pointsSpent",
+          "pointsSpentValueSen",
+          "pointsRule",
           "depositPaidSen",
           "balancePaidSen",
-          "amountDueSen"
+          "amountDueSen",
+          "chosen"
         ],
         "additionalProperties": false
       },
@@ -7312,6 +7383,492 @@
         ],
         "additionalProperties": false
       },
+      "StaffJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "bay": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bookingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "mileageKm": {
+            "type": "integer"
+          },
+          "damageNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detailer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "enum": [
+                    "checked_in",
+                    "in_progress",
+                    "qc",
+                    "ready",
+                    "collected",
+                    "cancelled"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "step",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "steps": {
+                  "type": "integer"
+                },
+                "to": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "by": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "steps",
+                "to",
+                "at",
+                "by"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobPhoto"
+            }
+          },
+          "agreedWork": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgreedWork"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobPayment"
+            }
+          },
+          "amountDueSen": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffJobEvent"
+            }
+          },
+          "detailers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "can": {
+            "type": "object",
+            "properties": {
+              "qc": {
+                "type": "boolean"
+              },
+              "assign": {
+                "type": "boolean"
+              },
+              "extend": {
+                "type": "boolean"
+              },
+              "checkout": {
+                "type": "boolean"
+              },
+              "voidPayment": {
+                "type": "boolean"
+              },
+              "collect": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "qc",
+              "assign",
+              "extend",
+              "checkout",
+              "voidPayment",
+              "collect"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "bay",
+          "start",
+          "end",
+          "bookingCode",
+          "customer",
+          "vehicle",
+          "sizeClass",
+          "mileageKm",
+          "damageNotes",
+          "detailer",
+          "steps",
+          "extensions",
+          "photos",
+          "agreedWork",
+          "payments",
+          "amountDueSen",
+          "timeline",
+          "detailers",
+          "approvers",
+          "can"
+        ],
+        "additionalProperties": false
+      },
+      "StaffJobEvent": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "step",
+              "extend",
+              "assign",
+              "qc_pass",
+              "qc_send_back",
+              "problem",
+              "photo",
+              "agreed_work",
+              "payment"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled",
+              null
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detailer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "agreedWork": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "extendedTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "job_before",
+              "job_after",
+              "job_progress",
+              "job_problem",
+              "quotation_request",
+              "listing",
+              null
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "step",
+          "note",
+          "detailer",
+          "agreedWork",
+          "extendedTo",
+          "photo"
+        ],
+        "additionalProperties": false
+      },
       "StaffList": {
         "type": "object",
         "properties": {
@@ -7619,6 +8176,20 @@
           "date",
           "counts",
           "jobs"
+        ],
+        "additionalProperties": false
+      },
+      "VoucherScanBody": {
+        "type": "object",
+        "properties": {
+          "voucherToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "voucherToken"
         ],
         "additionalProperties": false
       },
@@ -8916,7 +9487,7 @@
     },
     "/api/admin/jobs/{id}/bill": {
       "get": {
-        "summary": "A Ready Job's bill at the counter, with its payments",
+        "summary": "A Ready Job's bill at the counter with its payments, priced for a picked Voucher and Points, and what's left after the payments typed so far",
         "security": [
           {
             "apiKey": []
@@ -8931,6 +9502,42 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "voucherId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "required": false,
+            "name": "points",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000000
+              },
+              "maxItems": 5
+            },
+            "required": false,
+            "name": "paying",
+            "in": "query"
           }
         ],
         "responses": {
@@ -8986,6 +9593,16 @@
           },
           "409": {
             "description": "The Job isn't Ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A Voucher or Points the paying rules refuse",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -14187,6 +14804,28 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "voucherId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "required": false,
+            "name": "points",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14242,6 +14881,16 @@
           },
           "409": {
             "description": "The Job isn't Ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A Voucher or Points the paying rules refuse",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15761,6 +16410,79 @@
         }
       }
     },
+    "/api/admin/jobs/{id}": {
+      "get": {
+        "summary": "One Job as Front Desk, the Branch Manager and the Owner see it: steps, Detailer, extensions, photos, every Agreed Work version, payments and who did what when",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/staff/{id}/password-reset": {
       "post": {
         "summary": "Force a password reset: the old password stops working, every session ends, and a link is sent.",
@@ -16401,6 +17123,109 @@
           },
           "409": {
             "description": "Not a no-show, or its Bay time has been taken",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/voucher-scan": {
+      "post": {
+        "summary": "Check a scanned Voucher QR against a Ready Job's bill before paying: what it takes off and the most Points allowed with it. Nothing is used yet.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherScanBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Voucher as it applies to this bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillVoucher"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job isn't Ready",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such Voucher, not this Customer's, not usable on this bill, or one is already used",
             "content": {
               "application/problem+json": {
                 "schema": {

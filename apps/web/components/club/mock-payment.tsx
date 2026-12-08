@@ -14,6 +14,7 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
 import type { Checkout, OnlineMethod } from "@/lib/club";
 import { formatRm } from "@/lib/format";
+import { clubJobKey } from "@/lib/jobs";
 
 const REDIRECT_MS = 2500;
 const RESYNC_MS = 10_000;
@@ -43,6 +44,7 @@ export function MockPayment({ id }: { id: string }) {
     onSuccess: (result) => {
       queryClient.setQueryData(key, result.checkout);
       void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      if (result.checkout.job) void queryClient.invalidateQueries({ queryKey: clubJobKey(result.checkout.job.id) });
     },
   });
 
@@ -71,15 +73,18 @@ export function MockPayment({ id }: { id: string }) {
   }
 
   const data = checkout.data;
-  // a Quotation's Deposit goes back to its Quotation, a Booking's to New Booking
-  const again = data.quotationRequestId ? `/quotes/${data.quotationRequestId}` : "/book";
+  // a Job's bill goes back to its Job, a Quotation's Deposit to its Quotation, a Booking's to New Booking
+  const jobPage = data.job ? `/jobs/${data.job.id}` : null;
+  const again = jobPage ?? (data.quotationRequestId ? `/quotes/${data.quotationRequestId}` : "/book");
   const lateSimulate = simulate.isError && problemInfo(simulate.error).slug === "checkout-expired";
-  if (data.status === "succeeded") return <Paid />;
+  if (data.status === "succeeded") return <Paid jobPage={jobPage} />;
   if (data.status === "failed") {
-    return <Result title={t("failedTitle")} body={t("failedBody")} link={{ href: again, label: t("bookAgain") }} />;
+    const body = jobPage ? t("failedJobBody") : t("failedBody");
+    return <Result title={t("failedTitle")} body={body} link={{ href: again, label: t("bookAgain") }} />;
   }
   if (data.status === "expired" || openButDone || lateSimulate) {
-    return <Result title={t("expiredTitle")} body={t("expiredBody")} link={{ href: again, label: t("bookAgain") }} />;
+    const body = jobPage ? t("expiredJobBody") : t("expiredBody");
+    return <Result title={t("expiredTitle")} body={body} link={{ href: again, label: t("bookAgain") }} />;
   }
   return <PayForm checkout={data} left={left} simulate={simulate} />;
 }
@@ -105,6 +110,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
 
       <section className="flex flex-col gap-4 rounded-[var(--radius)] border border-border bg-surface p-5">
         {checkout.booking && <p className="text-sm text-muted">{t("forBooking", { code: checkout.booking.code })}</p>}
+        {checkout.job && <p className="text-sm text-muted">{t("forJob", { code: checkout.job.code })}</p>}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col">
             <span className="text-xs text-muted">{t("amount")}</span>
@@ -165,13 +171,24 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
   );
 }
 
-function Paid() {
+function Paid({ jobPage }: { jobPage: string | null }) {
   const t = useTranslations("club.pay");
   const router = useRouter();
+  const next = jobPage ?? "/";
   useEffect(() => {
-    const timer = setTimeout(() => router.replace("/"), REDIRECT_MS);
+    const timer = setTimeout(() => router.replace(next), REDIRECT_MS);
     return () => clearTimeout(timer);
-  }, [router]);
+  }, [router, next]);
+  if (jobPage) {
+    return (
+      <Result
+        title={t("paidJobTitle")}
+        body={t("paidJobBody")}
+        link={{ href: jobPage, label: t("backToJob") }}
+        tone="good"
+      />
+    );
+  }
   return <Result title={t("paidTitle")} body={t("paidBody")} link={{ href: "/", label: t("goHome") }} tone="good" />;
 }
 

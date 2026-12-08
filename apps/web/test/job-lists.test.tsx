@@ -102,19 +102,21 @@ describe("the Today list", () => {
     expect(within(rows[1]!).getByText(/10:00–13:30/)).toBeTruthy();
     expect(within(rows[1]!).getByText("Amir")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "QC" })).toBeNull();
-    // rows are plain text
-    expect(within(inProgress).queryAllByRole("link")).toHaveLength(0);
+    expect(within(rows[0]!).getByRole("link", { name: "Toyota Vios VBN 2231" }).getAttribute("href")).toBe(
+      `/jobs/${id(1002)}`,
+    );
     expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
   });
 
-  it("shows only the first name when the server sends no full name", async () => {
+  it("shows only the first name when the server sends no full name, and sends a Detailer to their own view", async () => {
     backend.on("GET /api/admin/today", {
       status: 200,
       body: { ...TODAY, jobs: [job(1001, "checked_in", { customer: { firstName: "Ahmad", name: null } })] },
     });
-    renderInApp(<TodayScreen />);
+    renderInApp(<TodayScreen detailer />);
     const group = await screen.findByRole("list", { name: "Checked in" });
     expect(within(group).getByText("Ahmad")).toBeTruthy();
+    expect(within(group).getByRole("link").getAttribute("href")).toBe(`/my-jobs/${id(1001)}`);
   });
 
   it("lets the Owner pick a Branch, kept in the address", async () => {
@@ -219,7 +221,11 @@ describe("the Jobs list", () => {
     expect(within(rows[0]!).getByText("Ready")).toBeTruthy();
     expect(within(rows[0]!).getByText(/7 Dec 2026/)).toBeTruthy();
     expect(within(rows[1]!).getByText("Cancelled")).toBeTruthy();
-    expect(within(list).queryAllByRole("link")).toHaveLength(0);
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([`/jobs/${id(1001)}`, `/jobs/${id(1002)}`]);
     expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(CHERAS);
     expect(lastQuery("GET /api/admin/jobs")?.has("cursor")).toBe(false);
 

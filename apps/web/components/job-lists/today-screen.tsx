@@ -9,15 +9,15 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import { formatCount, formatDate } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
-import { BranchPicker, JobRow, ListHeader, ListPage, useBranchChoice } from "./parts";
+import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
 import type { BranchChoice, JobListItem } from "./parts";
 
 const REFRESH_MS = 30_000;
 
-export function TodayScreen({ branch }: { branch?: string | undefined }) {
+export function TodayScreen({ branch, detailer = false }: { branch?: string | undefined; detailer?: boolean }) {
   const t = useTranslations("jobLists");
   const { query, choice } = useBranchChoice(branch);
-  if (query.data && choice) return <BranchToday choice={choice} />;
+  if (query.data && choice) return <BranchToday choice={choice} detailer={detailer} />;
   return (
     <ListPage>
       <ListHeader title={t("todayTitle")} />
@@ -26,7 +26,7 @@ export function TodayScreen({ branch }: { branch?: string | undefined }) {
   );
 }
 
-function BranchToday({ choice }: { choice: BranchChoice }) {
+function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
   const tStep = useTranslations("dashboard.steps");
@@ -72,7 +72,14 @@ function BranchToday({ choice }: { choice: BranchChoice }) {
           {today.data.jobs.length === 0 ? (
             <EmptyState title={t("noneToday")} body={t("noneTodayBody")} />
           ) : (
-            STEPS.map((s) => <StepGroup key={s} title={tStep(s)} jobs={today.data.jobs.filter((j) => j.step === s)} />)
+            STEPS.map((s) => (
+              <StepGroup
+                key={s}
+                title={tStep(s)}
+                jobs={today.data.jobs.filter((j) => j.step === s)}
+                detailer={detailer}
+              />
+            ))
           )}
         </>
       )}
@@ -80,7 +87,7 @@ function BranchToday({ choice }: { choice: BranchChoice }) {
   );
 }
 
-function StepGroup({ title, jobs }: { title: string; jobs: JobListItem[] }) {
+function StepGroup({ title, jobs, detailer }: { title: string; jobs: JobListItem[]; detailer: boolean }) {
   const id = useId();
   if (jobs.length === 0) return null;
   return (
@@ -90,7 +97,7 @@ function StepGroup({ title, jobs }: { title: string; jobs: JobListItem[] }) {
       </h2>
       <ul aria-labelledby={id} className="flex flex-col gap-3">
         {jobs.map((job) => (
-          <JobRow key={job.id} job={job} />
+          <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} />
         ))}
       </ul>
     </section>

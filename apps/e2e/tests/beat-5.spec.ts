@@ -1,56 +1,23 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { demoHub, fitsThePhone, origin, PHONE, resetDemo, signInAhmad, signInStaff } from "../support/pages.js";
+import {
+  bookTheCivic,
+  checkIn,
+  demoHub,
+  fitsThePhone,
+  origin,
+  PHONE,
+  resetDemo,
+  signInAhmad,
+  signInStaff,
+  startWork,
+} from "../support/pages.js";
 
 // Jessica Yap in the seed
 const CX5_OWNER_PHONE = "011-0000 4006";
 
-// beat 2: Ahmad's Civic in G2 from 10:00, so the CX-5 can't go there
-async function bookTheCivic(ahmad: Page) {
-  await ahmad.goto(`${origin("ORIGIN_CLUB")}/book?size=M&branch=chr&services=fine_polish,ceramic_coating`);
-  await ahmad.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();
-  await ahmad.getByText("I accept the Booking Terms (version 2)").click();
-  await ahmad.getByRole("button", { name: /^Pay RM\s100\.00 Deposit$/ }).click();
-  await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
-  await ahmad.getByRole("button", { name: "Simulate success" }).click();
-  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
-}
-
-async function checkIn(page: Page, plate: string) {
-  await page.goto(`${origin("ORIGIN_ADMIN")}/check-in`);
-  await page.getByRole("textbox", { name: "Phone or plate" }).fill(plate);
-  await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByRole("region", { name: "Booking found" })).toContainText(plate);
-  await page.getByRole("textbox", { name: "Mileage (km)" }).fill("48210");
-  // a Booking made by staff has its Booking Terms ticked here
-  const terms = page.getByText(/accepted the Booking Terms/);
-  if (await terms.isVisible()) await terms.click();
-  await page.getByRole("button", { name: "Check in", exact: true }).click();
-  await expect(page).toHaveURL(/\/check-in\?job=[0-9a-f-]{36}$/);
-}
-
 // the 10:00 Axia under way with Wei Jie, as the morning would have left it
-async function startTheAxia(page: Page) {
-  await checkIn(page, "BPP 7350");
-  const png = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 48;
-    const g = canvas.getContext("2d")!;
-    g.fillStyle = "#2c3e50";
-    g.fillRect(0, 0, 64, 48);
-    return canvas.toDataURL("image/png").split(",")[1]!;
-  });
-  await page
-    .getByLabel("Add before photos")
-    .setInputFiles({ name: "walk-round.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
-  await expect(page.getByRole("region", { name: "Before photos" }).getByRole("img")).toHaveCount(1);
-  await page.getByRole("button", { name: "Confirmed in person" }).click();
-  const detailers = page.getByRole("radiogroup", { name: "Detailer" });
-  await detailers.getByText("Wei Jie", { exact: true }).click({ timeout: 10_000 });
-  await page.getByRole("button", { name: "Assign" }).click();
-  await expect(page.getByText(/^In progress with Wei Jie/)).toBeVisible();
-}
+const startTheAxia = (page: Page) => startWork(page, "BPP 7350", "Wei Jie");
 
 // the Demo Panel only moves forward, which is all the story needs
 async function setClock(page: Page, time: string) {

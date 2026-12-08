@@ -5,6 +5,7 @@ import { Alert, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { Section } from "@/components/club/parts";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
@@ -12,7 +13,7 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { POLL_MS, STEPS } from "@/lib/jobs";
+import { POLL_MS, STEPS, trackerKey } from "@/lib/jobs";
 import type { ClubJob, JobPhoto } from "@/lib/jobs";
 
 export function JobTracker({ id }: { id: string }) {
@@ -20,7 +21,7 @@ export function JobTracker({ id }: { id: string }) {
   const tStates = useTranslations("states");
   // polled while the tab is visible, like every live screen, and still after a failed poll
   const job = useQuery({
-    queryKey: ["club", "job", id, "tracker"],
+    queryKey: trackerKey(id),
     queryFn: () => dataOrThrow(api.GET("/api/club/jobs/{id}", { params: { path: { id } } })),
     refetchInterval: POLL_MS,
   });
@@ -72,6 +73,7 @@ function Tracker({ job }: { job: ClubJob }) {
       )}
 
       <Status job={job} />
+      {job.step === "ready" && <JobBillPanel jobId={job.id} />}
 
       <Section title={t("steps")}>
         <Steps job={job} />
@@ -87,6 +89,8 @@ function Status({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   if (job.step === "cancelled") return <p className="font-semibold">{t("cancelled")}</p>;
+  if (job.step === "collected") return <p className="font-semibold">{t("collectedNow")}</p>;
+  if (job.step === "ready") return <p className="wg-display text-lg font-bold">{t("readyNow")}</p>;
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       {job.step === "in_progress" && job.detailerName && (

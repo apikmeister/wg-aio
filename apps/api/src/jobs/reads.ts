@@ -1,25 +1,24 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { checkInJobRoute, clubJobRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { addOnRules, bookable, menuFor } from "../bookings/menu.js";
 import { branchRef } from "../club/branch-ref.js";
-import { booking, branch, customer, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
+import { branch, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
 import { agreedWorkView } from "./agreed-work.js";
+import { activeDetailers, bookingCode, customerName } from "./lookups.js";
 import { adminJobView } from "./view.js";
 
 const LINK_EXPIRY_MS = 5 * MINUTE;
 type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Step = (typeof job.$inferSelect)["step"];
 
-// what the check-in screen and the Member's Job tracker read
-export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, storage } = deps;
-
-  async function photoLinks(jobId: string, purposes: Purpose[]) {
+// a Job's photos of the given kinds, each with a link that lasts 5 minutes
+export function jobPhotoLinks({ db, clock, storage }: Pick<Deps, "db" | "clock" | "storage">) {
+  return async (jobId: string, purposes: Purpose[]) => {
     const rows = await db
       .select()
       .from(photo)
@@ -34,7 +33,13 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         expiresAt,
       })),
     );
-  }
+  };
+}
+
+// what the check-in screen and the Member's Job tracker read
+export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  const { db } = deps;
+  const photoLinks = jobPhotoLinks(deps);
 
   const vehicleOf = async (id: string) => {
     const [row] = await db
@@ -55,37 +60,18 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return problem(c, 403, "forbidden");
     }
 
-    const [owner] = await db
-      .select({ id: customer.id, name: customer.name })
-      .from(customer)
-      .where(eq(customer.id, row.customerId));
-    const [booked] = row.bookingId
-      ? await db.select({ code: booking.code }).from(booking).where(eq(booking.id, row.bookingId))
-      : [];
     const menu = await menuFor(db, row.branchId, row.sizeClass, { onlineOnly: false });
-    const detailers = await db
-      .select({ id: login.id, name: login.staffDisplayName })
-      .from(login)
-      .where(
-        and(
-          eq(login.staffRole, "detailer"),
-          eq(login.staffActive, true),
-          eq(login.staffBranchId, row.branchId),
-          isNull(login.disabledAt),
-        ),
-      )
-      .orderBy(asc(login.staffDisplayName), asc(login.id));
 
     return c.json(
       {
         job: await adminJobView(db, row),
-        bookingCode: booked?.code ?? null,
-        customer: owner!,
+        bookingCode: await bookingCode(db, row.bookingId),
+        customer: await customerName(db, row.customerId),
         vehicle: await vehicleOf(row.vehicleId),
         photos: await photoLinks(row.id, ["job_before"]),
         services: menu.map(bookable),
         addOnRules: addOnRules(menu),
-        detailers: detailers.map((d) => ({ id: d.id, name: d.name ?? "" })),
+        detailers: await activeDetailers(db, row.branchId),
       },
       200,
     );

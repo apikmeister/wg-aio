@@ -336,8 +336,8 @@ describe("Manager PIN", () => {
     const manager = await managerWithPin();
     for (let i = 4; i >= 1; i--)
       expect(await check(manager.id, "000000")).toEqual({ ok: false, reason: "wrong", triesLeft: i });
-    expect(await check(manager.id, "000000")).toEqual({ ok: false, reason: "locked" });
-    expect(await check(manager.id, "246810")).toEqual({ ok: false, reason: "locked" });
+    expect(await check(manager.id, "000000")).toEqual({ ok: false, reason: "locked", retryAfterSeconds: 900 });
+    expect(await check(manager.id, "246810")).toEqual({ ok: false, reason: "locked", retryAfterSeconds: 900 });
     const { rows } = await pg.owner.query(
       "SELECT 1 FROM audit_log WHERE action = 'auth.pin_locked' AND actor_login_id = $1",
       [manager.id],
@@ -362,7 +362,7 @@ describe("Manager PIN", () => {
       [7 * DAY],
     );
     try {
-      expect(await check(manager.id, "246810")).toEqual({ ok: false, reason: "locked" });
+      expect(await check(manager.id, "246810")).toEqual({ ok: false, reason: "locked", retryAfterSeconds: 900 });
     } finally {
       await pg.owner.query("UPDATE demo_state SET clock_offset_ms = 0");
     }

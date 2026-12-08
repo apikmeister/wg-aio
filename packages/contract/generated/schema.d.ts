@@ -951,10 +951,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A Ready Job's bill at the counter, with its payments */
+        /** A Ready Job's bill at the counter with its payments, priced for a picked Voucher and Points, and what's left after the payments typed so far */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    voucherId?: string;
+                    points?: number | null;
+                    paying?: number[];
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1010,6 +1014,15 @@ export interface paths {
                 };
                 /** @description The Job isn't Ready */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Voucher or Points the paying rules refuse */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6346,7 +6359,10 @@ export interface paths {
         /** The bill for one of the Customer's Ready Jobs: the Tier discount on catalogue Services, usable Vouchers, spendable Points, the most Points allowed, the Deposit paid and the amount due */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    voucherId?: string;
+                    points?: number | null;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -6402,6 +6418,15 @@ export interface paths {
                 };
                 /** @description The Job isn't Ready */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Voucher or Points the paying rules refuse */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7909,6 +7934,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Job as Front Desk, the Branch Manager and the Owner see it: steps, Detailer, extensions, photos, every Agreed Work version, payments and who did what when */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/staff/{id}/password-reset": {
         parameters: {
             query?: never;
@@ -8583,6 +8682,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/{id}/voucher-scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a scanned Voucher QR against a Ready Job's bill before paying: what it takes off and the most Points allowed with it. Nothing is used yet. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoucherScanBody"];
+                };
+            };
+            responses: {
+                /** @description The Voucher as it applies to this bill */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillVoucher"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't Ready */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Voucher, not this Customer's, not usable on this bill, or one is already used */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/walk-ins/{id}/assign": {
         parameters: {
             query?: never;
@@ -9144,6 +9339,7 @@ export interface components {
         AdminJobBill: {
             bill: components["schemas"]["JobBill"];
             payments: components["schemas"]["JobPayment"][];
+            leftToPaySen: number;
         };
         JobBill: {
             /** Format: uuid */
@@ -9166,9 +9362,25 @@ export interface components {
             pointsDebt: boolean;
             maxPoints: number;
             pointsSpent: number;
+            pointsSpentValueSen: number;
+            pointsRule: {
+                step: number;
+                min: number;
+                senPerPoint: number;
+            };
             depositPaidSen: number;
             balancePaidSen: number;
             amountDueSen: number;
+            chosen: {
+                voucher: {
+                    /** Format: uuid */
+                    id: string;
+                    valueSen: number;
+                } | null;
+                points: number;
+                pointsValueSen: number;
+                amountDueSen: number;
+            };
         };
         BillLine: {
             /** Format: uuid */
@@ -10641,6 +10853,113 @@ export interface components {
             /** @enum {string} */
             language: "en" | "ms" | "zh-CN";
         };
+        StaffJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            };
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            bookingCode: string | null;
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            mileageKm: number;
+            damageNotes: string | null;
+            detailer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            steps: {
+                /** @enum {string} */
+                step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+                /** Format: date-time */
+                at: string;
+            }[];
+            extensions: {
+                steps: number;
+                /** Format: date-time */
+                to: string;
+                /** Format: date-time */
+                at: string;
+                by: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                } | null;
+            }[];
+            photos: components["schemas"]["JobPhoto"][];
+            agreedWork: components["schemas"]["AgreedWork"][];
+            payments: components["schemas"]["JobPayment"][];
+            amountDueSen: number | null;
+            timeline: components["schemas"]["StaffJobEvent"][];
+            detailers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            approvers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            can: {
+                qc: boolean;
+                assign: boolean;
+                extend: boolean;
+                checkout: boolean;
+                voidPayment: boolean;
+                collect: boolean;
+            };
+        };
+        StaffJobEvent: {
+            /** @enum {string} */
+            kind: "step" | "extend" | "assign" | "qc_pass" | "qc_send_back" | "problem" | "photo" | "agreed_work" | "payment";
+            /** Format: date-time */
+            at: string;
+            by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            /** @enum {string|null} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled" | null;
+            note: string | null;
+            detailer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            agreedWork: {
+                action: string;
+                version: number;
+            } | null;
+            /** Format: date-time */
+            extendedTo: string | null;
+            /** @enum {string|null} */
+            photo: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing" | null;
+        };
         StaffList: {
             staff: components["schemas"]["StaffMember"][];
             assignableRoles: components["schemas"]["AssignableRoles"];
@@ -10726,6 +11045,9 @@ export interface components {
             };
             /** @description By start time. A Detailer gets only their own. */
             jobs: components["schemas"]["JobListItem"][];
+        };
+        VoucherScanBody: {
+            voucherToken: string;
         };
         WalkIn: {
             /** Format: uuid */

@@ -70,7 +70,7 @@ async function lockCustomer(tx: Writer, customerId: string) {
 
 // the Customer, then the Job, which must still be Ready; from here on the Job keeps its Tier discount
 export async function lockForPaying(tx: Writer, { id, customerId }: Pick<JobRow, "id" | "customerId">, now: Date) {
-  const me = await lockCustomer(tx, customerId);
+  await lockCustomer(tx, customerId);
   const [current] = await tx.select().from(job).where(eq(job.id, id)).for("update");
   if (current!.step !== "ready") throw new Conflict("job-not-ready");
   await endOpenCheckout(tx, id);
@@ -79,7 +79,7 @@ export async function lockForPaying(tx: Writer, { id, customerId }: Pick<JobRow,
   if (current!.tierDiscountPct === null) {
     await tx.update(job).set({ tierDiscountPct: bill.tierDiscountPct }).where(eq(job.id, id));
   }
-  return { balance: me.pointsBalance, bill };
+  return bill;
 }
 
 // what one Voucher takes off this bill, if it can be used on it at all
@@ -91,11 +91,11 @@ function voucherFor(bill: Bill, voucherId: string) {
 }
 
 // the Voucher and Points rules, the same online and at the counter
-export function priceChoice(bill: Bill, balance: number, { voucherId, points }: Choice) {
+export function priceChoice(bill: Bill, { voucherId, points }: Choice) {
   if (!spendableStep(points)) throw new Conflict("points-steps");
   const voucherSen = voucherId ? voucherFor(bill, voucherId) : 0;
   if (points > 0) {
-    if (balance < 0) throw new Conflict("points-debt");
+    if (bill.pointsDebt) throw new Conflict("points-debt");
     if (points > bill.spendablePoints) throw new Conflict("not-enough-points");
     if (points * SEN_PER_POINT > leftBeforePoints(bill, voucherSen)) throw new Conflict("points-over-bill");
   }
@@ -106,12 +106,27 @@ export function priceChoice(bill: Bill, balance: number, { voucherId, points }: 
 const NOT_NOW: ProblemSlug[] = ["job-not-ready", "nothing-due", "job-changed"];
 export const refusePaying = (c: Context, slug: ProblemSlug) => problem(c, NOT_NOW.includes(slug) ? 409 : 422, slug);
 
-export const spentView = (jobId: string, { voucherId, points }: Choice, voucherSen: number) => ({
-  jobId,
+const choiceView = ({ voucherId, points }: Choice, voucherSen: number) => ({
   points,
   pointsValueSen: points * SEN_PER_POINT,
   voucher: voucherId ? { id: voucherId, valueSen: voucherSen } : null,
 });
+
+export const spentView = (jobId: string, choice: Choice, voucherSen: number) => ({
+  jobId,
+  ...choiceView(choice, voucherSen),
+});
+
+// a bill priced for a choice before anything is spent; refused the same way paying would be
+export function priced(bill: Bill, choice: Choice) {
+  try {
+    const { voucherSen, amountSen } = priceChoice(bill, choice);
+    return { ...choiceView(choice, voucherSen), amountDueSen: amountSen };
+  } catch (e) {
+    if (e instanceof Conflict) return { refused: e.slug };
+    throw e;
+  }
+}
 
 // no hold: the Points come straight off the soonest-expiring Lots
 export async function spendChoice(
@@ -136,8 +151,8 @@ export async function startCheckout(
   acting: Acting,
 ) {
   const { now, record } = acting;
-  const { balance, bill } = await lockForPaying(tx, row, now);
-  const { voucherSen, amountSen } = priceChoice(bill, balance, choice);
+  const bill = await lockForPaying(tx, row, now);
+  const { voucherSen, amountSen } = priceChoice(bill, choice);
   const voucherId = choice.voucherId ?? null;
   const started = { jobId: row.id, amountSen, points: choice.points, voucherId, voucherSen };
   if (amountSen === 0) {

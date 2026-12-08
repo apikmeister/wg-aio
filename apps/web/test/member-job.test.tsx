@@ -4,7 +4,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { AgreedWorkApproval } from "@/components/club/jobs/agreed-work-approval";
 import { JobTracker } from "@/components/club/jobs/job-tracker";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { JOB, PHOTO, clubAgreedWorkBody, clubJobBody, photoBody } from "./support/jobs";
+import { CHECKOUT, myt } from "./support/club";
+import {
+  JOB,
+  PHOTO,
+  VOUCHER,
+  clubAgreedWorkBody,
+  pricedBillBody,
+  clubJobBody,
+  photoBody,
+  voucherBody,
+} from "./support/jobs";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -239,5 +249,209 @@ describe("Job tracker", () => {
     renderInApp(<JobTracker id={JOB} />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("We couldn't find this Job.")).toBeTruthy();
+  });
+});
+
+const ready = (over: Record<string, unknown> = {}) =>
+  job({
+    step: "ready",
+    steps: [
+      { step: "checked_in", at: myt("2026-12-12", "10:04") },
+      { step: "in_progress", at: myt("2026-12-12", "10:12") },
+      { step: "qc", at: myt("2026-12-12", "20:10") },
+      { step: "ready", at: myt("2026-12-12", "20:30") },
+    ],
+    ...over,
+  });
+const bill = (over: Record<string, unknown> = {}) =>
+  backend.on("GET /api/club/jobs/{id}/bill", (call) => ({ status: 200, body: pricedBillBody(call.query, over) }));
+const billRows = async () => {
+  const table = await screen.findByRole("table", { name: "Your bill" });
+  return within(table)
+    .getAllByRole("row")
+    .map((r) => r.textContent?.replace(/\s+/g, " "));
+};
+const checkoutBody = (over: Record<string, unknown> = {}) => ({
+  id: CHECKOUT,
+  jobId: JOB,
+  amountSen: 79750,
+  status: "open",
+  expiresAt: myt("2026-12-12", "20:45"),
+  secondsLeft: 900,
+  methods: ["duitnow_qr", "fpx", "card"],
+  points: 2000,
+  pointsValueSen: 10000,
+  voucher: null,
+  ...over,
+});
+
+describe("Job tracker bill", { timeout: 15_000 }, () => {
+  it("once Ready, shows the bill in order: Tier discount, then minus the Deposit", async () => {
+    ready();
+    bill();
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await billRows()).toEqual([
+      "Fine PolishRM 520.00",
+      "Ceramic CoatingRM 530.00",
+      "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
+      "Deposit paid−RM 100.00",
+      "To payRM 897.50",
+    ]);
+    expect(screen.getByText("Your car is ready.")).toBeTruthy();
+  });
+
+  it("spends Points in steps of 20 and goes to the payment page for the rest", async () => {
+    ready();
+    bill();
+    backend.on("POST /api/club/jobs/{id}/checkout", { status: 201, body: checkoutBody() });
+    renderInApp(<JobTracker id={JOB} />);
+    const slider = await screen.findByRole("slider", { name: "Points to use" });
+    expect(slider.getAttribute("step")).toBe("20");
+    expect(slider.getAttribute("max")).toBe("3460");
+    fireEvent.change(slider, { target: { value: "2000" } });
+
+    // priced by the server, not worked out here
+    await screen.findByText("Points (2,000)");
+    expect(await billRows()).toEqual([
+      "Fine PolishRM 520.00",
+      "Ceramic CoatingRM 530.00",
+      "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
+      "Points (2,000)−RM 100.00",
+      "Deposit paid−RM 100.00",
+      "To payRM 797.50",
+    ]);
+    expect(backend.callsTo("GET /api/club/jobs/{id}/bill").at(-1)?.query.get("points")).toBe("2000");
+    fireEvent.click(screen.getByRole("button", { name: /^Pay RM\s797\.50 online$/ }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/pay/${CHECKOUT}`));
+    expect(backend.callsTo("POST /api/club/jobs/{id}/checkout")[0]?.body).toEqual({ points: 2000 });
+  });
+
+  it("never spends fewer than 100 Points", async () => {
+    ready();
+    bill();
+    renderInApp(<JobTracker id={JOB} />);
+    const slider = await screen.findByRole("slider", { name: "Points to use" });
+    fireEvent.change(slider, { target: { value: "40" } });
+    expect(await screen.findByText("Points (100)")).toBeTruthy();
+  });
+
+  it("takes one Voucher off before the Points", async () => {
+    ready();
+    bill({ vouchers: [voucherBody()] });
+    backend.on("POST /api/club/jobs/{id}/checkout", {
+      status: 201,
+      body: checkoutBody({ amountSen: 87750, points: 0, pointsValueSen: 0, voucher: { id: VOUCHER, valueSen: 2000 } }),
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    const vouchers = await screen.findByRole("radiogroup", { name: "Voucher" });
+    fireEvent.click(within(vouchers).getByRole("radio", { name: /RM20 off detailing/ }));
+    await screen.findByText("RM20 off detailing", { selector: "th" });
+    expect(await billRows()).toContain("RM20 off detailing−RM 20.00");
+    expect(screen.getByRole("slider", { name: "Points to use" }).getAttribute("max")).toBe("3060");
+    fireEvent.click(screen.getByRole("button", { name: /^Pay RM\s877\.50 online$/ }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/pay/${CHECKOUT}`));
+    expect(backend.callsTo("POST /api/club/jobs/{id}/checkout")[0]?.body).toEqual({ voucherId: VOUCHER, points: 0 });
+  });
+
+  it("finishes without the payment page when Points cover everything", async () => {
+    ready();
+    bill({ spendablePoints: 20000, maxPoints: 18000, depositPaidSen: 9750, amountDueSen: 90000 });
+    backend.on("POST /api/club/jobs/{id}/checkout", () => {
+      bill({
+        pointsSpent: 18000,
+        pointsSpentValueSen: 90000,
+        spendablePoints: 2000,
+        maxPoints: 0,
+        depositPaidSen: 9750,
+        amountDueSen: 0,
+      });
+      return {
+        status: 200,
+        body: { jobId: JOB, fullyCovered: true, points: 18000, pointsValueSen: 90000, voucher: null },
+      };
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    const slider = await screen.findByRole("slider", { name: "Points to use" });
+    fireEvent.change(slider, { target: { value: "18000" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Pay with Points" }));
+    expect(await screen.findByRole("heading", { name: "Paid, waiting for collection" })).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("shows a paid bill waiting for collection, with nothing left to choose", async () => {
+    ready();
+    bill({
+      pointsSpent: 2000,
+      pointsSpentValueSen: 10000,
+      spendablePoints: 1460,
+      maxPoints: 0,
+      balancePaidSen: 79750,
+      amountDueSen: 0,
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByRole("heading", { name: "Paid, waiting for collection" })).toBeTruthy();
+    expect(await billRows()).toEqual([
+      "Fine PolishRM 520.00",
+      "Ceramic CoatingRM 530.00",
+      "Gold discount (5%)−RM 52.50",
+      "Total after discountRM 997.50",
+      "Points (2,000)−RM 100.00",
+      "Deposit paid−RM 100.00",
+      "Paid−RM 797.50",
+      "To payRM 0.00",
+    ]);
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByRole("button", { name: /online/ })).toBeNull();
+  });
+
+  it("says Points Debt blocks spending, and still lets the bill be paid", async () => {
+    ready();
+    bill({ pointsDebt: true, maxPoints: 0, spendablePoints: 0 });
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByText("You have Points Debt, so no Points can be spent until it's repaid.")).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Pay RM\s897\.50 online$/ })).toBeTruthy();
+  });
+
+  it("shows the server's refusal", async () => {
+    ready();
+    bill();
+    backend.on("POST /api/club/jobs/{id}/checkout", problemReply("points-over-bill", 422));
+    renderInApp(<JobTracker id={JOB} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay RM\s897\.50 online$/ }));
+    expect(await screen.findByText("That's more Points than the bill needs.")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("says when the car is Collected, without a bill", async () => {
+    ready({ step: "collected" });
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByText("Collected. Thanks for coming in!")).toBeTruthy();
+    expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(0);
+  });
+
+  it("shows a skeleton while the bill loads, and a retry if it fails", async () => {
+    ready();
+    backend.on("GET /api/club/jobs/{id}/bill", problemReply("internal", 500));
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByRole("status", { name: "Loading the bill" })).toBeTruthy();
+    expect(await screen.findByText("Trace ID: trace-0000")).toBeTruthy();
+    bill();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("table", { name: "Your bill" })).toBeTruthy();
+  });
+
+  it("reads in Bahasa Melayu and Chinese", async () => {
+    ready();
+    bill();
+    const { unmount } = renderInApp(<JobTracker id={JOB} />, "ms");
+    expect(await screen.findByRole("table", { name: "Bil anda" })).toBeTruthy();
+    expect(screen.getByText("Diskaun Gold (5%)")).toBeTruthy();
+    unmount();
+    renderInApp(<JobTracker id={JOB} />, "zh-CN");
+    expect(await screen.findByRole("table", { name: "您的账单" })).toBeTruthy();
+    expect(screen.getByText("金卡折扣 (5%)")).toBeTruthy();
   });
 });
