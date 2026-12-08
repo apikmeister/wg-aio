@@ -2158,7 +2158,8 @@
         "invalid-phone": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 0000.",
         "listing-not-available": "Kereta ini baru sahaja terjual.",
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
-      }
+      },
+      "cars": "Kereta"
     },
     "footer": {
       "bookingTerms": "Terma Tempahan",

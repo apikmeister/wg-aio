@@ -2157,7 +2157,8 @@
         "invalid-phone": "Enter a Malaysian mobile number, like 011-0000 0000.",
         "listing-not-available": "This car has just been sold.",
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
-      }
+      },
+      "cars": "Cars"
     },
     "footer": {
       "bookingTerms": "Booking Terms",

@@ -7,6 +7,7 @@ import { BranchesSection } from "@/components/public/branches";
 import { EstimateTray } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay } from "@/components/public/price-bay";
+import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
@@ -25,6 +26,7 @@ export function PublicHome({
   clubOrigin,
   catalogue,
   branches,
+  listings,
   clock,
 }: {
   clubOrigin: string;
@@ -63,6 +65,7 @@ export function PublicHome({
           onClub={() => setHandoff(true)}
         />
         <BranchesSection branches={branches} clock={clock} />
+        <Showroom listings={listings} />
       </main>
       {codes.length > 0 && (
         <EstimateTray

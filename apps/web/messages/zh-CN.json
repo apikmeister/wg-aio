@@ -2158,7 +2158,8 @@
         "invalid-phone": "请输入马来西亚手机号码，例如 011-0000 0000。",
         "listing-not-available": "这辆车刚刚售出。",
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
-      }
+      },
+      "cars": "车辆"
     },
     "footer": {
       "bookingTerms": "预约条款",
