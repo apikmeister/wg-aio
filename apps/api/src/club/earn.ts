@@ -17,17 +17,19 @@ export type EarnDeps = { outbox: Outbox; audit: AuditWriter };
 type Earning = {
   customerId: string;
   companyId: string;
-  category: "job_payment" | "referral_referrer" | "referral_new";
+  category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new";
   points: number;
   now: Date;
   availableAt: Date;
   jobId?: string;
+  carSaleId?: string;
   referralId?: string;
-  branchId: string;
+  // null for the showroom, which has no Branch
+  branchId: string | null;
   actorLoginId: string | null;
   link: { type: string; id: string };
   key: string;
-  message: { template: "pointsEarned" | "referralEarned"; code?: string };
+  message: { template: "pointsEarned" | "referralEarned" | "carPointsEarned"; code?: string; car?: string };
 };
 
 // a Pending Lot that repays any Points Debt first; Qualifying at once, so the Tier can go up straight away
@@ -45,6 +47,7 @@ async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
       expiresAt: addMonths(e.now, months),
       qualifying: true,
       jobId: e.jobId ?? null,
+      carSaleId: e.carSaleId ?? null,
       referralId: e.referralId ?? null,
     },
     spendable: false,
@@ -83,7 +86,12 @@ async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
   await tellCustomer(tx, deps.outbox, e.customerId, {
     event: "points.earned",
     template: e.message.template,
-    values: { points: e.points.toLocaleString("en-US"), code: e.message.code ?? "", date: dayAndTime(e.availableAt) },
+    values: {
+      points: e.points.toLocaleString("en-US"),
+      code: e.message.code ?? "",
+      car: e.message.car ?? "",
+      date: dayAndTime(e.availableAt),
+    },
     params: {
       lotId: credit.lot.id,
       points: e.points,
@@ -98,6 +106,31 @@ async function earn(tx: Writer, deps: EarnDeps, e: Earning) {
     at: e.now,
     actorLoginId: e.actorLoginId,
   });
+}
+
+type CarBought = { customerId: string; companyId: string; carSaleId: string; points: number; car: string };
+
+// a car's Points are Pending for longer than a Job's, and never get the Tier multiplier
+export async function earnOnCarSale(tx: Writer, deps: EarnDeps, sale: CarBought, now: Date, actorId: string) {
+  const { "lock.car_days": days } = await numberSettings(tx, ["lock.car_days"]);
+  const availableAt = new Date(now.getTime() + days * DAY);
+  if (sale.points > 0) {
+    await earn(tx, deps, {
+      customerId: sale.customerId,
+      companyId: sale.companyId,
+      category: "car_purchase",
+      points: sale.points,
+      now,
+      availableAt,
+      carSaleId: sale.carSaleId,
+      branchId: null,
+      actorLoginId: actorId,
+      link: { type: "car_sale", id: sale.carSaleId },
+      key: `car_sale:${sale.carSaleId}`,
+      message: { template: "carPointsEarned", car: sale.car },
+    });
+  }
+  return availableAt;
 }
 
 type Collecting = { bill: Bill; now: Date; actorId: string };

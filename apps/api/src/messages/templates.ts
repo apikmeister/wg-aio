@@ -71,6 +71,17 @@ const TEMPLATES = {
     ms: "Anda memperoleh {points} Mata WG Club untuk kerja {code}. Mata ini boleh dibelanjakan mulai {date}.",
     "zh-CN": "您的工单 {code} 获得 {points} WG Club 积分，可于 {date} 起使用。",
   },
+  carPointsEarned: {
+    en: "You earned {points} WG Club Points on your {car}. They can be spent from {date}.",
+    ms: "Anda memperoleh {points} Mata WG Club untuk {car} anda. Mata ini boleh dibelanjakan mulai {date}.",
+    "zh-CN": "您购买的 {car} 获得 {points} WG Club 积分，可于 {date} 起使用。",
+  },
+  clubInvite: {
+    en: "Thank you for buying your {car} from Wheelersgate Automotives. You're now in WG Club, with a Ceramic Coating Voucher waiting for you. Sign in with this number: {link}",
+    ms: "Terima kasih kerana membeli {car} anda daripada Wheelersgate Automotives. Anda kini ahli WG Club, dengan Baucar Ceramic Coating menanti anda. Log masuk dengan nombor ini: {link}",
+    "zh-CN":
+      "感谢您在 Wheelersgate Automotives 购买 {car}。您现已成为 WG Club 会员，并获赠一张 Ceramic Coating 优惠券。请用此号码登录：{link}",
+  },
   referralEarned: {
     en: "You earned {points} WG Club Points for a referral. They can be spent from {date}.",
     ms: "Anda memperoleh {points} Mata WG Club daripada rujukan. Mata ini boleh dibelanjakan mulai {date}.",

@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
-import { freshIp, json } from "./auth-support.js";
+import { freshIp, json, overHttp, signInByOtp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, problemType } from "./billing.js";
+import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
@@ -15,7 +15,8 @@ const pg = useDb();
 const web = await startFakeWeb();
 afterAll(() => web.stop());
 const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
-const { ids, staff, ownManager, auditFor, giveLots, giveVoucher } = billingWorld(pg, t);
+const { ids, staff, ownManager, auditFor, giveLots, giveVoucher, makeClubCustomer } = billingWorld(pg, t);
+const { inbox, pointsOf, tierOf } = overHttp(t);
 
 type Listing = { id: string; status: string; priceSen: number; vehicle: { make: string; model: string } };
 type Status = (typeof s.listing.$inferInsert)["status"];
@@ -282,5 +283,155 @@ describe("finding the buyer", () => {
     expect(await json(await lookUp(buyer.phone))).toMatchObject({
       customer: { spendablePoints: 0, pointsDebt: true },
     });
+  });
+});
+
+type Sold = {
+  id: string;
+  netSen: number;
+  points: number;
+  pointsEarned: number;
+  pointsAvailableAt: string;
+  voucher: { id: string; valueSen: number } | null;
+  payments: { method: string; amountSen: number; reference: string }[];
+  welcomeVoucher: { id: string; expiresAt: string };
+};
+
+// RM168,800: a 20% down payment by bank transfer and the rest financed
+const C200_PAID = [
+  { method: "bank_transfer", amountSen: 3_376_000, reference: "TT-C200-1" },
+  { method: "financing", amountSen: 13_504_000, reference: "LN-C200-2" },
+];
+
+type SaleBody = { listingId: string; buyerCustomerId: string; points: number; voucherId?: string; payments?: unknown };
+
+const sell = (body: SaleBody, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/showroom/sales", { cookie: who.cookie, body: { payments: C200_PAID, ...body } });
+
+const preview = (body: Omit<SaleBody, "payments">, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/showroom/sales/preview", { cookie: who.cookie, body });
+
+describe("recording a car sale", () => {
+  it("sells the C200 at full price: 1,688 Automotives Points Pending until 26 Dec, she stays Silver", async () => {
+    const car = await makeListing();
+    const phone = fakePhone();
+    const made = await createCustomer({ phone, name: "Tan Mei Ling", messageLanguage: "zh-CN" });
+    const tan = await json<{ id: string }>(made);
+    const before = web.calls.length;
+
+    const quote = await preview({ listingId: car.id, buyerCustomerId: tan.id, points: 0 });
+    expect(quote.status).toBe(200);
+    expect(await json(quote)).toMatchObject({ priceSen: 16_880_000, netSen: 16_880_000, pointsToEarn: 1688 });
+
+    const res = await sell({ listingId: car.id, buyerCustomerId: tan.id, points: 0 });
+    expect(res.status).toBe(201);
+    const sale = await json<Sold>(res);
+    expect(sale).toMatchObject({
+      netSen: 16_880_000,
+      points: 0,
+      voucher: null,
+      pointsEarned: 1688,
+      pointsAvailableAt: myt("2026-12-26 08:00"),
+      payments: C200_PAID,
+      welcomeVoucher: { expiresAt: myt("2027-06-12 08:00") },
+    });
+    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect((await listings(staff.sales, "?status=sold")).map((l) => l.id)).toContain(car.id);
+    expect(await json(await lookUp(phone))).toMatchObject({
+      customer: {
+        carsBought: [{ carSaleId: sale.id, listingId: car.id, title: "2021 Mercedes-Benz C200 Avantgarde" }],
+      },
+    });
+
+    // the invite, in her language, with the way into WG Club, then her Points
+    const told = await inbox(tan.id);
+    expect(told.map((m) => [m.event, m.channel, m.language])).toEqual([
+      ["points.earned", "whatsapp", "zh-CN"],
+      ["club.invite", "whatsapp", "zh-CN"],
+    ]);
+    expect(told[1]!.body).toContain(`${config.origins.club}/sign-in`);
+    expect(told[0]!.body).toBe(
+      "您购买的 2021 Mercedes-Benz C200 Avantgarde 获得 1,688 WG Club 积分，可于 26/12/2026 08:00 起使用。",
+    );
+
+    const her = await signInByOtp(t, pg.db, phone);
+    expect(her.me.customerId).toBe(tan.id);
+    const points = await pointsOf(her);
+    expect(points).toMatchObject({
+      balance: 0,
+      spendable: 0,
+      pendingTotal: 1688,
+      pending: [{ points: 1688, availableAt: myt("2026-12-26 08:00") }],
+    });
+    expect(points.movements.map((m) => [m.type, m.category, m.points, m.company.name, m.label])).toEqual([
+      ["earn", "car_purchase", 1688, "Wheelersgate Automotives", "购车所得"],
+    ]);
+    expect(await tierOf(her)).toMatchObject({ tier: "silver", qualifying: 1688 });
+    const garage = await t.get("club", "/api/club/vehicles", { cookie: her.cookie });
+    expect((await json<{ vehicles: { make: string; model: string }[] }>(garage)).vehicles).toEqual([
+      expect.objectContaining({ make: "Mercedes-Benz", model: "C200 Avantgarde", ownership: "owned" }),
+    ]);
+    expect(await auditFor(sale.id, "car_sale.create")).toHaveLength(1);
+    expect(await auditFor(sale.welcomeVoucher.id, "voucher.issue")).toHaveLength(1);
+  });
+
+  it("takes a Points discount, soonest expiry first, and a car Voucher, and earns only on the money paid", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    await giveLots(m.customerId, [
+      { points: 2460, expires: "2028-06-01" },
+      { points: 1000, expires: "2028-01-15" },
+    ]);
+    const rm1000 = await carVoucher(m.customerId);
+    // RM168,800 - RM100 of Points - RM1,000 Voucher
+    const paid = [{ method: "card", amountSen: 16_770_000, reference: "CARD-0001" }];
+    const choice = { listingId: car.id, buyerCustomerId: m.customerId, points: 2000, voucherId: rm1000.id };
+    expect(await json(await preview(choice))).toMatchObject({
+      pointsValueSen: 10_000,
+      voucher: { id: rm1000.id, valueSen: 100_000 },
+      netSen: 16_770_000,
+      pointsToEarn: 1677,
+    });
+    const res = await sell({ ...choice, payments: paid });
+    expect(res.status).toBe(201);
+    expect(await json(res)).toMatchObject({ netSen: 16_770_000, pointsEarned: 1677, points: 2000 });
+
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 1460, spendable: 1460, pendingTotal: 1677 });
+    expect(points.movements.map((x) => [x.type, x.category, x.points, x.company.name])).toEqual([
+      ["earn", "car_purchase", 1677, "Wheelersgate Automotives"],
+      ["spend", "car_purchase_discount", -2000, "Wheelersgate Automotives"],
+    ]);
+    expect(await json(await lookUp(m.phone))).toMatchObject({ customer: { spendablePoints: 1460, vouchers: [] } });
+  });
+
+  it("earns with no Tier multiplier, even for a Platinum buyer", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    await pg.db.update(s.customer).set({ tier: "platinum" }).where(eq(s.customer.id, m.customerId));
+    const res = await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 });
+    expect(await json(res)).toMatchObject({ pointsEarned: 1688 });
+    expect((await pointsOf(m)).pendingTotal).toBe(1688);
+  });
+
+  it("repays Points Debt first", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    await pg.db.update(s.customer).set({ pointsBalance: -500 }).where(eq(s.customer.id, m.customerId));
+    expect((await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 })).status).toBe(201);
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 0, debt: 0, pendingTotal: 1188 });
+    expect(points.movements.map((x) => [x.type, x.points])).toEqual([
+      ["debt_repayment", -500],
+      ["earn", 1688],
+    ]);
+  });
+
+  it("moves the buyer up a Tier when the car's Points cross the threshold", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer("en", "gold");
+    await giveLots(m.customerId, [{ points: 9000, expires: "2028-01-15" }]);
+    expect((await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 })).status).toBe(201);
+    expect(await tierOf(m)).toMatchObject({ tier: "platinum", qualifying: 10688 });
   });
 });

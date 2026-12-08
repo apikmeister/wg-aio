@@ -38,9 +38,42 @@ export async function drawFromLots(tx: Writer, taken: Taken[]) {
   }
 }
 
+type Spend = Pick<
+  typeof pointsMovement.$inferInsert,
+  "customerId" | "category" | "companyId" | "branchId" | "actorLoginId" | "linkedType" | "linkedId" | "at" | "sourceKey"
+>;
+
+// takes the given Lots down and writes the Spend; the caller holds the Customer's row lock and audits it
+export async function spendFromLots(tx: Writer, spend: Spend, taken: Taken[]) {
+  const points = taken.reduce((sum, t) => sum + t.points, 0);
+  await drawFromLots(tx, taken);
+  const [me] = await tx
+    .update(customer)
+    .set({ pointsBalance: sql`${customer.pointsBalance} - ${points}` })
+    .where(eq(customer.id, spend.customerId))
+    .returning({ balance: customer.pointsBalance });
+  const [movement] = await tx
+    .insert(pointsMovement)
+    .values({ ...spend, type: "spend", points: -points, balanceAfter: me!.balance })
+    .returning({ id: pointsMovement.id });
+  await tx
+    .insert(pointsMovementLot)
+    .values(taken.map((t) => ({ movementId: movement!.id, lotId: t.lotId, points: -t.points })));
+  return { movementId: movement!.id, points, balanceAfter: me!.balance };
+}
+
 type LotFields = Pick<
   typeof pointsLot.$inferInsert,
-  "companyId" | "category" | "amount" | "earnedAt" | "availableAt" | "expiresAt" | "qualifying" | "jobId" | "referralId"
+  | "companyId"
+  | "category"
+  | "amount"
+  | "earnedAt"
+  | "availableAt"
+  | "expiresAt"
+  | "qualifying"
+  | "jobId"
+  | "carSaleId"
+  | "referralId"
 >;
 type MovementFields = Pick<
   typeof pointsMovement.$inferInsert,

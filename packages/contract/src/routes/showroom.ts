@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import { CAR_SALE_METHODS, ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
@@ -158,4 +158,112 @@ export const buyerLookupRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { body: jsonBody(BuyerLookupBody) },
   responses: { 200: ok("Found or not", BuyerLookup), ...adminRefusals("Not found") },
+});
+
+// no prices or totals from the client: the server prices the car
+export const SaleChoice = z
+  .strictObject({
+    listingId: z.uuid(),
+    buyerCustomerId: z.uuid(),
+    points: z
+      .number()
+      .int()
+      .min(0)
+      .max(10_000_000)
+      .openapi({ description: "0, or steps of 20 from 100, up to the car discount cap" }),
+    // an Automotives Voucher of the buyer's
+    voucherId: z.uuid().optional(),
+  })
+  .openapi("SaleChoice");
+
+export const CarSalePaymentBody = z
+  .strictObject({
+    method: z.enum(CAR_SALE_METHODS),
+    amountSen: z.number().int().min(1).max(1_000_000_000),
+    // the bank or financier's reference
+    reference: z.string().trim().min(1).max(100),
+  })
+  .openapi("CarSalePaymentBody");
+
+export const SaleBody = SaleChoice.extend({
+  // together they must come to exactly the net amount
+  payments: z.array(CarSalePaymentBody).min(1).max(5),
+}).openapi("SaleBody");
+
+const SaleVoucher = z.strictObject({ id: z.uuid(), valueSen: z.number().int() }).nullable();
+
+export const SalePreview = z
+  .strictObject({
+    listingId: z.uuid(),
+    buyerCustomerId: z.uuid(),
+    priceSen: z.number().int(),
+    points: z.number().int(),
+    pointsValueSen: z.number().int(),
+    voucher: SaleVoucher,
+    // price - Points discount - Voucher, what the payments must add up to
+    netSen: z.number().int(),
+    // floor(net / RM100), with no Tier multiplier
+    pointsToEarn: z.number().int(),
+    spendablePoints: z.number().int(),
+    // the most the buyer can spend on this car: spendable, stepped and capped
+    maxPoints: z.number().int(),
+  })
+  .openapi("SalePreview");
+
+export const CarSaleRecorded = z
+  .strictObject({
+    id: z.uuid(),
+    listingId: z.uuid(),
+    buyerCustomerId: z.uuid(),
+    priceSen: z.number().int(),
+    points: z.number().int(),
+    pointsValueSen: z.number().int(),
+    voucher: SaleVoucher,
+    netSen: z.number().int(),
+    pointsEarned: z.number().int(),
+    // Pending until then
+    pointsAvailableAt: z.iso.datetime(),
+    soldAt: z.iso.datetime(),
+    payments: z.array(
+      z.strictObject({
+        id: z.uuid(),
+        method: z.enum(CAR_SALE_METHODS),
+        amountSen: z.number().int(),
+        reference: z.string(),
+      }),
+    ),
+    // the Ceramic Coating Voucher every buyer gets, for WG Detailing
+    welcomeVoucher: z.strictObject({ id: z.uuid(), expiresAt: z.iso.datetime() }),
+  })
+  .openapi("CarSaleRecorded");
+
+const saleRules =
+  "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's";
+
+export const salePreviewRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/sales/preview",
+  summary:
+    "Price a car sale for a buyer before recording it: the Points discount, the Voucher, the net amount and the Points the buyer will earn. Changes nothing.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(SaleChoice) },
+  responses: {
+    200: ok("The sale, priced", SalePreview),
+    ...adminRefusals("No such Listing or Customer"),
+    422: problemResponse(saleRules),
+  },
+});
+
+export const saleRecordRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/sales",
+  summary:
+    "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending for 14 days, Points Debt repaid first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(SaleBody) },
+  responses: {
+    201: ok("Sold", CarSaleRecorded),
+    ...adminRefusals("No such Listing or Customer"),
+    422: problemResponse(`${saleRules}; or payments that don't add up to the net amount`),
+  },
 });

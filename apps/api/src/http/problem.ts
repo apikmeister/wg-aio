@@ -81,7 +81,8 @@ export type ProblemSlug =
   | "listing-sold"
   | "listing-not-available"
   | "invalid-phone"
-  | "enquiry-closed";
+  | "enquiry-closed"
+  | "points-over-cap";
 
 type Extra = {
   errors?: { path: string; message: string }[];

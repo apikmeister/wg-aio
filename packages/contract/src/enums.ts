@@ -83,6 +83,8 @@ export const PAYMENT_METHODS = [
 export const ONLINE_METHODS = ["duitnow_qr", "fpx", "card"] as const;
 // what Front Desk records at the counter
 export const COUNTER_METHODS = ["duitnow_qr", "debit_card", "credit_card"] as const;
+// what Sales records for a car
+export const CAR_SALE_METHODS = ["bank_transfer", "financing", "card"] as const;
 export const PAYMENT_STATUSES = ["succeeded", "voided"] as const;
 export const CHECKOUT_PURPOSES = ["deposit", "job_balance"] as const;
 export const CHECKOUT_STATUSES = ["open", "succeeded", "failed", "expired"] as const;
