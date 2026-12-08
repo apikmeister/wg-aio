@@ -332,9 +332,8 @@ describe("the Reset demo route", () => {
     const stray = `clean/${randomUUID()}.webp`;
     bucket.objects.set(stray, new Date(t.now().getTime() - DAY));
     web.lookWhileRefreshing(publicClock);
-    const res = await t
-      .post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) })
-      .finally(() => web.lookWhileRefreshing(undefined));
+    const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: both(root) });
+    web.lookWhileRefreshing(undefined);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
     expect(body.now).toBe(STORY_START);

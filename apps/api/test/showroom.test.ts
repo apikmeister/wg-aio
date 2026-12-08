@@ -39,7 +39,7 @@ const publicIds = async () =>
   (await json<{ listings: { id: string }[] }>(await t.get("root", "/api/public/listings"))).listings.map((l) => l.id);
 
 // makes a change while the fake web hook reads the public site as each refresh arrives
-async function refreshing<T>(look: () => Promise<unknown>, change: () => Promise<T>) {
+async function refreshing<T>(look: () => Promise<unknown>, change: () => T): Promise<Awaited<T>> {
   web.lookWhileRefreshing(look);
   try {
     return await change();
