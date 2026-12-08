@@ -4,6 +4,7 @@ import { PERSONA_PASSWORD } from "../support/demo.js";
 import {
   amirFinishes,
   demoHub,
+  extendTheAxia,
   fitsThePhone,
   handBack,
   origin,
@@ -17,9 +18,6 @@ import {
 
 const admin = (path: string) => `${origin("ORIGIN_ADMIN")}${path}`;
 const root = (path: string) => `${origin("ORIGIN_ROOT")}${path}`;
-
-const bayRow = (page: Page, code: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
 
 // Front Desk books Ahmad's Civic at the counter, so he needn't be sent another sign-in code
 async function bookTheCivicForAhmad(desk: Page) {
@@ -57,15 +55,7 @@ async function theDaySoFar(browser: Browser) {
 
   const manager = await signInStaff(browser, "Siew Ling", "/board");
   await setClock(manager, "10:40");
-  await bayRow(manager, "G1")
-    .getByRole("button", { name: /BPP 7350/ })
-    .click();
-  const sheet = manager.getByRole("dialog", { name: /BPP 7350/ });
-  await sheet.getByRole("button", { name: "Add 30 minutes" }).click();
-  await sheet.getByRole("button", { name: "Extend by 1 h" }).click();
-  await expect(manager.getByRole("status", { name: "What just happened" })).toContainText(
-    /VCX 5520 moved to F1 at the same time\./,
-  );
+  await expect(await extendTheAxia(manager)).toContainText(/VCX 5520 moved to F1 at the same time\./);
 
   await amirFinishes(browser);
   await manager.goto(admin(`/jobs/${jobId}`));

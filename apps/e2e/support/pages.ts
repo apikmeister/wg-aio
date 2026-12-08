@@ -156,6 +156,21 @@ export async function bookTheCivic(ahmad: Page) {
   await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
 }
 
+// a Bay's row on the board, by its code
+export const bayRow = (page: Page, code: string) =>
+  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
+
+// on the board: the Axia in G1 needs another hour; the board then says what moved
+export async function extendTheAxia(page: Page) {
+  await bayRow(page, "G1")
+    .getByRole("button", { name: /BPP 7350/ })
+    .click();
+  const sheet = page.getByRole("dialog", { name: /BPP 7350/ });
+  await sheet.getByRole("button", { name: "Add 30 minutes" }).click();
+  await sheet.getByRole("button", { name: "Extend by 1 h" }).click();
+  return page.getByRole("status", { name: "What just happened" });
+}
+
 // checks in today's Booking for the plate and returns the new Job's id
 export async function checkIn(page: Page, plate: string) {
   await page.goto(`${origin("ORIGIN_ADMIN")}/check-in`);

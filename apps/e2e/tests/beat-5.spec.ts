@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  bayRow,
   bookTheCivic,
   checkIn,
   demoHub,
+  extendTheAxia,
   fitsThePhone,
   origin,
   PHONE,
@@ -19,9 +21,6 @@ const CX5_OWNER_PHONE = "011-0000 4006";
 
 // the 10:00 Axia under way with Wei Jie, as the morning would have left it
 const startTheAxia = (page: Page) => startWork(page, "BPP 7350", "Wei Jie");
-
-const bayRow = (page: Page, code: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${code},`) }) });
 
 test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the HR-V is pulled from the queue", async ({
   browser,
@@ -60,12 +59,7 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   await expect(queue.getByText("VHR 5061")).toHaveCount(0);
 
   // the Axia needs another hour, which clashes with the CX-5 at 13:00; it moves to F1 in the same step
-  await bayRow(manager, "G1")
-    .getByRole("button", { name: /BPP 7350/ })
-    .click();
-  const sheet = manager.getByRole("dialog", { name: /BPP 7350/ });
-  await sheet.getByRole("button", { name: "Add 30 minutes" }).click();
-  await sheet.getByRole("button", { name: "Extend by 1 h" }).click();
+  await extendTheAxia(manager);
   await expect(done).toContainText(/BPP 7350 now runs to 14:00\./);
   await expect(done).toContainText(/VCX 5520 moved to F1 at the same time\./);
   await expect(bayRow(manager, "G1").getByRole("button", { name: /BPP 7350.*10:00–14:00/ })).toBeVisible();
