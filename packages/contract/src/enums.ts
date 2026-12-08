@@ -89,6 +89,7 @@ export const PAYMENT_STATUSES = ["succeeded", "voided"] as const;
 export const CHECKOUT_PURPOSES = ["deposit", "job_balance"] as const;
 export const CHECKOUT_STATUSES = ["open", "succeeded", "failed", "expired"] as const;
 export const REFUND_REQUEST_STATUSES = ["open", "approved", "rejected"] as const;
+export const REFUND_KINDS = ["job", "car_sale"] as const;
 
 export const LOT_CATEGORIES = [
   "job_payment",
