@@ -16,7 +16,6 @@ type Hop = { site: PersonaSite; persona?: Persona };
 // the access cookie belongs to this site, so another site gets a one-use token to trade for its own
 export function DemoHub({ origins }: { origins: Record<PersonaSite, string> }) {
   const t = useTranslations("demo");
-  const tNav = useTranslations("nav");
   const router = useRouter();
   const { problem, clear, fail } = useProblem();
 
@@ -54,14 +53,9 @@ export function DemoHub({ origins }: { origins: Record<PersonaSite, string> }) {
       <ProblemAlert problem={problem} />
       {section("admin")}
       {section("club")}
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/demo/inbox" className="text-sm font-semibold underline underline-offset-4">
-          {t("openInbox")}
-        </Link>
-        <Link href="/demo/how-its-built" className="text-sm font-semibold underline underline-offset-4">
-          {tNav("howItsBuilt")}
-        </Link>
-      </div>
+      <Link href="/demo/inbox" className="self-start text-sm font-semibold underline underline-offset-4">
+        {t("openInbox")}
+      </Link>
     </div>
   );
 }

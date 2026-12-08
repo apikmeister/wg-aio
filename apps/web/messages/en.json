@@ -1984,7 +1984,7 @@
       "secrets": "Secrets live only in environment variables: never logged, never sent to a browser, never stored. CI scans for secrets and audits dependencies.",
       "keys": "The web app and the backend use three separate keys, compared in constant time and rotated without downtime.",
       "passwords": "Passwords are hashed with argon2id. Session tokens are random, and only their hash is stored.",
-      "lockout": "Sign-in locks after 5 failures, per sign-in name and per network address, and never says whether an account exists.",
+      "lockout": "Sign-in locks after {attempts} wrong passwords for one sign-in name, or {addressAttempts} from one network address, and never says whether an account exists.",
       "cookies": "Each site has its own __Host- cookies (HttpOnly, Secure, SameSite=Lax), and a session only works on its own site.",
       "origin": "Every change needs a matching Origin and the X-Requested-With header.",
       "headers": "HTTPS with HSTS, a nonce-based Content Security Policy and no framing.",
@@ -2006,6 +2006,7 @@
       "contract": "Contract",
       "frontend": "Web app",
       "tests": "Tests"
-    }
+    },
+    "either": "{a} or {b}"
   }
 }

@@ -1985,7 +1985,7 @@
       "secrets": "Rahsia hanya disimpan dalam pemboleh ubah persekitaran: tidak pernah dilog, dihantar ke pelayar atau disimpan. CI mengimbas rahsia dan mengaudit kebergantungan.",
       "keys": "Aplikasi web dan backend menggunakan tiga kunci berasingan, dibandingkan dalam masa tetap dan ditukar tanpa henti tugas.",
       "passwords": "Kata laluan di-hash dengan argon2id. Token sesi adalah rawak, dan hanya hash-nya disimpan.",
-      "lockout": "Log masuk dikunci selepas 5 kegagalan, mengikut nama log masuk dan alamat rangkaian, dan tidak pernah memberitahu sama ada akaun wujud.",
+      "lockout": "Log masuk dikunci selepas {attempts} kata laluan salah untuk satu nama log masuk, atau {addressAttempts} dari satu alamat rangkaian, dan tidak pernah memberitahu sama ada akaun wujud.",
       "cookies": "Setiap laman ada kuki __Host- sendiri (HttpOnly, Secure, SameSite=Lax), dan sesi hanya berfungsi di lamannya sendiri.",
       "origin": "Setiap perubahan memerlukan Origin yang sepadan dan pengepala X-Requested-With.",
       "headers": "HTTPS dengan HSTS, Dasar Keselamatan Kandungan berasaskan nonce dan tiada pembingkaian.",
@@ -2007,6 +2007,7 @@
       "contract": "Kontrak",
       "frontend": "Aplikasi web",
       "tests": "Ujian"
-    }
+    },
+    "either": "{a} atau {b}"
   }
 }

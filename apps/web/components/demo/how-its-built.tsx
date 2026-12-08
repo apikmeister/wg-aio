@@ -1,7 +1,14 @@
+"use client";
+
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { QueryState } from "@/components/problem-state";
+import { CardsSkeleton } from "@/components/states";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { PINNED } from "@/lib/stack";
+import type { Pin } from "@/lib/stack";
 
 const PARTS = ["sites", "apps", "postgres", "storage", "runDue"] as const;
 const CHECKS = [
@@ -39,6 +46,7 @@ function Section({ title, lead, children }: { title: string; lead?: string; chil
 export function HowItsBuilt() {
   const t = useTranslations("howBuilt");
   const tableId = useId();
+  const versionOf = (p: Pin) => ("either" in p ? t("either", { a: p.either[0], b: p.either[1] }) : p.version);
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-2">
@@ -64,20 +72,7 @@ export function HowItsBuilt() {
       </Section>
 
       <Section title={t("checklist")} lead={t("checklistLead")}>
-        <ul className="flex flex-col gap-2">
-          {CHECKS.map((check) => (
-            <li key={check} className="flex gap-3 text-sm">
-              <svg
-                aria-hidden
-                viewBox="0 0 20 20"
-                className="mt-px size-5 shrink-0 rounded-full bg-accent p-1 text-accent-foreground"
-              >
-                <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-              <span>{t(`checks.${check}`)}</span>
-            </li>
-          ))}
-        </ul>
+        <Checklist />
       </Section>
 
       <Section title={t("backups")}>
@@ -107,7 +102,7 @@ export function HowItsBuilt() {
               {PINNED.map((p) => (
                 <tr key={p.name}>
                   <td className="px-4 py-2 font-mono text-xs break-all">{p.name}</td>
-                  <td className="px-4 py-2 font-mono text-xs tabular-nums">{p.version}</td>
+                  <td className="px-4 py-2 font-mono text-xs tabular-nums">{versionOf(p)}</td>
                   <td className="px-4 py-2 text-xs text-muted">{t(`areas.${p.area}`)}</td>
                 </tr>
               ))}
@@ -116,5 +111,39 @@ export function HowItsBuilt() {
         </div>
       </Section>
     </div>
+  );
+}
+
+// the lockout numbers come from the server, as it enforces them
+function Checklist() {
+  const t = useTranslations("howBuilt");
+  const tStates = useTranslations("states");
+  const baseline = useQuery({
+    queryKey: ["security-baseline"],
+    queryFn: () => dataOrThrow(api.GET("/api/public/security-baseline")),
+  });
+  if (!baseline.data) {
+    return (
+      <QueryState query={baseline} skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-64", "h-40"]} />} />
+    );
+  }
+  const { attempts, addressAttempts } = baseline.data.signInLockout;
+  const line = (check: (typeof CHECKS)[number]) =>
+    check === "lockout" ? t("checks.lockout", { attempts, addressAttempts }) : t(`checks.${check}`);
+  return (
+    <ul className="flex flex-col gap-2">
+      {CHECKS.map((check) => (
+        <li key={check} className="flex gap-3 text-sm">
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            className="mt-px size-5 shrink-0 rounded-full bg-accent p-1 text-accent-foreground"
+          >
+            <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+          <span>{line(check)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
