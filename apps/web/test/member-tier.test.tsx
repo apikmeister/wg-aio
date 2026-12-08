@@ -73,7 +73,7 @@ describe("the Tier page", () => {
     expect(within(black!).getByText("From 25,000 Qualifying Points")).toBeTruthy();
   });
 
-  it("celebrates a move up once with the new benefits, marks it seen, and keeps it until dismissed", async () => {
+  it("celebrates a move up with the new benefits, and marks it seen only once the Member closes it", async () => {
     tier();
     renderInApp(<TierScreen />);
     const moment = await screen.findByRole("region", { name: "You're Platinum" });
@@ -82,13 +82,14 @@ describe("the Tier page", () => {
         "Your Qualifying Points took you from Gold to Platinum. From now on you get 10% off detailing and earn Points ×1.5.",
       ),
     ).toBeTruthy();
-    await waitFor(() => expect(backend.callsTo("POST /api/club/tier/seen")).toHaveLength(1));
-    expect(backend.callsTo("POST /api/club/tier/seen")[0]?.headers["x-requested-with"]).toBe("wg-web");
-    expect(screen.getByRole("region", { name: "You're Platinum" })).toBeTruthy();
+    // leaving now would keep it for next time
+    await new Promise((r) => setTimeout(r, 100));
+    expect(backend.callsTo("POST /api/club/tier/seen")).toHaveLength(0);
 
     fireEvent.click(within(moment).getByRole("button", { name: "Got it" }));
     expect(screen.queryByRole("region", { name: "You're Platinum" })).toBeNull();
-    expect(backend.callsTo("POST /api/club/tier/seen")).toHaveLength(1);
+    await waitFor(() => expect(backend.callsTo("POST /api/club/tier/seen")).toHaveLength(1));
+    expect(backend.callsTo("POST /api/club/tier/seen")[0]?.headers["x-requested-with"]).toBe("wg-web");
   });
 
   it("has no moment and marks nothing seen when there was no move up", async () => {

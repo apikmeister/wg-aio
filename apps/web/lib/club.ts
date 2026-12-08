@@ -29,6 +29,7 @@ type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined
 export const localName = (text: Named, locale: string) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
 
 export const GARAGE_KEY = ["club", "vehicles"] as const;
+export const TIER_KEY = ["club", "tier"] as const;
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 

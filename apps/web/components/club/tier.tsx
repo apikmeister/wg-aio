@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Button, Chip, ProgressBar } from "@heroui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { TIER_KEY } from "@/lib/club";
 import type { ClubTier } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatPercent } from "@/lib/format";
@@ -17,7 +18,7 @@ type Moment = NonNullable<ClubTier["moment"]>;
 export function TierScreen() {
   const t = useTranslations("club.tier");
   const tStates = useTranslations("states");
-  const tier = useQuery({ queryKey: ["club", "tier"], queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
+  const tier = useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
   const moment = useMomentOnce(tier.data?.moment ?? null);
 
   return (
@@ -39,21 +40,21 @@ export function TierScreen() {
   );
 }
 
-// the server forgets the moment as soon as it's shown; this page keeps it until the Member closes it
+// marked seen only when the Member closes it, so leaving straight away keeps it for next time
 function useMomentOnce(fromServer: Moment | null) {
-  const [kept, setKept] = useState<Moment | null>(null);
+  const queryClient = useQueryClient();
   const [dismissed, setDismissed] = useState(false);
-  if (fromServer && !kept) setKept(fromServer);
-
-  const { mutate: markSeen } = useMutation({ mutationFn: () => dataOrThrow(api.POST("/api/club/tier/seen")) });
-  const sent = useRef(false);
-  useEffect(() => {
-    if (!kept || sent.current) return;
-    sent.current = true;
-    markSeen();
-  }, [kept, markSeen]);
-
-  return { showing: dismissed ? null : kept, dismiss: () => setDismissed(true) };
+  const { mutate: markSeen } = useMutation({
+    mutationFn: () => dataOrThrow(api.POST("/api/club/tier/seen")),
+    onSuccess: (tier) => queryClient.setQueryData(TIER_KEY, tier),
+  });
+  return {
+    showing: dismissed ? null : fromServer,
+    dismiss: () => {
+      setDismissed(true);
+      markSeen();
+    },
+  };
 }
 
 function MovedUp({ moment, tier, onDone }: { moment: Moment; tier: ClubTier; onDone: () => void }) {
