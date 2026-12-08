@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { JOB_EVENT_KINDS, JOB_STEPS, SIZE_CLASSES } from "../enums.js";
+import { JOB_EVENT_KINDS, JOB_STEPS, PHOTO_PURPOSES, SIZE_CLASSES } from "../enums.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { BranchRef } from "./club.js";
 import { JobPhoto } from "./job-reads.js";
@@ -19,6 +19,7 @@ export const StaffJobEvent = z
     detailer: Person.nullable(),
     agreedWork: z.strictObject({ action: z.string(), version: z.number().int() }).nullable(),
     extendedTo: z.iso.datetime().nullable(),
+    photo: z.enum(PHOTO_PURPOSES).nullable(),
   })
   .openapi("StaffJobEvent");
 

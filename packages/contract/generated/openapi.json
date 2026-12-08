@@ -7782,6 +7782,21 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "job_before",
+              "job_after",
+              "job_progress",
+              "job_problem",
+              "quotation_request",
+              "listing",
+              null
+            ]
           }
         },
         "required": [
@@ -7792,7 +7807,8 @@
           "note",
           "detailer",
           "agreedWork",
-          "extendedTo"
+          "extendedTo",
+          "photo"
         ],
         "additionalProperties": false
       },

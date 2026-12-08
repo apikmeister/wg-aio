@@ -75,6 +75,7 @@ async function storyJob() {
     uploadedByLoginId: staff.desk.id,
   });
   const after = await afterPhoto(job.id);
+  await event(job.id, staff.manager, "07:25", "photo", { photoId: after, purpose: "job_after" });
   const passed = await t.post("admin", `/api/admin/jobs/${job.id}/qc`, {
     cookie: staff.manager.cookie,
     body: { result: "pass", note: "Looks great" },
@@ -138,12 +139,14 @@ describe("GET /api/admin/jobs/{id}", () => {
       ["extend", "Siew Ling"],
       ["extend", null],
       ["step", "Amir"],
+      ["photo", "Siew Ling"],
       ["qc_pass", "Siew Ling"],
       ["step", "Siew Ling"],
     ]);
     expect(timeline[1]).toMatchObject({ detailer: { id: staff.detailer.id, name: "Amir" } });
-    expect(timeline[6]).toMatchObject({ note: "Looks great" });
-    expect(timeline[7]).toMatchObject({ step: "ready" });
+    expect(timeline[6]).toMatchObject({ photo: "job_after" });
+    expect(timeline[7]).toMatchObject({ note: "Looks great" });
+    expect(timeline[8]).toMatchObject({ step: "ready" });
   });
 
   it("lists the payments with what a void needs, the voided ones too", async () => {

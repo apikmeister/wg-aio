@@ -5,7 +5,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { actorFor } from "../auth/sessions.js";
 import { branchRef } from "../club/branch-ref.js";
-import { bay, booking, branch, customer, job, jobEvent, login, payment, vehicle } from "../db/schema/index.js";
+import { bay, booking, branch, customer, job, jobEvent, login, payment, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { jobTarget } from "./access.js";
 import { agreedWorkVersions } from "./agreed-work.js";
@@ -21,6 +21,7 @@ type EventData = {
   version?: number;
   steps?: number;
   to?: string;
+  purpose?: (typeof photo.$inferSelect)["purpose"];
 };
 
 // Job detail for Front Desk, the Branch Manager and the Owner
@@ -177,6 +178,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
                 ? { action: d.action, version: d.version }
                 : null,
             extendedTo: e.kind === "extend" && d.to ? new Date(d.to).toISOString() : null,
+            photo: e.kind === "photo" ? (d.purpose ?? null) : null,
           };
         }),
         detailers: detailers.map((d) => ({ id: d.id, name: d.name ?? "" })),

@@ -10823,6 +10823,8 @@ export interface components {
             } | null;
             /** Format: date-time */
             extendedTo: string | null;
+            /** @enum {string|null} */
+            photo: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing" | null;
         };
         StaffList: {
             staff: components["schemas"]["StaffMember"][];
