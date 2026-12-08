@@ -53,7 +53,7 @@ export function JobRow({ job, withDate = false }: { job: JobListItem; withDate?:
   const locale = useLocale();
   const vehicleLabel = useVehicleLabel();
   return (
-    <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <li className="relative flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-accent">
       <span className="flex items-start justify-between gap-2 text-sm text-muted">
         <span className="tabular-nums">
           {withDate && `${formatMyt(job.start, locale, "date")} · `}
@@ -61,7 +61,13 @@ export function JobRow({ job, withDate = false }: { job: JobListItem; withDate?:
         </span>
         <StepChip step={job.step} label={tStep(job.step)} />
       </span>
-      <span className="wg-display text-lg font-bold break-words">{vehicleLabel(job.vehicle)}</span>
+      {/* a Detailer gets first names only, and opens their own view */}
+      <Link
+        href={job.customer.name === null ? `/my-jobs/${job.id}` : `/jobs/${job.id}`}
+        className="wg-display text-lg font-bold break-words outline-none after:absolute after:inset-0"
+      >
+        {vehicleLabel(job.vehicle)}
+      </Link>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="break-words">{job.customer.name ?? job.customer.firstName}</span>
         <span className={job.detailer ? "break-words" : "text-muted"}>{job.detailer?.name ?? t("noDetailer")}</span>
