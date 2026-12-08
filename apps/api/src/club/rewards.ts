@@ -35,7 +35,7 @@ const NOTICE: Text = {
 };
 
 // nothing is spendable while in Points Debt, and never what's on hold
-export async function spendableOf(db: Reader, customerId: string, now: Date) {
+async function spendableOf(db: Reader, customerId: string, now: Date) {
   const [me] = await db.select({ balance: customer.pointsBalance }).from(customer).where(eq(customer.id, customerId));
   const debt = Math.max(0, -me!.balance);
   const spendable = debt ? 0 : (await freeLots(db, customerId, now)).reduce((sum, l) => sum + l.free, 0);
