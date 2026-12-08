@@ -83,7 +83,10 @@ export type ProblemSlug =
   | "invalid-phone"
   | "enquiry-closed"
   | "points-over-cap"
-  | "unknown-rate";
+  | "unknown-rate"
+  | "not-refundable"
+  | "refund-open"
+  | "refund-over-paid";
 
 type Extra = {
   errors?: { path: string; message: string }[];
