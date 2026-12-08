@@ -246,7 +246,14 @@ describe("paying online", () => {
     // RM100 Deposit + 2,000 Points (RM100) + RM797.50 online = RM997.50
     const res = await admin.bill(job.id, staff.desk);
     expect(await json(res)).toMatchObject({
-      bill: { pointsSpent: 2000, depositPaidSen: 10000, balancePaidSen: 79750, amountDueSen: 0, maxPoints: 0 },
+      bill: {
+        pointsSpent: 2000,
+        pointsSpentValueSen: 10000,
+        depositPaidSen: 10000,
+        balancePaidSen: 79750,
+        amountDueSen: 0,
+        maxPoints: 0,
+      },
     });
 
     // a repeat gets the first result and pays nothing twice

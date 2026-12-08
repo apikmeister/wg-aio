@@ -9362,6 +9362,7 @@ export interface components {
             pointsDebt: boolean;
             maxPoints: number;
             pointsSpent: number;
+            pointsSpentValueSen: number;
             pointsRule: {
                 step: number;
                 min: number;

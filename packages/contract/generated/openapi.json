@@ -1275,6 +1275,9 @@
           "pointsSpent": {
             "type": "integer"
           },
+          "pointsSpentValueSen": {
+            "type": "integer"
+          },
           "pointsRule": {
             "type": "object",
             "properties": {
@@ -1361,6 +1364,7 @@
           "pointsDebt",
           "maxPoints",
           "pointsSpent",
+          "pointsSpentValueSen",
           "pointsRule",
           "depositPaidSen",
           "balancePaidSen",
