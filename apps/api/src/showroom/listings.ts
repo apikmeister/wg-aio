@@ -11,6 +11,7 @@ import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 
 type Reader = Pick<Db, "select">;
+type Status = (typeof listing.$inferSelect)["status"];
 
 const listed = { listing, vehicle };
 
@@ -31,6 +32,9 @@ export const listingView = ({
   mileageKm: l.mileageKm,
   vehicle: { id: v.id, make: v.make, model: v.model, year: v.year, colour: v.colour, sizeClass: v.sizeClass },
 });
+
+// only a draft is off the public site
+export const publishedWhen = (status: Status) => status !== "draft";
 
 export const findListing = async (db: Reader, id: string) =>
   (
@@ -68,7 +72,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const changed = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(listing)
-        .set({ status })
+        .set({ status, published: publishedWhen(status) })
         .where(and(eq(listing.id, id), ne(listing.status, "sold")))
         .returning();
       if (!row) return undefined;
@@ -77,8 +81,8 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           action: "listing.status",
           targetType: "listing",
           targetId: id,
-          before: { status: found.listing.status },
-          after: { status },
+          before: { status: found.listing.status, published: found.listing.published },
+          after: { status, published: row.published },
         },
         tx,
       );

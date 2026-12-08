@@ -87,6 +87,20 @@ describe("Listings", () => {
     expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }, { tags: LISTINGS_TAGS }]);
   });
 
+  it("takes a draft off the public site, so it gets no Enquiries, and puts it back when it's for sale", async () => {
+    const car = await makeListing();
+    const ask = () => enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
+    const drafted = await setStatus(car.id, "draft");
+    expect(await json(drafted)).toMatchObject({ status: "draft", published: false });
+    expect((await ask()).status).toBe(404);
+    expect((await listings(staff.sales, "?status=draft")).find((l) => l.id === car.id)).toMatchObject({
+      published: false,
+    });
+    const back = await setStatus(car.id, "reserved");
+    expect(await json(back)).toMatchObject({ status: "reserved", published: true });
+    expect((await ask()).status).toBe(201);
+  });
+
   it("only sells a car through a sale, and never changes a sold one", async () => {
     const car = await makeListing();
     const sold = await makeListing({ status: "sold" });
