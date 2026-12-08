@@ -1,11 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { inArray } from "drizzle-orm";
-import { mergePreviewRoute } from "@wg/contract";
+import { mergePreviewRoute, mergeRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { createAuthKit } from "../auth/kit.js";
+import { passwordRefusal } from "../auth/password-check.js";
 import { can } from "../auth/permissions.js";
+import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { commitOrRefuse } from "../jobs/change.js";
+import { mergeInto } from "./merge-apply.js";
 import { mergeBlockers, mergeMoves, mergeSide } from "./merge.js";
 
 type Pair = { survivorId: string; otherId: string };
@@ -18,8 +23,9 @@ function merger(c: Context<AppEnv>, { survivorId, otherId }: Pair) {
   return allowed ? actor : undefined;
 }
 
-export function mergeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock } = deps;
+  const kit = createAuthKit(config, deps);
 
   const bothOf = async ({ survivorId, otherId }: Pair) => {
     const rows = await db
@@ -46,5 +52,37 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       },
       200,
     );
+  });
+
+  app.openapi(mergeRoute, async (c) => {
+    const body = c.req.valid("json");
+    const actor = merger(c, body);
+    if (!actor) return problem(c, 403, "forbidden");
+    const both = await bothOf(body);
+    if (!both) return problem(c, 404, "not-found");
+    const wrong = await passwordRefusal(kit, c, body.password);
+    if (wrong) return wrong;
+
+    const now = await clock.now();
+    const blocked = async () => {
+      const fresh = (await bothOf(body))!;
+      const blockers = await mergeBlockers(db, fresh.survivor, fresh.other, now);
+      return problem(c, 409, "merge-blocked", { blockers });
+    };
+    if ((await mergeBlockers(db, both.survivor, both.other, now)).length) return blocked();
+    const result = await commitOrRefuse(
+      db,
+      (tx) =>
+        mergeInto(tx, deps, {
+          survivorId: body.survivorId,
+          otherId: body.otherId,
+          actor,
+          now,
+          clientIp: c.get("clientIp"),
+        }),
+      "merge-blocked",
+    );
+    if ("refused" in result) return blocked();
+    return c.json({ survivorId: body.survivorId, otherId: body.otherId, moved: result.done }, 200);
   });
 }

@@ -1,0 +1,99 @@
+import { and, eq, ne, notExists } from "drizzle-orm";
+import type { Login as Actor } from "../auth/permissions.js";
+import type { AuditWriter } from "../audit.js";
+import { lockCustomer } from "../customers.js";
+import {
+  adjustmentRequest,
+  booking,
+  carSale,
+  customer,
+  enquiry,
+  job,
+  notification,
+  ownershipTransfer,
+  quotationRequest,
+  referral,
+  vehicle,
+  voucher,
+  walkInEntry,
+} from "../db/schema/index.js";
+import { Conflict } from "../jobs/change.js";
+import type { Writer } from "../jobs/change.js";
+import { holdings, mergeBlockers, mergeMoves } from "./merge.js";
+
+export type Merging = {
+  survivorId: string;
+  otherId: string;
+  actor: Actor;
+  now: Date;
+  clientIp?: string | undefined;
+};
+
+// everything else of the other record's points at the record kept from now on
+async function repoint(tx: Writer, from: string, to: string) {
+  await tx.update(vehicle).set({ ownerCustomerId: to }).where(eq(vehicle.ownerCustomerId, from));
+  await tx.update(booking).set({ customerId: to }).where(eq(booking.customerId, from));
+  await tx.update(job).set({ customerId: to }).where(eq(job.customerId, from));
+  await tx.update(quotationRequest).set({ customerId: to }).where(eq(quotationRequest.customerId, from));
+  await tx.update(walkInEntry).set({ customerId: to }).where(eq(walkInEntry.customerId, from));
+  await tx.update(voucher).set({ customerId: to }).where(eq(voucher.customerId, from));
+  await tx.update(enquiry).set({ customerId: to }).where(eq(enquiry.customerId, from));
+  await tx.update(notification).set({ customerId: to }).where(eq(notification.customerId, from));
+  await tx.update(carSale).set({ buyerCustomerId: to }).where(eq(carSale.buyerCustomerId, from));
+  await tx.update(ownershipTransfer).set({ fromCustomerId: to }).where(eq(ownershipTransfer.fromCustomerId, from));
+  await tx.update(ownershipTransfer).set({ toCustomerId: to }).where(eq(ownershipTransfer.toCustomerId, from));
+  await tx
+    .update(adjustmentRequest)
+    .set({ customerId: to })
+    .where(and(eq(adjustmentRequest.customerId, from), eq(adjustmentRequest.status, "pending")));
+  // nobody refers themselves, and each Customer has one referrer at most
+  await tx
+    .update(referral)
+    .set({ referrerCustomerId: to })
+    .where(and(eq(referral.referrerCustomerId, from), ne(referral.newCustomerId, to)));
+  const kept = tx.select({ id: referral.id }).from(referral).where(eq(referral.newCustomerId, to));
+  await tx
+    .update(referral)
+    .set({ newCustomerId: to })
+    .where(and(eq(referral.newCustomerId, from), ne(referral.referrerCustomerId, to), notExists(kept)));
+  await tx
+    .update(customer)
+    .set({ referredByCustomerId: to })
+    .where(and(eq(customer.referredByCustomerId, from), ne(customer.id, to)));
+}
+
+// both rows locked in id order, so two merges of the same pair can't deadlock
+export async function mergeInto(tx: Writer, deps: { audit: AuditWriter }, m: Merging) {
+  const [first, second] = [m.survivorId, m.otherId].sort();
+  const locked = [await lockCustomer(tx, first!), await lockCustomer(tx, second!)];
+  const survivor = locked.find((r) => r.id === m.survivorId)!;
+  const other = locked.find((r) => r.id === m.otherId)!;
+  if ((await mergeBlockers(tx, survivor, other, m.now)).length) throw new Conflict("merge-blocked");
+
+  const moved = await mergeMoves(tx, survivor, other);
+  const before = { survivor: await holdings(tx, survivor), other: await holdings(tx, other) };
+
+  await repoint(tx, other.id, survivor.id);
+  await tx.update(customer).set({ mergedIntoId: survivor.id }).where(eq(customer.id, other.id));
+
+  const reread = async (id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
+  const after = {
+    survivor: await holdings(tx, await reread(survivor.id)),
+    other: await holdings(tx, await reread(other.id)),
+  };
+  await deps.audit.write(
+    {
+      action: "customer.merge",
+      actorLoginId: m.actor.id,
+      branchId: m.actor.branchId,
+      customerId: survivor.id,
+      targetType: "customer",
+      targetId: other.id,
+      before,
+      after,
+    },
+    { clientIp: m.clientIp },
+    tx,
+  );
+  return moved;
+}

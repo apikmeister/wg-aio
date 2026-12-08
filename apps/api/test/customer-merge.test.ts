@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { MergePreview } from "@wg/contract";
+import type { CustomerProfile, MergePreview } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
-import { authApp, json, MINUTE } from "./auth-support.js";
+import { authApp, json, MINUTE, PASSWORD } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, NOW, problemType } from "./billing.js";
 import { useDb } from "./db.js";
@@ -13,6 +13,32 @@ const t = authApp(pg);
 const { staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
 
 type Preview = z.infer<typeof MergePreview>;
+type Profile = z.infer<typeof CustomerProfile>;
+type Json = Record<string, unknown>;
+
+const merge = (survivorId: string, otherId: string, who: Cookie = staff.manager, extra: Json = {}) =>
+  t.post("admin", "/api/admin/customers/merge", {
+    cookie: who.cookie,
+    body: { survivorId, otherId, password: PASSWORD, confirmed: true, ...extra },
+  });
+const merged = async (survivorId: string, otherId: string, who: Cookie = staff.manager) => {
+  const res = await merge(survivorId, otherId, who);
+  expect(res.status).toBe(200);
+  return json(res);
+};
+const profileOf = async (id: string) => {
+  const res = await t.get("admin", `/api/admin/customers/${id}`, { cookie: staff.owner.cookie });
+  expect(res.status).toBe(200);
+  return json<Profile>(res);
+};
+const auditOf = async (customerId: string, action: string) => {
+  const res = await t.get("admin", `/api/admin/audit?customerId=${customerId}&action=${action}`, {
+    cookie: staff.owner.cookie,
+  });
+  expect(res.status).toBe(200);
+  return (await json<{ entries: Json[] }>(res)).entries;
+};
+const nothing = { vehicles: 0, bookings: 0, jobs: 0, vouchers: 0, lots: 0, points: 0, pendingPoints: 0, debt: 0 };
 
 const preview = (survivorId: string, otherId: string, who: Cookie = staff.manager) =>
   t.get("admin", `/api/admin/customers/merge-preview?survivorId=${survivorId}&otherId=${otherId}`, {
@@ -104,6 +130,47 @@ describe("previewing a merge", () => {
     const fresh = await makeCustomer(pg.db);
     expect((await previewed(fresh.id, merged.id)).blockers).toEqual([
       { reason: "already_merged", customerId: merged.id },
+    ]);
+  });
+});
+
+describe("merging", () => {
+  it("moves the other record's Vehicles, Jobs, Bookings and Vouchers to the record kept, audited with counts", async () => {
+    const kept = await makeCustomer(pg.db, { name: "Aminah Kept" });
+    const other = await makeCustomer(pg.db, { name: "Aminah" });
+    const keptJob = await makeJob({ customerId: kept.id, step: "collected" });
+    const otherJob = await makeJob({ customerId: other.id, step: "collected" });
+    const voucher = await giveVoucher(other.id, { covers: { valueSen: 2000 } });
+
+    expect(await merged(kept.id, other.id)).toEqual({
+      survivorId: kept.id,
+      otherId: other.id,
+      moved: { ...nothing, vehicles: 1, bookings: 1, jobs: 1, vouchers: 1, login: "none", emailMoves: false },
+    });
+
+    const now = await profileOf(kept.id);
+    expect(now.garage.map((v) => v.id).sort()).toEqual([keptJob.vehicleId, otherJob.vehicleId].sort());
+    expect(now.jobs.map((j) => j.id).sort()).toEqual([keptJob.id, otherJob.id].sort());
+    expect(now.vouchers.map((v) => v.id)).toEqual([voucher.id]);
+    expect(await profileOf(other.id)).toMatchObject({
+      mergedInto: { id: kept.id, name: "Aminah Kept" },
+      garage: [],
+      jobs: [],
+      vouchers: [],
+    });
+    expect((await previewed(kept.id, other.id)).blockers).toEqual([{ reason: "already_merged", customerId: other.id }]);
+
+    expect(await auditOf(kept.id, "customer.merge")).toEqual([
+      expect.objectContaining({
+        actor: expect.objectContaining({ id: staff.manager.id }),
+        customer: expect.objectContaining({ id: kept.id }),
+        target: { type: "customer", id: other.id },
+        before: {
+          survivor: { ...nothing, vehicles: 1, bookings: 1, jobs: 1 },
+          other: { ...nothing, vehicles: 1, bookings: 1, jobs: 1, vouchers: 1 },
+        },
+        after: { survivor: { ...nothing, vehicles: 2, bookings: 2, jobs: 2, vouchers: 1 }, other: nothing },
+      }),
     ]);
   });
 });

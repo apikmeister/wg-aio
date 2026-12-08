@@ -87,7 +87,8 @@ export type ProblemSlug =
   | "not-refundable"
   | "refund-open"
   | "refund-over-paid"
-  | "already-merged";
+  | "already-merged"
+  | "merge-blocked";
 
 type Extra = {
   errors?: { path: string; message: string }[];
@@ -97,6 +98,7 @@ type Extra = {
   nextStarts?: string[];
   clash?: { bookingId: string | null; jobId: string | null };
   refusal?: "other-branch" | "own-customer";
+  blockers?: { reason: string; customerId: string }[];
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.

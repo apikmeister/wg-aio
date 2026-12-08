@@ -169,7 +169,7 @@ export function createApp(config: Config, deps: Deps) {
   refundRoutes(app, config, deps);
   auditLogRoutes(app, deps);
   showroomRoutes(app, config, deps);
-  customerRoutes(app, deps);
+  customerRoutes(app, config, deps);
   settingsRoutes(app, deps);
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
