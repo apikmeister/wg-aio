@@ -31,7 +31,9 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Point
   await newBuyer.getByText("中文", { exact: true }).click();
   await newBuyer.getByRole("button", { name: "Add buyer" }).click();
   await expect(sales.getByRole("heading", { name: "Tan Mei Ling" })).toBeVisible();
-  await expect(sales.getByText("Tan Mei Ling doesn't have enough spendable Points for a discount.")).toBeVisible();
+  await expect(
+    sales.getByText("Tan Mei Ling needs at least 100 spendable Points for a discount on this car."),
+  ).toBeVisible();
 
   // RM168,800 with no discount, so 1,688 Points at RM100 a Point and no Tier multiplier
   const summary = sales.getByRole("region", { name: "The sale" });

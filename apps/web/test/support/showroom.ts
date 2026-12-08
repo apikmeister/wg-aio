@@ -96,6 +96,7 @@ export function previewBody(over: Record<string, unknown> = {}) {
     pointsToEarn: 1688,
     spendablePoints: 0,
     maxPoints: 0,
+    pointsRule: { step: 20, min: 100, senPerPoint: 5 },
     ...over,
   };
 }

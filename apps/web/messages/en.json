@@ -1666,12 +1666,10 @@
       "addBuyer": "Add buyer",
       "discount": "Points discount",
       "pointsDiscount": "Points discount",
-      "noPoints": "{name} doesn't have enough spendable Points for a discount.",
-      "pointsHint": "Up to {most} of {name}'s {spendable} spendable Points can go on this car, in steps of 20 from 100.",
+      "pointsHint": "Up to {most} of {name}'s {spendable} spendable Points can go on this car.",
       "pointsDebt": "{name} has Points Debt, so there's no Points discount on this car.",
       "problems": {
         "points-over-cap": "That's more Points than the car discount cap allows.",
-        "points-steps": "Points go on a car in steps of 20, from 100.",
         "points-debt": "The buyer has Points Debt, so no Points can go on this car.",
         "not-enough-points": "The buyer doesn't have that many spendable Points now.",
         "points-over-bill": "That's more Points than the car needs.",
@@ -1693,7 +1691,8 @@
       "voucherLine": "{name} · {value} · until {date}",
       "pricing": "Pricing the sale",
       "toListings": "See the Listings",
-      "toMySales": "My sales"
+      "toMySales": "My sales",
+      "tooFewPoints": "{name} needs at least {min} spendable Points for a discount on this car."
     },
     "listings": {
       "title": "Listings",

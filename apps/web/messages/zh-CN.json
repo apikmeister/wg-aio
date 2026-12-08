@@ -1667,12 +1667,10 @@
       "addBuyer": "添加买家",
       "discount": "积分折扣",
       "pointsDiscount": "积分折扣",
-      "noPoints": "{name} 的可用积分不够折扣。",
-      "pointsHint": "{name} 的 {spendable} 可用积分中，最多 {most} 可用于这辆车，以 20 为单位，至少 100。",
+      "pointsHint": "{name} 的 {spendable} 可用积分中，最多 {most} 可用于这辆车。",
       "pointsDebt": "{name} 有积分欠款，所以这辆车不能使用积分折扣。",
       "problems": {
         "points-over-cap": "积分超过了购车折扣上限。",
-        "points-steps": "购车积分以 20 为单位，至少 100。",
         "points-debt": "买家有积分欠款，这辆车不能使用积分。",
         "not-enough-points": "买家现在没有这么多可用积分。",
         "points-over-bill": "积分超过了这辆车所需。",
@@ -1694,7 +1692,8 @@
       "voucherLine": "{name} · {value} · 有效期至 {date}",
       "pricing": "正在计算价格",
       "toListings": "查看在售车辆",
-      "toMySales": "我的销售"
+      "toMySales": "我的销售",
+      "tooFewPoints": "{name} 需要至少 {min} 可用积分，才能在这辆车上使用积分折扣。"
     },
     "listings": {
       "title": "在售车辆",

@@ -1667,12 +1667,10 @@
       "addBuyer": "Tambah pembeli",
       "discount": "Diskaun Mata",
       "pointsDiscount": "Diskaun Mata",
-      "noPoints": "{name} tidak mempunyai Mata yang cukup untuk diskaun.",
-      "pointsHint": "Sehingga {most} daripada {spendable} Mata {name} yang boleh dibelanjakan boleh digunakan untuk kereta ini, dalam langkah 20 bermula 100.",
+      "pointsHint": "Sehingga {most} daripada {spendable} Mata {name} yang boleh dibelanjakan boleh digunakan untuk kereta ini.",
       "pointsDebt": "{name} mempunyai Hutang Mata, jadi tiada diskaun Mata untuk kereta ini.",
       "problems": {
         "points-over-cap": "Mata itu melebihi had diskaun kereta.",
-        "points-steps": "Mata digunakan untuk kereta dalam langkah 20, bermula 100.",
         "points-debt": "Pembeli mempunyai Hutang Mata, jadi Mata tidak boleh digunakan untuk kereta ini.",
         "not-enough-points": "Pembeli tidak mempunyai Mata sebanyak itu sekarang.",
         "points-over-bill": "Mata itu melebihi apa yang diperlukan kereta ini.",
@@ -1694,7 +1692,8 @@
       "voucherLine": "{name} · {value} · sehingga {date}",
       "pricing": "Mengira harga jualan",
       "toListings": "Lihat senarai kereta",
-      "toMySales": "Jualan saya"
+      "toMySales": "Jualan saya",
+      "tooFewPoints": "{name} perlu sekurang-kurangnya {min} Mata yang boleh dibelanjakan untuk diskaun kereta ini."
     },
     "listings": {
       "title": "Senarai kereta",

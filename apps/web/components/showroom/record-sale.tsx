@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
-import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
+import { Alert, Button, Input, Label, RadioGroup, TextField } from "@heroui/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageRadios, RadioOption } from "@/components/customer-fields";
 import { Panel } from "@/components/jobs/panel";
+import { PointsSlider, usePointsRule } from "@/components/jobs/points-slider";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
@@ -286,6 +287,8 @@ function Checkout({
     if (carGone) void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY });
   }, [carGone, queryClient]);
 
+  const rule = usePointsRule(preview.data);
+  const texts = rule ? { "points-steps": rule } : {};
   const setLine = (i: number, change: Partial<Line>) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...change } : l)));
   const net = preview.data?.netSen;
@@ -311,7 +314,12 @@ function Checkout({
         ) : (
           !preview.error && <CardsSkeleton label={t("pricing")} heights={["h-32"]} />
         )}
-        <ScreenProblem messages="showroom.sell" error={preview.error} onRetry={() => void preview.refetch()} />
+        <ScreenProblem
+          messages="showroom.sell"
+          error={preview.error}
+          texts={texts}
+          onRetry={() => void preview.refetch()}
+        />
       </Panel>
 
       <Panel title={t("discount")} live={false}>
@@ -324,7 +332,22 @@ function Checkout({
             setPoints(0);
           }}
         />
-        {preview.data && <CarPoints buyer={buyer} preview={preview.data} points={points} onChange={setPoints} />}
+        {preview.data && (
+          <PointsSlider
+            balance={{ ...preview.data, pointsDebt: buyer.pointsDebt }}
+            most={preview.data.maxPoints}
+            points={points}
+            onChange={setPoints}
+            messages="showroom.sell"
+            name={buyer.name}
+            label={t("pointsDiscount")}
+            hint={t("pointsHint", {
+              most: formatCount(preview.data.maxPoints, locale),
+              spendable: formatCount(preview.data.spendablePoints, locale),
+              name: buyer.name,
+            })}
+          />
+        )}
       </Panel>
 
       <Panel title={t("payment")} live={false}>
@@ -385,62 +408,13 @@ function Checkout({
             </Button>
           )}
           <p className="text-sm text-muted">{t("mustAddUp")}</p>
-          <ScreenProblem messages="showroom.sell" error={record.error} />
+          <ScreenProblem messages="showroom.sell" error={record.error} texts={texts} />
           <Button type="submit" variant="primary" size="lg" isDisabled={!ready} isPending={record.isPending}>
             {t("record")}
           </Button>
         </form>
       </Panel>
     </>
-  );
-}
-
-// the server's own rule is checked again on preview and sale; these only shape the slider
-const POINTS_STEP = 20;
-const POINTS_MIN = 100;
-
-function CarPoints({
-  buyer,
-  preview,
-  points,
-  onChange,
-}: {
-  buyer: SalesCustomer;
-  preview: SalePreview;
-  points: number;
-  onChange: (points: number) => void;
-}) {
-  const t = useTranslations("showroom.sell");
-  const locale = useLocale();
-  const most = preview.maxPoints;
-  const count = (n: number) => formatCount(n, locale);
-
-  if (buyer.pointsDebt) return <p className="text-sm font-medium">{t("pointsDebt", { name: buyer.name })}</p>;
-  if (most === 0) return <p className="text-sm text-muted">{t("noPoints", { name: buyer.name })}</p>;
-
-  // below the minimum, a pull lands on whichever end it's nearer
-  const snap = (value: number) => (value > 0 && value < POINTS_MIN ? (value < points ? 0 : POINTS_MIN) : value);
-  return (
-    <Slider
-      minValue={0}
-      maxValue={most}
-      step={POINTS_STEP}
-      value={points}
-      onChange={(v) => onChange(snap(Array.isArray(v) ? (v[0] ?? 0) : v))}
-      className="flex w-full flex-col gap-2"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <Label>{t("pointsDiscount")}</Label>
-        <Slider.Output className="wg-display font-semibold tabular-nums">{count(points)}</Slider.Output>
-      </div>
-      <Slider.Track>
-        <Slider.Fill />
-        <Slider.Thumb />
-      </Slider.Track>
-      <p className="text-xs text-muted">
-        {t("pointsHint", { most: count(most), spendable: count(preview.spendablePoints), name: buyer.name })}
-      </p>
-    </Slider>
   );
 }
 

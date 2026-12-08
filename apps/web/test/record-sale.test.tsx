@@ -141,20 +141,26 @@ describe("Record a sale", () => {
     await waitFor(() => expect(line("Net amount")).toMatch(/^RM\s168,800\.00$/));
   });
 
-  it("takes a Points discount in steps of 20 up to what the server allows, priced by the server", async () => {
+  it("takes a Points discount in the server's steps up to what it allows, priced by the server", async () => {
     found({ spendablePoints: 3460 });
+    // a rule the browser can't know, so the slider must take it from the preview
+    const rule = { step: 50, min: 200, senPerPoint: 5 };
     backend.on("POST /api/admin/showroom/sales/preview", (call) => {
       const { points } = call.body as { points: number };
       const spent = points === 2000 ? { pointsValueSen: 10000, netSen: 16870000, pointsToEarn: 1687 } : {};
-      return { status: 200, body: previewBody({ points, spendablePoints: 3460, maxPoints: 3460, ...spent }) };
+      return {
+        status: 200,
+        body: previewBody({ points, spendablePoints: 3460, maxPoints: 3450, pointsRule: rule, ...spent }),
+      };
     });
     renderInApp(<RecordSaleScreen />);
     await pickCar();
     await findBuyer();
 
     const slider = await screen.findByRole("slider", { name: "Points discount" });
-    expect(slider.getAttribute("step")).toBe("20");
-    expect(slider.getAttribute("max")).toBe("3460");
+    expect(slider.getAttribute("step")).toBe("50");
+    expect(slider.getAttribute("max")).toBe("3450");
+    expect(screen.getByText(/Points go in steps of 50, at least 200\.$/)).toBeTruthy();
     fireEvent.change(slider, { target: { value: "2000" } });
 
     await waitFor(() => expect(line("Net amount")).toMatch(/^RM\s168,700\.00$/));
@@ -261,6 +267,30 @@ describe("Record a sale", () => {
     expect(screen.queryByRole("slider")).toBeNull();
   });
 
+  it("says how many Points a discount needs, by the server's rule", async () => {
+    found({ spendablePoints: 180 });
+    backend.on("POST /api/admin/showroom/sales/preview", {
+      status: 200,
+      body: previewBody({ spendablePoints: 180, pointsRule: { step: 50, min: 200, senPerPoint: 5 } }),
+    });
+    backend.on("POST /api/admin/showroom/sales", problemReply("points-steps", 422));
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+
+    expect(
+      await screen.findByText("Chong Wai Mun (demo) needs at least 200 spendable Points for a discount on this car."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+
+    const payment = screen.getByRole("group", { name: "Payment 1" });
+    fireEvent.click(within(payment).getByRole("button", { name: /^Use RM\s168,800\.00$/ }));
+    fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0004" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+    // a refusal over the steps is phrased with the server's numbers too
+    expect(await screen.findByText("Points go in steps of 50, at least 200.")).toBeTruthy();
+  });
+
   it("stops the slider at the cap and phrases a sale the server finds over it", async () => {
     found({ spendablePoints: 52000 });
     backend.on("POST /api/admin/showroom/sales/preview", (call) => ({
@@ -280,7 +310,7 @@ describe("Record a sale", () => {
     expect(slider.getAttribute("max")).toBe("40000");
     expect(
       screen.getByText(
-        "Up to 40,000 of Chong Wai Mun (demo)'s 52,000 spendable Points can go on this car, in steps of 20 from 100.",
+        "Up to 40,000 of Chong Wai Mun (demo)'s 52,000 spendable Points can go on this car. Points go in steps of 20, at least 100.",
       ),
     ).toBeTruthy();
 
