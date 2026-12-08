@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { Alert, Button, Input, Label, RadioGroup, Slider, TextField } from "@heroui/react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LanguageRadios, RadioOption } from "@/components/customer-fields";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm, rmInput, toSen } from "@/lib/format";
 import { toIdentifier } from "@/lib/phone";
@@ -20,28 +20,31 @@ import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCu
 type Line = { method: CarSaleMethod; amount: string; reference: string };
 const NEW_LINE: Line = { method: "bank_transfer", amount: "", reference: "" };
 
-export function RecordSaleScreen() {
+export function RecordSaleScreen({ listing }: { listing?: string | undefined }) {
   const t = useTranslations("showroom.sell");
   const listings = useQuery({
     queryKey: LISTINGS_KEY,
     queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings")),
   });
-  const [listingId, setListingId] = useState<string | null>(null);
+  const [listingId, setListingId] = useState<string | null>(listing ?? null);
   const [buyer, setBuyer] = useState<SalesCustomer | null>(null);
   const [sold, setSold] = useState<CarSaleRecorded | null>(null);
 
-  const car = listings.data?.listings.find((l) => l.id === listingId) ?? null;
+  const picked = listings.data?.listings.find((l) => l.id === listingId) ?? null;
+  // the server's word on the car decides; one sold meanwhile drops out
+  const car = picked && isSellable(picked.status) ? picked : null;
+  const gone = picked && !car ? picked : null;
 
   let body;
   if (!listings.data) {
     body = <QueryState query={listings} rows={4} />;
-  } else if (sold && car && buyer) {
-    body = <Sold sale={sold} car={car} buyer={buyer} />;
+  } else if (sold && picked && buyer) {
+    body = <Sold sale={sold} car={picked} buyer={buyer} />;
   } else {
     body = (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <CarPicker listings={listings.data.listings} value={listingId} onChange={setListingId} />
+          <CarPicker listings={listings.data.listings} value={listingId} gone={gone} onChange={setListingId} />
           <BuyerFinder buyer={buyer} onBuyer={setBuyer} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -69,10 +72,12 @@ export function RecordSaleScreen() {
 function CarPicker({
   listings,
   value,
+  gone,
   onChange,
 }: {
   listings: AdminListing[];
   value: string | null;
+  gone: AdminListing | null;
   onChange: (id: string) => void;
 }) {
   const t = useTranslations("showroom.sell");
@@ -80,6 +85,14 @@ function CarPicker({
   const forSale = listings.filter((l) => isSellable(l.status));
   return (
     <Panel title={t("car")} live={false}>
+      {gone && (
+        <Alert status="warning" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("alreadySold", { car: listingTitle(gone) })}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
       <RadioGroup aria-label={t("car")} value={value} onChange={onChange} className="flex flex-col gap-2">
         {forSale.map((l) => (
           <RadioOption key={l.id} value={l.id}>
@@ -218,6 +231,13 @@ function Checkout({
     onSuccess: onSold,
   });
 
+  // a car sold by someone else meanwhile: reload the Listings so it drops out
+  const queryClient = useQueryClient();
+  const carGone = [preview.error, record.error].some((e) => e && problemInfo(e).slug === "listing-not-available");
+  useEffect(() => {
+    if (carGone) void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY });
+  }, [carGone, queryClient]);
+
   const setLine = (i: number, change: Partial<Line>) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...change } : l)));
   const net = preview.data?.netSen;
@@ -319,6 +339,7 @@ function CarPoints({
   const most = preview.maxPoints;
   const count = (n: number) => formatCount(n, locale);
 
+  if (buyer.pointsDebt) return <p className="text-sm font-medium">{t("pointsDebt", { name: buyer.name })}</p>;
   if (most === 0) return <p className="text-sm text-muted">{t("noPoints", { name: buyer.name })}</p>;
 
   // below the minimum, a pull lands on whichever end it's nearer

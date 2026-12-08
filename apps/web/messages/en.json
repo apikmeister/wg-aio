@@ -1667,7 +1667,20 @@
       "discount": "Points discount",
       "pointsDiscount": "Points discount",
       "noPoints": "{name} doesn't have enough spendable Points for a discount.",
-      "pointsHint": "Up to {most} of {name}'s {spendable} spendable Points can go on this car, in steps of 20 from 100."
+      "pointsHint": "Up to {most} of {name}'s {spendable} spendable Points can go on this car, in steps of 20 from 100.",
+      "pointsDebt": "{name} has Points Debt, so there's no Points discount on this car.",
+      "problems": {
+        "points-over-cap": "That's more Points than the car discount cap allows.",
+        "points-steps": "Points go on a car in steps of 20, from 100.",
+        "points-debt": "The buyer has Points Debt, so no Points can go on this car.",
+        "not-enough-points": "The buyer doesn't have that many spendable Points now.",
+        "points-over-bill": "That's more Points than the car needs.",
+        "voucher-not-usable": "That Voucher can't be used on this car any more.",
+        "payments-mismatch": "The payments don't add up to the net amount. Check them and try again.",
+        "listing-not-available": "This car has just been sold or taken off sale. Pick another one.",
+        "customer-exists": "A Customer already has this phone. Find them again."
+      },
+      "alreadySold": "The {car} has already been sold. Pick another car."
     }
   }
 }

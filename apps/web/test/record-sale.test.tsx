@@ -3,10 +3,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecordSaleScreen } from "@/components/showroom/record-sale";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { startFakeBackend } from "./support/fake-backend";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 import {
+  ACCORD,
   BUYER,
   C200,
   accordListing,
@@ -161,5 +162,88 @@ describe("Record a sale", () => {
       points: 2000,
       payments: [{ method: "bank_transfer", amountSen: 16870000, reference: "TT-0002" }],
     });
+  });
+
+  it("offers no discount to a buyer in Points Debt", async () => {
+    found({ pointsDebt: true });
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+
+    expect(
+      await screen.findByText("Chong Wai Mun (demo) has Points Debt, so there's no Points discount on this car."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
+
+  it("stops the slider at the cap and phrases a sale the server finds over it", async () => {
+    found({ spendablePoints: 52000 });
+    backend.on("POST /api/admin/showroom/sales/preview", (call) => ({
+      status: 200,
+      body: previewBody({
+        points: (call.body as { points: number }).points,
+        spendablePoints: 52000,
+        maxPoints: 40000,
+      }),
+    }));
+    backend.on("POST /api/admin/showroom/sales", problemReply("points-over-cap", 422));
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+
+    const slider = await screen.findByRole("slider", { name: "Points discount" });
+    expect(slider.getAttribute("max")).toBe("40000");
+    expect(
+      screen.getByText(
+        "Up to 40,000 of Chong Wai Mun (demo)'s 52,000 spendable Points can go on this car, in steps of 20 from 100.",
+      ),
+    ).toBeTruthy();
+
+    const payment = screen.getByRole("group", { name: "Payment 1" });
+    fireEvent.change(within(payment).getByRole("textbox", { name: "Amount (RM)" }), {
+      target: { value: "168800" },
+    });
+    fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0003" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+    expect(await screen.findByText("That's more Points than the car discount cap allows.")).toBeTruthy();
+    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+  });
+
+  it("starts from the car picked on the Listings page", async () => {
+    found();
+    renderInApp(<RecordSaleScreen listing={C200} />);
+    const cars = await screen.findByRole("radiogroup", { name: "Car" });
+    expect((within(cars).getByRole("radio", { name: C200_NAME }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("says so when the car asked for has already been sold", async () => {
+    renderInApp(<RecordSaleScreen listing={ACCORD} />);
+    expect(
+      await screen.findByText("The 2021 Honda Accord 1.5 TC-P has already been sold. Pick another car."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /Accord/ })).toBeNull();
+  });
+
+  it("drops a car someone else sold first, once the server refuses the sale", async () => {
+    found();
+    backend.on("POST /api/admin/showroom/sales", () => {
+      backend.on("GET /api/admin/showroom/listings", {
+        status: 200,
+        body: { listings: [civicListing(), listingBody({ status: "sold" })] },
+      });
+      return problemReply("listing-not-available", 422);
+    });
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+    const payment = await screen.findByRole("group", { name: "Payment 1" });
+    fireEvent.click(await within(payment).findByRole("button", { name: /^Use RM/ }));
+    fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0004" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
+
+    expect(
+      await screen.findByText("The 2021 Mercedes-Benz C200 Avantgarde has already been sold. Pick another car."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Record sale" })).toBeNull();
   });
 });

@@ -1668,7 +1668,20 @@
       "discount": "Diskaun Mata",
       "pointsDiscount": "Diskaun Mata",
       "noPoints": "{name} tidak mempunyai Mata yang cukup untuk diskaun.",
-      "pointsHint": "Sehingga {most} daripada {spendable} Mata {name} yang boleh dibelanjakan boleh digunakan untuk kereta ini, dalam langkah 20 bermula 100."
+      "pointsHint": "Sehingga {most} daripada {spendable} Mata {name} yang boleh dibelanjakan boleh digunakan untuk kereta ini, dalam langkah 20 bermula 100.",
+      "pointsDebt": "{name} mempunyai Hutang Mata, jadi tiada diskaun Mata untuk kereta ini.",
+      "problems": {
+        "points-over-cap": "Mata itu melebihi had diskaun kereta.",
+        "points-steps": "Mata digunakan untuk kereta dalam langkah 20, bermula 100.",
+        "points-debt": "Pembeli mempunyai Hutang Mata, jadi Mata tidak boleh digunakan untuk kereta ini.",
+        "not-enough-points": "Pembeli tidak mempunyai Mata sebanyak itu sekarang.",
+        "points-over-bill": "Mata itu melebihi apa yang diperlukan kereta ini.",
+        "voucher-not-usable": "Baucar itu tidak boleh digunakan lagi untuk kereta ini.",
+        "payments-mismatch": "Jumlah bayaran tidak sama dengan jumlah bersih. Semak dan cuba lagi.",
+        "listing-not-available": "Kereta ini baru sahaja dijual atau ditarik daripada jualan. Pilih kereta lain.",
+        "customer-exists": "Sudah ada Pelanggan dengan nombor ini. Cari mereka semula."
+      },
+      "alreadySold": "{car} sudah dijual. Pilih kereta lain."
     }
   }
 }

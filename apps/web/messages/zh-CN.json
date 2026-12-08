@@ -1668,7 +1668,20 @@
       "discount": "积分折扣",
       "pointsDiscount": "积分折扣",
       "noPoints": "{name} 的可用积分不够折扣。",
-      "pointsHint": "{name} 的 {spendable} 可用积分中，最多 {most} 可用于这辆车，以 20 为单位，至少 100。"
+      "pointsHint": "{name} 的 {spendable} 可用积分中，最多 {most} 可用于这辆车，以 20 为单位，至少 100。",
+      "pointsDebt": "{name} 有积分欠款，所以这辆车不能使用积分折扣。",
+      "problems": {
+        "points-over-cap": "积分超过了购车折扣上限。",
+        "points-steps": "购车积分以 20 为单位，至少 100。",
+        "points-debt": "买家有积分欠款，这辆车不能使用积分。",
+        "not-enough-points": "买家现在没有这么多可用积分。",
+        "points-over-bill": "积分超过了这辆车所需。",
+        "voucher-not-usable": "这张优惠券已不能用于这辆车。",
+        "payments-mismatch": "付款合计与净额不符。请核对后重试。",
+        "listing-not-available": "这辆车刚刚售出或已下架。请选择另一辆。",
+        "customer-exists": "已有客户使用这个电话号码。请重新查找。"
+      },
+      "alreadySold": "{car} 已经售出。请选择另一辆车。"
     }
   }
 }
