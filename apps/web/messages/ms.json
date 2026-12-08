@@ -208,14 +208,6 @@
     "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
     "refused": "Anda tiada akses kepada ini"
   },
-  "root": {
-    "heading": "Penjagaan premium untuk kereta harian",
-    "lead": "Penjagaan kereta di tiga Cawangan di Lembah Klang, dengan Mata untuk setiap Kerja melalui WG Club.",
-    "memberApp": "Buka WG Club",
-    "adminPortal": "Log masuk kakitangan",
-    "emptyTitle": "Harga dan Cawangan akan menyusul",
-    "emptyBody": "Menu harga dan waktu operasi Cawangan akan dibina kemudian."
-  },
   "club": {
     "signedInAs": "Telah log masuk",
     "nav": {
@@ -2009,5 +2001,200 @@
       "tests": "Ujian"
     },
     "either": "{a} atau {b}"
+  },
+  "public": {
+    "nav": {
+      "main": "Utama",
+      "menu": "Menu",
+      "prices": "Harga",
+      "branches": "Cawangan",
+      "cars": "Kereta (Wheelersgate)",
+      "club": "WG Club",
+      "book": "Tempah"
+    },
+    "hero": {
+      "photo": "Kereta yang baru disalut di bawah lampu bay WG Detailing",
+      "places": "Kota Damansara, Cheras dan Old Klang Road.",
+      "seePrices": "Lihat harga untuk kereta saya",
+      "carsForSale": "Kereta untuk dijual"
+    },
+    "prices": {
+      "title": "Apa yang kereta anda perlukan?",
+      "lead": "Pilih saiz. Harga sama di setiap cawangan.",
+      "size": "Saiz kereta",
+      "sizes": {
+        "S": {
+          "name": "Kecil",
+          "examples": "Myvi, Axia"
+        },
+        "M": {
+          "name": "Sederhana",
+          "examples": "Civic, Vios"
+        },
+        "L": {
+          "name": "Besar",
+          "examples": "CX-5, X50"
+        },
+        "XL": {
+          "name": "XL",
+          "examples": "Alphard, Vellfire"
+        }
+      },
+      "outside": "Luar",
+      "pickOne": "Pilih satu",
+      "addAny": "Tambah mana-mana",
+      "steps": {
+        "wash": {
+          "name": "Bersih",
+          "ticks": [
+            "Cucian tangan",
+            "Rim dan tayar",
+            "Vakum dalaman"
+          ]
+        },
+        "seal": {
+          "name": "Bersih + manik air",
+          "ticks": [
+            "Bersih, dengan Hydro Sealant",
+            "Melindungi berminggu-minggu"
+          ]
+        },
+        "polish": {
+          "name": "Kilat semula",
+          "ticks": [
+            "Calar halus digilap keluar"
+          ]
+        },
+        "ceramic": {
+          "name": "Kilat tahan lama",
+          "ticks": [
+            "Kilat semula, dengan seramik",
+            "Perlindungan paling lama kami"
+          ]
+        }
+      },
+      "shine": "Kilat {level} daripada 4",
+      "choose": "Pilih",
+      "chosen": "Dipilih",
+      "swirls": "Calar untuk {step}",
+      "light": "Calar ringan",
+      "deep": "Calar dalam",
+      "inside": "Dalam",
+      "fix": "Baiki masalah",
+      "extras": {
+        "sanitising": "Sanitasi dan nyahbau",
+        "dashboard_trim_carpet": "Papan pemuka, pintu dan karpet",
+        "leather_cleaning": "Tempat duduk kulit",
+        "fabric_cleaning": "Tempat duduk fabrik",
+        "headlight_restoration": "Lampu depan kabur",
+        "glass_watermark": "Kesan air pada kaca"
+      },
+      "film": "PPF dan filem tingkap",
+      "filmWhere": "Cheras dan Kota Damansara",
+      "from": "dari {price}",
+      "getQuote": "Dapatkan sebut harga",
+      "fullList": "Senarai harga penuh",
+      "service": "Servis",
+      "yourSize": "saiz anda",
+      "inspect": "Periksa.",
+      "inspectBody": "Kami bergambar kereta bersama anda.",
+      "recommend": "Cadang.",
+      "recommendBody": "Sebarang perubahan, anda setuju harga dahulu.",
+      "detail": "Detail.",
+      "detailBody": "Ikuti setiap langkah dalam WG Club.",
+      "bookLine": "Tempah dalam <club>WG Club</club>. Percuma, dan setiap lawatan memberi Mata.",
+      "emptyTitle": "Harga sedang dikemas kini",
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp buat masa ini."
+    },
+    "tray": {
+      "label": "Anggaran",
+      "count": "Anggaran · {count} servis",
+      "confirmed": "Disahkan semasa daftar masuk",
+      "clear": "Kosongkan",
+      "book": "Tempah dalam WG Club"
+    },
+    "handoff": {
+      "title": "Teruskan dalam WG Club",
+      "body": "WG Club ialah aplikasi ahli percuma WG Detailing. Log masuk dengan nombor telefon anda, kemudian pilih cawangan dan masa. Setiap lawatan memberi Mata.",
+      "carried": "Dibawa · {size}",
+      "estimate": "Anggaran {total}",
+      "continue": "Teruskan ke WG Club",
+      "notNow": "Bukan sekarang"
+    },
+    "branches": {
+      "title": "Cawangan",
+      "openNow": "Buka sekarang",
+      "opensToday": "Buka hari ini {time}",
+      "opensTomorrow": "Buka esok {time}",
+      "opensOn": "Buka {day} {time}",
+      "closed": "Tutup",
+      "daily": "Setiap hari",
+      "appointment": "Temu janji digalakkan",
+      "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
+      "noFilm": "Tiada kerja filem",
+      "whatsapp": "WhatsApp",
+      "map": "Peta",
+      "emptyTitle": "Tiada cawangan untuk ditunjukkan",
+      "emptyBody": "Butiran cawangan akan tiba."
+    },
+    "showroom": {
+      "title": "Kereta untuk dijual",
+      "who": "Wheelersgate Automotives, Kota Damansara",
+      "status": "Status",
+      "statuses": {
+        "available": "Ada",
+        "reserved": "Ditempah",
+        "sold": "Terjual",
+        "all": "Semua"
+      },
+      "showAll": "Tunjuk semua {count}",
+      "showFewer": "Tunjuk kurang",
+      "emptyTitle": "Tiada kereta di sini sekarang",
+      "emptyBody": "Cuba status lain.",
+      "km": "{km} km",
+      "close": "Tutup",
+      "mileage": "Perbatuan",
+      "body": "Badan",
+      "colour": "Warna",
+      "gearbox": "Kotak gear",
+      "buyers": "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.",
+      "ask": "Tanya tentang kereta ini",
+      "name": "Nama",
+      "phone": "Nombor telefon bimbit",
+      "testDrive": "Saya mahu pandu uji",
+      "send": "Hantar",
+      "nameMissing": "Masukkan nama anda supaya pasukan jualan tahu siapa yang perlu dihubungi.",
+      "phoneMissing": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 0000.",
+      "thanks": "Terima kasih, {name}. Wheelersgate Automotives akan membalas di WhatsApp.",
+      "problems": {
+        "invalid-phone": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 0000.",
+        "listing-not-available": "Kereta ini baru sahaja terjual.",
+        "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
+      }
+    },
+    "footer": {
+      "bookingTerms": "Terma Tempahan",
+      "credits": "Kredit foto",
+      "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini."
+    }
+  },
+  "roadmap": {
+    "title": "Pelan hala tuju",
+    "lead": "Demo ini merangkumi detailing, WG Club dan Bilik Pameran. Yang berikut akan datang seterusnya.",
+    "phase2": "Fasa 2",
+    "items": [
+      "Acara",
+      "Keistimewaan rakan kongsi",
+      "Langganan cucian",
+      "Penjejak aset IT dan vendor",
+      "Gerbang pembayaran sebenar",
+      "Penghantaran WhatsApp, SMS dan e-mel sebenar",
+      "API awam untuk pihak ketiga",
+      "Cache Redis, hanya jika ringkasan Postgres terlalu perlahan",
+      "Eksport senarai Pelanggan",
+      "Log masuk dua faktor untuk Pemilik",
+      "Senarai IP dibenarkan untuk Admin",
+      "Skrin kebenaran yang boleh disunting oleh Pemilik"
+    ]
   }
 }

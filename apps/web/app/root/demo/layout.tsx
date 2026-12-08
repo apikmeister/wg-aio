@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 
-export default async function PublicLayout({ children }: { children: ReactNode }) {
+export default async function DemoLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations("app");
   return (
     <>
