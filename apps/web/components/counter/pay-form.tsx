@@ -101,7 +101,7 @@ export function PayForm({
           />
         )}
         <PointsSlider
-          bill={bill}
+          balance={bill}
           most={choice.most(bill)}
           points={choice.points}
           onChange={choice.setPoints}

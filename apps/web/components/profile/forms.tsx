@@ -10,6 +10,7 @@ import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
 import { ScreenProblem } from "@/components/problem-state";
 import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { Choice } from "@/components/staff/widgets";
+import { Done } from "@/components/states";
 import { useTheme } from "@/components/theme";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { SIX_DIGITS } from "@/lib/format";
@@ -17,14 +18,6 @@ import { LOCALES } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 import { PROFILE_KEY } from "./queries";
 import type { StaffMe, StaffProfile } from "./queries";
-
-function Done({ children }: { children: string }) {
-  return (
-    <p role="status" className="text-sm font-semibold">
-      {children}
-    </p>
-  );
-}
 
 export function PasswordChange() {
   const t = useTranslations("profile.password");

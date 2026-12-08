@@ -10,7 +10,7 @@ import { ExtendSteps } from "@/components/board/extend-steps";
 import { RadioOption } from "@/components/customer-fields";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
-import { PhotoUpload } from "@/components/jobs/photo-upload";
+import { PhotoUpload } from "@/components/photo-upload";
 import { ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
@@ -166,7 +166,7 @@ function QualityCheck({ job }: { job: StaffJob }) {
         <p className="text-sm font-medium">{t("needAfterPhoto")}</p>
       )}
       <PhotoUpload
-        jobId={job.id}
+        ownerId={job.id}
         purpose="job_after"
         texts={{
           add: t("addAfterPhotos"),

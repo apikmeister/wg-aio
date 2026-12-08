@@ -11378,11 +11378,7 @@ export interface components {
             maxPoints: number;
             pointsSpent: number;
             pointsSpentValueSen: number;
-            pointsRule: {
-                step: number;
-                min: number;
-                senPerPoint: number;
-            };
+            pointsRule: components["schemas"]["PointsRule"];
             depositPaidSen: number;
             balancePaidSen: number;
             amountDueSen: number;
@@ -11423,6 +11419,11 @@ export interface components {
             expiresAt: string;
             valueSen: number;
             maxPoints: number;
+        };
+        PointsRule: {
+            step: number;
+            min: number;
+            senPerPoint: number;
         };
         JobPayment: {
             /** Format: uuid */
@@ -13185,6 +13186,7 @@ export interface components {
             pointsToEarn: number;
             spendablePoints: number;
             maxPoints: number;
+            pointsRule: components["schemas"]["PointsRule"];
         };
         SaleChoice: {
             /** Format: uuid */

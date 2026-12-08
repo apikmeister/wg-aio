@@ -5,6 +5,11 @@ import { jsonBody } from "../request.js";
 import { IdParams } from "../shared.js";
 import { Translated } from "./public.js";
 
+// Points go in steps of `step`, at least `min` at a time
+export const PointsRule = z
+  .strictObject({ step: z.number().int(), min: z.number().int(), senPerPoint: z.number().int() })
+  .openapi("PointsRule");
+
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
   content: { "application/json": { schema } },
@@ -56,8 +61,7 @@ export const JobBill = z
     maxPoints: z.number().int(),
     pointsSpent: z.number().int(),
     pointsSpentValueSen: z.number().int(),
-    // Points go in steps of `step`, at least `min` at a time
-    pointsRule: z.strictObject({ step: z.number().int(), min: z.number().int(), senPerPoint: z.number().int() }),
+    pointsRule: PointsRule,
     depositPaidSen: z.number().int(),
     balancePaidSen: z.number().int(),
     amountDueSen: z.number().int(),

@@ -4,6 +4,7 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { Phone } from "./auth.js";
+import { PointsRule } from "./bill.js";
 import { Translated } from "./public.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -275,6 +276,7 @@ export const SalePreview = z
     spendablePoints: z.number().int(),
     // the most the buyer can spend on this car: spendable, stepped and capped
     maxPoints: z.number().int(),
+    pointsRule: PointsRule,
   })
   .openapi("SalePreview");
 

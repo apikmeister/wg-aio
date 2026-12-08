@@ -6,7 +6,7 @@ import { Alert, Button, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Fact, Facts } from "@/components/check-in/parts";
+import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
@@ -17,7 +17,7 @@ import { formatMytRange } from "@/lib/demo-time";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob, DetailerStage } from "@/lib/jobs";
 import { usePhotoLinks } from "@/lib/photo-links";
-import { PHOTO_TYPES, takePicked, uploadJobPhoto } from "@/lib/uploads";
+import { PHOTO_TYPES, takePicked, uploadPhoto } from "@/lib/uploads";
 import { myJobsKey } from "./my-jobs-screen";
 import { StepDots, vehicleLine } from "./parts";
 
@@ -176,7 +176,7 @@ function useJobUpload(jobId: string, purpose: "job_progress" | "job_problem") {
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
       const ids: string[] = [];
-      for (const file of files) ids.push((await uploadJobPhoto(jobId, file, purpose)).id);
+      for (const file of files) ids.push((await uploadPhoto(jobId, file, purpose)).id);
       return ids;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: jobKey(jobId) }),

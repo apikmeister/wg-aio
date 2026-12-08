@@ -2,7 +2,7 @@ import type { ChangeEvent } from "react";
 import type { paths } from "@wg/contract/client";
 import { api, dataOrThrow } from "@/lib/api/browser";
 
-export type JobPhotoPurpose = NonNullable<
+export type UploadPurpose = NonNullable<
   paths["/api/admin/uploads"]["post"]["requestBody"]
 >["content"]["application/json"]["purpose"];
 
@@ -39,11 +39,11 @@ async function shrunk(file: File): Promise<Blob> {
 }
 
 // ask for a presigned POST, send the file straight to the bucket, then have the backend check it
-export async function uploadJobPhoto(jobId: string, file: File, purpose: JobPhotoPurpose) {
+export async function uploadPhoto(ownerId: string, file: File, purpose: UploadPurpose) {
   const blob = await shrunk(file);
   const contentType = blob === file ? (file.type as PhotoType) : "image/jpeg";
   const presigned = await dataOrThrow(
-    api.POST("/api/admin/uploads", { body: { purpose, ownerId: jobId, contentType, bytes: blob.size } }),
+    api.POST("/api/admin/uploads", { body: { purpose, ownerId, contentType, bytes: blob.size } }),
   );
   const form = new FormData();
   for (const [name, value] of Object.entries(presigned.fields)) form.append(name, value);

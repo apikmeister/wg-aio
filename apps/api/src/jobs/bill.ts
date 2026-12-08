@@ -20,7 +20,7 @@ import {
   service,
   voucher,
 } from "../db/schema/index.js";
-import { POINTS_MIN, POINTS_STEP, SEN_PER_POINT } from "../points.js";
+import { POINTS_MIN, POINTS_RULE, POINTS_STEP, SEN_PER_POINT } from "../points.js";
 import { discountPctFor, tierDiscountSen } from "../tier-discount.js";
 
 type Reader = Pick<Db, "select">;
@@ -298,7 +298,7 @@ export function billView(bill: Bill, chosen?: Chosen) {
     maxPoints: maxPoints(bill),
     pointsSpent: bill.pointsSpent,
     pointsSpentValueSen: bill.pointsSpent * SEN_PER_POINT,
-    pointsRule: { step: POINTS_STEP, min: POINTS_MIN, senPerPoint: SEN_PER_POINT },
+    pointsRule: POINTS_RULE,
     depositPaidSen: bill.depositPaidSen,
     balancePaidSen: bill.balancePaidSen,
     amountDueSen: amountDue(bill),

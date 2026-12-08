@@ -104,7 +104,7 @@ function PayBill({ bill, choice, repricing }: { bill: JobBill; choice: BillChoic
       )}
 
       <PointsSlider
-        bill={bill}
+        balance={bill}
         most={choice.most(bill)}
         points={choice.points}
         onChange={choice.setPoints}

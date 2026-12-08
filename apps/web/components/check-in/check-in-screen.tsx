@@ -18,6 +18,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { SIZE_CLASSES } from "@wg/contract/client";
+import { Fact, Facts } from "@/components/facts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -28,7 +29,6 @@ import { formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
 import { toIdentifier } from "@/lib/phone";
 import { CheckedInJob } from "./checked-in-job";
-import { Fact, Facts } from "./parts";
 import { QrScanner } from "./qr-scanner";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
