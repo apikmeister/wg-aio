@@ -6,7 +6,6 @@ import { enquiryRoutes } from "./enquiries.js";
 import { listingRoutes } from "./listings.js";
 import { saleRoutes } from "./sales.js";
 
-// Listings, Enquiries and recording a car sale
 export function showroomRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   listingRoutes(app, deps);
   enquiryRoutes(app, config, deps);

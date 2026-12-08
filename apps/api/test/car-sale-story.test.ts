@@ -7,7 +7,7 @@ import { DEMO, gatedApp } from "./demo-support.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
-// beat 8 on the seeded story: Marcus sells Tan Mei Ling the C200, and she has no record yet
+// the seeded story: Marcus sells Tan Mei Ling the C200, and she has no record yet
 const pg = useDb();
 let resetService: DemoReset;
 const t = gatedApp(pg, () => ({ demoReset: (ctx) => resetService(ctx), storage: memoryStorage().storage }));
@@ -34,7 +34,7 @@ beforeAll(async () => {
   marcus = sessionCookie(res)!;
 }, 120_000);
 
-describe("beat 8: a car sale", () => {
+describe("the car sale in the demo story", () => {
   it("sells Tan Mei Ling the C200 at full price: 1,688 Automotives Points, Pending until 26 Dec, still Silver", async () => {
     const as = { cookie: marcus };
     const available = await t.get("admin", "/api/admin/showroom/listings?status=available", as);

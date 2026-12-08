@@ -259,9 +259,9 @@ export const SEED_CHECKS: Check[] = [
     },
   },
   {
-    name: "Beat 8 sale",
+    name: "Tan's C200",
     run: (q, now) =>
-      throwaway(q, "beat8", async (db) => {
+      throwaway(q, "tan_c200", async (db) => {
         const tan = persona("tan");
         const [buyer] = await db
           .insert(customer)

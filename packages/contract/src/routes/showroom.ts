@@ -171,7 +171,6 @@ export const SaleChoice = z
       .min(0)
       .max(10_000_000)
       .openapi({ description: "0, or steps of 20 from 100, up to the car discount cap" }),
-    // an Automotives Voucher of the buyer's
     voucherId: z.uuid().optional(),
   })
   .openapi("SaleChoice");
@@ -180,7 +179,6 @@ export const CarSalePaymentBody = z
   .strictObject({
     method: z.enum(CAR_SALE_METHODS),
     amountSen: z.number().int().min(1).max(1_000_000_000),
-    // the bank or financier's reference
     reference: z.string().trim().min(1).max(100),
   })
   .openapi("CarSalePaymentBody");
@@ -221,7 +219,6 @@ export const CarSaleRecorded = z
     voucher: SaleVoucher,
     netSen: z.number().int(),
     pointsEarned: z.number().int(),
-    // Pending until then
     pointsAvailableAt: z.iso.datetime(),
     soldAt: z.iso.datetime(),
     payments: z.array(
