@@ -16,14 +16,14 @@ type Texts = {
   failed: string;
 };
 
-// picks photos, sends each straight to the bucket, then lets the screen reload what the server kept
+// picks photos for a Job or a Listing, sends each straight to the bucket, then lets the screen reload what the server kept
 export function PhotoUpload({
-  jobId,
+  ownerId,
   purpose,
   texts,
   onSettled,
 }: {
-  jobId: string;
+  ownerId: string;
   purpose: JobPhotoPurpose;
   texts: Texts;
   onSettled: () => Promise<unknown>;
@@ -36,7 +36,7 @@ export function PhotoUpload({
     mutationFn: async (files: File[]) => {
       setProgress({ done: 0, total: files.length });
       for (const [i, file] of files.entries()) {
-        await uploadJobPhoto(jobId, file, purpose);
+        await uploadJobPhoto(ownerId, file, purpose);
         setProgress({ done: i + 1, total: files.length });
       }
     },

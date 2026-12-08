@@ -102,7 +102,7 @@ function BeforePhotos({ data }: { data: CheckInJob }) {
       )}
       {open && (
         <PhotoUpload
-          jobId={data.job.id}
+          ownerId={data.job.id}
           purpose="job_before"
           texts={{
             add: t("addPhotos"),

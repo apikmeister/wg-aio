@@ -166,7 +166,7 @@ function QualityCheck({ job }: { job: StaffJob }) {
         <p className="text-sm font-medium">{t("needAfterPhoto")}</p>
       )}
       <PhotoUpload
-        jobId={job.id}
+        ownerId={job.id}
         purpose="job_after"
         texts={{
           add: t("addAfterPhotos"),
