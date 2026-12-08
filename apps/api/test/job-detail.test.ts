@@ -258,3 +258,14 @@ describe("a locked Manager PIN", () => {
     expect(await res.json()).toMatchObject({ type: "/problems/pin-locked", retryAfterSeconds: 600 });
   });
 });
+
+describe("the bill", () => {
+  it("says how Points are spent, so no screen has to know", async () => {
+    const { m, job } = await storyJob();
+    const rule = { step: 20, min: 100, senPerPoint: 5 };
+    const admin = await t.get("admin", `/api/admin/jobs/${job.id}/bill`, { cookie: staff.desk.cookie });
+    expect(((await admin.json()) as { bill: unknown }).bill).toMatchObject({ pointsRule: rule });
+    const club = await t.get("club", `/api/club/jobs/${job.id}/bill`, { cookie: m.cookie });
+    expect(await club.json()).toMatchObject({ pointsRule: rule });
+  });
+});

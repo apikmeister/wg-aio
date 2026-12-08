@@ -55,6 +55,8 @@ export const JobBill = z
     // without a Voucher; 0 when no Points can be spent
     maxPoints: z.number().int(),
     pointsSpent: z.number().int(),
+    // Points go in steps of `step`, at least `min` at a time
+    pointsRule: z.strictObject({ step: z.number().int(), min: z.number().int(), senPerPoint: z.number().int() }),
     depositPaidSen: z.number().int(),
     balancePaidSen: z.number().int(),
     amountDueSen: z.number().int(),

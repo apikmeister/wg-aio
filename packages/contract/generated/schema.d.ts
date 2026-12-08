@@ -9240,6 +9240,11 @@ export interface components {
             pointsDebt: boolean;
             maxPoints: number;
             pointsSpent: number;
+            pointsRule: {
+                step: number;
+                min: number;
+                senPerPoint: number;
+            };
             depositPaidSen: number;
             balancePaidSen: number;
             amountDueSen: number;

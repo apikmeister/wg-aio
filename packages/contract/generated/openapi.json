@@ -1271,6 +1271,26 @@
           "pointsSpent": {
             "type": "integer"
           },
+          "pointsRule": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "senPerPoint": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "step",
+              "min",
+              "senPerPoint"
+            ],
+            "additionalProperties": false
+          },
           "depositPaidSen": {
             "type": "integer"
           },
@@ -1296,6 +1316,7 @@
           "pointsDebt",
           "maxPoints",
           "pointsSpent",
+          "pointsRule",
           "depositPaidSen",
           "balancePaidSen",
           "amountDueSen"

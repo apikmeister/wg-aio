@@ -289,6 +289,7 @@ export function billView(bill: Bill) {
     pointsDebt: bill.pointsDebt,
     maxPoints: maxPoints(bill),
     pointsSpent: bill.pointsSpent,
+    pointsRule: { step: POINTS_STEP, min: POINTS_MIN, senPerPoint: SEN_PER_POINT },
     depositPaidSen: bill.depositPaidSen,
     balancePaidSen: bill.balancePaidSen,
     amountDueSen: amountDue(bill),
