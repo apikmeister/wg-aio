@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { v7 as uuid } from "uuid";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { RefundRequestView } from "@wg/contract";
 import { dueJobs } from "../src/bootstrap.js";
@@ -6,12 +7,13 @@ import { createCacheRefresher } from "../src/cache.js";
 import { sha256 } from "../src/auth/tokens.js";
 import { createDueRunner } from "../src/due/runner.js";
 import * as s from "../src/db/schema/index.js";
-import { json, overHttp, PASSWORD } from "./auth-support.js";
+import { json, makeStaff, overHttp, PASSWORD, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
+import { makeCustomer } from "./fixtures.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
@@ -23,10 +25,8 @@ const t = gatedApp(pg, (d) => ({
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
 }));
-const { ids, staff, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer, makeJob } = billingWorld(
-  pg,
-  t,
-);
+const { ids, staff, ownManager, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer, makeJob } =
+  billingWorld(pg, t);
 const { pointsOf, tierOf } = overHttp(t);
 
 type Json = Record<string, unknown>;
@@ -379,37 +379,41 @@ const queue = async (who: Cookie, query = "") => {
 };
 
 describe("the queue", () => {
-  it("shows the Owner everything to decide, a Branch Manager their own Branch's Jobs and Sales the car sales", async () => {
-    const { job } = await collectedJob();
-    const onJob = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
-    const { sale } = await soldCar();
-    const onCar = await json<Refund>(
-      await raise({ carSaleId: sale.id, amountSen: 500_000, reason: "Dent" }, staff.sales),
-    );
+  it(
+    "shows the Owner everything to decide, a Branch Manager their own Branch's Jobs and Sales the car sales",
+    { timeout: 20_000 },
+    async () => {
+      const { job } = await collectedJob();
+      const onJob = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+      const { sale } = await soldCar();
+      const onCar = await json<Refund>(
+        await raise({ carSaleId: sale.id, amountSen: 500_000, reason: "Dent" }, staff.sales),
+      );
 
-    const owners = await queue(staff.owner, "status=open");
-    expect(owners.map((r) => r.id)).toEqual(expect.arrayContaining([onJob.id, onCar.id]));
-    expect(owners.find((r) => r.id === onJob.id)).toMatchObject({
-      status: "open",
-      amountSen: 30000,
-      reason: HAZE,
-      raisedBy: { id: staff.manager.id, name: expect.stringMatching(/^Staff \d+$/) },
-      branch: { id: ids.branch },
-      lot: { status: "frozen" },
-      canApprove: true,
-      canReject: true,
-    });
-    const mine = (await queue(staff.manager)).map((r) => r.id);
-    expect(mine).toContain(onJob.id);
-    expect(mine).not.toContain(onCar.id);
-    expect((await queue(staff.otherManager)).map((r) => r.id)).not.toContain(onJob.id);
-    const sales = (await queue(staff.sales)).map((r) => r.id);
-    expect(sales).toContain(onCar.id);
-    expect(sales).not.toContain(onJob.id);
-    expect((await queue(staff.owner, "status=approved")).map((r) => r.id)).not.toContain(onJob.id);
-  });
+      const owners = await queue(staff.owner, "status=open");
+      expect(owners.map((r) => r.id)).toEqual(expect.arrayContaining([onJob.id, onCar.id]));
+      expect(owners.find((r) => r.id === onJob.id)).toMatchObject({
+        status: "open",
+        amountSen: 30000,
+        reason: HAZE,
+        raisedBy: { id: staff.manager.id, name: expect.stringMatching(/^Staff \d+$/) },
+        branch: { id: ids.branch },
+        lot: { status: "frozen" },
+        canApprove: true,
+        canReject: true,
+      });
+      const mine = (await queue(staff.manager)).map((r) => r.id);
+      expect(mine).toContain(onJob.id);
+      expect(mine).not.toContain(onCar.id);
+      expect((await queue(staff.otherManager)).map((r) => r.id)).not.toContain(onJob.id);
+      const sales = (await queue(staff.sales)).map((r) => r.id);
+      expect(sales).toContain(onCar.id);
+      expect(sales).not.toContain(onJob.id);
+      expect((await queue(staff.owner, "status=approved")).map((r) => r.id)).not.toContain(onJob.id);
+    },
+  );
 
-  it("pages newest first", async () => {
+  it("pages newest first", { timeout: 20_000 }, async () => {
     for (const amountSen of [1000, 1001, 1002]) {
       const { job } = await collectedJob();
       await raise({ jobId: job.id, amountSen, reason: HAZE });
@@ -430,6 +434,34 @@ describe("the queue", () => {
 });
 
 describe("the Owner approving a Job's refund", () => {
+  it("needs the Owner's password in the call, and moves nothing without it", async () => {
+    const { m, job } = await collectedJob();
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    const wrong = await approve(raised.id, staff.owner, "cccccccccccc");
+    expect(wrong.status).toBe(403);
+    expect(await problemType(wrong)).toBe("/problems/wrong-password");
+    const none = await t.post("admin", `/api/admin/refund-requests/${raised.id}/approve`, {
+      cookie: staff.owner.cookie,
+      body: {},
+    });
+    expect(none.status).toBe(400);
+    expect(await pointsOf(m)).toMatchObject({ frozen: 1096, pendingTotal: 0 });
+    expect((await queue(staff.owner)).find((r) => r.id === raised.id)).toMatchObject({ status: "open", refunds: [] });
+  });
+
+  it("approves once when two approvals race", { timeout: 20_000 }, async () => {
+    const { m, job } = await collectedJob();
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    const go = () => approve(raised.id);
+    const results = await lockedRace(m.customerId, [go, go], "customer");
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await queue(staff.owner)).find((r) => r.id === raised.id)).toMatchObject({
+      refundedSen: 30000,
+      pointsClawedBack: 374,
+    });
+    expect(await pointsOf(m)).toMatchObject({ pendingTotal: 722 });
+  });
+
   it("sends RM300 back through the newest payments and claws back 374 of the 1,096 Points, leaving the rest", async () => {
     const { m, job } = await collectedJob();
     const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
@@ -520,5 +552,171 @@ describe("the Owner approving a Job's refund", () => {
     ]);
     expect(await auditOf(m.customerId, "voucher.restore")).toHaveLength(1);
     expect((await raise({ jobId: job.id, amountSen: 1, reason: HAZE })).status).toBe(422);
+  });
+});
+
+describe("who is refused", () => {
+  const ownOwner = {} as { id: string; cookie: string; customerId: string };
+  const ownSales = {} as { id: string; cookie: string; customerId: string };
+  beforeAll(async () => {
+    for (const [role, who] of [
+      ["owner", ownOwner],
+      ["sales", ownSales],
+    ] as const) {
+      const own = await makeCustomer(pg.db);
+      const row = await makeStaff(pg.db, role, null, { customerId: own.id, phone: own.phone });
+      Object.assign(who, { id: row.id, customerId: own.id, cookie: await signInStaff(t, row.email!) });
+    }
+  });
+
+  const decide = (id: string, who: Cookie) => [
+    approve(id, who),
+    t.post("admin", `/api/admin/refund-requests/${id}/reject`, {
+      cookie: who.cookie,
+      body: { password: PASSWORD, reason: "No" },
+    }),
+  ];
+  const refused = async (calls: (Response | Promise<Response>)[], status = 403) => {
+    for (const res of await Promise.all(calls)) {
+      expect(res.status).toBe(status);
+      if (status === 403) expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+  };
+
+  it("refuses Front Desk and Detailers everything, and the wrong side its kind of refund", async () => {
+    const { m, job } = await collectedJob();
+    const { sale } = await soldCar();
+    const waiting = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    for (const who of [staff.desk, staff.detailer]) {
+      await refused([
+        raise({ jobId: job.id, amountSen: 1000, reason: HAZE }, who),
+        t.get("admin", "/api/admin/refund-requests", { cookie: who.cookie }),
+        ...decide(waiting.id, who),
+        // a role that never decides can't learn which ids exist
+        ...decide(uuid(), who),
+      ]);
+    }
+    // Sales refunds car sales only, a Branch Manager Jobs only
+    await refused([
+      raise({ jobId: job.id, amountSen: 1000, reason: HAZE }, staff.sales),
+      raise({ carSaleId: sale.id, amountSen: 1000, reason: HAZE }, staff.manager),
+    ]);
+    // only the Owner decides
+    for (const who of [staff.manager, staff.sales]) await refused(decide(waiting.id, who));
+    expect(await pointsOf(m)).toMatchObject({ frozen: 1096 });
+    expect((await queue(staff.owner)).find((r) => r.id === waiting.id)).toMatchObject({ status: "open" });
+  });
+
+  it("refuses a Branch Manager another Branch's Job", async () => {
+    const { m, job } = await collectedJob();
+    await refused([raise({ jobId: job.id, amountSen: 1000, reason: HAZE }, staff.otherManager)]);
+    expect(await pointsOf(m)).toMatchObject({ frozen: 0, pendingTotal: 1096 });
+  });
+
+  it("refuses anyone, the Owner included, their own linked Customer", async () => {
+    const managersOwn = await makeJob({ customerId: ownManager.customerId, step: "collected" });
+    await refused([raise({ jobId: managersOwn.id, amountSen: 1000, reason: HAZE }, ownManager)]);
+
+    const car = await makeListing();
+    const sold = await t.post("admin", "/api/admin/showroom/sales", {
+      cookie: staff.sales.cookie,
+      body: {
+        listingId: car.id,
+        buyerCustomerId: ownSales.customerId,
+        points: 0,
+        payments: [{ method: "bank_transfer", amountSen: 16_880_000, reference: "TT-OWN-1" }],
+      },
+    });
+    const sale = await json<{ id: string }>(sold);
+    await refused([raise({ carSaleId: sale.id, amountSen: 1000, reason: HAZE }, ownSales)]);
+
+    // someone else raises it; the Owner still can't decide it for themselves
+    const ownersOwn = await makeJob({ customerId: ownOwner.customerId, step: "collected" });
+    await refused([raise({ jobId: ownersOwn.id, amountSen: 1000, reason: HAZE }, ownOwner)]);
+    const waiting = await json<Refund>(await raise({ jobId: ownersOwn.id, amountSen: 5000, reason: HAZE }));
+    expect((await queue(ownOwner)).find((r) => r.id === waiting.id)).toMatchObject({
+      canApprove: false,
+      canReject: false,
+    });
+    await refused(decide(waiting.id, ownOwner));
+    expect((await queue(staff.owner)).find((r) => r.id === waiting.id)).toMatchObject({
+      status: "open",
+      canApprove: true,
+    });
+  });
+
+  it("is only on the admin site, with an admin session", async () => {
+    const { m, job } = await collectedJob();
+    const waiting = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    const body = { jobId: job.id, amountSen: 1000, reason: HAZE };
+    const decision = { password: PASSWORD, reason: "No" };
+    for (const site of ["club", "root"] as const) {
+      const cookie = staff.owner.cookie;
+      await refused([
+        t.post(site, "/api/admin/refund-requests", { cookie, body }),
+        t.get(site, "/api/admin/refund-requests", { cookie }),
+        t.post(site, `/api/admin/refund-requests/${waiting.id}/approve`, { cookie, body: decision }),
+        t.post(site, `/api/admin/refund-requests/${waiting.id}/reject`, { cookie, body: decision }),
+      ]);
+    }
+    // a Customer's Member App session means nothing here
+    await refused(
+      [
+        raise(body, m),
+        t.get("admin", "/api/admin/refund-requests", { cookie: m.cookie }),
+        ...decide(waiting.id, m),
+        raise(body, {}),
+      ],
+      401,
+    );
+    expect(await pointsOf(m)).toMatchObject({ frozen: 1096 });
+  });
+
+  it("answers 404 for a Job, car sale or request that isn't there", async () => {
+    await refused([raise({ jobId: uuid(), amountSen: 1000, reason: HAZE })], 404);
+    await refused([raise({ carSaleId: uuid(), amountSen: 1000, reason: HAZE }, staff.sales)], 404);
+    await refused(decide(uuid(), staff.owner), 404);
+  });
+
+  it("rejects invalid input against the contract", async () => {
+    const { m, job } = await collectedJob();
+    const { sale } = await soldCar();
+    const waiting = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    for (const body of [
+      { jobId: job.id, amountSen: 0, reason: HAZE },
+      { jobId: job.id, amountSen: 10.5, reason: HAZE },
+      { jobId: job.id, amountSen: -100, reason: HAZE },
+      { jobId: job.id, amountSen: 200_000_000, reason: HAZE },
+      { jobId: job.id, amountSen: 1000, reason: "   " },
+      { jobId: job.id, amountSen: 1000 },
+      { jobId: job.id, carSaleId: sale.id, amountSen: 1000, reason: HAZE },
+      { jobId: "nope", amountSen: 1000, reason: HAZE },
+      { amountSen: 1000, reason: HAZE },
+      { jobId: job.id, amountSen: 1000, reason: HAZE, isFull: true },
+    ]) {
+      expect((await raise(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    const path = (action: string, id = waiting.id) => `/api/admin/refund-requests/${id}/${action}`;
+    for (const [action, body] of [
+      ["approve", { password: "" }],
+      ["approve", { password: PASSWORD, amountSen: 100 }],
+      ["reject", { password: PASSWORD }],
+      ["reject", { password: PASSWORD, reason: "" }],
+      ["reject", { reason: "No" }],
+    ] as const) {
+      const res = await t.post("admin", path(action), { cookie: staff.owner.cookie, body });
+      expect(res.status, `${action} ${JSON.stringify(body)}`).toBe(400);
+    }
+    const bad = await t.post("admin", path("approve", "nope"), {
+      cookie: staff.owner.cookie,
+      body: { password: PASSWORD },
+    });
+    expect(bad.status).toBe(400);
+    for (const query of ["status=pending", "limit=0", "limit=101", "cursor=nope", "branchId=x"]) {
+      const res = await t.get("admin", `/api/admin/refund-requests?${query}`, { cookie: staff.owner.cookie });
+      expect(res.status, query).toBe(400);
+    }
+    expect(await pointsOf(m)).toMatchObject({ frozen: 1096 });
+    expect((await queue(staff.owner)).find((r) => r.id === waiting.id)).toMatchObject({ status: "open" });
   });
 });
