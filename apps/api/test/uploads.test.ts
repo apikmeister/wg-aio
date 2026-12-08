@@ -366,7 +366,6 @@ describe("invalid input", () => {
       ["bytes as text", { ...good(), bytes: "1000" }],
       ["a target that isn't a uuid", { ...good(), ownerId: "job-1" }],
       ["an unknown purpose", { ...good(), purpose: "avatar" }],
-      ["a Listing photo, not wired yet", { ...good(), purpose: "listing" }],
       ["a Quotation Request photo, not wired yet", { ...good(), purpose: "quotation_request" }],
       ["not an object", ["job_before"]],
     ];
@@ -375,7 +374,7 @@ describe("invalid input", () => {
       expect(res.status, what).toBe(400);
       expect(await res.json(), what).toMatchObject({ type: "/problems/validation" });
     }
-    const res = await ask(manager, { ...good(), purpose: "listing" });
+    const res = await ask(manager, { ...good(), purpose: "quotation_request" });
     expect(((await res.json()) as { errors: { path: string }[] }).errors).toEqual([
       { path: "purpose", message: expect.any(String) },
     ]);
