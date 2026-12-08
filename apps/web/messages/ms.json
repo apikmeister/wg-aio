@@ -1779,5 +1779,83 @@
   "phoneLinks": {
     "call": "Hubungi {phone}",
     "whatsapp": "WhatsApp {phone}"
+  },
+  "audit": {
+    "title": "Log audit",
+    "lead": "Setiap tindakan yang direkod, terkini dahulu. Hari mengikut Jam Demo; masa sebenar di sebelahnya.",
+    "entries": "Catatan",
+    "system": "Sistem",
+    "demoAt": "Jam Demo: {time}",
+    "realAt": "Masa sebenar: {time}",
+    "actions": {
+      "points": {
+        "earn": "Mata diperoleh",
+        "spend": "Mata dibelanjakan",
+        "expire": "Mata luput",
+        "available": "Mata sedia dibelanjakan",
+        "adjust": "Mata dilaraskan",
+        "adjustment_request": "Pelarasan dimohon",
+        "adjustment_reject": "Pelarasan ditolak"
+      },
+      "booking": {
+        "create": "Tempahan dibuat",
+        "move": "Tempahan dipindahkan",
+        "auto_move": "Tempahan dipindahkan secara automatik",
+        "reschedule": "Tempahan dijadual semula",
+        "no_show": "Tidak hadir",
+        "cancel": "Tempahan dibatalkan"
+      },
+      "job": {
+        "check_in": "Daftar masuk",
+        "assign": "Detailer ditugaskan",
+        "step": "Langkah Kerja",
+        "extend": "Kerja dilanjutkan",
+        "qc": "QC",
+        "collect": "Diambil"
+      },
+      "payment": {
+        "record": "Bayaran direkod",
+        "void": "Bayaran dibatalkan",
+        "refund": "Bayaran balik"
+      },
+      "customer": {
+        "view": "Profil Pelanggan dibuka"
+      },
+      "auth": {
+        "sign_in": "Log masuk",
+        "sign_in_failed": "Log masuk gagal",
+        "locked": "Dikunci",
+        "sessions_revoked": "Sesi ditamatkan"
+      },
+      "staff": {
+        "role_changed": "Peranan ditukar"
+      },
+      "demo": {
+        "reset": "Demo ditetapkan semula",
+        "clock_move": "Jam Demo dianjak"
+      }
+    },
+    "showDetails": "Tunjuk butiran",
+    "hideDetails": "Sembunyi butiran",
+    "before": "Sebelum",
+    "after": "Selepas",
+    "nothingRecorded": "Tiada yang direkod",
+    "reason": "Sebab: {reason}",
+    "approvedBy": "Diluluskan oleh {name}",
+    "someone": "seseorang",
+    "day": "Hari",
+    "everyDay": "Semua hari",
+    "action": "Tindakan",
+    "allActions": "Semua tindakan",
+    "filters": "Penapis",
+    "personFilter": "Orang: {name}",
+    "customerFilter": "Pelanggan: {name}",
+    "clearPerson": "Kosongkan orang",
+    "clearCustomer": "Kosongkan Pelanggan",
+    "onlyPerson": "Hanya catatan oleh {name}",
+    "onlyCustomer": "Hanya catatan tentang {name}",
+    "older": "Muat catatan lebih lama",
+    "emptyTitle": "Tiada catatan yang sepadan",
+    "emptyBody": "Cuba hari lain, atau kosongkan penapis."
   }
 }

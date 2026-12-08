@@ -1778,5 +1778,83 @@
   "phoneLinks": {
     "call": "Call {phone}",
     "whatsapp": "WhatsApp {phone}"
+  },
+  "audit": {
+    "title": "Audit log",
+    "lead": "Every recorded action, newest first. Days follow the Demo Clock; the real time sits beside it.",
+    "entries": "Entries",
+    "system": "System",
+    "demoAt": "Demo Clock: {time}",
+    "realAt": "Real time: {time}",
+    "actions": {
+      "points": {
+        "earn": "Points earned",
+        "spend": "Points spent",
+        "expire": "Points expired",
+        "available": "Points ready to spend",
+        "adjust": "Points adjusted",
+        "adjustment_request": "Adjustment requested",
+        "adjustment_reject": "Adjustment rejected"
+      },
+      "booking": {
+        "create": "Booking made",
+        "move": "Booking moved",
+        "auto_move": "Booking moved automatically",
+        "reschedule": "Booking rescheduled",
+        "no_show": "No-show",
+        "cancel": "Booking cancelled"
+      },
+      "job": {
+        "check_in": "Checked in",
+        "assign": "Detailer assigned",
+        "step": "Job step",
+        "extend": "Job extended",
+        "qc": "QC",
+        "collect": "Collected"
+      },
+      "payment": {
+        "record": "Payment recorded",
+        "void": "Payment voided",
+        "refund": "Refund"
+      },
+      "customer": {
+        "view": "Customer profile opened"
+      },
+      "auth": {
+        "sign_in": "Signed in",
+        "sign_in_failed": "Sign-in failed",
+        "locked": "Locked out",
+        "sessions_revoked": "Sessions ended"
+      },
+      "staff": {
+        "role_changed": "Role changed"
+      },
+      "demo": {
+        "reset": "Demo reset",
+        "clock_move": "Demo Clock moved"
+      }
+    },
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "before": "Before",
+    "after": "After",
+    "nothingRecorded": "Nothing recorded",
+    "reason": "Reason: {reason}",
+    "approvedBy": "Approved by {name}",
+    "someone": "someone",
+    "day": "Day",
+    "everyDay": "Every day",
+    "action": "Action",
+    "allActions": "All actions",
+    "filters": "Filters",
+    "personFilter": "Person: {name}",
+    "customerFilter": "Customer: {name}",
+    "clearPerson": "Clear person",
+    "clearCustomer": "Clear Customer",
+    "onlyPerson": "Only {name}'s entries",
+    "onlyCustomer": "Only entries about {name}",
+    "older": "Load older entries",
+    "emptyTitle": "No entries match",
+    "emptyBody": "Try another day, or clear a filter."
   }
 }

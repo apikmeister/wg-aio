@@ -1779,5 +1779,83 @@
   "phoneLinks": {
     "call": "致电 {phone}",
     "whatsapp": "WhatsApp {phone}"
+  },
+  "audit": {
+    "title": "审计日志",
+    "lead": "所有已记录的操作，最新的在前。日期按演示时钟计算，旁边显示真实时间。",
+    "entries": "记录",
+    "system": "系统",
+    "demoAt": "演示时钟：{time}",
+    "realAt": "真实时间：{time}",
+    "actions": {
+      "points": {
+        "earn": "获得积分",
+        "spend": "使用积分",
+        "expire": "积分过期",
+        "available": "积分可用",
+        "adjust": "积分调整",
+        "adjustment_request": "申请积分调整",
+        "adjustment_reject": "积分调整被拒"
+      },
+      "booking": {
+        "create": "新预约",
+        "move": "预约已移动",
+        "auto_move": "预约自动移动",
+        "reschedule": "预约已改期",
+        "no_show": "未到场",
+        "cancel": "预约已取消"
+      },
+      "job": {
+        "check_in": "已登记",
+        "assign": "已指派美容师",
+        "step": "工单步骤",
+        "extend": "工单延长",
+        "qc": "质检",
+        "collect": "已取车"
+      },
+      "payment": {
+        "record": "已记录付款",
+        "void": "付款已作废",
+        "refund": "退款"
+      },
+      "customer": {
+        "view": "查看客户资料"
+      },
+      "auth": {
+        "sign_in": "登录",
+        "sign_in_failed": "登录失败",
+        "locked": "已锁定",
+        "sessions_revoked": "会话已结束"
+      },
+      "staff": {
+        "role_changed": "角色已更改"
+      },
+      "demo": {
+        "reset": "演示已重置",
+        "clock_move": "演示时钟已调整"
+      }
+    },
+    "showDetails": "显示详情",
+    "hideDetails": "隐藏详情",
+    "before": "之前",
+    "after": "之后",
+    "nothingRecorded": "无记录",
+    "reason": "原因：{reason}",
+    "approvedBy": "由 {name} 批准",
+    "someone": "某人",
+    "day": "日期",
+    "everyDay": "所有日期",
+    "action": "操作",
+    "allActions": "所有操作",
+    "filters": "筛选",
+    "personFilter": "人员：{name}",
+    "customerFilter": "客户：{name}",
+    "clearPerson": "清除人员",
+    "clearCustomer": "清除客户",
+    "onlyPerson": "只看 {name} 的记录",
+    "onlyCustomer": "只看关于 {name} 的记录",
+    "older": "加载更早的记录",
+    "emptyTitle": "没有符合的记录",
+    "emptyBody": "换一天试试，或清除筛选。"
   }
 }
