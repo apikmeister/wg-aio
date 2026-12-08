@@ -2,11 +2,13 @@ import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { SecurityView } from "@wg/contract";
+import { auditLog } from "../src/db/schema/index.js";
 import {
   authApp,
   freshIp,
   json,
   makeStaff,
+  MINUTE,
   PASSWORD,
   sessionCookie,
   signInByOtp,
@@ -141,14 +143,73 @@ describe("sign-in security", () => {
     );
   });
 
+  it("lists the lockouts still in force, however many sign-ins came after, until each unlocks", async () => {
+    const desk = await makeStaff(pg.db, "front_desk", branchId);
+    const ip = freshIp();
+    for (let i = 0; i < 5; i++) {
+      await t.post("admin", "/api/admin/auth/sign-in", {
+        body: { identifier: desk.email, password: "dddddddddddd" },
+        ip,
+      });
+    }
+    const lockedAt = t.now().getTime();
+    // more than a page of newer sign-ins doesn't push it out
+    t.advance(5 * MINUTE);
+    const later = t.now();
+    await pg.db.insert(auditLog).values(
+      Array.from({ length: 60 }, () => ({
+        action: "auth.sign_in",
+        after: { site: "admin" },
+        realAt: later,
+        demoAt: later,
+      })),
+    );
+
+    const view = await viewOf();
+    expect(view.events.some((e) => e.kind === "locked" && e.login?.id === desk.id)).toBe(false);
+    const theirs = view.lockouts.filter((l) => l.login?.id === desk.id);
+    expect(theirs).toEqual([
+      {
+        id: expect.any(Number),
+        login: { id: desk.id, name: desk.staffDisplayName },
+        site: "admin",
+        scope: "identifier",
+        at: expect.any(String),
+        until: expect.any(String),
+      },
+    ]);
+    expect(Date.parse(theirs[0]!.at)).toBe(lockedAt);
+    expect(Date.parse(theirs[0]!.until)).toBe(lockedAt + 15 * MINUTE);
+
+    t.advance(10 * MINUTE + 1000);
+    expect((await viewOf()).lockouts.filter((l) => l.login?.id === desk.id)).toEqual([]);
+  });
+
   it("lists the sign-in security baseline the server enforces", async () => {
     expect((await viewOf()).baseline).toEqual({
       passwordMinLength: 10,
-      signInLockout: { attempts: 5, minutes: 15 },
+      signInLockout: { attempts: 5, addressAttempts: 20, minutes: 15 },
       otp: { digits: 6, expiryMinutes: 5, attempts: 3 },
       sessions: { clubDays: 30, adminHours: 12, adminIdleMinutes: 30 },
-      reauthMinutes: 5,
+      reauth: {
+        minutes: 5,
+        adjustmentsOver: 500,
+        actions: [
+          "adjustments_over_limit",
+          "staff_role_change",
+          "refund_approval",
+          "customer_merge",
+          "terms_and_prices",
+          "manager_pin",
+        ],
+      },
     });
+  });
+
+  it("gives the same baseline to anyone, for the How it's built page", async () => {
+    const res = await t.get("root", "/api/public/security-baseline");
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual((await viewOf()).baseline);
   });
 });
 

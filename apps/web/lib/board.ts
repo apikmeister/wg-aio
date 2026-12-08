@@ -19,7 +19,8 @@ export const isDay = (v: string | undefined): v is string =>
 export const shiftDay = (day: string, by: number) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY_MS).toISOString().slice(0, 10);
 
-export const branchName = (b: AdminBranch, locale: string) => (isLocale(locale) ? b.name[locale] : null) ?? b.name.en;
+export const branchName = (b: Pick<AdminBranch, "name">, locale: string) =>
+  (isLocale(locale) ? b.name[locale] : null) ?? b.name.en;
 
 // minutes from the board day's MYT midnight, and back
 export const minutesInto = (date: string, iso: string) =>

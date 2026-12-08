@@ -1779,5 +1779,235 @@
   "phoneLinks": {
     "call": "Hubungi {phone}",
     "whatsapp": "WhatsApp {phone}"
+  },
+  "audit": {
+    "title": "Log audit",
+    "lead": "Setiap tindakan yang direkod, terkini dahulu. Hari mengikut Jam Demo; masa sebenar di sebelahnya.",
+    "entries": "Catatan",
+    "system": "Sistem",
+    "demoAt": "Jam Demo: {time}",
+    "realAt": "Masa sebenar: {time}",
+    "actions": {
+      "points": {
+        "earn": "Mata diperoleh",
+        "spend": "Mata dibelanjakan",
+        "expire": "Mata luput",
+        "available": "Mata sedia dibelanjakan",
+        "adjust": "Mata dilaraskan",
+        "adjustment_request": "Pelarasan dimohon",
+        "adjustment_reject": "Pelarasan ditolak"
+      },
+      "booking": {
+        "create": "Tempahan dibuat",
+        "move": "Tempahan dipindahkan",
+        "auto_move": "Tempahan dipindahkan secara automatik",
+        "reschedule": "Tempahan dijadual semula",
+        "no_show": "Tidak hadir",
+        "cancel": "Tempahan dibatalkan"
+      },
+      "job": {
+        "check_in": "Daftar masuk",
+        "assign": "Detailer ditugaskan",
+        "step": "Langkah Kerja",
+        "extend": "Kerja dilanjutkan",
+        "qc": "QC",
+        "collect": "Diambil"
+      },
+      "payment": {
+        "record": "Bayaran direkod",
+        "void": "Bayaran dibatalkan",
+        "refund": "Bayaran balik"
+      },
+      "customer": {
+        "view": "Profil Pelanggan dibuka"
+      },
+      "auth": {
+        "sign_in": "Log masuk",
+        "sign_in_failed": "Log masuk gagal",
+        "locked": "Dikunci",
+        "sessions_revoked": "Sesi ditamatkan"
+      },
+      "staff": {
+        "role_changed": "Peranan ditukar"
+      },
+      "demo": {
+        "reset": "Demo ditetapkan semula",
+        "clock_move": "Jam Demo dianjak"
+      }
+    },
+    "showDetails": "Tunjuk butiran",
+    "hideDetails": "Sembunyi butiran",
+    "before": "Sebelum",
+    "after": "Selepas",
+    "nothingRecorded": "Tiada yang direkod",
+    "reason": "Sebab: {reason}",
+    "approvedBy": "Diluluskan oleh {name}",
+    "someone": "seseorang",
+    "day": "Hari",
+    "everyDay": "Semua hari",
+    "action": "Tindakan",
+    "allActions": "Semua tindakan",
+    "filters": "Penapis",
+    "personFilter": "Orang: {name}",
+    "customerFilter": "Pelanggan: {name}",
+    "clearPerson": "Kosongkan orang",
+    "clearCustomer": "Kosongkan Pelanggan",
+    "onlyPerson": "Hanya catatan oleh {name}",
+    "onlyCustomer": "Hanya catatan tentang {name}",
+    "older": "Muat catatan lebih lama",
+    "emptyTitle": "Tiada catatan yang sepadan",
+    "emptyBody": "Cuba hari lain, atau kosongkan penapis."
+  },
+  "adjustments": {
+    "title": "Permohonan pelarasan",
+    "lead": "Perubahan Mata yang dipohon oleh Pengurus Cawangan melebihi had mereka. Meluluskan atau menolaknya memerlukan kata laluan anda.",
+    "waiting": "Menunggu keputusan",
+    "unnamed": "Pelanggan tanpa nama",
+    "points": "{points} Mata",
+    "askedBy": "Dipohon oleh {name}, {branch} · {time}",
+    "noBranch": "tiada Cawangan",
+    "status": {
+      "pending": "Menunggu",
+      "applied": "Diluluskan",
+      "rejected": "Ditolak"
+    },
+    "category": {
+      "goodwill": "Muhibah",
+      "correction": "Pembetulan",
+      "compensation": "Pampasan",
+      "data_migration": "Pemindahan data"
+    },
+    "nothingWaiting": "Tiada yang menunggu",
+    "decided": "Sudah diputuskan",
+    "approvedDone": "{points} Mata untuk {name} diluluskan.",
+    "rejectedDone": "{points} Mata untuk {name} ditolak.",
+    "approvedBy": "Diluluskan oleh {name} · {time}",
+    "rejectedBy": "Ditolak oleh {name} · {time}",
+    "decideOn": "Putuskan permohonan untuk {name}",
+    "qualifying": "Dikira untuk Tahap",
+    "password": "Kata laluan anda",
+    "approve": "Luluskan",
+    "reject": "Tolak",
+    "problems": {
+      "wrong-password": "Itu bukan kata laluan anda. Tiada yang berubah.",
+      "request-closed": "Permohonan ini sudah diputuskan. Senarai menunjukkan apa yang berlaku.",
+      "not-enough-points": "Pelanggan tidak mempunyai Mata sebanyak itu untuk ditolak.",
+      "forbidden": "Anda tidak boleh memutuskan permohonan ini."
+    },
+    "emptyTitle": "Belum ada permohonan pelarasan",
+    "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
+    "older": "Muat permohonan lebih lama",
+    "approvedTitle": "Diluluskan",
+    "rejectedTitle": "Ditolak"
+  },
+  "security": {
+    "title": "Keselamatan log masuk",
+    "lead": "Siapa yang log masuk, siapa yang gagal, dan setiap sesi yang masih dibuka di WG Admin dan WG Club. Masa di sini ialah masa sebenar, bukan Jam Demo.",
+    "recent": "Log masuk terkini",
+    "noLogin": "Tiada Login yang sepadan",
+    "unnamed": "Tanpa nama",
+    "noEvents": "Belum ada log masuk",
+    "lockouts": "Kuncian",
+    "lockoutsLead": "Log masuk yang sedang dikunci selepas terlalu banyak cubaan salah. Setiap satu dibuka semula dengan sendirinya pada masa yang ditunjukkan.",
+    "noLockouts": "Tiada sesiapa yang dikunci",
+    "scope": {
+      "identifier": "Dikunci mengikut nama log masuk",
+      "ip": "Dikunci mengikut alamat rangkaian",
+      "password": "Masukan semula kata laluan dikunci"
+    },
+    "activeOn": "Aktif di {site}",
+    "noSessions": "Tiada sesiapa log masuk di sini",
+    "thisSession": "Sesi ini",
+    "unknownDevice": "Peranti tidak diketahui",
+    "times": "Log masuk {signedIn} · Aktif terakhir {lastSeen}",
+    "revoke": "Tarik balik",
+    "revokeFor": "Tarik balik sesi {name}",
+    "ended": "Sesi {name} di {site} telah ditamatkan.",
+    "problems": {
+      "not-found": "Sesi itu sudah tamat."
+    },
+    "baselineTitle": "Asas keselamatan",
+    "baselineLead": "Peraturan yang dikuatkuasakan pelayan pada setiap log masuk, seperti yang dilaporkannya.",
+    "baseline": {
+      "password": "Kata laluan sekurang-kurangnya {length} aksara, di-hash dengan argon2id.",
+      "lockout": "Log masuk dikunci selama {minutes} minit selepas {attempts} kata laluan salah untuk satu nama log masuk, atau {addressAttempts} dari satu alamat rangkaian.",
+      "otp": "Kod log masuk ialah {digits} digit, sah selama {minutes} minit dan membenarkan {attempts} cubaan.",
+      "club": "Sesi WG Club kekal {days} hari dari lawatan terakhir.",
+      "admin": "Sesi WG Admin kekal paling lama {hours} jam, dan tamat selepas {idle} minit tidak aktif.",
+      "reauth": "Kata laluan perlu dimasukkan semula dalam {minutes} minit terakhir untuk:",
+      "reauthFor": {
+        "adjustments_over_limit": "meluluskan Permohonan pelarasan melebihi {limit}, dan pelarasan Pemilik sendiri melebihi {limit}",
+        "staff_role_change": "pertukaran peranan Kakitangan",
+        "refund_approval": "meluluskan Permohonan bayaran balik",
+        "customer_merge": "Penggabungan Pelanggan",
+        "terms_and_prices": "suntingan Terma Tempahan atau harga",
+        "manager_pin": "menetapkan PIN Pengurus"
+      }
+    },
+    "unlocksAt": "Dibuka pada {time}",
+    "customer": "Pelanggan",
+    "endedTitle": "Sesi ditamatkan"
+  },
+  "howBuilt": {
+    "title": "Cara ia dibina dan dijalankan",
+    "lead": "Satu repo, dua aplikasi dan tiga laman, dengan peraturan keselamatan yang dipatuhi setiap skrin dan versi tepat yang digunakan.",
+    "architecture": "Seni bina",
+    "architectureLead": "Setiap perubahan bergerak dari pelayar melalui aplikasi web ke backend, yang sahaja memegang peraturan dan data.",
+    "flow": "Pelayar → aplikasi web (/api/*) → backend → PostgreSQL dan baldi foto",
+    "parts": {
+      "sites": {
+        "title": "Tiga laman",
+        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Ahli, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
+      },
+      "apps": {
+        "title": "Dua aplikasi",
+        "body": "Aplikasi web (Next.js) melukis skrin dan memajukan panggilan /api dengan kuncinya. Backend (Hono pada Node) memegang setiap peraturan perniagaan, semua wang dan log masuk. Pelayar tidak pernah memanggil backend secara langsung."
+      },
+      "postgres": {
+        "title": "PostgreSQL",
+        "body": "Satu pangkalan data. Skema dan migrasinya milik backend, dan migrasi dijalankan sebelum versi baharu menerima trafik."
+      },
+      "storage": {
+        "title": "Storan serasi S3",
+        "body": "Baldi peribadi untuk foto Kerja dan Bilik Pameran. Pelayar memuat naik terus ke situ dan hanya melihat salinan yang dibersihkan melalui pautan jangka pendek."
+      },
+      "runDue": {
+        "title": "Titik akhir run-due",
+        "body": "Satu titik akhir menjalankan semua yang perlu dibuat mengikut Jam Demo: tahanan, tidak hadir, Mata, peringatan dan semakan Tahap. Penjadual hos memanggilnya kira-kira setiap minit, dan kunci membenarkan hanya satu larian pada satu masa."
+      }
+    },
+    "checklist": "Senarai semak keselamatan",
+    "checklistLead": "Minimum untuk setiap ciri pada setiap skrin, termasuk yang Nipis.",
+    "checks": {
+      "server": "Pelayan mengira setiap harga, diskaun, jumlah dan amaun Mata. Wang yang dihantar oleh pelayar ditolak.",
+      "can": "Setiap tindakan menyemak kebenaran peranan di pelayan, terhad kepada Cawangannya. Menyembunyikan butang hanyalah ihsan.",
+      "schemas": "Setiap input disemak dengan skema ketat, dan medan yang tidak dikenali ditolak.",
+      "secrets": "Rahsia hanya disimpan dalam pemboleh ubah persekitaran: tidak pernah dilog, dihantar ke pelayar atau disimpan. CI mengimbas rahsia dan mengaudit kebergantungan.",
+      "keys": "Aplikasi web dan backend menggunakan tiga kunci berasingan, dibandingkan dalam masa tetap dan ditukar tanpa henti tugas.",
+      "passwords": "Kata laluan di-hash dengan argon2id. Token sesi adalah rawak, dan hanya hash-nya disimpan.",
+      "lockout": "Log masuk dikunci selepas {attempts} kata laluan salah untuk satu nama log masuk, atau {addressAttempts} dari satu alamat rangkaian, dan tidak pernah memberitahu sama ada akaun wujud.",
+      "cookies": "Setiap laman ada kuki __Host- sendiri (HttpOnly, Secure, SameSite=Lax), dan sesi hanya berfungsi di lamannya sendiri.",
+      "origin": "Setiap perubahan memerlukan Origin yang sepadan dan pengepala X-Requested-With.",
+      "headers": "HTTPS dengan HSTS, Dasar Keselamatan Kandungan berasaskan nonce dan tiada pembingkaian.",
+      "uploads": "Foto masuk ke baldi peribadi, disemak dan dikod semula untuk membuang metadata, dan dipaparkan melalui pautan 5 minit.",
+      "audit": "Log audit hanya boleh ditambah dan merekod masa sebenar di sebelah masa Jam Demo.",
+      "logs": "Log tidak menyimpan data peribadi: telefon disembunyikan, dan tiada kod, token atau kunci.",
+      "gate": "Dalam Mod Demo, Kod Akses mengawal setiap halaman dan panggilan API, dan tiada apa-apa diindeks."
+    },
+    "backups": "Sandaran",
+    "backupsBody": "Sandaran adalah nyata: salinan harian pangkalan data dan baldi foto, disimpan di luar hos selama 7 hari, dan pemulihan dilatih sebelum demo.",
+    "versions": "Versi yang dipin",
+    "versionsLead": "Setiap kebergantungan dipin pada versi yang tepat.",
+    "package": "Pakej",
+    "version": "Versi",
+    "area": "Bahagian",
+    "areas": {
+      "runtime": "Masa jalan dan alatan",
+      "backend": "Backend",
+      "contract": "Kontrak",
+      "frontend": "Aplikasi web",
+      "tests": "Ujian"
+    },
+    "either": "{a} atau {b}"
   }
 }

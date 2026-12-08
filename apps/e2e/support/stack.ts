@@ -9,7 +9,7 @@ import { MinioContainer } from "@testcontainers/minio";
 import type { StartedMinioContainer } from "@testcontainers/minio";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
-import { ACCESS_CODE } from "./demo.js";
+import { ACCESS_CODE, PERSONA_PASSWORD } from "./demo.js";
 
 const repo = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 
@@ -18,7 +18,6 @@ const POSTGRES_IMAGE = "postgres:17-alpine";
 const MINIO_IMAGE = "pgsty/minio:RELEASE.2026-08-04T00-00-00Z";
 
 // low-entropy test values, never used anywhere real
-const PERSONA_PASSWORD = "e2e-persona-password";
 const API_KEY = "e2e-api-key-".repeat(4);
 const SCHEDULER_KEY = "e2e-scheduler-key-".repeat(3);
 const CACHE_REFRESH_KEY = "e2e-cache-key-".repeat(4);

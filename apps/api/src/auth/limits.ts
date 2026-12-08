@@ -10,6 +10,8 @@ export const REAUTH: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 
 // wrong passwords for one identifier lock it
 export const SIGN_IN_ID: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
+// and wrong passwords from one network address lock it, whoever they were for
+export const SIGN_IN_IP: Rule = { limit: 20, windowMs: 15 * MINUTE, lockout: true };
 
 // a bucket with no key (no client IP, say) is skipped
 export type Check = readonly [bucket: string | null | undefined, rule: Rule];

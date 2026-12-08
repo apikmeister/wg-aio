@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Chip, Label, ListBox, SearchField, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { Chip, Label, ListBox, SearchField, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePersonas } from "@/components/demo/personas";
+import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -33,10 +33,9 @@ export function DevInbox() {
   const [phone, setPhone] = useState<string | null>(null);
   const customers = usePersonas("club");
 
-  const inbox = useInfiniteQuery({
-    queryKey: ["demo", "inbox", channel, customerId, phone],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
+  const { query: inbox, items: messages } = useCursorPages(
+    ["demo", "inbox", channel, customerId, phone],
+    (cursor) =>
       dataOrThrow(
         api.GET("/api/demo/dev-inbox", {
           params: {
@@ -44,16 +43,14 @@ export function DevInbox() {
               ...(channel === ALL ? {} : { channel }),
               ...(customerId === ALL ? {} : { customerId }),
               ...(phone ? { phone } : {}),
-              ...(pageParam ? { cursor: pageParam } : {}),
+              ...(cursor ? { cursor } : {}),
             },
           },
         }),
       ),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    refetchInterval: POLL_MS,
-  });
-
-  const messages = inbox.data?.pages.flatMap((p) => p.messages) ?? [];
+    (page) => page.messages,
+    { refetchInterval: POLL_MS },
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -160,16 +157,7 @@ export function DevInbox() {
               </li>
             ))}
           </ul>
-          {inbox.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              isPending={inbox.isFetchingNextPage}
-              onPress={() => void inbox.fetchNextPage()}
-            >
-              {inbox.isFetchingNextPage ? t("loadingOlder") : t("loadOlder")}
-            </Button>
-          )}
+          <LoadOlder query={inbox} label={t("loadOlder")} pendingLabel={t("loadingOlder")} />
         </>
       )}
     </div>

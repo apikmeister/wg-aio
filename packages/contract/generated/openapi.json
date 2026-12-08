@@ -92,15 +92,12 @@
             "description": "MYT, written with its +08:00 offset"
           },
           "decidedBy": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/AdjustmentPerson"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
@@ -9277,6 +9274,118 @@
         ],
         "additionalProperties": false
       },
+      "SecurityBaseline": {
+        "type": "object",
+        "properties": {
+          "passwordMinLength": {
+            "type": "integer"
+          },
+          "signInLockout": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer",
+                "description": "Wrong passwords for one sign-in name"
+              },
+              "addressAttempts": {
+                "type": "integer",
+                "description": "Wrong passwords from one network address"
+              },
+              "minutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "attempts",
+              "addressAttempts",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "otp": {
+            "type": "object",
+            "properties": {
+              "digits": {
+                "type": "integer"
+              },
+              "expiryMinutes": {
+                "type": "integer"
+              },
+              "attempts": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "digits",
+              "expiryMinutes",
+              "attempts"
+            ],
+            "additionalProperties": false
+          },
+          "sessions": {
+            "type": "object",
+            "properties": {
+              "clubDays": {
+                "type": "integer"
+              },
+              "adminHours": {
+                "type": "integer"
+              },
+              "adminIdleMinutes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "clubDays",
+              "adminHours",
+              "adminIdleMinutes"
+            ],
+            "additionalProperties": false
+          },
+          "reauth": {
+            "type": "object",
+            "properties": {
+              "minutes": {
+                "type": "integer",
+                "description": "How recently the password must have been entered"
+              },
+              "adjustmentsOver": {
+                "type": "integer",
+                "description": "Points above which an adjustment needs it"
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "adjustments_over_limit",
+                    "staff_role_change",
+                    "refund_approval",
+                    "customer_merge",
+                    "terms_and_prices",
+                    "manager_pin"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "minutes",
+              "adjustmentsOver",
+              "actions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "passwordMinLength",
+          "signInLockout",
+          "otp",
+          "sessions",
+          "reauth"
+        ],
+        "additionalProperties": false,
+        "description": "The sign-in rules the server enforces, as it enforces them"
+      },
       "SecurityView": {
         "type": "object",
         "properties": {
@@ -9286,6 +9395,13 @@
               "$ref": "#/components/schemas/SecurityEvent"
             },
             "description": "The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first"
+          },
+          "lockouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityLockout"
+            },
+            "description": "Every lockout still in force, however old its audit entry, newest first"
           },
           "sessions": {
             "type": "array",
@@ -9300,6 +9416,7 @@
         },
         "required": [
           "events",
+          "lockouts",
           "sessions",
           "baseline"
         ],
@@ -9381,6 +9498,77 @@
           "site",
           "scope",
           "at"
+        ],
+        "additionalProperties": false
+      },
+      "SecurityLockout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The audit entry that recorded the lockout"
+          },
+          "login": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "Null when the identifier matched no Login"
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "club",
+              "admin",
+              null
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "identifier",
+              "ip",
+              "password"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it locked, in real time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it unlocks on its own, in real time"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "site",
+          "scope",
+          "at",
+          "until"
         ],
         "additionalProperties": false
       },
@@ -9466,82 +9654,6 @@
           "current"
         ],
         "additionalProperties": false
-      },
-      "SecurityBaseline": {
-        "type": "object",
-        "properties": {
-          "passwordMinLength": {
-            "type": "integer"
-          },
-          "signInLockout": {
-            "type": "object",
-            "properties": {
-              "attempts": {
-                "type": "integer"
-              },
-              "minutes": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "attempts",
-              "minutes"
-            ],
-            "additionalProperties": false
-          },
-          "otp": {
-            "type": "object",
-            "properties": {
-              "digits": {
-                "type": "integer"
-              },
-              "expiryMinutes": {
-                "type": "integer"
-              },
-              "attempts": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "digits",
-              "expiryMinutes",
-              "attempts"
-            ],
-            "additionalProperties": false
-          },
-          "sessions": {
-            "type": "object",
-            "properties": {
-              "clubDays": {
-                "type": "integer"
-              },
-              "adminHours": {
-                "type": "integer"
-              },
-              "adminIdleMinutes": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "clubDays",
-              "adminHours",
-              "adminIdleMinutes"
-            ],
-            "additionalProperties": false
-          },
-          "reauthMinutes": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "passwordMinLength",
-          "signInLockout",
-          "otp",
-          "sessions",
-          "reauthMinutes"
-        ],
-        "additionalProperties": false,
-        "description": "The sign-in rules the server enforces, as it enforces them"
       },
       "SetPinBody": {
         "type": "object",
@@ -20191,6 +20303,28 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/security-baseline": {
+      "get": {
+        "summary": "The sign-in rules the server enforces, for the How it's built page",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The baseline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityBaseline"
                 }
               }
             }

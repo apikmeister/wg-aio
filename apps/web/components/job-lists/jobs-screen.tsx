@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
@@ -38,10 +38,9 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  const jobs = useInfiniteQuery({
-    queryKey: ["admin", "jobs", branch.id, step, from, to],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
+  const { query: jobs, items: rows } = useCursorPages(
+    ["admin", "jobs", branch.id, step, from, to],
+    (cursor) =>
       dataOrThrow(
         api.GET("/api/admin/jobs", {
           params: {
@@ -50,15 +49,14 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
               ...(step === ALL ? {} : { step }),
               ...(from ? { from } : {}),
               ...(to ? { to } : {}),
-              ...(pageParam ? { cursor: pageParam } : {}),
+              ...(cursor ? { cursor } : {}),
             },
           },
         }),
       ),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    placeholderData: keepPreviousData,
-  });
-  const rows = jobs.data?.pages.flatMap((p) => p.jobs) ?? [];
+    (page) => page.jobs,
+    { keepPrevious: true },
+  );
 
   // a role that never sees Jobs gets the refusal and nothing to filter
   const refused = problemInfo(jobs.error).slug === "forbidden";
@@ -122,16 +120,7 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
               <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} withDate />
             ))}
           </ul>
-          {jobs.hasNextPage && (
-            <Button
-              variant="outline"
-              className="self-center"
-              isPending={jobs.isFetchingNextPage}
-              onPress={() => void jobs.fetchNextPage()}
-            >
-              {t("more")}
-            </Button>
-          )}
+          <LoadOlder query={jobs} label={t("more")} />
         </>
       )}
     </ListPage>
