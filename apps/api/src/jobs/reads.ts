@@ -7,12 +7,11 @@ import { addOnRules, bookable, menuFor } from "../bookings/menu.js";
 import { branchRef } from "../club/branch-ref.js";
 import { branch, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { MINUTE } from "../time.js";
+import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 import { agreedWorkView } from "./agreed-work.js";
 import { activeDetailers, bookingCode, customerName } from "./lookups.js";
 import { adminJobView } from "./view.js";
 
-const LINK_EXPIRY_MS = 5 * MINUTE;
 type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Step = (typeof job.$inferSelect)["step"];
 

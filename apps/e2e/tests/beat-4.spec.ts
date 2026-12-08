@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { fitsThePhone, origin, PHONE, photoFiles, signInStaff } from "../support/pages.js";
+import { fitsThePhone, origin, PHONE, photoFiles, readFromPage, signInStaff } from "../support/pages.js";
 
 async function photosLoaded(region: ReturnType<Page["getByRole"]>, count: number) {
   const photos = region.getByRole("img");
@@ -62,9 +62,12 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     // the counter's own read of the Job agrees
     const desk = await signInStaff(browser, "Nadia", "/board");
     try {
-      const stored = await desk.request.get(`${origin("ORIGIN_ADMIN")}/api/admin/jobs/${jobId}/check-in`);
-      expect(stored.status()).toBe(200);
-      expect(((await stored.json()) as { job: { step: string } }).job.step).toBe("qc");
+      const stored = await readFromPage<{ job: { step: string } }>(
+        desk,
+        `${origin("ORIGIN_ADMIN")}/api/admin/jobs/${jobId}/check-in`,
+      );
+      expect(stored.status).toBe(200);
+      expect(stored.body.job.step).toBe("qc");
     } finally {
       await desk.context().close();
     }

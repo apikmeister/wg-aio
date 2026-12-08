@@ -20,10 +20,9 @@ import { problem } from "../http/problem.js";
 import { jobTarget } from "../jobs/access.js";
 import { MINUTE } from "../time.js";
 import { cleanImage } from "./images.js";
-import { cleanKey, quarantineKey } from "./storage.js";
+import { cleanKey, LINK_EXPIRY_MS, quarantineKey } from "./storage.js";
 
 const UPLOAD_EXPIRY_MS = 5 * MINUTE;
-const LINK_EXPIRY_MS = 5 * MINUTE;
 
 type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Action = "add" | "view";

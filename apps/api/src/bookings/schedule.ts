@@ -2,7 +2,7 @@ import { and, asc, between, eq, gt, inArray, isNull, lt, ne, or, sql } from "dri
 import type { BayType } from "../catalogue.js";
 import type { Db } from "../db/client.js";
 import { bay, bayClaim, branchHours, closedDate } from "../db/schema/index.js";
-import { addDays, DAY, MINUTE, mytAt, mytDay } from "../time.js";
+import { addDays, DAY, hhmm, MINUTE, mytAt, mytDay } from "../time.js";
 
 export type Slot = { start: Date; end: Date };
 
@@ -49,7 +49,7 @@ export async function loadBranch(db: Reader, branchId: string, now: Date) {
     if (closedDays.has(day)) return undefined;
     const h = hours.find((r) => r.weekday === new Date(`${day}T00:00:00Z`).getUTCDay());
     if (!h?.opensAt || !h.closesAt) return undefined;
-    return { open: mytAt(day, h.opensAt.slice(0, 5)), close: mytAt(day, h.closesAt.slice(0, 5)) };
+    return { open: mytAt(day, hhmm(h.opensAt)), close: mytAt(day, hhmm(h.closesAt)) };
   }
 
   // work counts only while the Branch is open; the Bay stays blocked overnight

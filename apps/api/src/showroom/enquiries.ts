@@ -14,7 +14,7 @@ import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { malaysianMobile } from "../phone.js";
 import { HOUR } from "../time.js";
-import { carTitle } from "./lookups.js";
+import { carTitle, onPublicSite } from "./lookups.js";
 
 const PER_IP: Rule = { limit: 10, windowMs: HOUR };
 const PER_PHONE: Rule = { limit: 3, windowMs: HOUR };
@@ -65,8 +65,8 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
     const [car] = await db
       .select({ status: listing.status })
       .from(listing)
-      .where(and(eq(listing.id, listingId), eq(listing.published, true)));
-    if (!car || car.status === "draft") return problem(c, 404, "not-found");
+      .where(and(eq(listing.id, listingId), onPublicSite));
+    if (!car) return problem(c, 404, "not-found");
     if (car.status === "sold") return problem(c, 422, "listing-not-available");
     const known = await customerByPhone(db, phone);
     await db

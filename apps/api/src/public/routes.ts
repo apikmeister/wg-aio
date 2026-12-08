@@ -1,12 +1,29 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { asc, eq, or } from "drizzle-orm";
-import { publicCatalogueRoute, publicClockRoute } from "@wg/contract";
+import { and, asc, eq, gte, inArray, or } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import type { z } from "zod";
+import type { PublicListingStatus, Translated } from "@wg/contract";
+import {
+  publicBookingTermsRoute,
+  publicBranchesRoute,
+  publicCatalogueRoute,
+  publicClockRoute,
+  publicListingPhotoRoute,
+  publicListingRoute,
+  publicListingsRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { termsInForce } from "../bookings/terms.js";
+import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
-import { service, serviceRate } from "../db/schema/index.js";
+import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
+import { problem } from "../http/problem.js";
+import { carTitle, onPublicSite } from "../showroom/lookups.js";
+import { hhmm, mytDay } from "../time.js";
+import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
 export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock } = deps;
+  const { db, clock, storage } = deps;
 
   app.openapi(publicClockRoute, async (c) => c.json({ now: (await clock.now()).toISOString() }, 200));
 
@@ -26,6 +43,103 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           rates: rates
             .filter((r) => r.serviceId === s.id)
             .map(({ sizeClass, priceSen, durationMin }) => ({ sizeClass, priceSen, durationMin })),
+        })),
+      },
+      200,
+    );
+  });
+
+  // no Stock or vehicle ids on the public site
+  async function publicListings(where?: SQL) {
+    const rows = await db
+      .select({ listing, vehicle })
+      .from(listing)
+      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
+      .where(and(onPublicSite, where))
+      .orderBy(asc(listing.status), asc(listing.priceSen), asc(listing.id));
+    const ids = rows.map((r) => r.listing.id);
+    const photos = ids.length
+      ? await db
+          .select({ id: photo.id, ownerId: photo.ownerId })
+          .from(photo)
+          .where(and(eq(photo.purpose, "listing"), inArray(photo.ownerId, ids)))
+          .orderBy(asc(photo.id))
+      : [];
+    return rows.map(({ listing: l, vehicle: v }) => {
+      const first = photos.find((p) => p.ownerId === l.id);
+      return {
+        id: l.id,
+        status: l.status as z.infer<typeof PublicListingStatus>,
+        title: carTitle(v),
+        priceSen: l.priceSen,
+        mileageKm: l.mileageKm,
+        body: l.body,
+        colour: v.colour,
+        transmission: l.transmission,
+        photo: first ? { id: first.id, url: `/api/public/listings/${l.id}/photos/${first.id}` } : null,
+      };
+    });
+  }
+
+  app.openapi(publicListingsRoute, async (c) => c.json({ listings: await publicListings() }, 200));
+
+  app.openapi(publicListingRoute, async (c) => {
+    const [one] = await publicListings(eq(listing.id, c.req.valid("param").id));
+    if (!one) return problem(c, 404, "not-found");
+    return c.json(one, 200);
+  });
+
+  app.openapi(publicListingPhotoRoute, async (c) => {
+    const { id, photoId } = c.req.valid("param");
+    const [found] = await db
+      .select({ objectKey: photo.objectKey })
+      .from(photo)
+      .innerJoin(listing, eq(listing.id, photo.ownerId))
+      .where(and(eq(photo.id, photoId), eq(photo.purpose, "listing"), eq(listing.id, id), onPublicSite));
+    if (!found) return problem(c, 404, "not-found");
+    return c.redirect(await storage.presignGet(found.objectKey, LINK_EXPIRY_MS / 1000), 302);
+  });
+
+  app.openapi(publicBookingTermsRoute, async (c) => {
+    const terms = await termsInForce(db, await clock.now());
+    if (!terms) return problem(c, 404, "not-found");
+    return c.json(
+      {
+        version: terms.version,
+        body: terms.body as z.infer<typeof Translated>,
+        publishedAt: terms.publishedAt.toISOString(),
+      },
+      200,
+    );
+  });
+
+  app.openapi(publicBranchesRoute, async (c) => {
+    const today = mytDay(await clock.now());
+    const branches = await branchesByName(db, {
+      ...branchName,
+      address: branch.address,
+      phone: branch.phone,
+      mapUrl: branch.mapUrl,
+      appointmentRecommended: branch.appointmentRecommended,
+    });
+    const hours = await db.select().from(branchHours).orderBy(asc(branchHours.weekday));
+    const closed = await db.select().from(closedDate).where(gte(closedDate.date, today)).orderBy(asc(closedDate.date));
+    return c.json(
+      {
+        branches: branches.map((b) => ({
+          ...b,
+          address: b.address as z.infer<typeof Translated>,
+          hours: hours
+            .filter((h) => h.branchId === b.id)
+            .map((h) => ({
+              weekday: h.weekday,
+              opensAt: h.opensAt && hhmm(h.opensAt),
+              closesAt: h.closesAt && hhmm(h.closesAt),
+            })),
+          // a date with no Branch closes them all
+          closedDates: closed
+            .filter((d) => d.branchId === null || d.branchId === b.id)
+            .map((d) => ({ date: d.date, reason: d.reason as z.infer<typeof Translated> })),
         })),
       },
       200,

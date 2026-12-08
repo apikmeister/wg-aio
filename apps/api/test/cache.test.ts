@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ALL_CACHE_TAGS } from "@wg/contract";
 import { createCacheRefresher } from "../src/cache.js";
 import { startFakeWeb } from "./fake-web.js";
@@ -24,19 +24,14 @@ describe("refreshing the web's cache", () => {
   });
 
   it("never throws, and logs a failure without the key", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      web.answerWith(500);
+    const { logged } = await web.failing(async () => {
       await expect(createCacheRefresher({ webUrl: web.url, key: KEY }).refreshAll()).resolves.toBeUndefined();
       await expect(
         createCacheRefresher({ webUrl: "http://127.0.0.1:1", key: KEY }).refreshAll(),
       ).resolves.toBeUndefined();
-      expect(logged).toHaveBeenCalledTimes(2);
-      expect(logged.mock.calls[0]).toEqual(["cache refresh failed: HTTP 500"]);
-      expect(JSON.stringify(logged.mock.calls)).not.toContain(KEY);
-    } finally {
-      web.answerWith(200);
-      logged.mockRestore();
-    }
+    });
+    expect(logged).toHaveLength(2);
+    expect(logged[0]).toEqual(["cache refresh failed: HTTP 500"]);
+    expect(JSON.stringify(logged)).not.toContain(KEY);
   });
 });

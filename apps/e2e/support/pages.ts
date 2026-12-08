@@ -13,6 +13,15 @@ export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, ha
 // the same calls the browser makes: from the page's own site, marked as ours
 export const fromSite = (site: string) => ({ origin: site, "x-requested-with": "wg-web" });
 
+// a GET from inside the page, since Node can't always resolve club.localhost and admin.localhost
+export async function readFromPage<T>(page: Page, url: string) {
+  expect(new URL(page.url()).origin, "the page must be on the site it reads from").toBe(new URL(url).origin);
+  return page.evaluate(async (target) => {
+    const res = await fetch(target);
+    return { status: res.status, body: (res.ok ? await res.json() : null) as T };
+  }, url);
+}
+
 // each browser gets its own access cookie through the Live Link
 export async function demoHub(browser: Browser, options: BrowserContextOptions = {}) {
   const context = await browser.newContext(options);

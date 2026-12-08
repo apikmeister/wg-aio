@@ -9,11 +9,13 @@ import {
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { S3Settings } from "../config.js";
+import { MINUTE } from "../time.js";
 
 export const QUARANTINE = "quarantine/";
 export const quarantineKey = (uploadId: string) => `${QUARANTINE}${uploadId}`;
 export const CLEAN = "clean/";
 export const cleanKey = (photoId: string) => `${CLEAN}${photoId}.webp`;
+export const LINK_EXPIRY_MS = 5 * MINUTE;
 
 export type PresignedPost = { url: string; fields: Record<string, string> };
 

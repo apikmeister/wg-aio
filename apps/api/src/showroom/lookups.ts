@@ -1,10 +1,12 @@
 import type { Translated } from "@wg/contract";
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
-import { company, reward, vehicle, voucher } from "../db/schema/index.js";
+import { company, listing, reward, vehicle, voucher } from "../db/schema/index.js";
 
 type Reader = Pick<Db, "select">;
+
+export const onPublicSite = and(eq(listing.published, true), ne(listing.status, "draft"));
 
 export const carTitle = (v: Pick<typeof vehicle.$inferSelect, "year" | "make" | "model">) =>
   [v.year, v.make, v.model].filter(Boolean).join(" ");

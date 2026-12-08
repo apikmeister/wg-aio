@@ -1,7 +1,7 @@
-import { beforeAll } from "vitest";
+import { beforeAll, expect } from "vitest";
 import type { Deps } from "../src/app.js";
 import type { DemoConfig } from "../src/config.js";
-import { authApp, freshIp } from "./auth-support.js";
+import { authApp, freshIp, sessionCookie } from "./auth-support.js";
 import type { AuthApp } from "./auth-support.js";
 
 type Pg = Parameters<typeof authApp>[0];
@@ -30,6 +30,17 @@ export async function enter(t: AuthApp, site: Site = "root", code = DEMO.accessC
 }
 
 export const both = (...cookies: (string | undefined)[]) => cookies.filter(Boolean).join("; ");
+
+// pass the admin access cookie when the app isn't gated
+export async function personaSession(t: AuthApp, key: string, access?: string) {
+  const res = await t.post("admin", "/api/admin/auth/sign-in", {
+    body: { identifier: `${key}@example.test`, password: DEMO.personaPassword },
+    cookie: access,
+    ip: freshIp(),
+  });
+  expect(res.status, key).toBe(200);
+  return sessionCookie(res)!;
+}
 
 // a Demo Mode app whose every call carries that site's access cookie, so the plain sign-in helpers work behind the gate
 export function gatedApp(pg: Pg, extraDeps?: (d: Deps) => Partial<Deps>): AuthApp {

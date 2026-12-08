@@ -22,7 +22,7 @@ import {
 } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
-import { DAY, mytAt, mytDay, mytIso } from "../time.js";
+import { DAY, hhmm, mytAt, mytDay, mytIso } from "../time.js";
 import { estimateStarts } from "../walk-ins/queue.js";
 import { loadBranch, ON_THE_BOARD } from "../bookings/schedule.js";
 import type { BranchSchedule } from "../bookings/schedule.js";
@@ -50,7 +50,7 @@ async function openingHours(db: Db, branchId: string, date: string) {
     .select({ opensAt: branchHours.opensAt, closesAt: branchHours.closesAt })
     .from(branchHours)
     .where(and(eq(branchHours.branchId, branchId), eq(branchHours.weekday, weekday)));
-  return h?.opensAt && h.closesAt ? { opensAt: h.opensAt.slice(0, 5), closesAt: h.closesAt.slice(0, 5) } : null;
+  return h?.opensAt && h.closesAt ? { opensAt: hhmm(h.opensAt), closesAt: hhmm(h.closesAt) } : null;
 }
 
 type AgreedWorkState = Extract<z.infer<typeof BoardItem>, { kind: "job" }>["agreedWork"];
