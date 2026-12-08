@@ -1,11 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { v7 as uuid } from "uuid";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createCacheRefresher } from "../src/cache.js";
+import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
+import { staffId } from "../src/demo/seed/people.js";
 import { freshIp, json, latestCode, MINUTE, sessionCookie } from "./auth-support.js";
 import { problemType } from "./billing.js";
 import { useDb } from "./db.js";
-import { both, DEMO, demoApp, enter } from "./demo-support.js";
+import { both, DEMO, demoApp, enter, personaSession } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
@@ -20,7 +23,7 @@ let resetService: DemoReset;
 const bucket = memoryStorage();
 const t = demoApp(pg, {}, () => ({
   demoReset: (ctx) => resetService(ctx),
-  storage: bucket.storage,
+  storage: { ...bucket.storage, presignGet: async (key) => `https://bucket.test/${key}?expires=300` },
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
 }));
 
@@ -44,7 +47,19 @@ const read = async <T>(path: string, site: Site = "root", cookie = access[site])
   return json<T>(res);
 };
 
+const persona = async (key: string) => both(access.admin, await personaSession(t, key, access.admin));
+
+async function memberSession(phone: string) {
+  const ip = freshIp();
+  await t.post("club", "/api/club/auth/otp", { body: { phone }, cookie: access.club, ip });
+  const code = await latestCode(pg.db, phone);
+  const res = await t.post("club", "/api/club/auth/verify", { body: { phone, code }, cookie: access.club, ip });
+  expect(res.status).toBe(200);
+  return sessionCookie(res)!;
+}
+
 type PublicBranch = {
+  id: string;
   code: string;
   name: { en: string };
   address: { en: string };
@@ -55,19 +70,20 @@ type PublicBranch = {
   closedDates: { date: string; reason: { en: string } }[];
 };
 
+const branches = async () => (await read<{ branches: PublicBranch[] }>("/api/public/branches")).branches;
+
 describe("GET /api/public/branches", () => {
   it("lists every Branch with its address, hours and the closed dates still to come", async () => {
-    const { branches } = await read<{ branches: PublicBranch[] }>("/api/public/branches");
-    expect(branches.map((b) => b.name.en)).toEqual(["Cheras", "Kota Damansara", "Old Klang Road"]);
+    const all = await branches();
+    expect(all.map((b) => b.name.en)).toEqual(["Cheras", "Kota Damansara", "Old Klang Road"]);
 
-    const kd = branches.find((b) => b.code === "kd")!;
+    const kd = all.find((b) => b.code === "kd")!;
     expect(kd).toMatchObject({
       address: { en: "No. 2, Jalan PJU 3/43, Sunway Damansara Technology Park, 47810 Petaling Jaya" },
       phone: "+601100000101",
       appointmentRecommended: true,
       doesFilm: true,
     });
-    // closed on Sundays
     expect(kd.hours).toEqual([
       { weekday: 0, opensAt: null, closesAt: null },
       ...[1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opensAt: "09:30", closesAt: "18:00" })),
@@ -78,10 +94,10 @@ describe("GET /api/public/branches", () => {
       { date: "2027-01-01", reason: expect.objectContaining({ en: "New Year's Day" }) },
     ]);
 
-    const okr = branches.find((b) => b.code === "okr")!;
+    const okr = all.find((b) => b.code === "okr")!;
     expect(okr).toMatchObject({ appointmentRecommended: false, doesFilm: false });
     expect(okr.hours[0]).toEqual({ weekday: 0, opensAt: "10:00", closesAt: "21:00" });
-    // the Federal Territory Day closes the KL Branches only
+    // Federal Territory Day closes the KL Branches only
     expect(okr.closedDates.map((d) => d.date)).toContain("2027-02-01");
     expect(kd.closedDates.map((d) => d.date)).not.toContain("2027-02-01");
   });
@@ -99,16 +115,7 @@ type PublicListing = {
   photo: { id: string; url: string } | null;
 };
 
-// a seeded Staff persona, signed in with the demo password
-async function persona(key: string) {
-  const res = await t.post("admin", "/api/admin/auth/sign-in", {
-    body: { identifier: `${key}@example.test`, password: DEMO.personaPassword },
-    cookie: access.admin,
-    ip: freshIp(),
-  });
-  expect(res.status, key).toBe(200);
-  return both(access.admin, sessionCookie(res));
-}
+const publicListings = async () => (await read<{ listings: PublicListing[] }>("/api/public/listings")).listings;
 
 describe("GET /api/public/listings", () => {
   it("shows the cars for sale, Available first, with what the drawer needs and no draft", async () => {
@@ -127,7 +134,7 @@ describe("GET /api/public/listings", () => {
     expect(made.status).toBe(201);
     const draft = await json<{ id: string }>(made);
 
-    const { listings } = await read<{ listings: PublicListing[] }>("/api/public/listings");
+    const listings = await publicListings();
     expect(listings.map((l) => l.id)).not.toContain(draft.id);
     expect(listings.map((l) => l.status)).toEqual([
       ...listings.filter((l) => l.status === "available").map(() => "available"),
@@ -150,29 +157,74 @@ describe("GET /api/public/listings", () => {
     const glc = listings.find((l) => l.title === "2020 Mercedes-Benz GLC 300 4MATIC")!;
     expect(await read(`/api/public/listings/${glc.id}`)).toEqual(glc);
   });
+
+  it("never shows a car taken off the site, whatever its status says", async () => {
+    const [car] = await pg.db
+      .insert(s.vehicle)
+      .values({
+        make: "Perodua",
+        model: "Myvi 1.5 AV",
+        year: 2022,
+        colour: "Granite Grey",
+        sizeClass: "S",
+        isStock: true,
+      })
+      .returning();
+    const [hidden] = await pg.db
+      .insert(s.listing)
+      .values({
+        vehicleId: car!.id,
+        priceSen: 5_280_000,
+        description: { en: "2022 Perodua Myvi 1.5 AV." },
+        body: "Hatchback",
+        transmission: "Automatic",
+        mileageKm: 30_000,
+        status: "available",
+        published: false,
+      })
+      .returning();
+    expect((await publicListings()).map((l) => l.id)).not.toContain(hidden!.id);
+    expect((await t.get("root", `/api/public/listings/${hidden!.id}`, { cookie: access.root })).status).toBe(404);
+  });
+
+  it("refuses an id that isn't one", async () => {
+    for (const path of ["/api/public/listings/not-an-id", `/api/public/listings/not-an-id/photos/${uuid()}`]) {
+      const res = await t.get("root", path, { cookie: access.root });
+      expect(res.status, path).toBe(400);
+      expect(await problemType(res)).toBe("/problems/validation");
+    }
+    const [first] = await publicListings();
+    const res = await t.get("root", `/api/public/listings/${first!.id}/photos/nope`, { cookie: access.root });
+    expect(res.status).toBe(400);
+  });
 });
 
-// a Customer persona's Member App session cookie, signed in with the real OTP
-async function memberSession(phone: string) {
-  const ip = freshIp();
-  await t.post("club", "/api/club/auth/otp", { body: { phone }, cookie: access.club, ip });
-  const code = await latestCode(pg.db, phone);
-  const res = await t.post("club", "/api/club/auth/verify", { body: { phone, code }, cookie: access.club, ip });
-  expect(res.status).toBe(200);
-  return sessionCookie(res)!;
-}
-
 describe("public data", () => {
-  const paths = async () => {
-    const { listings } = await read<{ listings: PublicListing[] }>("/api/public/listings");
-    return [
-      "/api/public/catalogue",
-      "/api/public/branches",
-      "/api/public/listings",
-      `/api/public/listings/${listings[0]!.id}`,
-      "/api/public/booking-terms",
-    ];
-  };
+  let photoPath = "";
+
+  beforeAll(async () => {
+    const [first] = await publicListings();
+    const id = uuid();
+    await pg.db.insert(s.photo).values({
+      id,
+      purpose: "listing",
+      ownerId: first!.id,
+      objectKey: `clean/${id}.webp`,
+      width: 1600,
+      height: 1067,
+      uploadedByLoginId: staffId("marcus"),
+    });
+    photoPath = (await read<PublicListing>(`/api/public/listings/${first!.id}`)).photo!.url;
+  });
+
+  const paths = async () => [
+    "/api/public/catalogue",
+    "/api/public/branches",
+    "/api/public/listings",
+    `/api/public/listings/${(await publicListings())[0]!.id}`,
+    photoPath,
+    "/api/public/booking-terms",
+  ];
 
   it("is the same with or without a session, on every site, and never sets a cookie", async () => {
     const signedIn: [Site, string][] = [
@@ -181,15 +233,20 @@ describe("public data", () => {
     ];
     for (const path of await paths()) {
       const plain = await t.get("root", path, { cookie: access.root });
-      expect(plain.status, path).toBe(200);
+      expect(plain.status, path).toBeLessThan(400);
       expect(plain.headers.get("set-cookie"), path).toBeNull();
+      const location = plain.headers.get("location");
       const body = await plain.text();
       for (const [site, cookie] of signedIn) {
         const res = await t.get(site, path, { cookie });
         expect(res.headers.get("set-cookie"), `${site} ${path}`).toBeNull();
+        expect(res.headers.get("location"), `${site} ${path}`).toBe(location);
         expect(await res.text(), `${site} ${path}`).toBe(body);
       }
     }
+    expect((await t.get("root", photoPath, { cookie: access.root })).headers.get("location")).toMatch(
+      /^https:\/\/bucket\.test\/clean\//,
+    );
   });
 
   it("refuses a made-up site, a missing key and, in Demo Mode, no access cookie", async () => {
@@ -228,7 +285,7 @@ const catalogue = async () => (await read<{ services: CatalogueService[] }>("/ap
 const priceOf = async (code: string, size: string) =>
   (await catalogue()).find((s) => s.code === code)!.rates.find((r) => r.sizeClass === size)!.priceSen;
 
-// the price table as the Owner's screen sends it, with some prices changed: { "fine_polish:M": 55_000 }
+// as the Owner's screen sends it, with some prices changed: { "fine_polish:M": 55_000 }
 async function priceTable(change: Record<string, number> = {}) {
   const services = (await catalogue()).filter((s) => s.pricing === "size_class");
   return {
@@ -254,18 +311,41 @@ const reauth = async (cookie: string) => {
 const putPrices = (cookie: string, body: unknown, site: Site = "admin") =>
   t.put(site, "/api/admin/settings/prices", { cookie, body });
 
+type AuditEntry = { before: unknown; after: unknown };
+const pricesAudit = async (owner: string) =>
+  (await read<{ entries: AuditEntry[] }>("/api/admin/audit?action=settings.prices", "admin", owner)).entries;
+
+type BookingLine = { serviceId: string | null; priceSen: number };
+type BookingDetail = { id: string; vehicle: { sizeClass: string }; lines: BookingLine[] };
+
+async function bookedLine(owner: string) {
+  const cheras = (await branches()).find((b) => b.code === "chr")!;
+  const board = await read<{
+    bays: { items: ({ kind: "booking"; id: string } | { kind: "job"; booking: { id: string } | null })[] }[];
+  }>(`/api/admin/board?branchId=${cheras.id}&date=2026-12-12`, "admin", owner);
+  const ids = board.bays.flatMap((b) => b.items.map((i) => (i.kind === "booking" ? i.id : i.booking?.id)));
+  const priced = new Map(
+    (await catalogue()).filter((s) => s.pricing === "size_class").map((s) => [s.id, s.code] as const),
+  );
+  for (const id of ids.filter(Boolean)) {
+    const booking = await read<BookingDetail>(`/api/admin/bookings/${id}`, "admin", owner);
+    const line = booking.lines.find((l) => l.serviceId && priced.has(l.serviceId));
+    if (line) return { booking, line, code: priced.get(line.serviceId!)!, sizeClass: booking.vehicle.sizeClass };
+  }
+  throw new Error("no priced Booking on the Cheras board");
+}
+
 describe("PUT /api/admin/settings/prices", () => {
   it("lets the Owner change a price, shows it on the public site and refreshes the prices once it's saved", async () => {
     const owner = await persona("owner");
     await reauth(owner);
     const since = web.calls.length;
-    web.lookWhileRefreshing(() => priceOf("fine_polish", "M"));
-    try {
-      const res = await putPrices(owner, await priceTable({ "fine_polish:M": 55_000 }));
-      expect(res.status).toBe(200);
-    } finally {
-      web.lookWhileRefreshing(undefined);
-    }
+    const body = await priceTable({ "fine_polish:M": 55_000 });
+    const res = await web.lookDuring(
+      () => priceOf("fine_polish", "M"),
+      () => putPrices(owner, body),
+    );
+    expect(res.status).toBe(200);
     expect(await priceOf("fine_polish", "M")).toBe(55_000);
     expect(await priceOf("fine_polish", "L")).toBe(62_000);
     expect(web.calls.slice(since).map((c) => [c.body, c.seen])).toEqual([[{ tags: PRICES_TAGS }, 55_000]]);
@@ -273,52 +353,42 @@ describe("PUT /api/admin/settings/prices", () => {
 
   it("audits what changed, before and after, and leaves Bookings already made at their price", async () => {
     const owner = await persona("owner");
-    const { rows } = await pg.owner.query<{ id: string; service_id: string }>(
-      `SELECT b.id, l.service_id FROM booking b JOIN booking_line l ON l.booking_id = b.id
-       JOIN service s ON s.id = l.service_id
-       WHERE s.code = 'premium_car_wash' AND b.size_class = 'M' AND l.price_sen = 3000 LIMIT 1`,
-    );
-    const booked = rows[0]!;
+    const { booking, line, code, sizeClass } = await bookedLine(owner);
+    const was = await priceOf(code, sizeClass);
 
     await reauth(owner);
-    const res = await putPrices(owner, await priceTable({ "premium_car_wash:M": 3_200 }));
+    const res = await putPrices(owner, await priceTable({ [`${code}:${sizeClass}`]: was + 200 }));
     expect(res.status).toBe(200);
 
-    const { entries } = await read<{ entries: { actor: { id: string }; before: unknown; after: unknown }[] }>(
-      "/api/admin/audit?action=settings.prices&limit=1",
-      "admin",
-      owner,
-    );
-    expect(entries[0]).toMatchObject({
-      before: { rates: [{ service: "premium_car_wash", sizeClass: "M", priceSen: 3_000 }] },
-      after: { rates: [{ service: "premium_car_wash", sizeClass: "M", priceSen: 3_200 }] },
+    expect((await pricesAudit(owner))[0]).toMatchObject({
+      before: { rates: [{ service: code, sizeClass, priceSen: was }] },
+      after: { rates: [{ service: code, sizeClass, priceSen: was + 200 }] },
     });
-    expect(await priceOf("premium_car_wash", "M")).toBe(3_200);
+    expect(await priceOf(code, sizeClass)).toBe(was + 200);
+    const after = await read<BookingDetail>(`/api/admin/bookings/${booking.id}`, "admin", owner);
+    expect(after.lines.find((l) => l.serviceId === line.serviceId)).toMatchObject({ priceSen: line.priceSen });
+  });
 
-    const booking = await read<{ lines: { serviceId: string; priceSen: number }[] }>(
-      `/api/admin/bookings/${booked.id}`,
-      "admin",
-      owner,
-    );
-    expect(booking.lines.find((l) => l.serviceId === booked.service_id)).toMatchObject({ priceSen: 3_000 });
+  it("writes no audit entry and refreshes nothing when no price changes", async () => {
+    const owner = await persona("owner");
+    await reauth(owner);
+    const audited = (await pricesAudit(owner)).length;
+    const since = web.calls.length;
+    const res = await putPrices(owner, await priceTable());
+    expect(res.status).toBe(200);
+    expect(await pricesAudit(owner)).toHaveLength(audited);
+    expect(web.calls.slice(since)).toEqual([]);
   });
 
   it("keeps the new price when the public site can't be refreshed", async () => {
     const owner = await persona("owner");
     await reauth(owner);
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    web.answerWith(500);
-    try {
-      const res = await putPrices(owner, await priceTable({ "hydro_sealant:L": 4_800 }));
-      expect(res.status).toBe(200);
-    } finally {
-      web.answerWith(200);
-      logged.mockRestore();
-    }
+    const body = await priceTable({ "hydro_sealant:L": 4_800 });
+    const { result } = await web.failing(() => putPrices(owner, body));
+    expect(result.status).toBe(200);
     expect(await priceOf("hydro_sealant", "L")).toBe(4_800);
   });
 
-  // asserts nothing was saved and nothing refreshed
   async function unchanged(attempt: () => Promise<void>) {
     const price = await priceOf("basic_polish", "S");
     const since = web.calls.length;
