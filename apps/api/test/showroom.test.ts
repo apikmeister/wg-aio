@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createCacheRefresher } from "../src/cache.js";
@@ -9,12 +10,17 @@ import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
 import { fakePhone, makeCustomer } from "./fixtures.js";
+import { postToBucket, useStorage } from "./storage.js";
 import { config } from "./support.js";
 
 const pg = useDb();
 const web = await startFakeWeb();
 afterAll(() => web.stop());
-const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
+const bucket = useStorage();
+const t = gatedApp(pg, () => ({
+  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  storage: bucket.storage,
+}));
 const { ids, staff, auditFor, giveLots, giveVoucher, makeClubCustomer } = billingWorld(pg, t);
 const { inbox, pointsOf, tierOf } = overHttp(t);
 
@@ -23,7 +29,7 @@ type Status = (typeof s.listing.$inferInsert)["status"];
 
 const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
 
-// made-up Stock, written straight in: Listings are created outside these APIs
+// made-up Stock, written straight in
 async function makeListing(over: { priceSen?: number; status?: Status; model?: string } = {}) {
   const [car] = await pg.db
     .insert(s.vehicle)
@@ -109,6 +115,171 @@ describe("Listings", () => {
     const res = await setStatus(sold.id, "available");
     expect(res.status).toBe(409);
     expect(await problemType(res)).toBe("/problems/listing-sold");
+  });
+});
+
+type AdminListing = Listing & { published: boolean; photos: { id: string; url: string; expiresAt: string }[] };
+
+// a 2022 Honda Civic as Sales types it in
+const newCar = (over: Record<string, unknown> = {}) => ({
+  vehicle: { make: "Honda", model: "Civic 1.5 TC", year: 2022, colour: "Platinum White", sizeClass: "M" },
+  priceSen: 13_880_000,
+  description: {
+    en: "2022 Honda Civic 1.5 TC, one owner, 21,000 km.",
+    ms: "2022 Honda Civic 1.5 TC, seorang pemilik.",
+  },
+  body: "Sedan",
+  transmission: "CVT",
+  mileageKm: 21_000,
+  ...over,
+});
+
+const createListing = (body: unknown, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/showroom/listings", { cookie: who.cookie, body });
+
+const editListing = (id: string, body: unknown, who: Cookie = staff.sales) =>
+  t.patch("admin", `/api/admin/showroom/listings/${id}`, { cookie: who.cookie, body });
+
+const askUpload = (ownerId: string, bytes: number, who: Cookie = staff.sales) =>
+  t.post("admin", "/api/admin/uploads", {
+    cookie: who.cookie,
+    body: { purpose: "listing", ownerId, contentType: "image/jpeg", bytes },
+  });
+
+describe("managing Listings", () => {
+  it("adds a car as a draft, off the public site, audited, and refreshes the public Listings", async () => {
+    const before = web.calls.length;
+    const res = await createListing(newCar());
+    expect(res.status).toBe(201);
+    const made = await json<AdminListing>(res);
+    expect(made).toEqual({
+      id: expect.any(String),
+      status: "draft",
+      published: false,
+      priceSen: 13_880_000,
+      description: newCar().description,
+      body: "Sedan",
+      transmission: "CVT",
+      mileageKm: 21_000,
+      vehicle: {
+        id: expect.any(String),
+        make: "Honda",
+        model: "Civic 1.5 TC",
+        year: 2022,
+        colour: "Platinum White",
+        sizeClass: "M",
+      },
+      photos: [],
+    });
+    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect((await listings(staff.sales, "?status=draft")).map((l) => l.id)).toContain(made.id);
+    expect(await auditFor(made.id, "listing.create")).toEqual([
+      expect.objectContaining({ actor_login_id: staff.sales.id, after: expect.objectContaining({ status: "draft" }) }),
+    ]);
+    const ask = { listingId: made.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true };
+    expect((await enquire(ask)).status).toBe(404);
+  });
+
+  it("can put a new car straight up for sale", async () => {
+    const res = await createListing(newCar({ status: "available" }), staff.owner);
+    expect(res.status).toBe(201);
+    const made = await json<AdminListing>(res);
+    expect(made).toMatchObject({ status: "available", published: true });
+    const ask = { listingId: made.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false };
+    expect((await enquire(ask)).status).toBe(201);
+  });
+
+  it("edits a car's price and details, audited with what changed, and refreshes the public Listings", async () => {
+    const car = await json<AdminListing>(await createListing(newCar({ status: "available" })));
+    const before = web.calls.length;
+    const res = await editListing(car.id, {
+      priceSen: 13_580_000,
+      mileageKm: 21_400,
+      vehicle: { colour: "Meteoroid Grey" },
+    });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      id: car.id,
+      status: "available",
+      priceSen: 13_580_000,
+      mileageKm: 21_400,
+      transmission: "CVT",
+      vehicle: { make: "Honda", colour: "Meteoroid Grey" },
+    });
+    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect(await auditFor(car.id, "listing.edit")).toEqual([
+      expect.objectContaining({
+        actor_login_id: staff.sales.id,
+        after: { priceSen: 13_580_000, mileageKm: 21_400, vehicle: { colour: "Meteoroid Grey" } },
+      }),
+    ]);
+    expect((await listings(staff.sales)).find((l) => l.id === car.id)).toMatchObject({ priceSen: 13_580_000 });
+  });
+
+  it("never edits a sold car, and refuses input the contract doesn't allow", async () => {
+    const sold = await makeListing({ status: "sold" });
+    const res = await editListing(sold.id, { priceSen: 1_000_000 });
+    expect(res.status).toBe(409);
+    expect(await problemType(res)).toBe("/problems/listing-sold");
+    expect((await editListing(crypto.randomUUID(), { priceSen: 1_000_000 })).status).toBe(404);
+
+    const car = await makeListing();
+    const bad: unknown[] = [
+      {},
+      { priceSen: -1 },
+      { priceSen: 99.5 },
+      { status: "sold" },
+      { published: true },
+      { vehicle: { year: 1800 } },
+      { vehicle: { owner: "x" } },
+      { description: { en: "" } },
+      { description: { fr: "Voiture" } },
+      { body: "" },
+    ];
+    for (const body of bad) {
+      const r = await editListing(car.id, body);
+      expect(r.status, JSON.stringify(body)).toBe(400);
+      expect(await problemType(r)).toBe("/problems/validation");
+    }
+    const newBad: unknown[] = [
+      newCar({ vehicle: undefined }),
+      newCar({ status: "sold" }),
+      newCar({ priceSen: 0 }),
+      newCar({ mileageKm: -5 }),
+      newCar({ vehicle: { ...newCar().vehicle, sizeClass: "XXL" } }),
+      newCar({ published: true }),
+    ];
+    for (const body of newBad) {
+      expect((await createListing(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await auditFor(car.id, "listing.edit")).toEqual([]);
+  });
+
+  it("takes photos of a car through the uploads, shows them on the Listing and refreshes the public Listings", async () => {
+    const car = await makeListing();
+    const file = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#222" } })
+      .jpeg()
+      .toBuffer();
+    const asked = await askUpload(car.id, file.length);
+    expect(asked.status).toBe(201);
+    const presigned = await json<{ uploadId: string; url: string; fields: Record<string, string> }>(asked);
+    expect((await postToBucket(presigned, file)).status).toBe(204);
+    const before = web.calls.length;
+    const done = await t.post("admin", `/api/admin/uploads/${presigned.uploadId}/complete`, {
+      cookie: staff.sales.cookie,
+    });
+    expect(done.status).toBe(201);
+    const photo = await json<{ id: string }>(done);
+    expect(photo).toMatchObject({ purpose: "listing", ownerId: car.id, width: 1600, height: 800 });
+    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+
+    const shown = (await listings(staff.owner)).find((l) => l.id === car.id) as AdminListing;
+    expect(shown.photos).toEqual([{ id: photo.id, url: expect.any(String), expiresAt: expect.any(String) }]);
+    expect((await fetch(shown.photos[0]!.url)).status).toBe(200);
+    const link = (who: Cookie) => t.get("admin", `/api/admin/photos/${photo.id}/link`, { cookie: who.cookie });
+    expect((await link(staff.sales)).status).toBe(200);
+    expect((await link(staff.desk)).status).toBe(403);
+    expect((await askUpload(car.id, file.length, staff.desk)).status).toBe(403);
   });
 });
 
@@ -601,7 +772,7 @@ describe("the sale rules", () => {
 
 describe("who is refused", () => {
   type Site = "root" | "club" | "admin";
-  type Call = { name: string; method: "get" | "post"; path: string; body?: unknown };
+  type Call = { name: string; method: "get" | "post" | "patch"; path: string; body?: unknown };
 
   // a Sales login that is also a Customer, buying for themselves
   async function salesWithOwnCustomer() {
@@ -612,12 +783,26 @@ describe("who is refused", () => {
 
   async function showroomCalls(): Promise<Call[]> {
     const car = await makeListing();
+    const other = await makeListing();
     const buyer = await makeCustomer(pg.db);
     await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
     const [open] = (await enquiries(staff.sales)).filter((e) => e.listing.id === car.id);
     const choice = { listingId: car.id, buyerCustomerId: buyer.id, points: 0 };
     return [
       { name: "listings", method: "get", path: "/api/admin/showroom/listings" },
+      { name: "new listing", method: "post", path: "/api/admin/showroom/listings", body: newCar() },
+      {
+        name: "edit listing",
+        method: "patch",
+        path: `/api/admin/showroom/listings/${other.id}`,
+        body: { priceSen: 16_500_000 },
+      },
+      {
+        name: "listing photo",
+        method: "post",
+        path: "/api/admin/uploads",
+        body: { purpose: "listing", ownerId: other.id, contentType: "image/jpeg", bytes: 1000 },
+      },
       {
         name: "listing status",
         method: "post",
@@ -637,6 +822,7 @@ describe("who is refused", () => {
 
   it("refuses Front Desk, Detailers and Branch Managers on every showroom endpoint, and changes nothing", async () => {
     const calls = await showroomCalls();
+    const before = (await listings(staff.sales)).length;
     for (const [who, actor] of [
       ["Front Desk", staff.desk],
       ["a Detailer", staff.detailer],
@@ -649,12 +835,13 @@ describe("who is refused", () => {
         expect(await problemType(res)).toBe("/problems/forbidden");
       }
     }
-    const [, status] = calls;
-    expect((await listings(staff.sales)).find((l) => status!.path.includes(l.id))).toMatchObject({
-      status: "available",
-    });
+    const named = (name: string) => calls.find((c) => c.name === name)!.path;
+    const shown = await listings(staff.sales);
+    expect(shown.find((l) => named("listing status").includes(l.id))).toMatchObject({ status: "available" });
+    expect(shown.find((l) => named("edit listing").includes(l.id))).toMatchObject({ priceSen: 16_880_000 });
+    expect(shown).toHaveLength(before);
     expect((await enquiries(staff.sales, "?status=closed")).map((e) => e.id)).not.toContain(
-      calls[3]!.path.split("/")[5],
+      named("close enquiry").split("/")[5],
     );
   });
 

@@ -11,10 +11,11 @@ import {
   photoLinkRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import type { DataSet } from "../cache.js";
 import { can } from "../auth/permissions.js";
 import type { Login as Actor, Permission, Target } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { job, jobEvent, photo, quotationRequest, upload } from "../db/schema/index.js";
+import { job, jobEvent, listing, photo, quotationRequest, upload } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { jobTarget } from "../jobs/access.js";
 import { MINUTE } from "../time.js";
@@ -34,6 +35,8 @@ type Saved = { id: string; purpose: Purpose; ownerId: string; byLoginId: string;
 type PhotoRules = Record<Action, Permission[]> & {
   owner: (db: Db, ownerId: string) => Promise<{ target: Target; closed: boolean } | undefined>;
   saved?: (tx: Pick<Db, "insert">, photo: Saved) => Promise<unknown>;
+  // public pages that show the photo, refreshed once it's recorded
+  refreshes?: DataSet[];
 };
 
 async function jobOwner(db: Db, ownerId: string) {
@@ -63,6 +66,12 @@ async function requestOwner(db: Db, ownerId: string) {
   return { target: { branchId, customerId }, closed: status === "closed" };
 }
 
+// the showroom has no Branch
+async function listingOwner(db: Db, ownerId: string) {
+  const [row] = await db.select({ id: listing.id }).from(listing).where(eq(listing.id, ownerId));
+  return row && { target: {}, closed: false };
+}
+
 const jobPhoto = (add: Permission): PhotoRules => ({
   add: [add],
   view: ["job.view"],
@@ -77,6 +86,7 @@ const PHOTO_RULES: Partial<Record<Purpose, PhotoRules>> = {
   job_progress: jobPhoto("job.addPhoto"),
   job_problem: jobPhoto("job.reportProblem"),
   quotation_request: { add: ["quotation.act"], view: ["quotation.view", "quotation.manage"], owner: requestOwner },
+  listing: { add: ["showroom.listings"], view: ["showroom.listings"], owner: listingOwner, refreshes: ["listings"] },
 };
 
 const issued = (uploadId: string) => and(eq(upload.id, uploadId), eq(upload.status, "issued"));
@@ -91,7 +101,7 @@ async function photoAccess(db: Db, actor: Actor | null, purpose: Purpose, ownerI
 }
 
 function uploadHandlers(deps: Deps) {
-  const { db, clock, storage } = deps;
+  const { db, clock, storage, cache } = deps;
   const fromNow = (ms: number) => new Date(clock.realNow().getTime() + ms);
 
   // best effort, so the error that got us here is still the one reported
@@ -128,9 +138,10 @@ function uploadHandlers(deps: Deps) {
     const photoId = v7();
     const objectKey = cleanKey(photoId);
     let cleaning = false;
+    let refreshes: DataSet[] | undefined;
 
     try {
-      return await db.transaction(async (tx) => {
+      const res = await db.transaction(async (tx) => {
         // skipping a locked row means a parallel complete already has it
         const [pending] = await tx.select().from(upload).where(issued(uploadId)).for("update", { skipLocked: true });
         if (!pending) return problem(c, 404, "not-found");
@@ -172,9 +183,12 @@ function uploadHandlers(deps: Deps) {
         });
         await tx.update(upload).set({ status: "clean" }).where(eq(upload.id, uploadId));
         await storage.remove(key);
+        refreshes = PHOTO_RULES[pending.purpose]?.refreshes;
         const { id, purpose, ownerId, width, height } = saved!;
         return c.json({ id, purpose, ownerId, width, height }, 201);
       });
+      if (refreshes) await cache.refresh(refreshes);
+      return res;
     } catch (err) {
       if (cleaning) await discard(uploadId, [key, objectKey]);
       throw err;

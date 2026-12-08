@@ -5,10 +5,11 @@ import { problemResponse } from "../problem.js";
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const UPLOAD_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const JOB_PHOTO_PURPOSES = ["job_before", "job_after", "job_progress", "job_problem"] as const;
+export const ADMIN_PHOTO_PURPOSES = [...JOB_PHOTO_PURPOSES, "listing"] as const;
 
 export const UploadRequestBody = z
   .strictObject({
-    purpose: z.enum(JOB_PHOTO_PURPOSES),
+    purpose: z.enum(ADMIN_PHOTO_PURPOSES),
     ownerId: z.uuid(),
     contentType: z.enum(UPLOAD_CONTENT_TYPES),
     bytes: z.number().int().min(1).max(MAX_UPLOAD_BYTES),
@@ -49,7 +50,7 @@ export const createUploadRoute = createRoute({
     201: { description: "Presigned upload", ...json(PresignedUpload) },
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
-    403: problemResponse("Not allowed, or no such Job"),
+    403: problemResponse("Not allowed, or no such Job or Listing"),
     409: problemResponse("The record takes no more photos"),
   },
 });

@@ -1,27 +1,25 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Translated } from "@wg/contract";
-import { adminListingsRoute, listingStatusRoute } from "@wg/contract";
-import { and, asc, eq, ne } from "drizzle-orm";
+import { adminListingsRoute, listingCreateRoute, listingEditRoute, listingStatusRoute } from "@wg/contract";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import type { Db } from "../db/client.js";
-import { listing, vehicle } from "../db/schema/index.js";
+import { listing, photo, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
+import { MINUTE } from "../time.js";
 
-type Reader = Pick<Db, "select">;
+const LINK_EXPIRY_MS = 5 * MINUTE;
+
 type Status = (typeof listing.$inferSelect)["status"];
+type Row = { listing: typeof listing.$inferSelect; vehicle: typeof vehicle.$inferSelect };
+type PhotoLink = { id: string; url: string; expiresAt: string };
 
 const listed = { listing, vehicle };
 
-export const listingView = ({
-  listing: l,
-  vehicle: v,
-}: {
-  listing: typeof listing.$inferSelect;
-  vehicle: typeof vehicle.$inferSelect;
-}) => ({
+const listingView = ({ listing: l, vehicle: v }: Row, photos: PhotoLink[]) => ({
   id: l.id,
   status: l.status,
   published: l.published,
@@ -31,34 +29,120 @@ export const listingView = ({
   transmission: l.transmission,
   mileageKm: l.mileageKm,
   vehicle: { id: v.id, make: v.make, model: v.model, year: v.year, colour: v.colour, sizeClass: v.sizeClass },
+  photos,
 });
 
 // only a draft is off the public site
-export const publishedWhen = (status: Status) => status !== "draft";
+const publishedWhen = (status: Status) => status !== "draft";
 
-export const findListing = async (db: Reader, id: string) =>
-  (
-    await db
-      .select(listed)
-      .from(listing)
-      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
-      .where(eq(listing.id, id))
-  )[0];
+const selectListings = (db: Pick<Db, "select">) =>
+  db.select(listed).from(listing).innerJoin(vehicle, eq(vehicle.id, listing.vehicleId));
 
 export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, audit, cache } = deps;
+  const { db, audit, cache, clock, storage } = deps;
+  const auditListing = (c: Parameters<typeof actorAudit>[0]) =>
+    actorAudit(c, audit, { branchId: null, customerId: null });
+
+  // each Listing's photos, oldest first, behind links that last 5 minutes
+  async function views(rows: Row[]) {
+    const ids = rows.map((r) => r.listing.id);
+    const photos = ids.length
+      ? await db
+          .select()
+          .from(photo)
+          .where(and(eq(photo.purpose, "listing"), inArray(photo.ownerId, ids)))
+          .orderBy(asc(photo.id))
+      : [];
+    const expiresAt = new Date(clock.realNow().getTime() + LINK_EXPIRY_MS).toISOString();
+    const links = await Promise.all(
+      photos.map(async (p) => ({
+        ownerId: p.ownerId,
+        link: { id: p.id, url: await storage.presignGet(p.objectKey, LINK_EXPIRY_MS / 1000), expiresAt },
+      })),
+    );
+    return rows.map((r) =>
+      listingView(
+        r,
+        links.filter((l) => l.ownerId === r.listing.id).map((l) => l.link),
+      ),
+    );
+  }
 
   app.openapi(adminListingsRoute, async (c) => {
     const who = permittedActor(c, "showroom.listings");
     if ("refused" in who) return who.refused;
     const { status } = c.req.valid("query");
-    const rows = await db
-      .select(listed)
-      .from(listing)
-      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
+    const rows = await selectListings(db)
       .where(status ? eq(listing.status, status) : undefined)
       .orderBy(asc(listing.priceSen), asc(listing.id));
-    return c.json({ listings: rows.map(listingView) }, 200);
+    return c.json({ listings: await views(rows) }, 200);
+  });
+
+  app.openapi(listingCreateRoute, async (c) => {
+    const who = permittedActor(c, "showroom.listings");
+    if ("refused" in who) return who.refused;
+    const { vehicle: car, status = "draft", ...details } = c.req.valid("json");
+    const record = auditListing(c);
+    const made = await db.transaction(async (tx) => {
+      const [stock] = await tx
+        .insert(vehicle)
+        .values({ ...car, isStock: true })
+        .returning();
+      const [row] = await tx
+        .insert(listing)
+        .values({ vehicleId: stock!.id, ...details, status, published: publishedWhen(status) })
+        .returning();
+      await record(
+        {
+          action: "listing.create",
+          targetType: "listing",
+          targetId: row!.id,
+          after: { vehicleId: stock!.id, priceSen: row!.priceSen, status, published: row!.published },
+        },
+        tx,
+      );
+      return { listing: row!, vehicle: stock! };
+    });
+    await cache.refresh(["listings"]);
+    return c.json(listingView(made, []), 201);
+  });
+
+  app.openapi(listingEditRoute, async (c) => {
+    const who = permittedActor(c, "showroom.listings");
+    if ("refused" in who) return who.refused;
+    const { id } = c.req.valid("param");
+    const edit = c.req.valid("json");
+    const { vehicle: car, ...details } = edit;
+    const record = auditListing(c);
+    const edited = await db.transaction(async (tx) => {
+      const [found] = await selectListings(tx).where(eq(listing.id, id)).for("update");
+      if (!found) return "missing" as const;
+      if (found.listing.status === "sold") return "sold" as const;
+      const [row] = Object.keys(details).length
+        ? await tx.update(listing).set(details).where(eq(listing.id, id)).returning()
+        : [found.listing];
+      const [stock] =
+        car && Object.keys(car).length
+          ? await tx.update(vehicle).set(car).where(eq(vehicle.id, found.vehicle.id)).returning()
+          : [found.vehicle];
+      const was = <T extends object>(from: T, keys: object) =>
+        Object.fromEntries(Object.keys(keys).map((k) => [k, from[k as keyof T]]));
+      await record(
+        {
+          action: "listing.edit",
+          targetType: "listing",
+          targetId: id,
+          before: { ...was(found.listing, details), ...(car ? { vehicle: was(found.vehicle, car) } : {}) },
+          after: edit,
+        },
+        tx,
+      );
+      return { listing: row!, vehicle: stock! };
+    });
+    if (edited === "missing") return problem(c, 404, "not-found");
+    if (edited === "sold") return problem(c, 409, "listing-sold");
+    await cache.refresh(["listings"]);
+    return c.json((await views([edited]))[0]!, 200);
   });
 
   app.openapi(listingStatusRoute, async (c) => {
@@ -66,9 +150,9 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if ("refused" in who) return who.refused;
     const { id } = c.req.valid("param");
     const { status } = c.req.valid("json");
-    const found = await findListing(db, id);
+    const [found] = await selectListings(db).where(eq(listing.id, id));
     if (!found) return problem(c, 404, "not-found");
-    const record = actorAudit(c, audit, { branchId: null, customerId: null });
+    const record = auditListing(c);
     const changed = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(listing)
@@ -90,6 +174,6 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     });
     if (!changed) return problem(c, 409, "listing-sold");
     await cache.refresh(["listings"]);
-    return c.json(listingView({ listing: changed, vehicle: found.vehicle }), 200);
+    return c.json((await views([{ listing: changed, vehicle: found.vehicle }]))[0]!, 200);
   });
 }

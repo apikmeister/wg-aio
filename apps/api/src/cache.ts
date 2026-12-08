@@ -1,7 +1,7 @@
 import { ALL_CACHE_TAGS, cacheTag, LANGUAGES } from "@wg/contract";
 import type { CACHE_DATA_SETS } from "@wg/contract";
 
-type DataSet = (typeof CACHE_DATA_SETS)[number];
+export type DataSet = (typeof CACHE_DATA_SETS)[number];
 
 export type CacheRefresher = { refreshAll(): Promise<void>; refresh(sets: DataSet[]): Promise<void> };
 

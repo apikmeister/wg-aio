@@ -29,6 +29,8 @@ export const AdminListing = z
       colour: z.string().nullable(),
       sizeClass: z.enum(SIZE_CLASSES),
     }),
+    // oldest first, each with a link that lasts 5 minutes
+    photos: z.array(z.strictObject({ id: z.uuid(), url: z.url(), expiresAt: z.iso.datetime() })),
   })
   .openapi("AdminListing");
 
@@ -43,6 +45,50 @@ export const ListingStatusBody = z
   .strictObject({ status: z.enum(["draft", "available", "reserved"]) })
   .openapi("ListingStatusBody");
 
+const text = (max: number) => z.string().trim().min(1).max(max);
+const paragraph = text(2000);
+
+export const StockVehicleBody = z
+  .strictObject({
+    make: text(60),
+    model: text(80),
+    year: z.number().int().min(1950).max(2100),
+    colour: text(40),
+    sizeClass: z.enum(SIZE_CLASSES),
+  })
+  .openapi("StockVehicleBody");
+
+const listingDetails = {
+  priceSen: z.number().int().min(100).max(1_000_000_000),
+  description: z
+    .strictObject({ en: paragraph, ms: paragraph.optional(), "zh-CN": paragraph.optional() })
+    .openapi("ListingDescription"),
+  body: text(40),
+  transmission: text(40),
+  mileageKm: z.number().int().min(0).max(2_000_000),
+};
+
+export const NewListingBody = z
+  .strictObject({
+    vehicle: StockVehicleBody,
+    ...listingDetails,
+    // a draft unless Sales puts it straight up for sale
+    status: ListingStatusBody.shape.status.optional(),
+  })
+  .openapi("NewListingBody");
+
+export const ListingEditBody = z
+  .strictObject({
+    vehicle: StockVehicleBody.partial().optional(),
+    priceSen: listingDetails.priceSen.optional(),
+    description: listingDetails.description.optional(),
+    body: listingDetails.body.optional(),
+    transmission: listingDetails.transmission.optional(),
+    mileageKm: listingDetails.mileageKm.optional(),
+  })
+  .refine((edit) => Object.keys(edit).length > 0, { message: "Nothing to change" })
+  .openapi("ListingEditBody");
+
 const showroomRefusals = adminRefusals("No such Listing");
 
 export const adminListingsRoute = createRoute({
@@ -52,6 +98,30 @@ export const adminListingsRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { query: AdminListingsQuery },
   responses: { 200: ok("Listings", AdminListings), ...showroomRefusals },
+});
+
+export const listingCreateRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/listings",
+  summary:
+    "Add a car to Stock with its Listing, as a draft unless it goes straight up for sale. The public Listings are refreshed.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(NewListingBody) },
+  responses: { 201: ok("The new Listing", AdminListing), ...showroomRefusals },
+});
+
+export const listingEditRoute = createRoute({
+  method: "patch",
+  path: "/api/admin/showroom/listings/{id}",
+  summary:
+    "Change a Listing's price, description or details, or the car's. A Sold Listing can't change. The public Listings are refreshed.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(ListingEditBody) },
+  responses: {
+    200: ok("The Listing", AdminListing),
+    ...showroomRefusals,
+    409: problemResponse("The Listing is sold"),
+  },
 });
 
 export const listingStatusRoute = createRoute({
