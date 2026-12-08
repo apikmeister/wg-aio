@@ -1,16 +1,21 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { sessionRevokeRoute, securityRoute } from "@wg/contract";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { LOCK_SCOPES, SESSION_SITES, sessionRevokeRoute, securityRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import { auditLog, customer, login, session } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { mytIso } from "../time.js";
+import { DAY, HOUR, MINUTE, mytIso } from "../time.js";
 import type { AuthKit } from "./kit.js";
+import { SIGN_IN_ID } from "./limits.js";
+import { OTP_MAX_ATTEMPTS, OTP_TTL_MS } from "./otp.js";
+import { PASSWORD_MIN_LENGTH } from "./password.js";
 import { can } from "./permissions.js";
-import { clearSessionCookie, liveAdminSession, revokeSessions } from "./sessions.js";
+import { ADMIN_IDLE, clearSessionCookie, LIFETIME, liveSession, REAUTH_WINDOW, revokeSessions } from "./sessions.js";
+import { OTP_DIGITS } from "./tokens.js";
 
 const RECENT = 50;
+const SESSIONS = 200;
 const EVENTS = {
   "auth.sign_in": "sign_in",
   "auth.sign_in_failed": "sign_in_failed",
@@ -19,11 +24,24 @@ const EVENTS = {
 } as const;
 type Action = keyof typeof EVENTS;
 
-const SCOPES = ["identifier", "ip", "password"] as const;
-const SITES = ["club", "admin"] as const;
 const pick = <T extends string>(options: readonly T[], value: unknown) => options.find((o) => o === value) ?? null;
 
-// the Owner's view of who signed in, who couldn't, and every Admin session still open
+const BASELINE = {
+  passwordMinLength: PASSWORD_MIN_LENGTH,
+  signInLockout: { attempts: SIGN_IN_ID.limit, minutes: SIGN_IN_ID.windowMs / MINUTE },
+  otp: { digits: OTP_DIGITS, expiryMinutes: OTP_TTL_MS / MINUTE, attempts: OTP_MAX_ATTEMPTS },
+  sessions: {
+    clubDays: LIFETIME.club / DAY,
+    adminHours: LIFETIME.admin / HOUR,
+    adminIdleMinutes: ADMIN_IDLE / MINUTE,
+  },
+  reauthMinutes: REAUTH_WINDOW / MINUTE,
+};
+
+// on the Member App a Login is a Customer, whatever else it is
+const isAdmin = sql<boolean>`${session.site} = 'admin'`;
+
+// the Owner's view of who signed in, who couldn't, and every session still open on either site
 export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   const { db, clock, audit, auditCtx } = kit;
 
@@ -51,11 +69,17 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
       .orderBy(desc(auditLog.realAt), desc(auditLog.id))
       .limit(RECENT);
     const sessions = await db
-      .select({ s: session, name: login.staffDisplayName, role: login.staffRole })
+      .select({
+        s: session,
+        name: sql<string | null>`CASE WHEN ${isAdmin} THEN ${login.staffDisplayName} ELSE ${customer.name} END`,
+        role: login.staffRole,
+      })
       .from(session)
       .innerJoin(login, eq(login.id, session.loginId))
-      .where(and(liveAdminSession(now), isNotNull(login.staffRole)))
-      .orderBy(desc(session.id));
+      .leftJoin(customer, eq(customer.id, login.customerId))
+      .where(liveSession(now))
+      .orderBy(desc(session.id))
+      .limit(SESSIONS);
 
     return c.json(
       {
@@ -65,19 +89,21 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
             id: e.id,
             kind: EVENTS[e.action as Action],
             login: e.loginId ? { id: e.loginId, name: e.name } : null,
-            site: pick(SITES, after.site),
-            scope: pick(SCOPES, after.scope),
+            site: pick(SESSION_SITES, after.site),
+            scope: pick(LOCK_SCOPES, after.scope),
             at: mytIso(e.realAt),
           };
         }),
         sessions: sessions.map(({ s, name, role }) => ({
           id: s.id,
-          login: { id: s.loginId, name, role: role! },
+          site: s.site,
+          login: { id: s.loginId, name, role: s.site === "admin" ? role : null },
           device: s.userAgent,
           createdAt: mytIso(s.createdAt),
           lastSeenAt: mytIso(s.lastSeenAt),
           current: s.id === c.get("auth").sessionId,
         })),
+        baseline: BASELINE,
       },
       200,
     );
@@ -89,23 +115,30 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const { id } = c.req.valid("param");
     const now = clock.realNow();
     const [found] = await db
-      .select({ loginId: session.loginId, branchId: login.staffBranchId })
+      .select({
+        loginId: session.loginId,
+        site: session.site,
+        branchId: login.staffBranchId,
+        customerId: login.customerId,
+      })
       .from(session)
       .innerJoin(login, eq(login.id, session.loginId))
-      .where(and(eq(session.id, id), liveAdminSession(now)));
+      .where(and(eq(session.id, id), liveSession(now)));
     if (!found) return problem(c, 404, "not-found");
-    const count = await revokeSessions(db, found.loginId, now, { site: "admin", onlyId: id });
+    const count = await revokeSessions(db, found.loginId, now, { site: found.site, onlyId: id });
     if (count === 0) return problem(c, 404, "not-found");
 
     if (id === c.get("auth").sessionId) clearSessionCookie(c);
+    const club = found.site === "club";
     await audit.write(
       {
         action: "auth.sessions_revoked",
         actorLoginId: actor.id,
-        branchId: found.branchId,
+        branchId: club ? null : found.branchId,
+        customerId: club ? found.customerId : null,
         targetType: "session",
         targetId: id,
-        after: { count, reason: "revoked_by_owner", loginId: found.loginId, site: "admin" },
+        after: { count, reason: "revoked_by_owner", loginId: found.loginId, site: found.site },
       },
       auditCtx(c),
     );

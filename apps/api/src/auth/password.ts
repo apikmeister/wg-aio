@@ -40,10 +40,12 @@ export async function burnPasswordCheck(secret: string) {
   await verifyPassword(await dummy, secret);
 }
 
+export const PASSWORD_MIN_LENGTH = 10;
+
 export type PasswordProblem = "too-short" | "common";
 
 export function passwordProblem(secret: string): PasswordProblem | undefined {
-  if (secret.length < 10) return "too-short";
+  if (secret.length < PASSWORD_MIN_LENGTH) return "too-short";
   if (COMMON_PASSWORDS.has(secret.toLowerCase())) return "common";
   return undefined;
 }

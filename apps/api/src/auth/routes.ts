@@ -21,6 +21,7 @@ import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { HOUR, MINUTE } from "../time.js";
 import { createAuthKit } from "./kit.js";
+import { SIGN_IN_ID } from "./limits.js";
 import type { Check, Rule } from "./limits.js";
 import { byIdentifier, loginForPhone, meFor } from "./logins.js";
 import type { LoginRow } from "./logins.js";
@@ -45,7 +46,6 @@ import { securityRoutes } from "./security.js";
 import { staffRoutes } from "./staff-routes.js";
 import { newOtpCode } from "./tokens.js";
 
-const SIGN_IN_ID: Rule = { limit: 5, windowMs: 15 * MINUTE, lockout: true };
 const SIGN_IN_IP: Rule = { limit: 20, windowMs: 15 * MINUTE, lockout: true };
 const OTP_RESEND: Rule = { limit: 1, windowMs: MINUTE };
 const OTP_PHONE: Rule = { limit: 5, windowMs: HOUR };

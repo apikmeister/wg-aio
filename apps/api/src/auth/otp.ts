@@ -5,7 +5,7 @@ import { otpCode } from "../db/schema/index.js";
 import { keyed } from "./tokens.js";
 
 export const OTP_TTL_MS = 5 * 60_000;
-const MAX_ATTEMPTS = 3;
+export const OTP_MAX_ATTEMPTS = 3;
 
 type Purpose = (typeof otpCode.$inferSelect)["purpose"];
 
@@ -55,12 +55,12 @@ export function createOtpStore(db: Db, secret: string) {
       const [counted] = await db
         .update(otpCode)
         .set({ attempts: sql`${otpCode.attempts} + 1` })
-        .where(and(eq(otpCode.id, live.id), lt(otpCode.attempts, MAX_ATTEMPTS), isNull(otpCode.consumedAt)))
+        .where(and(eq(otpCode.id, live.id), lt(otpCode.attempts, OTP_MAX_ATTEMPTS), isNull(otpCode.consumedAt)))
         .returning({ attempts: otpCode.attempts, codeHash: otpCode.codeHash });
       if (!counted) return { ok: false, attemptsLeft: 0 };
 
       if (!timingSafeEqual(counted.codeHash, hashOf(phone, purpose, code))) {
-        return { ok: false, attemptsLeft: MAX_ATTEMPTS - counted.attempts };
+        return { ok: false, attemptsLeft: OTP_MAX_ATTEMPTS - counted.attempts };
       }
       const [used] = await db
         .update(otpCode)
