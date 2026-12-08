@@ -1742,6 +1742,24 @@
       "uploading": "Memuat naik {done} daripada {total}…",
       "wrongType": "Gunakan foto JPEG, PNG atau WebP.",
       "uploadFailed": "Satu foto tidak dimuat naik. Cuba foto itu sekali lagi."
+    },
+    "enquiries": {
+      "title": "Pertanyaan",
+      "lead": "Soalan dan permintaan pandu uji tentang kereta, yang terbaru dahulu. Hubungi atau WhatsApp mereka, kemudian tutup.",
+      "emptyTitle": "Belum ada Pertanyaan",
+      "emptyBody": "Apabila seseorang bertanya tentang kereta di laman awam, ia dipaparkan di sini.",
+      "asked": "Ditanya {date}",
+      "askedTestDrive": "Ditanya {date} · mahu pandu uji",
+      "statuses": {
+        "open": "Terbuka",
+        "closed": "Ditutup"
+      },
+      "call": "Hubungi {phone}",
+      "whatsapp": "WhatsApp {phone}",
+      "close": "Tutup",
+      "problems": {
+        "enquiry-closed": "Pertanyaan ini sudah ditutup."
+      }
     }
   }
 }

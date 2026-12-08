@@ -1742,6 +1742,24 @@
       "uploading": "正在上传第 {done} 张，共 {total} 张…",
       "wrongType": "请使用 JPEG、PNG 或 WebP 照片。",
       "uploadFailed": "有一张照片没有上传成功。请重试那张。"
+    },
+    "enquiries": {
+      "title": "咨询",
+      "lead": "关于车辆的咨询和试驾请求，最新的在前。打电话或用 WhatsApp 回复后，再关闭咨询。",
+      "emptyTitle": "还没有咨询",
+      "emptyBody": "有人在公开网站上咨询车辆时，会显示在这里。",
+      "asked": "咨询于 {date}",
+      "askedTestDrive": "咨询于 {date} · 想试驾",
+      "statuses": {
+        "open": "待处理",
+        "closed": "已关闭"
+      },
+      "call": "致电 {phone}",
+      "whatsapp": "WhatsApp {phone}",
+      "close": "关闭",
+      "problems": {
+        "enquiry-closed": "这条咨询已经关闭。"
+      }
     }
   }
 }

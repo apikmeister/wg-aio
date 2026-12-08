@@ -1741,6 +1741,24 @@
       "uploading": "Uploading {done} of {total}…",
       "wrongType": "Use a JPEG, PNG or WebP photo.",
       "uploadFailed": "A photo didn't upload. Try that one again."
+    },
+    "enquiries": {
+      "title": "Enquiries",
+      "lead": "Questions and test-drive requests about the cars, newest first. Call or WhatsApp them back, then close them.",
+      "emptyTitle": "No Enquiries yet",
+      "emptyBody": "When someone asks about a car on the public site, it shows here.",
+      "asked": "Asked {date}",
+      "askedTestDrive": "Asked {date} · wants a test drive",
+      "statuses": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "call": "Call {phone}",
+      "whatsapp": "WhatsApp {phone}",
+      "close": "Close",
+      "problems": {
+        "enquiry-closed": "This Enquiry is already closed."
+      }
     }
   }
 }
