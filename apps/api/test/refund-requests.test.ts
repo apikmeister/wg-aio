@@ -27,7 +27,7 @@ const t = gatedApp(pg, (d) => ({
 }));
 const { ids, staff, ownManager, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer, makeJob } =
   billingWorld(pg, t);
-const { pointsOf, tierOf } = overHttp(t);
+const { clockTo, pointsOf, tierOf } = overHttp(t);
 
 type Json = Record<string, unknown>;
 type Refund = z.infer<typeof RefundRequestView>;
@@ -718,5 +718,53 @@ describe("who is refused", () => {
     }
     expect(await pointsOf(m)).toMatchObject({ frozen: 1096 });
     expect((await queue(staff.owner)).find((r) => r.id === waiting.id)).toMatchObject({ status: "open" });
+  });
+});
+
+// the Demo Clock only moves forward, so these come last
+describe("once time has passed", () => {
+  const counter = (jobId: string, body: Json) =>
+    t.post("admin", `/api/admin/jobs/${jobId}/counter-checkout`, { cookie: staff.desk.cookie, body });
+
+  it("turns what the spent Lot can no longer cover into Points Debt", { timeout: 30_000 }, async () => {
+    const m = await makeClubCustomer();
+    const first = await makeJob({ customerId: m.customerId, step: "ready" });
+    expect(
+      (await counter(first.id, { points: 0, payments: [{ method: "duitnow_qr", amountSen: 95000 }] })).status,
+    ).toBe(201);
+    const collected = await t.post("admin", `/api/admin/jobs/${first.id}/collect`, { cookie: staff.desk.cookie });
+    expect(collected.status).toBe(200);
+    await clockTo("2026-12-20 08:00");
+    expect(await pointsOf(m)).toMatchObject({ balance: 1050, spendable: 1050 });
+
+    // 1,000 of the Job's 1,050 Points go on the next visit
+    const second = await makeJob({ customerId: m.customerId, step: "ready" });
+    expect(
+      (await counter(second.id, { points: 1000, payments: [{ method: "duitnow_qr", amountSen: 90000 }] })).status,
+    ).toBe(201);
+    const raised = await json<Refund>(await raise({ jobId: first.id, amountSen: 105000, reason: HAZE }));
+    expect(raised).toMatchObject({ isFull: true, lot: { remaining: 50, status: "frozen" } });
+    expect(await pointsOf(m)).toMatchObject({ balance: 0, frozen: 50 });
+
+    const res = await approve(raised.id);
+    expect(await json(res)).toMatchObject({ pointsClawedBack: 1050, lot: { remaining: 0, status: "closed" } });
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: -1000, debt: 1000, spendable: 0, frozen: 0 });
+    expect(points.movements.map((x) => [x.type, x.points, x.balanceAfter])[0]).toEqual(["clawback", -1050, -1000]);
+    expect(await tierOf(m)).toMatchObject({ tier: "silver", qualifying: 0 });
+  });
+
+  it("gives back neither spent Points nor a Voucher whose expiry has passed", { timeout: 30_000 }, async () => {
+    const { m, job } = await collectedJob({ soonest: "2026-12-21", voucher: "2026-12-21" });
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 87750, reason: HAZE }));
+    await clockTo("2026-12-23 08:00");
+
+    const res = await approve(raised.id);
+    expect(await json(res)).toMatchObject({ status: "approved", pointsClawedBack: 1096 });
+    const points = await pointsOf(m);
+    expect(points).toMatchObject({ balance: 2460, pendingTotal: 0, frozen: 0, expiringSoon: [] });
+    expect(points.movements.filter((x) => x.type === "return").map((x) => x.points)).toEqual([1000]);
+    expect(await vouchersOnNextVisit(m.customerId)).toEqual([]);
+    expect(await auditOf(m.customerId, "voucher.restore")).toEqual([]);
   });
 });
