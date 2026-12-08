@@ -47,15 +47,14 @@ export function PriceBay(props: Props) {
   const t = useTranslations("public.prices");
   const router = useRouter();
   const { catalogue } = props;
-  const listed = catalogue.data?.services.filter((s) => s.pricing === "size_class") ?? [];
 
   let body: ReactNode;
-  if (catalogue.problem !== undefined) {
+  if (catalogue.data === undefined) {
     body = <ProblemState error={catalogue.problem} onRetry={() => router.refresh()} />;
-  } else if (listed.length === 0) {
+  } else if (!catalogue.data.services.some((s) => s.pricing === "size_class")) {
     body = <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
   } else {
-    body = <Menu {...props} services={catalogue.data!.services} />;
+    body = <Menu {...props} services={catalogue.data.services} />;
   }
 
   return (

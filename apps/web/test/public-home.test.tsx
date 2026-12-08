@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
-import { startFakeBackend } from "./support/fake-backend";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { BRANCHES_BODY, CATALOGUE_SERVICES, LISTINGS_BODY, catalogueBody, clockAt } from "./support/public-site";
 import { renderInApp } from "./support/render";
@@ -252,5 +252,100 @@ describe("the prices", () => {
 
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
     expect(headers()).toEqual(["Service", "S", "M", "L your size", "XL"]);
+  });
+
+  it("says so when there are no prices yet", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody([]) });
+    await renderHome();
+    expect(within(prices()).getByText("Prices are being updated")).toBeTruthy();
+    expect(within(prices()).queryByRole("radiogroup", { name: "Car size" })).toBeNull();
+  });
+
+  it("shows the problem with its trace and a retry when the catalogue can't be read", async () => {
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    await renderHome();
+    const alert = within(prices()).getByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: "Branches" })).toBeTruthy();
+  });
+});
+
+const branches = () => screen.getByRole("region", { name: "Branches" });
+const branch = (name: string) => within(branches()).getByRole("article", { name });
+
+describe("the Branches", () => {
+  it("says which are open now and when the others open, by the Demo Clock", async () => {
+    await renderHome();
+    expect(within(branch("Cheras")).getByText("Open now")).toBeTruthy();
+    expect(within(branch("Old Klang Road")).getByText("Open now")).toBeTruthy();
+    // Saturday evening, and Kota Damansara is shut on Sundays
+    expect(within(branch("Kota Damansara")).getByText(/^Opens Mon 9:30\sam$/)).toBeTruthy();
+  });
+
+  it.each([
+    ["2026-12-11", "19:30", /^Opens tomorrow 9:30\sam$/],
+    ["2026-12-12", "08:00", /^Opens today 9:30\sam$/],
+    ["2026-12-12", "12:00", /^Open now$/],
+  ])("on %s at %s Kota Damansara reads %s", async (day, time, status) => {
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt(day, time) });
+    await renderHome();
+    expect(within(branch("Kota Damansara")).getByText(status)).toBeTruthy();
+  });
+
+  it("skips a closed date when it says when a Branch opens", async () => {
+    const [cheras, kd, okr] = BRANCHES_BODY.branches;
+    const closed = { date: "2026-12-14", reason: { en: "Branch closed" } };
+    backend.on("GET /api/public/branches", {
+      status: 200,
+      body: { branches: [cheras, { ...kd, closedDates: [closed] }, okr] },
+    });
+    await renderHome();
+    expect(within(branch("Kota Damansara")).getByText(/^Opens Tue 9:30\sam$/)).toBeTruthy();
+  });
+
+  it("reads the clock afresh on every visit while the hours come from the cache", async () => {
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "08:00") });
+    await renderHome();
+    expect(within(branch("Cheras")).getByText(/^Opens today 10\sam$/)).toBeTruthy();
+    cleanup();
+
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "10:30") });
+    await renderHome();
+    expect(within(branch("Cheras")).getByText("Open now")).toBeTruthy();
+    expect(backend.callsTo("GET /api/public/clock")).toHaveLength(2);
+    expect(backend.callsTo("GET /api/public/branches")).toHaveLength(1);
+  });
+
+  it("gives each Branch its address, hours, how to visit and the WhatsApp and Map links", async () => {
+    await renderHome();
+    const kd = branch("Kota Damansara");
+    expect(within(kd).getByText("Jalan PJU 3/43, Kota Damansara")).toBeTruthy();
+    expect(within(kd).getByText(/^Mon–Sat · 9:30\sam–6\spm$/)).toBeTruthy();
+    expect(within(kd).getByText("Sun · Closed")).toBeTruthy();
+    expect(within(kd).getByText("Appointment recommended")).toBeTruthy();
+    expect(within(kd).getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe("https://wa.me/601100000101");
+    expect(within(kd).getByRole("link", { name: "Map" }).getAttribute("href")).toBe("https://maps.example/kd");
+
+    const okr = branch("Old Klang Road");
+    expect(within(okr).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
+    expect(within(okr).getByText("Walk-ins welcome")).toBeTruthy();
+    expect(within(okr).getByText("No film work")).toBeTruthy();
+    expect(within(okr).queryByRole("link", { name: "Map" })).toBeNull();
+    expect(within(branch("Cheras")).queryByText("No film work")).toBeNull();
+  });
+
+  it("says so when there are no Branches, and offers a retry when they can't be read", async () => {
+    backend.on("GET /api/public/branches", { status: 200, body: { branches: [] } });
+    await renderHome();
+    expect(within(branches()).getByText("No branches to show")).toBeTruthy();
+    cleanup();
+    dataCache.clear();
+
+    backend.on("GET /api/public/branches", problemReply("internal", 500));
+    await renderHome();
+    expect(within(within(branches()).getByRole("alert")).getByText("Trace ID: trace-0000")).toBeTruthy();
   });
 });

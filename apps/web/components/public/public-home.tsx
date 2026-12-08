@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
+import { BranchesSection } from "@/components/public/branches";
 import { EstimateTray } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay } from "@/components/public/price-bay";
@@ -23,6 +24,8 @@ import type {
 export function PublicHome({
   clubOrigin,
   catalogue,
+  branches,
+  clock,
 }: {
   clubOrigin: string;
   catalogue: Loaded<PublicCatalogue>;
@@ -59,6 +62,7 @@ export function PublicHome({
           quoteHref={new URL("/quotes/new", clubOrigin).toString()}
           onClub={() => setHandoff(true)}
         />
+        <BranchesSection branches={branches} clock={clock} />
       </main>
       {codes.length > 0 && (
         <EstimateTray
