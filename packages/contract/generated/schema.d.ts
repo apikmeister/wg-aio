@@ -958,6 +958,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/showroom/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enquiries and test-drive requests, newest first, optionally open or closed only. Sales and the Owner. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "closed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Enquiries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminEnquiries"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/forgot": {
         parameters: {
             query?: never;
@@ -1265,6 +1339,80 @@ export interface paths {
                 };
                 /** @description A Voucher or Points the paying rules refuse */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/showroom/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wheelersgate Automotives' Listings, cheapest first, optionally one status only. Sales and the Owner. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "draft" | "available" | "reserved" | "sold";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Listings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminListings"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Listing */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2876,6 +3024,82 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/showroom/buyer-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a car buyer by phone, with the limited Customer view Sales may see. Each find is audited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BuyerLookupBody"];
+                };
+            };
+            responses: {
+                /** @description Found or not */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BuyerLookup"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5913,6 +6137,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a Customer for a phone nobody has yet. They start on Silver with their own Referral code. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewCustomerBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedCustomer"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Customer already has this phone */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dashboard": {
         parameters: {
             query?: never;
@@ -6616,6 +6925,89 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/showroom/enquiries/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an open Enquiry once Sales has dealt with it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Enquiry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminEnquiry"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Enquiry */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Already closed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -7615,6 +8007,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/showroom/listings/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a Listing between Draft (off the public site), Available and Reserved. A Sold Listing stays sold. The public Listings are refreshed. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ListingStatusBody"];
+                };
+            };
+            responses: {
+                /** @description The Listing */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminListing"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Listing */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Listing is sold */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/my-jobs/{id}": {
         parameters: {
             query?: never;
@@ -7976,6 +8455,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A question or test-drive request about a Listing, from the public site. Limited per client IP and per phone. Whether the phone is a known Customer is never said. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PublicEnquiryBody"];
+                };
+            };
+            responses: {
+                /** @description Received */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicEnquiryReceipt"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the public site, or no Origin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Listing on the public site */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a Malaysian mobile number, or the car is sold */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Too many Enquiries from this IP or for this phone; Retry-After says when */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/run-due": {
         parameters: {
             query?: never;
@@ -8015,6 +8579,176 @@ export interface paths {
                 };
                 /** @description Missing or wrong scheduler key */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/showroom/sales/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price a car sale for a buyer before recording it: the Points discount, the Voucher, the net amount and the Points the buyer will earn. Changes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaleChoice"];
+                };
+            };
+            responses: {
+                /** @description The sale, priced */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalePreview"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Listing or Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/showroom/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending for 14 days, Points Debt repaid first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaleBody"];
+                };
+            };
+            responses: {
+                /** @description Sold */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CarSaleRecorded"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Listing or Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's; or payments that don't add up to the net amount */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -10026,6 +10760,29 @@ export interface components {
             depositOutcome: "kept" | "refunded" | null;
             refundSen: number;
         };
+        AdminEnquiries: {
+            enquiries: components["schemas"]["AdminEnquiry"][];
+        };
+        AdminEnquiry: {
+            /** Format: uuid */
+            id: string;
+            listing: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                /** @enum {string} */
+                status: "draft" | "available" | "reserved" | "sold";
+            };
+            name: string;
+            phone: string;
+            wantsTestDrive: boolean;
+            /** Format: uuid */
+            customerId: string | null;
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** Format: date-time */
+            receivedAt: string;
+        };
         AdminForgotBody: {
             identifier: components["schemas"]["Email"] | components["schemas"]["Phone"];
         };
@@ -10158,6 +10915,31 @@ export interface components {
             /** Format: date-time */
             paidAt: string;
             voidReason: string | null;
+        };
+        AdminListings: {
+            listings: components["schemas"]["AdminListing"][];
+        };
+        AdminListing: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "draft" | "available" | "reserved" | "sold";
+            published: boolean;
+            priceSen: number;
+            description: components["schemas"]["Translated"];
+            body: string;
+            transmission: string;
+            mileageKm: number;
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                make: string | null;
+                model: string | null;
+                year: number | null;
+                colour: string | null;
+                /** @enum {string} */
+                sizeClass: "S" | "M" | "L" | "XL";
+            };
         };
         Me: {
             /** Format: uuid */
@@ -10642,6 +11424,43 @@ export interface components {
              * @description On the 30-minute grid
              */
             start: string;
+        };
+        BuyerLookup: {
+            /** @enum {string} */
+            status: "found";
+            customer: components["schemas"]["SalesCustomer"];
+        } | {
+            /** @enum {string} */
+            status: "not_found";
+        };
+        SalesCustomer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string;
+            spendablePoints: number;
+            pointsDebt: boolean;
+            vouchers: {
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["Translated"] & (Record<string, never> | null);
+                valueSen: number;
+                /** Format: date-time */
+                expiresAt: string;
+            }[];
+            carsBought: {
+                /** Format: uuid */
+                carSaleId: string;
+                /** Format: uuid */
+                listingId: string;
+                title: string;
+                priceSen: number;
+                /** Format: date-time */
+                soldAt: string;
+            }[];
+        };
+        BuyerLookupBody: {
+            phone: components["schemas"]["Phone"];
         };
         CheckInJob: {
             job: components["schemas"]["AdminJob"];
@@ -11177,6 +11996,22 @@ export interface components {
             contentType: "image/jpeg" | "image/png" | "image/webp";
             bytes: number;
         };
+        CreatedCustomer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string;
+            /** @enum {string} */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+        };
+        NewCustomerBody: {
+            phone: components["schemas"]["Phone"];
+            name: string;
+            /** @enum {string} */
+            messageLanguage: "en" | "ms" | "zh-CN";
+        };
         Dashboard: {
             /** Format: date-time */
             asOf: string;
@@ -11578,6 +12413,10 @@ export interface components {
             result: "pass" | "send_back";
             note?: string;
         };
+        ListingStatusBody: {
+            /** @enum {string} */
+            status: "draft" | "available" | "reserved";
+        };
         DetailerJob: {
             /** Format: uuid */
             id: string;
@@ -11656,9 +12495,92 @@ export interface components {
             /** Format: date-time */
             now: string;
         };
+        PublicEnquiryReceipt: {
+            name: string;
+        };
+        PublicEnquiryBody: {
+            /** Format: uuid */
+            listingId: string;
+            name: string;
+            phone: string;
+            wantsTestDrive: boolean;
+        };
         RunDueResponse: {
             /** @enum {string} */
             status: "done" | "alreadyRunning";
+        };
+        SalePreview: {
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            buyerCustomerId: string;
+            priceSen: number;
+            points: number;
+            pointsValueSen: number;
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+            netSen: number;
+            pointsToEarn: number;
+            spendablePoints: number;
+            maxPoints: number;
+        };
+        SaleChoice: {
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            buyerCustomerId: string;
+            /** @description 0, or steps of 20 from 100, up to the car discount cap */
+            points: number;
+            /** Format: uuid */
+            voucherId?: string;
+        };
+        CarSaleRecorded: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            buyerCustomerId: string;
+            priceSen: number;
+            points: number;
+            pointsValueSen: number;
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                valueSen: number;
+            } | null;
+            netSen: number;
+            pointsEarned: number;
+            /** Format: date-time */
+            pointsAvailableAt: string;
+            /** Format: date-time */
+            soldAt: string;
+            payments: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                method: "bank_transfer" | "financing" | "card";
+                amountSen: number;
+                reference: string;
+            }[];
+            welcomeVoucher: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                expiresAt: string;
+            };
+        };
+        SaleBody: components["schemas"]["SaleChoice"] & {
+            payments: components["schemas"]["CarSalePaymentBody"][];
+        };
+        CarSalePaymentBody: {
+            /** @enum {string} */
+            method: "bank_transfer" | "financing" | "card";
+            amountSen: number;
+            reference: string;
         };
         SecurityView: {
             /** @description The latest 50 sign-ins, failures, lockouts and revoked sessions, newest first */

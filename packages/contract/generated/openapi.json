@@ -1245,6 +1245,95 @@
         ],
         "additionalProperties": false
       },
+      "AdminEnquiries": {
+        "type": "object",
+        "properties": {
+          "enquiries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminEnquiry"
+            }
+          }
+        },
+        "required": [
+          "enquiries"
+        ],
+        "additionalProperties": false
+      },
+      "AdminEnquiry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listing": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "available",
+                  "reserved",
+                  "sold"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "wantsTestDrive": {
+            "type": "boolean"
+          },
+          "customerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "listing",
+          "name",
+          "phone",
+          "wantsTestDrive",
+          "customerId",
+          "status",
+          "receivedAt"
+        ],
+        "additionalProperties": false
+      },
       "AdminForgotBody": {
         "type": "object",
         "properties": {
@@ -1802,6 +1891,120 @@
           "status",
           "paidAt",
           "voidReason"
+        ],
+        "additionalProperties": false
+      },
+      "AdminListings": {
+        "type": "object",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminListing"
+            }
+          }
+        },
+        "required": [
+          "listings"
+        ],
+        "additionalProperties": false
+      },
+      "AdminListing": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "available",
+              "reserved",
+              "sold"
+            ]
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "body": {
+            "type": "string"
+          },
+          "transmission": {
+            "type": "string"
+          },
+          "mileageKm": {
+            "type": "integer"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "colour": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sizeClass": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "make",
+              "model",
+              "year",
+              "colour",
+              "sizeClass"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "published",
+          "priceSen",
+          "description",
+          "body",
+          "transmission",
+          "mileageKm",
+          "vehicle"
         ],
         "additionalProperties": false
       },
@@ -3624,6 +3827,160 @@
         "required": [
           "bayId",
           "start"
+        ],
+        "additionalProperties": false
+      },
+      "BuyerLookup": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "found"
+                ]
+              },
+              "customer": {
+                "$ref": "#/components/schemas/SalesCustomer"
+              }
+            },
+            "required": [
+              "status",
+              "customer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "not_found"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "SalesCustomer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "spendablePoints": {
+            "type": "integer"
+          },
+          "pointsDebt": {
+            "type": "boolean"
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Translated"
+                    },
+                    {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  ]
+                },
+                "valueSen": {
+                  "type": "integer"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "valueSen",
+                "expiresAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "carsBought": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "carSaleId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "listingId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "priceSen": {
+                  "type": "integer"
+                },
+                "soldAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "carSaleId",
+                "listingId",
+                "title",
+                "priceSen",
+                "soldAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "spendablePoints",
+          "pointsDebt",
+          "vouchers",
+          "carsBought"
+        ],
+        "additionalProperties": false
+      },
+      "BuyerLookupBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "required": [
+          "phone"
         ],
         "additionalProperties": false
       },
@@ -5887,6 +6244,73 @@
         ],
         "additionalProperties": false
       },
+      "CreatedCustomer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "messageLanguage",
+          "tier"
+        ],
+        "additionalProperties": false
+      },
+      "NewCustomerBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          }
+        },
+        "required": [
+          "phone",
+          "name",
+          "messageLanguage"
+        ],
+        "additionalProperties": false
+      },
       "Dashboard": {
         "type": "object",
         "properties": {
@@ -7558,6 +7982,23 @@
         ],
         "additionalProperties": false
       },
+      "ListingStatusBody": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "available",
+              "reserved"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "DetailerJob": {
         "type": "object",
         "properties": {
@@ -7916,6 +8357,47 @@
         ],
         "additionalProperties": false
       },
+      "PublicEnquiryReceipt": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "PublicEnquiryBody": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "wantsTestDrive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "listingId",
+          "name",
+          "phone",
+          "wantsTestDrive"
+        ],
+        "additionalProperties": false
+      },
       "RunDueResponse": {
         "type": "object",
         "properties": {
@@ -7929,6 +8411,282 @@
         },
         "required": [
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "SalePreview": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyerCustomerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "points": {
+            "type": "integer"
+          },
+          "pointsValueSen": {
+            "type": "integer"
+          },
+          "voucher": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "valueSen"
+            ],
+            "additionalProperties": false
+          },
+          "netSen": {
+            "type": "integer"
+          },
+          "pointsToEarn": {
+            "type": "integer"
+          },
+          "spendablePoints": {
+            "type": "integer"
+          },
+          "maxPoints": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listingId",
+          "buyerCustomerId",
+          "priceSen",
+          "points",
+          "pointsValueSen",
+          "voucher",
+          "netSen",
+          "pointsToEarn",
+          "spendablePoints",
+          "maxPoints"
+        ],
+        "additionalProperties": false
+      },
+      "SaleChoice": {
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyerCustomerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000,
+            "description": "0, or steps of 20 from 100, up to the car discount cap"
+          },
+          "voucherId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "listingId",
+          "buyerCustomerId",
+          "points"
+        ],
+        "additionalProperties": false
+      },
+      "CarSaleRecorded": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyerCustomerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceSen": {
+            "type": "integer"
+          },
+          "points": {
+            "type": "integer"
+          },
+          "pointsValueSen": {
+            "type": "integer"
+          },
+          "voucher": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "valueSen"
+            ],
+            "additionalProperties": false
+          },
+          "netSen": {
+            "type": "integer"
+          },
+          "pointsEarned": {
+            "type": "integer"
+          },
+          "pointsAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "soldAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "bank_transfer",
+                    "financing",
+                    "card"
+                  ]
+                },
+                "amountSen": {
+                  "type": "integer"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "method",
+                "amountSen",
+                "reference"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "welcomeVoucher": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "expiresAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "listingId",
+          "buyerCustomerId",
+          "priceSen",
+          "points",
+          "pointsValueSen",
+          "voucher",
+          "netSen",
+          "pointsEarned",
+          "pointsAvailableAt",
+          "soldAt",
+          "payments",
+          "welcomeVoucher"
+        ],
+        "additionalProperties": false
+      },
+      "SaleBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SaleChoice"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "payments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CarSalePaymentBody"
+                },
+                "minItems": 1,
+                "maxItems": 5
+              }
+            },
+            "required": [
+              "payments"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CarSalePaymentBody": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bank_transfer",
+              "financing",
+              "card"
+            ]
+          },
+          "amountSen": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "method",
+          "amountSen",
+          "reference"
         ],
         "additionalProperties": false
       },
@@ -10577,6 +11335,82 @@
         }
       }
     },
+    "/api/admin/showroom/enquiries": {
+      "get": {
+        "summary": "Enquiries and test-drive requests, newest first, optionally open or closed only. Sales and the Owner.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enquiries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/auth/forgot": {
       "post": {
         "summary": "Send a password reset link. Same answer whether or not the account is known.",
@@ -10925,6 +11759,84 @@
           },
           "422": {
             "description": "A Voucher or Points the paying rules refuse",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/listings": {
+      "get": {
+        "summary": "Wheelersgate Automotives' Listings, cheapest first, optionally one status only. Sales and the Owner.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "available",
+                "reserved",
+                "sold"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminListings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12598,6 +13510,78 @@
           },
           "409": {
             "description": "The Customer's own claim on this Vehicle is still held: confirm it at a branch first",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/buyer-lookup": {
+      "post": {
+        "summary": "Find a car buyer by phone, with the limited Customer view Sales may see. Each find is audited.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerLookupBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Found or not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerLookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15520,6 +16504,88 @@
         }
       }
     },
+    "/api/admin/customers": {
+      "post": {
+        "summary": "Create a Customer for a phone nobody has yet. They start on Silver with their own Referral code.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCustomerBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A Customer already has this phone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/dashboard": {
       "get": {
         "summary": "The Owner dashboard: past days from the daily rollups, today live",
@@ -16184,6 +17250,89 @@
           },
           "404": {
             "description": "Demo Mode is off (404) or there's no valid access cookie (403)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/enquiries/{id}/close": {
+      "post": {
+        "summary": "Close an open Enquiry once Sales has dealt with it",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Enquiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Enquiry",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already closed",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17268,6 +18417,99 @@
         }
       }
     },
+    "/api/admin/showroom/listings/{id}/status": {
+      "post": {
+        "summary": "Move a Listing between Draft (off the public site), Available and Reserved. A Sold Listing stays sold. The public Listings are refreshed.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingStatusBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminListing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Listing is sold",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/my-jobs/{id}": {
       "get": {
         "summary": "One Job assigned to the signed-in Detailer, as the one-step view shows it",
@@ -17593,6 +18835,88 @@
         }
       }
     },
+    "/api/public/enquiries": {
+      "post": {
+        "summary": "A question or test-drive request about a Listing, from the public site. Limited per client IP and per phone. Whether the phone is a known Customer is never said.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicEnquiryBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEnquiryReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the public site, or no Origin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing on the public site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a Malaysian mobile number, or the car is sold",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many Enquiries from this IP or for this phone; Retry-After says when",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/internal/run-due": {
       "post": {
         "summary": "Run every job that's due. Called by the host's scheduler.",
@@ -17624,6 +18948,170 @@
           },
           "401": {
             "description": "Missing or wrong scheduler key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/sales/preview": {
+      "post": {
+        "summary": "Price a car sale for a buyer before recording it: the Points discount, the Voucher, the net amount and the Points the buyer will earn. Changes nothing.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The sale, priced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing or Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/sales": {
+      "post": {
+        "summary": "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending for 14 days, Points Debt repaid first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarSaleRecorded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing or Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's; or payments that don't add up to the net amount",
             "content": {
               "application/problem+json": {
                 "schema": {
