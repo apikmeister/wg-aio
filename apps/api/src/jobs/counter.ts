@@ -19,7 +19,7 @@ type JobRow = typeof job.$inferSelect;
 type PaymentRow = typeof payment.$inferSelect;
 
 // the Deposit of the Job's Booking, the Job's own payments and the refunds of either
-const paymentsOf = (row: Pick<JobRow, "id" | "bookingId">) =>
+export const paymentsOf = (row: Pick<JobRow, "id" | "bookingId">) =>
   row.bookingId ? or(eq(payment.jobId, row.id), eq(payment.bookingId, row.bookingId)) : eq(payment.jobId, row.id);
 
 // Front Desk takes payment, and a manager's PIN voids it
@@ -118,7 +118,10 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     });
     if (!pinCheck.ok) {
       if (pinCheck.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: pinCheck.triesLeft });
-      return problem(c, 403, pinCheck.reason === "locked" ? "pin-locked" : "approver-not-allowed");
+      if (pinCheck.reason === "locked") {
+        return problem(c, 403, "pin-locked", { retryAfterSeconds: pinCheck.retryAfterSeconds });
+      }
+      return problem(c, 403, "approver-not-allowed");
     }
 
     const record = actorAudit(c, audit, owner);

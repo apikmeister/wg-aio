@@ -9,6 +9,7 @@ export * from "./club.js";
 export * from "./dashboard.js";
 export * from "./demo.js";
 export * from "./health.js";
+export * from "./job-detail.js";
 export * from "./job-lists.js";
 export * from "./job-reads.js";
 export * from "./jobs.js";

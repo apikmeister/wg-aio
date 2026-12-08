@@ -15,11 +15,9 @@ const LINK_EXPIRY_MS = 5 * MINUTE;
 type Purpose = (typeof photo.$inferSelect)["purpose"];
 type Step = (typeof job.$inferSelect)["step"];
 
-// what the check-in screen and the Member's Job tracker read
-export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, storage } = deps;
-
-  async function photoLinks(jobId: string, purposes: Purpose[]) {
+// a Job's photos of the given kinds, each with a link that lasts 5 minutes
+export function jobPhotoLinks({ db, clock, storage }: Pick<Deps, "db" | "clock" | "storage">) {
+  return async (jobId: string, purposes: Purpose[]) => {
     const rows = await db
       .select()
       .from(photo)
@@ -34,7 +32,13 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         expiresAt,
       })),
     );
-  }
+  };
+}
+
+// what the check-in screen and the Member's Job tracker read
+export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  const { db } = deps;
+  const photoLinks = jobPhotoLinks(deps);
 
   const vehicleOf = async (id: string) => {
     const [row] = await db
