@@ -1941,5 +1941,66 @@
       "admin": "Sesi WG Admin kekal paling lama {hours} jam, dan tamat selepas {idle} minit tidak aktif.",
       "reauth": "Meluluskan Mata melebihi {limit}, Bayaran balik, pertukaran peranan dan suntingan harga meminta kata laluan semula selepas {minutes} minit."
     }
+  },
+  "howBuilt": {
+    "title": "Cara ia dibina dan dijalankan",
+    "lead": "Satu repo, dua aplikasi dan tiga laman, dengan peraturan keselamatan yang dipatuhi setiap skrin dan versi tepat yang digunakan.",
+    "architecture": "Seni bina",
+    "architectureLead": "Setiap perubahan bergerak dari pelayar melalui aplikasi web ke backend, yang sahaja memegang peraturan dan data.",
+    "flow": "Pelayar → aplikasi web (/api/*) → backend → PostgreSQL dan baldi foto",
+    "parts": {
+      "sites": {
+        "title": "Tiga laman",
+        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Ahli, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
+      },
+      "apps": {
+        "title": "Dua aplikasi",
+        "body": "Aplikasi web (Next.js) melukis skrin dan memajukan panggilan /api dengan kuncinya. Backend (Hono pada Node) memegang setiap peraturan perniagaan, semua wang dan log masuk. Pelayar tidak pernah memanggil backend secara langsung."
+      },
+      "postgres": {
+        "title": "PostgreSQL",
+        "body": "Satu pangkalan data. Skema dan migrasinya milik backend, dan migrasi dijalankan sebelum versi baharu menerima trafik."
+      },
+      "storage": {
+        "title": "Storan serasi S3",
+        "body": "Baldi peribadi untuk foto Kerja dan Bilik Pameran. Pelayar memuat naik terus ke situ dan hanya melihat salinan yang dibersihkan melalui pautan jangka pendek."
+      },
+      "runDue": {
+        "title": "Titik akhir run-due",
+        "body": "Satu titik akhir menjalankan semua yang perlu dibuat mengikut Jam Demo: tahanan, tidak hadir, Mata, peringatan dan semakan Tahap. Penjadual hos memanggilnya kira-kira setiap minit, dan kunci membenarkan hanya satu larian pada satu masa."
+      }
+    },
+    "checklist": "Senarai semak keselamatan",
+    "checklistLead": "Minimum untuk setiap ciri pada setiap skrin, termasuk yang Nipis.",
+    "checks": {
+      "server": "Pelayan mengira setiap harga, diskaun, jumlah dan amaun Mata. Wang yang dihantar oleh pelayar ditolak.",
+      "can": "Setiap tindakan menyemak kebenaran peranan di pelayan, terhad kepada Cawangannya. Menyembunyikan butang hanyalah ihsan.",
+      "schemas": "Setiap input disemak dengan skema ketat, dan medan yang tidak dikenali ditolak.",
+      "secrets": "Rahsia hanya disimpan dalam pemboleh ubah persekitaran: tidak pernah dilog, dihantar ke pelayar atau disimpan. CI mengimbas rahsia dan mengaudit kebergantungan.",
+      "keys": "Aplikasi web dan backend menggunakan tiga kunci berasingan, dibandingkan dalam masa tetap dan ditukar tanpa henti tugas.",
+      "passwords": "Kata laluan di-hash dengan argon2id. Token sesi adalah rawak, dan hanya hash-nya disimpan.",
+      "lockout": "Log masuk dikunci selepas 5 kegagalan, mengikut nama log masuk dan alamat rangkaian, dan tidak pernah memberitahu sama ada akaun wujud.",
+      "cookies": "Setiap laman ada kuki __Host- sendiri (HttpOnly, Secure, SameSite=Lax), dan sesi hanya berfungsi di lamannya sendiri.",
+      "origin": "Setiap perubahan memerlukan Origin yang sepadan dan pengepala X-Requested-With.",
+      "headers": "HTTPS dengan HSTS, Dasar Keselamatan Kandungan berasaskan nonce dan tiada pembingkaian.",
+      "uploads": "Foto masuk ke baldi peribadi, disemak dan dikod semula untuk membuang metadata, dan dipaparkan melalui pautan 5 minit.",
+      "audit": "Log audit hanya boleh ditambah dan merekod masa sebenar di sebelah masa Jam Demo.",
+      "logs": "Log tidak menyimpan data peribadi: telefon disembunyikan, dan tiada kod, token atau kunci.",
+      "gate": "Dalam Mod Demo, Kod Akses mengawal setiap halaman dan panggilan API, dan tiada apa-apa diindeks."
+    },
+    "backups": "Sandaran",
+    "backupsBody": "Sandaran adalah nyata: salinan harian pangkalan data dan baldi foto, disimpan di luar hos selama 7 hari, dan pemulihan dilatih sebelum demo.",
+    "versions": "Versi yang dipin",
+    "versionsLead": "Setiap kebergantungan dipin pada versi yang tepat.",
+    "package": "Pakej",
+    "version": "Versi",
+    "area": "Bahagian",
+    "areas": {
+      "runtime": "Masa jalan dan alatan",
+      "backend": "Backend",
+      "contract": "Kontrak",
+      "frontend": "Aplikasi web",
+      "tests": "Ujian"
+    }
   }
 }

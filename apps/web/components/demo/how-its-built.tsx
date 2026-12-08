@@ -1,0 +1,120 @@
+import { useId } from "react";
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { PINNED } from "@/lib/stack";
+
+const PARTS = ["sites", "apps", "postgres", "storage", "runDue"] as const;
+const CHECKS = [
+  "server",
+  "can",
+  "schemas",
+  "secrets",
+  "keys",
+  "passwords",
+  "lockout",
+  "cookies",
+  "origin",
+  "headers",
+  "uploads",
+  "audit",
+  "logs",
+  "gate",
+] as const;
+
+function Section({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className="wg-display text-xl font-bold">
+          {title}
+        </h2>
+        {lead && <p className="max-w-prose text-sm text-muted">{lead}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function HowItsBuilt() {
+  const t = useTranslations("howBuilt");
+  const tableId = useId();
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-2">
+        <h1 className="wg-display text-3xl font-bold">{t("title")}</h1>
+        <p className="max-w-prose text-muted">{t("lead")}</p>
+      </div>
+      <Section title={t("architecture")} lead={t("architectureLead")}>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[var(--radius)] border border-border bg-surface px-4 py-3 font-mono text-xs">
+          {t("flow")}
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {PARTS.map((part) => (
+            <article
+              key={part}
+              className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4 sm:last:col-span-2"
+            >
+              <h3 className="wg-display text-base font-bold">{t(`parts.${part}.title`)}</h3>
+              <p className="text-sm text-muted">{t(`parts.${part}.body`)}</p>
+              {part === "runDue" && <code className="self-start font-mono text-xs">POST /api/internal/run-due</code>}
+            </article>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t("checklist")} lead={t("checklistLead")}>
+        <ul className="flex flex-col gap-2">
+          {CHECKS.map((check) => (
+            <li key={check} className="flex gap-3 text-sm">
+              <svg
+                aria-hidden
+                viewBox="0 0 20 20"
+                className="mt-px size-5 shrink-0 rounded-full bg-accent p-1 text-accent-foreground"
+              >
+                <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+              <span>{t(`checks.${check}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={t("backups")}>
+        <p className="max-w-prose text-sm">{t("backupsBody")}</p>
+      </Section>
+
+      <Section title={t("versions")} lead={t("versionsLead")}>
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-border bg-surface">
+          <table aria-labelledby={tableId} className="w-full text-left text-sm">
+            <caption id={tableId} className="sr-only">
+              {t("versions")}
+            </caption>
+            <thead className="border-b border-separator text-xs text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  {t("package")}
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  {t("version")}
+                </th>
+                <th scope="col" className="px-4 py-2 font-semibold">
+                  {t("area")}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-separator">
+              {PINNED.map((p) => (
+                <tr key={p.name}>
+                  <td className="px-4 py-2 font-mono text-xs break-all">{p.name}</td>
+                  <td className="px-4 py-2 font-mono text-xs tabular-nums">{p.version}</td>
+                  <td className="px-4 py-2 text-xs text-muted">{t(`areas.${p.area}`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+    </div>
+  );
+}

@@ -1940,5 +1940,66 @@
       "admin": "WG Admin sessions last {hours} hours at most, and end after {idle} minutes idle.",
       "reauth": "Approving Points over {limit}, Refunds, role changes and price edits ask for the password again after {minutes} minutes."
     }
+  },
+  "howBuilt": {
+    "title": "How it's built and run",
+    "lead": "One repo, two apps and three sites, with the security rules every screen follows and the exact versions it runs on.",
+    "architecture": "Architecture",
+    "architectureLead": "Every change goes from the browser through the web app to the backend, which alone holds the rules and the data.",
+    "flow": "Browser → web app (/api/*) → backend → PostgreSQL and the photo bucket",
+    "parts": {
+      "sites": {
+        "title": "Three sites",
+        "body": "The root site for the public pages and these demo screens, WG Club for Members, and WG Admin for staff. Each has its own cookies and its own sign-in."
+      },
+      "apps": {
+        "title": "Two apps",
+        "body": "The web app (Next.js) draws the screens and forwards /api calls with its key. The backend (Hono on Node) holds every business rule, all money and sign-in. Browsers never call the backend directly."
+      },
+      "postgres": {
+        "title": "PostgreSQL",
+        "body": "One database. Its schema and migrations belong to the backend, and migrations run before a new version takes traffic."
+      },
+      "storage": {
+        "title": "S3-compatible storage",
+        "body": "A private bucket for Job and Showroom photos. Browsers upload straight to it and only ever see cleaned copies through short-lived links."
+      },
+      "runDue": {
+        "title": "The run-due endpoint",
+        "body": "One endpoint runs everything that's due as of the Demo Clock: holds, no-shows, Points, reminders and Tier checks. The host's scheduler calls it about once a minute, and a lock lets only one run at a time."
+      }
+    },
+    "checklist": "Security checklist",
+    "checklistLead": "The minimum for every feature on every screen, Thin ones included.",
+    "checks": {
+      "server": "The server works out every price, discount, total and Points amount. Money sent by a browser is refused.",
+      "can": "Every action checks the role's permission on the server, scoped to its Branch. Hiding a button is only a courtesy.",
+      "schemas": "Every input is checked against a strict schema, and unknown fields are refused.",
+      "secrets": "Secrets live only in environment variables: never logged, never sent to a browser, never stored. CI scans for secrets and audits dependencies.",
+      "keys": "The web app and the backend use three separate keys, compared in constant time and rotated without downtime.",
+      "passwords": "Passwords are hashed with argon2id. Session tokens are random, and only their hash is stored.",
+      "lockout": "Sign-in locks after 5 failures, per sign-in name and per network address, and never says whether an account exists.",
+      "cookies": "Each site has its own __Host- cookies (HttpOnly, Secure, SameSite=Lax), and a session only works on its own site.",
+      "origin": "Every change needs a matching Origin and the X-Requested-With header.",
+      "headers": "HTTPS with HSTS, a nonce-based Content Security Policy and no framing.",
+      "uploads": "Photos go to a private bucket, are checked and re-encoded to drop their metadata, and are shown through 5-minute links.",
+      "audit": "The audit log is append-only and records the real time next to the Demo Clock time.",
+      "logs": "Logs hold no personal data: phones are masked, and there are no codes, tokens or keys.",
+      "gate": "In Demo Mode an Access Code gates every page and API call, and nothing is ever indexed."
+    },
+    "backups": "Backups",
+    "backupsBody": "Backups are real: daily copies of the database and the photo bucket, kept off the host for 7 days, and a restore is rehearsed before the demo.",
+    "versions": "Pinned versions",
+    "versionsLead": "Every dependency is pinned to an exact version.",
+    "package": "Package",
+    "version": "Version",
+    "area": "Part",
+    "areas": {
+      "runtime": "Runtime and tooling",
+      "backend": "Backend",
+      "contract": "Contract",
+      "frontend": "Web app",
+      "tests": "Tests"
+    }
   }
 }
