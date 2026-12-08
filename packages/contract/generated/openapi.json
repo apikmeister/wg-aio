@@ -1993,6 +1993,32 @@
               "sizeClass"
             ],
             "additionalProperties": false
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "url",
+                "expiresAt"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2004,7 +2030,8 @@
           "body",
           "transmission",
           "mileageKm",
-          "vehicle"
+          "vehicle",
+          "photos"
         ],
         "additionalProperties": false
       },
@@ -6215,7 +6242,8 @@
               "job_before",
               "job_after",
               "job_progress",
-              "job_problem"
+              "job_problem",
+              "listing"
             ]
           },
           "ownerId": {
@@ -7982,6 +8010,184 @@
         ],
         "additionalProperties": false
       },
+      "NewListingBody": {
+        "type": "object",
+        "properties": {
+          "vehicle": {
+            "$ref": "#/components/schemas/StockVehicleBody"
+          },
+          "priceSen": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000000
+          },
+          "description": {
+            "$ref": "#/components/schemas/ListingDescription"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "transmission": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "mileageKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "available",
+              "reserved"
+            ]
+          }
+        },
+        "required": [
+          "vehicle",
+          "priceSen",
+          "description",
+          "body",
+          "transmission",
+          "mileageKm"
+        ],
+        "additionalProperties": false
+      },
+      "StockVehicleBody": {
+        "type": "object",
+        "properties": {
+          "make": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1950,
+            "maximum": 2100
+          },
+          "colour": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          }
+        },
+        "required": [
+          "make",
+          "model",
+          "year",
+          "colour",
+          "sizeClass"
+        ],
+        "additionalProperties": false
+      },
+      "ListingDescription": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "ms": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "zh-CN": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "en"
+        ],
+        "additionalProperties": false
+      },
+      "ListingEditBody": {
+        "type": "object",
+        "properties": {
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "make": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1950,
+                "maximum": 2100
+              },
+              "colour": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "sizeClass": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "M",
+                  "L",
+                  "XL"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "priceSen": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 1000000000
+          },
+          "description": {
+            "$ref": "#/components/schemas/ListingDescription"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "transmission": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "mileageKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          }
+        },
+        "additionalProperties": false
+      },
       "ListingStatusBody": {
         "type": "object",
         "properties": {
@@ -8227,6 +8433,114 @@
         },
         "required": [
           "jobs"
+        ],
+        "additionalProperties": false
+      },
+      "MySales": {
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MySale"
+            }
+          }
+        },
+        "required": [
+          "sales"
+        ],
+        "additionalProperties": false
+      },
+      "MySale": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "soldAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "car": {
+            "type": "object",
+            "properties": {
+              "listingId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "listingId",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "netSen": {
+            "type": "integer"
+          },
+          "pointsGiven": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partly_refunded",
+              "refunded"
+            ]
+          },
+          "soldBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "soldAt",
+          "car",
+          "buyer",
+          "netSen",
+          "pointsGiven",
+          "status",
+          "soldBy"
         ],
         "additionalProperties": false
       },
@@ -11801,6 +12115,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminListings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a car to Stock with its Listing, as a draft unless it goes straight up for sale. The public Listings are refreshed.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewListingBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminListing"
                 }
               }
             }
@@ -16482,7 +16866,7 @@
             }
           },
           "403": {
-            "description": "Not allowed, or no such Job",
+            "description": "Not allowed, or no such Job or Listing",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -18417,6 +18801,99 @@
         }
       }
     },
+    "/api/admin/showroom/listings/{id}": {
+      "patch": {
+        "summary": "Change a Listing's price, description or details, or the car's. A Sold Listing can't change. The public Listings are refreshed.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingEditBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminListing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Listing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Listing is sold",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/showroom/listings/{id}/status": {
       "post": {
         "summary": "Move a Listing between Draft (off the public site), Available and Reserved. A Sold Listing stays sold. The public Listings are refreshed.",
@@ -18614,6 +19091,68 @@
           },
           "403": {
             "description": "Not the admin site, or a role that's never assigned Jobs",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/showroom/my-sales": {
+      "get": {
+        "summary": "The signed-in Sales person's own car sales, newest first. The Owner sees everyone's.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Car sales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySales"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19029,7 +19568,7 @@
             }
           },
           "422": {
-            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's",
+            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the car discount cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19043,7 +19582,7 @@
     },
     "/api/admin/showroom/sales": {
       "post": {
-        "summary": "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending for 14 days, Points Debt repaid first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
+        "summary": "Record a car sale: the Points discount and Voucher are spent, the payments recorded, the car moves to the buyer's Garage, Points are earned with no Tier multiplier (Pending at first, repaying any Points Debt first), and the buyer gets the welcome Ceramic Coating Voucher and a WG Club invite.",
         "security": [
           {
             "apiKey": []
@@ -19111,7 +19650,7 @@
             }
           },
           "422": {
-            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the RM2,000 cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's; or payments that don't add up to the net amount",
+            "description": "The Listing isn't available or reserved; Points not 0 or steps of 20 from 100, over the car discount cap, more than spendable or in Points Debt; a Voucher that isn't an active Automotives Voucher of the buyer's; or payments that don't add up to the net amount",
             "content": {
               "application/problem+json": {
                 "schema": {
