@@ -1694,7 +1694,9 @@
       "toMySales": "我的销售",
       "tooFewPoints": "{name} 需要至少 {min} 可用积分，才能在这辆车上使用积分折扣。",
       "notForSale": "{car} 已不再出售。请选择另一辆车。",
-      "pickedNotForSale": "您选择的车辆已不再出售。请选择另一辆车。"
+      "pickedNotForSale": "您选择的车辆已不再出售。请选择另一辆车。",
+      "buyerVouchers": "Wheelersgate Automotives 可用的优惠券",
+      "noBuyerVouchers": "没有可在 Wheelersgate Automotives 使用的优惠券。"
     },
     "listings": {
       "title": "在售车辆",
@@ -1756,8 +1758,6 @@
         "open": "待处理",
         "closed": "已关闭"
       },
-      "call": "致电 {phone}",
-      "whatsapp": "WhatsApp {phone}",
       "close": "关闭",
       "problems": {
         "enquiry-closed": "这条咨询已经关闭。"
@@ -1775,5 +1775,9 @@
       "viewBuyer": "查看买家",
       "buyerGone": "已没有客户使用这个电话号码。"
     }
+  },
+  "phoneLinks": {
+    "call": "致电 {phone}",
+    "whatsapp": "WhatsApp {phone}"
   }
 }

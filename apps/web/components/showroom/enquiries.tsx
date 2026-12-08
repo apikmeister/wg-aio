@@ -1,9 +1,9 @@
 "use client";
 
 import { Button, Chip } from "@heroui/react";
-import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { PhoneLinks } from "@/components/phone-links";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -55,8 +55,6 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
       dataOrThrow(api.POST("/api/admin/showroom/enquiries/{id}/close", { params: { path: { id: enquiry.id } } })),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ENQUIRIES_KEY }),
   });
-  const digits = enquiry.phone.replace(/\D/g, "");
-  const link = buttonVariants({ variant: "secondary", size: "sm" });
   const when = t(enquiry.wantsTestDrive ? "askedTestDrive" : "asked", {
     date: formatMyt(enquiry.receivedAt, locale),
   });
@@ -80,12 +78,7 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <a href={`tel:${enquiry.phone}`} className={link}>
-          {t("call", { phone: enquiry.phone })}
-        </a>
-        <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={link}>
-          {t("whatsapp", { phone: enquiry.phone })}
-        </a>
+        <PhoneLinks phone={enquiry.phone} />
         {enquiry.status === "open" && (
           <Button size="sm" variant="ghost" isPending={close.isPending} onPress={() => close.mutate()}>
             {t("close")}

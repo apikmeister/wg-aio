@@ -1693,7 +1693,9 @@
       "toMySales": "My sales",
       "tooFewPoints": "{name} needs at least {min} spendable Points for a discount on this car.",
       "notForSale": "The {car} isn't for sale any more. Pick another car.",
-      "pickedNotForSale": "The car you picked isn't for sale any more. Pick another car."
+      "pickedNotForSale": "The car you picked isn't for sale any more. Pick another car.",
+      "buyerVouchers": "Vouchers at Wheelersgate Automotives",
+      "noBuyerVouchers": "No Vouchers to use at Wheelersgate Automotives."
     },
     "listings": {
       "title": "Listings",
@@ -1755,8 +1757,6 @@
         "open": "Open",
         "closed": "Closed"
       },
-      "call": "Call {phone}",
-      "whatsapp": "WhatsApp {phone}",
       "close": "Close",
       "problems": {
         "enquiry-closed": "This Enquiry is already closed."
@@ -1774,5 +1774,9 @@
       "viewBuyer": "View buyer",
       "buyerGone": "No Customer has this phone any more."
     }
+  },
+  "phoneLinks": {
+    "call": "Call {phone}",
+    "whatsapp": "WhatsApp {phone}"
   }
 }

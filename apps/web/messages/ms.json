@@ -1694,7 +1694,9 @@
       "toMySales": "Jualan saya",
       "tooFewPoints": "{name} perlu sekurang-kurangnya {min} Mata yang boleh dibelanjakan untuk diskaun kereta ini.",
       "notForSale": "{car} tidak lagi dijual. Pilih kereta lain.",
-      "pickedNotForSale": "Kereta yang anda pilih tidak lagi dijual. Pilih kereta lain."
+      "pickedNotForSale": "Kereta yang anda pilih tidak lagi dijual. Pilih kereta lain.",
+      "buyerVouchers": "Baucar di Wheelersgate Automotives",
+      "noBuyerVouchers": "Tiada Baucar untuk digunakan di Wheelersgate Automotives."
     },
     "listings": {
       "title": "Senarai kereta",
@@ -1756,8 +1758,6 @@
         "open": "Terbuka",
         "closed": "Ditutup"
       },
-      "call": "Hubungi {phone}",
-      "whatsapp": "WhatsApp {phone}",
       "close": "Tutup",
       "problems": {
         "enquiry-closed": "Pertanyaan ini sudah ditutup."
@@ -1775,5 +1775,9 @@
       "viewBuyer": "Lihat pembeli",
       "buyerGone": "Tiada Pelanggan dengan nombor ini lagi."
     }
+  },
+  "phoneLinks": {
+    "call": "Hubungi {phone}",
+    "whatsapp": "WhatsApp {phone}"
   }
 }

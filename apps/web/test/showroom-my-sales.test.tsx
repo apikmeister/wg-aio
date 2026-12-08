@@ -6,7 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { ACCORD, SALE, buyerBody, myt, mySaleBody } from "./support/showroom";
+import { ACCORD, SALE, VOUCHER, buyerBody, myt, mySaleBody } from "./support/showroom";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/showroom/my-sales" }));
@@ -52,6 +52,14 @@ describe("My sales", () => {
         status: "found",
         customer: buyerBody({
           spendablePoints: 1337,
+          vouchers: [
+            {
+              id: VOUCHER,
+              name: { en: "Trade-in bonus", ms: "Bonus tukar beli", "zh-CN": "以旧换新奖励" },
+              valueSen: 50000,
+              expiresAt: myt("2027-03-01", "00:00"),
+            },
+          ],
           carsBought: [
             {
               carSaleId: SALE,
@@ -70,6 +78,16 @@ describe("My sales", () => {
     const buyer = await screen.findByRole("region", { name: "Chong Wai Mun (demo)" });
     expect(within(buyer).getByText("1,337 spendable Points")).toBeTruthy();
     expect(within(buyer).getByText("Bought here before: 2021 Honda Accord 1.5 TC-P")).toBeTruthy();
+    const vouchers = within(buyer).getByRole("list", { name: "Vouchers at Wheelersgate Automotives" });
+    expect(within(vouchers).getByRole("listitem").textContent).toMatch(
+      /^Trade-in bonus · RM\s500\.00 · until .*1 Mar 2027$/,
+    );
+    expect(within(buyer).getByRole("link", { name: "Call +601100001077" }).getAttribute("href")).toBe(
+      "tel:+601100001077",
+    );
+    expect(within(buyer).getByRole("link", { name: "WhatsApp +601100001077" }).getAttribute("href")).toBe(
+      "https://wa.me/601100001077",
+    );
     expect(backend.callsTo("POST /api/admin/showroom/buyer-lookup").map((c) => c.body)).toEqual([
       { phone: "+601100001077" },
     ]);

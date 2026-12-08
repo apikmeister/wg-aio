@@ -259,6 +259,43 @@ describe("Record a sale", () => {
     });
   });
 
+  it("shows the buyer's Automotives Vouchers, and Call and WhatsApp for their full phone", async () => {
+    found({
+      vouchers: [
+        {
+          id: VOUCHER,
+          name: null,
+          valueSen: 100000,
+          expiresAt: myt("2027-03-01", "00:00"),
+        },
+      ],
+    });
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+
+    const buyer = await screen.findByRole("region", { name: "Chong Wai Mun (demo)" });
+    const vouchers = within(buyer).getByRole("list", { name: "Vouchers at Wheelersgate Automotives" });
+    expect(within(vouchers).getByRole("listitem").textContent).toMatch(
+      /^Voucher · RM\s1,000\.00 · until .*1 Mar 2027$/,
+    );
+    expect(within(buyer).getByRole("link", { name: "Call +601100001077" }).getAttribute("href")).toBe(
+      "tel:+601100001077",
+    );
+    expect(within(buyer).getByRole("link", { name: "WhatsApp +601100001077" }).getAttribute("href")).toBe(
+      "https://wa.me/601100001077",
+    );
+  });
+
+  it("says when the buyer has no Vouchers to use here", async () => {
+    found();
+    renderInApp(<RecordSaleScreen />);
+    await pickCar();
+    await findBuyer();
+    const buyer = await screen.findByRole("region", { name: "Chong Wai Mun (demo)" });
+    expect(within(buyer).getByText("No Vouchers to use at Wheelersgate Automotives.")).toBeTruthy();
+  });
+
   it("offers no discount to a buyer in Points Debt", async () => {
     found({ pointsDebt: true });
     renderInApp(<RecordSaleScreen />);
