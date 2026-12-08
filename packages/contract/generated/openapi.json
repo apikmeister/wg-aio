@@ -1600,24 +1600,7 @@
             "type": "integer"
           },
           "pointsRule": {
-            "type": "object",
-            "properties": {
-              "step": {
-                "type": "integer"
-              },
-              "min": {
-                "type": "integer"
-              },
-              "senPerPoint": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "step",
-              "min",
-              "senPerPoint"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/PointsRule"
           },
           "depositPaidSen": {
             "type": "integer"
@@ -1822,6 +1805,26 @@
           "expiresAt",
           "valueSen",
           "maxPoints"
+        ],
+        "additionalProperties": false
+      },
+      "PointsRule": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer"
+          },
+          "min": {
+            "type": "integer"
+          },
+          "senPerPoint": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "min",
+          "senPerPoint"
         ],
         "additionalProperties": false
       },
@@ -9045,6 +9048,9 @@
           },
           "maxPoints": {
             "type": "integer"
+          },
+          "pointsRule": {
+            "$ref": "#/components/schemas/PointsRule"
           }
         },
         "required": [
@@ -9057,7 +9063,8 @@
           "netSen",
           "pointsToEarn",
           "spendablePoints",
-          "maxPoints"
+          "maxPoints",
+          "pointsRule"
         ],
         "additionalProperties": false
       },

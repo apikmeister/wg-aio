@@ -648,6 +648,13 @@ describe("recording a car sale", () => {
     expect(await json(await lookUp(m.phone))).toMatchObject({ customer: { spendablePoints: 1460, vouchers: [] } });
   });
 
+  it("gives the Points rule with the preview, the same one a Job's bill uses", async () => {
+    const car = await makeListing();
+    const m = await makeClubCustomer();
+    const quote = await json(await preview({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 }));
+    expect(quote).toMatchObject({ pointsRule: { step: 20, min: 100, senPerPoint: 5 } });
+  });
+
   it("earns with no Tier multiplier, even for a Platinum buyer", async () => {
     const car = await makeListing();
     const m = await makeClubCustomer();

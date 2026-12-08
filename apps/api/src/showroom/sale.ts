@@ -21,7 +21,7 @@ import type { Acting, Writer } from "../jobs/change.js";
 import { pickLots, spendFromLots } from "../club/ledger.js";
 import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
-import { POINTS_MIN, POINTS_STEP, SEN_PER_POINT, spendableStep } from "../points.js";
+import { POINTS_MIN, POINTS_RULE, POINTS_STEP, SEN_PER_POINT, spendableStep } from "../points.js";
 import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
 import { carTitle, carVouchers, companyIdByCode } from "./lookups.js";
@@ -84,6 +84,7 @@ export async function priceSale(db: Reader, choice: SaleChoice, now: Date) {
       pointsToEarn: Math.floor(netSen / (settings["earn.car_rm_per_point"] * 100)),
       spendablePoints: spendable,
       maxPoints: stepped >= POINTS_MIN ? stepped : 0,
+      pointsRule: POINTS_RULE,
     },
   };
 }
