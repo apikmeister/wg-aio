@@ -621,6 +621,69 @@ describe("recording a car sale", () => {
   });
 });
 
+type MySale = {
+  id: string;
+  soldAt: string;
+  car: { listingId: string; title: string };
+  buyer: { id: string; name: string; phone: string };
+  netSen: number;
+  pointsGiven: number;
+  status: string;
+  soldBy: { id: string; name: string };
+};
+
+const mySales = async (who: Cookie) => {
+  const res = await t.get("admin", "/api/admin/showroom/my-sales", { cookie: who.cookie });
+  expect(res.status).toBe(200);
+  return (await json<{ sales: MySale[] }>(res)).sales;
+};
+
+describe("my sales", () => {
+  it("shows Sales their own sales, newest first, and the Owner everyone's", async () => {
+    const row = await makeStaff(pg.db, "sales", null, { staffDisplayName: "Aisyah Hamid" });
+    const aisyah = { id: row.id, cookie: await signInStaff(t, row.email!) };
+    const c200 = await makeListing();
+    const glc = await makeListing({ model: "GLC 300 4MATIC", priceSen: 22_800_000 });
+    const hers = await makeListing();
+    const buyer = await makeCustomer(pg.db, { name: "Lim Wei Jie" });
+    const sold = async (body: SaleBody, who: Cookie = staff.sales) => {
+      const res = await sell(body, who);
+      expect(res.status).toBe(201);
+      return json<Sold>(res);
+    };
+    const first = await sold({ listingId: c200.id, buyerCustomerId: buyer.id, points: 0 });
+    const second = await sold({
+      listingId: glc.id,
+      buyerCustomerId: buyer.id,
+      points: 0,
+      payments: [{ method: "financing", amountSen: 22_800_000, reference: "LN-GLC-1" }],
+    });
+    const third = await sold({ listingId: hers.id, buyerCustomerId: buyer.id, points: 0 }, aisyah);
+
+    const mine = await mySales(staff.sales);
+    expect(mine.map((m) => m.id)).not.toContain(third.id);
+    expect(mine.filter((m) => [first.id, second.id].includes(m.id))).toEqual([
+      {
+        id: second.id,
+        soldAt: myt("2026-12-12 08:00"),
+        car: { listingId: glc.id, title: "2021 Mercedes-Benz GLC 300 4MATIC" },
+        buyer: { id: buyer.id, name: "Lim Wei Jie", phone: buyer.phone },
+        netSen: 22_800_000,
+        pointsGiven: 2280,
+        status: "completed",
+        soldBy: { id: staff.sales.id, name: expect.any(String) },
+      },
+      expect.objectContaining({ id: first.id, netSen: 16_880_000, pointsGiven: 1688 }),
+    ]);
+    expect((await mySales(aisyah)).map((m) => [m.id, m.soldBy])).toEqual([
+      [third.id, { id: aisyah.id, name: "Aisyah Hamid" }],
+    ]);
+    const all = (await mySales(staff.owner)).map((m) => m.id);
+    expect(all).toEqual(expect.arrayContaining([first.id, second.id, third.id]));
+    expect(all.indexOf(third.id)).toBeLessThan(all.indexOf(first.id));
+  });
+});
+
 describe("the sale rules", () => {
   // the preview and the sale refuse the same way, and nothing moves
   async function refusedBoth(choice: Omit<SaleBody, "payments">, slug: string) {
@@ -814,6 +877,7 @@ describe("who is refused", () => {
       { name: "buyer lookup", method: "post", path: "/api/admin/showroom/buyer-lookup", body: { phone: buyer.phone } },
       { name: "preview", method: "post", path: "/api/admin/showroom/sales/preview", body: choice },
       { name: "sale", method: "post", path: "/api/admin/showroom/sales", body: { ...choice, payments: C200_PAID } },
+      { name: "my sales", method: "get", path: "/api/admin/showroom/my-sales" },
     ];
   }
 

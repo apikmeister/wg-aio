@@ -1,12 +1,16 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { salePreviewRoute, saleRecordRoute } from "@wg/contract";
+import { mySalesRoute, salePreviewRoute, saleRecordRoute } from "@wg/contract";
+import { desc, eq } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
+import { can } from "../auth/permissions.js";
 import type { Config } from "../config.js";
+import { carSale, customer, listing, login, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { commitOrRefuse, Conflict } from "../jobs/change.js";
+import { carTitle } from "./lookups.js";
 import { priceSale, recordSale, SaleNotFound } from "./sale.js";
 import type { SaleChoice } from "./sale.js";
 
@@ -79,5 +83,32 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
       },
       201,
     );
+  });
+
+  app.openapi(mySalesRoute, async (c) => {
+    const who = permittedActor(c, "reports.view", { report: "mySales" });
+    if ("refused" in who) return who.refused;
+    // the Owner reads every report, so every sale
+    const everyone = can(who.actor, "reports.view", {}).ok;
+    const rows = await db
+      .select({ sale: carSale, vehicle, buyer: customer, seller: login.staffDisplayName })
+      .from(carSale)
+      .innerJoin(listing, eq(listing.id, carSale.listingId))
+      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
+      .innerJoin(customer, eq(customer.id, carSale.buyerCustomerId))
+      .leftJoin(login, eq(login.id, carSale.soldByLoginId))
+      .where(everyone ? undefined : eq(carSale.soldByLoginId, who.actor.id))
+      .orderBy(desc(carSale.soldAt), desc(carSale.id));
+    const sales = rows.map(({ sale, vehicle: v, buyer, seller }) => ({
+      id: sale.id,
+      soldAt: sale.soldAt.toISOString(),
+      car: { listingId: sale.listingId, title: carTitle(v) },
+      buyer: { id: buyer.id, name: buyer.name, phone: buyer.phone },
+      netSen: sale.netSen,
+      pointsGiven: sale.pointsEarned,
+      status: sale.status,
+      soldBy: { id: sale.soldByLoginId, name: seller ?? "" },
+    }));
+    return c.json({ sales }, 200);
   });
 }

@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { CAR_SALE_METHODS, ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import { CAR_SALE_METHODS, CAR_SALE_STATUSES, ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
@@ -333,4 +333,29 @@ export const saleRecordRoute = createRoute({
     ...adminRefusals("No such Listing or Customer"),
     422: problemResponse(`${saleRules}; or payments that don't add up to the net amount`),
   },
+});
+
+export const MySale = z
+  .strictObject({
+    id: z.uuid(),
+    soldAt: z.iso.datetime(),
+    car: z.strictObject({ listingId: z.uuid(), title: z.string() }),
+    // in full, to open the limited buyer view
+    buyer: z.strictObject({ id: z.uuid(), name: z.string(), phone: z.string() }),
+    netSen: z.number().int(),
+    // the Points the buyer earned on the car
+    pointsGiven: z.number().int(),
+    status: z.enum(CAR_SALE_STATUSES),
+    soldBy: z.strictObject({ id: z.uuid(), name: z.string() }),
+  })
+  .openapi("MySale");
+
+export const MySales = z.strictObject({ sales: z.array(MySale) }).openapi("MySales");
+
+export const mySalesRoute = createRoute({
+  method: "get",
+  path: "/api/admin/showroom/my-sales",
+  summary: "The signed-in Sales person's own car sales, newest first. The Owner sees everyone's.",
+  security: [{ apiKey: [] }],
+  responses: { 200: ok("Car sales", MySales), ...adminRefusals("Not found") },
 });

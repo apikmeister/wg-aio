@@ -71,6 +71,15 @@ describe("the car sale in the demo story", () => {
     const left = await t.get("admin", "/api/admin/showroom/listings?status=available", as);
     expect((await json<{ listings: Listing[] }>(left)).listings.map((l) => l.id)).not.toContain(c200.id);
     expect((await inbox(tan.id)).map((m) => m.event)).toEqual(["points.earned", "club.invite"]);
+    const mine = await json<{ sales: { car: { title: string }; buyer: { name: string }; pointsGiven: number }[] }>(
+      await t.get("admin", "/api/admin/showroom/my-sales", as),
+    );
+    expect(mine.sales.map((s) => [s.car.title, s.buyer.name, s.pointsGiven])[0]).toEqual([
+      "2021 Mercedes-Benz C200 Avantgarde",
+      "Tan Mei Ling",
+      1688,
+    ]);
+    expect(mine.sales.length).toBeGreaterThan(1);
 
     const her = await signInByOtp(t, pg.db, TAN);
     expect(her.me.customerId).toBe(tan.id);
