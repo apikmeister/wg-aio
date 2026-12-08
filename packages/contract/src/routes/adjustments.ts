@@ -20,7 +20,7 @@ export const AdjustmentView = z
     reason: z.string(),
     status: z.enum(ADJUSTMENT_STATUSES),
     requester: AdjustmentPerson,
-    branch: BranchRef.nullable().openapi({ description: "The requester's Branch; null for the Owner" }),
+    branch: z.union([BranchRef, z.null()]).openapi({ description: "The requester's Branch; null for the Owner" }),
     requestedAt: Myt,
     decidedBy: AdjustmentPerson.nullable(),
     decidedAt: Myt.nullable(),

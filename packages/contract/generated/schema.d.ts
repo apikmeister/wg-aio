@@ -9735,7 +9735,8 @@ export interface components {
             /** @enum {string} */
             status: "applied" | "pending" | "rejected";
             requester: components["schemas"]["AdjustmentPerson"];
-            branch: components["schemas"]["BranchRef"];
+            /** @description The requester's Branch; null for the Owner */
+            branch: components["schemas"]["BranchRef"] | null;
             /**
              * Format: date-time
              * @description MYT, written with its +08:00 offset
@@ -9757,13 +9758,12 @@ export interface components {
             id: string;
             name: string;
         };
-        /** @description The requester's Branch; null for the Owner */
         BranchRef: {
             /** Format: uuid */
             id: string;
             code: string;
             name: components["schemas"]["LocalText"];
-        } | null;
+        };
         LocalText: {
             en: string;
             ms?: string;
@@ -10386,7 +10386,7 @@ export interface components {
                 id: string;
                 name: string | null;
             } | null;
-            branch: components["schemas"]["BranchRef"];
+            branch: components["schemas"]["BranchRef"] | null;
             /** @description Who the action concerned */
             customer: {
                 /** Format: uuid */

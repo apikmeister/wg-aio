@@ -76,7 +76,15 @@
             "$ref": "#/components/schemas/AdjustmentPerson"
           },
           "branch": {
-            "$ref": "#/components/schemas/BranchRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The requester's Branch; null for the Owner"
           },
           "requestedAt": {
             "type": "string",
@@ -149,10 +157,7 @@
         "additionalProperties": false
       },
       "BranchRef": {
-        "type": [
-          "object",
-          "null"
-        ],
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",
@@ -170,8 +175,7 @@
           "code",
           "name"
         ],
-        "additionalProperties": false,
-        "description": "The requester's Branch; null for the Owner"
+        "additionalProperties": false
       },
       "LocalText": {
         "type": "object",
@@ -2804,7 +2808,14 @@
             "additionalProperties": false
           },
           "branch": {
-            "$ref": "#/components/schemas/BranchRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "customer": {
             "type": [

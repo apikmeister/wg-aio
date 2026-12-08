@@ -16,7 +16,7 @@ export const AuditEntryView = z
     action: z.string().openapi({ example: "points.adjust" }),
     actor: Named.nullable().openapi({ description: "Null for the system" }),
     approver: Named.nullable(),
-    branch: BranchRef.nullable(),
+    branch: z.union([BranchRef, z.null()]),
     customer: Named.nullable().openapi({ description: "Who the action concerned" }),
     target: z.strictObject({ type: z.string(), id: z.uuid().nullable() }).nullable(),
     before: Snapshot,
