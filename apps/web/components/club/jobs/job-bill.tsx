@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Label, Radio, RadioGroup, Skeleton, Slider } from "@heroui/react";
+import { Button, Label, Radio, RadioGroup, Skeleton } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -9,10 +9,11 @@ import { BottomBar, choiceCard } from "@/components/club/parts";
 import { BillTable, dueAfter } from "@/components/jobs/bill-table";
 import type { BillChoice } from "@/components/jobs/bill-table";
 import { Panel } from "@/components/jobs/panel";
+import { PointsSlider } from "@/components/jobs/points-slider";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
-import { formatCount, formatRm } from "@/lib/format";
+import { formatRm } from "@/lib/format";
 import type { JobBill } from "@/lib/jobs";
 
 export const billKey = (jobId: string) => ["club", "job", jobId, "bill"];
@@ -62,7 +63,6 @@ function PayBill({ bill }: { bill: JobBill }) {
   const voucher = bill.vouchers.find((v) => v.id === voucherId) ?? null;
   const most = voucher ? voucher.maxPoints : bill.maxPoints;
   const points = Math.min(wanted, most);
-  const { step, min } = bill.pointsRule;
   const choice: BillChoice = {
     voucher: voucher && {
       label: voucher.name ? localName(voucher.name, locale) : tBill("voucher"),
@@ -88,9 +88,6 @@ function PayBill({ bill }: { bill: JobBill }) {
       router.push(`/pay/${result.id}`);
     },
   });
-
-  // 0, or at least the minimum: a pull below it lands on whichever end it's nearer
-  const snap = (value: number) => (value > 0 && value < min ? (value < points ? 0 : min) : value);
 
   return (
     <>
@@ -126,38 +123,7 @@ function PayBill({ bill }: { bill: JobBill }) {
         </RadioGroup>
       )}
 
-      {bill.pointsDebt ? (
-        <p className="text-sm font-medium">{t("pointsDebt")}</p>
-      ) : most === 0 ? (
-        <p className="text-sm text-muted">{t("tooFewPoints", { min: formatCount(min, locale) })}</p>
-      ) : (
-        <Slider
-          minValue={0}
-          maxValue={most}
-          step={step}
-          value={points}
-          onChange={(v) => setWanted(snap(Array.isArray(v) ? (v[0] ?? 0) : v))}
-          className="flex w-full flex-col gap-2"
-        >
-          <div className="flex items-baseline justify-between gap-3">
-            <Label>{t("pointsLabel")}</Label>
-            <Slider.Output className="wg-display font-semibold tabular-nums">
-              {formatCount(points, locale)}
-            </Slider.Output>
-          </div>
-          <Slider.Track>
-            <Slider.Fill />
-            <Slider.Thumb />
-          </Slider.Track>
-          <p className="text-xs text-muted">
-            {t("pointsHint", {
-              spendable: formatCount(bill.spendablePoints, locale),
-              step: formatCount(step, locale),
-              min: formatCount(min, locale),
-            })}
-          </p>
-        </Slider>
-      )}
+      <PointsSlider bill={bill} most={most} points={points} onChange={setWanted} messages="memberJob" />
 
       <ScreenProblem messages="memberJob" error={pay.error} />
       <BottomBar>

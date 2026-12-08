@@ -13,7 +13,8 @@ export function useProblemText(messages?: string) {
   return ({ slug, attemptsLeft, retryAfterSeconds }: ProblemInfo): string => {
     const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? 60) / 60));
     const own = `${messages}.problems.${slug}`;
-    if (messages && tAll.has(own)) return tAll(own, { minutes, seconds: retryAfterSeconds ?? 60 });
+    if (messages && tAll.has(own))
+      return tAll(own, { minutes, seconds: retryAfterSeconds ?? 60, count: attemptsLeft ?? 0 });
     if (slug === "wrong-code") return `${t("wrong-code")} ${t("attemptsLeft", { count: attemptsLeft ?? 0 })}`;
     if (slug === "locked" || slug === "too-many-requests") return t(slug, { minutes });
     if (slug === "too-soon") return t("too-soon", { seconds: retryAfterSeconds ?? 60 });

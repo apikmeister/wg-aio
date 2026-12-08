@@ -45,7 +45,7 @@ export function JobDetailScreen({ id }: { id: string }) {
           <JobActions job={job.data} />
           <JobPhotos job={job.data} />
           <AgreedWorkVersions job={job.data} />
-          <Payments job={job.data} />
+          <Payments payments={job.data.payments} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <Steps job={job.data} />

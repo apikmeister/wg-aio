@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { localName } from "@/lib/club";
+import type { paths } from "@wg/contract/client";
 import type { Json } from "@/lib/club";
 
 export type CheckInMatch = Json<"/api/admin/checkin/lookup", "post">["bookings"][number];
@@ -17,6 +18,8 @@ export type JobBill = Json<"/api/club/jobs/{id}/bill", "get">;
 export type BillVoucher = JobBill["vouchers"][number];
 export type AdminJobBill = Json<"/api/admin/jobs/{id}/bill", "get">;
 export type JobPayment = AdminJobBill["payments"][number];
+export type CounterPaid =
+  paths["/api/admin/jobs/{id}/counter-checkout"]["post"]["responses"][201]["content"]["application/json"];
 export type StaffJob = Json<"/api/admin/jobs/{id}", "get">;
 export type StaffJobEvent = StaffJob["timeline"][number];
 

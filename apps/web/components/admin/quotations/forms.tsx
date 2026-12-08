@@ -10,7 +10,7 @@ import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-time
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { shiftDay } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay, formatRm } from "@/lib/format";
+import { formatDay, formatRm, toSen } from "@/lib/format";
 import { inboxKey } from "@/lib/quotation-inbox";
 import type { InboxQuotation, InboxRequest } from "@/lib/quotation-inbox";
 
@@ -18,7 +18,6 @@ type Translated = { en: string; ms?: string; "zh-CN"?: string };
 type Line = { key: number; description: string; price: string; serviceId?: string | null; translated?: Translated };
 
 // ringgit as typed, to whole sen; the server checks the range and adds up the total
-const toSen = (price: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(price.trim()) ? Math.round(Number(price) * 100) : null);
 
 // a line keeps its translations only while its English is as it was
 function lineText(line: Line) {

@@ -8,7 +8,7 @@ import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { lineName, STEPS } from "@/lib/jobs";
-import type { JobPhoto, StaffJob, StaffJobEvent } from "@/lib/jobs";
+import type { JobPayment, JobPhoto, StaffJob, StaffJobEvent } from "@/lib/jobs";
 import { useDuration } from "@/lib/labels";
 
 const STEP_MIN = 30;
@@ -164,17 +164,26 @@ export function AgreedWorkVersions({ job }: { job: StaffJob }) {
   );
 }
 
-export function Payments({ job }: { job: StaffJob }) {
+// every payment on the Job, voided ones struck through; `action` adds a control to a row
+export function Payments({
+  payments,
+  action,
+  children,
+}: {
+  payments: JobPayment[];
+  action?: (payment: JobPayment) => ReactNode;
+  children?: ReactNode;
+}) {
   const t = useTranslations("jobDetail");
   const tMethod = useTranslations("jobDetail.methods");
   const locale = useLocale();
   return (
     <Block title={t("payments")}>
-      {job.payments.length === 0 ? (
+      {payments.length === 0 ? (
         <p className="text-sm text-muted">{t("noPayments")}</p>
       ) : (
         <ul className="flex flex-col gap-2 text-sm">
-          {job.payments.map((p) => {
+          {payments.map((p) => {
             const voided = p.status === "voided";
             return (
               <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -189,14 +198,18 @@ export function Payments({ job }: { job: StaffJob }) {
                     </span>
                   )}
                 </span>
-                <span className={`tabular-nums ${voided ? "text-muted line-through" : "font-semibold"}`}>
-                  {formatRm(p.kind === "refund" ? -p.amountSen : p.amountSen, locale)}
+                <span className="flex items-center gap-3">
+                  <span className={`tabular-nums ${voided ? "text-muted line-through" : "font-semibold"}`}>
+                    {formatRm(p.kind === "refund" ? -p.amountSen : p.amountSen, locale)}
+                  </span>
+                  {action?.(p)}
                 </span>
               </li>
             );
           })}
         </ul>
       )}
+      {children}
     </Block>
   );
 }

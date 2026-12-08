@@ -44,3 +44,6 @@ export const formatDay = (day: string, locale: string) =>
     month: "short",
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
+
+// typed ringgit like "797.50" to sen, or null when it isn't an amount
+export const toSen = (rm: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(rm.trim()) ? Math.round(Number(rm) * 100) : null);
