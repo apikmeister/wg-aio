@@ -1,0 +1,68 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import { problemResponse } from "../problem.js";
+import { jsonBody } from "../request.js";
+import { adminRefusals, IdParams } from "../shared.js";
+import { Translated } from "./public.js";
+
+const ok = <T extends z.ZodType>(description: string, schema: T) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+
+export const AdminListing = z
+  .strictObject({
+    id: z.uuid(),
+    status: z.enum(LISTING_STATUSES),
+    published: z.boolean(),
+    priceSen: z.number().int(),
+    description: Translated,
+    body: z.string(),
+    transmission: z.string(),
+    mileageKm: z.number().int(),
+    vehicle: z.strictObject({
+      id: z.uuid(),
+      make: z.string().nullable(),
+      model: z.string().nullable(),
+      year: z.number().int().nullable(),
+      colour: z.string().nullable(),
+      sizeClass: z.enum(SIZE_CLASSES),
+    }),
+  })
+  .openapi("AdminListing");
+
+export const AdminListingsQuery = z
+  .strictObject({ status: z.enum(LISTING_STATUSES).optional() })
+  .openapi("AdminListingsQuery");
+
+export const AdminListings = z.strictObject({ listings: z.array(AdminListing) }).openapi("AdminListings");
+
+// Sold comes only from recording a sale
+export const ListingStatusBody = z
+  .strictObject({ status: z.enum(["draft", "available", "reserved"]) })
+  .openapi("ListingStatusBody");
+
+const showroomRefusals = adminRefusals("No such Listing");
+
+export const adminListingsRoute = createRoute({
+  method: "get",
+  path: "/api/admin/showroom/listings",
+  summary: "Wheelersgate Automotives' Listings, cheapest first, optionally one status only. Sales and the Owner.",
+  security: [{ apiKey: [] }],
+  request: { query: AdminListingsQuery },
+  responses: { 200: ok("Listings", AdminListings), ...showroomRefusals },
+});
+
+export const listingStatusRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/listings/{id}/status",
+  summary:
+    "Move a Listing between Draft (off the public site), Available and Reserved. A Sold Listing stays sold. The public Listings are refreshed.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(ListingStatusBody) },
+  responses: {
+    200: ok("The Listing", AdminListing),
+    ...showroomRefusals,
+    409: problemResponse("The Listing is sold"),
+  },
+});

@@ -1,0 +1,91 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Translated } from "@wg/contract";
+import { adminListingsRoute, listingStatusRoute } from "@wg/contract";
+import { and, asc, eq, ne } from "drizzle-orm";
+import type { z } from "zod";
+import type { AppEnv, Deps } from "../app.js";
+import type { Db } from "../db/client.js";
+import { listing, vehicle } from "../db/schema/index.js";
+import { problem } from "../http/problem.js";
+import { showroomActor, showroomAudit } from "./access.js";
+
+type Reader = Pick<Db, "select">;
+
+const listed = { listing, vehicle };
+
+export const listingView = ({
+  listing: l,
+  vehicle: v,
+}: {
+  listing: typeof listing.$inferSelect;
+  vehicle: typeof vehicle.$inferSelect;
+}) => ({
+  id: l.id,
+  status: l.status,
+  published: l.published,
+  priceSen: l.priceSen,
+  description: l.description as z.infer<typeof Translated>,
+  body: l.body,
+  transmission: l.transmission,
+  mileageKm: l.mileageKm,
+  vehicle: { id: v.id, make: v.make, model: v.model, year: v.year, colour: v.colour, sizeClass: v.sizeClass },
+});
+
+export const findListing = async (db: Reader, id: string) =>
+  (
+    await db
+      .select(listed)
+      .from(listing)
+      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
+      .where(eq(listing.id, id))
+  )[0];
+
+export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  const { db, audit, cache } = deps;
+
+  app.openapi(adminListingsRoute, async (c) => {
+    const who = showroomActor(c, "showroom.listings");
+    if ("refused" in who) return who.refused;
+    const { status } = c.req.valid("query");
+    const rows = await db
+      .select(listed)
+      .from(listing)
+      .innerJoin(vehicle, eq(vehicle.id, listing.vehicleId))
+      .where(status ? eq(listing.status, status) : undefined)
+      .orderBy(asc(listing.priceSen), asc(listing.id));
+    return c.json({ listings: rows.map(listingView) }, 200);
+  });
+
+  app.openapi(listingStatusRoute, async (c) => {
+    const who = showroomActor(c, "showroom.listings");
+    if ("refused" in who) return who.refused;
+    const { id } = c.req.valid("param");
+    const { status } = c.req.valid("json");
+    const found = await findListing(db, id);
+    if (!found) return problem(c, 404, "not-found");
+    const record = showroomAudit(c, audit);
+    const changed = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(listing)
+        .set({ status })
+        .where(and(eq(listing.id, id), ne(listing.status, "sold")))
+        .returning();
+      if (!row) return undefined;
+      await record(
+        {
+          action: "listing.status",
+          customerId: null,
+          targetType: "listing",
+          targetId: id,
+          before: { status: found.listing.status },
+          after: { status },
+        },
+        tx,
+      );
+      return row;
+    });
+    if (!changed) return problem(c, 409, "listing-sold");
+    await cache.refresh(["listings"]);
+    return c.json(listingView({ listing: changed, vehicle: found.vehicle }), 200);
+  });
+}

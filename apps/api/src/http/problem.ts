@@ -77,7 +77,8 @@ export type ProblemSlug =
   | "past-cutoff"
   | "booking-not-held"
   | "customer-exists"
-  | "plate-taken";
+  | "plate-taken"
+  | "listing-sold";
 
 type Extra = {
   errors?: { path: string; message: string }[];

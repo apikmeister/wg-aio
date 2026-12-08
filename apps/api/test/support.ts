@@ -50,6 +50,6 @@ export const deps: Deps = {
   clock,
   audit: createAuditWriter({ db, clock, ipSalt: config.ipHashSalt }),
   outbox: createOutbox({ db, clock }),
-  cache: { refreshAll: async () => {} },
+  cache: { refreshAll: async () => {}, refresh: async () => {} },
   storage: createS3Storage(config.s3),
 };

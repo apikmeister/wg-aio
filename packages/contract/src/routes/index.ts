@@ -22,6 +22,7 @@ export * from "./public.js";
 export * from "./quotations.js";
 export * from "./run-due.js";
 export * from "./security.js";
+export * from "./showroom.js";
 export * from "./staff.js";
 export * from "./uploads.js";
 export * from "./walk-ins.js";
