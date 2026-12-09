@@ -3,7 +3,7 @@ import { LANGUAGES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { customerRefusals, IdParams, Myt } from "../shared.js";
-import { Email, Me, Phone } from "./auth.js";
+import { Email, Me, OtpSent, Phone } from "./auth.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Password = z.string().min(1).max(256);
@@ -94,5 +94,40 @@ export const clubPasswordRoute = createRoute({
     400: problemResponse("Invalid input or a weak password"),
     403: problemResponse("Not the club site, or the current password is missing or wrong"),
     429: problemResponse("Locked after too many wrong passwords"),
+  },
+});
+
+export const PhoneCodeBody = z.strictObject({ phone: Phone }).openapi("PhoneCodeBody");
+
+export const clubPhoneCodeRoute = createRoute({
+  method: "post",
+  path: "/api/club/profile/phone/code",
+  summary: "Send a code by SMS to the new phone. Whether the number is taken is only said once the code is right.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(PhoneCodeBody) },
+  responses: {
+    202: { description: "Code sent", ...json(OtpSent) },
+    ...customerRefusals,
+    409: problemResponse("That is already this Customer's phone"),
+    429: problemResponse("Too soon or too many codes"),
+  },
+});
+
+export const PhoneChangeBody = z
+  .strictObject({ phone: Phone, code: z.string().regex(/^\d{6}$/) })
+  .openapi("PhoneChangeBody");
+
+export const clubPhoneChangeRoute = createRoute({
+  method: "put",
+  path: "/api/club/profile/phone",
+  summary:
+    "Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(PhoneChangeBody) },
+  responses: {
+    200: profileResponse,
+    ...customerRefusals,
+    403: problemResponse("Not the club site, or a wrong or expired code"),
+    409: problemResponse("The number belongs to another record: contact a branch"),
   },
 });

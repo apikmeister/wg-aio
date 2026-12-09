@@ -5409,6 +5409,151 @@
         ],
         "additionalProperties": false
       },
+      "ClubProfile": {
+        "type": "object",
+        "properties": {
+          "me": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ],
+            "description": "The language of every message to this Customer"
+          },
+          "email": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "$ref": "#/components/schemas/Email"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "address",
+              "verified"
+            ],
+            "additionalProperties": false,
+            "description": "Only a verified email signs in with a password"
+          },
+          "pendingEmail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Email"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "An email added but not yet verified from its link"
+              }
+            ]
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubSession"
+            },
+            "description": "Active Member App sessions, newest first"
+          }
+        },
+        "required": [
+          "me",
+          "name",
+          "phone",
+          "messageLanguage",
+          "email",
+          "pendingEmail",
+          "hasPassword",
+          "sessions"
+        ],
+        "additionalProperties": false
+      },
+      "ClubSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The browser's user agent, as it signed in"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session making this request"
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "createdAt",
+          "lastSeenAt",
+          "current"
+        ],
+        "additionalProperties": false
+      },
+      "PhoneChangeBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "PhoneCodeBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "additionalProperties": false
+      },
       "PhotoLink": {
         "type": "object",
         "properties": {
@@ -5623,122 +5768,6 @@
             ]
           }
         },
-        "additionalProperties": false
-      },
-      "ClubProfile": {
-        "type": "object",
-        "properties": {
-          "me": {
-            "$ref": "#/components/schemas/Me"
-          },
-          "name": {
-            "type": "string"
-          },
-          "phone": {
-            "$ref": "#/components/schemas/Phone"
-          },
-          "messageLanguage": {
-            "type": "string",
-            "enum": [
-              "en",
-              "ms",
-              "zh-CN"
-            ],
-            "description": "The language of every message to this Customer"
-          },
-          "email": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "address": {
-                "$ref": "#/components/schemas/Email"
-              },
-              "verified": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "address",
-              "verified"
-            ],
-            "additionalProperties": false,
-            "description": "Only a verified email signs in with a password"
-          },
-          "pendingEmail": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Email"
-              },
-              {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "An email added but not yet verified from its link"
-              }
-            ]
-          },
-          "hasPassword": {
-            "type": "boolean"
-          },
-          "sessions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ClubSession"
-            },
-            "description": "Active Member App sessions, newest first"
-          }
-        },
-        "required": [
-          "me",
-          "name",
-          "phone",
-          "messageLanguage",
-          "email",
-          "pendingEmail",
-          "hasPassword",
-          "sessions"
-        ],
-        "additionalProperties": false
-      },
-      "ClubSession": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "device": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The browser's user agent, as it signed in"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "lastSeenAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "current": {
-            "type": "boolean",
-            "description": "The session making this request"
-          }
-        },
-        "required": [
-          "id",
-          "device",
-          "createdAt",
-          "lastSeenAt",
-          "current"
-        ],
         "additionalProperties": false
       },
       "ClubProfileBody": {
@@ -19123,6 +19152,180 @@
           },
           "429": {
             "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/phone": {
+      "put": {
+        "summary": "Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneChangeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or a wrong or expired code",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The number belongs to another record: contact a branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/phone/code": {
+      "post": {
+        "summary": "Send a code by SMS to the new phone. Whether the number is taken is only said once the code is right.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That is already this Customer's phone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too soon or too many codes",
             "content": {
               "application/problem+json": {
                 "schema": {

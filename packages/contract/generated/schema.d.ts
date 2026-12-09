@@ -4837,6 +4837,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/profile/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeBody"];
+                };
+            };
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or a wrong or expired code */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The number belongs to another record: contact a branch */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a code by SMS to the new phone. Whether the number is taken is only said once the code is right. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeBody"];
+                };
+            };
+            responses: {
+                /** @description Code sent */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpSent"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description That is already this Customer's phone */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Too soon or too many codes */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/photos/{photoId}/link": {
         parameters: {
             query?: never;
@@ -14743,6 +14922,50 @@ export interface components {
             currentPassword?: string;
             newPassword: string;
         };
+        ClubProfile: {
+            me: components["schemas"]["Me"];
+            name: string;
+            phone: components["schemas"]["Phone"];
+            /**
+             * @description The language of every message to this Customer
+             * @enum {string}
+             */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            /** @description Only a verified email signs in with a password */
+            email: {
+                address: components["schemas"]["Email"];
+                verified: boolean;
+            } | null;
+            pendingEmail: components["schemas"]["Email"] & (string | null);
+            hasPassword: boolean;
+            /** @description Active Member App sessions, newest first */
+            sessions: components["schemas"]["ClubSession"][];
+        };
+        ClubSession: {
+            /** Format: uuid */
+            id: string;
+            /** @description The browser's user agent, as it signed in */
+            device: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            lastSeenAt: string;
+            /** @description The session making this request */
+            current: boolean;
+        };
+        PhoneChangeBody: {
+            phone: components["schemas"]["Phone"];
+            code: string;
+        };
+        PhoneCodeBody: {
+            phone: components["schemas"]["Phone"];
+        };
         PhotoLink: {
             /** Format: uri */
             url: string;
@@ -14793,43 +15016,6 @@ export interface components {
             uiLanguage?: "en" | "ms" | "zh-CN";
             /** @enum {string} */
             theme?: "light" | "dark";
-        };
-        ClubProfile: {
-            me: components["schemas"]["Me"];
-            name: string;
-            phone: components["schemas"]["Phone"];
-            /**
-             * @description The language of every message to this Customer
-             * @enum {string}
-             */
-            messageLanguage: "en" | "ms" | "zh-CN";
-            /** @description Only a verified email signs in with a password */
-            email: {
-                address: components["schemas"]["Email"];
-                verified: boolean;
-            } | null;
-            pendingEmail: components["schemas"]["Email"] & (string | null);
-            hasPassword: boolean;
-            /** @description Active Member App sessions, newest first */
-            sessions: components["schemas"]["ClubSession"][];
-        };
-        ClubSession: {
-            /** Format: uuid */
-            id: string;
-            /** @description The browser's user agent, as it signed in */
-            device: string | null;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            lastSeenAt: string;
-            /** @description The session making this request */
-            current: boolean;
         };
         ClubProfileBody: {
             name?: string;

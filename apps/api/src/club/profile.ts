@@ -1,17 +1,30 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { eq } from "drizzle-orm";
-import { clubPasswordRoute, clubProfileRoute, clubProfileUpdateRoute, clubSessionRevokeRoute } from "@wg/contract";
+import { and, eq, ne } from "drizzle-orm";
+import {
+  clubPasswordRoute,
+  clubPhoneChangeRoute,
+  clubPhoneCodeRoute,
+  clubProfileRoute,
+  clubProfileUpdateRoute,
+  clubSessionRevokeRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { meFor } from "../auth/logins.js";
+import { createOtpStore } from "../auth/otp.js";
+import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
 import { hashPassword, passwordProblem } from "../auth/password.js";
 import { checkOwnPassword } from "../auth/password-check.js";
 import { can } from "../auth/permissions.js";
 import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
+import { newOtpCode } from "../auth/tokens.js";
 import type { Config } from "../config.js";
+import { isUniqueViolation } from "../db/errors.js";
 import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { render } from "../messages/templates.js";
+import { maskPhone } from "../phone.js";
 import { mytIso } from "../time.js";
 import { memberCustomerId } from "./member.js";
 
@@ -22,7 +35,8 @@ const PROFILE_FIELDS = ["name", "messageLanguage"] as const;
 // the signed-in Customer's own details, sign-in methods and sessions
 export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const kit = createAuthKit(config, deps);
-  const { db, clock, audit, auditCtx } = kit;
+  const { db, clock, audit, outbox, auditCtx } = kit;
+  const otp = createOtpStore(db, config.authSecret);
 
   // changes go only to the caller's own records
   const mayEdit = (c: Ctx) => can(c.get("member"), "profile.edit", { customerId: memberCustomerId(c) }).ok;
@@ -145,5 +159,76 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       );
     });
     return c.body(null, 204);
+  });
+
+  // whether the number is free is only said once the code proves the caller holds it
+  app.openapi(clubPhoneCodeRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
+    const { phone } = c.req.valid("json");
+    const [me] = await db
+      .select()
+      .from(customer)
+      .where(eq(customer.id, memberCustomerId(c)));
+    if (me!.phone === phone) return problem(c, 409, "same-phone");
+    const now = clock.realNow();
+    const refused = await refuseOtp(kit, c, phone, now);
+    if (refused) return refused;
+
+    const code = newOtpCode();
+    await otp.issue(phone, "change_phone", code, now);
+    await outbox.send({
+      channel: "sms",
+      toAddress: phone,
+      toCustomerId: me!.id,
+      language: me!.messageLanguage,
+      event: "auth.change_phone_otp",
+      body: render("otp", me!.messageLanguage, { code }),
+    });
+    return c.json({ resendInSeconds: OTP_RESEND.windowMs / 1000 }, 202);
+  });
+
+  app.openapi(clubPhoneChangeRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
+    const { phone, code } = c.req.valid("json");
+    const now = clock.realNow();
+    const checked = await otp.check(phone, "change_phone", code, now);
+    if (!checked.ok) return problem(c, 403, "wrong-code", { attemptsLeft: checked.attemptsLeft });
+
+    const auth = c.get("auth");
+    const customerId = memberCustomerId(c);
+    const moved = await db
+      .transaction(async (tx) => {
+        const [me] = await tx.select().from(customer).where(eq(customer.id, customerId)).for("update");
+        // a merged record keeps its phone, so it still counts as taken
+        const [holder] = await tx.select({ id: customer.id }).from(customer).where(eq(customer.phone, phone));
+        const [other] = await tx
+          .select({ id: login.id })
+          .from(login)
+          .where(and(eq(login.phone, phone), ne(login.id, auth.login.id)));
+        if (holder || other) return false;
+        // the Login's phone follows the Customer's through their shared key
+        await tx.update(customer).set({ phone }).where(eq(customer.id, customerId));
+        const count = await revokeSessions(tx, auth.login.id, now, { exceptId: auth.sessionId });
+        await audit.write(
+          {
+            action: "auth.phone_changed",
+            actorLoginId: auth.login.id,
+            customerId,
+            targetType: "customer",
+            targetId: customerId,
+            before: { phone: maskPhone(me!.phone) },
+            after: { phone: maskPhone(phone), sessionsRevoked: count },
+          },
+          auditCtx(c),
+          tx,
+        );
+        return true;
+      })
+      .catch((e: unknown) => {
+        if (isUniqueViolation(e)) return false;
+        throw e;
+      });
+    if (!moved) return problem(c, 409, "phone-taken");
+    return c.json(await profileOf(c), 200);
   });
 }
