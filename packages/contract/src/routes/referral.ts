@@ -3,6 +3,8 @@ import { REFERRAL_STATUSES } from "../enums.js";
 import { customerRefusals, Myt } from "../shared.js";
 import { ReferralCode } from "./auth.js";
 
+const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+
 export const ReferredCustomer = z
   .strictObject({
     name: z.string().nullable().openapi({ description: "Null until they give one" }),
@@ -29,7 +31,7 @@ export const clubReferralRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { query: z.strictObject({}) },
   responses: {
-    200: { description: "Referral", content: { "application/json": { schema: ClubReferral } } },
+    200: { description: "Referral", ...json(ClubReferral) },
     ...customerRefusals,
   },
 });

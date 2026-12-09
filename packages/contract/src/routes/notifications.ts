@@ -1,11 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { LANGUAGES } from "../enums.js";
+import { LANGUAGES, NOTIFICATION_TARGETS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { customerRefusals, IdParams, Myt } from "../shared.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
-
-export const NOTIFICATION_TARGETS = ["booking", "job", "voucher", "vehicle", "points", "tier"] as const;
 
 export const ClubNotification = z
   .strictObject({

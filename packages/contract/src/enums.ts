@@ -158,6 +158,7 @@ export const REFERRAL_OUTCOMES = [
   "already-referred",
   "after-first-job",
 ] as const;
+export const NOTIFICATION_TARGETS = ["booking", "job", "voucher", "vehicle", "points", "tier"] as const;
 
 export const LISTING_STATUSES = ["draft", "available", "reserved", "sold"] as const;
 export const ENQUIRY_STATUSES = ["open", "closed"] as const;
