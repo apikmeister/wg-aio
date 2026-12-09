@@ -1,11 +1,17 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { AdjustPanel, BlackInvitePanel } from "@/components/admin/customers/actions";
+import { customerKey, fetchProfile } from "@/components/admin/customers/keys";
+import type { CustomerProfile } from "@/components/admin/customers/keys";
+import { MergePanel } from "@/components/admin/customers/merge";
+import { CancelledBox, CancelVoucher } from "@/components/admin/customers/voucher-cancel";
+import type { Cancelled } from "@/components/admin/customers/voucher-cancel";
 import { BackLink } from "@/components/back-link";
 import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
@@ -13,18 +19,10 @@ import { PhoneLinks } from "@/components/phone-links";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { VehicleLine } from "@/components/vehicle-line";
-import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
-
-const fetchProfile = (id: string) =>
-  dataOrThrow(api.GET("/api/admin/customers/{id}", { params: { path: { id } } }));
-
-export type CustomerProfile = Awaited<ReturnType<typeof fetchProfile>>;
-
-export const customerKey = (id: string) => ["admin", "customers", id] as const;
 
 export function CustomerProfileScreen({ id }: { id: string }) {
   const t = useTranslations("customers");
@@ -69,6 +67,9 @@ export function CustomerProfileScreen({ id }: { id: string }) {
           <Vouchers profile={p} />
           <Garage profile={p} />
           <Jobs profile={p} />
+          {p.can.adjust && <AdjustPanel profile={p} />}
+          {p.can.inviteBlack && <BlackInvitePanel profile={p} />}
+          {p.can.merge && <MergePanel profile={p} />}
         </>
       )}
     </div>
@@ -254,8 +255,10 @@ function Tier({ profile: p }: { profile: CustomerProfile }) {
 function Vouchers({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
   const locale = useLocale();
+  const [cancelled, setCancelled] = useState<Cancelled | null>(null);
   return (
     <Panel title={t("vouchers")} live={false}>
+      {cancelled && <CancelledBox result={cancelled} />}
       {p.vouchers.length === 0 ? (
         <p className="text-sm text-muted">{t("noVouchers")}</p>
       ) : (
@@ -273,6 +276,15 @@ function Vouchers({ profile: p }: { profile: CustomerProfile }) {
               <p className="text-sm text-muted">
                 {t("voucherLine", { company: v.company.name, date: formatMyt(v.expiresAt, locale, "date") })}
               </p>
+              {p.can.cancelVoucher && v.status === "active" && (
+                <CancelVoucher
+                  customerId={p.id}
+                  voucherId={v.id}
+                  name={v.name ? localName(v.name, locale) : t("welcomeVoucher")}
+                  approvers={p.approvers}
+                  onCancelled={setCancelled}
+                />
+              )}
             </li>
           ))}
         </ul>

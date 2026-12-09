@@ -17,11 +17,11 @@ export type FoundCustomer = Json<"/api/admin/customers", "get">["customers"][num
 // the server's shortest search
 const MIN_QUERY = 2;
 
-export const customerSearchKey = (q: string) => ["admin", "customers", "search", q] as const;
+export const SEARCH_KEY = ["admin", "customers", "search"] as const;
 
 export function useCustomerSearch(q: string) {
   return useQuery({
-    queryKey: customerSearchKey(q),
+    queryKey: [...SEARCH_KEY, q],
     queryFn: () => dataOrThrow(api.GET("/api/admin/customers", { params: { query: { q } } })),
     enabled: q.length >= MIN_QUERY,
   });
