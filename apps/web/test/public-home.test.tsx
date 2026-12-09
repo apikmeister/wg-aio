@@ -218,13 +218,18 @@ describe("the prices", () => {
     );
   });
 
-  it("clears the estimate tray", async () => {
+  it("takes the estimate tray away once nothing is picked, with booking as its only button", async () => {
     await renderHome();
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
     pick("Clean");
-    fireEvent.click(within(screen.getByRole("region", { name: "Estimate" })).getByRole("button", { name: "Clear" }));
+    const tray = screen.getByRole("region", { name: "Estimate" });
+    expect(
+      within(tray)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Estimate · 1 service", "Book in WG Club"]);
+    pick("Clean");
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
-    expect(within(step("Clean")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed")).toBe("false");
   });
 
   it("never offers an add-on on its own, or a step the catalogue can't price", async () => {
@@ -405,8 +410,7 @@ describe("the Showroom", () => {
 
     fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 4" }));
     expect(cards()).toHaveLength(4);
-    fireEvent.click(within(showroom()).getByRole("button", { name: "Show fewer" }));
-    expect(cards()).toHaveLength(3);
+    expect(within(showroom()).queryByRole("button", { name: /^Show / })).toBeNull();
   });
 
   it("filters by status, and says so when none match", async () => {

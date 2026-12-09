@@ -2098,7 +2098,6 @@
       "label": "Anggaran",
       "count": "Anggaran · {count} servis",
       "confirmed": "Disahkan semasa daftar masuk",
-      "clear": "Kosongkan",
       "book": "Tempah dalam WG Club"
     },
     "handoff": {
@@ -2136,7 +2135,6 @@
         "all": "Semua"
       },
       "showAll": "Tunjuk semua {count}",
-      "showFewer": "Tunjuk kurang",
       "emptyTitle": "Tiada kereta di sini sekarang",
       "emptyBody": "Cuba status lain.",
       "km": "{km} km",

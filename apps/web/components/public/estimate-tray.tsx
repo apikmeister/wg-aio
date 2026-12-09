@@ -14,13 +14,11 @@ export function EstimateTray({
   size,
   lines,
   totalSen,
-  onClear,
   onBook,
 }: {
   size: SizeClass;
   lines: EstimateLine[];
   totalSen: number;
-  onClear: () => void;
   onBook: () => void;
 }) {
   const t = useTranslations("public.tray");
@@ -56,9 +54,6 @@ export function EstimateTray({
             <p className="wg-display text-xl font-semibold tabular-nums">{formatPrice(totalSen, locale)}</p>
             <p className="text-xs text-muted">{t("confirmed")}</p>
           </div>
-          <Button variant="ghost" size="sm" onPress={onClear}>
-            {t("clear")}
-          </Button>
           <Button variant="primary" onPress={onBook}>
             {t("book")}
           </Button>

@@ -2098,7 +2098,6 @@
       "label": "估价",
       "count": "估价 · {count} 项服务",
       "confirmed": "到店检查时确认",
-      "clear": "清除",
       "book": "在 WG Club 预约"
     },
     "handoff": {
@@ -2136,7 +2135,6 @@
         "all": "全部"
       },
       "showAll": "显示全部 {count} 辆",
-      "showFewer": "收起",
       "emptyTitle": "目前没有车辆",
       "emptyBody": "试试其他状态。",
       "km": "{km} 公里",

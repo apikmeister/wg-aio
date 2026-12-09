@@ -70,13 +70,7 @@ export function PublicHome({
         <Contact branches={branches} />
       </main>
       {codes.length > 0 && (
-        <EstimateTray
-          size={size}
-          lines={lines}
-          totalSen={totalSen}
-          onClear={() => setChoice(NO_CHOICE)}
-          onBook={() => setHandoff(true)}
-        />
+        <EstimateTray size={size} lines={lines} totalSen={totalSen} onBook={() => setHandoff(true)} />
       )}
       <HandoffDialog
         isOpen={handoff}

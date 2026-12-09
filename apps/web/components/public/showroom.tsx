@@ -57,9 +57,9 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
               </li>
             ))}
           </ul>
-          {matching.length > FIRST && (
-            <Button variant="outline" className="self-start" onPress={() => setAll((a) => !a)}>
-              {all ? t("showFewer") : t("showAll", { count: matching.length })}
+          {!all && matching.length > FIRST && (
+            <Button variant="outline" className="self-start" onPress={() => setAll(true)}>
+              {t("showAll", { count: matching.length })}
             </Button>
           )}
         </>

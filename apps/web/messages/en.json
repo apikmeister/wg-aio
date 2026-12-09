@@ -2097,7 +2097,6 @@
       "label": "Estimate",
       "count": "Estimate · {count, plural, one {# service} other {# services}}",
       "confirmed": "Confirmed at check-in",
-      "clear": "Clear",
       "book": "Book in WG Club"
     },
     "handoff": {
@@ -2135,7 +2134,6 @@
         "all": "All"
       },
       "showAll": "Show all {count}",
-      "showFewer": "Show fewer",
       "emptyTitle": "No cars here right now",
       "emptyBody": "Try another status.",
       "km": "{km} km",
