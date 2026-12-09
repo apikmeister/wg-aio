@@ -197,16 +197,15 @@ function EnquiryForm({ car }: { car: PublicListing }) {
       ),
   });
 
-  const nameMissing = checked && !name.trim();
-  const phoneWrong =
-    (checked && !MALAYSIAN_MOBILE.test(phone.replace(/[\s-]/g, ""))) ||
-    (send.isError && problemInfo(send.error).slug === "invalid-phone");
+  const nameOk = name.trim() !== "";
+  const phoneOk = MALAYSIAN_MOBILE.test(phone.replace(/[\s-]/g, ""));
+  const nameMissing = checked && !nameOk;
+  const phoneWrong = (checked && !phoneOk) || (send.isError && problemInfo(send.error).slug === "invalid-phone");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setChecked(true);
-    if (!name.trim() || !MALAYSIAN_MOBILE.test(phone.replace(/[\s-]/g, ""))) return;
-    send.mutate();
+    if (nameOk && phoneOk) send.mutate();
   };
 
   if (send.isSuccess) {
