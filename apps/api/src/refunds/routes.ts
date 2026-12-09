@@ -44,7 +44,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     if (!row) return undefined;
     return {
       subject: { jobId: null, carSaleId: row.id } as Subject,
-      refundOf: "carSale" as const,
+      refundOf: "car_sale" as const,
       customerId: row.buyerCustomerId,
       branchId: null,
       refundable: row.status === "completed",

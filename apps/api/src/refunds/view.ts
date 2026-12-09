@@ -1,8 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { can, holdsPermission } from "../auth/permissions.js";
-import type { Login as Actor } from "../auth/permissions.js";
+import type { Login as Actor, Target } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
 import type { Db } from "../db/client.js";
 import { branch, carSale, customer, job, listing, login, refundRequest, vehicle } from "../db/schema/index.js";
@@ -44,11 +44,17 @@ export function selectRefunds(db: Reader, where: (SQL | undefined)[]) {
 
 type Row = Awaited<ReturnType<typeof selectRefunds>>[number];
 
-// the Owner sees every request, a Branch Manager their own Branch's Jobs, Sales the car sales
+// whoever decides sees every request; the rest see the kinds they may raise, where they may raise them
 export function visibleTo(actor: Actor) {
   if (holdsPermission(actor, "refund.approve")) return undefined;
-  if (actor.role === "sales") return sql`${refundRequest.carSaleId} IS NOT NULL`;
-  return actor.branchId ? eq(job.branchId, actor.branchId) : sql`false`;
+  const raises = (target: Target) => can(actor, "refund.raise", target).ok;
+  const jobs = raises({ refundOf: "job" })
+    ? isNotNull(refundRequest.jobId)
+    : actor.branchId && raises({ refundOf: "job", branchId: actor.branchId })
+      ? eq(job.branchId, actor.branchId)
+      : undefined;
+  const sales = raises({ refundOf: "car_sale" }) ? isNotNull(refundRequest.carSaleId) : undefined;
+  return or(jobs, sales) ?? sql`false`;
 }
 
 export async function refundView(db: Reader, actor: Actor, row: Row) {

@@ -1,4 +1,5 @@
 import { ADJUSTMENT_LIMIT } from "@wg/contract";
+import type { RefundKind } from "@wg/contract";
 
 // a Customer acts only on the Member App, on their own records
 export type Role = "owner" | "branchManager" | "frontDesk" | "detailer" | "sales" | "customer";
@@ -17,7 +18,7 @@ export type Target = {
   assignedDetailerId?: string;
   jobStage?: "checkIn" | "inProgress" | "qc" | "ready" | "collected";
   staffRole?: Role;
-  refundOf?: "job" | "carSale";
+  refundOf?: RefundKind;
   report?: "todaysTakings" | "revenue" | "mySales" | (string & {});
   setting?: "closedDates" | (string & {});
   amount?: number;
@@ -100,7 +101,7 @@ const PERMISSIONS = {
   "refund.raise": {
     owner: anyBranch,
     branchManager: (l, t) => allow(t.refundOf === "job" && ownBranch(l, t)),
-    sales: (_l, t) => allow(t.refundOf === "carSale"),
+    sales: (_l, t) => allow(t.refundOf === "car_sale"),
   },
   "refund.approve": { owner: anyBranch },
   "showroom.listings": { owner: anyBranch, sales: anyBranch },
