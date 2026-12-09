@@ -271,6 +271,7 @@ describe("the Listing page", () => {
     expect(within(main).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
     expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
     expect(within(main).queryByRole("link", { name: "Link to this car" })).toBeNull();
+    expect(within(main).getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("/#showroom");
   });
 
   it("sends an Enquiry from the page, leaving the checks to the server", async () => {
