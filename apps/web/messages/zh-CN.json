@@ -217,7 +217,9 @@
       "garage": "车库",
       "back": "返回首页",
       "quotations": "报价",
-      "backToGarage": "返回车库"
+      "backToGarage": "返回车库",
+      "rewards": "奖励",
+      "backToRewards": "返回奖励"
     },
     "prefs": {
       "failed": "设置未能保存，请重试。"
@@ -252,7 +254,9 @@
       "seePoints": "查看积分",
       "seeTier": "等级与权益",
       "momentBody": "您的定级积分让您从{from}升级至{to}。",
-      "momentLink": "查看新权益"
+      "momentLink": "查看新权益",
+      "getRewards": "兑换奖励",
+      "vouchers": "我的优惠券"
     },
     "points": {
       "title": "积分",
@@ -508,6 +512,51 @@
         "already-in-garage": "这个车牌已经在您的车库里了。",
         "vehicle-not-addable": "无法添加这辆车。"
       }
+    },
+    "rewards": {
+      "title": "奖励",
+      "spendable": "可用积分",
+      "wallet": "我的优惠券",
+      "cost": "{points} 积分",
+      "short": "还需 {points} 积分",
+      "get": "兑换此奖励",
+      "confirmTitle": "兑换前请注意",
+      "confirmBody": "现在将扣除 {points} 积分，优惠券有效期为 {months} 个月。",
+      "confirm": "用 {points} 积分兑换",
+      "keep": "暂不兑换",
+      "doneTitle": "优惠券已就绪",
+      "seeWallet": "查看我的全部优惠券",
+      "debtTitle": "积分欠额",
+      "debt": "您欠 {points} 积分，还清之前无法兑换奖励。",
+      "emptyTitle": "暂无奖励",
+      "emptyBody": "WG Detailing 和 Wheelersgate Automotives 的新奖励会显示在这里。",
+      "problems": {
+        "points-debt": "您有积分负债，还清之前无法兑换奖励。",
+        "not-enough-points": "您现在的可用积分不足以兑换此奖励。",
+        "not-found": "此奖励已不再提供。"
+      },
+      "left": "剩余可用积分：{points}"
+    },
+    "vouchers": {
+      "title": "我的优惠券",
+      "usable": "可使用",
+      "past": "已使用、已过期和已取消",
+      "usedAt": "适用于 {company}",
+      "worth": "价值 {amount}",
+      "coversService": "可抵一次{service}",
+      "expires": "{date} 到期",
+      "expired": "已于 {date} 过期",
+      "welcome": "陶瓷镀膜优惠券",
+      "status": {
+        "active": "可使用",
+        "used": "已使用",
+        "expired": "已过期",
+        "cancelled": "已取消"
+      },
+      "qrAlt": "{name} 的二维码",
+      "emptyTitle": "还没有优惠券",
+      "emptyBody": "用积分在奖励中兑换一张吧。",
+      "seeRewards": "查看奖励"
     }
   },
   "signIn": {

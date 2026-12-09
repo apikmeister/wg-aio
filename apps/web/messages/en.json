@@ -216,7 +216,9 @@
       "garage": "Garage",
       "back": "Back to Home",
       "quotations": "Quotations",
-      "backToGarage": "Back to Garage"
+      "backToGarage": "Back to Garage",
+      "rewards": "Rewards",
+      "backToRewards": "Back to Rewards"
     },
     "prefs": {
       "failed": "That setting didn't save. Try again."
@@ -251,7 +253,9 @@
       "seePoints": "See your Points",
       "seeTier": "Tier and benefits",
       "momentBody": "Your Qualifying Points took you from {from} to {to}.",
-      "momentLink": "See your new benefits"
+      "momentLink": "See your new benefits",
+      "getRewards": "Spend on Rewards",
+      "vouchers": "Your Vouchers"
     },
     "points": {
       "title": "Points",
@@ -507,6 +511,51 @@
         "already-in-garage": "That plate is already in your Garage.",
         "vehicle-not-addable": "That Vehicle can't be added."
       }
+    },
+    "rewards": {
+      "title": "Rewards",
+      "spendable": "Ready to spend",
+      "wallet": "Your Vouchers",
+      "cost": "{points} Points",
+      "short": "{points} more Points needed",
+      "get": "Get this Reward",
+      "confirmTitle": "Before you get it",
+      "confirmBody": "{points} Points come off your balance now, and the Voucher lasts {months} months.",
+      "confirm": "Get it for {points} Points",
+      "keep": "Not now",
+      "doneTitle": "Your Voucher is ready",
+      "seeWallet": "See all your Vouchers",
+      "debtTitle": "Points Debt",
+      "debt": "You owe {points} Points, so no Reward can be got until it's repaid.",
+      "emptyTitle": "No Rewards right now",
+      "emptyBody": "New Rewards from WG Detailing and Wheelersgate Automotives show up here.",
+      "problems": {
+        "points-debt": "You have Points Debt, so no Reward can be got until it's repaid.",
+        "not-enough-points": "You don't have enough spendable Points for this Reward now.",
+        "not-found": "This Reward isn't offered any more."
+      },
+      "left": "{points} Points left to spend"
+    },
+    "vouchers": {
+      "title": "Your Vouchers",
+      "usable": "Ready to use",
+      "past": "Used, expired and cancelled",
+      "usedAt": "Use at {company}",
+      "worth": "Worth {amount}",
+      "coversService": "Covers one {service}",
+      "expires": "Expires {date}",
+      "expired": "Expired {date}",
+      "welcome": "Ceramic Coating Voucher",
+      "status": {
+        "active": "Ready to use",
+        "used": "Used",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "qrAlt": "QR for {name}",
+      "emptyTitle": "No Vouchers yet",
+      "emptyBody": "Get one from Rewards with your Points.",
+      "seeRewards": "See Rewards"
     }
   },
   "signIn": {

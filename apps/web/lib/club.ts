@@ -34,6 +34,10 @@ export type Checkout = Json<"/api/club/checkouts/{id}", "get">;
 export type OnlineMethod = Checkout["methods"][number];
 export type ClubPoints = Json<"/api/club/points", "get">;
 export type ClubTier = Json<"/api/club/tier", "get">;
+export type ClubRewards = Json<"/api/club/rewards", "get">;
+export type ClubReward = ClubRewards["rewards"][number];
+export type RewardRedeemed = Created<"/api/club/rewards/{id}/redeem">;
+export type ClubVoucher = RewardRedeemed["voucher"];
 
 type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 
@@ -42,6 +46,8 @@ export const localName = (text: Named, locale: string) => (isLocale(locale) ? te
 
 export const GARAGE_KEY = ["club", "vehicles"] as const;
 export const TIER_KEY = ["club", "tier"] as const;
+export const REWARDS_KEY = ["club", "rewards"] as const;
+export const VOUCHERS_KEY = ["club", "vouchers"] as const;
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 
