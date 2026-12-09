@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PersonaList } from "@/components/demo/personas";
 import type { CustomerPersona } from "@/components/demo/personas";
+import { linkStyle } from "@/components/links";
 import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -227,6 +229,7 @@ function PhoneFlow({
 
 function EmailForm({ returnTo }: { returnTo: string | null }) {
   const t = useTranslations("signIn");
+  const tHelp = useTranslations("signInHelp");
   const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [email, setEmail] = useState("");
@@ -263,6 +266,9 @@ function EmailForm({ returnTo }: { returnTo: string | null }) {
       >
         {t("submit")}
       </Button>
+      <Link href="/forgot" className={`self-center ${linkStyle}`}>
+        {tHelp("forgotLink")}
+      </Link>
     </form>
   );
 }

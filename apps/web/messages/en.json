@@ -1459,6 +1459,24 @@
     "problems": {
       "too-many-requests": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "validation": "Enter the email address or phone number you sign in with."
+    },
+    "verifyTitle": "Verify your email",
+    "verifyLead": "One tap confirms the email you added in WG Club.",
+    "verify": "Verify my email",
+    "verified": "Your email is verified.",
+    "verifiedBody": "Once you've set a password in your Profile, you can sign in with this email too.",
+    "openClub": "Open WG Club",
+    "verifyGoneBody": "Add the email again from your Profile to get a new link.",
+    "toProfile": "Go to your Profile",
+    "clubResetTitle": "Choose a new password",
+    "clubResetLead": "Setting a new password signs you out everywhere. Your phone still signs you in too.",
+    "club": {
+      "forgotLead": "Enter the verified email you sign in with. If we know it, we'll send it a link to set a new password.",
+      "identifier": "Email",
+      "sent": "If that email signs in to WG Club, we've sent it a link to set a new password.",
+      "problems": {
+        "validation": "Enter the email address you sign in with."
+      }
     }
   },
   "profile": {

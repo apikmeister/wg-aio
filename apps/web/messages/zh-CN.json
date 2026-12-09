@@ -1460,6 +1460,24 @@
     "problems": {
       "too-many-requests": "请求过多。请在 {minutes} 分钟后再试。",
       "validation": "请输入您用于登录的电子邮件地址或电话号码。"
+    },
+    "verifyTitle": "验证你的邮箱",
+    "verifyLead": "轻点一下即可确认你在 WG Club 中添加的邮箱。",
+    "verify": "验证我的邮箱",
+    "verified": "你的邮箱已验证。",
+    "verifiedBody": "在个人资料中设置密码后，你也可以用这个邮箱登录。",
+    "openClub": "打开 WG Club",
+    "verifyGoneBody": "请在个人资料中重新添加该邮箱以获取新链接。",
+    "toProfile": "前往个人资料",
+    "clubResetTitle": "设置新密码",
+    "clubResetLead": "设置新密码后，你会在所有设备上退出登录。你仍可用手机登录。",
+    "club": {
+      "forgotLead": "输入你用于登录的已验证邮箱。如果我们认得它，会向其发送设置新密码的链接。",
+      "identifier": "邮箱",
+      "sent": "如果该邮箱可登录 WG Club，我们已向其发送设置新密码的链接。",
+      "problems": {
+        "validation": "请输入你用于登录的邮箱地址。"
+      }
     }
   },
   "profile": {

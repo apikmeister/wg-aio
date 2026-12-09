@@ -11,15 +11,29 @@ import { linkStyle } from "@/components/links";
 import { ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { toIdentifier } from "@/lib/phone";
+import type { SignedInSite } from "@/lib/site";
+
+// staff may give an email or a phone; a Customer resets by their verified email only
+const askForLink = (site: SignedInSite, typed: string) =>
+  site === "club"
+    ? api.POST("/api/club/auth/forgot", { body: { email: typed.trim() } })
+    : api.POST("/api/admin/auth/forgot", { body: { identifier: toIdentifier(typed) } });
 
 // the answer is the same whether or not anyone signs in with that email or phone
-export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null }) {
+export function ForgotPassword({
+  site = "admin",
+  inboxHref = null,
+}: {
+  site?: SignedInSite;
+  inboxHref?: string | null;
+}) {
   const t = useTranslations("signInHelp");
+  const tClub = useTranslations("signInHelp.club");
   const [identifier, setIdentifier] = useState("");
+  const words = (key: "identifier" | "sent") => (site === "club" ? tClub(key) : t(key));
 
   const send = useMutation({
-    mutationFn: () =>
-      dataOrThrow(api.POST("/api/admin/auth/forgot", { body: { identifier: toIdentifier(identifier) } })),
+    mutationFn: () => dataOrThrow(askForLink(site, identifier)),
   });
 
   const back = (
@@ -31,7 +45,7 @@ export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null
   if (send.isSuccess) {
     return (
       <div role="status" className="flex flex-col items-start gap-3">
-        <p className="font-semibold">{t("sent")}</p>
+        <p className="font-semibold">{words("sent")}</p>
         <p className="text-sm text-muted">{t("sentBody")}</p>
         {inboxHref && (
           <a href={inboxHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
@@ -51,10 +65,10 @@ export function ForgotPassword({ inboxHref = null }: { inboxHref?: string | null
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <TextField value={identifier} onChange={setIdentifier}>
-        <Label>{t("identifier")}</Label>
-        <Input autoComplete="username" />
+        <Label>{words("identifier")}</Label>
+        <Input {...(site === "club" ? { type: "email", inputMode: "email" as const } : {})} autoComplete="username" />
       </TextField>
-      <ScreenProblem error={send.error} messages="signInHelp" />
+      <ScreenProblem error={send.error} messages={site === "club" ? ["signInHelp.club", "signInHelp"] : "signInHelp"} />
       <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!identifier.trim()}>
         {t("send")}
       </Button>
