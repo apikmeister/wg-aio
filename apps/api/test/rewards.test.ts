@@ -369,7 +369,13 @@ describe("cancelling a Voucher", () => {
     expect(res.status).toBe(200);
     expect(await json<Cancelled>(res)).toEqual({
       voucher: { id: voucher.id, status: "cancelled" },
-      returnedLot: { id: expect.any(String), points: 400, expiresAt: "2027-03-12T00:00:00.000Z", qualifying: false },
+      returnedLot: {
+        id: expect.any(String),
+        points: 400,
+        debtRepaid: 0,
+        expiresAt: "2027-03-12T00:00:00.000Z",
+        qualifying: false,
+      },
     });
 
     expect(await walletOf(m)).toEqual([expect.objectContaining({ id: voucher.id, status: "cancelled", qrSvg: null })]);
@@ -397,6 +403,26 @@ describe("cancelling a Voucher", () => {
         before: { status: "active" },
         after: expect.objectContaining({ status: "cancelled", returnedPoints: 400 }),
       },
+    ]);
+  });
+
+  it("pays off Points Debt from the returned Points first, and says what the Lot really holds", async () => {
+    const { m, voucher } = await redeemedTwenty();
+    await clawedIntoDebt(m.customerId, 150);
+
+    const res = await cancel(voucher.id, cancelBody(staff.manager));
+    expect(res.status).toBe(200);
+    expect((await json<Cancelled>(res)).returnedLot).toMatchObject({ points: 250, debtRepaid: 150 });
+    expect(await pointsOf(m)).toMatchObject({ balance: 250, spendable: 250, debt: 0 });
+
+    const { rows } = await pg.owner.query<{ action: string; after: Record<string, unknown> }>(
+      "SELECT action, after FROM audit_log WHERE customer_id = $1 AND action IN ('points.debt_repay', 'points.return', 'voucher.cancel') ORDER BY id",
+      [m.customerId],
+    );
+    expect(rows).toEqual([
+      { action: "points.debt_repay", after: expect.objectContaining({ repaid: 150 }) },
+      { action: "points.return", after: expect.objectContaining({ points: 250, debtRepaid: 150 }) },
+      { action: "voucher.cancel", after: expect.objectContaining({ returnedPoints: 250, debtRepaid: 150 }) },
     ]);
   });
 

@@ -93,7 +93,8 @@ export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           });
           returnedLot = {
             id: credited.lot.id,
-            points: v.pointsSpent,
+            points: credited.left,
+            debtRepaid: v.pointsSpent - credited.left,
             expiresAt: credited.lot.expiresAt.toISOString(),
             qualifying: false,
           };
@@ -106,7 +107,8 @@ export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
               before: { balance: me.pointsBalance },
               after: {
                 balance: credited.balance,
-                points: v.pointsSpent,
+                points: returnedLot.points,
+                debtRepaid: returnedLot.debtRepaid,
                 lotId: credited.lot.id,
                 expiresAt: returnedLot.expiresAt,
                 qualifying: false,
@@ -124,7 +126,12 @@ export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             targetType: "voucher",
             targetId: v.id,
             before: { status: "active" },
-            after: { status: "cancelled", returnedPoints: v.pointsSpent, lotId: returnedLot?.id ?? null },
+            after: {
+              status: "cancelled",
+              returnedPoints: returnedLot?.points ?? 0,
+              debtRepaid: returnedLot?.debtRepaid ?? 0,
+              lotId: returnedLot?.id ?? null,
+            },
             reason,
           },
           tx,
