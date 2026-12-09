@@ -1,13 +1,12 @@
 "use client";
 
 import { Button, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useApplySavedPrefs } from "@/components/saved-prefs";
+import { useSavePrefs } from "@/components/saved-prefs";
 import { MoonIcon, SunIcon, useTheme } from "@/components/theme";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { CLUB_PROFILE_KEY } from "@/lib/club";
 import { LOCALES, isLocale } from "@/lib/prefs";
-import type { Locale, Theme } from "@/lib/prefs";
+import type { Locale } from "@/lib/prefs";
 
 const SHORT: Record<Locale, string> = { en: "EN", ms: "BM", "zh-CN": "中文" };
 
@@ -16,13 +15,7 @@ export function MemberPrefs() {
   const t = useTranslations();
   const locale = useLocale();
   const { theme } = useTheme();
-  const apply = useApplySavedPrefs();
-
-  const save = useMutation({
-    mutationFn: (body: { uiLanguage: Locale } | { theme: Theme }) =>
-      dataOrThrow(api.PUT("/api/club/profile/preferences", { body })),
-    onSuccess: (me) => apply(me),
-  });
+  const save = useSavePrefs("club", CLUB_PROFILE_KEY);
 
   const toDark = theme === "light";
   return (

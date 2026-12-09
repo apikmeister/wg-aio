@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Input, Label, ListBox, Select, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import Link from "next/link";
+import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { CodeStep } from "@/components/code-step";
 import { PersonaList } from "@/components/demo/personas";
 import type { CustomerPersona } from "@/components/demo/personas";
+import { linkStyle } from "@/components/links";
+import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
@@ -159,39 +163,13 @@ function PhoneFlow({
     };
     return (
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-1.5">
-          <span id="phone-label" className="text-sm font-medium">
-            {t("phone")}
-          </span>
-          <div className="flex gap-2">
-            <Select
-              aria-label={t("country")}
-              className="w-28 shrink-0"
-              value={countryCode}
-              onChange={(key) => {
-                if (key !== null) setCountryCode(String(key));
-              }}
-            >
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {COUNTRY_CODES.map((c) => (
-                    <ListBox.Item key={c} id={c} textValue={c}>
-                      {c}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-            <TextField aria-labelledby="phone-label" className="min-w-0 flex-1" value={local} onChange={setLocal}>
-              <Input type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t("phonePlaceholder")} />
-            </TextField>
-          </div>
-        </div>
+        <PhoneField
+          label={t("phone")}
+          countryCode={countryCode}
+          onCountryCode={setCountryCode}
+          local={local}
+          onLocal={setLocal}
+        />
         <ProblemAlert problem={problem} />
         <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!local.trim()}>
           {t("sendCode")}
@@ -200,58 +178,38 @@ function PhoneFlow({
     );
   }
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    verify.mutate(sentTo);
-  };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm text-muted" role="status">
-        {t("codeSent", { phone: sentTo })}
-        {demo &&
-          ` ${prefill?.phone === sentTo ? tDemo("codeFromInbox", { code: prefill.code }) : tDemo("codeInInbox")}`}
-      </p>
-      <TextField value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} isDisabled={locked}>
-        <Label>{t("code")}</Label>
-        <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-[0.4em]" />
-      </TextField>
-      <ProblemAlert problem={problem} />
-      <Button
-        type="submit"
-        variant="primary"
-        fullWidth
-        isPending={verify.isPending}
-        isDisabled={code.length !== 6 || locked}
-      >
-        {t("verify")}
-      </Button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          isDisabled={resendIn > 0 || send.isPending}
-          onPress={() => send.mutate(sentTo)}
-        >
-          {resendIn > 0 ? t("resendIn", { seconds: resendIn }) : t("resend")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            setSentTo(null);
-            setCode("");
-            clear();
-          }}
-        >
-          {t("changePhone")}
-        </Button>
-      </div>
-    </form>
+    <CodeStep
+      sentTo={sentTo}
+      hint={
+        demo
+          ? prefill?.phone === sentTo
+            ? tDemo("codeFromInbox", { code: prefill.code })
+            : tDemo("codeInInbox")
+          : undefined
+      }
+      code={code}
+      onCode={setCode}
+      locked={locked}
+      problem={<ProblemAlert problem={problem} />}
+      submitLabel={t("verify")}
+      pending={verify.isPending}
+      onSubmit={() => verify.mutate(sentTo)}
+      resendIn={resendIn}
+      resendPending={send.isPending}
+      onResend={() => send.mutate(sentTo)}
+      onChangeNumber={() => {
+        setSentTo(null);
+        setCode("");
+        clear();
+      }}
+    />
   );
 }
 
 function EmailForm({ returnTo }: { returnTo: string | null }) {
   const t = useTranslations("signIn");
+  const tHelp = useTranslations("signInHelp");
   const signedIn = useSignedIn(returnTo);
   const { problem, locked, clear, fail } = useProblem();
   const [email, setEmail] = useState("");
@@ -288,6 +246,9 @@ function EmailForm({ returnTo }: { returnTo: string | null }) {
       >
         {t("submit")}
       </Button>
+      <Link href="/forgot" className={`self-center ${linkStyle}`}>
+        {tHelp("forgotLink")}
+      </Link>
     </form>
   );
 }

@@ -13,7 +13,7 @@ export default async function ResetPage(props: LinkSearch) {
   const t = await getTranslations();
   return (
     <SignInCard app={t("app.admin")} title={t("signInHelp.resetTitle")} lead={t("signInHelp.resetLead")}>
-      <PasswordFromLink kind="reset" token={await linkToken(props)} />
+      <PasswordFromLink kind="reset" site="admin" token={await linkToken(props)} />
     </SignInCard>
   );
 }

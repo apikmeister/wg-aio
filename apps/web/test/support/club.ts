@@ -337,3 +337,56 @@ export function redeemedBody() {
     spendable: 150,
   };
 }
+
+// the total is the server's, deliberately not the sum of the rows
+export function referralBody(over: Record<string, unknown> = {}) {
+  return {
+    code: "K7RW2MPA",
+    link: "https://root.example.test/?ref=K7RW2MPA",
+    referredBy: null,
+    joined: [
+      { name: null, joinedAt: "2026-12-08T11:00:00+08:00", status: "waiting_first_job", points: 0 },
+      { name: "Demo Driver", joinedAt: "2026-11-20T16:45:00+08:00", status: "rewarded", points: 300 },
+    ],
+    pointsEarned: 1234,
+    ...over,
+  };
+}
+
+export const NOTE = { ready: id(1401), points: id(1402), confirmed: id(1403) };
+
+// the bell, newest first, worded by the server in the Customer's message language
+export function notificationsBody(over: Record<string, unknown> = {}) {
+  return {
+    notifications: [
+      {
+        id: NOTE.ready,
+        event: "job.ready",
+        text: "Your Honda Civic FE is ready for collection at Cheras.",
+        target: { type: "job", id: JOB.inProgress },
+        createdAt: "2026-12-09T15:20:00+08:00",
+        readAt: null,
+      },
+      {
+        id: NOTE.points,
+        event: "points.earned",
+        text: "You earned 517 Points, pending for 7 days.",
+        target: { type: "points", id: null },
+        createdAt: "2026-12-08T18:05:00+08:00",
+        readAt: null,
+      },
+      {
+        id: NOTE.confirmed,
+        event: "booking.confirmed",
+        text: "Booking BK7Q2M is confirmed for Sat, 12 Dec, 10:00.",
+        target: { type: "booking", id: BOOKING },
+        createdAt: "2026-12-07T09:00:00+08:00",
+        readAt: "2026-12-07T09:30:00+08:00",
+      },
+    ],
+    unread: 2,
+    language: "en",
+    nextCursor: null,
+    ...over,
+  };
+}

@@ -10,25 +10,30 @@ import { useTranslations } from "next-intl";
 import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
+import type { SignedInSite } from "@/lib/site";
 
-type Props = { kind: "invite" | "reset"; token: string | null };
+// a Staff invite is admin only; a reset link comes from either site
+type Props =
+  { kind: "invite"; site: "admin"; token: string | null } | { kind: "reset"; site: SignedInSite; token: string | null };
+
+type Body = { token: string; password: string };
 
 // a token the server won't take, for whatever reason, means the link is no good
-const linkGone = (error: unknown) =>
+export const linkGone = (error: unknown) =>
   problemInfo(error).slug === "invalid-token" || problemFields(error, ["token"]).length > 0;
 
-export function PasswordFromLink({ kind, token }: Props) {
+const savePassword = (kind: Props["kind"], site: SignedInSite, body: Body) => {
+  if (kind === "invite") return api.POST("/api/admin/auth/invite/accept", { body });
+  return site === "club" ? api.POST("/api/club/auth/reset", { body }) : api.POST("/api/admin/auth/reset", { body });
+};
+
+export function PasswordFromLink({ kind, site, token }: Props) {
   const t = useTranslations("signInHelp");
   const passwordFailure = usePasswordFailure();
   const [password, setPassword] = useState("");
 
   const save = useMutation({
-    mutationFn: (body: { token: string; password: string }) =>
-      dataOrThrow(
-        kind === "invite"
-          ? api.POST("/api/admin/auth/invite/accept", { body })
-          : api.POST("/api/admin/auth/reset", { body }),
-      ),
+    mutationFn: (body: Body) => dataOrThrow(savePassword(kind, site, body)),
   });
 
   if (!token || (save.isError && linkGone(save.error))) {

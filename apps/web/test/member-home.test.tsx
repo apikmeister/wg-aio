@@ -5,7 +5,7 @@ import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
 import { MemberPrefs } from "@/components/club/prefs";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { ME, NEXT_VISIT, VEHICLES, X5, homeBody, tierBody } from "./support/club";
+import { ME, NEXT_VISIT, VEHICLES, X5, homeBody, notificationsBody, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -147,6 +147,39 @@ describe("the Member home", () => {
     await waitFor(() => expect(backend.callsTo("GET /api/club/home")).toHaveLength(1));
     release();
     expect(await screen.findByRole("region", { name: "Points" })).toBeTruthy();
+  });
+
+  it("has a bell with the server's unread count that opens the Notifications page", async () => {
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 7 }) });
+    renderInApp(<MemberHome />);
+    const bell = await screen.findByRole("link", { name: "Notifications, 7 unread" });
+    expect(bell.getAttribute("href")).toBe("/notifications");
+    expect(bell.textContent).toContain("7");
+    expect(backend.callsTo("GET /api/club/notifications")[0]?.query.get("limit")).toBe("1");
+  });
+
+  it("reads out a large unread count the way the reader writes numbers", async () => {
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 1234 }) });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("link", { name: "Notifications, 1,234 unread" })).toBeTruthy();
+  });
+
+  it("has a plain bell once everything is read, or if the count doesn't load", async () => {
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 0 }) });
+    renderInApp(<MemberHome />);
+    await waitFor(() => expect(backend.callsTo("GET /api/club/notifications")).toHaveLength(1));
+    const bell = await screen.findByRole("link", { name: "Notifications" });
+    expect(bell.getAttribute("href")).toBe("/notifications");
+
+    backend.on("GET /api/club/notifications", problemReply("internal", 500));
+    renderInApp(<MemberHome />, "ms");
+    expect(await screen.findByRole("link", { name: "Pemberitahuan" })).toBeTruthy();
+  });
+
+  it("leads to the Profile and the Referral page", async () => {
+    renderInApp(<MemberHome />);
+    expect((await screen.findByRole("link", { name: "Profile" })).getAttribute("href")).toBe("/profile");
+    expect(screen.getByRole("link", { name: "Share your code" }).getAttribute("href")).toBe("/referral");
   });
 
   it("has a sign-out button", async () => {

@@ -256,7 +256,11 @@
       "momentBody": "您的定级积分让您从{from}升级至{to}。",
       "momentLink": "查看新权益",
       "getRewards": "兑换奖励",
-      "vouchers": "我的优惠券"
+      "vouchers": "我的优惠券",
+      "profile": "个人资料",
+      "referralTitle": "推荐",
+      "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
+      "referralLink": "分享你的推荐码"
     },
     "points": {
       "title": "积分",
@@ -557,6 +561,88 @@
       "emptyTitle": "还没有优惠券",
       "emptyBody": "用积分在奖励中兑换一张吧。",
       "seeRewards": "查看奖励"
+    },
+    "notifications": {
+      "title": "通知",
+      "unreadCount": "{count} 条未读",
+      "allRead": "全部已读",
+      "readAll": "全部标为已读",
+      "unread": "未读",
+      "markRead": "标为已读",
+      "open": "查看",
+      "older": "显示更早的",
+      "emptyTitle": "暂无消息",
+      "emptyBody": "预约确认、爱车完工或积分到账时，我们会在这里通知你。",
+      "bellUnread": "通知，{count} 条未读"
+    },
+    "referral": {
+      "title": "推荐",
+      "lead": "分享你的链接或推荐码。有人用它加入并完成首次到店后，你们双方都能获得积分。",
+      "code": "你的推荐码",
+      "link": "你的链接",
+      "copy": "复制链接",
+      "copied": "链接已复制。",
+      "copyFailed": "无法复制。请长按链接进行复制。",
+      "referredBy": "你是通过 {name} 的推荐码加入的。",
+      "referredByUnnamed": "你是通过推荐码加入的。",
+      "earned": "已获积分",
+      "earnedNote": "来自所有推荐，包括待生效积分。",
+      "joined": "已加入的人",
+      "joinedAt": "{date} 加入",
+      "noName": "新顾客",
+      "rowPoints": "{points} 积分",
+      "status": {
+        "waiting_first_job": "等待首次到店",
+        "rewarded": "已发放奖励"
+      },
+      "emptyTitle": "还没有人用你的推荐码加入",
+      "emptyBody": "把链接发给爱护爱车的人。打开后会进入注册页，并已填好你的推荐码。"
+    },
+    "profile": {
+      "title": "个人资料",
+      "details": {
+        "title": "你的资料",
+        "name": "姓名",
+        "nameRule": "请输入你的姓名。",
+        "messageLanguage": "消息语言",
+        "messageLanguageHint": "我们发给你的 WhatsApp、短信和邮件都使用这种语言。",
+        "save": "保存",
+        "saved": "已保存。",
+        "problems": {
+          "validation": "请输入你的姓名。"
+        }
+      },
+      "phone": {
+        "title": "手机",
+        "lead": "你用这个号码登录。要换新号码，我们会向新号码发送验证码。",
+        "new": "新手机号码",
+        "change": "更换手机",
+        "moved": "你的手机号码已改为 {phone}。你的其他会话已退出登录。",
+        "problems": {
+          "same-phone": "这已经是你的手机号码。",
+          "phone-taken": "该号码属于另一个 WG Club 记录。请联系分店为你处理。",
+          "validation": "请输入完整的手机号码。"
+        }
+      },
+      "email": {
+        "title": "邮箱",
+        "none": "尚未添加邮箱。",
+        "verified": "已验证",
+        "notVerified": "未验证",
+        "pending": "等待你打开发送到 {email} 的链接。",
+        "lead": "我们会向该地址发送链接，打开链接后即可添加。",
+        "leadWithPassword": "还需输入你的密码。我们会向该地址发送链接，打开链接后即完成更改。",
+        "email": "邮箱",
+        "newEmail": "新邮箱",
+        "password": "你的密码",
+        "send": "发送链接",
+        "sent": "如果该邮箱可以使用，我们已向其发送链接。打开链接即可完成。",
+        "problems": {
+          "reauth-required": "请输入密码以更改邮箱。",
+          "too-many-requests": "请求链接次数过多。请在 {minutes} 分钟后重试。",
+          "validation": "请输入完整的邮箱地址。"
+        }
+      }
     }
   },
   "signIn": {
@@ -1374,6 +1460,24 @@
     "problems": {
       "too-many-requests": "请求过多。请在 {minutes} 分钟后再试。",
       "validation": "请输入您用于登录的电子邮件地址或电话号码。"
+    },
+    "verifyTitle": "验证你的邮箱",
+    "verifyLead": "轻点一下即可确认你在 WG Club 中添加的邮箱。",
+    "verify": "验证我的邮箱",
+    "verified": "你的邮箱已验证。",
+    "verifiedBody": "现在你可以用这个邮箱和密码登录。还没有密码？请在个人资料中设置。",
+    "openClub": "打开 WG Club",
+    "verifyGoneBody": "请在个人资料中重新添加该邮箱以获取新链接。",
+    "toProfile": "前往个人资料",
+    "clubResetTitle": "设置新密码",
+    "clubResetLead": "设置新密码后，你会在所有设备上退出登录。你仍可用手机登录。",
+    "club": {
+      "forgotLead": "输入你用于登录的已验证邮箱。如果我们认得它，会向其发送设置新密码的链接。",
+      "identifier": "邮箱",
+      "sent": "如果该邮箱可登录 WG Club，我们已向其发送设置新密码的链接。",
+      "problems": {
+        "validation": "请输入你用于登录的邮箱地址。"
+      }
     }
   },
   "profile": {
@@ -1391,7 +1495,9 @@
       "everywhereLead": "结束您的所有会话，包括这里、WG Club 以及当前会话。",
       "problems": {
         "not-found": "该会话已经结束。"
-      }
+      },
+      "clubLead": "以你的身份登录 WG Club 的所有浏览器。",
+      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。"
     },
     "password": {
       "title": "密码",
@@ -1401,8 +1507,12 @@
       "change": "更改密码",
       "changed": "密码已更改。您的其他会话已退出登录。",
       "problems": {
-        "wrong-password": "这不是您当前的密码。"
-      }
+        "wrong-password": "这不是您当前的密码。",
+        "current-password-required": "请输入当前密码。"
+      },
+      "setLead": "设置密码后，除手机外也可用已验证的邮箱登录。设置后，你的其他会话都会退出登录。",
+      "setPassword": "设置密码",
+      "set": "密码已设置。你的其他会话已退出登录。"
     },
     "prefs": {
       "title": "主题和语言",
