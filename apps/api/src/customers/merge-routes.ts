@@ -1,7 +1,9 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { inArray } from "drizzle-orm";
+import type { z } from "zod";
 import { mergePreviewRoute, mergeRoute } from "@wg/contract";
+import type { MergePreviewQuery } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { passwordRefusal } from "../auth/password-check.js";
@@ -13,7 +15,7 @@ import { commitOrRefuse } from "../jobs/change.js";
 import { mergeInto } from "./merge-apply.js";
 import { mergeBlockers, mergeMoves, mergeSide } from "./merge.js";
 
-type Pair = { survivorId: string; otherId: string };
+type Pair = z.infer<typeof MergePreviewQuery>;
 
 // a Branch Manager or the Owner, and neither record their own
 const merger = (c: Context<AppEnv>, { survivorId, otherId }: Pair) =>
