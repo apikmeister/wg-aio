@@ -1,47 +1,20 @@
-import { and, desc, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { job, payment, pointsLot, pointsMovement } from "../db/schema/index.js";
+import { paidOn } from "../jobs/bill.js";
 
 type Reader = Pick<Db, "select">;
 
 // a Refund Request is on exactly one of these
 export type Subject = { jobId: string | null; carSaleId: string | null };
 
-const sum = (rows: { amountSen: number }[]) => rows.reduce((total, r) => total + r.amountSen, 0);
-
-// the money taken on a Job (its Deposit too) or a car sale, newest first with the Deposit last, and what went back
+// the money taken on a Job (its Deposit too) or a car sale, and what went back
 export async function paymentsOf(db: Reader, s: Subject) {
-  let taken;
-  if (s.jobId) {
-    const [row] = await db.select({ bookingId: job.bookingId }).from(job).where(eq(job.id, s.jobId));
-    const balance = and(eq(payment.jobId, s.jobId), eq(payment.kind, "balance"));
-    taken = row?.bookingId
-      ? sql`(${balance} OR (${payment.bookingId} = ${row.bookingId} AND ${payment.kind} = 'deposit'))`
-      : balance;
-  } else {
-    taken = and(eq(payment.carSaleId, s.carSaleId!), eq(payment.kind, "car_sale"));
-  }
-  const paid = await db
-    .select()
-    .from(payment)
-    .where(and(taken, eq(payment.status, "succeeded")))
-    .orderBy(sql`${payment.kind} = 'deposit'`, desc(payment.paidAt), desc(payment.createdAt), desc(payment.id));
-  const refunds = paid.length
-    ? await db
-        .select()
-        .from(payment)
-        .where(
-          and(
-            eq(payment.kind, "refund"),
-            eq(payment.status, "succeeded"),
-            inArray(
-              payment.refundsPaymentId,
-              paid.map((p) => p.id),
-            ),
-          ),
-        )
-    : [];
-  return { paid, refunds, paidSen: sum(paid), refundedSen: sum(refunds) };
+  if (!s.jobId) return paidOn(db, and(eq(payment.carSaleId, s.carSaleId!), eq(payment.kind, "car_sale")));
+  const [row] = await db.select({ bookingId: job.bookingId }).from(job).where(eq(job.id, s.jobId));
+  const balance = and(eq(payment.jobId, s.jobId), eq(payment.kind, "balance"));
+  const deposit = row?.bookingId ? and(eq(payment.bookingId, row.bookingId), eq(payment.kind, "deposit")) : undefined;
+  return paidOn(db, or(balance, deposit));
 }
 
 // the Lot the Job or the car sale earned, if it earned any

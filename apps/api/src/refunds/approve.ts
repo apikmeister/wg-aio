@@ -18,6 +18,7 @@ import {
   voucher,
 } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
+import { sumSen } from "../jobs/bill.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { thaw } from "./freeze.js";
@@ -46,7 +47,7 @@ async function sendMoneyBack(tx: Writer, a: Approving) {
   let left = r.amountSen;
   for (const p of money.paid) {
     if (left === 0) break;
-    const already = money.refunds.filter((x) => x.refundsPaymentId === p.id).reduce((s, x) => s + x.amountSen, 0);
+    const already = sumSen(money.refunds.filter((x) => x.refundsPaymentId === p.id));
     const amountSen = Math.min(p.amountSen - already, left);
     if (amountSen <= 0) continue;
     left -= amountSen;
