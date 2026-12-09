@@ -3,8 +3,9 @@ import type { z } from "zod";
 import { COUNTER_METHODS, ONLINE_METHODS } from "@wg/contract";
 import type { Takings, TakingsPayment } from "@wg/contract";
 import { branchRef } from "../club/branch-ref.js";
-import type { Db } from "../db/client.js";
 import { addDays, mytAt, mytIso } from "../time.js";
+import { signedSen } from "./rollups.js";
+import type { SqlRunner } from "./rollups.js";
 
 type Payment = z.infer<typeof TakingsPayment>;
 type Sums = z.infer<typeof Takings>["totals"];
@@ -23,13 +24,13 @@ function sums(payments: Payment[]): Sums {
     paidSen,
     refundedSen,
     voidedSen: add(payments.filter((p) => p.status === "voided")),
-    netSen: paidSen - refundedSen,
+    netSen: payments.reduce((s, p) => s + p.netSen, 0),
   };
 }
 
 // one Branch's payments on one MYT day, read live
 export async function readTakings(
-  db: Pick<Db, "execute">,
+  db: SqlRunner,
   branchId: string,
   date: string,
   now: Date,
@@ -47,6 +48,7 @@ export async function readTakings(
     channel: Payment["channel"];
     method: Payment["method"];
     amount_sen: number;
+    net_sen: number;
     status: Payment["status"];
     job_code: string | null;
     booking_code: string | null;
@@ -56,6 +58,7 @@ export async function readTakings(
     refunds_payment_id: string | null;
   }>(
     sql`SELECT p.id, p.paid_at, p.kind, p.channel, p.method, p.amount_sen, p.status,
+        CASE WHEN p.status = 'succeeded' THEN ${signedSen} ELSE 0 END::int AS net_sen,
         j.code AS job_code, b.code AS booking_code, p.void_reason, p.replaces_payment_id,
         (SELECT r.id FROM payment r WHERE r.replaces_payment_id = p.id ORDER BY r.paid_at, r.id LIMIT 1) AS replaced_by,
         p.refunds_payment_id
@@ -75,7 +78,7 @@ export async function readTakings(
     method: r.method,
     amountSen: r.amount_sen,
     status: r.status,
-    netSen: r.status === "voided" ? 0 : r.kind === "refund" ? -r.amount_sen : r.amount_sen,
+    netSen: r.net_sen,
     jobCode: r.job_code,
     bookingCode: r.booking_code,
     voidReason: r.void_reason,

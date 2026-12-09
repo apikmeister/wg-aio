@@ -5,7 +5,7 @@ import type { Db } from "../db/client.js";
 import type { DueJob } from "../due/runner.js";
 import { addDays, BUSINESS_TZ, mytAt, mytDay } from "../time.js";
 
-type SqlRunner = Pick<Db, "execute">;
+export type SqlRunner = Pick<Db, "execute">;
 export type RollupRow = { day: string; branchId: string | null; companyId: string; metric: string; value: number };
 
 // the prefixed names end in a payment method, a Service code or a from->to Company pair

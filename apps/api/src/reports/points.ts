@@ -10,11 +10,12 @@ import type {
 import type { Db } from "../db/client.js";
 import { SEN_PER_POINT } from "../points.js";
 import { mytIso } from "../time.js";
-import type { Range } from "./payments.js";
-import { snapshot, summed, sumOf } from "./ranges.js";
+import { snapshot, summed } from "./ranges.js";
+import type { Range } from "./ranges.js";
 import { METRIC } from "./rollups.js";
+import type { SqlRunner } from "./rollups.js";
+import { pointsFlowsOf, total, unspentPoints } from "./sums.js";
 
-type SqlRunner = Pick<Db, "execute">;
 type Company = z.infer<typeof CompanyRef>;
 
 const companies = async (db: SqlRunner) =>
@@ -29,7 +30,7 @@ export function readCrossCompany(db: Db, range: Range, now: Date) {
       all
         .filter((to) => to.id !== from.id)
         .map((to) => {
-          const points = sumOf(rows, (r) => r.metric === `${METRIC.crossCompanyPoints}${from.code}->${to.code}`);
+          const points = total(rows, (r) => r.metric === `${METRIC.crossCompanyPoints}${from.code}->${to.code}`);
           return { from, to, points, sen: points * SEN_PER_POINT };
         }),
     );
@@ -37,8 +38,8 @@ export function readCrossCompany(db: Db, range: Range, now: Date) {
   });
 }
 
-// yyyy-mm months from..to, both included
-function monthsBetween(from: string, to: string) {
+// every yyyy-mm month from..to, both included
+function monthList(from: string, to: string) {
   const [y, m] = from.split("-").map(Number) as [number, number];
   const months: string[] = [];
   for (let i = 0; ; i++) {
@@ -62,35 +63,26 @@ export function readPointsMonthly(db: Db, months: { from: string; to: string }, 
         prefixes: [METRIC.pointsIssued, METRIC.pointsSpent, METRIC.pointsExpired, METRIC.pointsClawed],
       },
     ]);
-    const flows = (keep: (month: string) => boolean) => {
-      const sum = (metric: string) => sumOf(rows, (r) => keep(r.month) && r.metric === metric);
-      return {
-        issued: sum(METRIC.pointsIssued),
-        spent: sum(METRIC.pointsSpent),
-        expired: sum(METRIC.pointsExpired),
-        clawedBack: sum(METRIC.pointsClawed),
-      };
-    };
     return {
       from: months.from,
       to: months.to,
       asOf: mytIso(now),
       live,
-      months: monthsBetween(months.from, months.to).map((month) => ({ month, ...flows((m) => m === month) })),
-      totals: flows(() => true),
+      months: monthList(months.from, months.to).map((month) => ({
+        month,
+        ...pointsFlowsOf(rows.filter((r) => r.month === month)),
+      })),
+      totals: pointsFlowsOf(rows),
     };
   });
 }
 
-// unspent Points in each Company's Lots, at RM0.05 a Point
 export function readPointsLiability(db: Db, now: Date) {
   return snapshot(db, async (tx): Promise<z.infer<typeof PointsLiabilityReport>> => {
     const all = await companies(tx);
-    const { rows } = await tx.execute<{ company_id: string; points: string }>(
-      sql`SELECT company_id, sum(remaining) AS points FROM points_lot WHERE status <> 'closed' GROUP BY company_id`,
-    );
+    const unspent = await unspentPoints(tx);
     const owed = all.map((company) => {
-      const points = Number(rows.find((r) => r.company_id === company.id)?.points ?? 0);
+      const points = unspent.get(company.id) ?? 0;
       return { company, points, sen: points * SEN_PER_POINT };
     });
     const points = owed.reduce((s, c) => s + c.points, 0);
