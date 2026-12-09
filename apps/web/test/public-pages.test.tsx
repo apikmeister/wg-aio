@@ -116,11 +116,14 @@ describe("the Booking Terms page", () => {
     expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
     expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
   });
+});
 
-  it("loads behind a skeleton shaped like the terms", async () => {
-    const { default: Loading } = await import("@/app/root/(site)/(pages)/booking-terms/loading");
-    renderInApp(<Loading />);
+describe("the smaller public pages' loading screen", () => {
+  it("is a heading and a few lines of text, not the home page's hero and price bay", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/loading");
+    const { container } = renderInApp(<Loading />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(container.querySelector(".wg-dark")).toBeNull();
   });
 });
 
