@@ -144,7 +144,8 @@ describe("a Customer's profile", () => {
           expiresAt: "2027-03-01T12:00:00+08:00",
         },
       ],
-      can: { adjust: false, merge: false, inviteBlack: false },
+      approvers: [],
+      can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: true },
     });
     const jobs = new Map(p.jobs.map((j) => [j.id, j]));
     expect(jobs.get(here.id)).toMatchObject({
@@ -159,8 +160,13 @@ describe("a Customer's profile", () => {
 
     const owners = await opened(m.customerId, staff.owner);
     expect(owners.jobs.every((j) => !j.readOnly)).toBe(true);
-    expect(owners.can).toEqual({ adjust: true, merge: true, inviteBlack: true });
-    expect((await opened(m.customerId, staff.manager)).can).toEqual({ adjust: true, merge: true, inviteBlack: false });
+    expect(owners.can).toEqual({ adjust: true, merge: true, inviteBlack: true, cancelVoucher: true });
+    expect((await opened(m.customerId, staff.manager)).can).toEqual({
+      adjust: true,
+      merge: true,
+      inviteBlack: false,
+      cancelVoucher: true,
+    });
   });
 
   it("audits every opening: who looked at whom", async () => {
@@ -181,7 +187,7 @@ describe("a Customer's profile", () => {
     expect(await opened(merged.id)).toMatchObject({
       login: { status: "unclaimed", email: null, emailVerified: false },
       mergedInto: { id: kept.id, name: "Rosnah Kept" },
-      can: { adjust: false, merge: false, inviteBlack: false },
+      can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: false },
     });
   });
 });

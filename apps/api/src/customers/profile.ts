@@ -2,6 +2,7 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CustomerProfile, Translated } from "@wg/contract";
 import { can, holdsPermission } from "../auth/permissions.js";
+import { pinApprovers } from "../auth/pin.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
 import { blackHeldUntil, heldPoints, recentMovements, tierHistory } from "../club/points-read.js";
@@ -116,6 +117,11 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     ? await db.select({ id: customer.id, name: customer.name }).from(customer).where(eq(customer.id, me.mergedIntoId))
     : [];
   const live = !me.mergedIntoId;
+  // a Voucher is cancelled at the actor's own counter, as the cancel route does
+  const counter = { branchId: actor.branchId, customerId: me.id };
+  const cancelVoucher =
+    live &&
+    can(actor, "voucher.cancel", { customerId: me.id, ...(actor.branchId ? { branchId: actor.branchId } : {}) }).ok;
   return {
     id: me.id,
     name: me.name,
@@ -128,10 +134,12 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     points: await pointsOf(db, me, now),
     tier: await tierOf(db, me, now),
     vouchers: await vouchersOf(db, me.id),
+    approvers: cancelVoucher ? await pinApprovers(db, counter) : [],
     can: {
       adjust: live && holdsPermission(actor, "points.adjust"),
       merge: live && holdsPermission(actor, "customer.merge"),
       inviteBlack: live && holdsPermission(actor, "tier.inviteBlack"),
+      cancelVoucher,
     },
   };
 }
