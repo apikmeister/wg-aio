@@ -2,20 +2,27 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { ACCESS_COOKIE } from "@/lib/server/access";
 import { serverApi } from "@/lib/server/api";
 import { serverEnv } from "@/lib/server/env";
 import { CLIENT_IP_HEADER } from "@/lib/server/forward";
 import { onGate } from "@/lib/server/request";
 import { signInPath } from "@/lib/return-to";
 import { AUTH_ROUTES, PATH_HEADER, isSignedInSite } from "@/lib/site";
-import type { SignedInSite } from "@/lib/site";
+import type { Site, SignedInSite } from "@/lib/site";
+
+// for a read shared by every visitor: the Demo Mode access and nothing else
+async function accessCookie() {
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  return token ? `${ACCESS_COOKIE}=${token}` : null;
+}
 
 // server-drawn pages call the backend directly, never through our own /api
-async function backendFor(site: SignedInSite) {
+export async function backendFor(site: Site, { accessOnly = false } = {}) {
   const incoming = await headers();
   const ip = incoming.get(CLIENT_IP_HEADER);
   if (!ip) throw new Error("page request without a client IP");
-  return serverApi({ env: serverEnv(), site, ip }, incoming.get("cookie"));
+  return serverApi({ env: serverEnv(), site, ip }, accessOnly ? await accessCookie() : incoming.get("cookie"));
 }
 
 const SESSION_COOKIE = "__Host-wg_session";
