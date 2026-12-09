@@ -168,8 +168,9 @@ async function clawBack(tx: Writer, a: Approving, paidSen: number) {
 // each Lot the sale's Spend drew from comes back as a new Lot with its Company and expiry, unless that has passed
 async function returnSpentPoints(tx: Writer, a: Approving) {
   const { request: r, now } = a;
+  // one row per Lot, however many Spends drew from it
   const drawn = await tx
-    .select({ lot: pointsLot, points: pointsMovementLot.points })
+    .select({ lot: pointsLot, points: sql<number>`sum(${pointsMovementLot.points})::int` })
     .from(pointsMovement)
     .innerJoin(pointsMovementLot, eq(pointsMovementLot.movementId, pointsMovement.id))
     .innerJoin(pointsLot, eq(pointsLot.id, pointsMovementLot.lotId))
@@ -181,6 +182,7 @@ async function returnSpentPoints(tx: Writer, a: Approving) {
           : and(eq(pointsMovement.linkedType, "car_sale"), eq(pointsMovement.linkedId, r.carSaleId!)),
       ),
     )
+    .groupBy(pointsLot.id)
     .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id));
   let returned = 0;
   for (const { lot, points } of drawn) {

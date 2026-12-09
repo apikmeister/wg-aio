@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { RefundRequestView } from "@wg/contract";
 import { dueJobs } from "../src/bootstrap.js";
 import { createCacheRefresher } from "../src/cache.js";
+import { hashPassword } from "../src/auth/password.js";
 import { sha256 } from "../src/auth/tokens.js";
 import { createDueRunner } from "../src/due/runner.js";
 import * as s from "../src/db/schema/index.js";
@@ -33,6 +35,12 @@ type Json = Record<string, unknown>;
 type Refund = z.infer<typeof RefundRequestView>;
 
 const HAZE = "Coating haze on the bonnet a few days after collection";
+const PIN = "111111";
+
+beforeAll(async () => {
+  const pinHash = await hashPassword(PIN);
+  await pg.db.update(s.login).set({ pinHash }).where(eq(s.login.id, staff.manager.id));
+});
 
 const raise = (body: Json, who: Cookie = staff.manager) =>
   t.post("admin", "/api/admin/refund-requests", { cookie: who.cookie, body });
@@ -577,6 +585,45 @@ describe("the Owner approving a Job's refund", () => {
     expect(await tierOf(m)).toMatchObject({ qualifying: 3461 });
     expect(await auditOf(m.customerId, "points.return")).toEqual([]);
     expect(await vouchersOnNextVisit(m.customerId)).toEqual([]);
+  });
+
+  it("gives back one Lot once, however many times the Job spent from it", async () => {
+    const m = await makeClubCustomer("en", "gold");
+    const [only] = await giveLots(m.customerId, [{ points: 3460, expires: "2028-06-01" }]);
+    const job = await makeJob({ customerId: m.customerId, step: "ready" });
+    const counter = (points: number, method: string, amountSen: number) =>
+      t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
+        cookie: staff.desk.cookie,
+        body: { points, payments: [{ method, amountSen }] },
+      });
+    // 1,000 Points and RM847.50, that payment voided, then 1,000 more Points and RM797.50
+    const firstPaid = await counter(1000, "duitnow_qr", 84750);
+    expect(firstPaid.status).toBe(201);
+    const [keyed] = (await json<{ payments: { id: string }[] }>(firstPaid)).payments;
+    const voided = await t.post("admin", `/api/admin/payments/${keyed!.id}/void`, {
+      cookie: staff.desk.cookie,
+      body: { approverLoginId: staff.manager.id, pin: PIN, reason: "Keyed the wrong amount" },
+    });
+    expect(voided.status).toBe(200);
+    expect((await counter(1000, "credit_card", 79750)).status).toBe(201);
+    const collected = await t.post("admin", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie });
+    expect(collected.status).toBe(200);
+    expect(await pointsOf(m)).toMatchObject({ balance: 1460, pendingTotal: 1121 });
+
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 89750, reason: HAZE }));
+    expect(raised).toMatchObject({ isFull: true, paidSen: 89750 });
+    const res = await approve(raised.id);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({
+      refunds: [
+        { method: "credit_card", amountSen: 79750 },
+        { method: "duitnow_qr", amountSen: 10000 },
+      ],
+      pointsClawedBack: 1121,
+    });
+    expect(await pointsOf(m)).toMatchObject({ balance: 3460, pendingTotal: 0, debt: 0 });
+    const returned = await auditOf(m.customerId, "points.return");
+    expect(returned.map((e) => [(e.after as Json).points, (e.after as Json).originLotId])).toEqual([[2000, only]]);
   });
 });
 
