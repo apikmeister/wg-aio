@@ -8,6 +8,17 @@ import { qualifyingAt } from "./tiers.js";
 
 export type Taken = { lotId: string; points: number };
 
+// nothing is spendable while in Points Debt, and never what's on hold
+export async function spendablePoints(
+  db: Pick<Writer, "select">,
+  c: Pick<typeof customer.$inferSelect, "id" | "pointsBalance">,
+  now: Date,
+) {
+  const debt = Math.max(0, -c.pointsBalance);
+  const spendable = debt ? 0 : (await freeLots(db, c.id, now)).reduce((sum, l) => sum + l.free, 0);
+  return { spendable, debt };
+}
+
 // the Lots that expire soonest, leaving alone what's on hold
 export async function pickLots(tx: Writer, customerId: string, points: number, now: Date) {
   const taken: Taken[] = [];

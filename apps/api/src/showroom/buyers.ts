@@ -2,20 +2,19 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { buyerLookupRoute } from "@wg/contract";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
+import { spendablePoints } from "../club/ledger.js";
 import { customerByPhone } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { carSale, customer, listing, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
-import { freeLots } from "../jobs/bill.js";
 import { carTitle, carVouchers } from "./lookups.js";
 
 type Reader = Pick<Db, "select">;
 
 // what Sales sees: spendable Points, car Vouchers and the cars bought here, nothing about detailing
 export async function salesCustomer(db: Reader, row: typeof customer.$inferSelect, now: Date) {
-  const debt = row.pointsBalance < 0;
-  const spendable = debt ? 0 : (await freeLots(db, row.id, now)).reduce((sum, l) => sum + l.free, 0);
+  const { spendable, debt } = await spendablePoints(db, row, now);
   const bought = await db
     .select({ sale: carSale, vehicle })
     .from(carSale)
@@ -28,7 +27,7 @@ export async function salesCustomer(db: Reader, row: typeof customer.$inferSelec
     name: row.name,
     phone: row.phone,
     spendablePoints: spendable,
-    pointsDebt: debt,
+    pointsDebt: debt > 0,
     vouchers: (await carVouchers(db, row.id, now)).map((v) => ({ ...v, expiresAt: v.expiresAt.toISOString() })),
     carsBought: bought.map(({ sale, vehicle: v }) => ({
       carSaleId: sale.id,

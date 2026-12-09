@@ -9,11 +9,10 @@ import type { Db } from "../db/client.js";
 import { company, customer, reward, service, voucher } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
-import { freeLots } from "../jobs/bill.js";
 import { commitOrRefuse, Conflict } from "../jobs/change.js";
 import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
-import { pickLots, spendFromLots } from "./ledger.js";
+import { pickLots, spendablePoints, spendFromLots } from "./ledger.js";
 import { memberCustomerId } from "./member.js";
 import {
   asCompanyRef,
@@ -34,12 +33,12 @@ const NOTICE: Text = {
   "zh-CN": "优惠券过期未使用将不予退还：兑换时所用的积分不会返还。",
 };
 
-// nothing is spendable while in Points Debt, and never what's on hold
 async function spendableOf(db: Reader, customerId: string, now: Date) {
-  const [me] = await db.select({ balance: customer.pointsBalance }).from(customer).where(eq(customer.id, customerId));
-  const debt = Math.max(0, -me!.balance);
-  const spendable = debt ? 0 : (await freeLots(db, customerId, now)).reduce((sum, l) => sum + l.free, 0);
-  return { spendable, debt };
+  const [me] = await db
+    .select({ id: customer.id, pointsBalance: customer.pointsBalance })
+    .from(customer)
+    .where(eq(customer.id, customerId));
+  return spendablePoints(db, me!, now);
 }
 
 async function rewardsView(db: Reader, customerId: string, now: Date) {

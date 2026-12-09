@@ -13,8 +13,8 @@ import {
   pointsMovement,
   tierChange,
 } from "../db/schema/index.js";
-import { freeLots } from "../jobs/bill.js";
 import { addDays, mytAt, mytDay } from "../time.js";
+import { spendablePoints } from "./ledger.js";
 import { memberCustomerId } from "./member.js";
 import { movementLabel } from "./messages.js";
 import { lotLive } from "./schedule.js";
@@ -81,12 +81,11 @@ async function pointsView(db: Db, customerId: string, now: Date) {
   const onHold = await heldPoints(db, customerId, now);
   const movements = await recentMovements(db, customerId);
 
-  const debt = Math.max(0, -me!.pointsBalance);
+  const { spendable, debt } = await spendablePoints(db, me!, now);
   const language = me!.messageLanguage;
-  const free = debt ? [] : await freeLots(db, customerId, now);
   return {
     balance: me!.pointsBalance,
-    spendable: free.reduce((s, l) => s + l.free, 0),
+    spendable,
     pendingTotal: me!.pointsPending,
     pending: pending.map((p) => ({ points: p.points, availableAt: p.at.toISOString() })),
     onHold,
