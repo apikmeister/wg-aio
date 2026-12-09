@@ -18,11 +18,12 @@ type View = z.infer<typeof BookingTermsVersionView>;
 
 const BOOKING_TERMS: Area = { name: "booking_terms", needsPassword: true, refreshes: ["booking-terms"] };
 
-const snapshot = (row: Row) => ({
+// what a version says, as listed and as audited
+const termsOf = (row: Row) => ({
   version: row.version,
   cutoffHours: row.cutoffHours,
   depositRule: depositRuleOf(row.depositRule),
-  body: row.body,
+  body: row.body as z.infer<typeof Translated>,
 });
 
 // newest first, each with the Bookings made under it and the Customers who accepted it
@@ -40,17 +41,14 @@ async function versions(db: Pick<Db, "select">, now: Date): Promise<View[]> {
       .from(termsAcceptance)
       .groupBy(termsAcceptance.termsVersionId),
   ]);
-  const tally = (counts: { id: string | null; n: number }[], id: string) => counts.find((c) => c.id === id)?.n ?? 0;
+  const countById = (counts: { id: string | null; n: number }[], id: string) => counts.find((c) => c.id === id)?.n ?? 0;
   return rows.map((row) => ({
     id: row.id,
-    version: row.version,
-    body: row.body as z.infer<typeof Translated>,
-    cutoffHours: row.cutoffHours,
-    depositRule: depositRuleOf(row.depositRule),
+    ...termsOf(row),
     publishedAt: mytIso(row.publishedAt),
     inForce: row.id === inForce?.id,
-    bookings: tally(booked, row.id),
-    customers: tally(accepted, row.id),
+    bookings: countById(booked, row.id),
+    customers: countById(accepted, row.id),
   }));
 }
 
@@ -85,7 +83,7 @@ export function bookingTermsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           // two published from the same version at once
           throw isUniqueViolation(e) ? new Conflict("conflict") : e;
         });
-      return { saved: row, changed: { before: latest ? snapshot(latest) : null, after: snapshot(row) } };
+      return { saved: row, changed: { before: latest ? termsOf(latest) : null, after: termsOf(row) } };
     });
     if ("refused" in result) return result.refused;
     const published = (await versions(db, now)).find((v) => v.id === result.saved.id)!;
