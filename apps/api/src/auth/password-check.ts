@@ -9,7 +9,7 @@ import { burnPasswordCheck, verifyPassword } from "./password.js";
 
 export type PasswordCheck = { result: "ok" } | { result: "wrong" } | { result: "locked"; retryAfterSeconds: number };
 
-// a signed-in Staff member proving it's still them; every caller shares the one lock
+// a signed-in person proving it's still them; every caller shares the one lock
 export async function checkOwnPassword(
   kit: AuthKit,
   c: Context<AppEnv>,
@@ -32,10 +32,14 @@ export async function checkOwnPassword(
   }
 
   const [tries] = await limiter.hitAll([check], now);
-  const entry = { actorLoginId: row.id, branchId: row.staffBranchId };
+  const site = c.get("auth").site;
+  const entry =
+    site === "admin"
+      ? { actorLoginId: row.id, branchId: row.staffBranchId }
+      : { actorLoginId: row.id, customerId: row.customerId };
   await audit.write({ ...entry, action: failedAction }, auditCtx(c));
   if (tries === REAUTH.limit) {
-    await audit.write({ ...entry, action: "auth.locked", after: { site: "admin", scope: "password" } }, auditCtx(c));
+    await audit.write({ ...entry, action: "auth.locked", after: { site, scope: "password" } }, auditCtx(c));
   }
   return { result: "wrong" };
 }

@@ -200,3 +200,97 @@ describe("the Member's sessions", () => {
     expect(await signedIn(m.cookie)).toBe(200);
   });
 });
+
+const FIRST = "first password one";
+const SECOND = "second password two";
+const setPassword = (cookie: string | undefined, body: unknown, site: "club" | "admin" = "club") =>
+  t.put(site, "/api/club/profile/password", { cookie, body });
+
+describe("the Member's password", () => {
+  it("sets a first password without a current one, ending every other session", async () => {
+    const m = await signInByOtp(t, pg.db);
+    const other = await anotherSession(m.phone);
+    expect((await setPassword(m.cookie, { newPassword: FIRST })).status).toBe(204);
+    expect(await signedIn(other)).toBe(401);
+    expect(await signedIn(m.cookie)).toBe(200);
+    expect((await profileOf(m.cookie)).hasPassword).toBe(true);
+
+    const [entry] = await auditOf(m.me.customerId!, "auth.password_set");
+    expect(entry).toMatchObject({
+      actor: { id: m.me.id },
+      target: { type: "login", id: m.me.id },
+      after: { sessionsRevoked: 1 },
+    });
+  });
+
+  it("changes it only with the current one", async () => {
+    const m = await signInByOtp(t, pg.db);
+    expect((await setPassword(m.cookie, { newPassword: FIRST })).status).toBe(204);
+    const other = await anotherSession(m.phone);
+
+    const missing = await setPassword(m.cookie, { newPassword: SECOND });
+    expect(missing.status).toBe(403);
+    expect(await missing.json()).toMatchObject({ type: "/problems/current-password-required" });
+    const wrong = await setPassword(m.cookie, { currentPassword: SECOND, newPassword: SECOND });
+    expect(wrong.status).toBe(403);
+    expect(await wrong.json()).toMatchObject({ type: "/problems/wrong-password" });
+    expect(await signedIn(other)).toBe(200);
+
+    expect((await setPassword(m.cookie, { currentPassword: FIRST, newPassword: SECOND })).status).toBe(204);
+    expect(await signedIn(other)).toBe(401);
+    expect(await signedIn(m.cookie)).toBe(200);
+    expect(await auditOf(m.me.customerId!, "auth.password_change_failed")).toHaveLength(1);
+    expect(await auditOf(m.me.customerId!, "auth.password_changed")).toMatchObject([{ after: { sessionsRevoked: 1 } }]);
+  });
+
+  it("locks after 5 wrong current passwords", async () => {
+    const m = await signInByOtp(t, pg.db);
+    await setPassword(m.cookie, { newPassword: FIRST });
+    for (let i = 0; i < 5; i++) {
+      expect((await setPassword(m.cookie, { currentPassword: SECOND, newPassword: SECOND })).status).toBe(403);
+    }
+    const locked = await setPassword(m.cookie, { currentPassword: FIRST, newPassword: SECOND });
+    expect(locked.status).toBe(429);
+    expect(await auditOf(m.me.customerId!, "auth.locked")).toMatchObject([
+      { after: { site: "club", scope: "password" } },
+    ]);
+  });
+
+  it("refuses a weak password and changes nothing", async () => {
+    const m = await signInByOtp(t, pg.db);
+    for (const [newPassword, message] of [
+      ["short one", "too-short"],
+      ["1234567890", "common"],
+    ]) {
+      const res = await setPassword(m.cookie, { newPassword });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        type: "/problems/weak-password",
+        errors: [{ path: "newPassword", message }],
+      });
+    }
+    expect((await profileOf(m.cookie)).hasPassword).toBe(false);
+  });
+
+  it("rejects bad input against the contract", async () => {
+    const m = await signInByOtp(t, pg.db);
+    for (const body of [
+      {},
+      { newPassword: "" },
+      { newPassword: "x".repeat(257) },
+      { newPassword: FIRST, loginId: m.me.id },
+      { password: FIRST },
+    ]) {
+      expect((await setPassword(m.cookie, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await profileOf(m.cookie)).hasPassword).toBe(false);
+  });
+
+  it("is refused with no session, on the admin site, and to a Staff session", async () => {
+    const m = await signInByOtp(t, pg.db);
+    expect((await setPassword(undefined, { newPassword: FIRST })).status).toBe(401);
+    expect((await setPassword(m.cookie, { newPassword: FIRST }, "admin")).status).toBe(403);
+    expect((await setPassword(owner, { newPassword: FIRST })).status).toBe(401);
+    expect((await profileOf(m.cookie)).hasPassword).toBe(false);
+  });
+});

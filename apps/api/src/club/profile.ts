@@ -1,10 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { eq } from "drizzle-orm";
-import { clubProfileRoute, clubProfileUpdateRoute, clubSessionRevokeRoute } from "@wg/contract";
+import { clubPasswordRoute, clubProfileRoute, clubProfileUpdateRoute, clubSessionRevokeRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { meFor } from "../auth/logins.js";
+import { hashPassword, passwordProblem } from "../auth/password.js";
+import { checkOwnPassword } from "../auth/password-check.js";
 import { can } from "../auth/permissions.js";
 import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
 import type { Config } from "../config.js";
@@ -103,6 +105,45 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       },
       auditCtx(c),
     );
+    return c.body(null, 204);
+  });
+
+  // a Member signed in by code sets a first password freely; after that the current one is needed
+  app.openapi(clubPasswordRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
+    const auth = c.get("auth");
+    const { currentPassword, newPassword } = c.req.valid("json");
+    const [row] = await db.select().from(login).where(eq(login.id, auth.login.id));
+    const first = row!.passwordHash === null;
+    if (!first) {
+      // 403, not 401: the web client reads a 401 as signed out
+      if (currentPassword === undefined) return problem(c, 403, "current-password-required");
+      const checked = await checkOwnPassword(kit, c, row!, currentPassword, "auth.password_change_failed");
+      if (checked.result === "locked") {
+        return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
+      }
+      if (checked.result === "wrong") return problem(c, 403, "wrong-password");
+    }
+    const weak = passwordProblem(newPassword);
+    if (weak) return problem(c, 400, "weak-password", { errors: [{ path: "newPassword", message: weak }] });
+
+    const passwordHash = await hashPassword(newPassword);
+    await db.transaction(async (tx) => {
+      await tx.update(login).set({ passwordHash }).where(eq(login.id, row!.id));
+      const count = await revokeSessions(tx, row!.id, clock.realNow(), { exceptId: auth.sessionId });
+      await audit.write(
+        {
+          action: first ? "auth.password_set" : "auth.password_changed",
+          actorLoginId: row!.id,
+          customerId: memberCustomerId(c),
+          targetType: "login",
+          targetId: row!.id,
+          after: { sessionsRevoked: count },
+        },
+        auditCtx(c),
+        tx,
+      );
+    });
     return c.body(null, 204);
   });
 }

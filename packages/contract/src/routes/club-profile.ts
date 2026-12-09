@@ -6,6 +6,7 @@ import { customerRefusals, IdParams, Myt } from "../shared.js";
 import { Email, Me, Phone } from "./auth.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
+const Password = z.string().min(1).max(256);
 
 export const ClubSession = z
   .strictObject({
@@ -71,5 +72,27 @@ export const clubSessionRevokeRoute = createRoute({
     204: { description: "Session ended" },
     ...customerRefusals,
     404: problemResponse("No such active session of this Login"),
+  },
+});
+
+export const ClubPasswordBody = z
+  .strictObject({
+    currentPassword: Password.optional().openapi({ description: "Needed once a password is set" }),
+    newPassword: Password,
+  })
+  .openapi("ClubPasswordBody");
+
+export const clubPasswordRoute = createRoute({
+  method: "put",
+  path: "/api/club/profile/password",
+  summary: "Set a first password, or change it with the current one. Ends every other session of this Login.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(ClubPasswordBody) },
+  responses: {
+    204: { description: "Password saved" },
+    ...customerRefusals,
+    400: problemResponse("Invalid input or a weak password"),
+    403: problemResponse("Not the club site, or the current password is missing or wrong"),
+    429: problemResponse("Locked after too many wrong passwords"),
   },
 });
