@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createCacheRefresher } from "../src/cache.js";
+import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
 import { BRANCHES, serviceId } from "../src/demo/seed/catalogue.js";
@@ -27,6 +28,7 @@ const t = gatedApp(pg, () => ({
 }));
 
 const CHERAS = BRANCHES.chr.id;
+const TODAY = "2026-12-12";
 const KD = BRANCHES.kd.id;
 
 const staff = {} as Record<"owner" | "manager" | "otherManager" | "desk" | "detailer" | "sales", Who>;
@@ -102,7 +104,9 @@ describe("the seeded public holidays", () => {
     expect(holidays).toHaveLength(42);
     expect(holidays[0]).toMatchObject({ date: "2026-01-01", branch: null, reason: { en: "New Year's Day" } });
     expect(holidays.at(-1)).toMatchObject({ date: "2027-12-25", branch: null, reason: { en: "Christmas Day" } });
-    expect(holidays.every((d) => d.date >= "2026-01-01" && d.date <= "2027-12-31" && d.editable)).toBe(true);
+    expect(holidays.every((d) => d.date >= "2026-01-01" && d.date <= "2027-12-31")).toBe(true);
+    // the Demo Clock reads 12 Dec 2026, and days gone by are fixed
+    expect(holidays.every((d) => d.editable === d.date >= TODAY)).toBe(true);
     // state holidays close only the Branches in that state
     expect(holidays.filter((d) => d.date === "2026-12-11").map((d) => d.branch?.code)).toEqual(["kd"]);
     expect(holidays.filter((d) => d.date === "2027-02-01").map((d) => d.branch?.code)).toEqual(["chr", "okr"]);
@@ -206,7 +210,7 @@ describe("a Branch's own closed dates", () => {
     const was = await holidaysNow();
     // the Sultan of Selangor's Birthday closes Kota Damansara as a state holiday
     const res = await putBranchDates(staff.otherManager, KD, {
-      dates: [{ date: "2026-12-11", reason: { en: "Closed" } }],
+      dates: [{ date: "2027-12-11", reason: { en: "Closed" } }],
     });
     expect(res.status).toBe(422);
     expect(await problemType(res)).toBe("/problems/already-closed");
@@ -300,5 +304,63 @@ describe("closed dates outside the contract", () => {
     }
     expect(await holidaysNow()).toEqual(was);
     expect(await branchDatesOf(CHERAS)).toEqual([]);
+  });
+});
+
+describe("closed dates already gone by", () => {
+  it("stay as public holidays whatever the Owner's save leaves out, and can't be added or reworded", async () => {
+    const was = await holidaysNow();
+    const audited = (await auditOf("settings.public_holidays")).length;
+
+    const res = await putHolidays(staff.owner, { holidays: was.filter((h) => h.date >= TODAY) });
+    expect(res.status).toBe(200);
+    expect(await holidaysNow()).toEqual(was);
+    expect((await putHolidays(staff.owner, { holidays: was })).status).toBe(200);
+    expect(await auditOf("settings.public_holidays")).toHaveLength(audited);
+
+    const newYear = was.find((h) => h.date === "2026-01-01")!;
+    for (const holidays of [
+      [...was, { date: "2026-12-01", branchId: null, reason: { en: "Late holiday" } }],
+      was.map((h) => (h === newYear ? { ...h, reason: { en: "New Year" } } : h)),
+    ]) {
+      const refused = await putHolidays(staff.owner, { holidays });
+      expect(refused.status).toBe(422);
+      expect(await problemType(refused)).toBe("/problems/past-date");
+    }
+    expect(await holidaysNow()).toEqual(was);
+  });
+
+  it("stay as a Branch's own dates whatever its Manager's save leaves out, and can't be added or reworded", async () => {
+    const waterCut = { date: "2026-12-01", reason: { en: "Water cut" } };
+    await pg.db.insert(s.closedDate).values({ branchId: CHERAS, kind: "branch", ...waterCut });
+    const listed = async () =>
+      (await closedDates(staff.manager))
+        .filter((d) => d.kind === "branch")
+        .map(({ date, reason, editable }) => ({ date, reason, editable }));
+    expect(await listed()).toEqual([{ ...waterCut, editable: false }]);
+
+    expect((await putBranchDates(staff.manager, CHERAS, { dates: [] })).status).toBe(200);
+    expect(await branchDatesOf(CHERAS)).toEqual(["2026-12-01"]);
+
+    for (const dates of [
+      [waterCut, { date: "2026-12-05", reason: { en: "Closed" } }],
+      [{ ...waterCut, reason: { en: "No water" } }],
+    ]) {
+      const refused = await putBranchDates(staff.manager, CHERAS, { dates });
+      expect(refused.status).toBe(422);
+      expect(await problemType(refused)).toBe("/problems/past-date");
+    }
+
+    const today = { date: TODAY, reason: { en: "Closed early" } };
+    const res = await putBranchDates(staff.manager, CHERAS, { dates: [waterCut, today] });
+    expect(res.status).toBe(200);
+    expect(await listed()).toEqual([
+      { ...waterCut, editable: false },
+      { ...today, editable: true },
+    ]);
+    expect((await auditOf("settings.closed_dates", staff.manager))[0]).toMatchObject({
+      before: { dates: [] },
+      after: { dates: [{ branchId: CHERAS, ...today }] },
+    });
   });
 });

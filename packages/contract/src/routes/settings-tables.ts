@@ -153,7 +153,7 @@ export const ClosedDateView = z
     // null closes every Branch
     branch: BranchRef.nullable(),
     reason: Translated,
-    // whether the signed-in Staff member may change it
+    // whether the signed-in Staff member may change it; days gone by are fixed
     editable: z.boolean(),
   })
   .openapi("ClosedDateView");
@@ -198,14 +198,14 @@ export const putPublicHolidaysRoute = createRoute({
   method: "put",
   path: "/api/admin/settings/closed-dates/holidays",
   summary:
-    "Replaces the public holidays with this list. Branch closed dates are left alone, and Bookings already made stay where they are.",
+    "Replaces the public holidays from today on with this list. Days gone by stay as they are, whether sent back unchanged or left out. Branch closed dates are left alone, and Bookings already made stay where they are.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(PublicHolidaysSetting) },
   responses: {
     200: { description: "Saved", ...json(PublicHolidaysSetting) },
     ...ownerSaves,
     422: problemResponse(
-      "No such Branch (unknown-branch), a Branch already has its own closed date that day (already-closed), or another save got in first (conflict)",
+      "No such Branch (unknown-branch), a Branch already has its own closed date that day (already-closed), a day gone by is added or reworded (past-date), or another save got in first (conflict)",
     ),
   },
 });
@@ -225,7 +225,7 @@ export const putBranchClosedDatesRoute = createRoute({
   method: "put",
   path: "/api/admin/settings/closed-dates/branches/{branchId}",
   summary:
-    "Replaces one Branch's own closed dates with this list. Public holidays and other Branches are left alone, and Bookings already made stay where they are.",
+    "Replaces one Branch's own closed dates from today on with this list. Days gone by stay as they are, whether sent back unchanged or left out. Public holidays and other Branches are left alone, and Bookings already made stay where they are.",
   security: [{ apiKey: [] }],
   request: { params: BranchParams, body: jsonBody(BranchClosedDatesSetting) },
   responses: {
@@ -235,7 +235,7 @@ export const putBranchClosedDatesRoute = createRoute({
     403: problemResponse("Not the admin site, or neither the Owner nor this Branch's Manager"),
     404: problemResponse("No such Branch"),
     422: problemResponse(
-      "A public holiday already closes the Branch that day (already-closed), or another save got in first (conflict)",
+      "A public holiday already closes the Branch that day (already-closed), a day gone by is added or reworded (past-date), or another save got in first (conflict)",
     ),
   },
 });
@@ -427,14 +427,14 @@ export const putRewardsSettingRoute = createRoute({
   method: "put",
   path: "/api/admin/settings/rewards",
   summary:
-    "Adds the listed Rewards without an id and changes those with one; the rest keep theirs. A Reward is never deleted, only deactivated, and Vouchers already got keep what they cover.",
+    "Adds the listed Rewards without an id and changes those with one; the rest keep theirs. A Reward is never deleted, only deactivated. Once a Voucher has been got from one, its name, what it covers and its company stay as they are; the Owner deactivates it and adds a new one instead.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(RewardsSetting) },
   responses: {
     200: { description: "Saved, with the new Rewards' ids", ...json(RewardsSettingView.pick({ rewards: true })) },
     ...ownerSaves,
     422: problemResponse(
-      "No such Reward (unknown-reward) or Service (unknown-service), or another save got in first (conflict)",
+      "No such Reward (unknown-reward), Service (unknown-service) or Company (unknown-company), a Voucher has been got from a Reward whose name, cover or company changes (reward-issued), or another save got in first (conflict)",
     ),
   },
 });

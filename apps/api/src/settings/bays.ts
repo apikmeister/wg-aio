@@ -10,7 +10,7 @@ import { bay, bayClaim } from "../db/schema/index.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { branchRefs, knownBranches } from "./branch-refs.js";
-import { mayReadArea, saveArea } from "./save-area.js";
+import { changedRows, mayReadArea, saveArea } from "./save-area.js";
 import type { Area } from "./save-area.js";
 
 type Row = z.infer<typeof BayRow>;
@@ -35,7 +35,7 @@ async function codeFree<T>(write: Promise<T>) {
   }
 }
 
-async function stillBooked(tx: Writer, bayIds: string[], now: Date) {
+async function bayTimeToCome(tx: Writer, bayIds: string[], now: Date) {
   if (!bayIds.length) return false;
   const [claim] = await tx
     .select({ id: bayClaim.id })
@@ -73,7 +73,7 @@ export function baySettingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       const narrowed = edits.flatMap(({ wanted, was }) =>
         was && ((was.active && !wanted.active) || was.type !== wanted.type) ? [was.id] : [],
       );
-      if (await stillBooked(tx, narrowed, now)) throw new Conflict("bay-in-use");
+      if (await bayTimeToCome(tx, narrowed, now)) throw new Conflict("bay-in-use");
 
       const moved: { was: Row | undefined; now: Row }[] = [];
       const saved: Row[] = [];
@@ -89,15 +89,7 @@ export function baySettingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         } else continue;
         moved.push({ was, now: row });
       }
-      return {
-        saved: { bays: saved },
-        changed: moved.length
-          ? {
-              before: { bays: moved.flatMap((m) => (m.was ? [m.was] : [])) },
-              after: { bays: moved.map((m) => m.now) },
-            }
-          : null,
-      };
+      return { saved: { bays: saved }, changed: changedRows("bays", moved) };
     });
     if ("refused" in result) return result.refused;
     return c.json(result.saved, 200);

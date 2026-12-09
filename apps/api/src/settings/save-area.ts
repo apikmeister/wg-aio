@@ -16,6 +16,15 @@ type Change<T> = (
   actorId: string,
 ) => Promise<{ saved: T; changed: { before: Snapshot | null; after: Snapshot } | null }>;
 
+// the rows a save changed, as they were and as they are now; null when nothing changed
+export function changedRows<T>(name: string, moved: { was: T | undefined; now: T }[]) {
+  if (!moved.length) return null;
+  return {
+    before: { [name]: moved.flatMap((m) => (m.was === undefined ? [] : [m.was])) },
+    after: { [name]: moved.map((m) => m.now) },
+  };
+}
+
 const areaEditor = (c: Context<AppEnv>, area: Area) =>
   permittedActor(c, "settings.edit", { setting: area.name, ...(area.branchId ? { branchId: area.branchId } : {}) });
 

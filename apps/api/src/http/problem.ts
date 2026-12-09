@@ -102,7 +102,10 @@ export type ProblemSlug =
   | "bay-code-taken"
   | "bay-in-use"
   | "service-in-use"
-  | "already-closed";
+  | "already-closed"
+  | "past-date"
+  | "reward-issued"
+  | "unknown-company";
 
 type Extra = {
   errors?: { path: string; message: string }[];

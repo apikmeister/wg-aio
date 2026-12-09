@@ -12205,7 +12205,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replaces one Branch's own closed dates with this list. Public holidays and other Branches are left alone, and Bookings already made stay where they are. */
+        /** Replaces one Branch's own closed dates from today on with this list. Days gone by stay as they are, whether sent back unchanged or left out. Public holidays and other Branches are left alone, and Bookings already made stay where they are. */
         put: {
             parameters: {
                 query?: never;
@@ -12266,7 +12266,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description A public holiday already closes the Branch that day (already-closed), or another save got in first (conflict) */
+                /** @description A public holiday already closes the Branch that day (already-closed), a day gone by is added or reworded (past-date), or another save got in first (conflict) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -12292,7 +12292,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replaces the public holidays with this list. Branch closed dates are left alone, and Bookings already made stay where they are. */
+        /** Replaces the public holidays from today on with this list. Days gone by stay as they are, whether sent back unchanged or left out. Branch closed dates are left alone, and Bookings already made stay where they are. */
         put: {
             parameters: {
                 query?: never;
@@ -12342,7 +12342,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description No such Branch (unknown-branch), a Branch already has its own closed date that day (already-closed), or another save got in first (conflict) */
+                /** @description No such Branch (unknown-branch), a Branch already has its own closed date that day (already-closed), a day gone by is added or reworded (past-date), or another save got in first (conflict) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -12406,7 +12406,7 @@ export interface paths {
                 };
             };
         };
-        /** Adds the listed Rewards without an id and changes those with one; the rest keep theirs. A Reward is never deleted, only deactivated, and Vouchers already got keep what they cover. */
+        /** Adds the listed Rewards without an id and changes those with one; the rest keep theirs. A Reward is never deleted, only deactivated. Once a Voucher has been got from one, its name, what it covers and its company stay as they are; the Owner deactivates it and adds a new one instead. */
         put: {
             parameters: {
                 query?: never;
@@ -12458,7 +12458,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description No such Reward (unknown-reward) or Service (unknown-service), or another save got in first (conflict) */
+                /** @description No such Reward (unknown-reward), Service (unknown-service) or Company (unknown-company), a Voucher has been got from a Reward whose name, cover or company changes (reward-issued), or another save got in first (conflict) */
                 422: {
                     headers: {
                         [name: string]: unknown;

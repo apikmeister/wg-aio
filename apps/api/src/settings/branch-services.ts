@@ -10,11 +10,11 @@ import { booking, bookingLine, branchService, service } from "../db/schema/index
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { branchRefs, knownBranches } from "./branch-refs.js";
-import { mayReadArea, saveArea } from "./save-area.js";
+import { changedRows, mayReadArea, saveArea } from "./save-area.js";
 import type { Area } from "./save-area.js";
 
-// each Branch's public page is where what it offers belongs
-const OFFERS: Area = { name: "branch_services", needsPassword: false, refreshes: ["branches"] };
+// no public page reads what each Branch offers
+const OFFERS: Area = { name: "branch_services", needsPassword: false, refreshes: [] };
 
 export async function settingsServices(db: Pick<Db, "select">) {
   const rows = await db
@@ -25,7 +25,7 @@ export async function settingsServices(db: Pick<Db, "select">) {
 }
 
 // a Booking still to come at the Branch with one of these Services
-async function stillBooked(tx: Writer, branchId: string, serviceIds: string[], now: Date) {
+async function serviceBookedToCome(tx: Writer, branchId: string, serviceIds: string[], now: Date) {
   if (!serviceIds.length) return false;
   const [line] = await tx
     .select({ id: bookingLine.id })
@@ -96,24 +96,16 @@ export function branchServicesRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         const dropped = had.filter((id) => !serviceIds.includes(id));
         const added = serviceIds.filter((id) => !had.includes(id));
         if (!dropped.length && !added.length) continue;
-        if (await stillBooked(tx, branchId, dropped, now)) throw new Conflict("service-in-use");
+        if (await serviceBookedToCome(tx, branchId, dropped, now)) throw new Conflict("service-in-use");
         if (dropped.length) {
           await tx
             .delete(branchService)
             .where(and(eq(branchService.branchId, branchId), inArray(branchService.serviceId, dropped)));
         }
         if (added.length) await tx.insert(branchService).values(added.map((serviceId) => ({ branchId, serviceId })));
-        moved.push({ branchId, before: codes(had), after: codes(serviceIds) });
+        moved.push({ was: { branchId, services: codes(had) }, now: { branchId, services: codes(serviceIds) } });
       }
-      return {
-        saved: { offers },
-        changed: moved.length
-          ? {
-              before: { offers: moved.map((m) => ({ branchId: m.branchId, services: m.before })) },
-              after: { offers: moved.map((m) => ({ branchId: m.branchId, services: m.after })) },
-            }
-          : null,
-      };
+      return { saved: { offers }, changed: changedRows("offers", moved) };
     });
     if ("refused" in result) return result.refused;
     return c.json(result.saved, 200);

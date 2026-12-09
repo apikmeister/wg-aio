@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createCacheRefresher } from "../src/cache.js";
@@ -19,8 +18,8 @@ const web = await startFakeWeb();
 afterAll(() => web.stop());
 const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
 const world = billingWorld(pg, t);
-const { ids, bays, staff, SERVICE } = world;
-const { read, auditOf, refusedToAllButOwner } = settingsHelpers(t, world);
+const { ids, bays, staff, SERVICE, makeClubCustomer } = world;
+const { read, reauth, auditOf, refusedToAllButOwner } = settingsHelpers(t, world);
 
 const SIZES = ["S", "M", "L", "XL"] as const;
 const tags = (set: string) => [{ tags: [`${set}:en`, `${set}:ms`, `${set}:zh-CN`] }];
@@ -63,6 +62,27 @@ describe("prices", () => {
     expect(view.rates).toHaveLength(8);
     expect(view.rates).toContainEqual({ serviceId: SERVICE.polish, sizeClass: "M", priceSen: 52000 });
     expect(view.rates).toContainEqual({ serviceId: SERVICE.coating, sizeClass: "XL", priceSen: 73000 });
+  });
+
+  it("lets the Owner change one after re-entering the password, read back and audited", async () => {
+    const priceOf = async () =>
+      (await read<Rates<"priceSen">>("admin", "/api/admin/settings/prices", staff.owner)).rates.find(
+        (r) => r.serviceId === SERVICE.coating && r.sizeClass === "S",
+      )!.priceSen;
+    const was = await priceOf();
+    const body = { rates: [{ serviceId: SERVICE.coating, sizeClass: "S", priceSen: was + 1000 }] };
+    await reauth(staff.owner);
+    const { result: res, refreshed } = await refreshedDuring(() =>
+      t.put("admin", "/api/admin/settings/prices", { cookie: staff.owner.cookie, body }),
+    );
+    expect(res.status).toBe(200);
+    expect(await priceOf()).toBe(was + 1000);
+    expect(refreshed).toEqual(tags("prices"));
+    expect((await auditOf("settings.prices"))[0]).toMatchObject({
+      actor: { id: staff.owner.id },
+      before: { rates: [{ service: "ceramic_coating", sizeClass: "S", priceSen: was }] },
+      after: { rates: [{ service: "ceramic_coating", sizeClass: "S", priceSen: was + 1000 }] },
+    });
   });
 
   it("is the Owner's alone, on the admin site", { timeout: 30_000 }, async () => {
@@ -109,9 +129,16 @@ describe("durations", () => {
   });
 
   it("leaves the durations Bookings were made with alone", async () => {
-    const before = await pg.db.select().from(s.bookingLine);
-    await putDurations(staff.owner, { rates: [{ serviceId: SERVICE.polish, sizeClass: "M", durationMin: 600 }] });
-    expect(await pg.db.select().from(s.bookingLine)).toEqual(before);
+    const booked = await bookedOn(bays[9]!, "2026-12-18 09:00", "2026-12-18 10:00");
+    const detail = () =>
+      read<{ readyAt: string; lines: unknown[] }>("admin", `/api/admin/bookings/${booked.id}`, staff.owner);
+    const before = await detail();
+    expect(before.lines).toEqual([expect.objectContaining({ serviceId: SERVICE.polish, durationMin: 60 })]);
+    const res = await putDurations(staff.owner, {
+      rates: [{ serviceId: SERVICE.polish, sizeClass: "M", durationMin: 600 }],
+    });
+    expect(res.status).toBe(200);
+    expect(await detail()).toEqual(before);
   });
 
   it("refuses a Service that isn't priced by Size Class", async () => {
@@ -389,7 +416,7 @@ const offeredAt = async (branchId: string) =>
   [...((await offers()).offers.find((o) => o.branchId === branchId)?.serviceIds ?? [])].sort();
 
 describe("Services each Branch offers", () => {
-  it("lets the Owner set each Branch's Services, read back, audited and refreshed on the public site", async () => {
+  it("lets the Owner set each Branch's Services, read back and audited", async () => {
     const view = await offers();
     expect(view.services.map((x) => x.id).sort()).toEqual([SERVICE.polish, SERVICE.coating, SERVICE.ppf].sort());
     const { result: res, refreshed } = await refreshedDuring(() =>
@@ -403,7 +430,7 @@ describe("Services each Branch offers", () => {
     expect(res.status).toBe(200);
     expect(await offeredAt(ids.branch)).toEqual([SERVICE.polish, SERVICE.coating].sort());
     expect(await offeredAt(ids.otherBranch)).toEqual([SERVICE.polish]);
-    expect(refreshed).toEqual(tags("branches"));
+    expect(refreshed).toEqual([]);
     expect((await auditOf("settings.branch_services"))[0]).toMatchObject({
       actor: { id: staff.owner.id },
       before: {
@@ -480,9 +507,13 @@ const putCare = (who: Cookie, body: unknown, site: Site = "admin") =>
 describe("Care Reminder interval", () => {
   it("is 3 months until the Owner changes it, and a change leaves reminders already set alone", async () => {
     expect(await careMonths()).toBe(3);
-    const customer = await makeCustomer(pg.db);
-    const vehicle = await makeVehicle(pg.db, customer.id, { plate: `WTB ${1000 + plates++}` });
+    const member = await makeClubCustomer();
+    const vehicle = await makeVehicle(pg.db, member.customerId, { plate: `WTB ${1000 + plates++}` });
     await pg.db.insert(s.careReminder).values({ vehicleId: vehicle.id, dueOn: "2027-03-12" });
+    const reminder = async () =>
+      (await read<{ careReminder: { dueOn: string } | null }>("club", `/api/club/vehicles/${vehicle.id}`, member))
+        .careReminder;
+    expect(await reminder()).toMatchObject({ dueOn: "2027-03-12" });
 
     const { result: res, refreshed } = await refreshedDuring(() => putCare(staff.owner, { months: 6 }));
     expect(res.status).toBe(200);
@@ -494,8 +525,7 @@ describe("Care Reminder interval", () => {
       before: { months: 3 },
       after: { months: 6 },
     });
-    const [kept] = await pg.db.select().from(s.careReminder).where(eq(s.careReminder.vehicleId, vehicle.id));
-    expect(kept!.dueOn).toBe("2027-03-12");
+    expect(await reminder()).toMatchObject({ dueOn: "2027-03-12" });
   });
 
   it("is the Owner's alone, on the admin site", { timeout: 30_000 }, async () => {
@@ -575,30 +605,66 @@ describe("Rewards catalogue", () => {
     });
   });
 
-  it("leaves the Vouchers already got as they were", async () => {
-    const res1 = await putRewards(staff.owner, { rewards: [CAR_REWARD] });
-    const [saved] = (await json<{ rewards: Reward[] }>(res1)).rewards;
-    const customer = await makeCustomer(pg.db);
-    const [voucher] = await pg.db
-      .insert(s.voucher)
-      .values({
-        customerId: customer.id,
-        companyId: ids.automotives,
-        rewardId: saved!.id,
-        kind: "reward",
-        covers: { valueSen: 100000 },
-        pointsSpent: 5000,
-        tokenHash: Buffer.from(uuid()),
-        expiresAt: new Date(myt("2027-06-12 08:00")),
-        status: "active",
-      })
-      .returning();
-    const res = await putRewards(staff.owner, {
-      rewards: [{ ...saved, pointsCost: 7000, covers: { valueSen: 50000 }, active: false }],
+  it("keeps what a Reward is once a Voucher has been got from it; the Owner adds a new one instead", async () => {
+    const [issued] = (await json<{ rewards: Reward[] }>(await putRewards(staff.owner, { rewards: [CAR_REWARD] })))
+      .rewards;
+    const member = await makeClubCustomer();
+    await pg.db.insert(s.voucher).values({
+      customerId: member.customerId,
+      companyId: ids.automotives,
+      rewardId: issued!.id,
+      kind: "reward",
+      covers: { valueSen: 100000 },
+      pointsSpent: 5000,
+      tokenHash: Buffer.from(uuid()),
+      expiresAt: new Date(myt("2027-06-12 08:00")),
+      status: "active",
     });
+    const wallet = () => read<{ vouchers: unknown[] }>("club", "/api/club/vouchers", member);
+    const held = await wallet();
+    expect(held.vouchers).toEqual([
+      expect.objectContaining({ name: CAR_REWARD.name, covers: { valueSen: 100000 }, pointsSpent: 5000 }),
+    ]);
+
+    const audited = (await auditOf("settings.rewards")).length;
+    for (const change of [
+      { name: { en: "RM500 off your next car" } },
+      { covers: { valueSen: 50000 } },
+      { covers: { serviceId: SERVICE.polish } },
+      { company: "wg_detailing" },
+    ]) {
+      const res = await putRewards(staff.owner, { rewards: [{ ...issued, ...change }] });
+      expect(res.status, JSON.stringify(change)).toBe(422);
+      expect(await problemType(res)).toBe("/problems/reward-issued");
+    }
+    expect(await auditOf("settings.rewards")).toHaveLength(audited);
+    expect((await rewardList()).find((r) => r.id === issued!.id)).toEqual(issued);
+
+    const retired = { ...issued!, pointsCost: 7000, description: { en: "No longer offered." }, active: false };
+    const replacement = { ...CAR_REWARD, name: { en: "RM500 off your next car" }, covers: { valueSen: 50000 } };
+    const res = await putRewards(staff.owner, { rewards: [retired, replacement] });
     expect(res.status).toBe(200);
-    const [kept] = await pg.db.select().from(s.voucher).where(eq(s.voucher.id, voucher!.id));
-    expect(kept).toEqual(voucher);
+    expect(await rewardList()).toEqual(expect.arrayContaining([retired, { ...replacement, id: expect.any(String) }]));
+    expect(await wallet()).toEqual(held);
+  });
+
+  it("can only be changed by the Owner once a Voucher has been got from it", { timeout: 30_000 }, async () => {
+    const [issued] = (await json<{ rewards: Reward[] }>(await putRewards(staff.owner, { rewards: [CAR_REWARD] })))
+      .rewards;
+    const member = await makeClubCustomer();
+    await pg.db.insert(s.voucher).values({
+      customerId: member.customerId,
+      companyId: ids.automotives,
+      rewardId: issued!.id,
+      kind: "reward",
+      covers: { valueSen: 100000 },
+      pointsSpent: 5000,
+      tokenHash: Buffer.from(uuid()),
+      expiresAt: new Date(myt("2027-06-12 08:00")),
+      status: "active",
+    });
+    await refusedToAllButOwner((who, site) => putRewards(who, { rewards: [{ ...issued, active: false }] }, site));
+    expect((await rewardList()).find((r) => r.id === issued!.id)).toEqual(issued);
   });
 
   it("refuses a Reward or Service that isn't there", async () => {

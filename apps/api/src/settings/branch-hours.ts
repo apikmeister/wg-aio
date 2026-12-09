@@ -7,7 +7,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { branchHours } from "../db/schema/index.js";
 import { hhmm } from "../time.js";
 import { branchRefs, knownBranches } from "./branch-refs.js";
-import { mayReadArea, saveArea } from "./save-area.js";
+import { changedRows, mayReadArea, saveArea } from "./save-area.js";
 import type { Area } from "./save-area.js";
 
 type Day = z.infer<typeof BranchDayHours>;
@@ -49,10 +49,10 @@ export function branchHoursRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .for("update");
       const moved = hours.flatMap((day) => {
         const old = stored.find((r) => r.branchId === day.branchId && r.weekday === day.weekday);
-        const was = old ? dayOf(old) : null;
-        return was?.opensAt === day.opensAt && was.closesAt === day.closesAt ? [] : [{ was, day }];
+        const was = old && dayOf(old);
+        return was?.opensAt === day.opensAt && was.closesAt === day.closesAt ? [] : [{ was, now: day }];
       });
-      for (const { day } of moved) {
+      for (const { now: day } of moved) {
         await tx
           .insert(branchHours)
           .values(day)
@@ -61,15 +61,7 @@ export function branchHoursRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             set: { opensAt: day.opensAt, closesAt: day.closesAt, updatedAt: sql`now()` },
           });
       }
-      return {
-        saved: { hours },
-        changed: moved.length
-          ? {
-              before: { hours: moved.flatMap((m) => (m.was ? [m.was] : [])) },
-              after: { hours: moved.map((m) => m.day) },
-            }
-          : null,
-      };
+      return { saved: { hours }, changed: changedRows("hours", moved) };
     });
     if ("refused" in result) return result.refused;
     return c.json(result.saved, 200);
