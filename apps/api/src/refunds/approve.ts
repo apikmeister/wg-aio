@@ -1,0 +1,311 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import type { AuditWriter } from "../audit.js";
+import { refundPayment } from "../bookings/deposits.js";
+import { creditLot } from "../club/ledger.js";
+import { liveFrom } from "../club/schedule.js";
+import { qualifyingAt } from "../club/tiers.js";
+import {
+  carSale,
+  customer,
+  listing,
+  ownershipTransfer,
+  pointsLot,
+  pointsMovement,
+  pointsMovementLot,
+  refundRequest,
+  vehicle,
+  voucher,
+} from "../db/schema/index.js";
+import type { ActorAudit } from "../http/actor-audit.js";
+import { sumSen } from "../jobs/bill.js";
+import { Conflict } from "../jobs/change.js";
+import type { Writer } from "../jobs/change.js";
+import { thaw } from "./freeze.js";
+import {
+  clawedBack,
+  earnedLot,
+  idsOf,
+  isOn,
+  linkedTo,
+  paymentsOf,
+  refundKey,
+  refundOf,
+  requestsOn,
+} from "./refund-of.js";
+import type { RefundOf } from "./refund-of.js";
+
+export type RefundRow = typeof refundRequest.$inferSelect;
+
+export type Approving = {
+  request: RefundRow;
+  customerId: string;
+  branchId: string | null;
+  actorId: string;
+  now: Date;
+  record: ActorAudit;
+  audit: AuditWriter;
+  clientIp?: string | undefined;
+};
+
+// the caller holds the row lock already, so a plain read is the latest
+const customerNow = async (tx: Writer, id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
+
+const CLAWBACK = { job: "job_refund", car_sale: "car_sale_cancellation" } as const;
+
+// each payment gives back what it still can, newest first and the Deposit last
+async function sendMoneyBack(tx: Writer, a: Approving, of: RefundOf) {
+  const { request: r } = a;
+  const money = await paymentsOf(tx, of);
+  let left = r.amountSen;
+  for (const p of money.paid) {
+    if (left === 0) break;
+    const already = sumSen(money.refunds.filter((x) => x.refundsPaymentId === p.id));
+    const amountSen = Math.min(p.amountSen - already, left);
+    if (amountSen <= 0) continue;
+    left -= amountSen;
+    await refundPayment(tx, a.record, p, {
+      amountSen,
+      belongsTo: idsOf(of),
+      sourceKey: refundKey(r.id, p.id),
+      recordedByLoginId: a.actorId,
+      now: a.now,
+      reason: r.reason,
+      also: { refundRequestId: r.id },
+    });
+  }
+  if (left > 0) throw new Conflict("refund-over-paid");
+  return money.paidSen;
+}
+
+// unfreezes the sale's own Lot and takes the clawback out of it; whatever it can't cover becomes Points Debt
+async function clawBack(tx: Writer, a: Approving, of: RefundOf, paidSen: number) {
+  const { request: r, now } = a;
+  const earned = await earnedLot(tx, of);
+  if (!earned) return 0;
+  const lot = await thaw(tx, earned, now);
+  // less what earlier requests on the same Job or sale already took back
+  const owed = lot.amount - (await clawedBack(tx, requestsOn(of)));
+  const points = r.isFull ? owed : Math.min(owed, Math.floor((lot.amount * r.amountSen) / paidSen));
+  if (points <= 0) return 0;
+
+  const taken = Math.min(lot.remaining, points);
+  const remaining = lot.remaining - taken;
+  await tx
+    .update(pointsLot)
+    .set({ remaining, ...(remaining === 0 ? { status: "closed" as const } : {}) })
+    .where(eq(pointsLot.id, lot.id));
+  const me = await customerNow(tx, a.customerId);
+  const shortfall = points - taken;
+  const balance = me.pointsBalance - (lot.status === "available" ? taken : 0) - shortfall;
+  const pending = me.pointsPending - (lot.status === "pending" ? taken : 0);
+  await tx.update(customer).set({ pointsBalance: balance, pointsPending: pending }).where(eq(customer.id, me.id));
+
+  const [movement] = await tx
+    .insert(pointsMovement)
+    .values({
+      customerId: me.id,
+      type: "clawback",
+      category: CLAWBACK[of.kind],
+      points: -points,
+      balanceAfter: balance,
+      companyId: lot.companyId,
+      branchId: a.branchId,
+      actorLoginId: r.raisedByLoginId,
+      approverLoginId: a.actorId,
+      reason: r.reason,
+      linkedType: "refund_request",
+      linkedId: r.id,
+      at: now,
+      sourceKey: `clawback:refund_request:${r.id}`,
+    })
+    .returning({ id: pointsMovement.id });
+  // linked to the Lot even when it's empty, so the clawback comes off the Qualifying Points
+  await tx.insert(pointsMovementLot).values({ movementId: movement!.id, lotId: lot.id, points: -taken });
+  const qualifying = await qualifyingAt(tx, me.id, now);
+  await tx.update(customer).set({ qualifyingPoints12m: qualifying }).where(eq(customer.id, me.id));
+  await a.record(
+    {
+      action: "points.clawback",
+      targetType: "points_movement",
+      targetId: movement!.id,
+      before: { balance: me.pointsBalance, lotRemaining: lot.remaining },
+      after: { balance, points, fromLot: taken, debt: shortfall, lotId: lot.id, refundRequestId: r.id },
+      reason: r.reason,
+    },
+    tx,
+  );
+  return points;
+}
+
+// each Lot the sale's Spend drew from comes back as a new Lot with its Company and expiry, unless that has passed
+async function returnSpentPoints(tx: Writer, a: Approving, of: RefundOf) {
+  const { request: r, now } = a;
+  // one row per Lot, however many Spends drew from it
+  const drawn = await tx
+    .select({ lot: pointsLot, points: sql<number>`sum(${pointsMovementLot.points})::int` })
+    .from(pointsMovement)
+    .innerJoin(pointsMovementLot, eq(pointsMovementLot.movementId, pointsMovement.id))
+    .innerJoin(pointsLot, eq(pointsLot.id, pointsMovementLot.lotId))
+    .where(and(eq(pointsMovement.type, "spend"), linkedTo(of)))
+    .groupBy(pointsLot.id)
+    .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id));
+  let returned = 0;
+  for (const { lot, points } of drawn) {
+    if (lot.expiresAt < liveFrom(now) || points >= 0) continue;
+    const credit = await creditLot(tx, {
+      me: await customerNow(tx, a.customerId),
+      lot: {
+        companyId: lot.companyId,
+        category: "refund_return",
+        amount: -points,
+        earnedAt: now,
+        availableAt: now,
+        expiresAt: lot.expiresAt,
+        qualifying: false,
+        originLotId: lot.id,
+      },
+      spendable: true,
+      movement: {
+        type: "return",
+        category: "refund_return",
+        branchId: a.branchId,
+        actorLoginId: r.raisedByLoginId,
+        approverLoginId: a.actorId,
+        reason: r.reason,
+        linkedType: "refund_request",
+        linkedId: r.id,
+        at: now,
+      },
+      key: `refund_return:${r.id}:${lot.id}`,
+      audit: a.audit,
+      clientIp: a.clientIp,
+    });
+    returned -= points;
+    await a.record(
+      {
+        action: "points.return",
+        targetType: "points_lot",
+        targetId: credit.lot.id,
+        after: {
+          points: -points,
+          originLotId: lot.id,
+          expiresAt: lot.expiresAt.toISOString(),
+          balance: credit.balance,
+          refundRequestId: r.id,
+        },
+        reason: r.reason,
+      },
+      tx,
+    );
+  }
+  return returned;
+}
+
+// a Voucher used on the Job or sale is usable again, if it hasn't expired since
+async function restoreVoucher(tx: Writer, a: Approving, of: RefundOf) {
+  const { request: r, now } = a;
+  const [used] = await tx
+    .select()
+    .from(voucher)
+    .where(and(eq(voucher.status, "used"), isOn(of, { job: voucher.usedOnJobId, car_sale: voucher.usedOnCarSaleId })));
+  if (!used || used.expiresAt <= now) return;
+  await tx
+    .update(voucher)
+    .set({ status: "active", usedOnJobId: null, usedOnCarSaleId: null, usedValueSen: null })
+    .where(eq(voucher.id, used.id));
+  await a.record(
+    {
+      action: "voucher.restore",
+      targetType: "voucher",
+      targetId: used.id,
+      before: { status: "used", usedValueSen: used.usedValueSen },
+      after: { status: "active", expiresAt: used.expiresAt.toISOString(), refundRequestId: r.id },
+      reason: r.reason,
+    },
+    tx,
+  );
+}
+
+// the car goes back into Stock as a draft, and the welcome Voucher goes if it hasn't been used
+async function takeCarBack(tx: Writer, a: Approving, carSaleId: string) {
+  const [sale] = await tx.select().from(carSale).where(eq(carSale.id, carSaleId));
+  const [car] = await tx.select().from(listing).where(eq(listing.id, sale!.listingId));
+  const [transfer] = await tx
+    .update(ownershipTransfer)
+    .set({ status: "cancelled" })
+    .where(and(eq(ownershipTransfer.carSaleId, carSaleId), eq(ownershipTransfer.status, "confirmed")))
+    .returning();
+  await tx.update(vehicle).set({ ownerCustomerId: null, isStock: true }).where(eq(vehicle.id, car!.vehicleId));
+  await tx.update(listing).set({ status: "draft", published: false }).where(eq(listing.id, car!.id));
+  await a.record(
+    {
+      action: "vehicle.transfer.reverse",
+      targetType: "ownership_transfer",
+      targetId: transfer?.id ?? null,
+      before: { owner: sale!.buyerCustomerId, listingStatus: car!.status },
+      after: { owner: null, listingStatus: "draft", vehicleId: car!.vehicleId, carSaleId },
+      reason: a.request.reason,
+    },
+    tx,
+  );
+
+  const [welcome] = await tx
+    .update(voucher)
+    .set({ status: "cancelled" })
+    .where(and(eq(voucher.issuedForCarSaleId, carSaleId), eq(voucher.status, "active")))
+    .returning();
+  if (!welcome) return;
+  await a.record(
+    {
+      action: "voucher.cancel",
+      targetType: "voucher",
+      targetId: welcome.id,
+      before: { status: "active" },
+      after: { status: "cancelled", kind: welcome.kind, carSaleId },
+      reason: a.request.reason,
+    },
+    tx,
+  );
+}
+
+// the whole approval in the caller's transaction; the caller holds the Customer's row lock
+export async function approveRefund(tx: Writer, a: Approving) {
+  const { request: r, now } = a;
+  const of = refundOf(r);
+  const paidSen = await sendMoneyBack(tx, a, of);
+  const clawed = await clawBack(tx, a, of, paidSen);
+  // a partial refund gives back neither Points nor Vouchers
+  const returned = r.isFull ? await returnSpentPoints(tx, a, of) : 0;
+  if (r.isFull) await restoreVoucher(tx, a, of);
+  if (of.kind === "car_sale") {
+    if (r.isFull) await takeCarBack(tx, a, of.id);
+    await tx
+      .update(carSale)
+      .set({ status: r.isFull ? "refunded" : "partly_refunded" })
+      .where(eq(carSale.id, of.id));
+  }
+
+  await tx
+    .update(refundRequest)
+    .set({ status: "approved", decidedByLoginId: a.actorId, decidedAt: now })
+    .where(eq(refundRequest.id, r.id));
+  await a.record(
+    {
+      action: "refund.approve",
+      targetType: "refund_request",
+      targetId: r.id,
+      before: { status: "open" },
+      after: {
+        status: "approved",
+        amountSen: r.amountSen,
+        isFull: r.isFull,
+        pointsClawedBack: clawed,
+        pointsReturned: returned,
+      },
+      reason: r.reason,
+    },
+    tx,
+  );
+  // the public Listings need refreshing once this commits
+  return { carTakenBack: of.kind === "car_sale" && r.isFull };
+}

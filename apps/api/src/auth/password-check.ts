@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { AppEnv } from "../app.js";
+import { problem } from "../http/problem.js";
 import type { AuthKit } from "./kit.js";
 import { REAUTH } from "./limits.js";
 import type { Check } from "./limits.js";
@@ -37,4 +38,12 @@ export async function checkOwnPassword(
     await audit.write({ ...entry, action: "auth.locked", after: { site: "admin", scope: "password" } }, auditCtx(c));
   }
   return { result: "wrong" };
+}
+
+// undefined once the password re-entered in this call is right, otherwise the refusal to send
+export async function refusePassword(kit: AuthKit, c: Context<AppEnv>, password: string | undefined) {
+  if (password === undefined) return problem(c, 403, "reauth-required");
+  const checked = await checkOwnPassword(kit, c, c.get("auth").login, password, "auth.reauth_failed");
+  if (checked.result === "locked") return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
+  return checked.result === "wrong" ? problem(c, 403, "wrong-password") : undefined;
 }

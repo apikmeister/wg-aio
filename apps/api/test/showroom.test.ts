@@ -9,7 +9,7 @@ import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
-import { fakePhone, makeCustomer } from "./fixtures.js";
+import { fakePhone, LISTINGS_TAGS, makeCustomer, makeListing } from "./fixtures.js";
 import { postToBucket, useStorage } from "./storage.js";
 import { config } from "./support.js";
 
@@ -25,9 +25,6 @@ const { ids, staff, auditFor, giveLots, giveVoucher, makeClubCustomer } = billin
 const { inbox, pointsOf, tierOf } = overHttp(t);
 
 type Listing = { id: string; status: string; priceSen: number; vehicle: { make: string; model: string } };
-type Status = (typeof s.listing.$inferInsert)["status"];
-
-const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
 
 const publicCar = async (id: string) => {
   const res = await t.get("root", `/api/public/listings/${id}`);
@@ -36,35 +33,6 @@ const publicCar = async (id: string) => {
 
 const publicIds = async () =>
   (await json<{ listings: { id: string }[] }>(await t.get("root", "/api/public/listings"))).listings.map((l) => l.id);
-
-// made-up Stock, written straight in
-async function makeListing(over: { priceSen?: number; status?: Status; model?: string } = {}) {
-  const [car] = await pg.db
-    .insert(s.vehicle)
-    .values({
-      make: "Mercedes-Benz",
-      model: over.model ?? "C200 Avantgarde",
-      year: 2021,
-      colour: "Obsidian Black",
-      sizeClass: "M",
-      isStock: true,
-    })
-    .returning();
-  const [row] = await pg.db
-    .insert(s.listing)
-    .values({
-      vehicleId: car!.id,
-      priceSen: over.priceSen ?? 16_880_000,
-      description: { en: "2021 Mercedes-Benz C200 Avantgarde, Obsidian Black, 38,000 km." },
-      body: "Sedan",
-      transmission: "Automatic",
-      mileageKm: 38000,
-      status: over.status ?? "available",
-      published: true,
-    })
-    .returning();
-  return row!;
-}
 
 const listings = async (who: Cookie, query = "") => {
   const res = await t.get("admin", `/api/admin/showroom/listings${query}`, { cookie: who.cookie });
@@ -77,8 +45,8 @@ const setStatus = (id: string, status: string, who: Cookie = staff.sales) =>
 
 describe("Listings", () => {
   it("lists Stock, filtered by status", async () => {
-    const c200 = await makeListing();
-    const glc = await makeListing({ model: "GLC 300 4MATIC", status: "reserved", priceSen: 22_800_000 });
+    const c200 = await makeListing(pg.db);
+    const glc = await makeListing(pg.db, { model: "GLC 300 4MATIC", status: "reserved", priceSen: 22_800_000 });
     const available = await listings(staff.sales, "?status=available");
     expect(available.map((l) => l.id)).toContain(c200.id);
     expect(available.map((l) => l.id)).not.toContain(glc.id);
@@ -91,7 +59,7 @@ describe("Listings", () => {
   });
 
   it("lets Sales reserve a car and put it back, refreshing the public Listings each time", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const before = web.calls.length;
     const res = await web.lookDuring(
       () => publicCar(car.id),
@@ -112,7 +80,7 @@ describe("Listings", () => {
   });
 
   it("takes a draft off the public site, so it gets no Enquiries, and puts it back when it's for sale", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const ask = () => enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
     const drafted = await setStatus(car.id, "draft");
     expect(await json(drafted)).toMatchObject({ status: "draft", published: false });
@@ -126,8 +94,8 @@ describe("Listings", () => {
   });
 
   it("only sells a car through a sale, and never changes a sold one", async () => {
-    const car = await makeListing();
-    const sold = await makeListing({ status: "sold" });
+    const car = await makeListing(pg.db);
+    const sold = await makeListing(pg.db, { status: "sold" });
     const asSold = await setStatus(car.id, "sold");
     expect(asSold.status).toBe(400);
     const res = await setStatus(sold.id, "available");
@@ -256,13 +224,13 @@ describe("managing Listings", () => {
   });
 
   it("never edits a sold car, and refuses input the contract doesn't allow", async () => {
-    const sold = await makeListing({ status: "sold" });
+    const sold = await makeListing(pg.db, { status: "sold" });
     const res = await editListing(sold.id, { priceSen: 1_000_000 });
     expect(res.status).toBe(409);
     expect(await problemType(res)).toBe("/problems/listing-sold");
     expect((await editListing(crypto.randomUUID(), { priceSen: 1_000_000 })).status).toBe(404);
 
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const bad: unknown[] = [
       {},
       { priceSen: -1 },
@@ -295,7 +263,7 @@ describe("managing Listings", () => {
   });
 
   it("takes photos of a car through the uploads, shows them on the Listing and refreshes the public Listings", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const file = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#222" } })
       .jpeg()
       .toBuffer();
@@ -357,7 +325,7 @@ const enquiries = async (who: Cookie, query = "") => {
 
 describe("public Enquiries", () => {
   it("takes a test-drive request from the public site, linked to the Customer whose phone it is", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const known = await makeCustomer(pg.db, { name: "Rajesh Kumar" });
     // typed the way people write it: 011-0000 1234
     const local = `0${known.phone.slice(3, 5)}-${known.phone.slice(5, 9)} ${known.phone.slice(9)}`;
@@ -378,21 +346,21 @@ describe("public Enquiries", () => {
   });
 
   it("leaves a stranger's Enquiry unlinked", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const res = await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
     expect(res.status).toBe(201);
     expect((await enquiries(staff.owner)).find((e) => e.listing.id === car.id)).toMatchObject({ customerId: null });
   });
 
   it("refuses a phone that isn't a Malaysian mobile, a car that's sold or a draft, and bad input", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     for (const phone of ["+6531234567", "03-1234 5678", "not a phone", "+60 11-0000"]) {
       const res = await enquire({ listingId: car.id, name: "Nurul", phone, wantsTestDrive: false });
       expect(res.status, phone).toBe(422);
       expect(await problemType(res)).toBe("/problems/invalid-phone");
     }
     for (const status of ["sold", "draft"] as const) {
-      const gone = await makeListing({ status });
+      const gone = await makeListing(pg.db, { status });
       const res = await enquire({ listingId: gone.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
       expect(res.status, status).toBe(status === "sold" ? 422 : 404);
     }
@@ -403,7 +371,7 @@ describe("public Enquiries", () => {
   });
 
   it("is limited per phone and per client IP", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const phone = fakePhone();
     const send = (ip: string, to = phone) =>
       enquire({ listingId: car.id, name: "Nurul", phone: to, wantsTestDrive: false }, ip);
@@ -419,7 +387,7 @@ describe("public Enquiries", () => {
   });
 
   it("is taken only from the public site", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const body = { listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false };
     for (const site of ["club", "admin"] as const) {
       expect((await t.post(site, "/api/public/enquiries", { body, ip: freshIp() })).status, site).toBe(403);
@@ -429,7 +397,7 @@ describe("public Enquiries", () => {
 
 describe("Enquiries", () => {
   it("lets Sales close an open Enquiry, once", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: true });
     const [open] = (await enquiries(staff.sales, "?status=open")).filter((e) => e.listing.id === car.id);
     const close = () =>
@@ -551,7 +519,7 @@ const preview = (body: Omit<SaleBody, "payments">, who: Cookie = staff.sales) =>
 
 describe("recording a car sale", () => {
   it("sells the C200 at full price: 1,688 Automotives Points Pending until 26 Dec, she stays Silver", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const phone = fakePhone();
     const made = await createCustomer({ phone, name: "Tan Mei Ling", messageLanguage: "zh-CN" });
     const tan = await json<{ id: string }>(made);
@@ -619,7 +587,7 @@ describe("recording a car sale", () => {
   });
 
   it("takes a Points discount, soonest expiry first, and a car Voucher, and earns only on the money paid", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [
       { points: 2460, expires: "2028-06-01" },
@@ -649,14 +617,14 @@ describe("recording a car sale", () => {
   });
 
   it("gives the Points rule with the preview, the same one a Job's bill uses", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     const quote = await json(await preview({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 }));
     expect(quote).toMatchObject({ pointsRule: { step: 20, min: 100, senPerPoint: 5 } });
   });
 
   it("earns with no Tier multiplier, even for a Platinum buyer", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     await pg.db.update(s.customer).set({ tier: "platinum" }).where(eq(s.customer.id, m.customerId));
     const res = await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 });
@@ -665,7 +633,7 @@ describe("recording a car sale", () => {
   });
 
   it("repays Points Debt first", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     await pg.db.update(s.customer).set({ pointsBalance: -500 }).where(eq(s.customer.id, m.customerId));
     expect((await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 })).status).toBe(201);
@@ -678,7 +646,7 @@ describe("recording a car sale", () => {
   });
 
   it("moves the buyer up a Tier when the car's Points cross the threshold", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer("en", "gold");
     await giveLots(m.customerId, [{ points: 9000, expires: "2028-01-15" }]);
     expect((await sell({ listingId: car.id, buyerCustomerId: m.customerId, points: 0 })).status).toBe(201);
@@ -707,9 +675,9 @@ describe("my sales", () => {
   it("shows Sales their own sales, newest first, and the Owner everyone's", async () => {
     const row = await makeStaff(pg.db, "sales", null, { staffDisplayName: "Aisyah Hamid" });
     const aisyah = { id: row.id, cookie: await signInStaff(t, row.email!) };
-    const c200 = await makeListing();
-    const glc = await makeListing({ model: "GLC 300 4MATIC", priceSen: 22_800_000 });
-    const hers = await makeListing();
+    const c200 = await makeListing(pg.db);
+    const glc = await makeListing(pg.db, { model: "GLC 300 4MATIC", priceSen: 22_800_000 });
+    const hers = await makeListing(pg.db);
     const buyer = await makeCustomer(pg.db, { name: "Lim Wei Jie" });
     const sold = async (body: SaleBody, who: Cookie = staff.sales) => {
       const res = await sell(body, who);
@@ -761,7 +729,7 @@ describe("the sale rules", () => {
   }
 
   it("caps the Points discount at RM2,000, in steps of 20 from 100, within what's spendable", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const rich = await makeCustomer(pg.db);
     await giveLots(rich.id, [{ points: 50_000, expires: "2028-06-01" }]);
     const choice = (points: number) => ({ listingId: car.id, buyerCustomerId: rich.id, points });
@@ -786,7 +754,7 @@ describe("the sale rules", () => {
   });
 
   it("takes only an active Automotives Voucher of the buyer's", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const buyer = await makeCustomer(pg.db);
     const other = await makeCustomer(pg.db);
     const vouchers = [
@@ -810,10 +778,10 @@ describe("the sale rules", () => {
   it("sells only an Available or Reserved car", async () => {
     const buyer = await makeCustomer(pg.db);
     for (const status of ["sold", "draft"] as const) {
-      const car = await makeListing({ status });
+      const car = await makeListing(pg.db, { status });
       await refusedBoth({ listingId: car.id, buyerCustomerId: buyer.id, points: 0 }, "listing-not-available");
     }
-    const reserved = await makeListing({ status: "reserved" });
+    const reserved = await makeListing(pg.db, { status: "reserved" });
     expect((await sell({ listingId: reserved.id, buyerCustomerId: buyer.id, points: 0 })).status).toBe(201);
     const again = await sell({ listingId: reserved.id, buyerCustomerId: (await makeCustomer(pg.db)).id, points: 0 });
     expect(again.status).toBe(422);
@@ -821,7 +789,7 @@ describe("the sale rules", () => {
   });
 
   it("sells a car once when two sales race for it, and spends the buyer's Points once", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 3460, expires: "2028-06-01" }]);
     // RM168,800 less RM100 of Points
@@ -841,7 +809,7 @@ describe("the sale rules", () => {
   });
 
   it("needs bank transfer, financing or card payments that add up exactly to the net amount", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const buyer = await makeCustomer(pg.db);
     const off = [
       [{ method: "bank_transfer", amountSen: 16_879_999, reference: "TT-1" }],
@@ -861,7 +829,7 @@ describe("the sale rules", () => {
   });
 
   it("previews without changing anything", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 3460, expires: "2028-06-01" }]);
     const rm1000 = await carVoucher(m.customerId);
@@ -875,7 +843,7 @@ describe("the sale rules", () => {
   });
 
   it("rejects money and methods the contract doesn't allow", async () => {
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const buyer = await makeCustomer(pg.db);
     const choice = { listingId: car.id, buyerCustomerId: buyer.id, points: 0 };
     const bad: Record<string, unknown>[] = [
@@ -910,8 +878,8 @@ describe("who is refused", () => {
   }
 
   async function showroomCalls(): Promise<Call[]> {
-    const car = await makeListing();
-    const other = await makeListing();
+    const car = await makeListing(pg.db);
+    const other = await makeListing(pg.db);
     const buyer = await makeCustomer(pg.db);
     await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
     const [open] = (await enquiries(staff.sales)).filter((e) => e.listing.id === car.id);
@@ -1002,7 +970,7 @@ describe("who is refused", () => {
 
   it("never sells to, previews for or looks up the actor's own Customer", async () => {
     const me = await salesWithOwnCustomer();
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const choice = { listingId: car.id, buyerCustomerId: me.customer.id, points: 0 };
     for (const res of [await lookUp(me.customer.phone, me), await preview(choice, me), await sell(choice, me)]) {
       expect(res.status).toBe(403);

@@ -131,28 +131,37 @@ export async function freeLots(db: Reader, customerId: string, now: Date, except
   return rows.filter((r) => r.free > 0);
 }
 
-async function paidOn(db: Reader, where: ReturnType<typeof and>) {
+export const sumSen = (rows: { amountSen: number }[]) => rows.reduce((total, r) => total + r.amountSen, 0);
+
+// the payments that match, newest first with any Deposit last, and the refunds made against them
+export async function paidOn(db: Reader, where: ReturnType<typeof and>) {
   const paid = await db
-    .select({ id: payment.id, amountSen: payment.amountSen })
+    .select()
     .from(payment)
-    .where(and(where, eq(payment.status, "succeeded")));
-  if (!paid.length) return 0;
-  const refunds = await db
-    .select({ amountSen: payment.amountSen })
-    .from(payment)
-    .where(
-      and(
-        eq(payment.kind, "refund"),
-        eq(payment.status, "succeeded"),
-        inArray(
-          payment.refundsPaymentId,
-          paid.map((p) => p.id),
-        ),
-      ),
-    );
-  const sum = (rows: { amountSen: number }[]) => rows.reduce((total, r) => total + r.amountSen, 0);
-  return sum(paid) - sum(refunds);
+    .where(and(where, eq(payment.status, "succeeded")))
+    .orderBy(sql`${payment.kind} = 'deposit'`, desc(payment.paidAt), desc(payment.createdAt), desc(payment.id));
+  const refunds = paid.length
+    ? await db
+        .select()
+        .from(payment)
+        .where(
+          and(
+            eq(payment.kind, "refund"),
+            eq(payment.status, "succeeded"),
+            inArray(
+              payment.refundsPaymentId,
+              paid.map((p) => p.id),
+            ),
+          ),
+        )
+    : [];
+  return { paid, refunds, paidSen: sumSen(paid), refundedSen: sumSen(refunds) };
 }
+
+const keptOn = async (db: Reader, where: ReturnType<typeof and>) => {
+  const { paidSen, refundedSen } = await paidOn(db, where);
+  return paidSen - refundedSen;
+};
 
 // price, Tier discount on catalogue lines, one Voucher, Points, then the Deposit
 export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill> {
@@ -197,9 +206,9 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
   const afterDiscountSen = subtotalSen - discountSen;
 
   const depositPaidSen = row.bookingId
-    ? await paidOn(db, and(eq(payment.bookingId, row.bookingId), eq(payment.kind, "deposit")))
+    ? await keptOn(db, and(eq(payment.bookingId, row.bookingId), eq(payment.kind, "deposit")))
     : 0;
-  const balancePaidSen = await paidOn(db, and(eq(payment.jobId, row.id), eq(payment.kind, "balance")));
+  const balancePaidSen = await keptOn(db, and(eq(payment.jobId, row.id), eq(payment.kind, "balance")));
   const [spent] = await db
     .select({ points: sql<number>`coalesce(sum(-${pointsMovement.points}), 0)::int` })
     .from(pointsMovement)

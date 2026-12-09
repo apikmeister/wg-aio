@@ -1,12 +1,11 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ADJUSTMENT_LIMIT, adjustmentDecideRoute, adjustmentListRoute, adjustmentRaiseRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
-import { checkOwnPassword } from "../auth/password-check.js";
+import { refusePassword } from "../auth/password-check.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { recentlyReauthed } from "../auth/sessions.js";
@@ -19,8 +18,6 @@ import { commitOrConflict, Conflict } from "../jobs/change.js";
 import { mytIso } from "../time.js";
 import { applyAdjustment } from "./apply.js";
 import type { AdjustmentRow } from "./apply.js";
-
-type Ctx = Context<AppEnv>;
 
 const PAGE = 50;
 
@@ -80,14 +77,6 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
     return viewFor(actor)(row!);
   };
 
-  // undefined once the password is right, or the refusal
-  async function passwordRefusal(c: Ctx, password: string | undefined) {
-    if (password === undefined) return problem(c, 403, "reauth-required");
-    const checked = await checkOwnPassword(kit, c, c.get("auth").login, password, "auth.reauth_failed");
-    if (checked.result === "locked") return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
-    return checked.result === "wrong" ? problem(c, 403, "wrong-password") : undefined;
-  }
-
   app.openapi(adjustmentRaiseRoute, async (c) => {
     const { actor } = c.get("auth");
     const body = c.req.valid("json");
@@ -106,7 +95,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
       Math.abs(body.points) > ADJUSTMENT_LIMIT &&
       !recentlyReauthed(c.get("auth").reauthAt, clock.realNow())
     ) {
-      const refused = await passwordRefusal(c, body.password);
+      const refused = await refusePassword(kit, c, body.password);
       if (refused) return refused;
     }
 
@@ -198,7 +187,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
     if (body.decision === "approve" && !can(actor, "points.adjust.approve", { customerId: found.customerId }).ok) {
       return problem(c, 403, "forbidden");
     }
-    const wrong = await passwordRefusal(c, body.password);
+    const wrong = await refusePassword(kit, c, body.password);
     if (wrong) return wrong;
 
     const now = await clock.now();

@@ -47,6 +47,7 @@ import { publicRoutes } from "./public/routes.js";
 import { adminQuotationRoutes } from "./quotations/admin.js";
 import { clubQuotationRoutes } from "./quotations/club.js";
 import { inspectionVisitRoutes } from "./quotations/inspection.js";
+import { refundRoutes } from "./refunds/routes.js";
 import { reportRoutes } from "./reports/routes.js";
 import { settingsRoutes } from "./settings/routes.js";
 import { showroomRoutes } from "./showroom/routes.js";
@@ -165,6 +166,7 @@ export function createApp(config: Config, deps: Deps) {
   clubPointsRoutes(app, deps);
   reportRoutes(app, deps);
   adjustmentRoutes(app, config, deps);
+  refundRoutes(app, config, deps);
   auditLogRoutes(app, deps);
   showroomRoutes(app, config, deps);
   customerRoutes(app, deps);

@@ -124,10 +124,10 @@ describe("can()", () => {
   it("gives Sales the limited Customer view and car-sale refunds only", () => {
     expect(can(sales, "customer.view", { customerId: "c-ahmad" })).toEqual({ ok: true, view: "limited" });
     expect(can(frontDesk, "customer.view", { customerId: "c-ahmad" })).toEqual({ ok: true, view: "full" });
-    expect(can(sales, "refund.raise", { refundOf: "carSale" }).ok).toBe(true);
+    expect(can(sales, "refund.raise", { refundOf: "car_sale" }).ok).toBe(true);
     expect(can(sales, "refund.raise", { refundOf: "job", branchId: "cheras" }).ok).toBe(false);
     expect(can(manager, "refund.raise", { refundOf: "job", branchId: "cheras" }).ok).toBe(true);
-    expect(can(manager, "refund.raise", { refundOf: "carSale" }).ok).toBe(false);
+    expect(can(manager, "refund.raise", { refundOf: "car_sale" }).ok).toBe(false);
   });
 
   it("lets a Branch Manager manage only their own Front Desk and Detailers", () => {

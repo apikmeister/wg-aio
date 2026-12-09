@@ -245,6 +245,7 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
       companyId: await companyIdByCode(tx, "wg_detailing"),
       kind: "welcome_ceramic",
       covers: { serviceId: coating!.id },
+      issuedForCarSaleId: saleId,
       pointsSpent: 0,
       tokenHash: sha256(newToken()),
       expiresAt: addMonths(now, months),

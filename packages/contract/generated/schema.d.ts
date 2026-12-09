@@ -9064,6 +9064,344 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/refund-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Owner approves after re-entering their password: the money goes back newest payment first, the Points are clawed back, and a full refund returns spent Points and Vouchers and takes a sold car back into Stock. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefundApproveBody"];
+                };
+            };
+            responses: {
+                /** @description Approved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundRequestView"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not the Owner, the Owner's own Customer, or a wrong password */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Refund Request */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Already decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Locked after too many wrong passwords */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refund Requests, newest first. The Owner sees every one, a Branch Manager their own Branch's Jobs, Sales the car sales. */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "open" | "approved" | "rejected";
+                    cursor?: string;
+                    /** @description Defaults to 50 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of Refund Requests */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or a role that never sees Refund Requests */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ask the Owner to refund all or part of a collected Job (a Branch Manager, own Branch) or a completed car sale (Sales). The Lot the sale earned is frozen until it's decided. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefundRaiseBody"];
+                };
+            };
+            responses: {
+                /** @description Waiting for the Owner */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundRequestView"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job or car sale */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job isn't collected or the sale isn't completed, or a request is already open on it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description More than the money paid less what's already been refunded */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/refund-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Owner rejects after re-entering their password, with a reason. The Lot is unfrozen. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefundRejectBody"];
+                };
+            };
+            responses: {
+                /** @description Rejected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundRequestView"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not the Owner, the Owner's own Customer, or a wrong password */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Refund Request */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Already decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Locked after too many wrong passwords */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/run-due": {
         parameters: {
             query?: never;
@@ -13201,6 +13539,102 @@ export interface components {
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];
+        };
+        RefundRequestView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "job" | "car_sale";
+            job: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            } | null;
+            carSale: {
+                /** Format: uuid */
+                id: string;
+                car: string;
+            } | null;
+            customer: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /** @description The Job's Branch; null for a car sale */
+            branch: components["schemas"]["BranchRef"] | null;
+            amountSen: number;
+            /** @description Worked out by the server: the whole of the money paid */
+            isFull: boolean;
+            /** @description Money paid on the Job or sale, before any refund */
+            paidSen: number;
+            /** @description Refunded on it so far, by any request */
+            refundedSen: number;
+            reason: string;
+            /** @enum {string} */
+            status: "open" | "approved" | "rejected";
+            /** @description The Points Lot the sale earned, frozen while the request is open; null if it earned none */
+            lot: {
+                /** Format: uuid */
+                id: string;
+                points: number;
+                remaining: number;
+                /** @enum {string} */
+                status: "pending" | "available" | "frozen" | "closed";
+            } | null;
+            raisedBy: components["schemas"]["AdjustmentPerson"];
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            raisedAt: string;
+            decidedBy: components["schemas"]["AdjustmentPerson"] | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            decidedAt: string | null;
+            /** @description Where the money went back, once approved */
+            refunds: components["schemas"]["RefundPayment"][];
+            /** @description Taken back once approved; 0 until then */
+            pointsClawedBack: number;
+            /** @description Whether the signed-in Login may approve it now */
+            canApprove: boolean;
+            /** @description Whether the signed-in Login may reject it now */
+            canReject: boolean;
+        };
+        RefundPayment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+            amountSen: number;
+            /**
+             * Format: uuid
+             * @description The payment the money went back through
+             */
+            refundsPaymentId: string;
+        };
+        RefundApproveBody: {
+            password: string;
+        };
+        RefundPage: {
+            refunds: components["schemas"]["RefundRequestView"][];
+            nextCursor: string | null;
+        };
+        RefundRaiseBody: {
+            /** Format: uuid */
+            jobId: string;
+            amountSen: number;
+            reason: string;
+        } | {
+            /** Format: uuid */
+            carSaleId: string;
+            amountSen: number;
+            reason: string;
+        };
+        RefundRejectBody: {
+            password: string;
+            reason: string;
         };
         RunDueResponse: {
             /** @enum {string} */
