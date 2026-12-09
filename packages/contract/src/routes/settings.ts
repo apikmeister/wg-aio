@@ -25,7 +25,7 @@ export const PricesSetting = z
   })
   .openapi("PricesSetting");
 
-const settingsRefusals = {
+export const settingsRefusals = {
   400: problemResponse("Invalid input"),
   401: problemResponse("Not signed in"),
   403: problemResponse("Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes"),
@@ -47,7 +47,7 @@ export const pricesSettingRoute = createRoute({
   },
 });
 
-const ownerReads = {
+export const ownerReads = {
   401: problemResponse("Not signed in"),
   403: problemResponse("Not the admin site, or not the Owner"),
 };

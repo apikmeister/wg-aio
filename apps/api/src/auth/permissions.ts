@@ -20,7 +20,7 @@ export type Target = {
   staffRole?: Role;
   refundOf?: RefundKind;
   report?: "todaysTakings" | "revenue" | "mySales" | (string & {});
-  setting?: "closedDates" | (string & {});
+  setting?: "closed_dates" | (string & {});
   amount?: number;
 };
 
@@ -130,7 +130,10 @@ const PERMISSIONS = {
   },
   "managerPin.set": { owner: anyBranch, branchManager: anyBranch },
   "managerPin.approve": { owner: anyBranch, branchManager: own },
-  "settings.edit": { owner: anyBranch, branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closedDates") },
+  "settings.edit": {
+    owner: anyBranch,
+    branchManager: (l, t) => allow(ownBranch(l, t) && t.setting === "closed_dates"),
+  },
 } satisfies Record<string, Partial<Record<Role, Rule>>>;
 
 export type Permission = keyof typeof PERMISSIONS;

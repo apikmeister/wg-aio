@@ -4,7 +4,7 @@ import { dueJobs } from "../src/bootstrap.js";
 import { createCacheRefresher } from "../src/cache.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
-import { freshIp, json, makeStaff, MINUTE, overHttp, PASSWORD, signInStaff } from "./auth-support.js";
+import { json, makeStaff, MINUTE, overHttp, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, problemType } from "./billing.js";
 import type { ClubCustomer } from "./billing.js";
@@ -13,9 +13,9 @@ import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
 import { makeVehicle } from "./fixtures.js";
 import { memoryStorage } from "./memory-storage.js";
+import { settingsHelpers } from "./settings-support.js";
+import type { Site } from "./settings-support.js";
 import { config } from "./support.js";
-
-type Site = "root" | "club" | "admin";
 
 const pg = useDb();
 const web = await startFakeWeb();
@@ -25,7 +25,9 @@ const t = gatedApp(pg, (d) => ({
   cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
 }));
-const { ids, bays, staff, ownManager, makeClubCustomer, makeJob } = billingWorld(pg, t);
+const world = billingWorld(pg, t);
+const { ids, bays, staff, makeClubCustomer, makeJob } = world;
+const { read, reauth, auditOf, refusedToAllButOwner } = settingsHelpers(t, world);
 const { runDue, pointsOf, tierOf } = overHttp(t);
 
 const V1 = uuid();
@@ -42,25 +44,6 @@ beforeAll(async () => {
     publishedAt: new Date(myt("2026-06-01 09:00")),
   });
 });
-
-const read = async <T>(site: Site, path: string, who: Cookie = {}) => {
-  const res = await t.get(site, path, { cookie: who.cookie });
-  expect(res.status, path).toBe(200);
-  return json<T>(res);
-};
-
-const reauth = async (who: Cookie) => {
-  const res = await t.post("admin", "/api/admin/auth/reauth", {
-    cookie: who.cookie,
-    body: { password: PASSWORD },
-    ip: freshIp(),
-  });
-  expect(res.status).toBe(204);
-};
-
-type AuditEntry = { action: string; actor: { id: string } | null; before: unknown; after: unknown };
-const auditOf = async (action: string) =>
-  (await read<{ entries: AuditEntry[] }>("admin", `/api/admin/audit?action=${action}`, staff.owner)).entries;
 
 type TermsVersion = {
   id: string;
@@ -541,21 +524,4 @@ async function nothingPublished(attempt: () => Promise<void>) {
   await attempt();
   expect(await termsVersions()).toEqual(before);
   expect(web.calls.slice(since)).toEqual([]);
-}
-
-// every other role, even one who's a Customer too, the other sites, no session and a Member's
-async function refusedToAllButOwner(call: (who: Cookie, site: Site) => Response | Promise<Response>) {
-  const others = { manager: staff.manager, desk: staff.desk, sales: staff.sales, detailer: staff.detailer, ownManager };
-  for (const [name, who] of Object.entries(others)) {
-    await reauth(who);
-    const res = await call(who, "admin");
-    expect(res.status, name).toBe(403);
-    expect(await problemType(res), name).toBe("/problems/forbidden");
-  }
-  await reauth(staff.owner);
-  for (const site of ["root", "club"] as const) expect((await call(staff.owner, site)).status, site).toBe(403);
-  expect((await call({}, "admin")).status).toBe(401);
-  const member = await makeClubCustomer();
-  expect((await call(member, "admin")).status).toBe(401);
-  expect((await call(member, "club")).status).toBe(403);
 }
