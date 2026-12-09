@@ -4,7 +4,6 @@ import { refundPayment } from "../bookings/deposits.js";
 import { creditLot } from "../club/ledger.js";
 import { liveFrom } from "../club/schedule.js";
 import { qualifyingAt } from "../club/tiers.js";
-import { lockCustomer } from "../customers.js";
 import {
   carSale,
   customer,
@@ -47,6 +46,9 @@ export type Approving = {
   audit: AuditWriter;
   clientIp?: string | undefined;
 };
+
+// the caller holds the row lock already, so a plain read is the latest
+const customerNow = async (tx: Writer, id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
 
 const CLAWBACK = { job: "job_refund", car_sale: "car_sale_cancellation" } as const;
 
@@ -92,7 +94,7 @@ async function clawBack(tx: Writer, a: Approving, of: RefundOf, paidSen: number)
     .update(pointsLot)
     .set({ remaining, ...(remaining === 0 ? { status: "closed" as const } : {}) })
     .where(eq(pointsLot.id, lot.id));
-  const me = await lockCustomer(tx, a.customerId);
+  const me = await customerNow(tx, a.customerId);
   const shortfall = points - taken;
   const balance = me.pointsBalance - (lot.status === "available" ? taken : 0) - shortfall;
   const pending = me.pointsPending - (lot.status === "pending" ? taken : 0);
@@ -151,7 +153,7 @@ async function returnSpentPoints(tx: Writer, a: Approving, of: RefundOf) {
   for (const { lot, points } of drawn) {
     if (lot.expiresAt < liveFrom(now) || points >= 0) continue;
     const credit = await creditLot(tx, {
-      me: await lockCustomer(tx, a.customerId),
+      me: await customerNow(tx, a.customerId),
       lot: {
         companyId: lot.companyId,
         category: "refund_return",
