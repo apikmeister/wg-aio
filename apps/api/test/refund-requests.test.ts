@@ -553,6 +553,31 @@ describe("the Owner approving a Job's refund", () => {
     expect(await auditOf(m.customerId, "voucher.restore")).toHaveLength(1);
     expect((await raise({ jobId: job.id, amountSen: 1, reason: HAZE })).status).toBe(422);
   });
+
+  it("calls the rest after a partial refund a partial refund too, so nothing spent comes back", async () => {
+    const { m, job } = await collectedJob();
+    const first = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    expect((await approve(first.id)).status).toBe(200);
+
+    const rest = await json<Refund>(await raise({ jobId: job.id, amountSen: 57750, reason: HAZE }));
+    expect(rest).toMatchObject({ isFull: false, paidSen: 87750, refundedSen: 30000 });
+    const res = await approve(rest.id);
+    expect(res.status).toBe(200);
+    // floor(1,096 x 577.50 / 877.50) = 721, out of the 722 left in the Lot
+    expect(await json(res)).toMatchObject({
+      refunds: [
+        { method: "duitnow_qr", amountSen: 47750 },
+        { method: "duitnow_qr", amountSen: 10000 },
+      ],
+      refundedSen: 87750,
+      pointsClawedBack: 721,
+      lot: { points: 1096, remaining: 1, status: "pending" },
+    });
+    expect(await pointsOf(m)).toMatchObject({ balance: 1460, pendingTotal: 1, debt: 0 });
+    expect(await tierOf(m)).toMatchObject({ qualifying: 3461 });
+    expect(await auditOf(m.customerId, "points.return")).toEqual([]);
+    expect(await vouchersOnNextVisit(m.customerId)).toEqual([]);
+  });
 });
 
 describe("who is refused", () => {

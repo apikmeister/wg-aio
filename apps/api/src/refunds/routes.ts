@@ -88,7 +88,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
           .values({
             ...subject,
             amountSen: body.amountSen,
-            isFull: body.amountSen === left,
+            isFull: body.amountSen === money.paidSen,
             reason: body.reason,
             raisedByLoginId: actor.id,
             status: "open",
