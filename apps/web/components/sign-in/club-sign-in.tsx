@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { CodeStep } from "@/components/code-step";
 import { PersonaList } from "@/components/demo/personas";
 import type { CustomerPersona } from "@/components/demo/personas";
 import { linkStyle } from "@/components/links";
@@ -177,53 +178,32 @@ function PhoneFlow({
     );
   }
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    verify.mutate(sentTo);
-  };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm text-muted" role="status">
-        {t("codeSent", { phone: sentTo })}
-        {demo &&
-          ` ${prefill?.phone === sentTo ? tDemo("codeFromInbox", { code: prefill.code }) : tDemo("codeInInbox")}`}
-      </p>
-      <TextField value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} isDisabled={locked}>
-        <Label>{t("code")}</Label>
-        <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-[0.4em]" />
-      </TextField>
-      <ProblemAlert problem={problem} />
-      <Button
-        type="submit"
-        variant="primary"
-        fullWidth
-        isPending={verify.isPending}
-        isDisabled={code.length !== 6 || locked}
-      >
-        {t("verify")}
-      </Button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          isDisabled={resendIn > 0 || send.isPending}
-          onPress={() => send.mutate(sentTo)}
-        >
-          {resendIn > 0 ? t("resendIn", { seconds: resendIn }) : t("resend")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            setSentTo(null);
-            setCode("");
-            clear();
-          }}
-        >
-          {t("changePhone")}
-        </Button>
-      </div>
-    </form>
+    <CodeStep
+      sentTo={sentTo}
+      hint={
+        demo
+          ? prefill?.phone === sentTo
+            ? tDemo("codeFromInbox", { code: prefill.code })
+            : tDemo("codeInInbox")
+          : undefined
+      }
+      code={code}
+      onCode={setCode}
+      locked={locked}
+      problem={<ProblemAlert problem={problem} />}
+      submitLabel={t("verify")}
+      pending={verify.isPending}
+      onSubmit={() => verify.mutate(sentTo)}
+      resendIn={resendIn}
+      resendPending={send.isPending}
+      onResend={() => send.mutate(sentTo)}
+      onChangeNumber={() => {
+        setSentTo(null);
+        setCode("");
+        clear();
+      }}
+    />
   );
 }
 

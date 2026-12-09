@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import type { FormEvent } from "react";
+import { Button } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { CodeStep } from "@/components/code-step";
 import { Panel } from "@/components/jobs/panel";
 import { PhoneField } from "@/components/phone-field";
 import { ScreenProblem } from "@/components/problem-state";
@@ -64,28 +65,19 @@ export function PhoneChange({ phone }: { phone: string }) {
       <p className="text-sm text-muted">{t("lead")}</p>
       {change.data && <Done>{t("moved", { phone: change.data.phone })}</Done>}
       {sentTo ? (
-        <CodeForm
+        <CodeStep
           sentTo={sentTo}
           code={code}
           onCode={setCode}
-          onSubmit={() => change.mutate(sentTo)}
+          problem={<ScreenProblem error={change.error ?? send.error} messages="club.profile.phone" />}
+          submitLabel={t("change")}
           pending={change.isPending}
-          error={change.error ?? send.error}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              isDisabled={resendIn > 0 || send.isPending}
-              onPress={() => send.mutate(sentTo)}
-            >
-              {resendIn > 0 ? tSignIn("resendIn", { seconds: resendIn }) : tSignIn("resend")}
-            </Button>
-            <Button variant="ghost" size="sm" onPress={startOver}>
-              {tSignIn("changePhone")}
-            </Button>
-          </div>
-        </CodeForm>
+          onSubmit={() => change.mutate(sentTo)}
+          resendIn={resendIn}
+          resendPending={send.isPending}
+          onResend={() => send.mutate(sentTo)}
+          onChangeNumber={startOver}
+        />
       ) : (
         <form
           onSubmit={(e: FormEvent) => {
@@ -116,49 +108,5 @@ export function PhoneChange({ phone }: { phone: string }) {
         </form>
       )}
     </Panel>
-  );
-}
-
-function CodeForm({
-  sentTo,
-  code,
-  onCode,
-  onSubmit,
-  pending,
-  error,
-  children,
-}: {
-  sentTo: string;
-  code: string;
-  onCode: (code: string) => void;
-  onSubmit: () => void;
-  pending: boolean;
-  error: unknown;
-  children: ReactNode;
-}) {
-  const t = useTranslations("club.profile.phone");
-  const tSignIn = useTranslations("signIn");
-  return (
-    <form
-      onSubmit={(e: FormEvent) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-      className="flex flex-col gap-4"
-      noValidate
-    >
-      <p role="status" className="text-sm text-muted">
-        {tSignIn("codeSent", { phone: sentTo })}
-      </p>
-      <TextField value={code} onChange={(v) => onCode(v.replace(/\D/g, "").slice(0, 6))}>
-        <Label>{tSignIn("code")}</Label>
-        <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-[0.4em]" />
-      </TextField>
-      <ScreenProblem error={error} messages="club.profile.phone" />
-      <Button type="submit" variant="primary" className="self-start" isPending={pending} isDisabled={code.length !== 6}>
-        {t("change")}
-      </Button>
-      {children}
-    </form>
   );
 }
