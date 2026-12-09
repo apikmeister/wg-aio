@@ -168,3 +168,17 @@ export const LISTINGS_BODY = {
 
 // Saturday on the story day; Cheras opens at 10, Kota Damansara at 9:30 and not on Sundays
 export const clockAt = (day: string, hhmm: string) => ({ now: myt(day, hhmm) });
+
+// the terms in force, as the backend keeps them: one field per language, English always there
+export const termsBody = (body: Record<string, string | undefined> = {}) => ({
+  version: 2,
+  body: Object.fromEntries(
+    Object.entries({
+      en: "Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot.\n\nAn unpaid Deposit releases the slot after 15 minutes.",
+      ms: "Deposit anda dipulangkan jika anda membatalkan atau menukar masa sekurang-kurangnya 24 jam sebelum slot anda.\n\nSlot dilepaskan jika deposit tidak dibayar dalam 15 minit.",
+      "zh-CN": "如在预约时间至少 24 小时前取消或改期，订金将全额退还。\n\n订金未在 15 分钟内支付，预约时段将被释放。",
+      ...body,
+    }).filter(([, text]) => text !== undefined),
+  ),
+  publishedAt: myt("2026-12-01", "09:00"),
+});

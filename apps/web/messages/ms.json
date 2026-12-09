@@ -2269,7 +2269,15 @@
     },
     "footer": {
       "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",
-      "contact": "Hubungi"
+      "contact": "Hubungi",
+      "terms": "Terma Tempahan",
+      "credits": "Kredit foto"
+    },
+    "terms": {
+      "title": "Terma Tempahan",
+      "version": "Versi {version} · berkuat kuasa sejak {date}",
+      "emptyTitle": "Belum ada Terma Tempahan diterbitkan",
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan."
     }
   },
   "roadmap": {

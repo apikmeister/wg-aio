@@ -52,5 +52,8 @@ export const loadBranches = (locale: Locale) =>
 export const loadListings = (locale: Locale) =>
   cached("listings", ["listings"], locale, (api) => api.GET("/api/public/listings"));
 
+export const loadBookingTerms = (locale: Locale) =>
+  cached("booking-terms", ["booking-terms"], locale, (api) => api.GET("/api/public/booking-terms"));
+
 // never cached: "Open now" has to follow the Demo Clock
 export const loadClock = async () => settle(read(await backend(), (api) => api.GET("/api/public/clock")));
