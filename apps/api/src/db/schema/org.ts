@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { CompanyCode } from "@wg/contract";
 import {
   boolean,
   check,
@@ -19,7 +20,7 @@ import { bayType, closedDateKind, servicePricing, sizeClass } from "./enums.js";
 
 export const company = pgTable("company", {
   id: id(),
-  code: text().notNull().unique(),
+  code: text().$type<CompanyCode>().notNull().unique(),
   legalName: text().notNull(),
   displayName: text().notNull(),
   ...timestamps,

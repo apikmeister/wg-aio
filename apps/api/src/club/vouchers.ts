@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import QRCode from "qrcode";
 import type { z } from "zod";
-import type { CompanyRef, Translated } from "@wg/contract";
+import type { Translated } from "@wg/contract";
 import { keyed, sha256 } from "../auth/tokens.js";
 import type { Db } from "../db/client.js";
 import { company, reward, service, voucher } from "../db/schema/index.js";
@@ -11,7 +11,6 @@ type Reader = Pick<Db, "select">;
 export type Text = z.infer<typeof Translated>;
 
 export const companyRef = { id: company.id, code: company.code, name: company.displayName };
-export const asCompanyRef = (row: { id: string; code: string; name: string }) => row as z.infer<typeof CompanyRef>;
 
 // a value Voucher, or one Service by name
 export const coversView = (valueSen: number | null, svc: { id: string | null; name: unknown }) =>
@@ -57,7 +56,7 @@ export async function voucherView({ v, rewardName, company: c, serviceName }: Ro
     kind: v.kind,
     status: v.status === "active" && !open ? ("expired" as const) : v.status,
     name: (rewardName ?? null) as Text | null,
-    company: asCompanyRef(c),
+    company: c,
     covers: coversView(covers.valueSen ?? null, { id: covers.serviceId ?? null, name: serviceName }),
     pointsSpent: v.pointsSpent,
     expiresAt: v.expiresAt.toISOString(),

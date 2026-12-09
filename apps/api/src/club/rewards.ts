@@ -14,15 +14,7 @@ import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
 import { pickLots, spendablePoints, spendFromLots } from "./ledger.js";
 import { memberCustomerId } from "./member.js";
-import {
-  asCompanyRef,
-  companyRef,
-  coversView,
-  selectVouchers,
-  voucherTokenHash,
-  voucherView,
-  wallet,
-} from "./vouchers.js";
+import { companyRef, coversView, selectVouchers, voucherTokenHash, voucherView, wallet } from "./vouchers.js";
 import type { Text } from "./vouchers.js";
 
 type Reader = Pick<Db, "select">;
@@ -58,7 +50,7 @@ async function rewardsView(db: Reader, customerId: string, now: Date) {
     notice: NOTICE,
     rewards: rows.map(({ r, company: c, serviceName }) => ({
       id: r.id,
-      company: asCompanyRef(c),
+      company: c,
       name: r.name as Text,
       description: r.description as Text,
       pointsCost: r.pointsCost,
