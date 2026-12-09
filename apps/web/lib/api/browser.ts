@@ -1,4 +1,5 @@
 import { createApiClient } from "@wg/contract/client";
+import type { components } from "@wg/contract/client";
 
 // same-origin /api calls, which proxy.ts forwards to the backend
 export const api = createApiClient({
@@ -23,6 +24,8 @@ export type ProblemInfo = {
   check?: string;
   traceId?: string;
   nextStarts?: string[];
+  // with merge-blocked: what stands in the way
+  blockers?: components["schemas"]["MergeBlocker"][];
 };
 
 function fieldErrors(error: unknown): { path?: unknown; message?: unknown }[] {
@@ -54,6 +57,7 @@ export function problemInfo(error: unknown): ProblemInfo {
     check?: unknown;
     traceId?: unknown;
     nextStarts?: unknown;
+    blockers?: unknown;
   };
   const slug = typeof p.type === "string" ? p.type.split("/").pop()! : "unknown";
   return {
@@ -65,5 +69,6 @@ export function problemInfo(error: unknown): ProblemInfo {
     ...(Array.isArray(p.nextStarts)
       ? { nextStarts: p.nextStarts.filter((s): s is string => typeof s === "string") }
       : {}),
+    ...(Array.isArray(p.blockers) ? { blockers: p.blockers as NonNullable<ProblemInfo["blockers"]> } : {}),
   };
 }

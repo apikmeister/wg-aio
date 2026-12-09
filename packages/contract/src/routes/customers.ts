@@ -192,8 +192,17 @@ export const CustomerProfile = z
       ),
     }),
     vouchers: z.array(CustomerVoucher),
+    approvers: z
+      .array(Named)
+      .openapi({ description: "The managers whose PIN can approve a Voucher cancel at the actor's counter" }),
     can: z
-      .strictObject({ adjust: z.boolean(), merge: z.boolean(), inviteBlack: z.boolean() })
+      .strictObject({
+        adjust: z.boolean(),
+        merge: z.boolean(),
+        inviteBlack: z.boolean(),
+        cancelVoucher: z.boolean(),
+        qualifyingAdjustment: z.boolean().openapi({ description: "May mark an adjustment as counting toward Tier" }),
+      })
       .openapi({ description: "What the signed-in Login may start from here" }),
   })
   .openapi("CustomerProfile");

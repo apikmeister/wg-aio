@@ -8,14 +8,16 @@ import { problemInfo } from "@/lib/api/browser";
 import type { ProblemInfo } from "@/lib/api/browser";
 
 // the words for a backend problem, in the visitor's language; a screen's own "problems" messages come first
-export function useProblemText(messages?: string) {
+export function useProblemText(messages?: string | string[]) {
   const t = useTranslations("errors");
   const tAll = useTranslations();
   return ({ slug, attemptsLeft, retryAfterSeconds }: ProblemInfo): string => {
     const minutes = Math.max(1, Math.ceil((retryAfterSeconds ?? 60) / 60));
-    const own = `${messages}.problems.${slug}`;
-    if (messages && tAll.has(own))
-      return tAll(own, { minutes, seconds: retryAfterSeconds ?? 60, count: attemptsLeft ?? 0 });
+    const own = [messages ?? []]
+      .flat()
+      .map((m) => `${m}.problems.${slug}`)
+      .find((key) => tAll.has(key));
+    if (own) return tAll(own, { minutes, seconds: retryAfterSeconds ?? 60, count: attemptsLeft ?? 0 });
     if (slug === "wrong-code") return `${t("wrong-code")} ${t("attemptsLeft", { count: attemptsLeft ?? 0 })}`;
     if (slug === "locked" || slug === "too-many-requests") return t(slug, { minutes });
     if (slug === "too-soon") return t("too-soon", { seconds: retryAfterSeconds ?? 60 });
@@ -50,7 +52,7 @@ export function ScreenProblem({
   texts = {},
 }: {
   error: unknown;
-  messages: string;
+  messages: string | string[];
   onRetry?: (() => void) | undefined;
   // words for a slug that need the screen's data, such as the server's Points rule
   texts?: Record<string, string>;

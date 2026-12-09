@@ -13749,11 +13749,20 @@ export interface components {
                 }[];
             };
             vouchers: components["schemas"]["CustomerVoucher"][];
+            /** @description The managers whose PIN can approve a Voucher cancel at the actor's counter */
+            approvers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
             /** @description What the signed-in Login may start from here */
             can: {
                 adjust: boolean;
                 merge: boolean;
                 inviteBlack: boolean;
+                cancelVoucher: boolean;
+                /** @description May mark an adjustment as counting toward Tier */
+                qualifyingAdjustment: boolean;
             };
         };
         CustomerJob: {

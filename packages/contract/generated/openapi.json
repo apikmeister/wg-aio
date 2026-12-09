@@ -6873,6 +6873,27 @@
               "$ref": "#/components/schemas/CustomerVoucher"
             }
           },
+          "approvers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The managers whose PIN can approve a Voucher cancel at the actor's counter"
+          },
           "can": {
             "type": "object",
             "properties": {
@@ -6884,12 +6905,21 @@
               },
               "inviteBlack": {
                 "type": "boolean"
+              },
+              "cancelVoucher": {
+                "type": "boolean"
+              },
+              "qualifyingAdjustment": {
+                "type": "boolean",
+                "description": "May mark an adjustment as counting toward Tier"
               }
             },
             "required": [
               "adjust",
               "merge",
-              "inviteBlack"
+              "inviteBlack",
+              "cancelVoucher",
+              "qualifyingAdjustment"
             ],
             "additionalProperties": false,
             "description": "What the signed-in Login may start from here"
@@ -6907,6 +6937,7 @@
           "points",
           "tier",
           "vouchers",
+          "approvers",
           "can"
         ],
         "additionalProperties": false

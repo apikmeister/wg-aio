@@ -1,9 +1,9 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { staffJobRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { actorFor } from "../auth/sessions.js";
+import { pinApprovers } from "../auth/pin.js";
 import { branchRef } from "../club/branch-ref.js";
 import { bay, branch, customer, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
@@ -95,25 +95,9 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const detailers = allowed.assign ? await activeDetailers(db, row.branchId) : [];
     const amountDueSen =
       row.step === "ready" || row.step === "collected" ? amountDue(await loadBill(db, row, await clock.now())) : null;
-    const managers = allowed.voidPayment
-      ? await db
-          .select()
-          .from(login)
-          .where(
-            and(
-              isNotNull(login.pinHash),
-              or(
-                eq(login.staffRole, "owner"),
-                and(eq(login.staffRole, "branch_manager"), eq(login.staffBranchId, row.branchId)),
-              ),
-            ),
-          )
-          .orderBy(asc(login.staffDisplayName), asc(login.id))
+    const approvers = allowed.voidPayment
+      ? await pinApprovers(db, { branchId: row.branchId, customerId: row.customerId })
       : [];
-    const approvers = managers.filter((m) => {
-      const who = actorFor(m);
-      return who && can(who, "managerPin.approve", { branchId: row.branchId, customerId: row.customerId }).ok;
-    });
 
     return c.json(
       {
@@ -165,7 +149,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           };
         }),
         detailers,
-        approvers: approvers.map((a) => ({ id: a.id, name: a.staffDisplayName ?? "" })),
+        approvers,
         can: allowed,
         // nothing to refund until it's collected
         refund: subject.refundable ? await raiseState(db, actor, { kind: "job", id: row.id }, subject) : null,

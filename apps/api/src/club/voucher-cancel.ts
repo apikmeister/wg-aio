@@ -12,9 +12,8 @@ import { commitOrRefuse, Conflict } from "../jobs/change.js";
 import { numberSettings } from "../settings.js";
 import { DAY } from "../time.js";
 import { creditLot } from "./ledger.js";
-import { usable } from "./vouchers.js";
+import { counterTarget, usable } from "./vouchers.js";
 
-// cancelled at the actor's own counter; the Owner has none
 export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
 
@@ -26,9 +25,10 @@ export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .where(eq(voucher.id, c.req.valid("param").id));
     if (!v) return problem(c, 404, "not-found");
     const actor = c.get("auth").actor;
-    const branchId = actor?.branchId ?? null;
-    const target = { customerId: v.customerId, ...(branchId ? { branchId } : {}) };
-    if (!actor || !can(actor, "voucher.cancel", target).ok) return problem(c, 403, "forbidden");
+    if (!actor || !can(actor, "voucher.cancel", counterTarget(actor, v.customerId)).ok) {
+      return problem(c, 403, "forbidden");
+    }
+    const { branchId } = actor;
     const now = await clock.now();
     if (!usable(v, now)) return problem(c, 409, "voucher-not-cancellable");
 

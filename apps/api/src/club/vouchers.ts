@@ -27,8 +27,19 @@ const tokenFor = (secret: string, voucherId: string) =>
 
 export const voucherTokenHash = (secret: string, voucherId: string) => sha256(tokenFor(secret, voucherId));
 
-export const usable = (v: Pick<typeof voucher.$inferSelect, "status" | "expiresAt">, now: Date) =>
-  v.status === "active" && v.expiresAt > now;
+type VoucherState = Pick<typeof voucher.$inferSelect, "status" | "expiresAt">;
+
+export const usable = (v: VoucherState, now: Date) => v.status === "active" && v.expiresAt > now;
+
+// an active one past its expiry reads as expired before the daily run marks it
+export const shownStatus = (v: VoucherState, now: Date) =>
+  v.status === "active" && !usable(v, now) ? ("expired" as const) : v.status;
+
+// a Voucher is cancelled at the actor's own counter; the Owner has none
+export const counterTarget = (actor: { branchId: string | null }, customerId: string) => ({
+  customerId,
+  ...(actor.branchId ? { branchId: actor.branchId } : {}),
+});
 
 const coveredService = sql`(${voucher.covers} ->> 'serviceId')::uuid`;
 
@@ -59,7 +70,7 @@ export async function voucherView({ v, rewardName, company: c, serviceName }: Ro
   return {
     id: v.id,
     kind: v.kind,
-    status: v.status === "active" && !open ? ("expired" as const) : v.status,
+    status: shownStatus(v, now),
     name: (rewardName ?? null) as Text | null,
     company: c,
     covers: coversView(covers.valueSen ?? null, { id: covers.serviceId ?? null, name: serviceName }),

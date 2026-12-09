@@ -12,7 +12,10 @@ import { makeCustomer, makeVehicle } from "./fixtures.js";
 
 const pg = useDb();
 const t = gatedApp(pg);
-const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher } = billingWorld(pg, t);
+const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher, setManagerPins } = billingWorld(
+  pg,
+  t,
+);
 const { clockTo } = overHttp(t);
 
 type Profile = z.infer<typeof CustomerProfile>;
@@ -144,7 +147,8 @@ describe("a Customer's profile", () => {
           expiresAt: "2027-03-01T12:00:00+08:00",
         },
       ],
-      can: { adjust: false, merge: false, inviteBlack: false },
+      approvers: [],
+      can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: true, qualifyingAdjustment: false },
     });
     const jobs = new Map(p.jobs.map((j) => [j.id, j]));
     expect(jobs.get(here.id)).toMatchObject({
@@ -159,8 +163,20 @@ describe("a Customer's profile", () => {
 
     const owners = await opened(m.customerId, staff.owner);
     expect(owners.jobs.every((j) => !j.readOnly)).toBe(true);
-    expect(owners.can).toEqual({ adjust: true, merge: true, inviteBlack: true });
-    expect((await opened(m.customerId, staff.manager)).can).toEqual({ adjust: true, merge: true, inviteBlack: false });
+    expect(owners.can).toEqual({
+      adjust: true,
+      merge: true,
+      inviteBlack: true,
+      cancelVoucher: true,
+      qualifyingAdjustment: true,
+    });
+    expect((await opened(m.customerId, staff.manager)).can).toEqual({
+      adjust: true,
+      merge: true,
+      inviteBlack: false,
+      cancelVoucher: true,
+      qualifyingAdjustment: false,
+    });
   });
 
   it("audits every opening: who looked at whom", async () => {
@@ -181,8 +197,29 @@ describe("a Customer's profile", () => {
     expect(await opened(merged.id)).toMatchObject({
       login: { status: "unclaimed", email: null, emailVerified: false },
       mergedInto: { id: kept.id, name: "Rosnah Kept" },
-      can: { adjust: false, merge: false, inviteBlack: false },
+      can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: false, qualifyingAdjustment: false },
+      approvers: [],
     });
+  });
+
+  it("shows a Voucher past its expiry as expired before the daily run catches up", async () => {
+    const m = await makeClubCustomer();
+    await giveVoucher(m.customerId, { covers: { valueSen: 2000 }, expiresAt: new Date(myt("2026-12-11 12:00")) });
+    const [v] = (await opened(m.customerId)).vouchers;
+    expect(v).toMatchObject({ status: "expired", expiresAt: "2026-12-11T12:00:00+08:00" });
+  });
+
+  // last here: it gives the managers their PINs
+  it("names the managers whose PIN approves a Voucher cancel at the actor's own counter", async () => {
+    await setManagerPins();
+    const m = await makeClubCustomer();
+    const approverIds = async (who: Cookie) => (await opened(m.customerId, who)).approvers.map((a) => a.id).sort();
+    expect(await approverIds(staff.desk)).toEqual([staff.owner.id, staff.manager.id, ownManager.id].sort());
+    expect(await approverIds(staff.manager)).toEqual([staff.owner.id, staff.manager.id, ownManager.id].sort());
+    expect(await approverIds(staff.otherManager)).toEqual([staff.owner.id, staff.otherManager.id].sort());
+    expect(await approverIds(staff.owner)).toEqual([staff.owner.id]);
+    // nobody approves for their own Customer
+    expect((await opened(ownManager.customerId, staff.desk)).approvers.map((a) => a.id)).not.toContain(ownManager.id);
   });
 });
 

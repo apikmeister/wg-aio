@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { setPinRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
@@ -74,6 +74,32 @@ export async function verifyManagerPin(
     { clientIp: opts.clientIp },
   );
   return { ok: false, reason: "locked", retryAfterSeconds: LOCK_MS / 1000 };
+}
+
+// the managers whose PIN would approve an action at this Branch, or the Owner's own screen when there's none
+export async function pinApprovers(db: Pick<Db, "select">, target: { branchId?: string; customerId: string }) {
+  const { branchId } = target;
+  const managers = await db
+    .select()
+    .from(login)
+    .where(
+      and(
+        isNotNull(login.pinHash),
+        branchId
+          ? or(
+              eq(login.staffRole, "owner"),
+              and(eq(login.staffRole, "branch_manager"), eq(login.staffBranchId, branchId)),
+            )
+          : eq(login.staffRole, "owner"),
+      ),
+    )
+    .orderBy(asc(login.staffDisplayName), asc(login.id));
+  return managers
+    .filter((m) => {
+      const who = actorFor(m);
+      return who && can(who, "managerPin.approve", target).ok;
+    })
+    .map((m) => ({ id: m.id, name: m.staffDisplayName ?? "" }));
 }
 
 // null once approved, otherwise the refusal to send back

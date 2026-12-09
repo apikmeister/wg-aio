@@ -1,10 +1,10 @@
 import createClient from "openapi-fetch";
 import type { ClientOptions } from "openapi-fetch";
-import type { paths } from "../generated/schema.js";
+import type { components, paths } from "../generated/schema.js";
 
-export type { paths };
+export type { components, paths };
 // plain lists, safe for browser bundles
-export { DETAILER_STAGES, SIZE_CLASSES } from "./enums.js";
+export { ADJUSTMENT_CATEGORIES, DETAILER_STAGES, SIZE_CLASSES } from "./enums.js";
 
 export function createApiClient(options: ClientOptions) {
   return createClient<paths>(options);
