@@ -4,21 +4,21 @@ import { clubReferralRoute } from "@wg/contract";
 import type { REFERRAL_OUTCOMES } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import type { AuditWriter } from "../audit.js";
+import type { CustomerLogin } from "../auth/logins.js";
 import type { Config } from "../config.js";
 import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { customer, pointsLot, referral } from "../db/schema/index.js";
 import { mytIso } from "../time.js";
-import { memberCustomerId } from "./member.js";
+import { ownCustomer } from "./member.js";
 
 type Outcome = (typeof REFERRAL_OUTCOMES)[number];
 type Given = { code: string; via: "link" | "code_at_signup" };
-type Who = { loginId: string; customerId: string; phone: string };
 
 // a code given at sign-up counts only before the first Job is Collected, from one referrer, never one's own
 export async function captureReferral(
   deps: { db: Db; audit: AuditWriter },
-  who: Who,
+  who: CustomerLogin,
   given: Given,
   ctx: { clientIp?: string | undefined },
 ): Promise<Outcome> {
@@ -26,8 +26,8 @@ export async function captureReferral(
     // the same lock the first collection takes, so a Referral can't slip in beside it
     const me = await lockCustomer(tx, who.customerId);
     const [referrer] = await tx.select().from(customer).where(eq(customer.referralCode, given.code.toUpperCase()));
-    const mine = referrer && (referrer.id === me.id || referrer.mergedIntoId === me.id || referrer.phone === who.phone);
-    if (mine) return "own-code";
+    // a record merged into this one, phone and all, is still the Customer's own
+    if (referrer && (referrer.id === me.id || referrer.mergedIntoId === me.id)) return "own-code";
     if (!referrer || referrer.mergedIntoId) return "unknown-code";
     if (me.referredByCustomerId) return "already-referred";
     if (me.firstJobCollectedAt) return "after-first-job";
@@ -64,10 +64,10 @@ const nameOrNull = (name: string) => name || null;
 
 export function referralRoutes(app: OpenAPIHono<AppEnv>, config: Config, { db }: Deps) {
   app.openapi(clubReferralRoute, async (c) => {
-    const customerId = memberCustomerId(c);
-    const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
-    const [by] = me!.referredByCustomerId
-      ? await db.select({ name: customer.name }).from(customer).where(eq(customer.id, me!.referredByCustomerId))
+    const me = await ownCustomer(db, c);
+    const customerId = me.id;
+    const [by] = me.referredByCustomerId
+      ? await db.select({ name: customer.name }).from(customer).where(eq(customer.id, me.referredByCustomerId))
       : [];
     // what each Referral earned this Customer as the referrer
     const earned = db
@@ -91,8 +91,8 @@ export function referralRoutes(app: OpenAPIHono<AppEnv>, config: Config, { db }:
 
     return c.json(
       {
-        code: me!.referralCode,
-        link: `${config.origins.root}/?ref=${me!.referralCode}`,
+        code: me.referralCode,
+        link: `${config.origins.root}/?ref=${me.referralCode}`,
         referredBy: by ? { name: nameOrNull(by.name) } : null,
         joined: joined.map((j) => ({
           name: nameOrNull(j.name),

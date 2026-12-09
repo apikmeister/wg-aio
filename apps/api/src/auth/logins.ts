@@ -5,6 +5,8 @@ import { customerByPhone, newCustomerRow } from "../customers.js";
 
 export type LoginRow = typeof login.$inferSelect;
 type Language = LoginRow["uiLanguage"];
+// a Login acting as its own Customer
+export type CustomerLogin = { loginId: string; customerId: string };
 
 // people sign in with an email or a phone, whichever they have
 export const byIdentifier = (identifier: string) =>

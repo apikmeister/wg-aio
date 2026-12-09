@@ -1,24 +1,39 @@
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import type { Context } from "hono";
 import type { Language } from "@wg/contract";
+import type { AppEnv } from "../app.js";
 import type { Db } from "../db/client.js";
 import { authToken, login } from "../db/schema/index.js";
+import { problem } from "../http/problem.js";
 import type { Outbox } from "../messages/outbox.js";
 import { render } from "../messages/templates.js";
-import { DAY } from "../time.js";
+import { DAY, HOUR } from "../time.js";
+import type { AuthKit } from "./kit.js";
+import type { Check, Rule } from "./limits.js";
+import type { CustomerLogin } from "./logins.js";
 import { newToken, sha256 } from "./tokens.js";
 
 const VERIFY_TTL_MS = DAY;
+const EMAIL_LOGIN: Rule = { limit: 5, windowMs: HOUR };
 
 export const byEmail = (email: string) => sql`lower(${login.email}) = lower(${email})`;
 
-type Asker = { loginId: string; customerId: string; language: Language };
+// a Login asks for at most 5 email links an hour
+export async function refuseEmailLink(kit: AuthKit, c: Context<AppEnv>, loginId: string, now: Date) {
+  const { limiter, bucket } = kit;
+  const check: Check = [bucket("email:login", loginId), EMAIL_LOGIN];
+  const wait = await limiter.waitFor([check], now);
+  if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
+  await limiter.hitAll([check], now);
+  return undefined;
+}
 
 // a taken address gets a note with no link, written the same way so nothing gives it away
 export async function sendVerifyLink(
   deps: { db: Db; outbox: Outbox },
-  asker: Asker,
+  asker: CustomerLogin,
   email: string,
-  to: { origin: string },
+  to: { origin: string; language: Language },
   now: Date,
 ) {
   const [holder] = await deps.db.select().from(login).where(byEmail(email));
@@ -51,9 +66,9 @@ export async function sendVerifyLink(
             toAddress: email,
             toLoginId: asker.loginId,
             toCustomerId: asker.customerId,
-            language: asker.language,
+            language: to.language,
             event: "auth.email_verify",
-            body: render("emailVerify", asker.language, { link }),
+            body: render("emailVerify", to.language, { link }),
           },
       tx,
     );

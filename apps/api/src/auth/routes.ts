@@ -168,7 +168,7 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     if (!referral) return c.json(me, 200);
     // a code only counts on the sign-in that signs the Customer up
     if (!joined) return c.json({ ...me, referral: "not-at-signup" as const }, 200);
-    const who = { loginId: row.id, customerId: row.customerId!, phone };
+    const who = { loginId: row.id, customerId: row.customerId! };
     return c.json({ ...me, referral: await captureReferral(kit, who, referral, auditCtx(c)) }, 200);
   });
 

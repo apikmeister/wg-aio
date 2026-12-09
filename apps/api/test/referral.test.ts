@@ -15,7 +15,7 @@ import { config } from "./support.js";
 
 const pg = useDb();
 const t = gatedApp(pg);
-const { staff, makeClubCustomer, makeJob } = billingWorld(pg, t);
+const { staff, makeClubCustomer, collectReadyJob } = billingWorld(pg, t);
 const { pointsOf } = overHttp(t);
 const { auditOf, mergeInto } = clubTools(t, pg);
 
@@ -39,19 +39,6 @@ async function signInWith(phone: string, referral?: Given) {
   expect(res.status).toBe(200);
   const me = await json<Verified>(res);
   return { phone, cookie: sessionCookie(res)!, customerId: me.customerId!, me };
-}
-
-// a Ready Fine Polish + Ceramic Coating, RM1,050 with RM100 already paid, settled at the counter and collected
-async function collectFirstJob(m: { customerId: string }) {
-  const job = await makeJob({ customerId: m.customerId, step: "ready" });
-  const bill = await t.get("admin", `/api/admin/jobs/${job.id}/bill`, { cookie: staff.desk.cookie });
-  const due = (await json<{ bill: { amountDueSen: number } }>(bill)).bill.amountDueSen;
-  const paid = await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
-    cookie: staff.desk.cookie,
-    body: { points: 0, payments: [{ method: "duitnow_qr", amountSen: due }] },
-  });
-  expect(paid.status).toBe(201);
-  expect((await t.post("admin", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie })).status).toBe(200);
 }
 
 const codeOf = async (m: ClubCustomer) => (await referralOf(m)).code;
@@ -105,7 +92,7 @@ describe("a Referral code at sign-up", () => {
       { actor: { id: newCustomer.me.id }, target: { type: "referral" }, after: { via: "link" } },
     ]);
 
-    await collectFirstJob(newCustomer);
+    await collectReadyJob(newCustomer.customerId);
     // Pending for 7 days, like the Job's own Points
     expect((await pointsOf(referrer)).pending).toEqual([{ points: 300, availableAt: myt("2026-12-19 08:01") }]);
     expect((await pointsOf(referrer)).movements.map((m) => [m.category, m.points])).toEqual([
@@ -155,7 +142,7 @@ describe("a Referral code at sign-up", () => {
     expect((await signInWith(referred.phone, { code, via: "link" })).me.referral).toBe("already-referred");
 
     const regular = await makeCustomer(pg.db);
-    await collectFirstJob({ customerId: regular.id });
+    await collectReadyJob(regular.id);
     const late = await signInWith(regular.phone, { code, via: "code_at_signup" });
     expect(late.me.referral).toBe("after-first-job");
     expect((await referralOf(late)).referredBy).toBeNull();

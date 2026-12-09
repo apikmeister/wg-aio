@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
-import { beforeAll } from "vitest";
+import { beforeAll, expect } from "vitest";
 import { hashPassword } from "../src/auth/password.js";
 import * as s from "../src/db/schema/index.js";
 import type { Language } from "@wg/contract";
-import { makeStaff, myt, signInByOtp, signInStaff } from "./auth-support.js";
+import { json, makeStaff, myt, signInByOtp, signInStaff } from "./auth-support.js";
 import type { AuthApp } from "./auth-support.js";
 import type { startDb } from "./db.js";
 import { makeBranch, makeCustomer, makeVehicle } from "./fixtures.js";
@@ -317,6 +317,21 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     }
   }
 
+  // a Ready Fine Polish + Ceramic Coating, RM1,050 with RM100 already paid, settled at the counter and collected
+  async function collectReadyJob(customerId: string) {
+    const job = await makeJob({ customerId, step: "ready" });
+    const bill = await t.get("admin", `/api/admin/jobs/${job.id}/bill`, { cookie: staff.desk.cookie });
+    const due = (await json<{ bill: { amountDueSen: number } }>(bill)).bill.amountDueSen;
+    const paid = await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
+      cookie: staff.desk.cookie,
+      body: { points: 0, payments: [{ method: "duitnow_qr", amountSen: due }] },
+    });
+    expect(paid.status).toBe(201);
+    const collected = await t.post("admin", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie });
+    expect(collected.status).toBe(200);
+    return job;
+  }
+
   return {
     ids,
     bays,
@@ -326,6 +341,7 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     lines,
     makeClubCustomer,
     makeJob,
+    collectReadyJob,
     afterPhoto,
     jobRow,
     auditFor,

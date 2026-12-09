@@ -12,7 +12,7 @@ import { useDb } from "./db.js";
 
 const pg = useDb();
 const t = authApp(pg);
-const { staff, ownManager, makeClubCustomer, makeJob } = billingWorld(pg, t);
+const { staff, ownManager, makeClubCustomer, collectReadyJob } = billingWorld(pg, t);
 const { mergeInto } = clubTools(t, pg);
 
 type Page = z.infer<typeof NotificationPage>;
@@ -26,19 +26,6 @@ const markRead = (who: Cookie, id: string, site: "club" | "admin" = "club") =>
   t.post(site, `/api/club/notifications/${id}/read`, { cookie: who.cookie });
 const readAll = (who: Cookie, site: "club" | "admin" = "club") =>
   t.post(site, "/api/club/notifications/read-all", { cookie: who.cookie });
-
-// a Ready Fine Polish + Ceramic Coating, RM1,050 with RM100 already paid, settled at the counter and collected
-async function collectJob(m: ClubCustomer) {
-  const job = await makeJob({ customerId: m.customerId, step: "ready" });
-  const bill = await t.get("admin", `/api/admin/jobs/${job.id}/bill`, { cookie: staff.desk.cookie });
-  const due = (await json<{ bill: { amountDueSen: number } }>(bill)).bill.amountDueSen;
-  await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
-    cookie: staff.desk.cookie,
-    body: { points: 0, payments: [{ method: "duitnow_qr", amountSen: due }] },
-  });
-  expect((await t.post("admin", `/api/admin/jobs/${job.id}/collect`, { cookie: staff.desk.cookie })).status).toBe(200);
-  return job;
-}
 
 // what the rest of the app leaves on the bell, written straight in, oldest first
 async function notify(m: ClubCustomer, ...rows: { event: string; params: Record<string, unknown> }[]) {
@@ -56,7 +43,7 @@ async function notify(m: ClubCustomer, ...rows: { event: string; params: Record<
 describe("the bell", () => {
   it("shows what the Customer was told, in their message language, with the unread count", async () => {
     const m = await makeClubCustomer("ms");
-    await collectJob(m);
+    await collectReadyJob(m.customerId);
     expect(await bell(m)).toEqual({
       notifications: [
         {

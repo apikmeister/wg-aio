@@ -11,9 +11,8 @@ import {
   clubSessionRevokeRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { pendingEmail, sendVerifyLink } from "../auth/email-links.js";
+import { pendingEmail, refuseEmailLink, sendVerifyLink } from "../auth/email-links.js";
 import { createAuthKit } from "../auth/kit.js";
-import type { Rule } from "../auth/limits.js";
 import { meFor } from "../auth/logins.js";
 import { createOtpStore } from "../auth/otp.js";
 import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
@@ -27,34 +26,29 @@ import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { maskPhone } from "../phone.js";
-import { HOUR } from "../time.js";
-import { mayEdit, memberCustomerId } from "./member.js";
+import { customerLogin, mayEdit, memberCustomerId, ownCustomer } from "./member.js";
 
 type Ctx = Context<AppEnv>;
 type Fields = { [K in (typeof PROFILE_FIELDS)[number]]?: (typeof customer.$inferSelect)[K] | undefined };
 const PROFILE_FIELDS = ["name", "messageLanguage"] as const;
-const EMAIL_LOGIN: Rule = { limit: 5, windowMs: HOUR };
 // adding an email never answers faster than this, whoever has the address
 const EMAIL_FLOOR_MS = 250;
 
 // the signed-in Customer's own details, sign-in methods and sessions
 export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const kit = createAuthKit(config, deps);
-  const { db, clock, audit, outbox, limiter, bucket, auditCtx } = kit;
+  const { db, clock, audit, outbox, auditCtx } = kit;
   const otp = createOtpStore(db, config.authSecret);
 
   async function profileOf(c: Ctx) {
     const auth = c.get("auth");
-    const [me] = await db
-      .select()
-      .from(customer)
-      .where(eq(customer.id, memberCustomerId(c)));
+    const me = await ownCustomer(db, c);
     const [row] = await db.select().from(login).where(eq(login.id, auth.login.id));
     return {
       me: meFor(row!, "club"),
-      name: me!.name,
-      phone: me!.phone,
-      messageLanguage: me!.messageLanguage,
+      name: me.name,
+      phone: me.phone,
+      messageLanguage: me.messageLanguage,
       email: row!.email ? { address: row!.email, verified: row!.emailVerifiedAt !== null } : null,
       pendingEmail: await pendingEmail(db, row!.id, clock.realNow()),
       hasPassword: row!.passwordHash !== null,
@@ -105,11 +99,8 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
   app.openapi(clubPhoneCodeRoute, async (c) => {
     if (!mayEdit(c)) return problem(c, 404, "not-found");
     const { phone } = c.req.valid("json");
-    const [me] = await db
-      .select()
-      .from(customer)
-      .where(eq(customer.id, memberCustomerId(c)));
-    if (me!.phone === phone) return problem(c, 409, "same-phone");
+    const me = await ownCustomer(db, c);
+    if (me.phone === phone) return problem(c, 409, "same-phone");
     const now = clock.realNow();
     const refused = await refuseOtp(kit, c, phone, now);
     if (refused) return refused;
@@ -119,10 +110,10 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     await outbox.send({
       channel: "sms",
       toAddress: phone,
-      toCustomerId: me!.id,
-      language: me!.messageLanguage,
+      toCustomerId: me.id,
+      language: me.messageLanguage,
       event: "auth.change_phone_otp",
-      body: render("otp", me!.messageLanguage, { code }),
+      body: render("otp", me.messageLanguage, { code }),
     });
     return c.json({ resendInSeconds: OTP_RESEND.windowMs / 1000 }, 202);
   });
@@ -183,18 +174,13 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     }
 
     const now = clock.realNow();
-    const check = [bucket("email:login", signedIn.id), EMAIL_LOGIN] as const;
-    const wait = await limiter.waitFor([check], now);
-    if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
-    await limiter.hitAll([check], now);
+    const limited = await refuseEmailLink(kit, c, signedIn.id, now);
+    if (limited) return limited;
 
-    const [me] = await db
-      .select()
-      .from(customer)
-      .where(eq(customer.id, memberCustomerId(c)));
-    const asker = { loginId: signedIn.id, customerId: me!.id, language: me!.messageLanguage };
+    const { messageLanguage: language } = await ownCustomer(db, c);
+    const to = { origin: config.origins.club, language };
     const floor = new Promise((r) => setTimeout(r, EMAIL_FLOOR_MS));
-    await Promise.all([floor, sendVerifyLink(kit, asker, email, { origin: config.origins.club }, now)]);
+    await Promise.all([floor, sendVerifyLink(kit, customerLogin(c), email, to, now)]);
     return c.body(null, 202);
   });
 }
