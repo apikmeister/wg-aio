@@ -30,6 +30,7 @@ export * from "./rewards.js";
 export * from "./run-due.js";
 export * from "./security.js";
 export * from "./settings.js";
+export * from "./settings-tables.js";
 export * from "./showroom.js";
 export * from "./staff.js";
 export * from "./uploads.js";

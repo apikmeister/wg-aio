@@ -2645,6 +2645,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/bays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every Bay at every Branch, active or not */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bays */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BaysSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Adds the listed Bays without an id and changes those with one; the rest keep theirs. A Bay is never deleted, only deactivated, and not while it still has Bay time to come. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BaysSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved, with the new Bays' ids */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bays: components["schemas"]["BayRow"][];
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch (unknown-branch) or Bay (unknown-bay), a code already used at the Branch (bay-code-taken), a Bay with Bay time to come can't be deactivated or change type (bay-in-use), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/customers/{id}/black-invite": {
         parameters: {
             query?: never;
@@ -3287,6 +3403,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/branch-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each Branch's opening hours for each weekday */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Opening hours */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchHoursSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets the listed weekdays' opening hours; the rest keep theirs. Bookings already made keep their Bay time; new ones follow the new hours. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BranchHoursSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchHoursSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch (unknown-branch), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/branch-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Services each Branch offers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Services offered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchServicesSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets exactly which Services each listed Branch offers; unlisted Branches keep theirs. A Service can't be dropped from a Branch while a Booking to come there still has it. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BranchServicesSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchServicesSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch (unknown-branch) or Service (unknown-service), a Booking to come still has a dropped Service (service-in-use), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/showroom/buyer-lookup": {
         parameters: {
             query?: never;
@@ -3357,6 +3701,120 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/care-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Care Reminder interval in use */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Interval */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareReminderSetting"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets the Care Reminder interval for Jobs collected from now on. Reminders already set keep their due date. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CareReminderSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareReminderSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3755,6 +4213,60 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/closed-dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public holidays and Branch closed dates. The Owner sees and edits them all; a Branch Manager sees those that close their Branch and edits only its own closed dates. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Closed dates */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClosedDates"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or neither the Owner nor a Branch Manager */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8686,6 +9198,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/durations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every Size Class duration of each Service priced by Size Class */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Durations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DurationsSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets the duration of each listed Service at each listed Size Class; the rest keep theirs. Bookings already made keep the durations they were made with. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DurationsSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DurationsSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A Service isn't priced by Size Class (unknown-rate), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/showroom/enquiries/{id}/close": {
         parameters: {
             query?: never;
@@ -11078,7 +11704,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Every Size Class price of each Service priced by Size Class */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Prices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PricesSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         /** Sets the price of each listed Service at each listed Size Class; the rest keep theirs. Bookings already made keep the prices they were made at. Needs the password re-entered first. */
         put: {
             parameters: {
@@ -11526,6 +12190,285 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/closed-dates/branches/{branchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces one Branch's own closed dates with this list. Public holidays and other Branches are left alone, and Bookings already made stay where they are. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    branchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BranchClosedDatesSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchClosedDatesSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or neither the Owner nor this Branch's Manager */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A public holiday already closes the Branch that day (already-closed), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/closed-dates/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the public holidays with this list. Branch closed dates are left alone, and Bookings already made stay where they are. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PublicHolidaysSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicHolidaysSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch (unknown-branch), a Branch already has its own closed date that day (already-closed), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Rewards catalogue, active or not, with the Services a Reward can cover */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rewards */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RewardsSettingView"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Adds the listed Rewards without an id and changes those with one; the rest keep theirs. A Reward is never deleted, only deactivated, and Vouchers already got keep what they cover. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RewardsSetting"];
+                };
+            };
+            responses: {
+                /** @description Saved, with the new Rewards' ids */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rewards: components["schemas"]["RewardRow"][];
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Reward (unknown-reward) or Service (unknown-service), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -14746,6 +15689,21 @@ export interface components {
              */
             demoAt: string;
         };
+        BaysSettingView: {
+            branches: components["schemas"]["BranchRef"][];
+            bays: components["schemas"]["BayRow"][];
+        };
+        BayRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @example G2 */
+            code: string;
+            /** @enum {string} */
+            type: "wash" | "general" | "film";
+            active: boolean;
+        };
         BlackInvite: {
             /** @enum {string} */
             tier: "black";
@@ -15005,6 +15963,42 @@ export interface components {
             keepInsideCutoff: boolean;
             keepOnNoShow: boolean;
         };
+        BranchHoursSettingView: {
+            branches: components["schemas"]["BranchRef"][];
+            hours: components["schemas"]["BranchDayHours"][];
+        };
+        BranchDayHours: {
+            /** Format: uuid */
+            branchId: string;
+            /** @description 0 is Sunday */
+            weekday: number;
+            /**
+             * @description Malaysia time, HH:MM
+             * @example 09:30
+             */
+            opensAt: string | null;
+            /**
+             * @description Malaysia time, HH:MM
+             * @example 09:30
+             */
+            closesAt: string | null;
+        };
+        BranchServicesSettingView: {
+            branches: components["schemas"]["BranchRef"][];
+            services: components["schemas"]["SettingsService"][];
+            offers: components["schemas"]["BranchOffer"][];
+        };
+        SettingsService: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: components["schemas"]["Translated"];
+        };
+        BranchOffer: {
+            /** Format: uuid */
+            branchId: string;
+            serviceIds: string[];
+        };
         BuyerLookup: {
             /** @enum {string} */
             status: "found";
@@ -15041,6 +16035,10 @@ export interface components {
         };
         BuyerLookupBody: {
             phone: components["schemas"]["Phone"];
+        };
+        /** @description How long after collection a Ceramic Coating's Care Reminder falls due */
+        CareReminderSetting: {
+            months: number;
         };
         CheckInJob: {
             job: components["schemas"]["AdminJob"];
@@ -15178,6 +16176,21 @@ export interface components {
             method: "duitnow_qr" | "fpx" | "card";
             /** @enum {string} */
             outcome: "success" | "failure";
+        };
+        ClosedDates: {
+            /** @description By date */
+            closedDates: components["schemas"]["ClosedDateView"][];
+        };
+        ClosedDateView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            kind: "public_holiday" | "branch";
+            branch: components["schemas"]["BranchRef"] & (Record<string, never> | null);
+            reason: components["schemas"]["Translated"];
+            editable: boolean;
         };
         ClubBranches: {
             branches: components["schemas"]["ClubBranch"][];
@@ -16302,6 +17315,17 @@ export interface components {
             /** Format: date-time */
             sentAt: string;
         };
+        DurationsSettingView: {
+            services: components["schemas"]["SettingsService"][];
+            rates: components["schemas"]["DurationRate"][];
+        };
+        DurationRate: {
+            /** Format: uuid */
+            serviceId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            durationMin: number;
+        };
         HealthResponse: {
             /** @enum {string} */
             status: "ok";
@@ -16858,6 +17882,10 @@ export interface components {
             sizeClass: "S" | "M" | "L" | "XL";
             priceSen: number;
         };
+        PricesSettingView: {
+            services: components["schemas"]["SettingsService"][];
+            rates: components["schemas"]["PriceRate"][];
+        };
         PublicBookingTerms: {
             version: number;
             body: components["schemas"]["Translated"];
@@ -16953,6 +17981,85 @@ export interface components {
             };
             cutoffHours: number;
             depositRule: components["schemas"]["TermsDepositRule"];
+        };
+        BaysSetting: {
+            bays: components["schemas"]["BayEdit"][];
+        };
+        BayEdit: components["schemas"]["BayRow"] & {
+            /**
+             * Format: uuid
+             * @description Null for a new Bay
+             */
+            id?: string | null;
+        };
+        BranchClosedDatesSetting: {
+            dates: {
+                /** Format: date */
+                date: string;
+                reason: {
+                    en: string;
+                    ms?: string;
+                    "zh-CN"?: string;
+                };
+            }[];
+        };
+        BranchHoursSetting: {
+            hours: components["schemas"]["BranchDayHours"][];
+        };
+        BranchServicesSetting: {
+            offers: components["schemas"]["BranchOffer"][];
+        };
+        DurationsSetting: {
+            rates: components["schemas"]["DurationRate"][];
+        };
+        PublicHolidaysSetting: {
+            holidays: {
+                /** Format: date */
+                date: string;
+                /** Format: uuid */
+                branchId: string | null;
+                reason: {
+                    en: string;
+                    ms?: string;
+                    "zh-CN"?: string;
+                };
+            }[];
+        };
+        RewardRow: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            company: "wg_detailing" | "wg_automotives";
+            name: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
+            description: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
+            pointsCost: number;
+            covers: components["schemas"]["RewardCovers"];
+            active: boolean;
+        };
+        /** @description A value off the bill, or one Service */
+        RewardCovers: {
+            valueSen: number;
+        } | {
+            /** Format: uuid */
+            serviceId: string;
+        };
+        RewardsSetting: {
+            rewards: components["schemas"]["RewardEdit"][];
+        };
+        RewardEdit: components["schemas"]["RewardRow"] & {
+            /**
+             * Format: uuid
+             * @description Null for a new Reward
+             */
+            id?: string | null;
         };
         RefundRequestView: {
             /** Format: uuid */
@@ -17051,6 +18158,10 @@ export interface components {
         RefundRejectBody: {
             password: string;
             reason: string;
+        };
+        RewardsSettingView: {
+            services: components["schemas"]["SettingsService"][];
+            rewards: components["schemas"]["RewardRow"][];
         };
         RunDueResponse: {
             /** @enum {string} */
