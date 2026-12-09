@@ -36,8 +36,10 @@ export type ClubPoints = Json<"/api/club/points", "get">;
 export type ClubTier = Json<"/api/club/tier", "get">;
 export type ClubRewards = Json<"/api/club/rewards", "get">;
 export type ClubReward = ClubRewards["rewards"][number];
-export type RewardRedeemed = Created<"/api/club/rewards/{id}/redeem">;
-export type ClubVoucher = RewardRedeemed["voucher"];
+// the generator types the nullable name oddly, so it's spelled out here
+export type ClubVoucher = Omit<Json<"/api/club/vouchers", "get">["vouchers"][number], "name"> & {
+  name: Named | null;
+};
 
 type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 

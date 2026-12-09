@@ -24,7 +24,10 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
   const usable = voucher.status === "active";
 
   return (
-    <article aria-labelledby={id} className={`${panelCard} border ${usable ? "border-border" : "border-dashed border-border"}`}>
+    <article
+      aria-labelledby={id}
+      className={`${panelCard} border ${usable ? "border-border" : "border-dashed border-border"}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 id={id} className={`wg-display font-semibold break-words ${usable ? "" : "text-muted"}`}>
           {name}
