@@ -108,6 +108,12 @@ function PointsCard({ home }: { home: ClubHome }) {
         <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           {t("seePoints")}
         </Link>
+        <Link href="/rewards" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          {t("getRewards")}
+        </Link>
+        <Link href="/vouchers" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          {t("vouchers")}
+        </Link>
         <Link href="/tier" className={buttonVariants({ variant: "ghost", size: "sm" })}>
           {t("seeTier")}
         </Link>

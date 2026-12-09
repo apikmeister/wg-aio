@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/", label: "home" },
   { href: "/book", label: "book" },
   { href: "/garage", label: "garage" },
+  { href: "/rewards", label: "rewards" },
   { href: "/quotes", label: "quotations" },
 ] as const;
 
@@ -15,17 +16,21 @@ const LINKS = [
 const inFlow = (path: string) =>
   path === "/book" || path === "/quotes/new" || path === "/garage/new" || path.startsWith("/pay/");
 
-const isCurrent = (path: string, href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
+// the wallet sits under Rewards
+const isCurrent = (path: string, href: string) =>
+  path === href || (href !== "/" && path.startsWith(`${href}/`)) || (href === "/rewards" && path === "/vouchers");
 
 const BACK_HOME = ["/points", "/tier"];
 
-// a Vehicle's page and adding one lead back to the Garage; the other flows, a Booking and the pages above go Home
+// a Vehicle's page and adding one lead back to the Garage, the wallet to Rewards; the other flows, a Booking and the pages above go Home
 const backFrom = (path: string) =>
   path.startsWith("/garage/")
     ? ({ href: "/garage", label: "backToGarage" } as const)
-    : inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
-      ? ({ href: "/", label: "back" } as const)
-      : null;
+    : path === "/vouchers"
+      ? ({ href: "/rewards", label: "backToRewards" } as const)
+      : inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
+        ? ({ href: "/", label: "back" } as const)
+        : null;
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
@@ -47,13 +52,13 @@ export function ClubBottomNav() {
       aria-label={t("label")}
       className="wg-bottom-bar sticky z-10 border-t border-separator bg-background/95 backdrop-blur"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {LINKS.map(({ href, label }) => (
-          <li key={href}>
+          <li key={href} className="min-w-0">
             <Link
               href={href}
               aria-current={isCurrent(path, href) ? "page" : undefined}
-              className="flex justify-center px-1 py-3 text-center text-sm font-semibold text-muted aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              className="flex justify-center px-0.5 py-3 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted sm:text-sm aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {t(label)}
             </Link>
