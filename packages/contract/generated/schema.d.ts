@@ -15756,7 +15756,7 @@ export interface components {
              * @description What became of the Referral code, when one was given
              * @enum {string}
              */
-            referral?: "applied" | "unknown-code" | "own-code" | "already-referred" | "after-first-job";
+            referral?: "applied" | "not-at-signup" | "unknown-code" | "own-code" | "already-referred" | "after-first-job";
         };
         OtpVerifyBody: {
             phone: components["schemas"]["Phone"];

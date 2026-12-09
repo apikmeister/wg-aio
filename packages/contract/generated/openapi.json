@@ -7060,6 +7060,7 @@
                 "type": "string",
                 "enum": [
                   "applied",
+                  "not-at-signup",
                   "unknown-code",
                   "own-code",
                   "already-referred",

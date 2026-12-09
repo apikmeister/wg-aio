@@ -152,6 +152,7 @@ export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"
 export const REFERRAL_STATUSES = ["waiting_first_job", "rewarded"] as const;
 export const REFERRAL_OUTCOMES = [
   "applied",
+  "not-at-signup",
   "unknown-code",
   "own-code",
   "already-referred",

@@ -26,20 +26,25 @@ export const meFor = (row: LoginRow, site: "club" | "admin") => ({
 async function keptLogin(tx: Pick<Db, "select" | "insert">, phone: string, language: Language | undefined) {
   const kept = (await customerByPhone(tx, phone))!;
   const [theirs] = await tx.select().from(login).where(eq(login.customerId, kept.id)).for("update");
-  if (theirs) return theirs.disabledAt ? undefined : theirs;
+  if (theirs) return theirs.disabledAt ? undefined : { row: theirs, joined: false };
   const [created] = await tx
     .insert(login)
     .values({ phone: kept.phone, customerId: kept.id, uiLanguage: language ?? kept.messageLanguage })
     .onConflictDoNothing()
     .returning();
-  return created;
+  return created && { row: created, joined: true };
 }
 
-// the Login for a verified phone, claiming or creating its Customer as needed
-export async function loginForPhone(db: Db, phone: string, language: Language | undefined, now: Date) {
+// the Login for a verified phone, and whether this sign-in signed its Customer up
+export async function loginForPhone(
+  db: Db,
+  phone: string,
+  language: Language | undefined,
+  now: Date,
+): Promise<{ row: LoginRow; joined: boolean } | undefined> {
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(login).where(eq(login.phone, phone)).for("update");
-    if (existing?.customerId && !existing.disabledAt) return existing;
+    if (existing?.customerId && !existing.disabledAt) return { row: existing, joined: false };
 
     let [record] = await tx.select().from(customer).where(eq(customer.phone, phone)).for("update");
     if (record?.mergedIntoId) return keptLogin(tx, phone, language);
@@ -56,12 +61,12 @@ export async function loginForPhone(db: Db, phone: string, language: Language | 
         .set({ customerId: record!.id })
         .where(eq(login.id, existing.id))
         .returning();
-      return linked;
+      return linked && { row: linked, joined: true };
     }
     const [created] = await tx
       .insert(login)
       .values({ phone, customerId: record!.id, uiLanguage: language ?? record!.messageLanguage })
       .returning();
-    return created;
+    return created && { row: created, joined: true };
   });
 }

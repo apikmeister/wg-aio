@@ -157,14 +157,17 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     if (wait > 0) return problem(c, 429, "locked", { retryAfterSeconds: wait });
 
     const result = await otp.check(phone, "sign_in", code, now);
-    const row = result.ok ? await loginForPhone(db, phone, language, await clock.now()) : undefined;
-    if (!row) {
+    const found = result.ok ? await loginForPhone(db, phone, language, await clock.now()) : undefined;
+    if (!found) {
       await countFailure(c, checks, "club", null, now);
       return problem(c, 401, "wrong-code", { attemptsLeft: result.ok ? 0 : result.attemptsLeft });
     }
     await limiter.clear(checks[0]![0]!);
+    const { row, joined } = found;
     const me = await startSession(c, row, "club", now);
     if (!referral) return c.json(me, 200);
+    // a code only counts on the sign-in that signs the Customer up
+    if (!joined) return c.json({ ...me, referral: "not-at-signup" as const }, 200);
     const who = { loginId: row.id, customerId: row.customerId!, phone };
     return c.json({ ...me, referral: await captureReferral(kit, who, referral, auditCtx(c)) }, 200);
   });

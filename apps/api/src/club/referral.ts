@@ -26,8 +26,9 @@ export async function captureReferral(
     // the same lock the first collection takes, so a Referral can't slip in beside it
     const me = await lockCustomer(tx, who.customerId);
     const [referrer] = await tx.select().from(customer).where(eq(customer.referralCode, given.code.toUpperCase()));
+    const mine = referrer && (referrer.id === me.id || referrer.mergedIntoId === me.id || referrer.phone === who.phone);
+    if (mine) return "own-code";
     if (!referrer || referrer.mergedIntoId) return "unknown-code";
-    if (referrer.id === me.id || referrer.phone === who.phone) return "own-code";
     if (me.referredByCustomerId) return "already-referred";
     if (me.firstJobCollectedAt) return "after-first-job";
 
