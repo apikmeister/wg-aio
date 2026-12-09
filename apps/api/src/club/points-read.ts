@@ -24,6 +24,38 @@ const HISTORY = 100;
 // the same window as the first expiry reminder
 const EXPIRING_DAYS = 30;
 
+type Reader = Pick<Db, "select">;
+type CustomerRow = typeof customer.$inferSelect;
+
+export async function heldPoints(db: Reader, customerId: string, now: Date) {
+  const [held] = await db
+    .select({ points: sql<number>`coalesce(sum(${pointsHoldLot.points}), 0)::int` })
+    .from(pointsHoldLot)
+    .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
+    .where(and(eq(pointsHold.customerId, customerId), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
+  return held!.points;
+}
+
+export const recentMovements = (db: Reader, customerId: string) =>
+  db
+    .select({ m: pointsMovement, companyName: company.displayName })
+    .from(pointsMovement)
+    .innerJoin(company, eq(company.id, pointsMovement.companyId))
+    .where(eq(pointsMovement.customerId, customerId))
+    .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
+    .limit(HISTORY);
+
+export const tierHistory = (db: Reader, customerId: string) =>
+  db
+    .select()
+    .from(tierChange)
+    .where(eq(tierChange.customerId, customerId))
+    .orderBy(desc(tierChange.at), desc(tierChange.createdAt));
+
+// when a Black invite still holds the Tier, the day it runs out
+export const blackHeldUntil = (me: CustomerRow, now: Date) =>
+  me.tier === "black" && me.blackInvitedUntil && me.blackInvitedUntil > now ? me.blackInvitedUntil : null;
+
 async function pointsView(db: Db, customerId: string, now: Date) {
   const [me] = await db.select().from(customer).where(eq(customer.id, customerId));
   const mine = eq(pointsLot.customerId, customerId);
@@ -46,18 +78,8 @@ async function pointsView(db: Db, customerId: string, now: Date) {
     .select({ points: sql<number>`coalesce(sum(${pointsLot.remaining}), 0)::int` })
     .from(pointsLot)
     .where(and(mine, eq(pointsLot.status, "frozen")));
-  const [held] = await db
-    .select({ points: sql<number>`coalesce(sum(${pointsHoldLot.points}), 0)::int` })
-    .from(pointsHoldLot)
-    .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
-    .where(and(eq(pointsHold.customerId, customerId), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
-  const movements = await db
-    .select({ m: pointsMovement, companyName: company.displayName })
-    .from(pointsMovement)
-    .innerJoin(company, eq(company.id, pointsMovement.companyId))
-    .where(eq(pointsMovement.customerId, customerId))
-    .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
-    .limit(HISTORY);
+  const onHold = await heldPoints(db, customerId, now);
+  const movements = await recentMovements(db, customerId);
 
   const debt = Math.max(0, -me!.pointsBalance);
   const language = me!.messageLanguage;
@@ -67,7 +89,7 @@ async function pointsView(db: Db, customerId: string, now: Date) {
     spendable: free.reduce((s, l) => s + l.free, 0),
     pendingTotal: me!.pointsPending,
     pending: pending.map((p) => ({ points: p.points, availableAt: p.at.toISOString() })),
-    onHold: held!.points,
+    onHold,
     frozen: frozen!.points,
     expiringSoon: expiring.map((p) => ({ points: p.points, expiresAt: p.at.toISOString() })),
     debt,
@@ -90,17 +112,13 @@ async function tierView(db: Db, customerId: string, now: Date) {
   const rules = await tierRules(db);
   const qualifying = await qualifyingAt(db, customerId, now);
   const above = rules.find((r) => tierOrder(r.tier) === tierOrder(me!.tier) + 1);
-  const changes = await db
-    .select()
-    .from(tierChange)
-    .where(eq(tierChange.customerId, customerId))
-    .orderBy(desc(tierChange.at), desc(tierChange.createdAt));
+  const changes = await tierHistory(db, customerId);
   const unseen = changes.find((c) => !c.seenAt && tierOrder(c.toTier) > tierOrder(c.fromTier));
-  const held = me!.tier === "black" && me!.blackInvitedUntil && me!.blackInvitedUntil > now;
+  const heldUntil = blackHeldUntil(me!, now);
   return {
     tier: me!.tier,
     qualifying,
-    heldUntil: held ? me!.blackInvitedUntil!.toISOString() : null,
+    heldUntil: heldUntil?.toISOString() ?? null,
     next: above
       ? { tier: above.tier, threshold: above.threshold, needed: Math.max(0, above.threshold - qualifying) }
       : null,

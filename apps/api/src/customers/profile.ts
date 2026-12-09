@@ -1,34 +1,19 @@
-import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CustomerProfile, Translated } from "@wg/contract";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
+import { blackHeldUntil, heldPoints, recentMovements, tierHistory } from "../club/points-read.js";
 import { qualifyingAt } from "../club/tiers.js";
 import { garageOf } from "../customers.js";
 import type { Db } from "../db/client.js";
-import {
-  branch,
-  company,
-  customer,
-  job,
-  login,
-  pointsHold,
-  pointsHoldLot,
-  pointsLot,
-  pointsMovement,
-  reward,
-  tierChange,
-  vehicle,
-  voucher,
-} from "../db/schema/index.js";
+import { branch, company, customer, job, login, pointsLot, reward, vehicle, voucher } from "../db/schema/index.js";
 import { mytIso } from "../time.js";
+import type { CustomerRow } from "./merge.js";
 
 type Reader = Pick<Db, "select">;
-type Row = typeof customer.$inferSelect;
 type Profile = z.infer<typeof CustomerProfile>;
-
-const MOVEMENTS = 100;
 
 async function loginStatus(db: Reader, customerId: string): Promise<Profile["login"]> {
   const [row] = await db.select().from(login).where(eq(login.customerId, customerId));
@@ -57,30 +42,19 @@ async function jobsOf(db: Reader, actor: Actor, customerId: string) {
   }));
 }
 
-async function pointsOf(db: Reader, me: Row, now: Date): Promise<Profile["points"]> {
+async function pointsOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile["points"]> {
   const lots = await db
     .select({ lot: pointsLot, companyName: company.displayName })
     .from(pointsLot)
     .innerJoin(company, eq(company.id, pointsLot.companyId))
     .where(eq(pointsLot.customerId, me.id))
     .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id));
-  const movements = await db
-    .select({ m: pointsMovement, companyName: company.displayName })
-    .from(pointsMovement)
-    .innerJoin(company, eq(company.id, pointsMovement.companyId))
-    .where(eq(pointsMovement.customerId, me.id))
-    .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
-    .limit(MOVEMENTS);
-  const [held] = await db
-    .select({ points: sql<number>`coalesce(sum(${pointsHoldLot.points}), 0)::int` })
-    .from(pointsHoldLot)
-    .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
-    .where(and(eq(pointsHold.customerId, me.id), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
+  const movements = await recentMovements(db, me.id);
   return {
     balance: me.pointsBalance,
     pending: me.pointsPending,
     debt: Math.max(0, -me.pointsBalance),
-    onHold: held!.points,
+    onHold: await heldPoints(db, me.id, now),
     lots: lots.map(({ lot: l, companyName }) => ({
       id: l.id,
       category: l.category,
@@ -107,17 +81,13 @@ async function pointsOf(db: Reader, me: Row, now: Date): Promise<Profile["points
   };
 }
 
-async function tierOf(db: Reader, me: Row, now: Date): Promise<Profile["tier"]> {
-  const history = await db
-    .select()
-    .from(tierChange)
-    .where(eq(tierChange.customerId, me.id))
-    .orderBy(desc(tierChange.at), desc(tierChange.createdAt));
-  const held = me.tier === "black" && me.blackInvitedUntil && me.blackInvitedUntil > now;
+async function tierOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile["tier"]> {
+  const history = await tierHistory(db, me.id);
+  const heldUntil = blackHeldUntil(me, now);
   return {
     tier: me.tier,
     qualifying: await qualifyingAt(db, me.id, now),
-    heldUntil: held ? mytIso(me.blackInvitedUntil!) : null,
+    heldUntil: heldUntil && mytIso(heldUntil),
     history: history.map((h) => ({ fromTier: h.fromTier, toTier: h.toTier, reason: h.reason, at: mytIso(h.at) })),
   };
 }
@@ -141,7 +111,7 @@ async function vouchersOf(db: Reader, customerId: string) {
 }
 
 // everything Front Desk, a Branch Manager or the Owner sees when they open a Customer
-export async function customerProfile(db: Reader, actor: Actor, me: Row, now: Date): Promise<Profile> {
+export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow, now: Date): Promise<Profile> {
   const [kept] = me.mergedIntoId
     ? await db.select({ id: customer.id, name: customer.name }).from(customer).where(eq(customer.id, me.mergedIntoId))
     : [];
