@@ -5983,6 +5983,9 @@
           },
           "pointsShort": {
             "type": "integer"
+          },
+          "canGet": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5992,7 +5995,8 @@
           "description",
           "pointsCost",
           "covers",
-          "pointsShort"
+          "pointsShort",
+          "canGet"
         ],
         "additionalProperties": false
       },

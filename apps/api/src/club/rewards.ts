@@ -43,15 +43,19 @@ async function rewardsView(db: Reader, customerId: string, now: Date) {
     debt,
     voucherMonths,
     notice: VOUCHER_NOTICE,
-    rewards: rows.map(({ r, company: c, serviceName }) => ({
-      id: r.id,
-      company: c,
-      name: r.name as Text,
-      description: r.description as Text,
-      pointsCost: r.pointsCost,
-      covers: coversView(r.voucherValueSen, { id: r.serviceId, name: serviceName }),
-      pointsShort: Math.max(0, r.pointsCost - spendable),
-    })),
+    rewards: rows.map(({ r, company: c, serviceName }) => {
+      const pointsShort = Math.max(0, r.pointsCost - spendable);
+      return {
+        id: r.id,
+        company: c,
+        name: r.name as Text,
+        description: r.description as Text,
+        pointsCost: r.pointsCost,
+        covers: coversView(r.voucherValueSen, { id: r.serviceId, name: serviceName }),
+        pointsShort,
+        canGet: pointsShort === 0 && debt === 0,
+      };
+    }),
   };
 }
 
