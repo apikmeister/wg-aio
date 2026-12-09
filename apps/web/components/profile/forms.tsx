@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
@@ -16,10 +17,25 @@ import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { SIX_DIGITS } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
+import type { SignedInSite } from "@/lib/site";
 import { PROFILE_KEY } from "./queries";
-import type { StaffMe, StaffProfile } from "./queries";
+import type { StaffMe } from "./queries";
 
-export function PasswordChange() {
+type PasswordBody = { currentPassword?: string; newPassword: string };
+
+const savePassword = (site: SignedInSite, body: PasswordBody) =>
+  site === "club" ? api.PUT("/api/club/profile/password", { body }) : api.PUT("/api/admin/profile/password", { body });
+
+// a Login with no password yet sets one without a current one
+export function PasswordChange({
+  site,
+  hasPassword = true,
+  profileKey,
+}: {
+  site: SignedInSite;
+  hasPassword?: boolean;
+  profileKey: QueryKey;
+}) {
   const t = useTranslations("profile.password");
   const passwordFailure = usePasswordFailure();
   const queryClient = useQueryClient();
@@ -27,13 +43,17 @@ export function PasswordChange() {
   const [next, setNext] = useState("");
 
   const change = useMutation({
-    mutationFn: () =>
-      dataOrThrow(api.PUT("/api/admin/profile/password", { body: { currentPassword: current, newPassword: next } })),
+    mutationFn: async () => {
+      await dataOrThrow(
+        savePassword(site, hasPassword ? { currentPassword: current, newPassword: next } : { newPassword: next }),
+      );
+      return { first: !hasPassword };
+    },
     onSuccess: () => {
       setCurrent("");
       setNext("");
       // the other sessions are gone now
-      void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
+      void queryClient.invalidateQueries({ queryKey: profileKey });
     },
   });
   const failure = passwordFailure(change.error, "newPassword");
@@ -44,31 +64,40 @@ export function PasswordChange() {
   };
 
   return (
-    <Panel title={t("title")} body={t("lead")} live={false}>
+    <Panel title={t("title")} body={t(hasPassword ? "lead" : "setLead")} live={false}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <TextField value={current} onChange={setCurrent}>
-          <Label>{t("current")}</Label>
-          <Input type="password" autoComplete="current-password" />
-        </TextField>
+        {hasPassword && (
+          <TextField value={current} onChange={setCurrent}>
+            <Label>{t("current")}</Label>
+            <Input type="password" autoComplete="current-password" />
+          </TextField>
+        )}
         <NewPasswordField label={t("new")} value={next} onChange={setNext} failure={failure} />
         {!failure && <ScreenProblem error={change.error} messages="profile.password" />}
-        {change.isSuccess && <Done>{t("changed")}</Done>}
+        {change.data && <Done>{t(change.data.first ? "set" : "changed")}</Done>}
         <Button
           type="submit"
           variant="primary"
           className="self-start"
           isPending={change.isPending}
-          isDisabled={!current || !next}
+          isDisabled={(hasPassword && !current) || !next}
         >
-          {t("change")}
+          {t(hasPassword ? "change" : "setPassword")}
         </Button>
       </form>
     </Panel>
   );
 }
 
-// marks what the Login has saved; the sidebar switch may have painted this browser the other way
-export function Preferences({ me }: { me: StaffMe }) {
+type PrefsBody = { uiLanguage: Locale } | { theme: Theme };
+
+const savePrefs = (site: SignedInSite, body: PrefsBody) =>
+  site === "club"
+    ? api.PUT("/api/club/profile/preferences", { body })
+    : api.PUT("/api/admin/profile/preferences", { body });
+
+// marks what the Login has saved; on admin the sidebar switch may have painted this browser the other way
+export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: StaffMe; profileKey: QueryKey }) {
   const t = useTranslations("profile.prefs");
   const tTheme = useTranslations("theme");
   const tLanguage = useTranslations("language");
@@ -77,10 +106,9 @@ export function Preferences({ me }: { me: StaffMe }) {
   const apply = useApplySavedPrefs();
 
   const save = useMutation({
-    mutationFn: (body: { uiLanguage: Locale } | { theme: Theme }) =>
-      dataOrThrow(api.PUT("/api/admin/profile/preferences", { body })),
+    mutationFn: (body: PrefsBody) => dataOrThrow(savePrefs(site, body)),
     onSuccess: (saved) => {
-      queryClient.setQueryData<StaffProfile>(PROFILE_KEY, (p) => p && { ...p, me: saved });
+      queryClient.setQueryData<{ me: StaffMe }>(profileKey, (p) => p && { ...p, me: saved });
       apply(saved);
     },
   });
@@ -94,7 +122,7 @@ export function Preferences({ me }: { me: StaffMe }) {
         onChange={(theme) => save.mutate({ theme })}
         options={(["light", "dark"] as const).map((v) => ({ value: v, label: tTheme(v) }))}
       />
-      {painted !== me.theme && (
+      {site === "admin" && painted !== me.theme && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted">{t("differs")}</p>
           <Button

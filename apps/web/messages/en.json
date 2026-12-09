@@ -1430,7 +1430,9 @@
       "everywhereLead": "Ends every session you have, here and in WG Club, this one included.",
       "problems": {
         "not-found": "That session has already ended."
-      }
+      },
+      "clubLead": "Every browser signed in to WG Club as you.",
+      "clubEverywhereLead": "Ends every session you have, this one included. You'll sign in again with your phone."
     },
     "password": {
       "title": "Password",
@@ -1440,8 +1442,12 @@
       "change": "Change password",
       "changed": "Password changed. Your other sessions were signed out.",
       "problems": {
-        "wrong-password": "That isn't your current password."
-      }
+        "wrong-password": "That isn't your current password.",
+        "current-password-required": "Enter your current password."
+      },
+      "setLead": "Set a password to sign in with your verified email as well as your phone. Setting it signs you out of every other session.",
+      "setPassword": "Set password",
+      "set": "Password set. Your other sessions were signed out."
     },
     "prefs": {
       "title": "Theme and language",

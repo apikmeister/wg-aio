@@ -1431,7 +1431,9 @@
       "everywhereLead": "Menamatkan setiap sesi anda, di sini dan di WG Club, termasuk sesi ini.",
       "problems": {
         "not-found": "Sesi itu sudah tamat."
-      }
+      },
+      "clubLead": "Setiap pelayar yang log masuk ke WG Club sebagai anda.",
+      "clubEverywhereLead": "Menamatkan setiap sesi anda, termasuk sesi ini. Anda akan log masuk semula dengan telefon anda."
     },
     "password": {
       "title": "Kata laluan",
@@ -1441,8 +1443,12 @@
       "change": "Tukar kata laluan",
       "changed": "Kata laluan ditukar. Sesi anda yang lain telah dilog keluar.",
       "problems": {
-        "wrong-password": "Itu bukan kata laluan semasa anda."
-      }
+        "wrong-password": "Itu bukan kata laluan semasa anda.",
+        "current-password-required": "Masukkan kata laluan semasa anda."
+      },
+      "setLead": "Tetapkan kata laluan untuk log masuk dengan e-mel anda yang disahkan selain telefon anda. Menetapkannya akan melog keluar anda daripada setiap sesi lain.",
+      "setPassword": "Tetapkan kata laluan",
+      "set": "Kata laluan ditetapkan. Sesi anda yang lain telah dilog keluar."
     },
     "prefs": {
       "title": "Tema dan bahasa",

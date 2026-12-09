@@ -1431,7 +1431,9 @@
       "everywhereLead": "结束您的所有会话，包括这里、WG Club 以及当前会话。",
       "problems": {
         "not-found": "该会话已经结束。"
-      }
+      },
+      "clubLead": "以你的身份登录 WG Club 的所有浏览器。",
+      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。"
     },
     "password": {
       "title": "密码",
@@ -1441,8 +1443,12 @@
       "change": "更改密码",
       "changed": "密码已更改。您的其他会话已退出登录。",
       "problems": {
-        "wrong-password": "这不是您当前的密码。"
-      }
+        "wrong-password": "这不是您当前的密码。",
+        "current-password-required": "请输入当前密码。"
+      },
+      "setLead": "设置密码后，除手机外也可用已验证的邮箱登录。设置后，你的其他会话都会退出登录。",
+      "setPassword": "设置密码",
+      "set": "密码已设置。你的其他会话已退出登录。"
     },
     "prefs": {
       "title": "主题和语言",
