@@ -158,6 +158,12 @@ describe("the Member home", () => {
     expect(backend.callsTo("GET /api/club/notifications")[0]?.query.get("limit")).toBe("1");
   });
 
+  it("reads out a large unread count the way the reader writes numbers", async () => {
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 1234 }) });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("link", { name: "Notifications, 1,234 unread" })).toBeTruthy();
+  });
+
   it("has a plain bell once everything is read, or if the count doesn't load", async () => {
     backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 0 }) });
     renderInApp(<MemberHome />);

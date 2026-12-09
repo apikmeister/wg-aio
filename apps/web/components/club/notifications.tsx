@@ -60,6 +60,7 @@ export function NotificationsScreen() {
   });
 
   const unread = query.data?.pages[0]?.unread ?? 0;
+  const language = query.data?.pages[0]?.language;
   const busy = readOne.isPending || readAll.isPending;
 
   return (
@@ -97,6 +98,7 @@ export function NotificationsScreen() {
               <Row
                 key={n.id}
                 note={n}
+                language={language}
                 busy={busy}
                 pending={readOne.isPending && readOne.variables === n.id}
                 onRead={() => readOne.mutate(n.id)}
@@ -110,13 +112,16 @@ export function NotificationsScreen() {
   );
 }
 
+// the text is in the Customer's message language, which can differ from the screen's
 function Row({
   note,
+  language,
   busy,
   pending,
   onRead,
 }: {
   note: ClubNotification;
+  language: string | undefined;
   busy: boolean;
   pending: boolean;
   onRead: () => void;
@@ -128,7 +133,9 @@ function Row({
   return (
     <li className="flex flex-col gap-2 p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className={`min-w-0 text-sm break-words ${unread ? "font-semibold" : "text-muted"}`}>{note.text}</p>
+        <p lang={language} className={`min-w-0 text-sm break-words ${unread ? "font-semibold" : "text-muted"}`}>
+          {note.text}
+        </p>
         {unread && (
           <Chip size="sm" color="accent" variant="soft" className="shrink-0">
             {t("unread")}
@@ -139,7 +146,11 @@ function Row({
       {(href || unread) && (
         <div className="flex flex-wrap gap-2">
           {href && (
-            <Link href={href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            <Link
+              href={href}
+              onClick={unread ? onRead : undefined}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
               {t("open")}
             </Link>
           )}
@@ -167,7 +178,7 @@ export function Bell() {
   return (
     <Link
       href="/notifications"
-      aria-label={unread > 0 ? t("bellUnread", { count: unread }) : t("title")}
+      aria-label={unread > 0 ? t("bellUnread", { count: formatCount(unread, locale) }) : t("title")}
       className={`${buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })} relative shrink-0`}
     >
       <BellIcon />

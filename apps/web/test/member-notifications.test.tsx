@@ -80,6 +80,38 @@ describe("the Notifications page", () => {
     expect(screen.getByText("All read")).toBeTruthy();
   });
 
+  it("marks each message's text with the language the server wrote it in", async () => {
+    bell({
+      language: "ms",
+      notifications: [{ ...notificationsBody().notifications[0]!, text: "Kereta anda sedia untuk diambil." }],
+    });
+    renderInApp(<NotificationsScreen />);
+    const rows = within(await list()).getAllByRole("listitem");
+    expect(within(rows[0]!).getByText("Kereta anda sedia untuk diambil.").getAttribute("lang")).toBe("ms");
+    expect(within(rows[0]!).getByText("Unread").closest("[lang]")?.getAttribute("lang")).not.toBe("ms");
+  });
+
+  it("marks a message as read when it's opened", async () => {
+    backend.on("POST /api/club/notifications/{id}/read", { status: 204 });
+    renderInApp(<NotificationsScreen />);
+    const rows = within(await list()).getAllByRole("listitem");
+
+    fireEvent.click(within(rows[1]!).getByRole("link", { name: "Open" }));
+
+    await waitFor(() => expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(1));
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")[0]?.path).toBe(
+      `/api/club/notifications/${NOTE.points}/read`,
+    );
+  });
+
+  it("doesn't mark an already-read message again when it's opened", async () => {
+    renderInApp(<NotificationsScreen />);
+    const rows = within(await list()).getAllByRole("listitem");
+    fireEvent.click(within(rows[2]!).getByRole("link", { name: "Open" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(0);
+  });
+
   it("shows why marking failed, and keeps the message unread", async () => {
     backend.on("POST /api/club/notifications/{id}/read", problemReply("not-found", 404));
     renderInApp(<NotificationsScreen />);
