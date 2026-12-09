@@ -7,6 +7,7 @@ import type { Login as Actor } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
 import { blackHeldUntil, heldPoints, recentMovements, tierHistory } from "../club/points-read.js";
 import { qualifyingAt } from "../club/tiers.js";
+import { counterTarget, shownStatus } from "../club/vouchers.js";
 import { garageOf } from "../customers.js";
 import type { Db } from "../db/client.js";
 import { branch, company, customer, job, login, pointsLot, reward, vehicle, voucher } from "../db/schema/index.js";
@@ -93,7 +94,7 @@ async function tierOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile["
   };
 }
 
-async function vouchersOf(db: Reader, customerId: string) {
+async function vouchersOf(db: Reader, customerId: string, now: Date) {
   const rows = await db
     .select({ v: voucher, name: reward.name, companyName: company.displayName })
     .from(voucher)
@@ -104,7 +105,7 @@ async function vouchersOf(db: Reader, customerId: string) {
   return rows.map(({ v, name, companyName }) => ({
     id: v.id,
     kind: v.kind,
-    status: v.status,
+    status: shownStatus(v, now),
     name: name as z.infer<typeof Translated> | null,
     company: { id: v.companyId, name: companyName },
     expiresAt: mytIso(v.expiresAt),
@@ -117,11 +118,8 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     ? await db.select({ id: customer.id, name: customer.name }).from(customer).where(eq(customer.id, me.mergedIntoId))
     : [];
   const live = !me.mergedIntoId;
-  // a Voucher is cancelled at the actor's own counter, as the cancel route does
-  const counter = { branchId: actor.branchId, customerId: me.id };
-  const cancelVoucher =
-    live &&
-    can(actor, "voucher.cancel", { customerId: me.id, ...(actor.branchId ? { branchId: actor.branchId } : {}) }).ok;
+  const counter = counterTarget(actor, me.id);
+  const cancelVoucher = live && can(actor, "voucher.cancel", counter).ok;
   return {
     id: me.id,
     name: me.name,
@@ -133,13 +131,14 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     jobs: await jobsOf(db, actor, me.id),
     points: await pointsOf(db, me, now),
     tier: await tierOf(db, me, now),
-    vouchers: await vouchersOf(db, me.id),
+    vouchers: await vouchersOf(db, me.id, now),
     approvers: cancelVoucher ? await pinApprovers(db, counter) : [],
     can: {
       adjust: live && holdsPermission(actor, "points.adjust"),
       merge: live && holdsPermission(actor, "customer.merge"),
       inviteBlack: live && holdsPermission(actor, "tier.inviteBlack"),
       cancelVoucher,
+      qualifyingAdjustment: live && can(actor, "points.adjust.approve", { customerId: me.id }).ok,
     },
   };
 }

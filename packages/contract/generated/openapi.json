@@ -6908,13 +6908,18 @@
               },
               "cancelVoucher": {
                 "type": "boolean"
+              },
+              "qualifyingAdjustment": {
+                "type": "boolean",
+                "description": "May mark an adjustment as counting toward Tier"
               }
             },
             "required": [
               "adjust",
               "merge",
               "inviteBlack",
-              "cancelVoucher"
+              "cancelVoucher",
+              "qualifyingAdjustment"
             ],
             "additionalProperties": false,
             "description": "What the signed-in Login may start from here"

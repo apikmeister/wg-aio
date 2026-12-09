@@ -77,8 +77,8 @@ export async function verifyManagerPin(
 }
 
 // the managers whose PIN would approve an action at this Branch, or the Owner's own screen when there's none
-export async function pinApprovers(db: Pick<Db, "select">, target: { branchId: string | null; customerId: string }) {
-  const { branchId, customerId } = target;
+export async function pinApprovers(db: Pick<Db, "select">, target: { branchId?: string; customerId: string }) {
+  const { branchId } = target;
   const managers = await db
     .select()
     .from(login)
@@ -97,7 +97,7 @@ export async function pinApprovers(db: Pick<Db, "select">, target: { branchId: s
   return managers
     .filter((m) => {
       const who = actorFor(m);
-      return who && can(who, "managerPin.approve", { ...(branchId ? { branchId } : {}), customerId }).ok;
+      return who && can(who, "managerPin.approve", target).ok;
     })
     .map((m) => ({ id: m.id, name: m.staffDisplayName ?? "" }));
 }

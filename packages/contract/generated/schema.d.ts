@@ -13761,6 +13761,8 @@ export interface components {
                 merge: boolean;
                 inviteBlack: boolean;
                 cancelVoucher: boolean;
+                /** @description May mark an adjustment as counting toward Tier */
+                qualifyingAdjustment: boolean;
             };
         };
         CustomerJob: {
