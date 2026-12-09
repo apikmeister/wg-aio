@@ -2488,7 +2488,7 @@
       "version": "Versi {n}",
       "inForce": "Berkuat kuasa",
       "published": "Diterbitkan {time}",
-      "cutoff": "Had masa {hours} jam sebelum slot",
+      "cutoff": "Had masa {hours} jam sebelum Tempahan",
       "accepted": "Diterima pada {bookingCount} Tempahan oleh {customerCount} Pelanggan",
       "rule": {
         "refundBeforeCutoff": {
@@ -2505,13 +2505,13 @@
         }
       },
       "emptyTitle": "Belum ada Terma Tempahan",
-      "emptyBody": "Pelanggan tidak boleh menempah sehingga ada versi untuk diterima. Terbitkan versi pertama di bawah.",
+      "emptyBody": "Terbitkan versi pertama di bawah. Sehingga itu, Pelanggan menempah tanpa menerima sebarang terma.",
       "newTitle": "Terbitkan versi baharu",
       "newLead": "Ini bermula daripada versi terbaharu. Ubah apa yang perlu, dalam setiap bahasa.",
       "firstLead": "Tulis terma dalam setiap bahasa.",
       "bodyIn": "Terma dalam {language}",
       "bodyNeeded": "Tulis terma dalam bahasa ini.",
-      "cutoffLabel": "Had masa (jam sebelum slot)",
+      "cutoffLabel": "Had masa (jam sebelum Tempahan)",
       "cutoffHint": "Jam penuh, dari 1 hingga 168.",
       "depositRule": "Peraturan Deposit",
       "ruleLabel": {

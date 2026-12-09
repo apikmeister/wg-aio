@@ -2487,7 +2487,7 @@
       "version": "Version {n}",
       "inForce": "In force",
       "published": "Published {time}",
-      "cutoff": "Cut-off {hours, plural, one {# hour} other {# hours}} before the slot",
+      "cutoff": "Cut-off {hours, plural, one {# hour} other {# hours}} before the Booking",
       "accepted": "Accepted on {bookingCount} {bookings, plural, one {Booking} other {Bookings}} by {customerCount} {customers, plural, one {Customer} other {Customers}}",
       "rule": {
         "refundBeforeCutoff": {
@@ -2504,13 +2504,13 @@
         }
       },
       "emptyTitle": "No Booking Terms yet",
-      "emptyBody": "Customers can't book until there's a version to accept. Publish the first one below.",
+      "emptyBody": "Publish the first version below. Until then, Customers book without accepting any terms.",
       "newTitle": "Publish a new version",
       "newLead": "This starts from the newest version. Change what you need, in every language.",
       "firstLead": "Write the terms in every language.",
       "bodyIn": "Terms in {language}",
       "bodyNeeded": "Write the terms in this language.",
-      "cutoffLabel": "Cut-off (hours before the slot)",
+      "cutoffLabel": "Cut-off (hours before the Booking)",
       "cutoffHint": "Whole hours, from 1 to 168.",
       "depositRule": "Deposit rule",
       "ruleLabel": {

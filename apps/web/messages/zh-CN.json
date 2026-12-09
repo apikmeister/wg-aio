@@ -2488,7 +2488,7 @@
       "version": "第 {n} 版",
       "inForce": "现行版本",
       "published": "发布于 {time}",
-      "cutoff": "预约时段前 {hours} 小时截止",
+      "cutoff": "预约前 {hours} 小时截止",
       "accepted": "{bookingCount} 个预约、{customerCount} 位客户已接受",
       "rule": {
         "refundBeforeCutoff": {
@@ -2505,13 +2505,13 @@
         }
       },
       "emptyTitle": "尚无预约条款",
-      "emptyBody": "在有可接受的版本之前，客户无法预约。请在下方发布第一版。",
+      "emptyBody": "请在下方发布第一版。在此之前，客户预约时无需接受任何条款。",
       "newTitle": "发布新版本",
       "newLead": "以最新版本为起点。按需修改，每种语言都要更新。",
       "firstLead": "请用每种语言填写条款。",
       "bodyIn": "{language}条款",
       "bodyNeeded": "请填写此语言的条款。",
-      "cutoffLabel": "截止时间（预约时段前的小时数）",
+      "cutoffLabel": "截止时间（预约前的小时数）",
       "cutoffHint": "整数小时，1 至 168。",
       "depositRule": "订金规则",
       "ruleLabel": {

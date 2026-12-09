@@ -8,9 +8,9 @@ type Versions = {
 type Club = { referralPoints: number; deposits: { bookingFixedSen: number } };
 
 const EN =
-  "Your Deposit is refunded if you cancel at least 48 hours before your slot. Later, or if you don't come, it's kept.";
+  "Your Deposit is refunded if you cancel at least 48 hours before your Booking. Later, or if you don't come, it's kept.";
 const MS =
-  "Deposit dipulangkan jika anda membatalkan sekurang-kurangnya 48 jam sebelum slot. Selepas itu, atau jika tidak hadir, ia disimpan.";
+  "Deposit dipulangkan jika anda membatalkan sekurang-kurangnya 48 jam sebelum tempahan. Selepas itu, atau jika tidak hadir, ia disimpan.";
 const ZH = "如在预约时间至少 48 小时前取消，订金将退还。之后取消或未到场，订金不予退还。";
 
 // new terms and WG Club numbers would change every other spec's story, so back to the seed afterwards
@@ -37,7 +37,7 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await publish.getByRole("textbox", { name: "Terms in English" }).fill(EN);
   await publish.getByRole("textbox", { name: "Terms in Bahasa Melayu" }).fill(MS);
   await publish.getByRole("textbox", { name: "Terms in 中文" }).fill(ZH);
-  await publish.getByRole("spinbutton", { name: "Cut-off (hours before the slot)" }).fill("48");
+  await publish.getByRole("spinbutton", { name: "Cut-off (hours before the Booking)" }).fill("48");
   await publish.getByLabel("Your password").fill(PERSONA_PASSWORD);
   await publish.getByRole("button", { name: "Publish version 3" }).click();
 
@@ -45,7 +45,7 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await expect(versions).toHaveCount(3);
   await expect(versions.first()).toContainText("Version 3");
   await expect(versions.first()).toContainText("In force");
-  await expect(versions.first()).toContainText("Cut-off 48 hours before the slot");
+  await expect(versions.first()).toContainText("Cut-off 48 hours before the Booking");
   await expect(versions.nth(1)).not.toContainText("In force");
 
   const published = await readFromPage<Versions>(owner, admin("/api/admin/settings/booking-terms"));

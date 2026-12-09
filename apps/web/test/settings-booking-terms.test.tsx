@@ -73,7 +73,7 @@ describe("Booking Terms settings", () => {
     expect(within(newest!).getByRole("heading", { name: "Version 2" })).toBeTruthy();
     expect(within(newest!).getByText("In force")).toBeTruthy();
     expect(within(newest!).getByText("Accepted on 12 Bookings by 9 Customers")).toBeTruthy();
-    expect(within(newest!).getByText("Cut-off 24 hours before the slot")).toBeTruthy();
+    expect(within(newest!).getByText("Cut-off 24 hours before the Booking")).toBeTruthy();
     expect(within(newest!).getByText("Terms v2 in English.")).toBeTruthy();
 
     expect(within(oldest!).getByRole("heading", { name: "Version 1" })).toBeTruthy();
@@ -99,7 +99,7 @@ describe("Booking Terms settings", () => {
     fill(form, "Terms in English", "Cancel 48 hours ahead for your Deposit back.");
     fill(form, "Terms in Bahasa Melayu", "Batal 48 jam lebih awal untuk Deposit dipulangkan.");
     fill(form, "Terms in 中文", "提前 48 小时取消可退还订金。");
-    fireEvent.change(within(form).getByRole("spinbutton", { name: "Cut-off (hours before the slot)" }), {
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Cut-off (hours before the Booking)" }), {
       target: { value: "48" },
     });
     fireEvent.click(within(form).getByRole("checkbox", { name: "Keep the Deposit on a no-show" }));
@@ -227,7 +227,7 @@ describe("Booking Terms settings", () => {
     fill(form, "Terms in English", "First terms.");
     fill(form, "Terms in Bahasa Melayu", "Terma pertama.");
     fill(form, "Terms in 中文", "第一版条款。");
-    fireEvent.change(within(form).getByRole("spinbutton", { name: "Cut-off (hours before the slot)" }), {
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Cut-off (hours before the Booking)" }), {
       target: { value: "24" },
     });
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
