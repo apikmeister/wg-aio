@@ -9,7 +9,7 @@ import { branch, carSale, customer, job, listing, login, refundRequest, vehicle 
 import { micros } from "../http/cursor.js";
 import { carTitle } from "../showroom/lookups.js";
 import { mytIso } from "../time.js";
-import { clawedBy, earnedLot, paymentsOf, refundsBy } from "./subject.js";
+import { clawedBack, earnedLot, paymentsOf, refundOf, refundsBy } from "./refund-of.js";
 
 type Reader = Pick<Db, "select">;
 
@@ -59,18 +59,18 @@ export function visibleTo(actor: Actor) {
 
 export async function refundView(db: Reader, actor: Actor, row: Row) {
   const { r } = row;
-  const subject = { jobId: r.jobId, carSaleId: r.carSaleId };
+  const of = refundOf(r);
   const [money, lot, refunds, clawed] = await Promise.all([
-    paymentsOf(db, subject),
-    earnedLot(db, subject),
+    paymentsOf(db, of),
+    earnedLot(db, of),
     refundsBy(db, r.id),
-    clawedBy(db, r.id),
+    clawedBack(db, eq(refundRequest.id, r.id)),
   ]);
   const open = r.status === "open";
   const mayDecide = open && can(actor, "refund.approve", { customerId: row.customer.id }).ok;
   return {
     id: r.id,
-    kind: r.jobId ? ("job" as const) : ("car_sale" as const),
+    kind: of.kind,
     job: row.job?.id ? { id: row.job.id, code: row.job.code } : null,
     carSale: row.sale?.id && row.car ? { id: row.sale.id, car: carTitle(row.car) } : null,
     customer: row.customer,
