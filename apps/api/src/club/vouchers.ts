@@ -1,11 +1,16 @@
+import type { OpenAPIHono } from "@hono/zod-openapi";
 import { eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import QRCode from "qrcode";
 import type { z } from "zod";
+import { clubVouchersRoute } from "@wg/contract";
 import type { Translated } from "@wg/contract";
+import type { AppEnv, Deps } from "../app.js";
 import { keyed, sha256 } from "../auth/tokens.js";
+import type { Config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { company, reward, service, voucher } from "../db/schema/index.js";
+import { memberCustomerId } from "./member.js";
 
 type Reader = Pick<Db, "select">;
 export type Text = z.infer<typeof Translated>;
@@ -41,7 +46,7 @@ type Row = Awaited<ReturnType<typeof selectVouchers>>[number];
 const byExpiry = (a: Row, b: Row) => a.v.expiresAt.getTime() - b.v.expiresAt.getTime() || a.v.id.localeCompare(b.v.id);
 
 // usable ones first, soonest expiry first, then the rest latest first
-export async function wallet(db: Reader, secret: string, customerId: string, now: Date) {
+async function wallet(db: Reader, secret: string, customerId: string, now: Date) {
   const rows = await selectVouchers(db, eq(voucher.customerId, customerId));
   const open = rows.filter((r) => usable(r.v, now)).sort(byExpiry);
   const closed = rows.filter((r) => !usable(r.v, now)).sort((a, b) => byExpiry(b, a));
@@ -64,4 +69,10 @@ export async function voucherView({ v, rewardName, company: c, serviceName }: Ro
       ? await QRCode.toString(tokenFor(secret, v.id), { type: "svg", errorCorrectionLevel: "M", margin: 2 })
       : null,
   };
+}
+
+export function walletRoutes(app: OpenAPIHono<AppEnv>, config: Config, { db, clock }: Deps) {
+  app.openapi(clubVouchersRoute, async (c) =>
+    c.json({ vouchers: await wallet(db, config.authSecret, memberCustomerId(c), await clock.now()) }, 200),
+  );
 }
