@@ -1,9 +1,9 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { CACHE_DATA_SETS } from "@wg/contract";
+import { ACCESS_COOKIE } from "@/lib/server/access";
 import { serverApi } from "@/lib/server/api";
-import type { Caller } from "@/lib/server/api";
 import { serverEnv } from "@/lib/server/env";
 import { CLIENT_IP_HEADER } from "@/lib/server/forward";
 import type { Loaded } from "@/lib/public-site";
@@ -20,10 +20,12 @@ class Unread extends Error {
   }
 }
 
-async function caller(): Promise<Caller> {
+// in Demo Mode the backend wants the visitor's access cookie, even for public reads
+async function backend() {
   const ip = (await headers()).get(CLIENT_IP_HEADER);
   if (!ip) throw new Error("page request without a client IP");
-  return { env: serverEnv(), site: "root", ip };
+  const access = (await cookies()).get(ACCESS_COOKIE)?.value;
+  return serverApi({ env: serverEnv(), site: "root", ip }, access ? `${ACCESS_COOKIE}=${access}` : null);
 }
 
 async function read<T>(api: Api, call: (api: Api) => Promise<Answer<T>>): Promise<T> {
@@ -44,7 +46,7 @@ function settle<T>(work: Promise<T>): Promise<Loaded<T>> {
 
 // the same for every visitor, so kept until the backend says it changed
 async function cached<T>(name: string, sets: DataSet[], locale: Locale, call: (api: Api) => Promise<Answer<T>>) {
-  const api = serverApi(await caller());
+  const api = await backend();
   const tags = sets.map((set) => `${set}:${locale}`);
   return settle(unstable_cache(() => read(api, call), ["public", name, locale], { tags })());
 }
@@ -59,4 +61,4 @@ export const loadListings = (locale: Locale) =>
   cached("listings", ["listings"], locale, (api) => api.GET("/api/public/listings"));
 
 // never cached: "Open now" has to follow the Demo Clock
-export const loadClock = async () => settle(read(serverApi(await caller()), (api) => api.GET("/api/public/clock")));
+export const loadClock = async () => settle(read(await backend(), (api) => api.GET("/api/public/clock")));

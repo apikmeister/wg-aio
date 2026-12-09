@@ -15,10 +15,13 @@ import {
 } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
-const request = vi.hoisted(() => ({ locale: "en" }));
+const request = vi.hoisted(() => ({ locale: "en", cookies: {} as Record<string, string> }));
 vi.mock("next/headers", () => ({
   headers: async () => ({ get: (name: string) => ({ "x-wg-client-ip": "203.0.113.7" })[name] ?? null }),
-  cookies: async () => ({ get: () => undefined, has: () => false }),
+  cookies: async () => ({
+    get: (name: string) => (name in request.cookies ? { name, value: request.cookies[name] } : undefined),
+    has: (name: string) => name in request.cookies,
+  }),
 }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => request.locale }));
 
@@ -50,6 +53,7 @@ afterAll(async () => {
 beforeEach(() => {
   backend.reset();
   dataCache.clear();
+  request.cookies = {};
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url });
   backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
@@ -65,6 +69,16 @@ async function renderHome(locale: "en" | "ms" | "zh-CN" = "en") {
 }
 
 describe("the header and hero", () => {
+  it("passes the visitor's Demo Mode access on to every read and nothing else from their cookies", async () => {
+    request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
+    await renderHome();
+    const reads = ["catalogue", "branches", "listings", "clock"].flatMap((r) =>
+      backend.callsTo(`GET /api/public/${r}`),
+    );
+    expect(reads).toHaveLength(4);
+    for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+
   it("leads with WG's tagline, the three Branches and the two ways in", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
