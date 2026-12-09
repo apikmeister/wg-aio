@@ -2645,6 +2645,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/customers/{id}/black-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Owner invites a Customer to Black, held for 12 months from now. Sending it again renews it. Never on the Owner's own Customer. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Invited */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlackInvite"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The record was merged into another */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/board": {
         parameters: {
             query?: never;
@@ -6204,7 +6287,59 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Find Customers by name, phone or plate. Phones come back masked; the actor's own Customer is left out. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Part of a name, a phone number or a plate */
+                    q: string;
+                    /** @description Defaults to 20 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matching Customers, best name match first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerSearchResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or a role without the full Customer view */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Create a Customer for a phone nobody has yet. They start on Silver with their own Referral code. */
         post: {
@@ -6276,6 +6411,80 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8226,6 +8435,177 @@ export interface paths {
                 };
                 /** @description The Listing is sold */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a Customer Merge would move to the record kept, and anything blocking it */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The record that's kept */
+                    survivorId: string;
+                    /** @description The record merged into it */
+                    otherId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MergePreview"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not a Branch Manager or the Owner, or either record is the actor's own */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge two Customer records after password re-entry. The record kept gets the other's Vehicles, history, Lots (with their expiry) and Debt; the other points to it from then on. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MergeBody"];
+                };
+            };
+            responses: {
+                /** @description Merged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MergeResult"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not a Branch Manager or the Owner, either record is the actor's own, or a wrong password */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Blocked: a Points hold, an open Refund Request or a record already merged */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Locked after too many wrong passwords */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11422,6 +11802,13 @@ export interface components {
             };
             /** @enum {string} */
             refusal?: "other-branch" | "own-customer";
+            blockers?: components["schemas"]["MergeBlocker"][];
+        };
+        MergeBlocker: {
+            /** @enum {string} */
+            reason: "points_on_hold" | "refund_open" | "already_merged";
+            /** Format: uuid */
+            customerId: string;
         };
         AdjustmentDecideBody: {
             /** @enum {string} */
@@ -12106,6 +12493,15 @@ export interface components {
              * @description The Demo Clock's time then; the same as realAt outside Demo Mode
              */
             demoAt: string;
+        };
+        BlackInvite: {
+            /** @enum {string} */
+            tier: "black";
+            /**
+             * Format: date-time
+             * @description 12 months on the Demo Clock
+             */
+            heldUntil: string;
         };
         Board: {
             /**
@@ -12919,6 +13315,200 @@ export interface components {
             /** @enum {string} */
             messageLanguage: "en" | "ms" | "zh-CN";
         };
+        CustomerProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description In full, for Call and WhatsApp */
+            phone: string;
+            /** @enum {string} */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            mergedInto: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            login: {
+                /** @enum {string} */
+                status: "unclaimed" | "active" | "disabled";
+                email: string | null;
+                emailVerified: boolean;
+            };
+            garage: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+                /** @enum {string} */
+                sizeClass: "S" | "M" | "L" | "XL";
+            }[];
+            /** @description Every Branch's, latest first */
+            jobs: components["schemas"]["CustomerJob"][];
+            points: {
+                balance: number;
+                pending: number;
+                debt: number;
+                onHold: number;
+                /** @description Soonest expiry first, closed ones included */
+                lots: components["schemas"]["CustomerLot"][];
+                /** @description Newest first */
+                movements: components["schemas"]["CustomerMovement"][];
+            };
+            tier: {
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+                /** @description Qualifying Points over the last 12 months */
+                qualifying: number;
+                /**
+                 * Format: date-time
+                 * @description When an invited Black ends
+                 */
+                heldUntil: string | null;
+                history: {
+                    /** @enum {string} */
+                    fromTier: "silver" | "gold" | "platinum" | "black";
+                    /** @enum {string} */
+                    toTier: "silver" | "gold" | "platinum" | "black";
+                    /** @enum {string} */
+                    reason: "qualifying_up" | "monthly_check" | "black_invite" | "merge";
+                    /**
+                     * Format: date-time
+                     * @description MYT, written with its +08:00 offset
+                     */
+                    at: string;
+                }[];
+            };
+            vouchers: components["schemas"]["CustomerVoucher"][];
+            /** @description What the signed-in Login may start from here */
+            can: {
+                adjust: boolean;
+                merge: boolean;
+                inviteBlack: boolean;
+            };
+        };
+        CustomerJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            collectedAt: string | null;
+            /** @description True at a Branch the actor can't act on */
+            readOnly: boolean;
+        };
+        CustomerLot: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new" | "goodwill" | "correction" | "compensation" | "data_migration" | "voucher_cancelled" | "refund_return" | "merge_in";
+            /** @description The issuing Company */
+            company: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            amount: number;
+            remaining: number;
+            /** @enum {string} */
+            status: "pending" | "available" | "frozen" | "closed";
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            earnedAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            availableAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            expiresAt: string;
+            qualifying: boolean;
+            /**
+             * Format: uuid
+             * @description The Lot a returned or merged-in Lot was made from
+             */
+            originLotId: string | null;
+        };
+        CustomerMovement: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "earn" | "spend" | "expire" | "clawback" | "adjust" | "return" | "merge" | "debt_repayment";
+            /** @enum {string} */
+            category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new" | "detailing_checkout" | "car_purchase_discount" | "reward_redemption" | "scheduled_expiry" | "job_refund" | "car_sale_cancellation" | "goodwill" | "correction" | "compensation" | "data_migration" | "voucher_cancelled" | "refund_return" | "merge_out" | "merge_in" | "debt_repayment";
+            points: number;
+            balanceAfter: number;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            at: string;
+            company: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            reason: string | null;
+        };
+        CustomerVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            /** @enum {string} */
+            status: "active" | "used" | "cancelled" | "expired";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            company: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            expiresAt: string;
+        };
+        CustomerSearchResult: {
+            customers: components["schemas"]["CustomerSearchItem"][];
+        };
+        CustomerSearchItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Always masked, like +60 11-•••• 1001 */
+            phone: string;
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            /** @description The plates in their Garage */
+            plates: string[];
+            /** @description The record this one was merged into */
+            mergedInto: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+        };
         Dashboard: {
             /** Format: date-time */
             asOf: string;
@@ -13361,6 +13951,75 @@ export interface components {
         ListingStatusBody: {
             /** @enum {string} */
             status: "draft" | "available" | "reserved";
+        };
+        MergePreview: {
+            survivor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Masked */
+                phone: string;
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+            };
+            other: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description Masked */
+                phone: string;
+                /** @enum {string} */
+                tier: "silver" | "gold" | "platinum" | "black";
+            };
+            moves: components["schemas"]["MergeMoves"];
+            /** @description Empty when the merge can go ahead */
+            blockers: components["schemas"]["MergeBlocker"][];
+        };
+        MergeMoves: {
+            vehicles: number;
+            bookings: number;
+            jobs: number;
+            vouchers: number;
+            /** @description Open Lots, each closed and made again on the record kept */
+            lots: number;
+            /** @description Spendable Points in those Lots */
+            points: number;
+            pendingPoints: number;
+            /** @description Points Debt that moves */
+            debt: number;
+            /**
+             * @description disable_other: both have a Login and the other's is disabled; move_other: only the other has one and it moves
+             * @enum {string}
+             */
+            login: "none" | "disable_other" | "move_other";
+            /** @description The other Login's email moves to the kept Login, which has none */
+            emailMoves: boolean;
+        };
+        MergeResult: {
+            /** Format: uuid */
+            survivorId: string;
+            /** Format: uuid */
+            otherId: string;
+            moved: components["schemas"]["MergeMoves"];
+        };
+        MergeBody: {
+            /**
+             * Format: uuid
+             * @description The record that's kept
+             */
+            survivorId: string;
+            /**
+             * Format: uuid
+             * @description The record merged into it
+             */
+            otherId: string;
+            /** @description Re-entered for this merge */
+            password: string;
+            /**
+             * @description The actor saw the warning
+             * @enum {boolean}
+             */
+            confirmed: true;
         };
         DetailerJob: {
             /** Format: uuid */

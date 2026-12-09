@@ -38,6 +38,38 @@ export async function drawFromLots(tx: Writer, taken: Taken[]) {
   }
 }
 
+type Repayment = Pick<
+  typeof pointsMovement.$inferInsert,
+  "customerId" | "branchId" | "actorLoginId" | "linkedType" | "linkedId" | "at"
+>;
+
+// pays Points Debt out of spendable Lots, soonest expiry first, as far as they go; the balance already counts the Debt
+export async function repayFromLots(tx: Writer, r: Repayment & { debt: number; balance: number; key: string }) {
+  const { debt, balance, key, ...movement } = r;
+  let wanted = debt;
+  for (const lot of await freeLots(tx, r.customerId, r.at)) {
+    if (wanted === 0) break;
+    const take = Math.min(lot.free, wanted);
+    wanted -= take;
+    await drawFromLots(tx, [{ lotId: lot.id, points: take }]);
+    const [owner] = await tx.select({ companyId: pointsLot.companyId }).from(pointsLot).where(eq(pointsLot.id, lot.id));
+    const [m] = await tx
+      .insert(pointsMovement)
+      .values({
+        ...movement,
+        type: "debt_repayment",
+        category: "debt_repayment",
+        points: -take,
+        balanceAfter: balance,
+        companyId: owner!.companyId,
+        sourceKey: `debt_repayment:${key}:${lot.id}`,
+      })
+      .returning({ id: pointsMovement.id });
+    await tx.insert(pointsMovementLot).values({ movementId: m!.id, lotId: lot.id, points: -take });
+  }
+  return debt - wanted;
+}
+
 type Spend = Pick<
   typeof pointsMovement.$inferInsert,
   "customerId" | "category" | "companyId" | "branchId" | "actorLoginId" | "linkedType" | "linkedId" | "at" | "sourceKey"
@@ -74,7 +106,9 @@ type LotFields = Pick<
   | "jobId"
   | "carSaleId"
   | "referralId"
+  | "voucherId"
   | "originLotId"
+  | "expiryRemindedDays"
 >;
 type MovementFields = Pick<
   typeof pointsMovement.$inferInsert,
@@ -87,7 +121,7 @@ export type Credit = {
   lot: LotFields;
   // a pending Lot only becomes spendable later
   spendable: boolean;
-  movement: MovementFields & { type: "earn" | "adjust" | "return" };
+  movement: MovementFields & { type: "earn" | "adjust" | "return" | "merge" };
   // source keys are lot:<key>, <type>:<key> and debt_repayment:<key>, so a retry is a no-op
   key: string;
   audit: AuditWriter;

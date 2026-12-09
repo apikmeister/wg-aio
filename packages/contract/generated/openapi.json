@@ -270,6 +270,12 @@
               "other-branch",
               "own-customer"
             ]
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeBlocker"
+            }
           }
         },
         "required": [
@@ -278,6 +284,28 @@
           "status",
           "traceId"
         ]
+      },
+      "MergeBlocker": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "points_on_hold",
+              "refund_open",
+              "already_merged"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "customerId"
+        ],
+        "additionalProperties": false
       },
       "AdjustmentDecideBody": {
         "type": "object",
@@ -3140,6 +3168,27 @@
           "reason",
           "realAt",
           "demoAt"
+        ],
+        "additionalProperties": false
+      },
+      "BlackInvite": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "black"
+            ]
+          },
+          "heldUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "12 months on the Demo Clock"
+          }
+        },
+        "required": [
+          "tier",
+          "heldUntil"
         ],
         "additionalProperties": false
       },
@@ -6339,6 +6388,713 @@
         ],
         "additionalProperties": false
       },
+      "CustomerProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "In full, for Call and WhatsApp"
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "mergedInto": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "login": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "unclaimed",
+                  "active",
+                  "disabled"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "emailVerified": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "status",
+              "email",
+              "emailVerified"
+            ],
+            "additionalProperties": false
+          },
+          "garage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "plate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "make": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sizeClass": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "plate",
+                "make",
+                "model",
+                "sizeClass"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerJob"
+            },
+            "description": "Every Branch's, latest first"
+          },
+          "points": {
+            "type": "object",
+            "properties": {
+              "balance": {
+                "type": "integer"
+              },
+              "pending": {
+                "type": "integer"
+              },
+              "debt": {
+                "type": "integer"
+              },
+              "onHold": {
+                "type": "integer"
+              },
+              "lots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CustomerLot"
+                },
+                "description": "Soonest expiry first, closed ones included"
+              },
+              "movements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CustomerMovement"
+                },
+                "description": "Newest first"
+              }
+            },
+            "required": [
+              "balance",
+              "pending",
+              "debt",
+              "onHold",
+              "lots",
+              "movements"
+            ],
+            "additionalProperties": false
+          },
+          "tier": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              },
+              "qualifying": {
+                "type": "integer",
+                "description": "Qualifying Points over the last 12 months"
+              },
+              "heldUntil": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When an invited Black ends"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fromTier": {
+                      "type": "string",
+                      "enum": [
+                        "silver",
+                        "gold",
+                        "platinum",
+                        "black"
+                      ]
+                    },
+                    "toTier": {
+                      "type": "string",
+                      "enum": [
+                        "silver",
+                        "gold",
+                        "platinum",
+                        "black"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "qualifying_up",
+                        "monthly_check",
+                        "black_invite",
+                        "merge"
+                      ]
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "MYT, written with its +08:00 offset"
+                    }
+                  },
+                  "required": [
+                    "fromTier",
+                    "toTier",
+                    "reason",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "tier",
+              "qualifying",
+              "heldUntil",
+              "history"
+            ],
+            "additionalProperties": false
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerVoucher"
+            }
+          },
+          "can": {
+            "type": "object",
+            "properties": {
+              "adjust": {
+                "type": "boolean"
+              },
+              "merge": {
+                "type": "boolean"
+              },
+              "inviteBlack": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "adjust",
+              "merge",
+              "inviteBlack"
+            ],
+            "additionalProperties": false,
+            "description": "What the signed-in Login may start from here"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "messageLanguage",
+          "mergedInto",
+          "login",
+          "garage",
+          "jobs",
+          "points",
+          "tier",
+          "vouchers",
+          "can"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "collectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "True at a Branch the actor can't act on"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "vehicle",
+          "start",
+          "collectedAt",
+          "readOnly"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerLot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "job_payment",
+              "car_purchase",
+              "referral_referrer",
+              "referral_new",
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration",
+              "voucher_cancelled",
+              "refund_return",
+              "merge_in"
+            ]
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The issuing Company"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "available",
+              "frozen",
+              "closed"
+            ]
+          },
+          "earnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "availableAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "qualifying": {
+            "type": "boolean"
+          },
+          "originLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The Lot a returned or merged-in Lot was made from"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "company",
+          "amount",
+          "remaining",
+          "status",
+          "earnedAt",
+          "availableAt",
+          "expiresAt",
+          "qualifying",
+          "originLotId"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "earn",
+              "spend",
+              "expire",
+              "clawback",
+              "adjust",
+              "return",
+              "merge",
+              "debt_repayment"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "job_payment",
+              "car_purchase",
+              "referral_referrer",
+              "referral_new",
+              "detailing_checkout",
+              "car_purchase_discount",
+              "reward_redemption",
+              "scheduled_expiry",
+              "job_refund",
+              "car_sale_cancellation",
+              "goodwill",
+              "correction",
+              "compensation",
+              "data_migration",
+              "voucher_cancelled",
+              "refund_return",
+              "merge_out",
+              "merge_in",
+              "debt_repayment"
+            ]
+          },
+          "points": {
+            "type": "integer"
+          },
+          "balanceAfter": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "category",
+          "points",
+          "balanceAfter",
+          "at",
+          "company",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerVoucher": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reward",
+              "welcome_ceramic"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "used",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The Reward's name; null for the welcome Voucher"
+              }
+            ]
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "name",
+          "company",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerSearchResult": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerSearchItem"
+            }
+          }
+        },
+        "required": [
+          "customers"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerSearchItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Always masked, like +60 11-•••• 1001"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "plates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The plates in their Garage"
+          },
+          "mergedInto": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The record this one was merged into"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "tier",
+          "plates",
+          "mergedInto"
+        ],
+        "additionalProperties": false
+      },
       "Dashboard": {
         "type": "object",
         "properties": {
@@ -8202,6 +8958,207 @@
         },
         "required": [
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "MergePreview": {
+        "type": "object",
+        "properties": {
+          "survivor": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Masked"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone",
+              "tier"
+            ],
+            "additionalProperties": false
+          },
+          "other": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Masked"
+              },
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "silver",
+                  "gold",
+                  "platinum",
+                  "black"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone",
+              "tier"
+            ],
+            "additionalProperties": false
+          },
+          "moves": {
+            "$ref": "#/components/schemas/MergeMoves"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeBlocker"
+            },
+            "description": "Empty when the merge can go ahead"
+          }
+        },
+        "required": [
+          "survivor",
+          "other",
+          "moves",
+          "blockers"
+        ],
+        "additionalProperties": false
+      },
+      "MergeMoves": {
+        "type": "object",
+        "properties": {
+          "vehicles": {
+            "type": "integer"
+          },
+          "bookings": {
+            "type": "integer"
+          },
+          "jobs": {
+            "type": "integer"
+          },
+          "vouchers": {
+            "type": "integer"
+          },
+          "lots": {
+            "type": "integer",
+            "description": "Open Lots, each closed and made again on the record kept"
+          },
+          "points": {
+            "type": "integer",
+            "description": "Spendable Points in those Lots"
+          },
+          "pendingPoints": {
+            "type": "integer"
+          },
+          "debt": {
+            "type": "integer",
+            "description": "Points Debt that moves"
+          },
+          "login": {
+            "type": "string",
+            "enum": [
+              "none",
+              "disable_other",
+              "move_other"
+            ],
+            "description": "disable_other: both have a Login and the other's is disabled; move_other: only the other has one and it moves"
+          },
+          "emailMoves": {
+            "type": "boolean",
+            "description": "The other Login's email moves to the kept Login, which has none"
+          }
+        },
+        "required": [
+          "vehicles",
+          "bookings",
+          "jobs",
+          "vouchers",
+          "lots",
+          "points",
+          "pendingPoints",
+          "debt",
+          "login",
+          "emailMoves"
+        ],
+        "additionalProperties": false
+      },
+      "MergeResult": {
+        "type": "object",
+        "properties": {
+          "survivorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moved": {
+            "$ref": "#/components/schemas/MergeMoves"
+          }
+        },
+        "required": [
+          "survivorId",
+          "otherId",
+          "moved"
+        ],
+        "additionalProperties": false
+      },
+      "MergeBody": {
+        "type": "object",
+        "properties": {
+          "survivorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record that's kept"
+          },
+          "otherId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record merged into it"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Re-entered for this merge"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The actor saw the warning"
+          }
+        },
+        "required": [
+          "survivorId",
+          "otherId",
+          "password",
+          "confirmed"
         ],
         "additionalProperties": false
       },
@@ -14161,6 +15118,89 @@
         }
       }
     },
+    "/api/admin/customers/{id}/black-invite": {
+      "post": {
+        "summary": "The Owner invites a Customer to Black, held for 12 months from now. Sending it again renews it. Never on the Owner's own Customer.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackInvite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record was merged into another",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/board": {
       "get": {
         "summary": "One Branch's Bays for one day, with the Bookings and Jobs on each. A Detailer sees today only.",
@@ -17720,6 +18760,155 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "Find Customers by name, phone or plate. Phones come back masked; the actor's own Customer is left out.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "description": "Part of a name, a phone number or a plate"
+            },
+            "required": true,
+            "description": "Part of a name, a phone number or a plate",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Defaults to 20"
+            },
+            "required": false,
+            "description": "Defaults to 20",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching Customers, best name match first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or a role without the full Customer view",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/{id}": {
+      "get": {
+        "summary": "A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/dashboard": {
@@ -19728,6 +20917,184 @@
           },
           "409": {
             "description": "The Listing is sold",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/merge-preview": {
+      "get": {
+        "summary": "What a Customer Merge would move to the record kept, and anything blocking it",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record that's kept"
+            },
+            "required": true,
+            "description": "The record that's kept",
+            "name": "survivorId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The record merged into it"
+            },
+            "required": true,
+            "description": "The record merged into it",
+            "name": "otherId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not a Branch Manager or the Owner, or either record is the actor's own",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/merge": {
+      "post": {
+        "summary": "Merge two Customer records after password re-entry. The record kept gets the other's Vehicles, history, Lots (with their expiry) and Debt; the other points to it from then on.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not a Branch Manager or the Owner, either record is the actor's own, or a wrong password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Blocked: a Points hold, an open Refund Request or a record already merged",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
             "content": {
               "application/problem+json": {
                 "schema": {

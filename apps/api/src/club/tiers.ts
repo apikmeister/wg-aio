@@ -32,7 +32,7 @@ export async function tierRules(db: Reader): Promise<TierRule[]> {
 export const qualifiedTier = (rules: TierRule[], qualifying: number) =>
   rules.reduce((best, r) => (qualifying >= r.threshold ? r.tier : best), rules[0]!.tier);
 
-// Points earned that count toward Tier in the 12 months up to `at`, less what was clawed back from them
+// Tier Points from the last 12 months, net of clawbacks, counting merged records by their original Lots
 export async function qualifyingAt(db: Reader, customerId: string, at: Date) {
   const from = addMonths(at, -12).toISOString();
   const to = at.toISOString();
@@ -40,12 +40,17 @@ export async function qualifyingAt(db: Reader, customerId: string, at: Date) {
     const l = sql.raw(lot);
     return sql`${l}.qualifying AND ${l}.earned_at > ${from}::timestamptz AND ${l}.earned_at <= ${to}::timestamptz`;
   };
+  const records = sql`(WITH RECURSIVE merged(id) AS (
+      SELECT ${customerId}::uuid
+      UNION SELECT c.id FROM customer c JOIN merged ON c.merged_into_id = merged.id
+    ) SELECT id FROM merged)`;
   const [row] = await db
     .select({
       points: sql<number>`(
-        COALESCE((SELECT sum(l.amount) FROM points_lot l WHERE l.customer_id = ${customerId} AND ${inWindow("l")}), 0)
+        COALESCE((SELECT sum(l.amount) FROM points_lot l
+            WHERE l.customer_id IN ${records} AND l.category <> 'merge_in' AND ${inWindow("l")}), 0)
         + COALESCE((SELECT sum(m.points) FROM points_movement m
-            WHERE m.customer_id = ${customerId} AND m.type = 'clawback' AND m.at <= ${to}::timestamptz
+            WHERE m.customer_id IN ${records} AND m.type = 'clawback' AND m.at <= ${to}::timestamptz
               AND EXISTS (SELECT 1 FROM points_movement_lot ml JOIN points_lot c ON c.id = ml.lot_id
                           WHERE ml.movement_id = m.id AND ${inWindow("c")})), 0)
       )::int`,
@@ -98,7 +103,7 @@ export async function changeTier(tx: Writer, deps: TierDeps, change: Change) {
 export async function raiseTier(
   tx: Writer,
   deps: TierDeps,
-  r: { customerId: string; from: Tier; qualifying: number; at: Date; actorLoginId: string | null },
+  r: { customerId: string; from: Tier; qualifying: number; at: Date; actorLoginId: string | null; reason?: "merge" },
 ) {
   const reached = qualifiedTier(await tierRules(tx), r.qualifying);
   if (tierOrder(reached) <= tierOrder(r.from)) return;
@@ -106,7 +111,7 @@ export async function raiseTier(
     customerId: r.customerId,
     from: r.from,
     to: reached,
-    reason: "qualifying_up",
+    reason: r.reason ?? "qualifying_up",
     at: r.at,
     actorLoginId: r.actorLoginId,
   });

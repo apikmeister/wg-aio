@@ -146,6 +146,7 @@ export const TIER_CHANGE_REASONS = ["qualifying_up", "monthly_check", "black_inv
 export const VOUCHER_KINDS = ["reward", "welcome_ceramic"] as const;
 export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as const;
 export const REFERRAL_CHANNELS = ["link", "code_at_signup", "front_desk"] as const;
+export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"] as const;
 export const REFERRAL_STATUSES = ["waiting_first_job", "rewarded"] as const;
 
 export const LISTING_STATUSES = ["draft", "available", "reserved", "sold"] as const;
