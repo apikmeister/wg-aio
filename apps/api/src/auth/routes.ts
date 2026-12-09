@@ -16,6 +16,7 @@ import {
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import type { Config } from "../config.js";
+import { captureReferral } from "../club/referral.js";
 import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
@@ -148,7 +149,7 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   });
 
   app.openapi(clubVerifyRoute, async (c) => {
-    const { phone, code, language } = c.req.valid("json");
+    const { phone, code, language, referral } = c.req.valid("json");
     const now = clock.realNow();
     const checks = signInChecks(c, phone);
 
@@ -162,7 +163,10 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
       return problem(c, 401, "wrong-code", { attemptsLeft: result.ok ? 0 : result.attemptsLeft });
     }
     await limiter.clear(checks[0]![0]!);
-    return c.json(await startSession(c, row, "club", now), 200);
+    const me = await startSession(c, row, "club", now);
+    if (!referral) return c.json(me, 200);
+    const who = { loginId: row.id, customerId: row.customerId!, phone };
+    return c.json({ ...me, referral: await captureReferral(kit, who, referral, auditCtx(c)) }, 200);
   });
 
   async function passwordSignIn(c: Ctx, site: SessionSite, identifier: string, password: string) {

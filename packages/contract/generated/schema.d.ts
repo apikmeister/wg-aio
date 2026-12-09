@@ -5923,6 +5923,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Referral link and code, who joined with it, and the Points it earned */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Referral */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubReferral"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/bookings/{id}/availability": {
         parameters: {
             query?: never;
@@ -6937,7 +7009,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. */
+        /** Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. A Referral code the rules refuse never stops the sign-in. */
         post: {
             parameters: {
                 query?: never;
@@ -6957,7 +7029,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Me"];
+                        "application/json": components["schemas"]["ClubVerified"];
                     };
                 };
                 /** @description Invalid input */
@@ -15224,6 +15296,36 @@ export interface components {
         ClubQuotationRequestList: {
             requests: components["schemas"]["ClubQuotationRequest"][];
         };
+        ClubReferral: {
+            code: components["schemas"]["ReferralCode"];
+            /**
+             * Format: uri
+             * @description The public site, which forwards to sign-up with the code filled in
+             */
+            link: string;
+            referredBy: {
+                name: string | null;
+            } | null;
+            /** @description Newest first */
+            joined: components["schemas"]["ReferredFriend"][];
+            /** @description Every Referral's Points together, Pending included */
+            pointsEarned: number;
+        };
+        /** @example K7RW2MPA */
+        ReferralCode: string;
+        ReferredFriend: {
+            /** @description Null until they give one */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            joinedAt: string;
+            /** @enum {string} */
+            status: "waiting_first_job" | "rewarded";
+            /** @description What this Referral earned the referrer, Pending included */
+            points: number;
+        };
         RewardRedeemed: {
             voucher: components["schemas"]["ClubVoucher"];
             spendable: number;
@@ -15395,11 +15497,27 @@ export interface components {
         VerifyEmailBody: {
             token: string;
         };
+        ClubVerified: components["schemas"]["Me"] & {
+            /**
+             * @description What became of the Referral code, when one was given
+             * @enum {string}
+             */
+            referral?: "applied" | "unknown-code" | "own-code" | "already-referred" | "after-first-job";
+        };
         OtpVerifyBody: {
             phone: components["schemas"]["Phone"];
             code: string;
             /** @enum {string} */
             language?: "en" | "ms" | "zh-CN";
+            /** @description Taken only before the Customer's first Job is Collected, from one referrer */
+            referral?: {
+                code: components["schemas"]["ReferralCode"];
+                /**
+                 * @description Came by a Referral link, or typed the code
+                 * @enum {string}
+                 */
+                via: "link" | "code_at_signup";
+            };
         };
         ClubVouchers: {
             vouchers: components["schemas"]["ClubVoucher"][];

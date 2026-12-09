@@ -150,6 +150,13 @@ export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as co
 export const REFERRAL_CHANNELS = ["link", "code_at_signup", "front_desk"] as const;
 export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"] as const;
 export const REFERRAL_STATUSES = ["waiting_first_job", "rewarded"] as const;
+export const REFERRAL_OUTCOMES = [
+  "applied",
+  "unknown-code",
+  "own-code",
+  "already-referred",
+  "after-first-job",
+] as const;
 
 export const LISTING_STATUSES = ["draft", "available", "reserved", "sold"] as const;
 export const ENQUIRY_STATUSES = ["open", "closed"] as const;

@@ -6055,6 +6055,96 @@
         ],
         "additionalProperties": false
       },
+      "ClubReferral": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ReferralCode"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public site, which forwards to sign-up with the code filled in"
+          },
+          "referredBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferredFriend"
+            },
+            "description": "Newest first"
+          },
+          "pointsEarned": {
+            "type": "integer",
+            "description": "Every Referral's Points together, Pending included"
+          }
+        },
+        "required": [
+          "code",
+          "link",
+          "referredBy",
+          "joined",
+          "pointsEarned"
+        ],
+        "additionalProperties": false
+      },
+      "ReferralCode": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]{8}$",
+        "example": "K7RW2MPA"
+      },
+      "ReferredFriend": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null until they give one"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_first_job",
+              "rewarded"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "description": "What this Referral earned the referrer, Pending included"
+          }
+        },
+        "required": [
+          "name",
+          "joinedAt",
+          "status",
+          "points"
+        ],
+        "additionalProperties": false
+      },
       "RewardRedeemed": {
         "type": "object",
         "properties": {
@@ -6844,6 +6934,30 @@
         ],
         "additionalProperties": false
       },
+      "ClubVerified": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Me"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "referral": {
+                "type": "string",
+                "enum": [
+                  "applied",
+                  "unknown-code",
+                  "own-code",
+                  "already-referred",
+                  "after-first-job"
+                ],
+                "description": "What became of the Referral code, when one was given"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
       "OtpVerifyBody": {
         "type": "object",
         "properties": {
@@ -6861,6 +6975,28 @@
               "ms",
               "zh-CN"
             ]
+          },
+          "referral": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/ReferralCode"
+              },
+              "via": {
+                "type": "string",
+                "enum": [
+                  "link",
+                  "code_at_signup"
+                ],
+                "description": "Came by a Referral link, or typed the code"
+              }
+            },
+            "required": [
+              "code",
+              "via"
+            ],
+            "additionalProperties": false,
+            "description": "Taken only before the Customer's first Job is Collected, from one referrer"
           }
         },
         "required": [
@@ -20260,6 +20396,68 @@
         }
       }
     },
+    "/api/club/referral": {
+      "get": {
+        "summary": "The signed-in Customer's Referral link and code, who joined with it, and the Points it earned",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Referral",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReferral"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/bookings/{id}/availability": {
       "get": {
         "summary": "The starts on one day the Booking can move to, for the same work",
@@ -21168,7 +21366,7 @@
     },
     "/api/club/auth/verify": {
       "post": {
-        "summary": "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one.",
+        "summary": "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. A Referral code the rules refuse never stops the sign-in.",
         "security": [
           {
             "apiKey": []
@@ -21190,7 +21388,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Me"
+                  "$ref": "#/components/schemas/ClubVerified"
                 }
               }
             }
