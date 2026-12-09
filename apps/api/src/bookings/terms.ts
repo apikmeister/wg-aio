@@ -24,7 +24,18 @@ export async function currentTerms(db: Pick<Db, "select">, customerId: string, n
   return { id: current.id, version: current.version, acceptedAt: accepted?.at ?? null };
 }
 
-type DepositRule = { refundBeforeCutoff?: boolean; keepInsideCutoff?: boolean; keepOnNoShow?: boolean };
+type StoredRule = { refundBeforeCutoff?: boolean; keepInsideCutoff?: boolean; keepOnNoShow?: boolean };
+
+// a no-show is always inside the cut-off
+export function depositRuleOf(stored: unknown) {
+  const rule = (stored ?? {}) as StoredRule;
+  const keepInsideCutoff = rule.keepInsideCutoff ?? true;
+  return {
+    refundBeforeCutoff: rule.refundBeforeCutoff ?? true,
+    keepInsideCutoff,
+    keepOnNoShow: rule.keepOnNoShow ?? keepInsideCutoff,
+  };
+}
 
 const DEFAULT_CUTOFF_HOURS = 24;
 
@@ -36,14 +47,12 @@ export async function bookingTerms(db: Pick<Db, "select">, termsVersionId: strin
     .where(termsVersionId ? eq(bookingTermsVersion.id, termsVersionId) : lte(bookingTermsVersion.publishedAt, now))
     .orderBy(desc(bookingTermsVersion.publishedAt))
     .limit(1);
-  const rule = (terms?.rule ?? {}) as DepositRule;
+  const rule = depositRuleOf(terms?.rule);
   const cutoffHours = terms?.cutoffHours ?? DEFAULT_CUTOFF_HOURS;
   return {
     cutoffHours,
     cutoffAt: (start: Date) => new Date(start.getTime() - cutoffHours * HOUR),
-    keepsOnCancel: (insideCutoff: boolean) =>
-      insideCutoff ? (rule.keepInsideCutoff ?? true) : !(rule.refundBeforeCutoff ?? true),
-    // a no-show is always inside the cut-off
-    keepsOnNoShow: rule.keepOnNoShow ?? rule.keepInsideCutoff ?? true,
+    keepsOnCancel: (insideCutoff: boolean) => (insideCutoff ? rule.keepInsideCutoff : !rule.refundBeforeCutoff),
+    keepsOnNoShow: rule.keepOnNoShow,
   };
 }

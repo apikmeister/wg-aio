@@ -18,6 +18,7 @@ export const SETTING_DEFAULTS = {
   "tier.black.multiplier": 2,
   "lock.job_days": 7,
   "lock.car_days": 14,
+  "earn.detailing_points_per_rm": 1,
   "earn.car_rm_per_point": 100,
   "car_discount.cap_sen": 200000,
   "voucher.months": 6,
@@ -31,9 +32,12 @@ export const SETTING_DEFAULTS = {
   "deposit.quotation_pct": 30,
 } as const;
 
-type Key = keyof typeof SETTING_DEFAULTS;
+export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
-export async function numberSettings<K extends Key>(db: Pick<Db, "select">, keys: K[]): Promise<Record<K, number>> {
+export async function numberSettings<K extends SettingKey>(
+  db: Pick<Db, "select">,
+  keys: K[],
+): Promise<Record<K, number>> {
   const rows = await db.select().from(setting).where(inArray(setting.key, keys));
   const out = {} as Record<K, number>;
   for (const key of keys) {

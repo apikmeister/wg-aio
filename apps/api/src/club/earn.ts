@@ -149,11 +149,12 @@ export async function earnOnCollect(tx: Writer, deps: EarnDeps, { bill, now, act
   const { job } = bill;
   const me = await lockCustomer(tx, job.customerId);
   const rule = (await tierRules(tx)).find((r) => r.tier === me.tier)!;
-  const settings = await numberSettings(tx, ["lock.job_days", "referral.points"]);
+  const settings = await numberSettings(tx, ["lock.job_days", "referral.points", "earn.detailing_points_per_rm"]);
   const availableAt = new Date(now.getTime() + settings["lock.job_days"] * DAY);
   const paidSen = bill.depositPaidSen + bill.balancePaidSen;
   // in whole hundredths, so a multiplier like 1.25 stays exact
-  const points = Math.floor((paidSen * Math.round(rule.multiplier * 100)) / 10_000);
+  const perRm = settings["earn.detailing_points_per_rm"];
+  const points = Math.floor((paidSen * perRm * Math.round(rule.multiplier * 100)) / 10_000);
   const common = { companyId: bill.companyId, now, availableAt, branchId: job.branchId, actorLoginId: actorId };
   if (points > 0) {
     await earn(tx, deps, {
