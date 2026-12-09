@@ -2468,5 +2468,62 @@
       "pin-locked": "That PIN is locked after too many wrong tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "approver-not-allowed": "That person can't approve this at this Branch."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "lead": "The rules every Branch works to. A change applies from now on; Bookings, Points and Vouchers already made keep what they were made with.",
+    "password": "Your password",
+    "passwordHint": "Needed for every change here.",
+    "problems": {
+      "sign-in-failed": "That isn't your password. Nothing changed.",
+      "wrong-password": "That isn't your password. Nothing changed.",
+      "reauth-required": "Enter your password again, then save.",
+      "forbidden": "You don't have access to this. Nothing changed."
+    },
+    "terms": {
+      "title": "Booking Terms",
+      "lead": "What a Customer accepts when they book. A new version is in force as soon as it's published. Bookings already made keep the version they accepted.",
+      "versions": "Booking Terms versions",
+      "version": "Version {n}",
+      "inForce": "In force",
+      "published": "Published {time}",
+      "cutoff": "Cut-off {hours, plural, one {# hour} other {# hours}} before the slot",
+      "accepted": "Accepted on {bookingCount} {bookings, plural, one {Booking} other {Bookings}} by {customerCount} {customers, plural, one {Customer} other {Customers}}",
+      "rule": {
+        "refundBeforeCutoff": {
+          "yes": "Deposit refunded if cancelled before the cut-off",
+          "no": "Deposit not refunded if cancelled before the cut-off"
+        },
+        "keepInsideCutoff": {
+          "yes": "Deposit kept if cancelled inside the cut-off",
+          "no": "Deposit refunded if cancelled inside the cut-off"
+        },
+        "keepOnNoShow": {
+          "yes": "Deposit kept on a no-show",
+          "no": "Deposit refunded on a no-show"
+        }
+      },
+      "emptyTitle": "No Booking Terms yet",
+      "emptyBody": "Customers can't book until there's a version to accept. Publish the first one below.",
+      "newTitle": "Publish a new version",
+      "newLead": "This starts from the newest version. Change what you need, in every language.",
+      "firstLead": "Write the terms in every language.",
+      "bodyIn": "Terms in {language}",
+      "bodyNeeded": "Write the terms in this language.",
+      "cutoffLabel": "Cut-off (hours before the slot)",
+      "cutoffHint": "Whole hours, from 1 to 168.",
+      "depositRule": "Deposit rule",
+      "ruleLabel": {
+        "refundBeforeCutoff": "Refund the Deposit when cancelled before the cut-off",
+        "keepInsideCutoff": "Keep the Deposit when cancelled inside the cut-off",
+        "keepOnNoShow": "Keep the Deposit on a no-show"
+      },
+      "publish": "Publish version {n}",
+      "publishedTitle": "Version {n} is in force",
+      "publishedBody": "Bookings made from now on accept it. Bookings already made keep the version they accepted.",
+      "problems": {
+        "conflict": "Someone published a new version first. It's in the list now: check it, then publish yours again."
+      }
+    }
   }
 }

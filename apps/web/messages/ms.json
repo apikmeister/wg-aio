@@ -2469,5 +2469,62 @@
       "pin-locked": "PIN itu dikunci selepas terlalu banyak cubaan salah. Cuba lagi dalam {minutes} minit.",
       "approver-not-allowed": "Orang itu tidak boleh meluluskan ini di Cawangan ini."
     }
+  },
+  "settings": {
+    "title": "Tetapan",
+    "lead": "Peraturan yang dipatuhi setiap Cawangan. Perubahan berkuat kuasa mulai sekarang; Tempahan, Mata dan Baucar yang sudah dibuat kekal seperti semasa ia dibuat.",
+    "password": "Kata laluan anda",
+    "passwordHint": "Diperlukan untuk setiap perubahan di sini.",
+    "problems": {
+      "sign-in-failed": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
+      "wrong-password": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
+      "reauth-required": "Masukkan kata laluan anda sekali lagi, kemudian simpan.",
+      "forbidden": "Anda tiada akses untuk ini. Tiada apa yang berubah."
+    },
+    "terms": {
+      "title": "Terma Tempahan",
+      "lead": "Apa yang Pelanggan terima semasa menempah. Versi baharu berkuat kuasa sebaik sahaja diterbitkan. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
+      "versions": "Versi Terma Tempahan",
+      "version": "Versi {n}",
+      "inForce": "Berkuat kuasa",
+      "published": "Diterbitkan {time}",
+      "cutoff": "Had masa {hours} jam sebelum slot",
+      "accepted": "Diterima pada {bookingCount} Tempahan oleh {customerCount} Pelanggan",
+      "rule": {
+        "refundBeforeCutoff": {
+          "yes": "Deposit dipulangkan jika dibatalkan sebelum had masa",
+          "no": "Deposit tidak dipulangkan jika dibatalkan sebelum had masa"
+        },
+        "keepInsideCutoff": {
+          "yes": "Deposit disimpan jika dibatalkan dalam had masa",
+          "no": "Deposit dipulangkan jika dibatalkan dalam had masa"
+        },
+        "keepOnNoShow": {
+          "yes": "Deposit disimpan jika tidak hadir",
+          "no": "Deposit dipulangkan jika tidak hadir"
+        }
+      },
+      "emptyTitle": "Belum ada Terma Tempahan",
+      "emptyBody": "Pelanggan tidak boleh menempah sehingga ada versi untuk diterima. Terbitkan versi pertama di bawah.",
+      "newTitle": "Terbitkan versi baharu",
+      "newLead": "Ini bermula daripada versi terbaharu. Ubah apa yang perlu, dalam setiap bahasa.",
+      "firstLead": "Tulis terma dalam setiap bahasa.",
+      "bodyIn": "Terma dalam {language}",
+      "bodyNeeded": "Tulis terma dalam bahasa ini.",
+      "cutoffLabel": "Had masa (jam sebelum slot)",
+      "cutoffHint": "Jam penuh, dari 1 hingga 168.",
+      "depositRule": "Peraturan Deposit",
+      "ruleLabel": {
+        "refundBeforeCutoff": "Pulangkan Deposit jika dibatalkan sebelum had masa",
+        "keepInsideCutoff": "Simpan Deposit jika dibatalkan dalam had masa",
+        "keepOnNoShow": "Simpan Deposit jika tidak hadir"
+      },
+      "publish": "Terbitkan versi {n}",
+      "publishedTitle": "Versi {n} kini berkuat kuasa",
+      "publishedBody": "Tempahan yang dibuat mulai sekarang menerimanya. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
+      "problems": {
+        "conflict": "Ada orang lain menerbitkan versi baharu dahulu. Ia kini dalam senarai: semaknya, kemudian terbitkan versi anda sekali lagi."
+      }
+    }
   }
 }
