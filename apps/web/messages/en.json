@@ -207,14 +207,6 @@
     "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
     "refused": "You don't have access to this"
   },
-  "root": {
-    "heading": "Premium care for everyday cars",
-    "lead": "Car care at three Branches in the Klang Valley, with Points on every Job through WG Club.",
-    "memberApp": "Open WG Club",
-    "adminPortal": "Staff sign-in",
-    "emptyTitle": "Prices and Branches are on their way",
-    "emptyBody": "The price menu and Branch hours arrive in a later build."
-  },
   "club": {
     "signedInAs": "Signed in",
     "nav": {
@@ -2008,5 +2000,186 @@
       "tests": "Tests"
     },
     "either": "{a} or {b}"
+  },
+  "public": {
+    "nav": {
+      "main": "Main",
+      "menu": "Menu",
+      "prices": "Prices",
+      "branches": "Branches",
+      "cars": "Cars (Wheelersgate)",
+      "club": "WG Club",
+      "book": "Book"
+    },
+    "hero": {
+      "photo": "A freshly coated car under the bay lights at WG Detailing",
+      "places": "Kota Damansara, Cheras and Old Klang Road.",
+      "seePrices": "See prices for my car",
+      "carsForSale": "Cars for sale"
+    },
+    "prices": {
+      "title": "What does your car need?",
+      "lead": "Pick a size. Same price at every branch.",
+      "size": "Car size",
+      "sizes": {
+        "S": {
+          "name": "Small",
+          "examples": "Myvi, Axia"
+        },
+        "M": {
+          "name": "Medium",
+          "examples": "Civic, Vios"
+        },
+        "L": {
+          "name": "Large",
+          "examples": "CX-5, X50"
+        },
+        "XL": {
+          "name": "XL",
+          "examples": "Alphard, Vellfire"
+        }
+      },
+      "outside": "Outside",
+      "pickOne": "Pick one",
+      "addAny": "Add any",
+      "steps": {
+        "wash": {
+          "name": "Clean",
+          "ticks": ["Hand wash", "Wheels and tyres", "Vacuum inside"]
+        },
+        "seal": {
+          "name": "Clean + beading",
+          "ticks": ["Clean, plus Hydro Sealant", "Protects for weeks"]
+        },
+        "polish": {
+          "name": "Gloss back",
+          "ticks": ["Swirls polished out"]
+        },
+        "ceramic": {
+          "name": "Gloss that lasts",
+          "ticks": ["Gloss back, plus ceramic", "Our longest protection"]
+        }
+      },
+      "shine": "Shine {level} of 4",
+      "choose": "Choose",
+      "chosen": "Chosen",
+      "swirls": "Swirls for {step}",
+      "light": "Light swirls",
+      "deep": "Deep swirls",
+      "inside": "Inside",
+      "fix": "Fix a problem",
+      "extras": {
+        "sanitising": "Sanitise and deodorise",
+        "dashboard_trim_carpet": "Dashboard, doors and carpet",
+        "leather_cleaning": "Leather seats",
+        "fabric_cleaning": "Fabric seats",
+        "headlight_restoration": "Cloudy headlights",
+        "glass_watermark": "Water spots on glass"
+      },
+      "film": "PPF and window film",
+      "filmWhere": "Cheras and Kota Damansara",
+      "from": "from {price}",
+      "getQuote": "Get a quote",
+      "fullList": "Full price list",
+      "service": "Service",
+      "yourSize": "your size",
+      "inspect": "Inspect.",
+      "inspectBody": "We photograph the car with you.",
+      "recommend": "Recommend.",
+      "recommendBody": "Any change, you agree the price first.",
+      "detail": "Detail.",
+      "detailBody": "Follow each step in WG Club.",
+      "bookLine": "Book in <club>WG Club</club>. Free, and every visit earns Points.",
+      "emptyTitle": "Prices are being updated",
+      "emptyBody": "Ask any branch on WhatsApp in the meantime."
+    },
+    "tray": {
+      "label": "Estimate",
+      "count": "Estimate · {count, plural, one {# service} other {# services}}",
+      "confirmed": "Confirmed at check-in",
+      "book": "Book in WG Club"
+    },
+    "handoff": {
+      "title": "Continue in WG Club",
+      "body": "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
+      "carried": "Carried over · {size}",
+      "estimate": "Estimate {total}",
+      "continue": "Continue to WG Club",
+      "notNow": "Not now"
+    },
+    "branches": {
+      "title": "Branches",
+      "openNow": "Open now",
+      "opensToday": "Opens today {time}",
+      "opensTomorrow": "Opens tomorrow {time}",
+      "opensOn": "Opens {day} {time}",
+      "closed": "Closed",
+      "daily": "Daily",
+      "appointment": "Appointment recommended",
+      "walkIns": "Walk-ins welcome",
+      "noFilm": "No film work",
+      "whatsapp": "WhatsApp",
+      "map": "Map",
+      "emptyTitle": "No branches to show",
+      "emptyBody": "Branch details are on their way."
+    },
+    "showroom": {
+      "title": "Cars for sale",
+      "who": "Wheelersgate Automotives, Kota Damansara",
+      "status": "Status",
+      "statuses": {
+        "available": "Available",
+        "reserved": "Reserved",
+        "sold": "Sold",
+        "all": "All"
+      },
+      "showAll": "Show all {count}",
+      "emptyTitle": "No cars here right now",
+      "emptyBody": "Try another status.",
+      "km": "{km} km",
+      "close": "Close",
+      "mileage": "Mileage",
+      "body": "Body",
+      "colour": "Colour",
+      "gearbox": "Gearbox",
+      "buyers": "Buyers join WG Club with Points and a Ceramic Coating Voucher.",
+      "ask": "Ask about this car",
+      "name": "Name",
+      "phone": "Mobile number",
+      "testDrive": "I'd like a test drive",
+      "send": "Send",
+      "nameMissing": "Enter your name so the sales team knows who to ask for.",
+      "phoneMissing": "Enter a Malaysian mobile number, like 011-0000 0000.",
+      "thanks": "Thanks, {name}. Wheelersgate Automotives will reply on WhatsApp.",
+      "problems": {
+        "invalid-phone": "Enter a Malaysian mobile number, like 011-0000 0000.",
+        "listing-not-available": "This car has just been sold.",
+        "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+      },
+      "cars": "Cars"
+    },
+    "footer": {
+      "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
+      "contact": "Contact"
+    }
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "lead": "This demo covers detailing, WG Club and the Showroom. These come next.",
+    "phase2": "Phase 2",
+    "items": [
+      "Events",
+      "Partner perks",
+      "Wash subscriptions",
+      "An IT asset and vendor tracker",
+      "A real payment gateway",
+      "Real WhatsApp, SMS and email sending",
+      "A public API for third parties",
+      "Redis caching, only if the Postgres rollups prove too slow",
+      "Exports of Customer lists",
+      "Two-factor sign-in for the Owner",
+      "An Admin IP allowlist",
+      "A permissions screen the Owner can edit"
+    ]
   }
 }

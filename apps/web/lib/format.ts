@@ -11,6 +11,10 @@ export function formatRm(sen: number, locale: string) {
   return `${sen < 0 ? "−" : ""}RM ${amount}`;
 }
 
+// a list price, without the sen when there are none: "RM 1,599"
+export const formatPrice = (sen: number, locale: string) =>
+  sen % 100 === 0 ? `RM ${new Intl.NumberFormat(intlLocale(locale)).format(sen / 100)}` : formatRm(sen, locale);
+
 export const formatCount = (n: number, locale: string) => new Intl.NumberFormat(intlLocale(locale)).format(n);
 
 // "+1,121" or "−2,000", with a real minus sign

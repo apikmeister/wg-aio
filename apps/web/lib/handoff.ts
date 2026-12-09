@@ -1,7 +1,7 @@
 import { SIZE_CLASSES } from "@wg/contract/client";
 import { isUuid } from "@/lib/uuid";
 
-type SizeClass = (typeof SIZE_CLASSES)[number];
+export type SizeClass = (typeof SIZE_CLASSES)[number];
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 // what the public site (or a Garage link) may preselect; the server prices everything again

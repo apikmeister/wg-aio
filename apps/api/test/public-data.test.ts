@@ -276,6 +276,7 @@ type CatalogueService = {
   id: string;
   code: string;
   pricing: string;
+  fromSen?: number | null;
   rates: { sizeClass: string; priceSen: number; durationMin: number }[];
 };
 
@@ -284,6 +285,18 @@ const PRICES_TAGS = ["prices:en", "prices:ms", "prices:zh-CN"];
 const catalogue = async () => (await read<{ services: CatalogueService[] }>("/api/public/catalogue")).services;
 const priceOf = async (code: string, size: string) =>
   (await catalogue()).find((s) => s.code === code)!.rates.find((r) => r.sizeClass === size)!.priceSen;
+
+describe("GET /api/public/catalogue", () => {
+  it("gives PPF its published from price, and window film and the Size Class Services none", async () => {
+    const services = await catalogue();
+    const fromOf = (code: string) => services.find((s) => s.code === code)!.fromSen;
+    expect(fromOf("partial_ppf")).toBe(159_900);
+    expect(fromOf("full_ppf")).toBe(299_900);
+    expect(fromOf("headlight_mirror_ppf")).toBe(39_900);
+    expect(fromOf("window_film")).toBeNull();
+    for (const s of services.filter((s) => s.pricing === "size_class")) expect(s.fromSen, s.code).toBeNull();
+  });
+});
 
 // as the Owner's screen sends it, with some prices changed: { "fine_polish:M": 55_000 }
 async function priceTable(change: Record<string, number> = {}) {

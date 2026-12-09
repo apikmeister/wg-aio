@@ -208,14 +208,6 @@
     "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
     "refused": "你无权访问此内容"
   },
-  "root": {
-    "heading": "日常用车的高端护理",
-    "lead": "巴生谷三家分店的汽车护理服务，每次工单都可通过 WG Club 获得积分。",
-    "memberApp": "打开 WG Club",
-    "adminPortal": "员工登录",
-    "emptyTitle": "价格和分店信息即将上线",
-    "emptyBody": "价目表和分店营业时间将在后续版本中提供。"
-  },
   "club": {
     "signedInAs": "已登录",
     "nav": {
@@ -2009,5 +2001,186 @@
       "tests": "测试"
     },
     "either": "{a} 或 {b}"
+  },
+  "public": {
+    "nav": {
+      "main": "主导航",
+      "menu": "菜单",
+      "prices": "价格",
+      "branches": "分行",
+      "cars": "二手车（Wheelersgate）",
+      "club": "WG Club",
+      "book": "预约"
+    },
+    "hero": {
+      "photo": "WG Detailing 工位灯下刚完成镀膜的汽车",
+      "places": "哥打白沙罗、蕉赖和旧巴生路。",
+      "seePrices": "查看我的车的价格",
+      "carsForSale": "在售车辆"
+    },
+    "prices": {
+      "title": "您的车需要什么？",
+      "lead": "选择车型大小。每家分行价格相同。",
+      "size": "车型大小",
+      "sizes": {
+        "S": {
+          "name": "小型",
+          "examples": "Myvi、Axia"
+        },
+        "M": {
+          "name": "中型",
+          "examples": "Civic、Vios"
+        },
+        "L": {
+          "name": "大型",
+          "examples": "CX-5、X50"
+        },
+        "XL": {
+          "name": "特大型",
+          "examples": "Alphard、Vellfire"
+        }
+      },
+      "outside": "车身外部",
+      "pickOne": "选一项",
+      "addAny": "可多选",
+      "steps": {
+        "wash": {
+          "name": "清洁",
+          "ticks": ["手工洗车", "轮毂和轮胎", "车内吸尘"]
+        },
+        "seal": {
+          "name": "清洁 + 疏水",
+          "ticks": ["清洁，加疏水镀膜", "保护数周"]
+        },
+        "polish": {
+          "name": "恢复光泽",
+          "ticks": ["抛除漩涡纹"]
+        },
+        "ceramic": {
+          "name": "持久光泽",
+          "ticks": ["恢复光泽，加陶瓷镀膜", "我们最持久的保护"]
+        }
+      },
+      "shine": "光泽 {level} / 4",
+      "choose": "选择",
+      "chosen": "已选",
+      "swirls": "{step}的漩涡纹程度",
+      "light": "轻微漩涡纹",
+      "deep": "严重漩涡纹",
+      "inside": "车内",
+      "fix": "解决问题",
+      "extras": {
+        "sanitising": "杀菌除味",
+        "dashboard_trim_carpet": "仪表台、门板和地毯",
+        "leather_cleaning": "真皮座椅",
+        "fabric_cleaning": "织物座椅",
+        "headlight_restoration": "大灯发黄",
+        "glass_watermark": "玻璃水印"
+      },
+      "film": "漆面保护膜和车窗膜",
+      "filmWhere": "蕉赖和哥打白沙罗",
+      "from": "{price} 起",
+      "getQuote": "获取报价",
+      "fullList": "完整价目表",
+      "service": "服务",
+      "yourSize": "您的车型",
+      "inspect": "检查。",
+      "inspectBody": "我们和您一起为车辆拍照。",
+      "recommend": "建议。",
+      "recommendBody": "任何变更，您先同意价格。",
+      "detail": "美容。",
+      "detailBody": "在 WG Club 中跟进每一步。",
+      "bookLine": "在 <club>WG Club</club> 预约。免费，每次到店都能赚积分。",
+      "emptyTitle": "价格正在更新",
+      "emptyBody": "可先通过 WhatsApp 咨询任意分行。"
+    },
+    "tray": {
+      "label": "估价",
+      "count": "估价 · {count} 项服务",
+      "confirmed": "到店检查时确认",
+      "book": "在 WG Club 预约"
+    },
+    "handoff": {
+      "title": "在 WG Club 继续",
+      "body": "WG Club 是 WG Detailing 的免费会员应用，在这里选择分行和时间，每次到店都能赚积分。",
+      "carried": "已带入 · {size}",
+      "estimate": "估价 {total}",
+      "continue": "前往 WG Club",
+      "notNow": "暂不"
+    },
+    "branches": {
+      "title": "分行",
+      "openNow": "营业中",
+      "opensToday": "今天 {time} 开门",
+      "opensTomorrow": "明天 {time} 开门",
+      "opensOn": "{day} {time} 开门",
+      "closed": "休息",
+      "daily": "每天",
+      "appointment": "建议预约",
+      "walkIns": "欢迎直接到店",
+      "noFilm": "不提供贴膜",
+      "whatsapp": "WhatsApp",
+      "map": "地图",
+      "emptyTitle": "暂无分行信息",
+      "emptyBody": "分行详情即将上线。"
+    },
+    "showroom": {
+      "title": "在售车辆",
+      "who": "Wheelersgate Automotives，哥打白沙罗",
+      "status": "状态",
+      "statuses": {
+        "available": "在售",
+        "reserved": "已预订",
+        "sold": "已售",
+        "all": "全部"
+      },
+      "showAll": "显示全部 {count} 辆",
+      "emptyTitle": "目前没有车辆",
+      "emptyBody": "试试其他状态。",
+      "km": "{km} 公里",
+      "close": "关闭",
+      "mileage": "里程",
+      "body": "车身",
+      "colour": "颜色",
+      "gearbox": "变速箱",
+      "buyers": "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。",
+      "ask": "咨询这辆车",
+      "name": "姓名",
+      "phone": "手机号码",
+      "testDrive": "我想试驾",
+      "send": "发送",
+      "nameMissing": "请输入您的姓名，方便销售团队联系您。",
+      "phoneMissing": "请输入马来西亚手机号码，例如 011-0000 0000。",
+      "thanks": "谢谢，{name}。Wheelersgate Automotives 会通过 WhatsApp 回复您。",
+      "problems": {
+        "invalid-phone": "请输入马来西亚手机号码，例如 011-0000 0000。",
+        "listing-not-available": "这辆车刚刚售出。",
+        "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
+      },
+      "cars": "车辆"
+    },
+    "footer": {
+      "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",
+      "contact": "联系我们"
+    }
+  },
+  "roadmap": {
+    "title": "路线图",
+    "lead": "本演示涵盖美容、WG Club 和展厅。接下来是这些。",
+    "phase2": "第二阶段",
+    "items": [
+      "活动",
+      "合作伙伴优惠",
+      "洗车订阅",
+      "IT 资产与供应商管理",
+      "真实的支付网关",
+      "真实发送 WhatsApp、短信和电子邮件",
+      "面向第三方的公开 API",
+      "Redis 缓存，仅在 Postgres 汇总太慢时启用",
+      "导出客户名单",
+      "店主双重验证登录",
+      "管理后台 IP 白名单",
+      "店主可编辑的权限页面"
+    ]
   }
 }

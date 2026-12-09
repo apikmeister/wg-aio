@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { LANG_COOKIE, LOCALES, isLocale, writePrefCookie } from "@/lib/prefs";
 
-export function LanguageSelect() {
+// compact for a header, where the label is read out but not shown
+export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
@@ -23,8 +24,8 @@ export function LanguageSelect() {
         startTransition(() => router.refresh());
       }}
     >
-      <Label className="text-sm text-muted">{t("label")}</Label>
-      <Select.Trigger className="min-w-36">
+      <Label className={compact ? "sr-only" : "text-sm text-muted"}>{t("label")}</Label>
+      <Select.Trigger className={compact ? "min-w-28" : "min-w-36"}>
         <Select.Value />
         <Select.Indicator />
       </Select.Trigger>

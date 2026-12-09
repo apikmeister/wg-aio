@@ -4,6 +4,7 @@ import {
   advanceClock,
   amirFinishes,
   bookTheCivic,
+  club,
   demoHub,
   fitsThePhone,
   handBack,
@@ -16,8 +17,6 @@ import {
   signInStaff,
   startWork,
 } from "../support/pages.js";
-
-const club = (path: string) => `${origin("ORIGIN_CLUB")}${path}`;
 
 // booked, worked on, passed QC, paid with Points and online, and handed back
 async function collectTheCivic(browser: Browser, ahmad: Page) {

@@ -51,6 +51,7 @@
   --field-foreground: #efebe2;
   --field-border: #45454b;
   --link: #efebe2;
+  --bay: #0e0e10;
 }
 
 /* shape belongs to the side, not the mode */
@@ -67,6 +68,7 @@
   --color-field-border: var(--field-border);
   --color-field-background: var(--field-background);
   --color-field-foreground: var(--field-foreground);
+  --color-bay: var(--bay);
 }
 
 html {

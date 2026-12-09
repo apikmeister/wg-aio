@@ -85,6 +85,8 @@ type ServiceDef = {
   bayType: BayType;
   // RM and minutes per Size Class; none for Quotation pricing
   rm?: [number, number, number, number];
+  // the published "from" price in RM, for some Quotation Services
+  from?: number;
   min?: [number, number, number, number];
   addon?: ServiceCode[];
   family?: string;
@@ -195,16 +197,19 @@ export const SERVICES: Record<ServiceCode, ServiceDef> = {
   partial_ppf: {
     name: { en: "Partial PPF", ms: "PPF Separa", "zh-CN": "局部漆面保护膜" },
     bayType: "film",
+    from: 1599,
     warranty: true,
   },
   full_ppf: {
     name: { en: "Full Car PPF", ms: "PPF Penuh", "zh-CN": "全车漆面保护膜" },
     bayType: "film",
+    from: 2999,
     warranty: true,
   },
   headlight_mirror_ppf: {
     name: { en: "Headlights & Side Mirrors PPF", ms: "PPF Lampu & Cermin Sisi", "zh-CN": "大灯与后视镜保护膜" },
     bayType: "film",
+    from: 399,
     warranty: true,
   },
   window_film: {
@@ -407,6 +412,7 @@ export function addCatalogue(rows: Rows) {
       startsCareReminder: !!d.care,
       givesWarranty: !!d.warranty,
       bookableOnline: !!d.online,
+      fromSen: d.from ? d.from * 100 : null,
       sort,
     });
     if (!d.rm) return;

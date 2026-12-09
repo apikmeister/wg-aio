@@ -40,6 +40,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         services: services.map((s) => ({
           ...serviceSummary(s),
           pricing: s.pricing,
+          fromSen: s.fromSen,
           rates: rates
             .filter((r) => r.serviceId === s.id)
             .map(({ sizeClass, priceSen, durationMin }) => ({ sizeClass, priceSen, durationMin })),

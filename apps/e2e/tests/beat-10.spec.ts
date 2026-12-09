@@ -1,0 +1,146 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import {
+  club,
+  demoHub,
+  fitsThePhone,
+  origin,
+  PHONE,
+  readFromPage,
+  resetDemo,
+  root,
+  setClock,
+  signInStaff,
+} from "../support/pages.js";
+
+const branch = (page: Page, name: string) =>
+  page.getByRole("region", { name: "Branches" }).getByRole("article", { name });
+
+type Catalogue = { services: { code: string; rates: { sizeClass: string; priceSen: number }[] }[] };
+
+// Farah pays list price and drives a medium car, so WG Club's total can be held against the site's
+async function farahOnThePublicSite(page: Page) {
+  await page.getByRole("button", { name: "Use Farah Aziz" }).click();
+  await expect(page).toHaveURL(new RegExp(`^${club("/sign-in")}`));
+  await page.goto(root());
+  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
+}
+
+test.afterAll(async ({ browser }) => {
+  // the beats after this file start from the morning
+  const hub = await demoHub(browser);
+  await resetDemo(hub);
+  await hub.context().close();
+});
+
+test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, opens a car and hands off to WG Club; then the Roadmap", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const hub = await demoHub(browser);
+  await resetDemo(hub);
+  await farahOnThePublicSite(hub);
+  const page = hub;
+
+  // 08:00 on the story morning: nothing has opened yet
+  await expect(branch(page, "Kota Damansara")).toContainText(/Opens today 9:30\sam/);
+  await expect(branch(page, "Cheras")).toContainText(/Opens today 10\sam/);
+
+  // a medium car, Gloss that lasts with deep swirls: Fine Polish and Ceramic Coating
+  const prices = page.getByRole("region", { name: "What does your car need?" });
+  await expect(
+    prices.getByRole("radiogroup", { name: "Car size" }).getByRole("radio", { name: /Medium/ }),
+  ).toBeChecked();
+  const lasting = prices.getByRole("group", { name: "Gloss that lasts" });
+  await lasting.getByRole("radio", { name: "Deep swirls" }).click();
+  const { body: catalogue } = await readFromPage<Catalogue>(page, root("/api/public/catalogue"));
+  const listed = (code: string) =>
+    catalogue.services.find((s) => s.code === code)!.rates.find((r) => r.sizeClass === "M")!.priceSen;
+  const sen = listed("fine_polish") + listed("ceramic_coating");
+  const rm = (sen / 100).toLocaleString("en-GB");
+  const choose = lasting.getByRole("button", { name: "Choose" });
+  await expect(choose).toHaveAccessibleDescription(`RM ${rm}`);
+  await choose.click();
+  const tray = page.getByRole("region", { name: "Estimate" });
+  await expect(tray).toContainText("Estimate · 2 services");
+  await expect(tray).toContainText(`RM ${rm}`);
+
+  // a car in the Showroom
+  const showroom = page.getByRole("region", { name: "Cars for sale" });
+  await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
+  await showroom.getByRole("button", { name: /Vios 1\.5 G/ }).click();
+  const drawer = page.getByRole("dialog", { name: /Vios 1\.5 G/ });
+  await expect(drawer.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
+  await expect(drawer.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+
+  // evening on the Demo Clock: Cheras is open till 9, Kota Damansara is shut until Monday
+  await setClock(page, "19:30");
+  await expect(branch(page, "Cheras")).toContainText("Open now");
+  await expect(branch(page, "Kota Damansara")).toContainText(/Opens Mon 9:30\sam/);
+
+  // the hand-off carries the size and the Services, and no price
+  await tray.getByRole("button", { name: "Book in WG Club" }).click();
+  const dialog = page.getByRole("dialog", { name: "Continue in WG Club" });
+  await expect(dialog.getByRole("group", { name: "Carried over · Medium" })).toContainText(
+    "Fine Polish + Ceramic Coating",
+  );
+  const link = new URL((await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href"))!);
+  expect(link.origin + link.pathname).toBe(club("/book"));
+  expect(Object.fromEntries(link.searchParams)).toEqual({ size: "M", services: "fine_polish,ceramic_coating" });
+
+  // signed out in WG Club, so sign-in first, then back to the same Booking
+  await dialog.getByRole("link", { name: "Continue to WG Club" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.has("next"));
+  await page.getByRole("button", { name: "Use Farah Aziz" }).click();
+  await expect(page.getByLabel("6-digit code")).toHaveValue(/^\d{6}$/);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.origin === origin("ORIGIN_CLUB") && url.pathname === "/book");
+
+  // her Mazda by its size and both Services, priced again by the server
+  await expect(page.getByRole("radio", { name: /Mazda 3/ })).toBeChecked();
+  await page.getByRole("radiogroup", { name: "Branch" }).getByText("Cheras", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Fine Polish" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Ceramic Coating" })).toBeChecked();
+  await expect(page.getByRole("region", { name: "Total" })).toContainText(new RegExp(`RM\\s${rm}\\.00`));
+  await page.context().close();
+
+  // the Owner's dashboard again, then the Roadmap and the credit line
+  const owner = await signInStaff(browser, "Owner (demo)", "/");
+  await expect(owner.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await owner.getByRole("navigation", { name: "Demo" }).getByRole("link", { name: "Roadmap" }).click();
+  await expect(owner).toHaveURL(root("/demo/roadmap"));
+  await expect(owner.getByRole("heading", { level: 1, name: "Roadmap" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Phase 2" }).getByRole("listitem")).toHaveCount(12);
+  await expect(
+    owner.getByRole("main").getByText("Concept prototype by Fiqvis, not an official Wheelersgate system"),
+  ).toBeVisible();
+  await owner.context().close();
+});
+
+test("the public site fits a phone in dark mode and in Bahasa Melayu", async ({ browser }) => {
+  const page = await demoHub(browser, PHONE);
+  await page.goto(root());
+  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
+
+  await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await fitsThePhone(page);
+
+  await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+  await page
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("button", { name: /Language/ })
+    .click();
+  await page.getByRole("option", { name: "Bahasa Melayu" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Penjagaan premium untuk kereta harian" })).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+  const prices = page.getByRole("region", { name: "Apa yang kereta anda perlukan?" });
+  await prices.getByRole("group", { name: "Bersih", exact: true }).getByRole("button", { name: "Pilih" }).click();
+  await expect(page.getByRole("region", { name: "Anggaran" })).toBeVisible();
+  await fitsThePhone(page);
+  await page.context().close();
+});
