@@ -574,6 +574,29 @@
       "emptyTitle": "Belum ada mesej",
       "emptyBody": "Kami akan beritahu di sini apabila Tempahan disahkan, kereta anda siap atau Mata masuk.",
       "bellUnread": "Pemberitahuan, {count} belum dibaca"
+    },
+    "referral": {
+      "title": "Rujukan",
+      "lead": "Kongsi pautan atau kod anda. Apabila seseorang menyertai dengannya dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
+      "code": "Kod anda",
+      "link": "Pautan anda",
+      "copy": "Salin pautan",
+      "copied": "Pautan disalin.",
+      "copyFailed": "Tidak dapat menyalin. Tekan lama pada pautan untuk menyalinnya.",
+      "referredBy": "Anda menyertai dengan kod {name}.",
+      "referredByUnnamed": "Anda menyertai dengan kod Rujukan.",
+      "earned": "Mata diperoleh",
+      "earnedNote": "Daripada setiap Rujukan, termasuk Mata yang belum tersedia.",
+      "joined": "Siapa yang menyertai",
+      "joinedAt": "Menyertai {date}",
+      "noName": "Pelanggan baharu",
+      "rowPoints": "{points} Mata",
+      "status": {
+        "waiting_first_job": "Menunggu lawatan pertama mereka",
+        "rewarded": "Diberi ganjaran"
+      },
+      "emptyTitle": "Belum ada sesiapa yang menyertai dengan kod anda",
+      "emptyBody": "Hantar pautan anda kepada seseorang yang menjaga keretanya. Ia membuka pendaftaran dengan kod anda sudah diisi."
     }
   },
   "signIn": {

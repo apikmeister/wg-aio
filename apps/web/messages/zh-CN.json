@@ -574,6 +574,29 @@
       "emptyTitle": "暂无消息",
       "emptyBody": "预约确认、爱车完工或积分到账时，我们会在这里通知你。",
       "bellUnread": "通知，{count} 条未读"
+    },
+    "referral": {
+      "title": "推荐",
+      "lead": "分享你的链接或推荐码。有人用它加入并完成首次到店后，你们双方都能获得积分。",
+      "code": "你的推荐码",
+      "link": "你的链接",
+      "copy": "复制链接",
+      "copied": "链接已复制。",
+      "copyFailed": "无法复制。请长按链接进行复制。",
+      "referredBy": "你是通过 {name} 的推荐码加入的。",
+      "referredByUnnamed": "你是通过推荐码加入的。",
+      "earned": "已获积分",
+      "earnedNote": "来自所有推荐，包括待生效积分。",
+      "joined": "已加入的人",
+      "joinedAt": "{date} 加入",
+      "noName": "新顾客",
+      "rowPoints": "{points} 积分",
+      "status": {
+        "waiting_first_job": "等待首次到店",
+        "rewarded": "已发放奖励"
+      },
+      "emptyTitle": "还没有人用你的推荐码加入",
+      "emptyBody": "把链接发给爱护爱车的人。打开后会进入注册页，并已填好你的推荐码。"
     }
   },
   "signIn": {

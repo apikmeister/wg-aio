@@ -573,6 +573,29 @@
       "emptyTitle": "No messages yet",
       "emptyBody": "We'll tell you here when a Booking is confirmed, your car is ready or Points arrive.",
       "bellUnread": "Notifications, {count} unread"
+    },
+    "referral": {
+      "title": "Referrals",
+      "lead": "Share your link or code. When someone joins with it and finishes their first visit, you both earn Points.",
+      "code": "Your code",
+      "link": "Your link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Couldn't copy. Press and hold the link to copy it.",
+      "referredBy": "You joined with {name}'s code.",
+      "referredByUnnamed": "You joined with a Referral code.",
+      "earned": "Points earned",
+      "earnedNote": "From every Referral, Pending Points included.",
+      "joined": "Who joined",
+      "joinedAt": "Joined {date}",
+      "noName": "New Customer",
+      "rowPoints": "{points} Points",
+      "status": {
+        "waiting_first_job": "Waiting for their first visit",
+        "rewarded": "Rewarded"
+      },
+      "emptyTitle": "No one has joined with your code yet",
+      "emptyBody": "Send your link to someone who looks after their car. It opens sign-up with your code filled in."
     }
   },
   "signIn": {

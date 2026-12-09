@@ -338,7 +338,22 @@ export function redeemedBody() {
   };
 }
 
-export const NOTE = { ready: id(1401), points: id(1402), confirmed: id(1403) };
+// the total is the server's, deliberately not the sum of the rows
+export function referralBody(over: Record<string, unknown> = {}) {
+  return {
+    code: "K7RW2MPA",
+    link: "https://root.example.test/?ref=K7RW2MPA",
+    referredBy: null,
+    joined: [
+      { name: null, joinedAt: "2026-12-08T11:00:00+08:00", status: "waiting_first_job", points: 0 },
+      { name: "Demo Driver", joinedAt: "2026-11-20T16:45:00+08:00", status: "rewarded", points: 300 },
+    ],
+    pointsEarned: 1234,
+    ...over,
+  };
+}
+
+export const NOTE ={ ready: id(1401), points: id(1402), confirmed: id(1403) };
 
 // the bell, newest first, worded by the server in the Customer's message language
 export function notificationsBody(over: Record<string, unknown> = {}) {
