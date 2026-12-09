@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ComponentProps, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
@@ -11,7 +11,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
-import { termsBody } from "./support/public-site";
+import { LISTING, LISTINGS_BODY, termsBody } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
 type Locale = "en" | "ms" | "zh-CN";
@@ -124,9 +124,7 @@ describe("the Booking Terms page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeTruthy();
     expect(screen.getByText("Version 2 · in force since 1 Dec 2026")).toBeTruthy();
     expect(
-      screen.getByText(
-        "Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot.",
-      ),
+      screen.getByText("Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot."),
     ).toBeTruthy();
     expect(screen.getByText("An unpaid Deposit releases the slot after 15 minutes.")).toBeTruthy();
   });
@@ -229,6 +227,121 @@ describe("the Photo credits page", () => {
 
   it("loads behind a skeleton shaped like the list", async () => {
     const { default: Loading } = await import("@/app/root/(site)/(pages)/credits/loading");
+    renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});
+
+// the backend's one-car read: published cars only, so a draft or unknown id is a 404
+const listingsById = () =>
+  backend.on("GET /api/public/listings/{id}", (call) => {
+    const car = LISTINGS_BODY.listings.find((l) => call.path.endsWith(`/${l.id}`));
+    return car ? { status: 200, body: car } : problemReply("not-found", 404);
+  });
+
+const carPage = async (id: string) => {
+  const { default: ListingPage } = await import("@/app/root/(site)/(pages)/cars/[id]/page");
+  return ListingPage({ params: Promise.resolve({ id }) });
+};
+
+async function renderCar(id: string, locale: Locale = "en") {
+  request.locale = locale;
+  return renderInApp(await carPage(id), locale);
+}
+
+const DRAFT = "0193b6c0-0000-7000-8000-000000008999";
+
+describe("the Listing page", () => {
+  beforeEach(listingsById);
+
+  it("shows what the Listing drawer shows: status, title, photo, price, details and the Enquiry form", async () => {
+    await renderCar(LISTING.c200);
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
+    expect(within(main).getByText("Available")).toBeTruthy();
+    const photo = within(main).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
+    expect(photo.getAttribute("src")).toBe(
+      `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
+    );
+    expect(within(main).getByText("RM 168,800")).toBeTruthy();
+    expect(within(main).getByText("38,000 km")).toBeTruthy();
+    expect(within(main).getByText("Sedan")).toBeTruthy();
+    expect(within(main).getByText("Obsidian Black")).toBeTruthy();
+    expect(within(main).getByText("Automatic")).toBeTruthy();
+    expect(within(main).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
+    expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+    expect(within(main).queryByRole("link", { name: "Link to this car" })).toBeNull();
+  });
+
+  it("sends an Enquiry from the page, leaving the checks to the server", async () => {
+    backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
+    await renderCar(LISTING.civic);
+    const form = screen.getByRole("form", { name: "Ask about this car" });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
+      target: { value: "011-0000 1234" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
+      { listingId: LISTING.civic, name: "Aisyah", phone: "011-0000 1234", wantsTestDrive: false },
+    ]);
+  });
+
+  it("has no Enquiry form for a sold car", async () => {
+    await renderCar(LISTING.alphard);
+    expect(screen.getByRole("heading", { level: 1, name: "2021 Toyota Alphard 2.5 SC" })).toBeTruthy();
+    expect(screen.getByText("Sold")).toBeTruthy();
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("is not found for a draft or unknown Listing", async () => {
+    await expect(carPage(DRAFT)).rejects.toThrow("not found");
+    expect(backend.callsTo("GET /api/public/listings/{id}")).toHaveLength(1);
+  });
+
+  it("is not found, without asking the backend, when the address isn't a Listing id", async () => {
+    await expect(carPage("not-a-car")).rejects.toThrow("not found");
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("passes the visitor's Demo Mode access on and nothing else from their cookies", async () => {
+    request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
+    await renderCar(LISTING.civic);
+    const [read] = backend.callsTo("GET /api/public/listings/{id}");
+    expect(read?.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+
+  it("shows the problem with its trace and a retry when the car can't be read", async () => {
+    backend.on("GET /api/public/listings/{id}", problemReply("internal", 500));
+    await renderCar(LISTING.civic);
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik."],
+    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。"],
+  ] as const)("reads in %s", async (locale, status, buyers) => {
+    await renderCar(LISTING.civic, locale);
+    expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
+    expect(screen.getByText(status)).toBeTruthy();
+    expect(screen.getByText(buyers)).toBeTruthy();
+    expect(screen.getByRole("form", { name: MESSAGES[locale].public.showroom.ask })).toBeTruthy();
+  });
+
+  it("carries the Demo banner and the credit line", async () => {
+    const text = await servedPage(() => carPage(LISTING.civic));
+    expect(text).toContain("2022 Honda Civic 1.5 RS");
+    expect(text).toContain(en.demo.banner);
+    expect(text).toContain(en.footer.credit);
+  });
+
+  it("loads behind a skeleton shaped like the car", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/cars/[id]/loading");
     renderInApp(<Loading />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });

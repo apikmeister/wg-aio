@@ -440,6 +440,9 @@ describe("the Showroom", () => {
     const photo = within(drawer).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
     expect(photo.getAttribute("src")).toMatch(/^\/api\/public\/listings\/[0-9a-f-]{36}\/photos\/[0-9a-f-]{36}$/);
     expect(within(drawer).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
+    expect(within(drawer).getByRole("link", { name: "Link to this car" }).getAttribute("href")).toBe(
+      `/cars/${LISTING.c200}`,
+    );
   });
 
   it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {

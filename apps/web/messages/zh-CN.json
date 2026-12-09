@@ -2265,7 +2265,8 @@
         "listing-not-available": "这辆车刚刚售出。",
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
       },
-      "cars": "车辆"
+      "cars": "车辆",
+      "link": "此车辆的链接"
     },
     "footer": {
       "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",

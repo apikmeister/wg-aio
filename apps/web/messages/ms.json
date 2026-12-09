@@ -2265,7 +2265,8 @@
         "listing-not-available": "Kereta ini baru sahaja terjual.",
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
       },
-      "cars": "Kereta"
+      "cars": "Kereta",
+      "link": "Pautan ke kereta ini"
     },
     "footer": {
       "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",

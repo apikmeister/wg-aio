@@ -52,6 +52,12 @@ export const loadBranches = (locale: Locale) =>
 export const loadListings = (locale: Locale) =>
   cached("listings", ["listings"], locale, (api) => api.GET("/api/public/listings"));
 
+// one published car, refreshed along with the list
+export const loadListing = (locale: Locale, id: string) =>
+  cached(`listing:${id}`, ["listings"], locale, (api) =>
+    api.GET("/api/public/listings/{id}", { params: { path: { id } } }),
+  );
+
 export const loadBookingTerms = (locale: Locale) =>
   cached("booking-terms", ["booking-terms"], locale, (api) => api.GET("/api/public/booking-terms"));
 

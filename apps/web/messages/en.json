@@ -2264,7 +2264,8 @@
         "listing-not-available": "This car has just been sold.",
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
-      "cars": "Cars"
+      "cars": "Cars",
+      "link": "Link to this car"
     },
     "footer": {
       "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
