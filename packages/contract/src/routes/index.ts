@@ -18,6 +18,7 @@ export * from "./job-detail.js";
 export * from "./job-lists.js";
 export * from "./job-reads.js";
 export * from "./jobs.js";
+export * from "./notifications.js";
 export * from "./payments.js";
 export * from "./profile.js";
 export * from "./public.js";
