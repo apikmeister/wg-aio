@@ -4,15 +4,14 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { linkStyle } from "@/components/links";
+import { whatsAppHref } from "@/components/phone-links";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatClockTime, formatWeekday, openingAt, weekRuns } from "@/lib/opening";
 import type { Opening } from "@/lib/opening";
 import type { ClockNow, Loaded, PublicBranch, PublicBranches } from "@/lib/public-site";
-
-const linkQuiet =
-  "inline-flex items-center gap-1.5 text-sm text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline";
 
 // information, not a step in a flow
 export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
@@ -91,21 +90,24 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
       </ul>
       <p className="mt-3 text-sm">{t(branch.appointmentRecommended ? "appointment" : "walkIns")}</p>
       {!branch.doesFilm && <p className="text-sm">{t("noFilm")}</p>}
-      <div className="mt-auto flex gap-4 pt-5">
-        <a
-          href={`https://wa.me/${branch.phone.replace(/\D/g, "")}`}
-          target="_blank"
-          rel="noreferrer"
-          className={linkQuiet}
-        >
-          {t("whatsapp")}
-        </a>
-        {branch.mapUrl && (
-          <a href={branch.mapUrl} target="_blank" rel="noreferrer" className={linkQuiet}>
-            {t("map")}
-          </a>
-        )}
-      </div>
+      <BranchLinks branch={branch} className="mt-auto pt-5" />
     </article>
+  );
+}
+
+// WhatsApp and Map, on the card and again at the foot of the page
+export function BranchLinks({ branch, className = "" }: { branch: PublicBranch; className?: string }) {
+  const t = useTranslations("public.branches");
+  return (
+    <div className={`flex gap-4 ${className}`}>
+      <a href={whatsAppHref(branch.phone)} target="_blank" rel="noreferrer" className={linkStyle}>
+        {t("whatsapp")}
+      </a>
+      {branch.mapUrl && (
+        <a href={branch.mapUrl} target="_blank" rel="noreferrer" className={linkStyle}>
+          {t("map")}
+        </a>
+      )}
+    </div>
   );
 }

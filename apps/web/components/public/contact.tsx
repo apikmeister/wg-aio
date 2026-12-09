@@ -2,10 +2,9 @@
 
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { BranchLinks } from "@/components/public/branches";
 import { localName } from "@/lib/club";
 import type { Loaded, PublicBranches } from "@/lib/public-site";
-
-const linkQuiet = "text-sm text-muted underline underline-offset-4 transition-colors hover:text-foreground";
 
 // the foot of the page; the credit line and the Company names follow in the site footer
 export function Contact({ branches }: { branches: Loaded<PublicBranches> }) {
@@ -23,21 +22,7 @@ export function Contact({ branches }: { branches: Loaded<PublicBranches> }) {
             <div key={b.id} className="text-sm">
               <p className="font-medium">{localName(b.name, locale)}</p>
               <p className="mt-1 text-pretty text-muted">{localName(b.address, locale)}</p>
-              <div className="mt-2 flex gap-4">
-                <a
-                  href={`https://wa.me/${b.phone.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={linkQuiet}
-                >
-                  {t("branches.whatsapp")}
-                </a>
-                {b.mapUrl && (
-                  <a href={b.mapUrl} target="_blank" rel="noreferrer" className={linkQuiet}>
-                    {t("branches.map")}
-                  </a>
-                )}
-              </div>
+              <BranchLinks branch={b} className="mt-2" />
             </div>
           ))}
         </div>
