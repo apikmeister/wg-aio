@@ -1,17 +1,18 @@
+import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
 import { rollUpFinishedDays } from "../src/reports/rollups.js";
-import { authApp, json, overHttp } from "./auth-support.js";
+import { authApp, HOUR, json, overHttp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, PIN, problemType } from "./billing.js";
 import type { Who } from "./billing.js";
 import { useDb } from "./db.js";
-import { sourceKey } from "./fixtures.js";
+import { makeCustomer, makeVehicle, sourceKey } from "./fixtures.js";
 
 const pg = useDb();
 const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [rollUpFinishedDays(d)]) }));
-const { ids, staff, lines, makeClubCustomer, makeJob, setManagerPins } = billingWorld(pg, t);
+const { ids, bays, staff, lines, makeClubCustomer, makeJob, giveLots, setManagerPins } = billingWorld(pg, t);
 const { runDue } = overHttp(t);
 
 type Site = "admin" | "club" | "root";
@@ -59,6 +60,46 @@ async function voidPayment(paymentId: string, who: Who, approver: Who) {
     body: { approverLoginId: approver.id, pin: PIN, reason: "Wrong card" },
   });
   expect(res.status).toBe(200);
+}
+
+// an hour's Booking nobody came for; a Deposit is paid online on 8 Dec, then kept or refunded
+let spareBay = 150;
+async function noShow(local: string, branchId: string, deposit: "kept" | "refunded" | null) {
+  const customer = await makeCustomer(pg.db);
+  const vehicle = await makeVehicle(pg.db, customer.id);
+  const start = new Date(myt(local));
+  const [booking] = await pg.db
+    .insert(s.booking)
+    .values({
+      code: `B${uuid().slice(-8).toUpperCase()}`,
+      branchId,
+      bayId: bays[--spareBay]!,
+      timeRange: `[${start.toISOString()},${new Date(start.getTime() + HOUR).toISOString()})`,
+      customerId: customer.id,
+      vehicleId: vehicle.id,
+      kind: "service",
+      status: "no_show",
+      sizeClass: "M",
+      depositRequiredSen: deposit ? 100 * RM : 0,
+      depositOutcome: deposit,
+      source: "online",
+      createdByLoginId: staff.desk.id,
+      qrTokenHash: Buffer.from(uuid()),
+    })
+    .returning();
+  if (!deposit) return;
+  await pg.db.insert(s.payment).values({
+    bookingId: booking!.id,
+    companyId: ids.detailing,
+    branchId,
+    kind: "deposit",
+    channel: "online",
+    method: "fpx",
+    amountSen: 100 * RM,
+    status: "succeeded",
+    paidAt: new Date(myt("2026-12-08 12:00")),
+    sourceKey: sourceKey(),
+  });
 }
 
 // the mock refund of a collected Job, back to the card it came from
@@ -117,6 +158,10 @@ beforeAll(async () => {
   const p3 = await readyJob(500 * RM, ids.otherBranch);
   await payAtCounter(p3.id, [{ method: "duitnow_qr", amountSen: 500 * RM }], staff.owner);
   await refund(W.p1, 50 * RM, "2026-12-11 16:00");
+
+  await noShow("2026-12-11 10:00", ids.branch, "kept");
+  await noShow("2026-12-11 14:00", ids.branch, null);
+  await noShow("2026-12-12 09:00", ids.otherBranch, "refunded");
 
   // overnight, the finished days are rolled up
   await clockAt("2026-12-12 08:00");
@@ -415,8 +460,43 @@ describe("Payments reconciled", () => {
   });
 });
 
+type NoShows = {
+  live: boolean;
+  branches: { branch: { id: string }; noShows: number; depositsKeptSen: number; depositsRefundedSen: number }[];
+  totals: Json;
+};
+
+describe("No-shows and Deposits kept", () => {
+  const counts = (noShows: number, depositsKeptSen: number, depositsRefundedSen: number) => ({
+    noShows,
+    depositsKeptSen,
+    depositsRefundedSen,
+  });
+
+  it("counts two no-shows on the 11th, one with its Deposit kept, and one today with its Deposit refunded", async () => {
+    const r = await read<NoShows>(`/api/admin/reports/no-shows?from=2026-12-10&to=2026-12-12`);
+    expect(r.live).toBe(true);
+    expect(branchIn(r, ids.branch)).toMatchObject(counts(2, 100 * RM, 0));
+    expect(branchIn(r, ids.otherBranch)).toMatchObject(counts(1, 0, 100 * RM));
+    expect(r.totals).toEqual(counts(3, 100 * RM, 100 * RM));
+
+    const past = await read<NoShows>(`/api/admin/reports/no-shows?from=2026-12-10&to=2026-12-11`);
+    expect(past.live).toBe(false);
+    expect(past.totals).toEqual(counts(2, 100 * RM, 0));
+  });
+
+  it("shows a Branch Manager their own Branch only", async () => {
+    const r = await read<NoShows>(
+      `/api/admin/reports/no-shows?from=2026-12-10&to=2026-12-12&branchId=${ids.branch}`,
+      staff.manager,
+    );
+    expect(r.branches).toEqual([{ branch: expect.objectContaining({ id: ids.branch }), ...counts(2, 100 * RM, 0) }]);
+    expect(r.totals).toEqual(counts(2, 100 * RM, 0));
+  });
+});
+
 const range = "from=2026-12-10&to=2026-12-12";
-const branchReports = ["payments"];
+const branchReports = ["payments", "no-shows"];
 
 describe("who sees the Branch Reports", () => {
   it("refuses a Branch Manager every Branch or another Branch, and Front Desk, Sales and a Detailer outright", async () => {

@@ -1,11 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { dashboardRoute, paymentsReportRoute, takingsRoute } from "@wg/contract";
+import { dashboardRoute, noShowsReportRoute, paymentsReportRoute, takingsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { problem } from "../http/problem.js";
 import { mytDay } from "../time.js";
 import { readDashboard } from "./dashboard.js";
+import { readNoShowsReport } from "./no-shows.js";
 import { readPaymentsReport } from "./payments.js";
 import { readTakings } from "./takings.js";
 
@@ -37,6 +38,15 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "db" | "
     if (!allowed(c, "payments", branchId)) return problem(c, 403, "forbidden");
     const now = await deps.clock.now();
     const report = await readPaymentsReport(deps.db, { from, to, today: mytDay(now) }, branchId, now);
+    if (!report) return problem(c, 404, "not-found");
+    return c.json(report, 200);
+  });
+
+  app.openapi(noShowsReportRoute, async (c) => {
+    const { from, to, branchId } = c.req.valid("query");
+    if (!allowed(c, "noShows", branchId)) return problem(c, 403, "forbidden");
+    const now = await deps.clock.now();
+    const report = await readNoShowsReport(deps.db, { from, to, today: mytDay(now) }, branchId, now);
     if (!report) return problem(c, 404, "not-found");
     return c.json(report, 200);
   });
