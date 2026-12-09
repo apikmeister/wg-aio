@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, lt, ne, notExists } from "drizzle-orm";
 import type { Login as Actor } from "../auth/permissions.js";
 import { revokeSessions } from "../auth/sessions.js";
+import { creditLot, repayFromLots } from "../club/ledger.js";
 import { qualifyingAt, raiseTier } from "../club/tiers.js";
 import type { TierDeps } from "../club/tiers.js";
 import { lockCustomer } from "../customers.js";
@@ -23,6 +24,8 @@ import {
   voucher,
   walkInEntry,
 } from "../db/schema/index.js";
+import { auditAs } from "../http/actor-audit.js";
+import type { ActorAudit } from "../http/actor-audit.js";
 import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { holdings, loginPlan, loginsOf, mergeBlockers, mergeMoves, openLotsOf } from "./merge.js";
@@ -33,12 +36,13 @@ export type Merging = {
   otherId: string;
   actor: Actor;
   now: Date;
-  // sessions and Logins run on real time, never the Demo Clock
+  // sessions run on real time, never the Demo Clock
   realNow: Date;
   clientIp?: string | undefined;
 };
 
-// everything else of the other record's points at the record kept from now on
+type Step = { tx: Writer; deps: TierDeps; survivor: CustomerRow; other: CustomerRow; m: Merging; record: ActorAudit };
+
 async function repoint(tx: Writer, from: string, to: string) {
   await tx.update(vehicle).set({ ownerCustomerId: to }).where(eq(vehicle.ownerCustomerId, from));
   await tx.update(booking).set({ customerId: to }).where(eq(booking.customerId, from));
@@ -71,125 +75,144 @@ async function repoint(tx: Writer, from: string, to: string) {
     .where(and(eq(customer.referredByCustomerId, from), ne(customer.id, to)));
 }
 
-type Movement = Omit<typeof pointsMovement.$inferInsert, "type" | "branchId" | "actorLoginId" | "linkedType" | "at">;
+const reread = async (tx: Writer, id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
 
-// each open Lot is closed with Merge Out and made again on the record kept with Merge In, as it was
-async function moveLots(tx: Writer, survivor: CustomerRow, other: CustomerRow, m: Merging) {
-  const write = async (movement: Movement, lotId?: string) => {
-    const [row] = await tx
-      .insert(pointsMovement)
-      .values({
-        ...movement,
-        type: "merge",
-        branchId: m.actor.branchId,
-        actorLoginId: m.actor.id,
-        linkedType: "customer",
-        at: m.now,
-      })
-      .returning({ id: pointsMovement.id });
-    if (lotId) await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId, points: movement.points });
-  };
+// one movement on the other record's side of the ledger
+async function mergeOut(
+  { tx, survivor, other, m }: Step,
+  out: { points: number; balanceAfter: number; companyId: string; key: string; lotId?: string },
+) {
+  const [row] = await tx
+    .insert(pointsMovement)
+    .values({
+      customerId: other.id,
+      type: "merge",
+      category: "merge_out",
+      points: out.points,
+      balanceAfter: out.balanceAfter,
+      companyId: out.companyId,
+      branchId: m.actor.branchId,
+      actorLoginId: m.actor.id,
+      linkedType: "customer",
+      linkedId: survivor.id,
+      at: m.now,
+      sourceKey: `merge_out:${out.key}`,
+    })
+    .returning({ id: pointsMovement.id });
+  if (out.lotId)
+    await tx.insert(pointsMovementLot).values({ movementId: row!.id, lotId: out.lotId, points: out.points });
+}
 
+// each open Lot is closed on the other record and credited again to the kept one as it was
+async function moveLots(step: Step) {
+  const { tx, deps, survivor, other, m } = step;
   const lots = await tx
     .select()
     .from(pointsLot)
     .where(openLotsOf(other.id))
     .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id))
     .for("update");
-  const balances = { other: other.pointsBalance, kept: survivor.pointsBalance, pending: 0 };
+  let balance = other.pointsBalance;
+  let pending = 0;
   for (const lot of lots) {
     const points = lot.remaining;
-    // pending Points aren't in the balance yet
-    if (lot.status === "pending") balances.pending += points;
-    else {
-      balances.other -= points;
-      balances.kept += points;
-    }
+    const spendable = lot.status !== "pending";
+    if (spendable) balance -= points;
+    else pending += points;
     await tx.update(pointsLot).set({ remaining: 0, status: "closed" }).where(eq(pointsLot.id, lot.id));
-    await write(
-      {
-        customerId: other.id,
-        category: "merge_out",
-        points: -points,
-        balanceAfter: balances.other,
-        companyId: lot.companyId,
-        linkedId: survivor.id,
-        sourceKey: `merge_out:${lot.id}`,
-      },
-      lot.id,
-    );
-    const [made] = await tx
-      .insert(pointsLot)
-      .values({
-        customerId: survivor.id,
+    await mergeOut(step, {
+      points: -points,
+      balanceAfter: balance,
+      companyId: lot.companyId,
+      key: lot.id,
+      lotId: lot.id,
+    });
+    await creditLot(tx, {
+      me: await reread(tx, survivor.id),
+      lot: {
         companyId: lot.companyId,
         category: "merge_in",
         amount: points,
-        remaining: points,
         earnedAt: lot.earnedAt,
         availableAt: lot.availableAt,
         expiresAt: lot.expiresAt,
         qualifying: lot.qualifying,
-        status: lot.status,
         jobId: lot.jobId,
         carSaleId: lot.carSaleId,
         referralId: lot.referralId,
         voucherId: lot.voucherId,
         originLotId: lot.id,
         expiryRemindedDays: lot.expiryRemindedDays,
-        sourceKey: `lot:merge_in:${lot.id}`,
-      })
-      .returning({ id: pointsLot.id });
-    await write(
-      {
-        customerId: survivor.id,
-        category: "merge_in",
-        points,
-        balanceAfter: balances.kept,
-        companyId: lot.companyId,
-        linkedId: other.id,
-        sourceKey: `merge_in:${lot.id}`,
       },
-      made!.id,
+      spendable,
+      movement: {
+        type: "merge",
+        category: "merge_in",
+        branchId: m.actor.branchId,
+        actorLoginId: m.actor.id,
+        linkedType: "customer",
+        linkedId: other.id,
+        at: m.now,
+      },
+      key: `merge_in:${lot.id}`,
+      audit: deps.audit,
+      clientIp: m.clientIp,
+    });
+  }
+  return { balance, pending };
+}
+
+// Debt has no Lot: it moves as a pair of movements, then the kept record's spendable Lots pay off what they can
+async function moveDebt(step: Step, debt: number) {
+  const { tx, survivor, other, m, record } = step;
+  const [last] = await tx
+    .select({ companyId: pointsMovement.companyId })
+    .from(pointsMovement)
+    .where(and(eq(pointsMovement.customerId, other.id), lt(pointsMovement.points, 0)))
+    .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
+    .limit(1);
+  const companyId = last!.companyId;
+  await mergeOut(step, { points: debt, balanceAfter: 0, companyId, key: `debt:${other.id}` });
+
+  const before = (await reread(tx, survivor.id)).pointsBalance;
+  const balance = before - debt;
+  const fields = { branchId: m.actor.branchId, actorLoginId: m.actor.id, linkedType: "customer", at: m.now };
+  await tx.insert(pointsMovement).values({
+    ...fields,
+    customerId: survivor.id,
+    type: "merge",
+    category: "merge_in",
+    points: -debt,
+    balanceAfter: balance,
+    companyId,
+    linkedId: other.id,
+    sourceKey: `merge_in:debt:${other.id}`,
+  });
+  await tx.update(customer).set({ pointsBalance: balance }).where(eq(customer.id, survivor.id));
+  const repaid = await repayFromLots(tx, {
+    ...fields,
+    customerId: survivor.id,
+    linkedId: other.id,
+    debt,
+    balance,
+    key: `merge:${other.id}`,
+  });
+  if (repaid) {
+    await record(
+      {
+        action: "points.debt_repay",
+        targetType: "customer",
+        targetId: other.id,
+        before: { balance: before },
+        after: { balance, repaid },
+      },
+      tx,
     );
   }
-
-  // Debt has no Lot, so it moves as a pair of movements of its own, under the Company it was taken for
-  if (balances.other < 0) {
-    const debt = -balances.other;
-    const [last] = await tx
-      .select({ companyId: pointsMovement.companyId })
-      .from(pointsMovement)
-      .where(and(eq(pointsMovement.customerId, other.id), lt(pointsMovement.points, 0)))
-      .orderBy(desc(pointsMovement.at), desc(pointsMovement.id))
-      .limit(1);
-    balances.other = 0;
-    balances.kept -= debt;
-    const moving = { companyId: last!.companyId };
-    await write({
-      ...moving,
-      customerId: other.id,
-      category: "merge_out",
-      points: debt,
-      balanceAfter: 0,
-      linkedId: survivor.id,
-      sourceKey: `merge_out:debt:${other.id}`,
-    });
-    await write({
-      ...moving,
-      customerId: survivor.id,
-      category: "merge_in",
-      points: -debt,
-      balanceAfter: balances.kept,
-      linkedId: other.id,
-      sourceKey: `merge_in:debt:${other.id}`,
-    });
-  }
-  return balances;
 }
 
 // the kept record's Login stays; the other's is disabled, or moves over when it's the only one
-async function mergeLogins(tx: Writer, deps: TierDeps, survivor: CustomerRow, other: CustomerRow, m: Merging) {
+async function mergeLogins({ tx, survivor, other, m, record }: Step) {
   const logins = await loginsOf(tx, survivor.id, other.id);
   const theirs = logins.other;
   if (!theirs) return;
@@ -206,21 +229,16 @@ async function mergeLogins(tx: Writer, deps: TierDeps, survivor: CustomerRow, ot
         .where(eq(login.id, logins.kept.id));
     }
   } else {
-    // a Customer's Login carries its Customer's phone
     await tx.update(login).set({ customerId: survivor.id, phone: survivor.phone }).where(eq(login.id, theirs.id));
   }
   const count = await revokeSessions(tx, theirs.id, m.realNow);
-  await deps.audit.write(
+  await record(
     {
       action: "auth.sessions_revoked",
-      actorLoginId: m.actor.id,
-      branchId: m.actor.branchId,
-      customerId: survivor.id,
       targetType: "login",
       targetId: theirs.id,
       after: { count, reason: logins.kept ? "customer_merge_disabled" : "customer_merge_moved" },
     },
-    { clientIp: m.clientIp },
     tx,
   );
 }
@@ -232,31 +250,32 @@ export async function mergeInto(tx: Writer, deps: TierDeps, m: Merging) {
   const survivor = locked.find((r) => r.id === m.survivorId)!;
   const other = locked.find((r) => r.id === m.otherId)!;
   if ((await mergeBlockers(tx, survivor, other, m.now)).length) throw new Conflict("merge-blocked");
+  const record = auditAs(
+    deps.audit,
+    m.actor.id,
+    { branchId: m.actor.branchId, customerId: survivor.id },
+    { clientIp: m.clientIp },
+  );
+  const step: Step = { tx, deps, survivor, other, m, record };
 
   const moved = await mergeMoves(tx, survivor, other);
   const before = { survivor: await holdings(tx, survivor), other: await holdings(tx, other) };
 
   await repoint(tx, other.id, survivor.id);
   await tx.update(customer).set({ mergedIntoId: survivor.id }).where(eq(customer.id, other.id));
-  const balances = await moveLots(tx, survivor, other, m);
+  const left = await moveLots(step);
+  if (left.balance < 0) await moveDebt(step, -left.balance);
   await tx
     .update(customer)
     .set({
-      pointsBalance: balances.other,
-      pointsPending: other.pointsPending - balances.pending,
+      pointsBalance: Math.max(left.balance, 0),
+      pointsPending: other.pointsPending - left.pending,
       qualifyingPoints12m: await qualifyingAt(tx, other.id, m.now),
     })
     .where(eq(customer.id, other.id));
-  // the other record now counts toward the kept one's Qualifying Points
+
   const qualifying = await qualifyingAt(tx, survivor.id, m.now);
-  await tx
-    .update(customer)
-    .set({
-      pointsBalance: balances.kept,
-      pointsPending: survivor.pointsPending + balances.pending,
-      qualifyingPoints12m: qualifying,
-    })
-    .where(eq(customer.id, survivor.id));
+  await tx.update(customer).set({ qualifyingPoints12m: qualifying }).where(eq(customer.id, survivor.id));
   await raiseTier(tx, deps, {
     customerId: survivor.id,
     from: survivor.tier,
@@ -265,26 +284,12 @@ export async function mergeInto(tx: Writer, deps: TierDeps, m: Merging) {
     actorLoginId: m.actor.id,
     reason: "merge",
   });
-  await mergeLogins(tx, deps, survivor, other, m);
+  await mergeLogins(step);
 
-  const reread = async (id: string) => (await tx.select().from(customer).where(eq(customer.id, id)))[0]!;
   const after = {
-    survivor: await holdings(tx, await reread(survivor.id)),
-    other: await holdings(tx, await reread(other.id)),
+    survivor: await holdings(tx, await reread(tx, survivor.id)),
+    other: await holdings(tx, await reread(tx, other.id)),
   };
-  await deps.audit.write(
-    {
-      action: "customer.merge",
-      actorLoginId: m.actor.id,
-      branchId: m.actor.branchId,
-      customerId: survivor.id,
-      targetType: "customer",
-      targetId: other.id,
-      before,
-      after,
-    },
-    { clientIp: m.clientIp },
-    tx,
-  );
+  await record({ action: "customer.merge", targetType: "customer", targetId: other.id, before, after }, tx);
   return moved;
 }

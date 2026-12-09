@@ -13,7 +13,7 @@ const pg = useDb();
 const t = authApp(pg);
 const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher, lockedRace } = billingWorld(pg, t);
 
-const { tierOf } = overHttp(t);
+const { tierOf, pointsOf } = overHttp(t);
 
 type Preview = z.infer<typeof MergePreview>;
 type Profile = z.infer<typeof CustomerProfile>;
@@ -278,6 +278,44 @@ describe("merging Points", () => {
       ["merge", "merge_out", 150, 0],
       ["clawback", "job_refund", -150, -150],
     ]);
+  });
+
+  it("repays moved Debt from the kept record's spendable Lots, soonest expiry first", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    const [later, sooner] = await giveLots(kept.customerId, [
+      { points: 300, expires: "2028-01-03" },
+      { points: 200, expires: "2027-06-01" },
+    ]);
+    await clawedIntoDebt(other.customerId, 250);
+
+    await merged(kept.customerId, other.customerId);
+    const club = await pointsOf(kept);
+    expect(club).toMatchObject({ balance: 250, spendable: 250, debt: 0 });
+    expect(club.movements.map((m) => [m.type, m.category, m.points, m.balanceAfter])).toEqual([
+      ["debt_repayment", "debt_repayment", -50, 250],
+      ["debt_repayment", "debt_repayment", -200, 250],
+      ["merge", "merge_in", -250, 250],
+    ]);
+    const now = await profileOf(kept.customerId);
+    expect(now.points).toMatchObject({ balance: 250, debt: 0 });
+    const left = new Map(now.points.lots.map((l) => [l.id, [l.remaining, l.status]]));
+    expect(left.get(sooner!)).toEqual([0, "closed"]);
+    expect(left.get(later!)).toEqual([250, "available"]);
+  });
+
+  it("keeps what the kept record's Lots can't cover as Debt, for later earnings to repay", async () => {
+    const kept = await makeClubCustomer();
+    const other = await makeClubCustomer();
+    await giveLots(kept.customerId, [{ points: 100, expires: "2028-01-03" }]);
+    await clawedIntoDebt(other.customerId, 250);
+
+    await merged(kept.customerId, other.customerId);
+    const club = await pointsOf(kept);
+    expect(club).toMatchObject({ balance: -150, spendable: 0, debt: 150 });
+    const now = await profileOf(kept.customerId);
+    expect(now.points).toMatchObject({ balance: -150, debt: 150 });
+    expect(now.points.lots.map((l) => [l.remaining, l.status])).toEqual([[0, "closed"]]);
   });
 });
 
