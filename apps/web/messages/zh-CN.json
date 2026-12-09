@@ -2580,7 +2580,6 @@
     "leadManager": "您分店的收款和爽约。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
     "loading": "正在加载报表",
     "loadingReport": "正在加载{report}",
-    "refused": "您无权查看此内容",
     "noBranch": "您还没有关联分店。",
     "range": "报表日期",
     "from": "从",
@@ -2621,7 +2620,8 @@
       "someone": "某人",
       "replacement": "已重新收款：{method}，{amount}，{time}",
       "replacementVoided": "已重新收款但也已作废：{method}，{amount}，{time}",
-      "notReplaced": "尚未重新收款"
+      "notReplaced": "尚未重新收款",
+      "nothingAtBranch": "这些日子没有收款。"
     },
     "noShows": {
       "title": "爽约与保留的订金",
@@ -2658,7 +2658,6 @@
   "takings": {
     "title": "今日收款",
     "loading": "正在加载今日收款",
-    "refused": "您无权查看此内容",
     "noBranch": "您还没有关联分店。",
     "branch": "分店",
     "asOf": "截至 {time}",
@@ -2686,9 +2685,14 @@
     },
     "voidedChip": "已作废",
     "voidReason": "原因：{reason}",
-    "replacedBy": "作废后已重新收款",
-    "replaces": "为一笔作废的收款重新收款",
-    "refunds": "退还之前的一笔收款",
-    "adds": "计入今日 {amount}"
+    "adds": "计入今日 {amount}",
+    "links": {
+      "replacedBy": "已于 {time} 重新收款：{method}，{amount}",
+      "replacedByElsewhere": "已在另一天重新收款",
+      "replaces": "替代 {time} 收取后作废的 {method} 收款 {amount}",
+      "replacesElsewhere": "替代另一天作废的收款",
+      "refunds": "退还 {time} 的 {method} 收款 {amount}",
+      "refundsElsewhere": "退还另一天的收款"
+    }
   }
 }

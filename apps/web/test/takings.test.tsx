@@ -65,10 +65,28 @@ describe("Today's takings", () => {
     const rows = within(list).getAllByRole("listitem").map(text);
     expect(rows).toHaveLength(5);
     expect(rows[0]).toMatch(/Balance.*Counter · DuitNow QR.*RM 1,234\.56.*JB1001/);
-    expect(rows[1]).toMatch(/Voided.*Wrong amount keyed.*Taken again after this void/);
-    expect(rows[2]).toMatch(/Credit card.*RM 400\.00.*Taken again for a voided payment/);
+    expect(rows[1]).toMatch(/Voided.*Wrong amount keyed/);
+    expect(rows[2]).toMatch(/Credit card.*RM 400\.00/);
     expect(rows[3]).toMatch(/Deposit.*Online · FPX.*RM 100\.00.*BK2001/);
     expect(rows[4]).toMatch(/Refund.*Online · FPX.*−RM 30\.00/);
+  });
+
+  it("names the payment each void, replacement and refund is linked to", async () => {
+    renderInApp(<TakingsScreen />);
+    const list = await screen.findByRole("list", { name: "Payments" });
+    const rows = within(list).getAllByRole("listitem").map(text);
+    expect(rows[1]).toContain("Taken again at 10:05: Credit card, RM 400.00");
+    expect(rows[2]).toContain("In place of the voided Credit card payment of RM 400.00 taken at 10:00");
+    expect(rows[4]).toContain("Refunds the FPX payment of RM 100.00 at 10:30");
+  });
+
+  it("says when the linked payment was on another day", async () => {
+    const body = takingsBody();
+    body.payments = body.payments.filter((p) => p.kind === "refund");
+    backend.on("GET /api/admin/reports/takings", { status: 200, body });
+    renderInApp(<TakingsScreen />);
+    const list = await screen.findByRole("list", { name: "Payments" });
+    expect(text(within(list).getByRole("listitem"))).toContain("Refunds a payment from another day");
   });
 
   it("says so when no payments are in yet", async () => {

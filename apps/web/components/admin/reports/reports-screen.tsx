@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Input, Label, TextField } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Block, MutedText, Panel, Stat } from "@/components/admin/dashboard/parts";
+import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
+import { MutedText, Panel, Stat } from "@/components/admin/dashboard/parts";
 import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
-import { EmptyState } from "@/components/states";
+import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName, isDay, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -16,7 +17,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDay, formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
 import { defaultDays, defaultMonths, isMonth } from "@/lib/reports";
 import type { DayRange, MonthRange } from "@/lib/reports";
-import { ExportButton, FiguresTable, ReportState, ReportsSkeleton } from "./parts";
+import { ExportButton, FiguresTable, ReportBlock, useReport } from "./parts";
 
 type Role = "owner" | "branch_manager";
 type Payments = Json<"/api/admin/reports/payments", "get">;
@@ -25,14 +26,13 @@ type Method = Payments["branches"][number]["methods"][number];
 type Void = Payments["branches"][number]["voids"][number];
 // no Branch means every Branch, which only the Owner may ask for
 type BranchQuery = { branchId?: string };
-
-const ALL = "all";
+type Ranged = { from: string; to: string; asOf: string; live: boolean };
 
 export function ReportsScreen({ role }: { role: Role }) {
   const t = useTranslations("reports");
   const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
   const branches = useBranches();
-  const loading = <ReportsSkeleton label={t("loading")} />;
+  const loading = <CardsSkeleton label={t("loading")} heights={["h-24", "h-64", "h-40"]} />;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -56,8 +56,8 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
   const t = useTranslations("reports");
   const locale = useLocale();
   const [days, setDays] = useState<DayRange>(() => defaultDays(today));
-  const [branch, setBranch] = useState<string>(owner ? ALL : branches[0]!.id);
-  const branchQuery: BranchQuery = branch === ALL ? {} : { branchId: branch };
+  const [branch, setBranch] = useState<string>(owner ? ALL_BRANCHES : branches[0]!.id);
+  const branchQuery: BranchQuery = branch === ALL_BRANCHES ? {} : { branchId: branch };
 
   return (
     <>
@@ -70,29 +70,13 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
           labels={{ from: t("from"), to: t("to") }}
         />
         {owner ? (
-          <div className="flex flex-col gap-1.5">
-            <span id="reports-branch" className="text-sm font-medium">
-              {t("branch")}
-            </span>
-            <ToggleButtonGroup
-              aria-labelledby="reports-branch"
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[branch]}
-              onSelectionChange={(keys) => {
-                const [picked] = keys;
-                if (picked !== undefined) setBranch(String(picked));
-              }}
-              className="flex-wrap"
-            >
-              <ToggleButton id={ALL}>{t("allBranches")}</ToggleButton>
-              {branches.map((b) => (
-                <ToggleButton key={b.id} id={b.id}>
-                  {branchName(b, locale)}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          </div>
+          <BranchPicker
+            label={t("branch")}
+            value={branch}
+            onChange={setBranch}
+            branches={branches.map((b) => ({ id: b.id, name: branchName(b, locale) }))}
+            allLabel={t("allBranches")}
+          />
         ) : (
           <p className="text-sm">{t("ownBranch", { branch: branchName(branches[0]!, locale) })}</p>
         )}
@@ -142,17 +126,27 @@ function RangeFields({
   );
 }
 
-function useRangeNote() {
+function useRangeNote(show = formatDay) {
   const t = useTranslations("reports");
   const locale = useLocale();
-  return (r: { from: string; to: string; asOf: string; live: boolean }, show = formatDay) =>
+  return (r: Ranged) =>
     [`${show(r.from, locale)} – ${show(r.to, locale)}`, r.live ? t("live", { time: formatMyt(r.asOf, locale) }) : null]
       .filter(Boolean)
       .join(" · ");
 }
 
+function useAsOfNote() {
+  const t = useTranslations("reports");
+  const locale = useLocale();
+  return (r: { asOf: string }) => t("asOf", { time: formatMyt(r.asOf, locale) });
+}
+
 const csvName = (report: string, range: { from: string; to: string }, branchQuery: BranchQuery = {}) =>
   `wg-${report}-${range.from}-to-${range.to}${branchQuery.branchId ? "-branch" : ""}.csv`;
+
+// the server's own figures say whether anything moved; nothing is added up here
+const isQuiet = (s: Reconciled, voids: Void[] = []) =>
+  s.paidSen === 0 && s.refundedSen === 0 && s.voidedSen === 0 && s.replacementSen === 0 && voids.length === 0;
 
 function useReconciledRows() {
   const tMethod = useTranslations("dashboard.methods");
@@ -178,16 +172,22 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
   const rangeNote = useRangeNote();
   const table = useReconciledRows();
   const query = { ...days, ...branchQuery };
-  const report = useQuery({
-    queryKey: ["admin", "reports", "payments", query],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/payments", { params: { query } })),
-  });
+  const report = useReport(["payments", query], () => api.GET("/api/admin/reports/payments", { params: { query } }));
   const title = t("payments.title");
-  const data = report.data;
+  const reconciled = (label: string, methods: Method[], totals: Reconciled) => (
+    <FiguresTable
+      label={label}
+      head={table.head}
+      rows={table.rows(methods)}
+      total={table.total(totals)}
+      minWidth="min-w-[32rem]"
+    />
+  );
   return (
-    <Block
+    <ReportBlock
       title={title}
-      note={data && rangeNote(data)}
+      report={report}
+      note={rangeNote}
       action={
         owner && (
           <ExportButton
@@ -198,52 +198,42 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
         )
       }
     >
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : data.branches.length === 0 && !data.noBranch ? (
-        <MutedText>{t("payments.empty")}</MutedText>
-      ) : (
-        <div className="grid gap-3 xl:grid-cols-2">
-          {data.branches.map((b) => {
-            const name = branchName(b.branch, locale);
-            return (
-              <Panel key={b.branch.id} name={name}>
-                <FiguresTable
-                  label={name}
-                  head={table.head}
-                  rows={table.rows(b.methods)}
-                  total={table.total(b.totals)}
-                  minWidth="min-w-[32rem]"
-                />
-                {b.voids.length > 0 && <Voids label={t("payments.voidsAt", { branch: name })} voids={b.voids} />}
+      {(data) => {
+        const noBranch = data.noBranch && !isQuiet(data.noBranch.totals) ? data.noBranch : null;
+        if (
+          isQuiet(
+            data.totals,
+            data.branches.flatMap((b) => b.voids),
+          ) &&
+          !noBranch
+        ) {
+          return <MutedText>{t("payments.empty")}</MutedText>;
+        }
+        return (
+          <div className="grid gap-3 xl:grid-cols-2">
+            {data.branches.map((b) => {
+              const name = branchName(b.branch, locale);
+              return (
+                <Panel key={b.branch.id} name={name}>
+                  {isQuiet(b.totals, b.voids) ? (
+                    <MutedText>{t("payments.nothingAtBranch")}</MutedText>
+                  ) : (
+                    reconciled(name, b.methods, b.totals)
+                  )}
+                  {b.voids.length > 0 && <Voids label={t("payments.voidsAt", { branch: name })} voids={b.voids} />}
+                </Panel>
+              );
+            })}
+            {noBranch && (
+              <Panel name={t("payments.noBranch")}>
+                {reconciled(t("payments.noBranch"), noBranch.methods, noBranch.totals)}
               </Panel>
-            );
-          })}
-          {data.noBranch && (
-            <Panel name={t("payments.noBranch")}>
-              <FiguresTable
-                label={t("payments.noBranch")}
-                head={table.head}
-                rows={table.rows(data.noBranch.methods)}
-                total={table.total(data.noBranch.totals)}
-                minWidth="min-w-[32rem]"
-              />
-            </Panel>
-          )}
-          {!query.branchId && (
-            <Panel name={t("allBranches")}>
-              <FiguresTable
-                label={t("allBranches")}
-                head={table.head}
-                rows={[]}
-                total={table.total(data.totals)}
-                minWidth="min-w-[32rem]"
-              />
-            </Panel>
-          )}
-        </div>
-      )}
-    </Block>
+            )}
+            {!query.branchId && <Panel name={t("allBranches")}>{reconciled(t("allBranches"), [], data.totals)}</Panel>}
+          </div>
+        );
+      }}
+    </ReportBlock>
   );
 }
 
@@ -289,21 +279,18 @@ function NoShowsReport({ owner, days, branchQuery }: { owner: boolean; days: Day
   const locale = useLocale();
   const rangeNote = useRangeNote();
   const query = { ...days, ...branchQuery };
-  const report = useQuery({
-    queryKey: ["admin", "reports", "no-shows", query],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/no-shows", { params: { query } })),
-  });
+  const report = useReport(["no-shows", query], () => api.GET("/api/admin/reports/no-shows", { params: { query } }));
   const title = t("noShows.title");
-  const data = report.data;
   const figures = (s: { noShows: number; depositsKeptSen: number; depositsRefundedSen: number }) => [
     formatCount(s.noShows, locale),
     formatRmOrDash(s.depositsKeptSen, locale),
     formatRmOrDash(s.depositsRefundedSen, locale),
   ];
   return (
-    <Block
+    <ReportBlock
       title={title}
-      note={data && rangeNote(data)}
+      report={report}
+      note={rangeNote}
       action={
         owner && (
           <ExportButton
@@ -314,53 +301,47 @@ function NoShowsReport({ owner, days, branchQuery }: { owner: boolean; days: Day
         )
       }
     >
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : data.branches.length === 0 ? (
-        <MutedText>{t("noShows.empty")}</MutedText>
-      ) : (
-        <FiguresTable
-          label={title}
-          head={[t("branch"), t("noShows.count"), t("noShows.kept"), t("noShows.refunded")]}
-          rows={data.branches.map((b) => ({
-            key: b.branch.id,
-            cells: [branchName(b.branch, locale), ...figures(b)],
-          }))}
-          total={[t("total"), ...figures(data.totals)]}
-        />
-      )}
-    </Block>
+      {({ branches, totals }) =>
+        totals.noShows === 0 && totals.depositsKeptSen === 0 && totals.depositsRefundedSen === 0 ? (
+          <MutedText>{t("noShows.empty")}</MutedText>
+        ) : (
+          <FiguresTable
+            label={title}
+            head={[t("branch"), t("noShows.count"), t("noShows.kept"), t("noShows.refunded")]}
+            rows={branches.map((b) => ({ key: b.branch.id, cells: [branchName(b.branch, locale), ...figures(b)] }))}
+            total={[t("total"), ...figures(totals)]}
+          />
+        )
+      }
+    </ReportBlock>
   );
 }
 
 function PointsLiabilityReport() {
   const t = useTranslations("reports");
   const locale = useLocale();
-  const report = useQuery({
-    queryKey: ["admin", "reports", "points-liability"],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/points-liability")),
-  });
+  const asOfNote = useAsOfNote();
+  const report = useReport(["points-liability"], () => api.GET("/api/admin/reports/points-liability"));
   const title = t("liability.title");
-  const data = report.data;
   return (
-    <Block title={title} note={data && t("asOf", { time: formatMyt(data.asOf, locale) })}>
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : data.companies.length === 0 ? (
-        <MutedText>{t("liability.empty")}</MutedText>
-      ) : (
-        <FiguresTable
-          label={title}
-          head={[t("company"), t("points"), t("inRm")]}
-          rows={data.companies.map((c) => ({
-            key: c.company.id,
-            cells: [c.company.name, formatCount(c.points, locale), formatRm(c.sen, locale)],
-          }))}
-          total={[t("total"), formatCount(data.totals.points, locale), formatRm(data.totals.sen, locale)]}
-          minWidth="min-w-[20rem]"
-        />
-      )}
-    </Block>
+    <ReportBlock title={title} report={report} note={asOfNote}>
+      {({ companies, totals }) =>
+        companies.length === 0 ? (
+          <MutedText>{t("liability.empty")}</MutedText>
+        ) : (
+          <FiguresTable
+            label={title}
+            head={[t("company"), t("points"), t("inRm")]}
+            rows={companies.map((c) => ({
+              key: c.company.id,
+              cells: [c.company.name, formatCount(c.points, locale), formatRm(c.sen, locale)],
+            }))}
+            total={[t("total"), formatCount(totals.points, locale), formatRm(totals.sen, locale)]}
+            minWidth="min-w-[20rem]"
+          />
+        )
+      }
+    </ReportBlock>
   );
 }
 
@@ -368,128 +349,117 @@ function CrossCompanyReport({ days }: { days: DayRange }) {
   const t = useTranslations("reports");
   const locale = useLocale();
   const rangeNote = useRangeNote();
-  const report = useQuery({
-    queryKey: ["admin", "reports", "cross-company", days],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/cross-company", { params: { query: days } })),
-  });
+  const report = useReport(["cross-company", days], () =>
+    api.GET("/api/admin/reports/cross-company", { params: { query: days } }),
+  );
   const title = t("flows.title");
-  const data = report.data;
   return (
-    <Block
+    <ReportBlock
       title={title}
-      note={data && rangeNote(data)}
+      report={report}
+      note={rangeNote}
       action={
         <ExportButton
           label={title}
           file={csvName("cross-company", days)}
-          run={() =>
-            api.GET("/api/admin/reports/cross-company/export", {
-              params: { query: days },
-              parseAs: "blob",
-            })
-          }
+          run={() => api.GET("/api/admin/reports/cross-company/export", { params: { query: days }, parseAs: "blob" })}
         />
       }
     >
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : data.flows.length === 0 ? (
-        <MutedText>{t("flows.empty")}</MutedText>
-      ) : (
-        <FiguresTable
-          label={title}
-          head={[t("flows.from"), t("flows.to"), t("points"), t("inRm")]}
-          rows={data.flows.map((f) => ({
-            key: `${f.from.id}-${f.to.id}`,
-            cells: [f.from.name, f.to.name, formatCount(f.points, locale), formatRmOrDash(f.sen, locale)],
-          }))}
-        />
-      )}
-    </Block>
+      {({ flows }) =>
+        flows.length === 0 ? (
+          <MutedText>{t("flows.empty")}</MutedText>
+        ) : (
+          <FiguresTable
+            label={title}
+            head={[t("flows.from"), t("flows.to"), t("points"), t("inRm")]}
+            rows={flows.map((f) => ({
+              key: `${f.from.id}-${f.to.id}`,
+              cells: [f.from.name, f.to.name, formatCount(f.points, locale), formatRmOrDash(f.sen, locale)],
+            }))}
+          />
+        )
+      }
+    </ReportBlock>
   );
 }
 
 function PointsDebtReport() {
   const t = useTranslations("reports");
   const locale = useLocale();
-  const report = useQuery({
-    queryKey: ["admin", "reports", "points-debt"],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/points-debt")),
-  });
-  const title = t("debt.title");
-  const data = report.data;
+  const asOfNote = useAsOfNote();
+  const report = useReport(["points-debt"], () => api.GET("/api/admin/reports/points-debt"));
   return (
-    <Block title={title} note={data && t("asOf", { time: formatMyt(data.asOf, locale) })}>
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : (
+    <ReportBlock title={t("debt.title")} report={report} note={asOfNote}>
+      {(debt) => (
         <Panel name={t("debt.outstanding")}>
           <dl className="flex flex-wrap gap-x-6 gap-y-3">
-            <Stat label={t("debt.customers")} value={formatCount(data.customers, locale)} />
-            <Stat label={t("points")} value={formatCount(data.points, locale)} />
-            <Stat label={t("inRm")} value={formatRm(data.sen, locale)} />
+            <Stat label={t("debt.customers")} value={formatCount(debt.customers, locale)} />
+            <Stat label={t("points")} value={formatCount(debt.points, locale)} />
+            <Stat label={t("inRm")} value={formatRm(debt.sen, locale)} />
           </dl>
         </Panel>
       )}
-    </Block>
+    </ReportBlock>
   );
 }
 
 function PointsMonthlyReport({ today }: { today: string }) {
   const t = useTranslations("reports");
   const locale = useLocale();
-  const rangeNote = useRangeNote();
+  const rangeNote = useRangeNote(formatMonth);
   const [months, setMonths] = useState<MonthRange>(() => defaultMonths(today));
-  const report = useQuery({
-    queryKey: ["admin", "reports", "points-monthly", months],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/points-monthly", { params: { query: months } })),
-  });
+  const report = useReport(["points-monthly", months], () =>
+    api.GET("/api/admin/reports/points-monthly", { params: { query: months } }),
+  );
   const title = t("monthly.title");
-  const data = report.data;
   const figures = (s: { issued: number; spent: number; expired: number; clawedBack: number }) =>
     [s.issued, s.spent, s.expired, s.clawedBack].map((n) => formatCount(n, locale));
   return (
-    <Block title={title} note={data && rangeNote(data, formatMonth)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div role="group" aria-label={t("monthRange")}>
-          <RangeFields
-            kind="month"
-            range={months}
-            onChange={setMonths}
-            valid={isMonth}
-            labels={{ from: t("fromMonth"), to: t("toMonth") }}
+    <ReportBlock
+      title={title}
+      report={report}
+      note={rangeNote}
+      action={
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div role="group" aria-label={t("monthRange")}>
+            <RangeFields
+              kind="month"
+              range={months}
+              onChange={setMonths}
+              valid={isMonth}
+              labels={{ from: t("fromMonth"), to: t("toMonth") }}
+            />
+          </div>
+          <ExportButton
+            label={title}
+            file={csvName("points-monthly", months)}
+            run={() =>
+              api.GET("/api/admin/reports/points-monthly/export", { params: { query: months }, parseAs: "blob" })
+            }
           />
         </div>
-        <ExportButton
-          label={title}
-          file={csvName("points-monthly", months)}
-          run={() =>
-            api.GET("/api/admin/reports/points-monthly/export", {
-              params: { query: months },
-              parseAs: "blob",
-            })
-          }
-        />
-      </div>
-      {!data ? (
-        <ReportState query={report} label={title} />
-      ) : data.months.length === 0 ? (
-        <MutedText>{t("monthly.empty")}</MutedText>
-      ) : (
-        <FiguresTable
-          label={title}
-          head={[
-            t("monthly.month"),
-            t("monthly.issued"),
-            t("monthly.spent"),
-            t("monthly.expired"),
-            t("monthly.clawedBack"),
-          ]}
-          rows={data.months.map((m) => ({ key: m.month, cells: [formatMonth(m.month, locale), ...figures(m)] }))}
-          total={[t("total"), ...figures(data.totals)]}
-          minWidth="min-w-[32rem]"
-        />
-      )}
-    </Block>
+      }
+    >
+      {(data) =>
+        data.months.length === 0 ? (
+          <MutedText>{t("monthly.empty")}</MutedText>
+        ) : (
+          <FiguresTable
+            label={title}
+            head={[
+              t("monthly.month"),
+              t("monthly.issued"),
+              t("monthly.spent"),
+              t("monthly.expired"),
+              t("monthly.clawedBack"),
+            ]}
+            rows={data.months.map((m) => ({ key: m.month, cells: [formatMonth(m.month, locale), ...figures(m)] }))}
+            total={[t("total"), ...figures(data.totals)]}
+            minWidth="min-w-[32rem]"
+          />
+        )
+      }
+    </ReportBlock>
   );
 }

@@ -2580,7 +2580,6 @@
     "leadManager": "Bayaran dan ketidakhadiran Cawangan anda. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
     "loading": "Memuatkan Laporan",
     "loadingReport": "Memuatkan {report}",
-    "refused": "Anda tiada akses kepada ini",
     "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
     "range": "Hari untuk dilaporkan",
     "from": "Dari",
@@ -2621,7 +2620,8 @@
       "someone": "seseorang",
       "replacement": "Diterima semula: {method}, {amount}, {time}",
       "replacementVoided": "Diterima semula dan turut dibatalkan: {method}, {amount}, {time}",
-      "notReplaced": "Belum diterima semula"
+      "notReplaced": "Belum diterima semula",
+      "nothingAtBranch": "Tiada bayaran diterima pada hari-hari ini."
     },
     "noShows": {
       "title": "Tidak hadir dan Deposit disimpan",
@@ -2658,7 +2658,6 @@
   "takings": {
     "title": "Kutipan hari ini",
     "loading": "Memuatkan kutipan hari ini",
-    "refused": "Anda tiada akses kepada ini",
     "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
     "branch": "Cawangan",
     "asOf": "Setakat {time}",
@@ -2686,9 +2685,14 @@
     },
     "voidedChip": "Dibatalkan",
     "voidReason": "Sebab: {reason}",
-    "replacedBy": "Diterima semula selepas pembatalan ini",
-    "replaces": "Diterima semula bagi bayaran yang dibatalkan",
-    "refunds": "Bayaran balik untuk bayaran terdahulu",
-    "adds": "Menambah {amount} kepada hari ini"
+    "adds": "Menambah {amount} kepada hari ini",
+    "links": {
+      "replacedBy": "Diterima semula pada {time}: {method}, {amount}",
+      "replacedByElsewhere": "Diterima semula pada hari lain",
+      "replaces": "Menggantikan bayaran {method} sebanyak {amount} yang dibatalkan, diterima pada {time}",
+      "replacesElsewhere": "Menggantikan bayaran yang dibatalkan dari hari lain",
+      "refunds": "Bayaran balik untuk bayaran {method} sebanyak {amount} pada {time}",
+      "refundsElsewhere": "Bayaran balik untuk bayaran dari hari lain"
+    }
   }
 }

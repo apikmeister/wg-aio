@@ -13,7 +13,7 @@ export default async function ReportsPage() {
   const role = me.staff?.role;
   // a courtesy: the backend refuses every Report to other roles anyway
   if (role !== "owner" && role !== "branch_manager") {
-    return <EmptyState title={(await getTranslations("reports"))("refused")} />;
+    return <EmptyState title={(await getTranslations("states"))("refused")} />;
   }
   return <ReportsScreen role={role} />;
 }

@@ -2579,7 +2579,6 @@
     "leadManager": "Your Branch's payments and no-shows. Past days come from the nightly rollups; a range that reaches today is live.",
     "loading": "Loading the Reports",
     "loadingReport": "Loading {report}",
-    "refused": "You don't have access to this",
     "noBranch": "You aren't linked to a Branch yet.",
     "range": "Days to report on",
     "from": "From",
@@ -2620,7 +2619,8 @@
       "someone": "someone",
       "replacement": "Taken again: {method}, {amount}, {time}",
       "replacementVoided": "Taken again and voided too: {method}, {amount}, {time}",
-      "notReplaced": "Not taken again yet"
+      "notReplaced": "Not taken again yet",
+      "nothingAtBranch": "Nothing taken in these days."
     },
     "noShows": {
       "title": "No-shows and Deposits kept",
@@ -2657,7 +2657,6 @@
   "takings": {
     "title": "Today's takings",
     "loading": "Loading today's takings",
-    "refused": "You don't have access to this",
     "noBranch": "You aren't linked to a Branch yet.",
     "branch": "Branch",
     "asOf": "As of {time}",
@@ -2685,9 +2684,14 @@
     },
     "voidedChip": "Voided",
     "voidReason": "Reason: {reason}",
-    "replacedBy": "Taken again after this void",
-    "replaces": "Taken again for a voided payment",
-    "refunds": "Refund of an earlier payment",
-    "adds": "Adds {amount} to the day"
+    "adds": "Adds {amount} to the day",
+    "links": {
+      "replacedBy": "Taken again at {time}: {method}, {amount}",
+      "replacedByElsewhere": "Taken again on another day",
+      "replaces": "In place of the voided {method} payment of {amount} taken at {time}",
+      "replacesElsewhere": "In place of a voided payment from another day",
+      "refunds": "Refunds the {method} payment of {amount} at {time}",
+      "refundsElsewhere": "Refunds a payment from another day"
+    }
   }
 }

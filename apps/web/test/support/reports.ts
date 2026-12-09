@@ -72,12 +72,34 @@ export function paymentsBody(): Json<"/api/admin/reports/payments", "get"> {
         totals: sums(800_00, 0, 0, 0),
         voids: [],
       },
+      // the API sends every Branch in scope, money or not
+      { branch: ref(BRANCHES[2]!), methods: [], totals: sums(0, 0, 0, 0), voids: [] },
     ],
     totals: sums(3_032_06, 50_00, 400_00, 400_00),
     noBranch: {
       methods: [{ method: "financing", ...sums(158_000_00, 0, 0, 0) }],
       totals: sums(158_000_00, 0, 0, 0),
     },
+  };
+}
+
+// a range with nothing in it, as the API sends it for every Branch
+export function emptyPaymentsBody(): Json<"/api/admin/reports/payments", "get"> {
+  const zero = sums(0, 0, 0, 0);
+  return {
+    ...paymentsBody(),
+    branches: BRANCHES.map((b) => ({ branch: ref(b), methods: [], totals: zero, voids: [] })),
+    totals: zero,
+    noBranch: { methods: [], totals: zero },
+  };
+}
+
+export function emptyNoShowsBody(): Json<"/api/admin/reports/no-shows", "get"> {
+  const zero = { noShows: 0, depositsKeptSen: 0, depositsRefundedSen: 0 };
+  return {
+    ...noShowsBody(),
+    branches: BRANCHES.map((b) => ({ branch: ref(b), ...zero })),
+    totals: zero,
   };
 }
 
@@ -90,6 +112,7 @@ export function noShowsBody(): Json<"/api/admin/reports/no-shows", "get"> {
     branches: [
       { branch: ref(BRANCHES[0]!), noShows: 3, depositsKeptSen: 300_00, depositsRefundedSen: 50_00 },
       { branch: ref(BRANCHES[1]!), noShows: 1, depositsKeptSen: 0, depositsRefundedSen: 100_00 },
+      { branch: ref(BRANCHES[2]!), noShows: 0, depositsKeptSen: 0, depositsRefundedSen: 0 },
     ],
     totals: { noShows: 4, depositsKeptSen: 300_00, depositsRefundedSen: 150_00 },
   };

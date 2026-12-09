@@ -4,13 +4,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { ReportsScreen } from "@/components/admin/reports/reports-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
-import type { FakeBackend } from "./support/fake-backend";
+import type { FakeBackend, Reply } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 import {
   BRANCH,
   BRANCHES,
   CLOCK,
   crossCompanyBody,
+  emptyNoShowsBody,
+  emptyPaymentsBody,
   noShowsBody,
   paymentsBody,
   pointsDebtBody,
@@ -65,6 +67,10 @@ describe("the Reports for the Owner", () => {
     expect(text(voided)).toContain("Voided by Siew Ling, approved by Owner (demo)");
     expect(text(voided)).toMatch(/Taken again.*Credit card.*RM 400\.00/);
 
+    const quiet = within(payments).getByRole("group", { name: "Old Klang Road" });
+    expect(within(quiet).getByText("Nothing taken in these days.")).toBeTruthy();
+    expect(within(quiet).queryByRole("grid")).toBeNull();
+
     const all = within(payments).getByRole("grid", { name: "All Branches" });
     expect(cells(all).at(-1)).toEqual(["Total", "RM 3,032.06", "RM 50.00", "RM 2,982.06", "RM 400.00", "RM 400.00"]);
     expect(cells(within(payments).getByRole("grid", { name: "No Branch (car sales)" }))[1]).toEqual([
@@ -114,6 +120,7 @@ describe("the Reports for the Owner", () => {
       ["Branch", "No-shows", "Deposits kept", "Deposits refunded"],
       ["Cheras", "3", "RM 300.00", "RM 50.00"],
       ["Kota Damansara", "1", "—", "RM 100.00"],
+      ["Old Klang Road", "0", "—", "—"],
       ["Total", "4", "RM 300.00", "RM 150.00"],
     ]);
   });
@@ -235,37 +242,35 @@ describe("exporting", () => {
   });
 });
 
+// a reply held back until the test lets it go, every request that came in meanwhile included
+function held(body: unknown) {
+  const waiting: (() => void)[] = [];
+  return {
+    reply: () => new Promise<Reply>((resolve) => waiting.push(() => resolve({ status: 200, body }))),
+    release: () => waiting.splice(0).forEach((go) => go()),
+  };
+}
+
 describe("the Reports' states", () => {
   it("shows a skeleton shaped like the Reports while the clock loads", async () => {
-    let release = () => {};
-    backend.on(
-      "GET /api/public/clock",
-      () =>
-        new Promise((resolve) => {
-          release = () => resolve({ status: 200, body: CLOCK });
-        }),
-    );
+    const clock = held(CLOCK);
+    backend.on("GET /api/public/clock", clock.reply);
     renderInApp(<ReportsScreen role="owner" />);
     expect(screen.getByRole("status", { name: "Loading the Reports" })).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/public/clock")).toHaveLength(1));
-    release();
+    clock.release();
     expect(await report("Payments reconciled")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Loading the Reports" })).toBeNull();
   });
 
   it("shows each Report loading on its own", async () => {
-    let release = () => {};
-    backend.on(
-      "GET /api/admin/reports/payments",
-      () =>
-        new Promise((resolve) => {
-          release = () => resolve({ status: 200, body: paymentsBody() });
-        }),
-    );
+    const payments = held(paymentsBody());
+    backend.on("GET /api/admin/reports/payments", payments.reply);
     renderInApp(<ReportsScreen role="owner" />);
     expect(await screen.findByRole("status", { name: "Loading Payments reconciled" })).toBeTruthy();
     expect(await within(await report("Points Debt")).findByRole("group")).toBeTruthy();
-    release();
+    await waitFor(() => expect(backend.callsTo("GET /api/admin/reports/payments").length).toBeGreaterThan(0));
+    payments.release();
     expect(await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" })).toBeTruthy();
   });
 
@@ -296,12 +301,25 @@ describe("the Reports' states", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
-  it("says so when there's nothing in the range", async () => {
-    backend.on("GET /api/admin/reports/payments", {
-      status: 200,
-      body: { ...paymentsBody(), branches: [], noBranch: null },
-    });
+  it("says so when there's nothing in the range, though the server still lists every Branch", async () => {
+    backend.on("GET /api/admin/reports/payments", { status: 200, body: emptyPaymentsBody() });
+    backend.on("GET /api/admin/reports/no-shows", { status: 200, body: emptyNoShowsBody() });
     renderInApp(<ReportsScreen role="owner" />);
+    const payments = await report("Payments reconciled");
+    expect(await within(payments).findByText("No payments in these days.")).toBeTruthy();
+    expect(within(payments).queryByRole("grid")).toBeNull();
+    const noShows = await report("No-shows and Deposits kept");
+    expect(await within(noShows).findByText("No no-shows in these days.")).toBeTruthy();
+    expect(within(noShows).queryByRole("grid")).toBeNull();
+  });
+
+  it("says so for one Branch with nothing in the range", async () => {
+    const body = emptyPaymentsBody();
+    body.branches = body.branches.slice(0, 1);
+    body.noBranch = null;
+    backend.on("GET /api/admin/branches", { status: 200, body: { branches: [BRANCHES[0]] } });
+    backend.on("GET /api/admin/reports/payments", { status: 200, body });
+    renderInApp(<ReportsScreen role="branch_manager" />);
     expect(await within(await report("Payments reconciled")).findByText("No payments in these days.")).toBeTruthy();
   });
 

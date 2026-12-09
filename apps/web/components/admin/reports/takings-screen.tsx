@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Chip, Skeleton, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { BranchPicker } from "@/components/admin/branch-picker";
 import { Block, Stat } from "@/components/admin/dashboard/parts";
-import { ProblemState, QueryState } from "@/components/problem-state";
+import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
-import { EmptyState } from "@/components/states";
+import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -22,14 +23,7 @@ type Sums = Takings["totals"];
 
 function TakingsSkeleton() {
   const t = useTranslations("takings");
-  const bar = "rounded-[var(--radius)]";
-  return (
-    <div role="status" aria-label={t("loading")} className="flex flex-col gap-4">
-      <Skeleton className={`h-20 w-full sm:w-64 ${bar}`} />
-      <Skeleton className={`h-64 ${bar}`} />
-      <Skeleton className={`h-40 ${bar}`} />
-    </div>
-  );
+  return <CardsSkeleton label={t("loading")} heights={["h-24", "h-64", "h-40"]} />;
 }
 
 export function TakingsScreen({ branch }: { branch?: string | undefined }) {
@@ -66,40 +60,14 @@ function BranchTakings({ branches, asked }: { branches: AdminBranch[]; asked: st
   return (
     <>
       {branches.length > 1 && !refused && (
-        <div className="flex flex-col gap-1.5">
-          <span id="takings-branch" className="text-sm font-medium">
-            {t("branch")}
-          </span>
-          <ToggleButtonGroup
-            aria-labelledby="takings-branch"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[branchId]}
-            onSelectionChange={(keys) => {
-              const [picked] = keys;
-              if (picked !== undefined) setBranchId(String(picked));
-            }}
-            className="flex-wrap"
-          >
-            {branches.map((b) => (
-              <ToggleButton key={b.id} id={b.id}>
-                {branchName(b, locale)}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </div>
+        <BranchPicker
+          label={t("branch")}
+          value={branchId}
+          onChange={setBranchId}
+          branches={branches.map((b) => ({ id: b.id, name: branchName(b, locale) }))}
+        />
       )}
-      {takings.isPending ? (
-        <TakingsSkeleton />
-      ) : takings.isError ? (
-        refused ? (
-          <EmptyState title={t("refused")} />
-        ) : (
-          <ProblemState error={takings.error} onRetry={() => void takings.refetch()} />
-        )
-      ) : (
-        <Day takings={takings.data} />
-      )}
+      {takings.data ? <Day takings={takings.data} /> : <QueryState query={takings} skeleton={<TakingsSkeleton />} />}
     </>
   );
 }
@@ -109,6 +77,7 @@ function Day({ takings }: { takings: Takings }) {
   const tMethod = useTranslations("dashboard.methods");
   const locale = useLocale();
   const { totals } = takings;
+  const byId = new Map(takings.payments.map((p) => [p.id, p]));
   const figures = (s: Sums) => [
     formatRmOrDash(s.paidSen, locale),
     formatRmOrDash(s.refundedSen, locale),
@@ -148,7 +117,7 @@ function Day({ takings }: { takings: Takings }) {
           <Block title={t("payments")}>
             <ul aria-label={t("payments")} className="flex flex-col gap-2">
               {takings.payments.map((p) => (
-                <PaymentRow key={p.id} payment={p} />
+                <PaymentRow key={p.id} payment={p} find={(id) => byId.get(id)} />
               ))}
             </ul>
           </Block>
@@ -158,10 +127,27 @@ function Day({ takings }: { takings: Takings }) {
   );
 }
 
-function PaymentRow({ payment: p }: { payment: Payment }) {
+// the payment a void, replacement or refund points at, from the same day's list
+function useLinkText(find: (id: string) => Payment | undefined) {
+  const t = useTranslations("takings.links");
+  const tMethod = useTranslations("dashboard.methods");
+  const locale = useLocale();
+  return (key: "replacedBy" | "replaces" | "refunds", id: string) => {
+    const linked = find(id);
+    if (!linked) return t(`${key}Elsewhere`);
+    return t(key, {
+      method: tMethod(linked.method),
+      amount: formatRm(linked.amountSen, locale),
+      time: formatMyt(linked.paidAt, locale, "time"),
+    });
+  };
+}
+
+function PaymentRow({ payment: p, find }: { payment: Payment; find: (id: string) => Payment | undefined }) {
   const t = useTranslations("takings");
   const tMethod = useTranslations("dashboard.methods");
   const locale = useLocale();
+  const linkText = useLinkText(find);
   const voided = p.status === "voided";
   const codes = [p.jobCode, p.bookingCode].filter(Boolean).join(" · ");
   return (
@@ -187,9 +173,9 @@ function PaymentRow({ payment: p }: { payment: Payment }) {
       </div>
       {codes && <span className="font-mono text-xs text-muted">{codes}</span>}
       {p.voidReason && <span className="break-words">{t("voidReason", { reason: p.voidReason })}</span>}
-      {p.replacedByPaymentId && <span className="text-muted">{t("replacedBy")}</span>}
-      {p.replacesPaymentId && <span className="text-muted">{t("replaces")}</span>}
-      {p.refundsPaymentId && <span className="text-muted">{t("refunds")}</span>}
+      {p.replacedByPaymentId && <span className="text-muted">{linkText("replacedBy", p.replacedByPaymentId)}</span>}
+      {p.replacesPaymentId && <span className="text-muted">{linkText("replaces", p.replacesPaymentId)}</span>}
+      {p.refundsPaymentId && <span className="text-muted">{linkText("refunds", p.refundsPaymentId)}</span>}
       <span className="text-xs text-muted tabular-nums">{t("adds", { amount: formatRm(p.netSen, locale) })}</span>
     </li>
   );

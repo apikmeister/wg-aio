@@ -1,15 +1,17 @@
 "use client";
 
-import { Button, Skeleton, Table } from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Button, Table } from "@heroui/react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { NUM_CELL } from "@/components/admin/dashboard/parts";
-import { ScreenProblem } from "@/components/problem-state";
-import { Done, EmptyState } from "@/components/states";
-import { dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { Block, NUM_CELL } from "@/components/admin/dashboard/parts";
+import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { CardsSkeleton, Done } from "@/components/states";
+import { dataOrThrow } from "@/lib/api/browser";
 import { saveFile } from "@/lib/reports";
 
-export type FigureRow = { key: string; cells: string[] };
+export type FigureRow = { key: string; cells: string[]; isTotal?: boolean };
 
 // the first column names the row, the rest are the server's figures as they came
 export function FiguresTable({
@@ -25,7 +27,7 @@ export function FiguresTable({
   total?: string[] | undefined;
   minWidth?: "min-w-[20rem]" | "min-w-[26rem]" | "min-w-[32rem]";
 }) {
-  const all = total ? [...rows, { key: "total", cells: total }] : rows;
+  const all: FigureRow[] = total ? [...rows, { key: "total", cells: total, isTotal: true }] : rows;
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
@@ -39,7 +41,7 @@ export function FiguresTable({
           </Table.Header>
           <Table.Body>
             {all.map((row) => (
-              <Table.Row key={row.key} id={row.key} className={row.key === "total" ? "font-semibold" : ""}>
+              <Table.Row key={row.key} id={row.key} className={row.isTotal ? "font-semibold" : ""}>
                 {row.cells.map((c, i) => (
                   <Table.Cell key={i} className={i === 0 ? "whitespace-nowrap" : NUM_CELL}>
                     {c}
@@ -54,57 +56,47 @@ export function FiguresTable({
   );
 }
 
-// one Report still loading, refused or failed
-export function ReportState({
-  query,
-  label,
+type Fetched<T> = Promise<{ data?: T | undefined; error?: unknown }>;
+
+export const useReport = <T,>(key: QueryKey, fetch: () => Fetched<T>) =>
+  useQuery({ queryKey: ["admin", "reports", ...key], queryFn: () => dataOrThrow(fetch()) as Promise<T> });
+
+// one Report: its heading and range, the Owner's export, then its figures once they've come
+export function ReportBlock<T>({
+  title,
+  report,
+  note,
+  action,
+  children,
 }: {
-  query: { isPending: boolean; error: unknown; refetch: () => unknown };
-  label: string;
+  title: string;
+  report: { data: T | undefined; isPending: boolean; error: unknown; refetch: () => unknown };
+  note?: ((data: T) => string) | undefined;
+  action?: ReactNode;
+  children: (data: T) => ReactNode;
 }) {
   const t = useTranslations("reports");
-  if (query.isPending && !query.error) {
-    return (
-      <div role="status" aria-label={t("loadingReport", { report: label })} className="flex flex-col gap-2">
-        <Skeleton className="h-9 w-full rounded-[var(--radius)]" />
-        <Skeleton className="h-28 w-full rounded-[var(--radius)]" />
-      </div>
-    );
-  }
-  if (problemInfo(query.error).slug === "forbidden") return <EmptyState title={t("refused")} />;
-  return <ScreenProblem error={query.error} messages="reports" onRetry={() => void query.refetch()} />;
-}
-
-export function ReportsSkeleton({ label }: { label: string }) {
-  const bar = "rounded-[var(--radius)]";
+  const { data } = report;
   return (
-    <div role="status" aria-label={label} className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-3">
-        <Skeleton className={`h-14 w-40 ${bar}`} />
-        <Skeleton className={`h-14 w-40 ${bar}`} />
-      </div>
-      <Skeleton className={`h-64 ${bar}`} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className={`h-40 ${bar}`} />
-        <Skeleton className={`h-40 ${bar}`} />
-      </div>
-    </div>
+    <Block title={title} note={data !== undefined && note ? note(data) : undefined} action={action}>
+      {data === undefined ? (
+        <QueryState
+          query={report}
+          messages="reports"
+          skeleton={<CardsSkeleton label={t("loadingReport", { report: title })} heights={["h-40"]} />}
+        />
+      ) : (
+        children(data)
+      )}
+    </Block>
   );
 }
 
 // the Owner's CSV of finished days, which the server reads from the rollups and audits
-export function ExportButton({
-  label,
-  file,
-  run,
-}: {
-  label: string;
-  file: string;
-  run: () => Promise<{ data?: Blob | undefined; error?: unknown }>;
-}) {
+export function ExportButton({ label, file, run }: { label: string; file: string; run: () => Fetched<Blob> }) {
   const t = useTranslations("reports");
   const exporting = useMutation({
-    mutationFn: () => dataOrThrow(run()),
+    mutationFn: () => dataOrThrow(run()) as Promise<Blob>,
     onSuccess: (blob) => saveFile(blob, file),
   });
   return (

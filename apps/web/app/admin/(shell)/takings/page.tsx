@@ -14,7 +14,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   const [{ branch }, me] = await Promise.all([searchParams, requireMe("admin")]);
   // a courtesy: the backend refuses the takings to other roles anyway
   if (!me.staff || !SEES_TAKINGS.includes(me.staff.role)) {
-    return <EmptyState title={(await getTranslations("takings"))("refused")} />;
+    return <EmptyState title={(await getTranslations("states"))("refused")} />;
   }
   return <TakingsScreen branch={typeof branch === "string" ? branch : undefined} />;
 }
