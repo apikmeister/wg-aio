@@ -19,13 +19,13 @@ import type { Config } from "../config.js";
 import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
-import { HOUR, MINUTE } from "../time.js";
 import { createAuthKit } from "./kit.js";
 import { SIGN_IN_ID, SIGN_IN_IP } from "./limits.js";
-import type { Check, Rule } from "./limits.js";
+import type { Check } from "./limits.js";
 import { byIdentifier, loginForPhone, meFor } from "./logins.js";
 import type { LoginRow } from "./logins.js";
 import { createOtpStore } from "./otp.js";
+import { OTP_RESEND, refuseOtp } from "./otp-gate.js";
 import { burnPasswordCheck, verifyPassword } from "./password.js";
 import { checkOwnPassword } from "./password-check.js";
 import { pinRoutes } from "./pin.js";
@@ -45,10 +45,6 @@ import type { SessionSite } from "./sessions.js";
 import { securityRoutes } from "./security.js";
 import { staffRoutes } from "./staff-routes.js";
 import { newOtpCode } from "./tokens.js";
-
-const OTP_RESEND: Rule = { limit: 1, windowMs: MINUTE };
-const OTP_PHONE: Rule = { limit: 5, windowMs: HOUR };
-const OTP_IP: Rule = { limit: 20, windowMs: HOUR };
 
 // the paths a visitor reaches without a session
 const OPEN_PATHS = new Set([
@@ -129,18 +125,8 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   app.openapi(clubOtpRoute, async (c) => {
     const { phone } = c.req.valid("json");
     const now = clock.realNow();
-    const ip = c.get("clientIp");
-    const resend: Check = [bucket("otp:resend", phone), OTP_RESEND];
-    const quota: Check[] = [
-      [bucket("otp:phone", phone), OTP_PHONE],
-      [ip && bucket("otp:ip", ip), OTP_IP],
-    ];
-
-    const tooSoon = await limiter.waitFor([resend], now);
-    if (tooSoon > 0) return problem(c, 429, "too-soon", { retryAfterSeconds: tooSoon });
-    const wait = await limiter.waitFor(quota, now);
-    if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
-    await limiter.hitAll([resend, ...quota], now);
+    const refused = await refuseOtp(kit, c, phone, now);
+    if (refused) return refused;
 
     // unknown phones get a code too: that's how sign-up works, and it gives nothing away
     const [known] = await db
