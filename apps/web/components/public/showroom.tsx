@@ -1,34 +1,20 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import {
-  Button,
-  Checkbox,
-  Drawer,
-  FieldError,
-  Input,
-  Label,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Button, Drawer, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fact, Facts } from "@/components/facts";
-import { ProblemState, ScreenProblem } from "@/components/problem-state";
+import { CarPhoto, ListingDetails, StatusDot } from "@/components/public/listing";
+import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatCount, formatPrice } from "@/lib/format";
 import type { Loaded, PublicListing, PublicListings } from "@/lib/public-site";
 
 type Filter = PublicListing["status"] | "all";
 const FILTERS: Filter[] = ["available", "reserved", "sold", "all"];
 const FIRST = 3;
-
-// a quick check before sending; the server checks the number again
-const MALAYSIAN_MOBILE = /^(\+?60|0)1\d{8,9}$/;
 
 // the Showroom band, dark in both modes
 export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
@@ -108,32 +94,12 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
   );
 }
 
-function StatusDot({ status }: { status: PublicListing["status"] }) {
-  const t = useTranslations("public.showroom.statuses");
-  const dot = status === "available" ? "bg-success" : status === "reserved" ? "bg-accent" : "bg-muted";
-  return (
-    <span className={`flex items-center gap-1.5 text-xs ${status === "sold" ? "text-muted" : "text-foreground"}`}>
-      <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
-      {t(status)}
-    </span>
-  );
-}
-
-function CarPhoto({ car, alt }: { car: PublicListing; alt: string }) {
-  return car.photo ? (
-    // eslint-disable-next-line @next/next/no-img-element -- a lasting path here that redirects to a short-lived link
-    <img src={car.photo.url} alt={alt} className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover" />
-  ) : (
-    <div aria-hidden className="aspect-[4/3] w-full rounded-[var(--radius)] bg-white/[0.05]" />
-  );
-}
-
 function CarCard({ car, onOpen }: { car: PublicListing; onOpen: () => void }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   return (
     <button type="button" onClick={onOpen} className="group flex w-full flex-col text-left">
-      <CarPhoto car={car} alt="" />
+      <CarPhoto car={car} alt="" blank="bg-white/[0.05]" />
       <span className="mt-3 flex items-start justify-between gap-3">
         <span className="min-w-0">
           <span className="block font-medium">{car.title}</span>
@@ -152,7 +118,6 @@ function CarCard({ car, onOpen }: { car: PublicListing; onOpen: () => void }) {
 
 function CarDrawer({ car, onClose }: { car: PublicListing; onClose: () => void }) {
   const t = useTranslations("public.showroom");
-  const locale = useLocale();
   return (
     <Drawer.Backdrop isOpen onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Drawer.Content placement="right">
@@ -161,90 +126,15 @@ function CarDrawer({ car, onClose }: { car: PublicListing; onClose: () => void }
           <Drawer.Header className="flex flex-col items-start gap-2">
             <StatusDot status={car.status} />
             <Drawer.Heading className="wg-display text-2xl font-semibold text-balance">{car.title}</Drawer.Heading>
+            <Link href={`/cars/${car.id}`} className="text-sm text-muted underline underline-offset-4">
+              {t("link")}
+            </Link>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-4 pb-6">
-            <CarPhoto car={car} alt={car.title} />
-            <p className="wg-display text-2xl font-semibold tabular-nums">{formatPrice(car.priceSen, locale)}</p>
-            <Facts>
-              <Fact label={t("mileage")}>{t("km", { km: formatCount(car.mileageKm, locale) })}</Fact>
-              <Fact label={t("body")}>{car.body}</Fact>
-              {car.colour && <Fact label={t("colour")}>{car.colour}</Fact>}
-              <Fact label={t("gearbox")}>{car.transmission}</Fact>
-            </Facts>
-            <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
-            {car.status !== "sold" && <EnquiryForm car={car} />}
+            <ListingDetails car={car} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>
     </Drawer.Backdrop>
-  );
-}
-
-function EnquiryForm({ car }: { car: PublicListing }) {
-  const t = useTranslations("public.showroom");
-  const id = useId();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [testDrive, setTestDrive] = useState(false);
-  const [checked, setChecked] = useState(false);
-
-  const send = useMutation({
-    mutationFn: () =>
-      dataOrThrow(
-        api.POST("/api/public/enquiries", {
-          body: { listingId: car.id, name: name.trim(), phone: phone.trim(), wantsTestDrive: testDrive },
-        }),
-      ),
-  });
-
-  const nameOk = name.trim() !== "";
-  const phoneOk = MALAYSIAN_MOBILE.test(phone.replace(/[\s-]/g, ""));
-  const nameMissing = checked && !nameOk;
-  const phoneWrong = (checked && !phoneOk) || (send.isError && problemInfo(send.error).slug === "invalid-phone");
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    setChecked(true);
-    if (nameOk && phoneOk) send.mutate();
-  };
-
-  if (send.isSuccess) {
-    return (
-      <p role="status" className="rounded-[var(--radius)] bg-default p-4 text-sm">
-        {t("thanks", { name: send.data.name })}
-      </p>
-    );
-  }
-
-  return (
-    <form aria-labelledby={id} noValidate onSubmit={submit} className="mt-2 flex flex-col gap-4">
-      <p id={id} className="text-sm font-semibold">
-        {t("ask")}
-      </p>
-      <TextField value={name} onChange={setName} isInvalid={nameMissing} className="flex flex-col gap-1">
-        <Label>{t("name")}</Label>
-        <Input autoComplete="name" />
-        <FieldError>{t("nameMissing")}</FieldError>
-      </TextField>
-      <TextField value={phone} onChange={setPhone} isInvalid={phoneWrong} className="flex flex-col gap-1">
-        <Label>{t("phone")}</Label>
-        <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="011-0000 0000" />
-        <FieldError>{t("phoneMissing")}</FieldError>
-      </TextField>
-      <Checkbox isSelected={testDrive} onChange={setTestDrive}>
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Label>{t("testDrive")}</Label>
-        </Checkbox.Content>
-      </Checkbox>
-      {send.isError && problemInfo(send.error).slug !== "invalid-phone" && (
-        <ScreenProblem error={send.error} messages="public.showroom" onRetry={() => send.mutate()} />
-      )}
-      <Button type="submit" variant="primary" isPending={send.isPending}>
-        {t("send")}
-      </Button>
-    </form>
   );
 }

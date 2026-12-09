@@ -2265,11 +2265,24 @@
         "listing-not-available": "这辆车刚刚售出。",
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
       },
-      "cars": "车辆"
+      "cars": "车辆",
+      "link": "此车辆的链接"
     },
     "footer": {
       "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",
-      "contact": "联系我们"
+      "contact": "联系我们",
+      "terms": "预约条款",
+      "credits": "图片来源"
+    },
+    "terms": {
+      "title": "预约条款",
+      "version": "第 {version} 版 · 自 {date} 起生效",
+      "emptyTitle": "尚未发布预约条款",
+      "emptyBody": "如需了解订金和更改预约，请通过 WhatsApp 联系任一分行。"
+    },
+    "credits": {
+      "title": "图片来源",
+      "list": "来源"
     }
   },
   "roadmap": {

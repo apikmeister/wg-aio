@@ -1,9 +1,10 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/prefs";
+import { getLocale } from "next-intl/server";
+import { THEME_COOKIE, defaultTheme, isLocale, isTheme } from "@/lib/prefs";
 import { safeReturnTo } from "@/lib/return-to";
-import type { Theme } from "@/lib/prefs";
+import type { Locale, Theme } from "@/lib/prefs";
 import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
@@ -15,6 +16,12 @@ export async function currentSite(): Promise<Site> {
 }
 
 export const onGate = async () => (await headers()).get(GATE_HEADER) === "1";
+
+// the language this request is read in, English if it isn't one of ours
+export async function requestLocale(): Promise<Locale> {
+  const wanted = await getLocale();
+  return isLocale(wanted) ? wanted : "en";
+}
 
 export type SignInSearch = { searchParams: Promise<{ persona?: string | string[]; next?: string | string[] }> };
 

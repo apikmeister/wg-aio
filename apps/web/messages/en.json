@@ -2264,11 +2264,24 @@
         "listing-not-available": "This car has just been sold.",
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
-      "cars": "Cars"
+      "cars": "Cars",
+      "link": "Link to this car"
     },
     "footer": {
       "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
-      "contact": "Contact"
+      "contact": "Contact",
+      "terms": "Booking Terms",
+      "credits": "Photo credits"
+    },
+    "terms": {
+      "title": "Booking Terms",
+      "version": "Version {version} · in force since {date}",
+      "emptyTitle": "No Booking Terms published yet",
+      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking."
+    },
+    "credits": {
+      "title": "Photo credits",
+      "list": "Credits"
     }
   },
   "roadmap": {

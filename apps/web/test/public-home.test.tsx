@@ -5,6 +5,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { dataCache, request, resetRequest, router } from "./support/public-request";
 import {
   BRANCHES_BODY,
   CATALOGUE_SERVICES,
@@ -15,30 +16,11 @@ import {
 } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
-const request = vi.hoisted(() => ({ locale: "en", cookies: {} as Record<string, string> }));
-vi.mock("next/headers", () => ({
-  headers: async () => ({ get: (name: string) => ({ "x-wg-client-ip": "203.0.113.7" })[name] ?? null }),
-  cookies: async () => ({
-    get: (name: string) => (name in request.cookies ? { name, value: request.cookies[name] } : undefined),
-    has: (name: string) => name in request.cookies,
-  }),
-}));
-vi.mock("next-intl/server", () => ({ getLocale: async () => request.locale }));
-
-// the framework's data cache, kept for the life of a test
-const dataCache = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("next/cache", () => ({
-  unstable_cache:
-    <A extends unknown[], R>(fn: (...args: A) => Promise<R>, keyParts: string[] = []) =>
-    async (...args: A) => {
-      const key = JSON.stringify([keyParts, args]);
-      if (!dataCache.has(key)) dataCache.set(key, await fn(...args));
-      return dataCache.get(key) as R;
-    },
-}));
-
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+const stubs = vi.hoisted(() => () => import("./support/public-request"));
+vi.mock("next/headers", async () => (await stubs()).nextHeaders());
+vi.mock("next-intl/server", async () => (await stubs()).nextIntlServer(await vi.importActual("next-intl")));
+vi.mock("next/cache", async () => (await stubs()).nextCache());
+vi.mock("next/navigation", async () => (await stubs()).nextNavigation());
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -54,8 +36,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   backend.reset();
-  dataCache.clear();
-  request.cookies = {};
+  resetRequest();
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url });
   backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
@@ -440,6 +421,9 @@ describe("the Showroom", () => {
     const photo = within(drawer).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
     expect(photo.getAttribute("src")).toMatch(/^\/api\/public\/listings\/[0-9a-f-]{36}\/photos\/[0-9a-f-]{36}$/);
     expect(within(drawer).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
+    expect(within(drawer).getByRole("link", { name: "Link to this car" }).getAttribute("href")).toBe(
+      `/cars/${LISTING.c200}`,
+    );
   });
 
   it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
@@ -532,13 +516,13 @@ describe("the hand-off and the rest of the page", () => {
     );
   });
 
-  it("ends with each Branch's contacts and the photo line, with no link to a page that isn't there yet", async () => {
+  it("ends with each Branch's contacts, the Booking Terms and Photo credits, and the photo line", async () => {
     await renderHome();
     const contact = screen.getByRole("region", { name: "Contact" });
     expect(within(contact).getByText("Cheras")).toBeTruthy();
     expect(within(contact).getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
-    expect(within(contact).queryByRole("link", { name: "Booking Terms" })).toBeNull();
-    expect(within(contact).queryByRole("link", { name: "Photo credits" })).toBeNull();
+    expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
+    expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
     expect(
       within(contact).getByText("Photos borrowed from WG Detailing's Instagram and website for this concept demo."),
     ).toBeTruthy();

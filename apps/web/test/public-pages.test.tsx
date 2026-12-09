@@ -1,0 +1,281 @@
+// @vitest-environment jsdom
+import type { ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { setTestEnv } from "./support/env";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { request, resetRequest, router } from "./support/public-request";
+import type { Locale } from "./support/public-request";
+import { LISTING, LISTINGS_BODY, termsBody } from "./support/public-site";
+import { renderInApp } from "./support/render";
+
+const stubs = vi.hoisted(() => () => import("./support/public-request"));
+vi.mock("next/headers", async () => (await stubs()).nextHeaders());
+vi.mock("next-intl/server", async () => (await stubs()).nextIntlServer(await vi.importActual("next-intl")));
+vi.mock("next-intl", async (original) => (await stubs()).nextIntl(await original()));
+vi.mock("next/cache", async () => (await stubs()).nextCache());
+vi.mock("next/navigation", async () => (await stubs()).nextNavigation());
+vi.mock("next/font/google", async () => (await stubs()).nextFonts());
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+  // HeroUI is slow to load the first time
+  await import("@/app/root/(site)/(pages)/booking-terms/page");
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+
+beforeEach(() => {
+  backend.reset();
+  resetRequest();
+  vi.clearAllMocks();
+  setTestEnv({ BACKEND_URL: backend.url, DEMO_MODE: "true" });
+  backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
+});
+
+// the page as the server sends it, inside the root layout and the public pages' own
+async function servedPage(page: () => Promise<ReactNode>) {
+  const { default: RootLayout } = await import("@/app/layout");
+  const { default: PagesLayout } = await import("@/app/root/(site)/(pages)/layout");
+  const stream = await renderToReadableStream(
+    await RootLayout({ children: await PagesLayout({ children: await page() }) }),
+  );
+  await stream.allReady;
+  const doc = new DOMParser().parseFromString(await new Response(stream).text(), "text/html");
+  return doc.body.textContent ?? "";
+}
+
+async function renderTerms(locale: Locale = "en") {
+  request.locale = locale;
+  const { default: BookingTermsPage } = await import("@/app/root/(site)/(pages)/booking-terms/page");
+  return renderInApp(await BookingTermsPage(), locale);
+}
+
+describe("the Booking Terms page", () => {
+  it("shows the version in force in the reader's language", async () => {
+    await renderTerms();
+    expect(screen.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeTruthy();
+    expect(screen.getByText("Version 2 · in force since 1 Dec 2026")).toBeTruthy();
+    expect(
+      screen.getByText("Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot."),
+    ).toBeTruthy();
+    expect(screen.getByText("An unpaid Deposit releases the slot after 15 minutes.")).toBeTruthy();
+  });
+
+  it("passes the visitor's Demo Mode access on and nothing else from their cookies", async () => {
+    request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
+    await renderTerms();
+    const [read] = backend.callsTo("GET /api/public/booking-terms");
+    expect(read?.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+
+  it.each([
+    ["ms", "Terma Tempahan", "Versi 2 · berkuat kuasa sejak 1 Dis 2026", /^Deposit anda dipulangkan/],
+    ["zh-CN", "预约条款", "第 2 版 · 自 2026年12月1日 起生效", /^如在预约时间至少 24 小时前取消或改期/],
+  ] as const)("reads in %s", async (locale, title, version, body) => {
+    await renderTerms(locale);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByText(version)).toBeTruthy();
+    expect(screen.getByText(body)).toBeTruthy();
+  });
+
+  it("falls back to English where the terms aren't written in the reader's language", async () => {
+    backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody({ "zh-CN": undefined }) });
+    await renderTerms("zh-CN");
+    expect(screen.getByText(/^Your Deposit is refunded/)).toBeTruthy();
+  });
+
+  it("says so when no Booking Terms are published yet", async () => {
+    backend.on("GET /api/public/booking-terms", problemReply("not-found", 404));
+    await renderTerms();
+    expect(screen.getByText("No Booking Terms published yet")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the problem with its trace and a retry when the terms can't be read", async () => {
+    backend.on("GET /api/public/booking-terms", problemReply("internal", 500));
+    await renderTerms();
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    within(alert).getByRole("button", { name: "Try again" }).click();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("carries the Demo banner and the credit line", async () => {
+    const { default: BookingTermsPage } = await import("@/app/root/(site)/(pages)/booking-terms/page");
+    const text = await servedPage(BookingTermsPage);
+    expect(text).toContain("Version 2");
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
+  });
+});
+
+describe("the smaller public pages' loading screen", () => {
+  it("is a heading and a few lines of text, not the home page's hero and price bay", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/loading");
+    const { container } = renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(container.querySelector(".wg-dark")).toBeNull();
+  });
+});
+
+async function renderCredits(locale: Locale = "en") {
+  request.locale = locale;
+  const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
+  return renderInApp(<CreditsPage />, locale);
+}
+
+const credits = () =>
+  within(screen.getByRole("list", { name: "Credits" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+describe("the Photo credits page", () => {
+  it("credits the borrowed photos, and reads nothing from the backend", async () => {
+    await renderCredits();
+    expect(screen.getByRole("heading", { level: 1, name: "Photo credits" })).toBeTruthy();
+    expect(credits()).toEqual(["Photos borrowed from WG Detailing's Instagram and website for this concept demo."]);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it.each([
+    ["ms", "Kredit foto", "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini."],
+    ["zh-CN", "图片来源", "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。"],
+  ] as const)("reads in %s", async (locale, title, photos) => {
+    await renderCredits(locale);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByText(photos)).toBeTruthy();
+  });
+
+  it("carries the Demo banner and the credit line", async () => {
+    const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
+    const text = await servedPage(async () => <CreditsPage />);
+    expect(text).toContain("Photos borrowed from WG Detailing's Instagram");
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
+  });
+});
+
+// the backend's one-car read: published cars only, so a draft or unknown id is a 404
+const listingsById = () =>
+  backend.on("GET /api/public/listings/{id}", (call) => {
+    const car = LISTINGS_BODY.listings.find((l) => call.path.endsWith(`/${l.id}`));
+    return car ? { status: 200, body: car } : problemReply("not-found", 404);
+  });
+
+const listingRoute = async (id: string) => {
+  const { default: ListingRoute } = await import("@/app/root/(site)/(pages)/cars/[id]/page");
+  return ListingRoute({ params: Promise.resolve({ id }) });
+};
+
+async function renderListing(id: string, locale: Locale = "en") {
+  request.locale = locale;
+  return renderInApp(await listingRoute(id), locale);
+}
+
+const DRAFT = "0193b6c0-0000-7000-8000-000000008999";
+
+describe("the Listing page", () => {
+  beforeEach(listingsById);
+
+  it("shows what the Listing drawer shows: status, title, photo, price, details and the Enquiry form", async () => {
+    await renderListing(LISTING.c200);
+    expect(screen.getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
+    expect(screen.getByText("Available")).toBeTruthy();
+    const photo = screen.getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
+    expect(photo.getAttribute("src")).toBe(
+      `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
+    );
+    expect(screen.getByText("RM 168,800")).toBeTruthy();
+    expect(screen.getByText("38,000 km")).toBeTruthy();
+    expect(screen.getByText("Sedan")).toBeTruthy();
+    expect(screen.getByText("Obsidian Black")).toBeTruthy();
+    expect(screen.getByText("Automatic")).toBeTruthy();
+    expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Link to this car" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("/#showroom");
+  });
+
+  it("sends an Enquiry from the page, leaving the checks to the server", async () => {
+    backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
+    await renderListing(LISTING.civic);
+    const form = screen.getByRole("form", { name: "Ask about this car" });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
+      target: { value: "011-0000 1234" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
+      { listingId: LISTING.civic, name: "Aisyah", phone: "011-0000 1234", wantsTestDrive: false },
+    ]);
+  });
+
+  it("has no Enquiry form for a sold car", async () => {
+    await renderListing(LISTING.alphard);
+    expect(screen.getByRole("heading", { level: 1, name: "2021 Toyota Alphard 2.5 SC" })).toBeTruthy();
+    expect(screen.getByText("Sold")).toBeTruthy();
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("is not found for a draft or unknown Listing", async () => {
+    await expect(listingRoute(DRAFT)).rejects.toThrow("not found");
+    expect(backend.callsTo("GET /api/public/listings/{id}")).toHaveLength(1);
+  });
+
+  it("is not found, without asking the backend, when the address isn't a Listing id", async () => {
+    await expect(listingRoute("not-a-car")).rejects.toThrow("not found");
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("passes the visitor's Demo Mode access on and nothing else from their cookies", async () => {
+    request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
+    await renderListing(LISTING.civic);
+    const [read] = backend.callsTo("GET /api/public/listings/{id}");
+    expect(read?.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+
+  it("shows the problem with its trace and a retry when the car can't be read", async () => {
+    backend.on("GET /api/public/listings/{id}", problemReply("internal", 500));
+    await renderListing(LISTING.civic);
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.", "Tanya tentang kereta ini"],
+    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "咨询这辆车"],
+  ] as const)("reads in %s", async (locale, status, buyers, ask) => {
+    await renderListing(LISTING.civic, locale);
+    expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
+    expect(screen.getByText(status)).toBeTruthy();
+    expect(screen.getByText(buyers)).toBeTruthy();
+    expect(screen.getByRole("form", { name: ask })).toBeTruthy();
+  });
+
+  it("carries the Demo banner and the credit line", async () => {
+    const text = await servedPage(() => listingRoute(LISTING.civic));
+    expect(text).toContain("2022 Honda Civic 1.5 RS");
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
+  });
+
+  it("loads behind a skeleton shaped like the car", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/cars/[id]/loading");
+    renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});

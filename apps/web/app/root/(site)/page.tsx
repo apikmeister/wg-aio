@@ -1,12 +1,10 @@
-import { getLocale } from "next-intl/server";
 import { PublicHome } from "@/components/public/public-home";
-import { isLocale } from "@/lib/prefs";
 import { serverEnv } from "@/lib/server/env";
 import { loadBranches, loadCatalogue, loadClock, loadListings } from "@/lib/server/public-data";
+import { requestLocale } from "@/lib/server/request";
 
 export default async function PublicHomePage() {
-  const wanted = await getLocale();
-  const locale = isLocale(wanted) ? wanted : "en";
+  const locale = await requestLocale();
   const [catalogue, branches, listings, clock] = await Promise.all([
     loadCatalogue(locale),
     loadBranches(locale),

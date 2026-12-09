@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { backToTheSeed, demoHub, fitsThePhone, PHONE, readFromPage, root, signInStaff } from "../support/pages.js";
+
+const CAMRY = "2021 Toyota Camry 2.5 V";
+const BANNER = "Demo. Every name, phone number and booking here is made up.";
+const CREDIT = "Concept prototype by Fiqvis, not an official Wheelersgate system";
+
+type Listings = { listings: { id: string; title: string; status: string }[] };
+type Terms = { version: number; body: { en: string } };
+
+const listing = (page: Page, title: string) =>
+  page.getByRole("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+
+async function hasTheDemoChrome(page: Page) {
+  await expect(page.getByRole("note").filter({ hasText: BANNER })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByText(CREDIT)).toBeVisible();
+}
+
+async function listingsOnTheSite(page: Page) {
+  const { body } = await readFromPage<Listings>(page, root("/api/public/listings"));
+  return body.listings;
+}
+
+test.afterAll(async ({ browser }) => {
+  // a car goes off the site below
+  await backToTheSeed(browser);
+});
+
+test("the Contact links lead to the Booking Terms and Photo credits, each car has its own page, and a draft has none", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const page = await demoHub(browser);
+  await page.goto(root());
+  const contact = page.getByRole("region", { name: "Contact" });
+
+  // the terms in force, as the backend has them
+  await contact.getByRole("link", { name: "Booking Terms" }).click();
+  await expect(page).toHaveURL(root("/booking-terms"));
+  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  const { body: terms } = await readFromPage<Terms>(page, root("/api/public/booking-terms"));
+  await expect(page.getByText(new RegExp(`^Version ${terms.version} · in force since `))).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(terms.body.en.split(/\n{2,}/)[0]!);
+  await hasTheDemoChrome(page);
+
+  await page.goto(root());
+  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Photo credits" }).click();
+  await expect(page).toHaveURL(root("/credits"));
+  await expect(page.getByRole("heading", { level: 1, name: "Photo credits" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Credits" })).toContainText(
+    "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
+  );
+  await hasTheDemoChrome(page);
+
+  // from the Listing drawer to the car's own page
+  await page.goto(root());
+  const showroom = page.getByRole("region", { name: "Cars for sale" });
+  await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
+  await showroom.getByRole("button", { name: new RegExp(CAMRY) }).click();
+  await page.getByRole("dialog", { name: CAMRY }).getByRole("link", { name: "Link to this car" }).click();
+  await expect(page).toHaveURL(new RegExp(`^${root("/cars/")}[0-9a-f-]{36}$`));
+  await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await hasTheDemoChrome(page);
+  const camryPage = page.url();
+
+  // a sold car is shown, with nothing to ask
+  const sold = (await listingsOnTheSite(page)).find((l) => l.status === "sold")!;
+  await page.goto(root(`/cars/${sold.id}`));
+  await expect(page.getByRole("heading", { level: 1, name: sold.title })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Sold", { exact: true })).toBeVisible();
+  await expect(page.getByRole("form")).toHaveCount(0);
+
+  // Sales takes the Camry off the site, and its page goes with it
+  const sales = await signInStaff(browser, "Marcus", "/showroom/listings");
+  await listing(sales, CAMRY).getByRole("button", { name: "Take off the site" }).click();
+  await expect(listing(sales, CAMRY)).toContainText("Draft");
+  await sales.context().close();
+
+  // the backend refreshes the cached car once the change commits
+  await expect(async () => {
+    await page.goto(camryPage);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toHaveCount(0);
+  const camryId = camryPage.split("/").pop()!;
+  // a soft 404: the page answers 200 with the not-found page, so the 404 is checked on the API
+  expect((await readFromPage(page, root(`/api/public/listings/${camryId}`))).status).toBe(404);
+  await page.context().close();
+});
+
+test("the public pages fit a phone in dark mode", async ({ browser }) => {
+  const page = await demoHub(browser, PHONE);
+  const [first] = await listingsOnTheSite(page);
+  const pages = [
+    ["/booking-terms", "Booking Terms"],
+    ["/credits", "Photo credits"],
+    [`/cars/${first!.id}`, first!.title],
+  ] as const;
+
+  const darkMode = page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" });
+  for (const [i, [path, heading]] of pages.entries()) {
+    await page.goto(root(path));
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // switched once on the first page, then remembered
+    if (i === 0) await darkMode.click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await fitsThePhone(page);
+  }
+  await page.context().close();
+});
