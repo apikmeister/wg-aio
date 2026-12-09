@@ -51,7 +51,7 @@ const valuesFrom = (club: Club): Values =>
     }),
   );
 
-// anything that isn't a number goes as it is, for the server to refuse by name
+// anything that isn't a number is sent as null, for the server to refuse by name
 const asNumber = (text: string, kind: Kind) =>
   kind === "rm" ? (toSen(text) ?? Number.NaN) : text.trim() === "" ? Number.NaN : Number(text);
 
