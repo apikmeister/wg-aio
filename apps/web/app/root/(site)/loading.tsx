@@ -7,8 +7,8 @@ export default function Loading() {
   return (
     <div role="status" aria-label={t("loading")} className="flex flex-1 flex-col">
       <div className="h-16 border-b border-separator" />
-      <div className="h-[64svh] min-h-[28rem] bg-[#151517]" />
-      <div className="dark wg-dark bg-[#0e0e10]">
+      <div className="dark wg-dark h-[64svh] min-h-[28rem] bg-surface" />
+      <div className="dark wg-dark bg-bay">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 md:px-6">
           <Skeleton className="h-9 w-72 max-w-full rounded-[var(--radius)]" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

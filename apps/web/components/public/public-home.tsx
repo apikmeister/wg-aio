@@ -88,8 +88,8 @@ function Hero() {
   const t = useTranslations("public.hero");
   const tApp = useTranslations("app");
   return (
-    <section className="dark wg-dark relative overflow-hidden border-b border-white/10 bg-[#0b0b0c] text-[#efebe2]">
-      <div role="img" aria-label={t("photo")} className="h-[64svh] min-h-[28rem] w-full bg-[#151517]" />
+    <section className="dark wg-dark relative overflow-hidden border-b border-white/10 bg-background text-foreground">
+      <div role="img" aria-label={t("photo")} className="h-[64svh] min-h-[28rem] w-full bg-surface" />
       <div
         aria-hidden
         className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/40 to-transparent"

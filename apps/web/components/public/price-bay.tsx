@@ -54,7 +54,7 @@ export function PriceBay(props: Props) {
     <section
       id="prices"
       aria-labelledby="prices-h"
-      className="dark wg-dark scroll-mt-16 bg-[#0e0e10] bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),transparent_280px)] text-foreground"
+      className="dark wg-dark scroll-mt-16 bg-bay bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),transparent_280px)] text-foreground"
     >
       <div className="mx-auto flex max-w-6xl flex-col px-4 py-16 md:px-6">
         <h2 id="prices-h" className="wg-display text-3xl font-semibold text-balance md:text-4xl">

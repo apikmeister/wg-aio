@@ -70,7 +70,7 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
     <section
       id="showroom"
       aria-labelledby={id}
-      className="dark wg-dark scroll-mt-16 border-t border-white/10 bg-[#151517] text-foreground"
+      className="dark wg-dark scroll-mt-16 border-t border-white/10 bg-surface text-foreground"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 md:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">

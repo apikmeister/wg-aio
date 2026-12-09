@@ -14,7 +14,7 @@ export function Plate({
   return (
     <span
       aria-hidden={decorative || undefined}
-      className={`wg-display inline-grid shrink-0 place-items-center bg-[#111214] leading-none font-semibold text-white ring-1 ring-white/30 ring-inset ${dims}`}
+      className={`wg-dark wg-display inline-grid shrink-0 place-items-center bg-background leading-none font-semibold text-foreground ring-1 ring-white/30 ring-inset ${dims}`}
     >
       {children}
     </span>
