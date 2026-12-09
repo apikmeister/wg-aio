@@ -6,7 +6,7 @@ import { mergePreviewRoute, mergeRoute } from "@wg/contract";
 import type { MergePreviewQuery } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
-import { passwordRefusal } from "../auth/password-check.js";
+import { refusePassword } from "../auth/password-check.js";
 import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
 import { permittedActor } from "../http/permitted.js";
@@ -60,7 +60,7 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps
     const { actor } = who;
     const both = await bothOf(body);
     if (!both) return problem(c, 404, "not-found");
-    const wrong = await passwordRefusal(kit, c, body.password);
+    const wrong = await refusePassword(kit, c, body.password);
     if (wrong) return wrong;
 
     const now = await clock.now();
