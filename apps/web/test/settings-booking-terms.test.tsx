@@ -28,7 +28,7 @@ const version = (n: number, over: Record<string, unknown> = {}) => ({
   body: { en: `Terms v${n} in English.`, ms: `Terma v${n} dalam BM.`, "zh-CN": `第${n}版条款。` },
   cutoffHours: 24,
   depositRule: RULE,
-  publishedAt: `2026-1${n}-01T09:00:00+08:00`,
+  publishedAt: `2026-12-0${n}T09:00:00+08:00`,
   inForce: false,
   bookings: 0,
   customers: 0,
@@ -130,6 +130,111 @@ describe("Booking Terms settings", () => {
     const form2 = await publishForm();
     expect(within(form2).getByLabelText("Your password")).toHaveProperty("value", "");
     expect(within(form2).getByRole("button", { name: "Publish version 4" })).toBeTruthy();
+  });
+
+  it("says someone published first, reloads the list and keeps the Owner's words for another go", async () => {
+    backend.on("POST /api/admin/auth/reauth", { status: 204 });
+    backend.on("POST /api/admin/settings/booking-terms", () => {
+      serve([version(3, { inForce: true }), V2, V1]);
+      return problemReply("conflict", 422);
+    });
+    renderInApp(<BookingTermsSettings />);
+    const form = await publishForm();
+
+    fill(form, "Terms in English", "My own rewording.");
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+
+    expect(
+      await within(form).findByText(
+        "Someone published a new version first. It's in the list now: check it, then publish yours again.",
+      ),
+    ).toBeTruthy();
+    await waitFor(async () =>
+      expect(
+        within(within(await versionList()).getAllByRole("article")[0]!).getByRole("heading", { name: "Version 3" }),
+      ).toBeTruthy(),
+    );
+    expect(within(form).getByRole("textbox", { name: "Terms in English" })).toHaveProperty("value", "My own rewording.");
+    expect(screen.queryByRole("status", { name: /is in force/ })).toBeNull();
+
+    backend.on("POST /api/admin/settings/booking-terms", { status: 201, body: version(4, { inForce: true }) });
+    fireEvent.click(await within(form).findByRole("button", { name: "Publish version 4" }));
+    expect(await screen.findByRole("status", { name: "Version 4 is in force" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/settings/booking-terms")[1]?.body).toMatchObject({
+      replaces: 3,
+      body: { en: "My own rewording." },
+    });
+  });
+
+  it("says so when the password is wrong or locked, and publishes nothing", async () => {
+    backend.on("POST /api/admin/auth/reauth", problemReply("sign-in-failed", 401));
+    renderInApp(<BookingTermsSettings />);
+    const form = await publishForm();
+
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: "xyzxyzxyzxyz" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+    expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
+
+    backend.on("POST /api/admin/auth/reauth", problemReply("locked", 429, { retryAfterSeconds: 900 }));
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+    expect(await within(form).findByText("Too many tries. Try again in 15 minutes.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/settings/booking-terms")).toHaveLength(0);
+  });
+
+  it("says so when the server refuses the publish", async () => {
+    backend.on("POST /api/admin/auth/reauth", { status: 204 });
+    backend.on("POST /api/admin/settings/booking-terms", problemReply("forbidden", 403));
+    renderInApp(<BookingTermsSettings />);
+    const form = await publishForm();
+
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+    expect(await within(form).findByText("You don't have access to this. Nothing changed.")).toBeTruthy();
+    expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
+  });
+
+  it("marks a language left empty when the server refuses it", async () => {
+    backend.on("POST /api/admin/auth/reauth", { status: 204 });
+    backend.on(
+      "POST /api/admin/settings/booking-terms",
+      problemReply("validation", 400, { errors: [{ path: "body.ms", message: "Too small" }] }),
+    );
+    renderInApp(<BookingTermsSettings />);
+    const form = await publishForm();
+
+    fill(form, "Terms in Bahasa Melayu", "");
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+    expect(await within(form).findByText("Write the terms in this language.")).toBeTruthy();
+    expect(within(form).getByRole("textbox", { name: "Terms in Bahasa Melayu" }).getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+    expect(within(form).getByRole("textbox", { name: "Terms in English" }).getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("offers the first version when there are none yet", async () => {
+    serve([]);
+    backend.on("POST /api/admin/auth/reauth", { status: 204 });
+    backend.on("POST /api/admin/settings/booking-terms", { status: 201, body: version(1, { inForce: true }) });
+    renderInApp(<BookingTermsSettings />);
+
+    expect(await screen.findByText("No Booking Terms yet")).toBeTruthy();
+    const form = await publishForm();
+    fill(form, "Terms in English", "First terms.");
+    fill(form, "Terms in Bahasa Melayu", "Terma pertama.");
+    fill(form, "Terms in 中文", "第一版条款。");
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Cut-off (hours before the slot)" }), {
+      target: { value: "24" },
+    });
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 1" }));
+
+    expect(await screen.findByRole("status", { name: "Version 1 is in force" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/settings/booking-terms")[0]?.body).toMatchObject({
+      replaces: null,
+      cutoffHours: 24,
+    });
   });
 
   it("shows a skeleton while loading, then the problem with its trace ID, and tries again", async () => {
