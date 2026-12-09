@@ -122,7 +122,14 @@ export const VoucherCancelled = z
     voucher: z.strictObject({ id: z.uuid(), status: z.literal("cancelled") }),
     // the Points spent on it, back as a new Lot; null for a Voucher that cost none
     returnedLot: z
-      .strictObject({ id: z.uuid(), points, expiresAt: z.iso.datetime(), qualifying: z.boolean() })
+      .strictObject({
+        id: z.uuid(),
+        // what the Lot holds once any Points Debt is paid off out of it
+        points,
+        debtRepaid: points,
+        expiresAt: z.iso.datetime(),
+        qualifying: z.boolean(),
+      })
       .nullable(),
   })
   .openapi("VoucherCancelled");

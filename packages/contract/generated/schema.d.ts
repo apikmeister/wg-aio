@@ -15116,6 +15116,7 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 points: number;
+                debtRepaid: number;
                 /** Format: date-time */
                 expiresAt: string;
                 qualifying: boolean;

@@ -12272,6 +12272,9 @@
               "points": {
                 "type": "integer"
               },
+              "debtRepaid": {
+                "type": "integer"
+              },
               "expiresAt": {
                 "type": "string",
                 "format": "date-time"
@@ -12283,6 +12286,7 @@
             "required": [
               "id",
               "points",
+              "debtRepaid",
               "expiresAt",
               "qualifying"
             ],
