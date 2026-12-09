@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { CustomerProfile, MergePreview, MergeResult } from "@wg/contract";
@@ -351,6 +351,11 @@ describe("the Tier after a merge", () => {
 
 describe("Logins in a merge", () => {
   const stillSignedIn = async (who: Cookie) => (await t.get("club", "/api/club/points", { cookie: who.cookie })).status;
+  // the first sign-in's resend wait would hold back a second code for the same phone
+  const signInAgain = async (phone: string) => {
+    await pg.db.delete(s.rateLimit).where(like(s.rateLimit.bucket, "otp:resend:%"));
+    return signInByOtp(t, pg.db, phone);
+  };
 
   it("keeps the kept record's Login, disables the other's and signs it out, moving its email over", async () => {
     const kept = await makeClubCustomer();
@@ -406,6 +411,23 @@ describe("Logins in a merge", () => {
     expect(await stillSignedIn(other)).toBe(401);
     const again = await signInByOtp(t, pg.db, kept.phone);
     expect(again.me).toMatchObject({ id: other.me.id, customerId: kept.id });
+  });
+
+  it("signs the moved Login in with the person's own phone, the other record's", async () => {
+    const kept = await makeCustomer(pg.db);
+    const other = await signInByOtp(t, pg.db);
+    await merged(kept.id, other.me.customerId!);
+    const again = await signInAgain(other.phone);
+    expect(again.me).toMatchObject({ id: other.me.id, customerId: kept.id });
+    expect(await stillSignedIn(again)).toBe(200);
+  });
+
+  it("signs the other record's phone in to the kept Login once the other's is disabled", async () => {
+    const kept = await signInByOtp(t, pg.db);
+    const other = await signInByOtp(t, pg.db);
+    await merged(kept.me.customerId!, other.me.customerId!);
+    const again = await signInAgain(other.phone);
+    expect(again.me).toMatchObject({ id: kept.me.id, customerId: kept.me.customerId });
   });
 });
 

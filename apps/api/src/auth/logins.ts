@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { customer, login } from "../db/schema/index.js";
-import { newCustomerRow } from "../customers.js";
+import { customerByPhone, newCustomerRow } from "../customers.js";
 
 export type LoginRow = typeof login.$inferSelect;
 type Language = LoginRow["uiLanguage"];
@@ -22,15 +22,28 @@ export const meFor = (row: LoginRow, site: "club" | "admin") => ({
   theme: row.theme,
 });
 
+// a merged record's phone signs in to the Login of the record it was merged into
+async function keptLogin(tx: Pick<Db, "select" | "insert">, phone: string, language: Language | undefined) {
+  const kept = (await customerByPhone(tx, phone))!;
+  const [theirs] = await tx.select().from(login).where(eq(login.customerId, kept.id)).for("update");
+  if (theirs) return theirs.disabledAt ? undefined : theirs;
+  const [created] = await tx
+    .insert(login)
+    .values({ phone: kept.phone, customerId: kept.id, uiLanguage: language ?? kept.messageLanguage })
+    .onConflictDoNothing()
+    .returning();
+  return created;
+}
+
 // the Login for a verified phone, claiming or creating its Customer as needed
 export async function loginForPhone(db: Db, phone: string, language: Language | undefined, now: Date) {
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(login).where(eq(login.phone, phone)).for("update");
-    if (existing?.disabledAt) return undefined;
-    if (existing?.customerId) return existing;
+    if (existing?.customerId && !existing.disabledAt) return existing;
 
     let [record] = await tx.select().from(customer).where(eq(customer.phone, phone)).for("update");
-    if (record?.mergedIntoId) return undefined;
+    if (record?.mergedIntoId) return keptLogin(tx, phone, language);
+    if (existing?.disabledAt) return undefined;
     if (!record) {
       [record] = await tx
         .insert(customer)
