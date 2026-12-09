@@ -110,7 +110,7 @@ const PERMISSIONS = {
   "reports.view": {
     owner: anyBranch,
     branchManager: own,
-    frontDesk: (l, t) => allow(ownBranch(l, t) && t.report === "todaysTakings"),
+    frontDesk: (l, t) => allow(ownBranch(l, t) && t.report === "todaysTakings" && t.isToday === true),
     sales: (_l, t) => allow(t.report === "mySales"),
   },
   "reports.export": { owner: anyBranch },

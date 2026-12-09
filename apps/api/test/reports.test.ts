@@ -1,0 +1,301 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import * as s from "../src/db/schema/index.js";
+import { createDueRunner } from "../src/due/runner.js";
+import { rollUpFinishedDays } from "../src/reports/rollups.js";
+import { authApp, json, overHttp } from "./auth-support.js";
+import type { Cookie } from "./auth-support.js";
+import { billingWorld, myt, PIN, problemType } from "./billing.js";
+import type { Who } from "./billing.js";
+import { useDb } from "./db.js";
+import { sourceKey } from "./fixtures.js";
+
+const pg = useDb();
+const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [rollUpFinishedDays(d)]) }));
+const { ids, staff, lines, makeClubCustomer, makeJob, setManagerPins } = billingWorld(pg, t);
+const { runDue } = overHttp(t);
+
+type Site = "admin" | "club" | "root";
+type Json = Record<string, unknown>;
+const RM = 100;
+
+// the Demo Clock at a MYT wall time; real time stays put
+async function clockAt(local: string) {
+  const offset = Date.parse(myt(local)) - t.now().getTime();
+  await pg.owner.query(
+    `INSERT INTO demo_state (id, clock_offset_ms) VALUES (1, $1)
+     ON CONFLICT (id) DO UPDATE SET clock_offset_ms = excluded.clock_offset_ms`,
+    [offset],
+  );
+}
+
+const get = (path: string, who: Cookie, site: Site = "admin") => t.get(site, path, { cookie: who.cookie });
+
+async function read<T = Json>(path: string, who: Cookie = staff.owner) {
+  const res = await get(path, who);
+  expect(res.status, path).toBe(200);
+  return json<T>(res);
+}
+
+// a Ready Job with one custom line and no Deposit, unless asked
+const readyJob = (priceSen: number, branch = ids.branch, depositSen = 0) =>
+  makeJob({ step: "ready", work: [lines.custom(priceSen)], depositSen, branch });
+
+type Paid = { id: string; method: string; amountSen: number };
+async function payAtCounter(jobId: string, payments: { method: string; amountSen: number }[], who: Who) {
+  const res = await t.post("admin", `/api/admin/jobs/${jobId}/counter-checkout`, {
+    cookie: who.cookie,
+    body: { points: 0, payments },
+  });
+  expect(res.status).toBe(201);
+  return (await json<{ payments: Paid[] }>(res)).payments;
+}
+
+async function voidPayment(paymentId: string, who: Who, approver: Who) {
+  const res = await t.post("admin", `/api/admin/payments/${paymentId}/void`, {
+    cookie: who.cookie,
+    body: { approverLoginId: approver.id, pin: PIN, reason: "Wrong card" },
+  });
+  expect(res.status).toBe(200);
+}
+
+// the mock refund of a collected Job, back to the card it came from
+async function refund(of: Paid & { jobId: string }, amountSen: number, local: string) {
+  const [row] = await pg.db
+    .insert(s.payment)
+    .values({
+      jobId: of.jobId,
+      companyId: ids.detailing,
+      branchId: ids.branch,
+      kind: "refund",
+      channel: "counter",
+      method: of.method as "credit_card",
+      amountSen,
+      refundsPaymentId: of.id,
+      status: "succeeded",
+      paidAt: new Date(myt(local)),
+      sourceKey: sourceKey(),
+    })
+    .returning();
+  return row!;
+}
+
+const W = {} as {
+  p1: Paid & { jobId: string; jobCode: string };
+  p2Voided: Paid;
+  p2Again: Paid;
+  t1Job: { id: string; code: string; bookingId: string | null };
+  t1Qr: Paid;
+  t1Voided: Paid;
+  t1Again: Paid;
+  t1Refund: { id: string };
+  t2Job: { code: string };
+};
+
+// two past days rolled up overnight, then a morning at the counter today, 12 Dec
+beforeAll(async () => {
+  await setManagerPins();
+
+  await clockAt("2026-12-10 11:00");
+  const p1 = await readyJob(300 * RM);
+  const [p1Paid] = await payAtCounter(p1.id, [{ method: "credit_card", amountSen: 300 * RM }], staff.desk);
+  W.p1 = { ...p1Paid!, jobId: p1.id, jobCode: p1.code };
+
+  await clockAt("2026-12-11 10:00");
+  const p2 = await readyJob(200 * RM);
+  [W.p2Voided] = await payAtCounter(p2.id, [{ method: "debit_card", amountSen: 200 * RM }], staff.desk);
+  await clockAt("2026-12-11 10:05");
+  await voidPayment(W.p2Voided!.id, staff.desk, staff.manager);
+  await clockAt("2026-12-11 10:10");
+  [W.p2Again] = await payAtCounter(p2.id, [{ method: "credit_card", amountSen: 200 * RM }], staff.desk);
+
+  await clockAt("2026-12-11 15:00");
+  const p3 = await readyJob(500 * RM, ids.otherBranch);
+  await payAtCounter(p3.id, [{ method: "duitnow_qr", amountSen: 500 * RM }], staff.owner);
+  await refund(W.p1, 50 * RM, "2026-12-11 16:00");
+
+  // overnight, the finished days are rolled up
+  await clockAt("2026-12-12 08:00");
+  expect((await runDue()).status).toBe(200);
+
+  // a RM100 Deposit paid online at 08:00, then the RM200 left split across two cards
+  await clockAt("2026-12-12 09:00");
+  const t1 = await readyJob(300 * RM, ids.branch, 100 * RM);
+  W.t1Job = t1;
+  [W.t1Qr, W.t1Voided] = await payAtCounter(
+    t1.id,
+    [
+      { method: "duitnow_qr", amountSen: 150 * RM },
+      { method: "debit_card", amountSen: 50 * RM },
+    ],
+    staff.desk,
+  );
+  await clockAt("2026-12-12 09:05");
+  await voidPayment(W.t1Voided!.id, staff.desk, staff.manager);
+  await clockAt("2026-12-12 09:10");
+  [W.t1Again] = await payAtCounter(t1.id, [{ method: "credit_card", amountSen: 50 * RM }], staff.desk);
+  W.t1Refund = await refund(W.p1, 30 * RM, "2026-12-12 10:00");
+
+  await clockAt("2026-12-12 11:00");
+  const t2 = await readyJob(400 * RM, ids.otherBranch);
+  W.t2Job = t2;
+  await payAtCounter(t2.id, [{ method: "credit_card", amountSen: 400 * RM }], staff.owner);
+
+  await clockAt("2026-12-12 12:00");
+}, 120_000);
+
+const takings = (query: string, who: Cookie, site: Site = "admin") =>
+  get(`/api/admin/reports/takings?${query}`, who, site);
+
+describe("Today's takings", () => {
+  it("shows a Branch's payments today by method, voids and refunds included, with totals", async () => {
+    const day = await read(`/api/admin/reports/takings?branchId=${ids.branch}`, staff.desk);
+    const zero = { paidSen: 0, refundedSen: 0, voidedSen: 0, netSen: 0 };
+    expect(day).toMatchObject({
+      branch: { id: ids.branch },
+      date: "2026-12-12",
+      asOf: "2026-12-12T12:00:00+08:00",
+      lines: [
+        { channel: "counter", method: "duitnow_qr", ...zero, paidSen: 150 * RM, netSen: 150 * RM },
+        { channel: "counter", method: "debit_card", ...zero, voidedSen: 50 * RM },
+        { channel: "counter", method: "credit_card", ...zero, paidSen: 50 * RM, refundedSen: 30 * RM, netSen: 20 * RM },
+        { channel: "online", method: "duitnow_qr", ...zero, paidSen: 100 * RM, netSen: 100 * RM },
+        { channel: "online", method: "fpx", ...zero },
+        { channel: "online", method: "card", ...zero },
+      ],
+      totals: { paidSen: 300 * RM, refundedSen: 30 * RM, voidedSen: 50 * RM, netSen: 270 * RM },
+    });
+    const payment = {
+      jobCode: null,
+      bookingCode: null,
+      voidReason: null,
+      replacesPaymentId: null,
+      replacedByPaymentId: null,
+      refundsPaymentId: null,
+    };
+    expect((day as { payments: unknown[] }).payments).toEqual([
+      {
+        ...payment,
+        id: expect.any(String),
+        paidAt: "2026-12-12T08:00:00+08:00",
+        kind: "deposit",
+        channel: "online",
+        method: "duitnow_qr",
+        amountSen: 100 * RM,
+        status: "succeeded",
+        netSen: 100 * RM,
+        bookingCode: expect.stringMatching(/^B/),
+      },
+      {
+        ...payment,
+        id: W.t1Qr.id,
+        paidAt: "2026-12-12T09:00:00+08:00",
+        kind: "balance",
+        channel: "counter",
+        method: "duitnow_qr",
+        amountSen: 150 * RM,
+        status: "succeeded",
+        netSen: 150 * RM,
+        jobCode: W.t1Job.code,
+      },
+      {
+        ...payment,
+        id: W.t1Voided.id,
+        paidAt: "2026-12-12T09:00:00+08:00",
+        kind: "balance",
+        channel: "counter",
+        method: "debit_card",
+        amountSen: 50 * RM,
+        status: "voided",
+        netSen: 0,
+        jobCode: W.t1Job.code,
+        voidReason: "Wrong card",
+        replacedByPaymentId: W.t1Again.id,
+      },
+      {
+        ...payment,
+        id: W.t1Again.id,
+        paidAt: "2026-12-12T09:10:00+08:00",
+        kind: "balance",
+        channel: "counter",
+        method: "credit_card",
+        amountSen: 50 * RM,
+        status: "succeeded",
+        netSen: 50 * RM,
+        jobCode: W.t1Job.code,
+        replacesPaymentId: W.t1Voided.id,
+      },
+      {
+        ...payment,
+        id: W.t1Refund.id,
+        paidAt: "2026-12-12T10:00:00+08:00",
+        kind: "refund",
+        channel: "counter",
+        method: "credit_card",
+        amountSen: 30 * RM,
+        status: "succeeded",
+        netSen: -30 * RM,
+        jobCode: W.p1.jobCode,
+        refundsPaymentId: W.p1.id,
+      },
+    ]);
+  });
+
+  it("lets a Branch Manager and the Owner see a past day too, still live", async () => {
+    const past = await read(`/api/admin/reports/takings?branchId=${ids.branch}&date=2026-12-11`, staff.manager);
+    expect(past).toMatchObject({
+      date: "2026-12-11",
+      totals: { paidSen: 200 * RM, refundedSen: 50 * RM, voidedSen: 200 * RM, netSen: 150 * RM },
+    });
+    const other = await read(`/api/admin/reports/takings?branchId=${ids.otherBranch}`);
+    expect(other).toMatchObject({
+      branch: { id: ids.otherBranch },
+      totals: { paidSen: 400 * RM, refundedSen: 0, voidedSen: 0, netSen: 400 * RM },
+    });
+  });
+
+  it("shows a day with no payments yet as zeros and an empty list", async () => {
+    const empty = await read<{ payments: unknown[]; totals: Json }>(
+      `/api/admin/reports/takings?branchId=${ids.branch}&date=2026-12-09`,
+      staff.manager,
+    );
+    expect(empty.payments).toEqual([]);
+    expect(empty.totals).toEqual({ paidSen: 0, refundedSen: 0, voidedSen: 0, netSen: 0 });
+  });
+
+  it("keeps Front Desk to today at their own Branch, and a Branch Manager to their own Branch", async () => {
+    const refused = async (res: Response) => {
+      expect(res.status).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    };
+    await refused(await takings(`branchId=${ids.otherBranch}`, staff.desk));
+    await refused(await takings(`branchId=${ids.branch}&date=2026-12-11`, staff.desk));
+    await refused(await takings(`branchId=${ids.otherBranch}`, staff.manager));
+    expect((await takings(`branchId=${ids.branch}&date=2026-12-12`, staff.desk)).status).toBe(200);
+  });
+
+  it("refuses Sales, a Detailer, a club session, no session and the wrong site", async () => {
+    for (const who of [staff.sales, staff.detailer]) {
+      expect((await takings(`branchId=${ids.branch}`, who)).status).toBe(403);
+    }
+    const member = await makeClubCustomer();
+    expect((await takings(`branchId=${ids.branch}`, member)).status).toBe(401);
+    expect((await takings(`branchId=${ids.branch}`, member, "club")).status).toBe(403);
+    expect((await takings(`branchId=${ids.branch}`, {})).status).toBe(401);
+    expect((await takings(`branchId=${ids.branch}`, staff.owner, "club")).status).toBe(403);
+    expect((await takings(`branchId=${ids.branch}`, staff.owner, "root")).status).toBe(403);
+  });
+
+  it("rejects a missing or malformed Branch, a bad date and unknown fields", async () => {
+    for (const query of [
+      "",
+      "branchId=nope",
+      `branchId=${ids.branch}&date=12-12-2026`,
+      `branchId=${ids.branch}&date=2026-02-30`,
+      `branchId=${ids.branch}&extra=1`,
+    ]) {
+      const res = await takings(query, staff.owner);
+      expect(res.status, query).toBe(400);
+      expect(await problemType(res)).toBe("/problems/validation");
+    }
+  });
+});
