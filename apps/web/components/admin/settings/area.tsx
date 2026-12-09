@@ -1,13 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, Checkbox, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { BranchPicker } from "@/components/admin/branch-picker";
 import { linkStyle } from "@/components/links";
 import { ScreenProblem } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
-import { isLocale } from "@/lib/prefs";
+import { problemFields } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
+import type { Named } from "@/lib/club";
 
 export const AREAS = [
   { key: "prices", href: "/settings/prices" },
@@ -25,17 +29,41 @@ export type AreaKey = (typeof AREAS)[number]["key"];
 // anything that isn't a number goes as null, for the server to refuse by name
 export const wholeNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
 
-type Text = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
+// one row of a table changed, the rest kept
+export const updateAt = <T,>(all: T[], i: number, next: Partial<T>) =>
+  all.map((row, j) => (j === i ? { ...row, ...next } : row));
 
-// words in the reader's language, English when there are none
-export function useLocalText() {
+// a Branch's or Service's name in the reader's language
+export function useNamed() {
   const locale = useLocale();
-  return (text: Text) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
+  return (item: { name: Named }) => localName(item.name, locale);
 }
 
-export function useNamed() {
-  const local = useLocalText();
-  return (item: { name: Text }) => local(item.name);
+type PickableBranch = { id: string; name: Named };
+
+// one Branch at a time; a refused row on another Branch brings that Branch up, so its field shows
+export function useBranchChoice(branches: PickableBranch[]) {
+  const t = useTranslations("settings");
+  const named = useNamed();
+  const [branchId, setBranchId] = useState(branches[0]!.id);
+  const picker =
+    branches.length > 1 ? (
+      <BranchPicker
+        label={t("branch")}
+        value={branchId}
+        onChange={setBranchId}
+        branches={branches.map((b) => ({ id: b.id, name: named(b) }))}
+      />
+    ) : null;
+  const showRefused = (error: unknown, list: string, rows: { branchId: string }[], fields: string[]) => {
+    const [first] = problemFields(
+      error,
+      rows.flatMap((_, i) => fields.map((f) => `${list}.${i}.${f}`)),
+    );
+    const row = first === undefined ? undefined : rows[Number(first.split(".")[1])];
+    if (row) setBranchId(row.branchId);
+  };
+  return { branchId, branch: branches.find((b) => b.id === branchId)!, picker, showRefused };
 }
 
 // a Thin settings page: the way back, its title, then its one table

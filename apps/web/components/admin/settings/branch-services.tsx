@@ -4,12 +4,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { BranchPicker } from "@/components/admin/branch-picker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { AreaSave, AreaScreen, TickBox, useNamed } from "./area";
+import { AreaSave, AreaScreen, TickBox, updateAt, useBranchChoice, useNamed } from "./area";
 
 type View = Json<"/api/admin/settings/branch-services", "get">;
 type Offer = View["offers"][number];
@@ -45,7 +44,8 @@ function OffersForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const named = useNamed();
   const queryClient = useQueryClient();
-  const [branchId, setBranchId] = useState(view.branches[0]!.id);
+  const choice = useBranchChoice(view.branches);
+  const { branchId } = choice;
   const [offers, setOffers] = useState(() => offersOf(view));
 
   const save = useMutation({
@@ -55,19 +55,17 @@ function OffersForm({ view }: { view: View }) {
       setOffers(offersOf({ branches: view.branches, offers: saved.offers }));
       queryClient.setQueryData(KEY, { ...view, offers: saved.offers });
     },
+    onError: (error, sent) => choice.showRefused(error, "offers", sent, ["serviceIds"]),
   });
   const i = offers.findIndex((o) => o.branchId === branchId);
   const offer = offers[i]!;
-  const invalid = problemFields(save.error, [`offers.${i}`, `offers.${i}.serviceIds`]).length > 0;
+  const invalid = problemFields(save.error, [`offers.${i}.serviceIds`]).length > 0;
   const toggle = (serviceId: string, on: boolean) =>
     setOffers((all) =>
-      all.map((o, j) =>
-        j !== i
-          ? o
-          : { ...o, serviceIds: on ? [...o.serviceIds, serviceId] : o.serviceIds.filter((id) => id !== serviceId) },
-      ),
+      updateAt(all, i, {
+        serviceIds: on ? [...offer.serviceIds, serviceId] : offer.serviceIds.filter((id) => id !== serviceId),
+      }),
     );
-  const branch = view.branches.find((b) => b.id === branchId)!;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate(offers);
@@ -75,19 +73,14 @@ function OffersForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.branchServices.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {view.branches.length > 1 && (
-        <BranchPicker
-          label={t("branch")}
-          value={branchId}
-          onChange={setBranchId}
-          branches={view.branches.map((b) => ({ id: b.id, name: named(b) }))}
-        />
-      )}
+      {choice.picker}
       <fieldset
         aria-invalid={invalid || undefined}
         className={`flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border p-3 ${invalid ? "border-danger" : "border-border"}`}
       >
-        <legend className="px-1 text-sm font-semibold">{t("branchServices.offered", { branch: named(branch) })}</legend>
+        <legend className="px-1 text-sm font-semibold">
+          {t("branchServices.offered", { branch: named(choice.branch) })}
+        </legend>
         {view.services.map((s) => (
           <TickBox
             key={s.id}

@@ -112,6 +112,19 @@ describe("Bays settings", () => {
     expect(code(table(f, "Cheras"), 1).getAttribute("aria-invalid")).toBeNull();
   });
 
+  it("shows the Branch a refused code belongs to, even when another Branch is picked", async () => {
+    backend.on(SAVE, problemReply("validation", 400, { errors: [{ path: "bays.1.code", message: "Invalid" }] }));
+    renderInApp(<BaysSettings />);
+    const f = await form();
+
+    typeInto(code(table(f, "Cheras"), 2), "G-1");
+    fireEvent.click(within(f).getByRole("radio", { name: "Kota Damansara" }));
+    press(f, "Save changes");
+
+    expect(await within(f).findByText("Check the highlighted details.")).toBeTruthy();
+    expect(code(table(f, "Cheras"), 2).getAttribute("aria-invalid")).toBe("true");
+  });
+
   it.each([
     [
       "bay-in-use",

@@ -9,12 +9,13 @@ import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
 import type { Branch } from "@/components/staff/queries";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
-import { AreaSave, AreaScreen, CellField, CellSelect, ScrollTable, td, th, useLocalText, useNamed } from "./area";
+import { AreaSave, AreaScreen, CellField, CellSelect, ScrollTable, td, th, useNamed } from "./area";
 
 type Served = Json<"/api/admin/settings/closed-dates", "get">["closedDates"][number];
 // the generated type drops the null a public holiday for every Branch comes with
@@ -199,7 +200,6 @@ function DayTable({
 }) {
   const t = useTranslations("settings.closedDates");
   const locale = useLocale();
-  const local = useLocalText();
   const named = useNamed();
   if (lines.length === 0) return <p className="text-sm text-muted">{t("empty")}</p>;
   const where = (branchId: string | null) => {
@@ -242,7 +242,7 @@ function DayTable({
                 <time dateTime={line.date}>{date}</time>
               </td>
               {withBranch && <td className={td}>{where(line.branchId)}</td>}
-              <td className={td}>{local(line.reason)}</td>
+              <td className={td}>{localName(line.reason, locale)}</td>
               {onRemove && (
                 <td className={td}>
                   {line.fixed ? (

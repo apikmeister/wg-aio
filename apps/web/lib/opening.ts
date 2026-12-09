@@ -50,7 +50,7 @@ export const formatWeekday = (day: string, locale: string) =>
   );
 
 // Monday first; 2026-12-14 is a Monday
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const dayOf = (weekday: number) => `2026-12-${String(13 + (weekday === 0 ? 7 : weekday)).padStart(2, "0")}`;
 
 export type HoursRun = { first: string; last: string; opensAt: string | null; closesAt: string | null };

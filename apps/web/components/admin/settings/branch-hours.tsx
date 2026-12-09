@@ -1,23 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { BranchPicker } from "@/components/admin/branch-picker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { AreaSave, AreaScreen, CellField, ScrollTable, TickBox, td, th, useNamed } from "./area";
+import { intlLocale } from "@/lib/format";
+import { WEEK } from "@/lib/opening";
+import {
+  AreaSave,
+  AreaScreen,
+  CellField,
+  ScrollTable,
+  TickBox,
+  td,
+  th,
+  updateAt,
+  useBranchChoice,
+  useNamed,
+} from "./area";
 
 type View = Json<"/api/admin/settings/branch-hours", "get">;
 type Hours = View["hours"][number];
 type Day = { open: boolean; opensAt: string; closesAt: string };
 
 const KEY = ["admin", "settings", "branch-hours"] as const;
-// the week as Malaysia reads it, Monday first
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const TIMES = ["opensAt", "closesAt"];
 
 const dayOf = (h: Hours): Day => ({
   open: h.opensAt !== null,
@@ -25,10 +36,24 @@ const dayOf = (h: Hours): Day => ({
   closesAt: h.closesAt ?? "",
 });
 
+// every Branch's whole week; a weekday with nothing stored shows as closed, and saving stores it
+const weekOf = (view: View): Hours[] =>
+  view.branches.flatMap((b) =>
+    [0, 1, 2, 3, 4, 5, 6].map(
+      (weekday) =>
+        view.hours.find((h) => h.branchId === b.id && h.weekday === weekday) ?? {
+          branchId: b.id,
+          weekday,
+          opensAt: null,
+          closesAt: null,
+        },
+    ),
+  );
+
 // 1 January 2023 was a Sunday, so the weekday counts on from it
-export function useWeekdayName() {
+function useWeekdayName() {
   const locale = useLocale();
-  const format = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
+  const format = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", timeZone: "UTC" });
   return (weekday: number) => format.format(new Date(Date.UTC(2023, 0, 1 + weekday)));
 }
 
@@ -53,15 +78,16 @@ function HoursForm({ view }: { view: View }) {
   const named = useNamed();
   const dayName = useWeekdayName();
   const queryClient = useQueryClient();
-  const [branchId, setBranchId] = useState(view.branches[0]!.id);
-  const [days, setDays] = useState(() => view.hours.map(dayOf));
+  const choice = useBranchChoice(view.branches);
+  const week = useMemo(() => weekOf(view), [view]);
+  const [days, setDays] = useState(() => week.map(dayOf));
 
   const save = useMutation({
     mutationFn: (sent: Day[]) =>
       dataOrThrow(
         api.PUT("/api/admin/settings/branch-hours", {
           body: {
-            hours: view.hours.map((h, i) => {
+            hours: week.map((h, i) => {
               const d = sent[i]!;
               return { ...h, opensAt: d.open ? d.opensAt : null, closesAt: d.open ? d.closesAt : null };
             }),
@@ -72,15 +98,14 @@ function HoursForm({ view }: { view: View }) {
       setDays(saved.hours.map(dayOf));
       queryClient.setQueryData(KEY, { ...view, hours: saved.hours });
     },
+    onError: (error) => choice.showRefused(error, "hours", week, TIMES),
   });
   const invalid = problemFields(
     save.error,
-    view.hours.flatMap((_, i) => [`hours.${i}.opensAt`, `hours.${i}.closesAt`]),
+    week.flatMap((_, i) => TIMES.map((f) => `hours.${i}.${f}`)),
   );
-  const change = (i: number, next: Partial<Day>) =>
-    setDays((all) => all.map((d, j) => (j === i ? { ...d, ...next } : d)));
+  const change = (i: number, next: Partial<Day>) => setDays((all) => updateAt(all, i, next));
 
-  const branch = view.branches.find((b) => b.id === branchId)!;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate(days);
@@ -88,15 +113,8 @@ function HoursForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.branchHours.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {view.branches.length > 1 && (
-        <BranchPicker
-          label={t("branch")}
-          value={branchId}
-          onChange={setBranchId}
-          branches={view.branches.map((b) => ({ id: b.id, name: named(b) }))}
-        />
-      )}
-      <ScrollTable label={t("branchHours.table", { branch: named(branch) })}>
+      {choice.picker}
+      <ScrollTable label={t("branchHours.table", { branch: named(choice.branch) })}>
         <thead>
           <tr>
             <th scope="col" className={th}>
@@ -115,8 +133,7 @@ function HoursForm({ view }: { view: View }) {
         </thead>
         <tbody>
           {WEEK.map((weekday) => {
-            const i = view.hours.findIndex((h) => h.branchId === branchId && h.weekday === weekday);
-            if (i < 0) return null;
+            const i = week.findIndex((h) => h.branchId === choice.branchId && h.weekday === weekday);
             const d = days[i]!;
             const day = dayName(weekday);
             return (

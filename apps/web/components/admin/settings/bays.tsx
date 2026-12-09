@@ -5,13 +5,24 @@ import type { FormEvent } from "react";
 import { Button } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { BranchPicker } from "@/components/admin/branch-picker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import type { components } from "@wg/contract/client";
-import { AreaSave, AreaScreen, CellField, CellSelect, ScrollTable, TickBox, td, th, useNamed } from "./area";
+import {
+  AreaSave,
+  AreaScreen,
+  CellField,
+  CellSelect,
+  ScrollTable,
+  TickBox,
+  td,
+  th,
+  updateAt,
+  useBranchChoice,
+  useNamed,
+} from "./area";
 
 type View = Json<"/api/admin/settings/bays", "get">;
 type Bay = Omit<View["bays"][number], "id"> & { id: string | null };
@@ -21,6 +32,7 @@ type Sent = components["schemas"]["BaysSetting"]["bays"];
 
 const KEY = ["admin", "settings", "bays"] as const;
 const TYPES: BayType[] = ["wash", "general", "film"];
+const FIELDS = ["code", "type"];
 
 export function BaysSettings() {
   const t = useTranslations("settings");
@@ -42,7 +54,8 @@ function BaysForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const named = useNamed();
   const queryClient = useQueryClient();
-  const [branchId, setBranchId] = useState(view.branches[0]!.id);
+  const choice = useBranchChoice(view.branches);
+  const { branchId } = choice;
   const [bays, setBays] = useState<Bay[]>(view.bays);
 
   const save = useMutation({
@@ -51,16 +64,15 @@ function BaysForm({ view }: { view: View }) {
       setBays(saved.bays);
       queryClient.setQueryData(KEY, { ...view, bays: saved.bays });
     },
+    onError: (error, sent) => choice.showRefused(error, "bays", sent, FIELDS),
   });
   const invalid = problemFields(
     save.error,
-    bays.flatMap((_, i) => [`bays.${i}.code`, `bays.${i}.type`]),
+    bays.flatMap((_, i) => FIELDS.map((f) => `bays.${i}.${f}`)),
   );
-  const change = (i: number, next: Partial<Bay>) =>
-    setBays((all) => all.map((b, j) => (j === i ? { ...b, ...next } : b)));
+  const change = (i: number, next: Partial<Bay>) => setBays((all) => updateAt(all, i, next));
   const add = () => setBays((all) => [...all, { id: null, branchId, code: "", type: "general", active: true }]);
 
-  const branch = view.branches.find((b) => b.id === branchId)!;
   const here = bays.flatMap((b, i) => (b.branchId === branchId ? [{ bay: b, i }] : []));
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -69,18 +81,11 @@ function BaysForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.bays.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {view.branches.length > 1 && (
-        <BranchPicker
-          label={t("branch")}
-          value={branchId}
-          onChange={setBranchId}
-          branches={view.branches.map((b) => ({ id: b.id, name: named(b) }))}
-        />
-      )}
+      {choice.picker}
       {here.length === 0 ? (
         <p className="text-sm text-muted">{t("bays.empty")}</p>
       ) : (
-        <ScrollTable label={t("bays.table", { branch: named(branch) })}>
+        <ScrollTable label={t("bays.table", { branch: named(choice.branch) })}>
           <thead>
             <tr>
               <th scope="col" className={th}>
