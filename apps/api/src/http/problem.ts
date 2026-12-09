@@ -1,5 +1,7 @@
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { z } from "zod";
+import type { MergeBlocker } from "@wg/contract";
 
 export type ProblemSlug =
   | "unauthorized"
@@ -98,7 +100,7 @@ type Extra = {
   nextStarts?: string[];
   clash?: { bookingId: string | null; jobId: string | null };
   refusal?: "other-branch" | "own-customer";
-  blockers?: { reason: string; customerId: string }[];
+  blockers?: z.infer<typeof MergeBlocker>[];
 };
 
 // RFC 9457. `title` is a translation key, the frontend shows the text.
