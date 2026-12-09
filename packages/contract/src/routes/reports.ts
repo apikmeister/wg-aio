@@ -55,7 +55,6 @@ const Ranged = {
   live: z.boolean().openapi({ description: "Today is in the range, so its numbers are live and still moving" }),
 };
 
-
 // Today's takings
 
 export const TakingsQuery = z
@@ -96,7 +95,10 @@ export const TakingsPayment = z
     bookingCode: z.string().nullable(),
     voidReason: z.string().nullable(),
     replacesPaymentId: z.uuid().nullable().openapi({ description: "The voided payment this one was taken again for" }),
-    replacedByPaymentId: z.uuid().nullable().openapi({ description: "The payment taken again after this one was voided" }),
+    replacedByPaymentId: z
+      .uuid()
+      .nullable()
+      .openapi({ description: "The payment taken again after this one was voided" }),
     refundsPaymentId: z.uuid().nullable(),
   })
   .openapi("TakingsPayment");
@@ -334,6 +336,11 @@ const exportRoute = <Q extends z.ZodObject, E extends object = object>(
   });
 
 export const paymentsExportRoute = exportRoute("payments", "Payments reconciled, as CSV.", BranchReportQuery, noBranch);
-export const noShowsExportRoute = exportRoute("no-shows", "No-shows and Deposits, as CSV.", BranchReportQuery, noBranch);
+export const noShowsExportRoute = exportRoute(
+  "no-shows",
+  "No-shows and Deposits, as CSV.",
+  BranchReportQuery,
+  noBranch,
+);
 export const crossCompanyExportRoute = exportRoute("cross-company", "Cross-company Points, as CSV.", GroupReportQuery);
 export const pointsMonthlyExportRoute = exportRoute("points-monthly", "Monthly Points, as CSV.", MonthReportQuery);

@@ -148,8 +148,12 @@ describe("can()", () => {
   });
 
   it("scopes reports and settings by role", () => {
-    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings", isToday: true }).ok).toBe(true);
-    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings", isToday: false }).ok).toBe(false);
+    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings", isToday: true }).ok).toBe(
+      true,
+    );
+    expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "todaysTakings", isToday: false }).ok).toBe(
+      false,
+    );
     expect(can(frontDesk, "reports.view", { branchId: "cheras", report: "revenue" }).ok).toBe(false);
     expect(can(sales, "reports.view", { report: "mySales" }).ok).toBe(true);
     expect(can(manager, "settings.edit", { branchId: "cheras", setting: "closedDates" }).ok).toBe(true);
