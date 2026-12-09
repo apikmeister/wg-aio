@@ -144,6 +144,7 @@ export const ADJUSTMENT_STATUSES = ["applied", "pending", "rejected"] as const;
 export const ADJUSTMENT_LIMIT = 500;
 export const TIER_CHANGE_REASONS = ["qualifying_up", "monthly_check", "black_invite", "merge"] as const;
 export const COMPANY_CODES = ["wg_detailing", "wg_automotives"] as const;
+export type CompanyCode = (typeof COMPANY_CODES)[number];
 export const VOUCHER_KINDS = ["reward", "welcome_ceramic"] as const;
 export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as const;
 export const REFERRAL_CHANNELS = ["link", "code_at_signup", "front_desk"] as const;
