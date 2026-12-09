@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Fact, Facts } from "@/components/facts";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { RaiseRefund, offersRefund } from "@/components/refunds/raise-refund";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
@@ -51,6 +52,7 @@ export function MySalesScreen() {
 function SaleCard({ sale }: { sale: MySale }) {
   const t = useTranslations("showroom.mySales");
   const locale = useLocale();
+  const queryClient = useQueryClient();
   // each look is audited, so only on asking
   const buyer = useMutation({ mutationFn: () => lookupBuyer(sale.buyer.phone) });
   return (
@@ -83,6 +85,15 @@ function SaleCard({ sale }: { sale: MySale }) {
         </Button>
       )}
       <ScreenProblem messages="showroom.mySales" error={buyer.error} />
+      {offersRefund(sale.refund) && (
+        <div className="border-t border-separator pt-3">
+          <RaiseRefund
+            on={{ carSaleId: sale.id }}
+            state={sale.refund}
+            onRaised={() => queryClient.invalidateQueries({ queryKey: MY_SALES_KEY })}
+          />
+        </div>
+      )}
     </article>
   );
 }

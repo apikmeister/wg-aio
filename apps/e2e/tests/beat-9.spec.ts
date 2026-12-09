@@ -2,15 +2,14 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { PERSONA_PASSWORD } from "../support/demo.js";
 import {
+  backToTheSeed,
   admin,
   amirFinishes,
-  demoHub,
   extendTheAxia,
   fitsThePhone,
   handBack,
   passQc,
   PHONE,
-  resetDemo,
   root,
   setClock,
   signInStaff,
@@ -74,9 +73,7 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
 }) => {
   test.setTimeout(600_000);
 
-  const hub = await demoHub(browser);
-  await resetDemo(hub);
-  await hub.context().close();
+  await backToTheSeed(browser);
   await theDaySoFar(browser);
 
   // today's log on the Demo Clock, each entry with the real time beside it

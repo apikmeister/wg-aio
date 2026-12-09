@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  backToTheSeed,
   club,
   demoHub,
   fitsThePhone,
@@ -28,9 +29,7 @@ async function farahOnThePublicSite(page: Page) {
 
 test.afterAll(async ({ browser }) => {
   // the beats after this file start from the morning
-  const hub = await demoHub(browser);
-  await resetDemo(hub);
-  await hub.context().close();
+  await backToTheSeed(browser);
 });
 
 test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, opens a car and hands off to WG Club; then the Roadmap", async ({

@@ -339,6 +339,7 @@ export function staffJobBody(over: Record<string, unknown> = {}) {
     detailers: [STAFF.amir, STAFF.hafiz],
     approvers: [STAFF.owner, STAFF.siewLing],
     can: MANAGER_CAN,
+    refund: null,
     amountDueSen: null,
     ...over,
   };

@@ -5,6 +5,7 @@ import { BranchRef } from "./club.js";
 import { JobPhoto } from "./job-reads.js";
 import { AgreedWork } from "./jobs.js";
 import { JobPayment } from "./payments.js";
+import { RefundRaiseState } from "./refunds.js";
 
 const Person = z.strictObject({ id: z.uuid(), name: z.string() });
 
@@ -71,6 +72,9 @@ export const StaffJob = z
       checkout: z.boolean(),
       voidPayment: z.boolean(),
       collect: z.boolean(),
+    }),
+    refund: RefundRaiseState.nullable().openapi({
+      description: "Refunding a collected Job; null before it's collected or when the actor can't raise one",
     }),
   })
   .openapi("StaffJob");

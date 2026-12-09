@@ -13,7 +13,7 @@ import { formatMytRange } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { POLL_MS, staffJobKey } from "@/lib/jobs";
 import type { StaffJob } from "@/lib/jobs";
-import { JobActions } from "./actions";
+import { JobActions, JobRefund } from "./actions";
 import { AgreedWorkVersions, Extensions, JobPhotos, Payments, Steps, Timeline } from "./history";
 
 // polled while the work goes on
@@ -41,6 +41,7 @@ export function JobDetailScreen({ id }: { id: string }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <JobActions job={job.data} />
+          <JobRefund job={job.data} />
           <JobPhotos job={job.data} />
           <AgreedWorkVersions job={job.data} />
           <Payments payments={job.data.payments} />

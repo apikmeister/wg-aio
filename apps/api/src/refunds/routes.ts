@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { refundApproveRoute, refundListRoute, refundRaiseRoute, refundRejectRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
@@ -16,7 +16,8 @@ import { commitOrConflict, Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { approveRefund } from "./approve.js";
 import { freeze, thaw } from "./freeze.js";
-import { earnedLot, idsOf, paymentsOf, refundOf, requestsOn } from "./refund-of.js";
+import { raiseTarget } from "./raise-state.js";
+import { earnedLot, idsOf, refundOf, refundStanding, refundSubject } from "./refund-of.js";
 import type { RefundOf } from "./refund-of.js";
 import { oneRefund, raisedMicros, refundView, selectRefunds, visibleTo } from "./view.js";
 
@@ -27,14 +28,13 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
   const { db, clock, audit, cache } = deps;
   const kit = createAuthKit(config, deps);
 
-  // whose money and Points it is, and whether it can be refunded now
   async function whoseRefund(of: RefundOf, reader: Writer = db) {
     if (of.kind === "job") {
       const [row] = await reader.select().from(job).where(eq(job.id, of.id));
-      return row && { customerId: row.customerId, branchId: row.branchId, refundable: row.step === "collected" };
+      return row && refundSubject.job(row);
     }
     const [row] = await reader.select().from(carSale).where(eq(carSale.id, of.id));
-    return row && { customerId: row.buyerCustomerId, branchId: null, refundable: row.status === "completed" };
+    return row && refundSubject.carSale(row);
   }
 
   app.openapi(refundRaiseRoute, async (c) => {
@@ -45,8 +45,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     const found = await whoseRefund(of);
     if (!found) return problem(c, 404, "not-found");
     const { customerId, branchId } = found;
-    const target = { refundOf: of.kind, customerId, ...(branchId ? { branchId } : {}) };
-    if (!can(actor, "refund.raise", target).ok) return problem(c, 403, "forbidden");
+    if (!can(actor, "refund.raise", raiseTarget(of, found)).ok) return problem(c, 403, "forbidden");
 
     const record = actorAudit(c, audit, { branchId, customerId });
     let id = "";
@@ -56,14 +55,9 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
         await lockCustomer(tx, customerId);
         // read again behind the lock, as an approval may have just changed the sale
         if (!(await whoseRefund(of, tx))!.refundable) throw new Conflict("not-refundable");
-        const [open] = await tx
-          .select({ id: refundRequest.id })
-          .from(refundRequest)
-          .where(and(requestsOn(of), eq(refundRequest.status, "open")));
+        const { money, leftSen, open } = await refundStanding(tx, of);
         if (open) throw new Conflict("refund-open");
-        const money = await paymentsOf(tx, of);
-        const left = money.paidSen - money.refundedSen;
-        if (body.amountSen > left) throw new Conflict("refund-over-paid");
+        if (body.amountSen > leftSen) throw new Conflict("refund-over-paid");
 
         const [row] = await tx
           .insert(refundRequest)

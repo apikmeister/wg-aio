@@ -52,6 +52,13 @@ export async function resetDemo(page: Page) {
   }
 }
 
+// a reset from a browser of its own, closed again afterwards
+export async function backToTheSeed(browser: Browser) {
+  const hub = await demoHub(browser);
+  await resetDemo(hub);
+  await hub.context().close();
+}
+
 export async function fromDemoHub(browser: Browser, persona: string, options: BrowserContextOptions = {}) {
   const page = await demoHub(browser, options);
   await page.getByRole("button", { name: `Use ${persona}` }).click();

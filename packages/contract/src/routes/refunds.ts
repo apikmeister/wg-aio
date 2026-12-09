@@ -51,10 +51,36 @@ export const RefundRequestView = z
     decidedAt: Myt.nullable(),
     refunds: z.array(RefundPayment).openapi({ description: "Where the money went back, once approved" }),
     pointsClawedBack: z.number().int().openapi({ description: "Taken back once approved; 0 until then" }),
+    pointsReturned: z
+      .number()
+      .int()
+      .openapi({ description: "Spent Points given back by a full refund once approved; 0 otherwise" }),
     canApprove: z.boolean().openapi({ description: "Whether the signed-in Login may approve it now" }),
     canReject: z.boolean().openapi({ description: "Whether the signed-in Login may reject it now" }),
   })
   .openapi("RefundRequestView");
+
+export const RefundRaiseState = z
+  .strictObject({
+    leftSen: z
+      .number()
+      .int()
+      .openapi({ description: "Money paid less what's been refunded: the most a request can ask for" }),
+    open: z
+      .strictObject({
+        id: z.uuid(),
+        amountSen: z.number().int(),
+        frozenPoints: z
+          .number()
+          .int()
+          .nullable()
+          .openapi({ description: "The Points frozen while it waits; null if the sale earned none" }),
+      })
+      .nullable()
+      .openapi({ description: "The request waiting for the Owner, if there is one" }),
+    canRaise: z.boolean().openapi({ description: "Whether the signed-in Login may raise one on it now" }),
+  })
+  .openapi("RefundRaiseState");
 
 export const RefundRaiseBody = z
   .union([

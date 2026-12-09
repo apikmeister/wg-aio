@@ -705,6 +705,7 @@ describe("my sales", () => {
         pointsGiven: 2280,
         status: "completed",
         soldBy: { id: staff.sales.id, name: expect.any(String) },
+        refund: { leftSen: 22_800_000, open: null, canRaise: true },
       },
       expect.objectContaining({ id: first.id, netSen: 16_880_000, pointsGiven: 1688 }),
     ]);

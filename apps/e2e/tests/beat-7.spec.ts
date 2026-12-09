@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import {
+  backToTheSeed,
   advanceClock,
   amirFinishes,
   bookTheCivic,
@@ -12,7 +13,6 @@ import {
   passQc,
   payTheBill,
   PHONE,
-  resetDemo,
   signInAhmad,
   signInStaff,
   startWork,
@@ -38,9 +38,7 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
 }) => {
   test.setTimeout(300_000);
 
-  const hub = await demoHub(browser);
-  await resetDemo(hub);
-  await hub.context().close();
+  await backToTheSeed(browser);
   const ahmad = await demoHub(browser, PHONE);
   await signInAhmad(ahmad);
   await collectTheCivic(browser, ahmad);

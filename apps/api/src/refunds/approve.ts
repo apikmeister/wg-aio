@@ -22,12 +22,12 @@ import { Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { thaw } from "./freeze.js";
 import {
-  clawedBack,
   earnedLot,
   idsOf,
   isOn,
   linkedTo,
   paymentsOf,
+  pointsClawedBackBy,
   refundKey,
   refundOf,
   requestsOn,
@@ -84,7 +84,7 @@ async function clawBack(tx: Writer, a: Approving, of: RefundOf, paidSen: number)
   if (!earned) return 0;
   const lot = await thaw(tx, earned, now);
   // less what earlier requests on the same Job or sale already took back
-  const owed = lot.amount - (await clawedBack(tx, requestsOn(of)));
+  const owed = lot.amount - (await pointsClawedBackBy(tx, requestsOn(of)));
   const points = r.isFull ? owed : Math.min(owed, Math.floor((lot.amount * r.amountSen) / paidSen));
   if (points <= 0) return 0;
 
