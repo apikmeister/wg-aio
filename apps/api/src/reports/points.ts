@@ -1,6 +1,12 @@
 import { sql } from "drizzle-orm";
 import type { z } from "zod";
-import type { CompanyRef, CrossCompanyReport, PointsDebtReport, PointsLiabilityReport, PointsMonthlyReport } from "@wg/contract";
+import type {
+  CompanyRef,
+  CrossCompanyReport,
+  PointsDebtReport,
+  PointsLiabilityReport,
+  PointsMonthlyReport,
+} from "@wg/contract";
 import type { Db } from "../db/client.js";
 import { SEN_PER_POINT } from "../points.js";
 import { mytIso } from "../time.js";
@@ -12,9 +18,7 @@ type SqlRunner = Pick<Db, "execute">;
 type Company = z.infer<typeof CompanyRef>;
 
 const companies = async (db: SqlRunner) =>
-  (
-    await db.execute<Company>(sql`SELECT id, code, display_name AS name FROM company ORDER BY code`)
-  ).rows;
+  (await db.execute<Company>(sql`SELECT id, code, display_name AS name FROM company ORDER BY code`)).rows;
 
 // Points spent at one Company from another Company's Lots, filed under where they were spent
 export function readCrossCompany(db: Db, range: Range, now: Date) {
@@ -44,7 +48,7 @@ function monthsBetween(from: string, to: string) {
   }
 }
 
-const lastDayOf = (month: string) => {
+export const lastDayOf = (month: string) => {
   const [y, m] = month.split("-").map(Number) as [number, number];
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 };

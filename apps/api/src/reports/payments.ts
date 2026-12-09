@@ -42,7 +42,7 @@ function byMethod(rows: Summed[], prefix = "") {
       replacementSen: sum(METRIC.replacements),
     };
   }).filter((m) => m.paidSen || m.refundedSen || m.voidedSen || m.replacementSen);
-  return { methods, totals: methods.reduce<Sums>((t, { method: _, ...m }) => add(t, m), ZERO) };
+  return { methods, totals: methods.reduce<Sums>((t, m) => add(t, m), ZERO) };
 }
 
 export async function branchesFor(db: SqlRunner, branchId: string | undefined) {
@@ -137,7 +137,12 @@ export async function readPaymentsReport(db: Db, range: Range, branchId: string 
       live,
       branches: perBranch,
       totals: perBranch.reduce<Sums>((t, b) => add(t, b.totals), ZERO),
-      noBranch: branchId ? null : byMethod(rows.filter((r) => r.branchId === null), METRIC.noBranch),
+      noBranch: branchId
+        ? null
+        : byMethod(
+            rows.filter((r) => r.branchId === null),
+            METRIC.noBranch,
+          ),
     };
   });
 }

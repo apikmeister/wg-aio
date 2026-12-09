@@ -8,7 +8,7 @@ import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, PIN, problemType } from "./billing.js";
 import type { Who } from "./billing.js";
 import { useDb } from "./db.js";
-import { makeCustomer, makeVehicle, sourceKey } from "./fixtures.js";
+import { makeCarSale, makeCustomer, makeVehicle, sourceKey } from "./fixtures.js";
 
 const pg = useDb();
 const t = authApp(pg, {}, (d) => ({ runDue: createDueRunner(pg.appPool, [rollUpFinishedDays(d)]) }));
@@ -210,6 +210,18 @@ beforeAll(async () => {
   const p3 = await readyJob(500 * RM, ids.otherBranch);
   await payAtCounter(p3.id, [{ method: "duitnow_qr", amountSen: 500 * RM }], staff.owner);
   await refund(W.p1, 50 * RM, "2026-12-11 16:00");
+  // a car paid for by bank transfer, money with no Branch
+  await pg.db.insert(s.payment).values({
+    carSaleId: (await makeCarSale(pg.db)).id,
+    companyId: ids.automotives,
+    kind: "car_sale",
+    channel: "showroom",
+    method: "bank_transfer",
+    amountSen: 85_000 * RM,
+    status: "succeeded",
+    paidAt: new Date(myt("2026-12-11 17:00")),
+    sourceKey: sourceKey(),
+  });
 
   await noShow("2026-12-11 10:00", ids.branch, "kept");
   await noShow("2026-12-11 14:00", ids.branch, null);
@@ -388,6 +400,12 @@ describe("Today's takings", () => {
     expect((await takings(`branchId=${ids.branch}`, staff.owner, "root")).status).toBe(403);
   });
 
+  it("tells the Owner when there's no such Branch", async () => {
+    const res = await takings(`branchId=${NO_BRANCH}`, staff.owner);
+    expect(res.status).toBe(404);
+    expect(await problemType(res)).toBe("/problems/not-found");
+  });
+
   it("rejects a missing or malformed Branch, a bad date and unknown fields", async () => {
     for (const query of [
       "",
@@ -487,7 +505,10 @@ describe("Payments reconciled", () => {
     ]);
     expect(other.voids).toEqual([]);
     expect(r.totals).toEqual(money(1700 * RM, 80 * RM, 250 * RM, 250 * RM));
-    expect(r.noBranch).toEqual({ methods: [], totals: money() });
+    expect(r.noBranch).toEqual({
+      methods: [{ method: "bank_transfer", ...money(85_000 * RM) }],
+      totals: money(85_000 * RM),
+    });
   });
 
   it("reads past days alone from the rollups, today left out", async () => {
@@ -606,7 +627,9 @@ const company = (id: string, code: string) => expect.objectContaining({ id, code
 
 describe("WG Club Reports", () => {
   it("shows Points spent across the Companies both ways, worth RM0.05 each", async () => {
-    const r = await read<{ live: boolean; flows: Json[] }>(`/api/admin/reports/cross-company?from=2026-12-01&to=2026-12-12`);
+    const r = await read<{ live: boolean; flows: Json[] }>(
+      `/api/admin/reports/cross-company?from=2026-12-01&to=2026-12-12`,
+    );
     expect(r.live).toBe(true);
     expect(r.flows).toEqual([
       {
@@ -705,5 +728,114 @@ describe("WG Club Reports", () => {
       expect(res.status, query).toBe(400);
       expect(await problemType(res)).toBe("/problems/validation");
     }
+  });
+});
+
+type AuditEntry = { action: string; actor: { id: string }; branch: { id: string } | null; after: Json };
+
+describe("exports", () => {
+  const exported = (path: string, who: Cookie = staff.owner) => get(`/api/admin/reports/${path}`, who);
+  const exportsAudited = async () =>
+    (await read<{ entries: AuditEntry[] }>(`/api/admin/audit?action=report.export`)).entries;
+  const csv = async (res: Response) => {
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    return res.text();
+  };
+  const branchName = async (id: string) =>
+    (await read<{ branch: { name: { en: string } } }>(`/api/admin/reports/takings?branchId=${id}`)).branch.name.en;
+  const lines = (...rows: string[]) => rows.map((r) => `${r}\r\n`).join("");
+
+  it("gives the Owner the finished days' payments as CSV in RM, and audits it", async () => {
+    const before = (await exportsAudited()).length;
+    const res = await exported(`payments/export?from=2026-12-10&to=2026-12-11&branchId=${ids.branch}`);
+    expect(res.headers.get("content-disposition")).toBe(
+      'attachment; filename="wg-payments-2026-12-10-to-2026-12-11.csv"',
+    );
+    const main = await branchName(ids.branch);
+    expect(await csv(res)).toBe(
+      lines(
+        "branch,method,paid_rm,refunded_rm,net_rm,voided_rm,replacement_rm",
+        `${main},debit_card,0.00,0.00,0.00,200.00,0.00`,
+        `${main},credit_card,500.00,50.00,450.00,0.00,200.00`,
+      ),
+    );
+
+    const [entry, ...older] = await exportsAudited();
+    expect(older).toHaveLength(before);
+    expect(entry).toMatchObject({
+      action: "report.export",
+      actor: { id: staff.owner.id },
+      branch: { id: ids.branch },
+      after: { report: "payments", from: "2026-12-10", to: "2026-12-11", branchId: ids.branch, rows: 2 },
+    });
+  });
+
+  it("puts every Branch and the money with no Branch in one file when no Branch is picked", async () => {
+    const body = await csv(await exported(`payments/export?from=2026-12-11&to=2026-12-11`));
+    const [header, ...rows] = body.split("\r\n").filter(Boolean);
+    expect(header).toBe("branch,method,paid_rm,refunded_rm,net_rm,voided_rm,replacement_rm");
+    expect(rows.sort()).toEqual(
+      [
+        `${await branchName(ids.branch)},debit_card,0.00,0.00,0.00,200.00,0.00`,
+        `${await branchName(ids.branch)},credit_card,200.00,50.00,150.00,0.00,200.00`,
+        `${await branchName(ids.otherBranch)},duitnow_qr,500.00,0.00,500.00,0.00,0.00`,
+        "No Branch,bank_transfer,85000.00,0.00,85000.00,0.00,0.00",
+      ].sort(),
+    );
+  });
+
+  it("exports no-shows, cross-company Points and Points by month too", async () => {
+    expect(await csv(await exported(`no-shows/export?from=2026-12-10&to=2026-12-11&branchId=${ids.branch}`))).toBe(
+      lines("branch,no_shows,deposits_kept_rm,deposits_refunded_rm", `${await branchName(ids.branch)},2,100.00,0.00`),
+    );
+    expect(await csv(await exported(`cross-company/export?from=2026-12-01&to=2026-12-11`))).toBe(
+      lines("from,to,points,value_rm", "wg_automotives,wg_detailing,200,10.00", "wg_detailing,wg_automotives,0,0.00"),
+    );
+    expect(await csv(await exported(`points-monthly/export?from=2026-10&to=2026-11`))).toBe(
+      lines("month,issued,spent,expired,clawed_back", "2026-10,0,0,0,0", "2026-11,500,0,100,0"),
+    );
+    const latest = (await exportsAudited()).slice(0, 3).map((e) => e.after.report);
+    expect(latest).toEqual(["points-monthly", "cross-company", "no-shows"]);
+  });
+
+  it("won't export a range that reaches today, which isn't rolled up yet", async () => {
+    const before = (await exportsAudited()).length;
+    for (const path of [
+      "payments/export?from=2026-12-10&to=2026-12-12",
+      "no-shows/export?from=2026-12-12&to=2026-12-20",
+      "cross-company/export?from=2026-12-01&to=2026-12-12",
+      "points-monthly/export?from=2026-11&to=2026-12",
+    ]) {
+      const res = await exported(path);
+      expect(res.status, path).toBe(422);
+      expect(await problemType(res)).toBe("/problems/not-rolled-up");
+    }
+    expect(await exportsAudited()).toHaveLength(before);
+  });
+
+  it("is the Owner's alone, and refuses the wrong site and bad input", async () => {
+    const before = (await exportsAudited()).length;
+    const past = `from=2026-12-10&to=2026-12-11&branchId=${ids.branch}`;
+    for (const who of [staff.manager, staff.desk, staff.sales, staff.detailer]) {
+      const res = await exported(`payments/export?${past}`, who);
+      expect(res.status).toBe(403);
+      expect(await problemType(res)).toBe("/problems/forbidden");
+    }
+    const member = await makeClubCustomer();
+    expect((await exported(`payments/export?${past}`, member)).status).toBe(401);
+    expect((await get(`/api/admin/reports/payments/export?${past}`, member, "club")).status).toBe(403);
+    expect((await get(`/api/admin/reports/payments/export?${past}`, staff.owner, "club")).status).toBe(403);
+    expect((await get(`/api/admin/reports/payments/export?${past}`, staff.owner, "root")).status).toBe(403);
+    expect((await exported(`payments/export?from=2026-12-10&to=2026-12-11&branchId=${NO_BRANCH}`)).status).toBe(404);
+    for (const path of [
+      "payments/export?from=2026-12-11&to=2026-12-10",
+      "payments/export?from=2026-12-10&to=2026-12-11&extra=1",
+      "cross-company/export?from=2026-12-01&to=2026-12-11&branchId=" + ids.branch,
+      "points-monthly/export?from=2026-11",
+    ]) {
+      expect((await exported(path)).status, path).toBe(400);
+    }
+    expect(await exportsAudited()).toHaveLength(before);
   });
 });
