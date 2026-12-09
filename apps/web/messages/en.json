@@ -2572,5 +2572,86 @@
         "conflict": "Another save got in the way. Nothing changed; save again."
       }
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "leadOwner": "Every Branch and both Companies. Past days come from the nightly rollups; a range that reaches today is live.",
+    "leadManager": "Your Branch's payments and no-shows. Past days come from the nightly rollups; a range that reaches today is live.",
+    "loading": "Loading the Reports",
+    "loadingReport": "Loading {report}",
+    "refused": "You don't have access to this",
+    "noBranch": "You aren't linked to a Branch yet.",
+    "range": "Days to report on",
+    "from": "From",
+    "to": "To",
+    "monthRange": "Months to report on",
+    "fromMonth": "From month",
+    "toMonth": "To month",
+    "branch": "Branch",
+    "allBranches": "All Branches",
+    "ownBranch": "Branch: {branch}",
+    "live": "includes today, live as of {time}",
+    "asOf": "As of {time}",
+    "method": "Method",
+    "taken": "Taken",
+    "refunded": "Refunded",
+    "net": "Net",
+    "voided": "Voided",
+    "replaced": "Replaced",
+    "total": "Total",
+    "company": "Company",
+    "points": "Points",
+    "inRm": "In RM",
+    "export": "Export CSV",
+    "exportReport": "Export {report} as CSV",
+    "exported": "Downloaded {file}",
+    "problems": {
+      "not-rolled-up": "Exports cover finished days only. End the range yesterday or earlier, or a month before this one.",
+      "validation": "Check the range: the start can't be after the end, and it can cover a year at most."
+    },
+    "payments": {
+      "title": "Payments reconciled",
+      "empty": "No payments in these days.",
+      "noBranch": "No Branch (car sales)",
+      "voidsAt": "Voided payments at {branch}",
+      "voidedPayment": "{method}, {amount} voided",
+      "voidedBy": "Voided by {by}",
+      "voidedApproved": "Voided by {by}, approved by {approver}",
+      "someone": "someone",
+      "replacement": "Taken again: {method}, {amount}, {time}",
+      "replacementVoided": "Taken again and voided too: {method}, {amount}, {time}",
+      "notReplaced": "Not taken again yet"
+    },
+    "noShows": {
+      "title": "No-shows and Deposits kept",
+      "empty": "No no-shows in these days.",
+      "count": "No-shows",
+      "kept": "Deposits kept",
+      "refunded": "Deposits refunded"
+    },
+    "liability": {
+      "title": "Points liability per Company",
+      "empty": "No Points are owed."
+    },
+    "flows": {
+      "title": "Cross-company flows",
+      "empty": "No Points were spent across Companies in these days.",
+      "from": "Earned at",
+      "to": "Spent at"
+    },
+    "debt": {
+      "title": "Points Debt",
+      "outstanding": "Points Debt outstanding",
+      "customers": "Customers in debt"
+    },
+    "monthly": {
+      "title": "Monthly Points",
+      "empty": "No Points moved in these months.",
+      "month": "Month",
+      "issued": "Issued",
+      "spent": "Spent",
+      "expired": "Expired",
+      "clawedBack": "Clawed back"
+    }
   }
 }

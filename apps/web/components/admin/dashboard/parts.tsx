@@ -4,7 +4,17 @@ import { Card } from "@heroui/react";
 
 export const NUM_CELL = "text-end tabular-nums whitespace-nowrap";
 
-export function Block({ title, note, children }: { title: string; note?: string | undefined; children: ReactNode }) {
+export function Block({
+  title,
+  note,
+  action,
+  children,
+}: {
+  title: string;
+  note?: string | undefined;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
@@ -14,6 +24,7 @@ export function Block({ title, note, children }: { title: string; note?: string 
         </h2>
         {note && <p className="text-xs text-muted">{note}</p>}
       </div>
+      {action}
       {children}
     </section>
   );
