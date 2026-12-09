@@ -4864,6 +4864,18 @@
         ],
         "additionalProperties": false
       },
+      "EmailAddBody": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/Email"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false
+      },
       "ClubForgotBody": {
         "type": "object",
         "properties": {
@@ -6815,6 +6827,20 @@
         },
         "required": [
           "vehicles"
+        ],
+        "additionalProperties": false
+      },
+      "VerifyEmailBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "token"
         ],
         "additionalProperties": false
       },
@@ -18844,6 +18870,81 @@
         }
       }
     },
+    "/api/club/profile/email": {
+      "post": {
+        "summary": "Send a verification link to an email. Same answer whether or not the email is someone else's.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailAddBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "If the email can be used, a link is on its way"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/auth/forgot": {
       "post": {
         "summary": "Send a password reset link. Same answer whether or not the email is known.",
@@ -21019,6 +21120,41 @@
           },
           "404": {
             "description": "Not in this Customer's Garage",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/auth/verify-email": {
+      "post": {
+        "summary": "Verify an email from its link. Needs no session.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Verified"
+          },
+          "400": {
+            "description": "Invalid input, or a used, expired or no longer usable link",
             "content": {
               "application/problem+json": {
                 "schema": {

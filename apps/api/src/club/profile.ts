@@ -2,6 +2,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { and, eq, ne } from "drizzle-orm";
 import {
+  clubEmailAddRoute,
   clubPasswordRoute,
   clubPhoneChangeRoute,
   clubPhoneCodeRoute,
@@ -10,7 +11,9 @@ import {
   clubSessionRevokeRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { pendingEmail, sendVerifyLink } from "../auth/email-links.js";
 import { createAuthKit } from "../auth/kit.js";
+import type { Rule } from "../auth/limits.js";
 import { meFor } from "../auth/logins.js";
 import { createOtpStore } from "../auth/otp.js";
 import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
@@ -25,17 +28,20 @@ import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { maskPhone } from "../phone.js";
-import { mytIso } from "../time.js";
+import { HOUR, mytIso } from "../time.js";
 import { memberCustomerId } from "./member.js";
 
 type Ctx = Context<AppEnv>;
 type Fields = { [K in (typeof PROFILE_FIELDS)[number]]?: (typeof customer.$inferSelect)[K] | undefined };
 const PROFILE_FIELDS = ["name", "messageLanguage"] as const;
+const EMAIL_LOGIN: Rule = { limit: 5, windowMs: HOUR };
+// adding an email never answers faster than this, whoever has the address
+const EMAIL_FLOOR_MS = 250;
 
 // the signed-in Customer's own details, sign-in methods and sessions
 export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const kit = createAuthKit(config, deps);
-  const { db, clock, audit, outbox, auditCtx } = kit;
+  const { db, clock, audit, outbox, limiter, bucket, auditCtx } = kit;
   const otp = createOtpStore(db, config.authSecret);
 
   // changes go only to the caller's own records
@@ -55,7 +61,7 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       phone: me!.phone,
       messageLanguage: me!.messageLanguage,
       email: row!.email ? { address: row!.email, verified: row!.emailVerifiedAt !== null } : null,
-      pendingEmail: null,
+      pendingEmail: await pendingEmail(db, row!.id, clock.realNow()),
       hasPassword: row!.passwordHash !== null,
       sessions: sessions.map((s) => ({
         id: s.id,
@@ -230,5 +236,25 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       });
     if (!moved) return problem(c, 409, "phone-taken");
     return c.json(await profileOf(c), 200);
+  });
+
+  app.openapi(clubEmailAddRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
+    const { email } = c.req.valid("json");
+    const signedIn = c.get("auth").login;
+    const now = clock.realNow();
+    const check = [bucket("email:login", signedIn.id), EMAIL_LOGIN] as const;
+    const wait = await limiter.waitFor([check], now);
+    if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
+    await limiter.hitAll([check], now);
+
+    const [me] = await db
+      .select()
+      .from(customer)
+      .where(eq(customer.id, memberCustomerId(c)));
+    const asker = { loginId: signedIn.id, customerId: me!.id, language: me!.messageLanguage };
+    const floor = new Promise((r) => setTimeout(r, EMAIL_FLOOR_MS));
+    await Promise.all([floor, sendVerifyLink(kit, asker, email, { origin: config.origins.club }, now)]);
+    return c.body(null, 202);
   });
 }

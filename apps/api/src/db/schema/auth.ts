@@ -63,12 +63,17 @@ export const authToken = pgTable(
     tokenHash: bytea().primaryKey(),
     kind: authTokenKind().notNull(),
     loginId: uuid().references(() => login.id),
+    // the address a verify link is for; it moves onto the Login only once verified
+    email: text(),
     expiresAt: tstz().notNull(),
     // one use
     consumedAt: tstz(),
     ...timestamps,
   },
-  (t) => [index().on(t.loginId)],
+  (t) => [
+    index().on(t.loginId),
+    check("auth_token_verify_email", sql`(${t.kind} = 'email_verify') = (${t.email} IS NOT NULL)`),
+  ],
 );
 
 // Demo Mode only; a changed Access Code invalidates every token

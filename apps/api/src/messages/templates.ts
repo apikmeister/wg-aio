@@ -18,6 +18,17 @@ const TEMPLATES = {
     ms: "Tetapkan semula kata laluan Wheelersgate anda di sini: {link}. Pautan sah selama 1 jam.",
     "zh-CN": "请在此重设您的 Wheelersgate 密码：{link}。链接 1 小时内有效。",
   },
+  emailVerify: {
+    en: "Confirm this email for your Wheelersgate account here: {link}. The link works for 24 hours.",
+    ms: "Sahkan e-mel ini untuk akaun Wheelersgate anda di sini: {link}. Pautan sah selama 24 jam.",
+    "zh-CN": "请在此确认您 Wheelersgate 账户的邮箱：{link}。链接 24 小时内有效。",
+  },
+  emailInUse: {
+    en: "Someone asked to add this email to another Wheelersgate account. It stays with your account and nothing has changed. If it wasn't you, you can ignore this.",
+    ms: "Seseorang meminta untuk menambah e-mel ini pada akaun Wheelersgate yang lain. E-mel ini kekal pada akaun anda dan tiada apa-apa yang berubah. Jika bukan anda, abaikan mesej ini.",
+    "zh-CN":
+      "有人请求将此邮箱添加到另一个 Wheelersgate 账户。该邮箱仍属于您的账户，没有任何更改。如果不是您本人操作，请忽略此消息。",
+  },
   bookingConfirmed: {
     en: "Your Wheelersgate booking {code} is confirmed: {branch}, drop off {start}, ready around {ready}. Show the QR in the app when you arrive.",
     ms: "Tempahan Wheelersgate {code} anda disahkan: {branch}, hantar kereta {start}, siap sekitar {ready}. Tunjukkan kod QR dalam aplikasi apabila tiba.",

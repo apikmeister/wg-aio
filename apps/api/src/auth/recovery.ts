@@ -1,11 +1,20 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, eq, gt, isNull } from "drizzle-orm";
-import { adminForgotRoute, adminResetRoute, clubForgotRoute, clubResetRoute, inviteAcceptRoute } from "@wg/contract";
+import { and, eq, gt, isNull, ne } from "drizzle-orm";
+import {
+  adminForgotRoute,
+  adminResetRoute,
+  clubForgotRoute,
+  clubResetRoute,
+  clubVerifyEmailRoute,
+  inviteAcceptRoute,
+} from "@wg/contract";
 import type { AppEnv } from "../app.js";
+import { isUniqueViolation } from "../db/errors.js";
 import { authToken, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { HOUR } from "../time.js";
+import { byEmail } from "./email-links.js";
 import type { AuthKit } from "./kit.js";
 import type { Check, Rule } from "./limits.js";
 import { byIdentifier } from "./logins.js";
@@ -27,6 +36,7 @@ export const OPEN_RECOVERY_PATHS = [
   "/api/admin/auth/forgot",
   "/api/admin/auth/reset",
   "/api/admin/auth/invite/accept",
+  "/api/club/auth/verify-email",
 ];
 
 type Ctx = Context<AppEnv>;
@@ -78,15 +88,15 @@ export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
           gt(authToken.expiresAt, now),
         ),
       )
-      .returning({ loginId: authToken.loginId });
-    return row?.loginId ?? undefined;
+      .returning({ loginId: authToken.loginId, email: authToken.email });
+    return row?.loginId ? { loginId: row.loginId, email: row.email } : undefined;
   }
 
   async function setPasswordFromToken(c: Ctx, kind: TokenKind, body: { token: string; password: string }) {
     const weak = passwordProblem(body.password);
     if (weak) return problem(c, 400, "weak-password", { errors: [{ path: "password", message: weak }] });
     const now = clock.realNow();
-    const loginId = await spendToken(body.token, kind, now);
+    const loginId = (await spendToken(body.token, kind, now))?.loginId;
     if (!loginId) return problem(c, 400, "invalid-token");
 
     const passwordHash = await hashPassword(body.password);
@@ -111,4 +121,40 @@ export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
   app.openapi(clubResetRoute, (c) => setPasswordFromToken(c, "password_reset", c.req.valid("json")));
   app.openapi(adminResetRoute, (c) => setPasswordFromToken(c, "password_reset", c.req.valid("json")));
   app.openapi(inviteAcceptRoute, (c) => setPasswordFromToken(c, "staff_invite", c.req.valid("json")));
+
+  // the link proves the address; it lands only if no other Login has taken it since
+  app.openapi(clubVerifyEmailRoute, async (c) => {
+    const now = clock.realNow();
+    const spent = await spendToken(c.req.valid("json").token, "email_verify", now);
+    if (!spent?.email) return problem(c, 400, "invalid-token");
+    const { loginId, email } = spent;
+    const verified = await db
+      .transaction(async (tx) => {
+        const [row] = await tx.select().from(login).where(eq(login.id, loginId)).for("update");
+        if (!row || row.disabledAt) return false;
+        const [other] = await tx
+          .select({ id: login.id })
+          .from(login)
+          .where(and(byEmail(email), ne(login.id, loginId)));
+        if (other) return false;
+        await tx.update(login).set({ email, emailVerifiedAt: now }).where(eq(login.id, loginId));
+        await audit.write(
+          {
+            action: "auth.email_verified",
+            actorLoginId: loginId,
+            customerId: row.customerId,
+            targetType: "login",
+            targetId: loginId,
+          },
+          auditCtx(c),
+          tx,
+        );
+        return true;
+      })
+      .catch((e: unknown) => {
+        if (isUniqueViolation(e)) return false;
+        throw e;
+      });
+    return verified ? c.body(null, 204) : problem(c, 400, "invalid-token");
+  });
 }

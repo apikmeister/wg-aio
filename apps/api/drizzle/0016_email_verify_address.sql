@@ -1,0 +1,2 @@
+ALTER TABLE "auth_token" ADD COLUMN "email" text;--> statement-breakpoint
+ALTER TABLE "auth_token" ADD CONSTRAINT "auth_token_verify_email" CHECK (("auth_token"."kind" = 'email_verify') = ("auth_token"."email" IS NOT NULL));

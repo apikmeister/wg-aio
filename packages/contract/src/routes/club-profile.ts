@@ -131,3 +131,32 @@ export const clubPhoneChangeRoute = createRoute({
     409: problemResponse("The number belongs to another record: contact a branch"),
   },
 });
+
+export const EmailAddBody = z.strictObject({ email: Email }).openapi("EmailAddBody");
+
+export const clubEmailAddRoute = createRoute({
+  method: "post",
+  path: "/api/club/profile/email",
+  summary: "Send a verification link to an email. Same answer whether or not the email is someone else's.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(EmailAddBody) },
+  responses: {
+    202: { description: "If the email can be used, a link is on its way" },
+    ...customerRefusals,
+    429: problemResponse("Too many requests"),
+  },
+});
+
+export const VerifyEmailBody = z.strictObject({ token: z.string().min(20).max(100) }).openapi("VerifyEmailBody");
+
+export const clubVerifyEmailRoute = createRoute({
+  method: "post",
+  path: "/api/club/auth/verify-email",
+  summary: "Verify an email from its link. Needs no session.",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(VerifyEmailBody) },
+  responses: {
+    204: { description: "Verified" },
+    400: problemResponse("Invalid input, or a used, expired or no longer usable link"),
+  },
+});
