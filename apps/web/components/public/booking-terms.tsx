@@ -40,9 +40,9 @@ export function BookingTerms({ terms }: { terms: Loaded<PublicBookingTerms> }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 md:px-6">
+    <div className="flex flex-col gap-6">
       <h1 className="wg-display text-3xl font-semibold text-balance">{t("title")}</h1>
       {body}
-    </main>
+    </div>
   );
 }

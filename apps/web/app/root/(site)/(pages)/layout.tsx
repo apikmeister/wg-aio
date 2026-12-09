@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 
-// the smaller public pages: back to the home page, and the theme switch
+// the smaller public pages: back to the home page, the theme switch, and one column
 export default async function PublicPagesLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations("app");
   return (
@@ -17,7 +17,7 @@ export default async function PublicPagesLayout({ children }: { children: ReactN
           <ThemeToggle />
         </div>
       </header>
-      {children}
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 md:px-6">{children}</main>
     </>
   );
 }

@@ -246,22 +246,21 @@ describe("the Listing page", () => {
 
   it("shows what the Listing drawer shows: status, title, photo, price, details and the Enquiry form", async () => {
     await renderListing(LISTING.c200);
-    const main = screen.getByRole("main");
-    expect(within(main).getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
-    expect(within(main).getByText("Available")).toBeTruthy();
-    const photo = within(main).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
+    expect(screen.getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
+    expect(screen.getByText("Available")).toBeTruthy();
+    const photo = screen.getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
     expect(photo.getAttribute("src")).toBe(
       `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
     );
-    expect(within(main).getByText("RM 168,800")).toBeTruthy();
-    expect(within(main).getByText("38,000 km")).toBeTruthy();
-    expect(within(main).getByText("Sedan")).toBeTruthy();
-    expect(within(main).getByText("Obsidian Black")).toBeTruthy();
-    expect(within(main).getByText("Automatic")).toBeTruthy();
-    expect(within(main).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
-    expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
-    expect(within(main).queryByRole("link", { name: "Link to this car" })).toBeNull();
-    expect(within(main).getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("/#showroom");
+    expect(screen.getByText("RM 168,800")).toBeTruthy();
+    expect(screen.getByText("38,000 km")).toBeTruthy();
+    expect(screen.getByText("Sedan")).toBeTruthy();
+    expect(screen.getByText("Obsidian Black")).toBeTruthy();
+    expect(screen.getByText("Automatic")).toBeTruthy();
+    expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Link to this car" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("/#showroom");
   });
 
   it("sends an Enquiry from the page, leaving the checks to the server", async () => {

@@ -10,7 +10,7 @@ export default function CreditsPage() {
   const t = useTranslations("public");
   const credits = [t("footer.photos")];
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 md:px-6">
+    <div className="flex flex-col gap-6">
       <h1 className="wg-display text-3xl font-semibold text-balance">{t("credits.title")}</h1>
       <ul aria-label={t("credits.list")} className="flex flex-col divide-y divide-separator border-y border-separator">
         {credits.map((text) => (
@@ -19,6 +19,6 @@ export default function CreditsPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

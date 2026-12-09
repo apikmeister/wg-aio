@@ -13,7 +13,7 @@ export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
   const router = useRouter();
   const car = listing.data;
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-10 md:px-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <Link href="/#showroom" className="self-start text-sm text-muted underline-offset-4 hover:underline">
         {t("carsForSale")}
       </Link>
@@ -28,6 +28,6 @@ export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
       ) : (
         <ProblemState error={listing.problem} onRetry={() => router.refresh()} />
       )}
-    </main>
+    </div>
   );
 }
