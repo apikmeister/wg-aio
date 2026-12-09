@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
 import { ScreenProblem } from "@/components/problem-state";
-import { useApplySavedPrefs } from "@/components/saved-prefs";
+import { useSavePrefs } from "@/components/saved-prefs";
 import { Choice } from "@/components/staff/widgets";
 import { Done } from "@/components/states";
 import { useTheme } from "@/components/theme";
@@ -19,7 +19,7 @@ import { LOCALES } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 import type { SignedInSite } from "@/lib/site";
 import { PROFILE_KEY } from "./queries";
-import type { StaffMe } from "./queries";
+import type { LoginMe } from "./queries";
 
 type PasswordBody = { currentPassword?: string; newPassword: string };
 
@@ -89,29 +89,13 @@ export function PasswordChange({
   );
 }
 
-type PrefsBody = { uiLanguage: Locale } | { theme: Theme };
-
-const savePrefs = (site: SignedInSite, body: PrefsBody) =>
-  site === "club"
-    ? api.PUT("/api/club/profile/preferences", { body })
-    : api.PUT("/api/admin/profile/preferences", { body });
-
 // marks what the Login has saved; on admin the sidebar switch may have painted this browser the other way
-export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: StaffMe; profileKey: QueryKey }) {
+export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: LoginMe; profileKey: QueryKey }) {
   const t = useTranslations("profile.prefs");
   const tTheme = useTranslations("theme");
   const tLanguage = useTranslations("language");
-  const queryClient = useQueryClient();
   const { theme: painted } = useTheme();
-  const apply = useApplySavedPrefs();
-
-  const save = useMutation({
-    mutationFn: (body: PrefsBody) => dataOrThrow(savePrefs(site, body)),
-    onSuccess: (saved) => {
-      queryClient.setQueryData<{ me: StaffMe }>(profileKey, (p) => p && { ...p, me: saved });
-      apply(saved);
-    },
-  });
+  const save = useSavePrefs(site, profileKey);
 
   return (
     <Panel title={t("title")} live={false}>
