@@ -216,6 +216,7 @@ function LadderStep({
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const id = useId();
+  const priceId = useId();
   const name = t(`steps.${step.id}.name`);
   return (
     <div
@@ -228,7 +229,7 @@ function LadderStep({
       <h4 id={id} className="text-sm font-medium">
         {name}
       </h4>
-      <p data-testid="step-price" className="wg-display mt-2 text-4xl font-semibold tabular-nums">
+      <p id={priceId} className="wg-display mt-2 text-4xl font-semibold tabular-nums">
         {formatPrice(amount, locale)}
       </p>
       <div role="img" aria-label={t("shine", { level: step.shine })} className="mt-4 flex gap-1">
@@ -268,6 +269,7 @@ function LadderStep({
       <ToggleButton
         isSelected={chosen}
         onChange={onPick}
+        aria-describedby={priceId}
         className="mt-auto h-11 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
       >
         {chosen ? t("chosen") : t("choose")}

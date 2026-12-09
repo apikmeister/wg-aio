@@ -124,7 +124,8 @@ describe("the header and hero", () => {
 
 const prices = () => screen.getByRole("region", { name: "What does your car need?" });
 const step = (name: string) => within(prices()).getByRole("group", { name });
-const bigPrice = (name: string) => within(step(name)).getByTestId("step-price").textContent;
+// the big price is read out with the step's Choose button
+const priced = (name: string, price: string) => within(step(name)).queryByRole("button", { description: price });
 const pick = (name: string) => fireEvent.click(within(step(name)).getByRole("button", { name: /^Choose$|^Chosen$/ }));
 const label = (input: HTMLElement) => input.closest("label")?.textContent;
 
@@ -155,19 +156,19 @@ describe("the prices", () => {
   it("prices the four Outside steps for the chosen size from the catalogue", async () => {
     await renderHome();
     expect(within(prices()).getByRole("group", { name: "Outside" })).toBeTruthy();
-    expect(bigPrice("Clean")).toBe("RM 31");
-    expect(bigPrice("Clean + beading")).toBe("RM 72");
-    expect(bigPrice("Gloss back")).toBe("RM 261");
-    expect(bigPrice("Gloss that lasts")).toBe("RM 792");
+    expect(priced("Clean", "RM 31")).toBeTruthy();
+    expect(priced("Clean + beading", "RM 72")).toBeTruthy();
+    expect(priced("Gloss back", "RM 261")).toBeTruthy();
+    expect(priced("Gloss that lasts", "RM 792")).toBeTruthy();
     expect(within(step("Gloss that lasts")).getByRole("img", { name: "Shine 4 of 4" })).toBeTruthy();
 
     fireEvent.click(within(step("Gloss back")).getByRole("radio", { name: "Deep swirls" }));
-    expect(bigPrice("Gloss back")).toBe("RM 521");
-    expect(bigPrice("Gloss that lasts")).toBe("RM 1,052");
+    expect(priced("Gloss back", "RM 521")).toBeTruthy();
+    expect(priced("Gloss that lasts", "RM 1,052")).toBeTruthy();
 
     fireEvent.click(within(prices()).getByRole("radio", { name: /^XL/ }));
-    expect(bigPrice("Clean")).toBe("RM 41");
-    expect(bigPrice("Gloss that lasts")).toBe("RM 1,512");
+    expect(priced("Clean", "RM 41")).toBeTruthy();
+    expect(priced("Gloss that lasts", "RM 1,512")).toBeTruthy();
   });
 
   it.each([
@@ -552,9 +553,8 @@ describe("the hand-off and the rest of the page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "日常用车的高端护理" })).toBeTruthy();
     const bay = screen.getByRole("region", { name: "您的车需要什么？" });
     expect(within(bay).getByRole("radio", { name: /中型/ })).toHaveProperty("checked", true);
-    expect(within(within(bay).getByRole("group", { name: "持久光泽" })).getByTestId("step-price").textContent).toBe(
-      "RM 792",
-    );
+    const lasting = within(bay).getByRole("group", { name: "持久光泽" });
+    expect(within(lasting).queryByRole("button", { description: "RM 792" })).toBeTruthy();
     expect(within(bay).getByRole("checkbox", { name: /真皮座椅/ })).toBeTruthy();
     const cheras = within(screen.getByRole("region", { name: "分行" })).getByRole("article", { name: "蕉赖" });
     expect(within(cheras).getByText("营业中")).toBeTruthy();
