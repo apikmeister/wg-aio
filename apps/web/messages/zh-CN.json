@@ -2278,6 +2278,15 @@
       "version": "第 {version} 版 · 自 {date} 起生效",
       "emptyTitle": "尚未发布预约条款",
       "emptyBody": "如需了解订金和更改预约，请通过 WhatsApp 联系任一分行。"
+    },
+    "credits": {
+      "title": "图片来源",
+      "list": "来源",
+      "photos": "图片",
+      "hero": "首页图片",
+      "heroNone": "暂无。选定一张真实的 WG Detailing 照片之前，此处保持空白；选定后会在这里注明来源。",
+      "type": "字体",
+      "typeBody": "Archivo 与 Noto Sans SC，采用 SIL Open Font License 授权。"
     }
   },
   "roadmap": {

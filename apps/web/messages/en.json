@@ -2277,6 +2277,15 @@
       "version": "Version {version} · in force since {date}",
       "emptyTitle": "No Booking Terms published yet",
       "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking."
+    },
+    "credits": {
+      "title": "Photo credits",
+      "list": "Credits",
+      "photos": "Photos",
+      "hero": "Home page photo",
+      "heroNone": "None yet. The space stays empty until a real WG Detailing photo is chosen, and it's credited here.",
+      "type": "Type",
+      "typeBody": "Archivo and Noto Sans SC, under the SIL Open Font License."
     }
   },
   "roadmap": {

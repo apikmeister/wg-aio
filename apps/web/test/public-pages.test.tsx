@@ -94,6 +94,7 @@ beforeEach(() => {
   backend.reset();
   dataCache.clear();
   request.cookies = {};
+  request.locale = "en";
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url, DEMO_MODE: "true" });
   backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
@@ -180,6 +181,54 @@ describe("the Booking Terms page", () => {
 
   it("loads behind a skeleton shaped like the terms", async () => {
     const { default: Loading } = await import("@/app/root/(site)/(pages)/booking-terms/loading");
+    renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});
+
+async function renderCredits(locale: Locale = "en") {
+  request.locale = locale;
+  const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
+  return renderInApp(<CreditsPage />, locale);
+}
+
+const credits = () =>
+  within(screen.getByRole("list", { name: "Credits" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+describe("the Photo credits page", () => {
+  it("credits the borrowed photos, and leaves the home page photo uncredited until there is one", async () => {
+    await renderCredits();
+    expect(screen.getByRole("heading", { level: 1, name: "Photo credits" })).toBeTruthy();
+    expect(credits()).toEqual([
+      "PhotosPhotos borrowed from WG Detailing's Instagram and website for this concept demo.",
+      "Home page photoNone yet. The space stays empty until a real WG Detailing photo is chosen, and it's credited here.",
+      "TypeArchivo and Noto Sans SC, under the SIL Open Font License.",
+    ]);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it.each([
+    ["ms", "Kredit foto", "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini."],
+    ["zh-CN", "图片来源", "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。"],
+  ] as const)("reads in %s", async (locale, title, photos) => {
+    await renderCredits(locale);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByText(photos)).toBeTruthy();
+  });
+
+  it("carries the Demo banner and the credit line", async () => {
+    const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
+    const text = await servedPage(async () => <CreditsPage />);
+    expect(text).toContain("Photos borrowed from WG Detailing's Instagram");
+    expect(text).toContain(en.demo.banner);
+    expect(text).toContain(en.footer.credit);
+  });
+
+  it("loads behind a skeleton shaped like the list", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/credits/loading");
     renderInApp(<Loading />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });

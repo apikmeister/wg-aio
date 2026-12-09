@@ -2278,6 +2278,15 @@
       "version": "Versi {version} · berkuat kuasa sejak {date}",
       "emptyTitle": "Belum ada Terma Tempahan diterbitkan",
       "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan."
+    },
+    "credits": {
+      "title": "Kredit foto",
+      "list": "Kredit",
+      "photos": "Foto",
+      "hero": "Foto laman utama",
+      "heroNone": "Belum ada. Ruang ini kekal kosong sehingga foto sebenar WG Detailing dipilih, dan ia dikreditkan di sini.",
+      "type": "Fon",
+      "typeBody": "Archivo dan Noto Sans SC, di bawah SIL Open Font License."
     }
   },
   "roadmap": {
