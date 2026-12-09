@@ -13,7 +13,7 @@ export default async function ForgotPage() {
   const env = serverEnv();
   return (
     <SignInCard app={t("app.admin")} title={t("signInHelp.forgotTitle")} lead={t("signInHelp.forgotLead")}>
-      <ForgotPassword inboxHref={env.demoMode ? `${env.origins.root}/demo/inbox` : null} />
+      <ForgotPassword site="admin" inboxHref={env.demoMode ? `${env.origins.root}/demo/inbox` : null} />
     </SignInCard>
   );
 }

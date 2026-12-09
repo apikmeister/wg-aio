@@ -13,7 +13,7 @@ export default async function InvitePage(props: LinkSearch) {
   const t = await getTranslations();
   return (
     <SignInCard app={t("app.admin")} title={t("signInHelp.inviteTitle")} lead={t("signInHelp.inviteLead")}>
-      <PasswordFromLink kind="invite" token={await linkToken(props)} />
+      <PasswordFromLink kind="invite" site="admin" token={await linkToken(props)} />
     </SignInCard>
   );
 }

@@ -35,7 +35,7 @@ describe("setting a password from a link", () => {
   ] as const) {
     it(`sends the ${kind} link's token with the new password, then points to sign-in`, async () => {
       backend.on(route, { status: 204 });
-      renderInApp(<PasswordFromLink kind={kind} token={TOKEN} />);
+      renderInApp(<PasswordFromLink kind={kind} site="admin" token={TOKEN} />);
 
       typePassword();
       fireEvent.click(screen.getByRole("button", { name: "Set password" }));
@@ -54,7 +54,7 @@ describe("setting a password from a link", () => {
       "POST /api/admin/auth/reset",
       problemReply("weak-password", 400, { errors: [{ path: "password", message: "too-short" }] }),
     );
-    renderInApp(<PasswordFromLink kind="reset" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} />);
     typePassword("abcabc");
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
     expect(await screen.findByText("That's too short.")).toBeTruthy();
@@ -71,7 +71,7 @@ describe("setting a password from a link", () => {
 
   it("turns a used or expired link into a way to ask for a new one", async () => {
     backend.on("POST /api/admin/auth/invite/accept", problemReply("invalid-token", 400));
-    renderInApp(<PasswordFromLink kind="invite" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} />);
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
@@ -81,7 +81,7 @@ describe("setting a password from a link", () => {
   });
 
   it("shows a link with no token as used, without asking the server", () => {
-    renderInApp(<PasswordFromLink kind="reset" token={null} />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={null} />);
     expect(screen.getByText("This link is used or has expired.")).toBeTruthy();
     expect(backend.calls).toHaveLength(0);
   });
@@ -91,7 +91,7 @@ describe("setting a password from a link", () => {
       "POST /api/admin/auth/reset",
       problemReply("validation", 400, { errors: [{ path: "token", message: "Too small" }] }),
     );
-    renderInApp(<PasswordFromLink kind="reset" token="short" />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token="short" />);
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
     expect(await screen.findByText("This link is used or has expired.")).toBeTruthy();
@@ -99,7 +99,7 @@ describe("setting a password from a link", () => {
 
   it("shows the problem and its trace id when the server fails, and keeps the form", async () => {
     backend.on("POST /api/admin/auth/reset", problemReply("internal", 500));
-    renderInApp(<PasswordFromLink kind="reset" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} />);
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
@@ -108,7 +108,7 @@ describe("setting a password from a link", () => {
   });
 
   it("speaks the reader's language", () => {
-    renderInApp(<PasswordFromLink kind="invite" token={TOKEN} />, "ms");
+    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} />, "ms");
     expect(screen.getByLabelText("Kata laluan baharu")).toBeTruthy();
   });
 });
@@ -123,7 +123,7 @@ describe("forgot password", () => {
 
   it("gives the same answer for any email or phone, and sends phones in full form", async () => {
     backend.on("POST /api/admin/auth/forgot", { status: 202 });
-    renderInApp(<ForgotPassword />);
+    renderInApp(<ForgotPassword site="admin" />);
 
     fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "011-0000 3001" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
@@ -134,7 +134,7 @@ describe("forgot password", () => {
 
   it("points at the Dev Inbox in Demo Mode", async () => {
     backend.on("POST /api/admin/auth/forgot", { status: 202 });
-    renderInApp(<ForgotPassword inboxHref="http://root.test/demo/inbox" />);
+    renderInApp(<ForgotPassword site="admin" inboxHref="http://root.test/demo/inbox" />);
     fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "nobody@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     expect(await screen.findByText(SENT)).toBeTruthy();
@@ -145,7 +145,7 @@ describe("forgot password", () => {
 
   it("says when to try again after too many requests", async () => {
     backend.on("POST /api/admin/auth/forgot", problemReply("too-many-requests", 429, { retryAfterSeconds: 300 }));
-    renderInApp(<ForgotPassword />);
+    renderInApp(<ForgotPassword site="admin" />);
     fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "farid@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     expect(await screen.findByText("Too many requests. Try again in 5 minutes.")).toBeTruthy();
@@ -157,14 +157,14 @@ describe("forgot password", () => {
       "POST /api/admin/auth/forgot",
       problemReply("validation", 400, { errors: [{ path: "identifier", message: "Invalid input" }] }),
     );
-    renderInApp(<ForgotPassword />);
+    renderInApp(<ForgotPassword site="admin" />);
     fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "not an address" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     expect(await screen.findByText("Enter the email address or phone number you sign in with.")).toBeTruthy();
   });
 
   it("keeps the button off until something is typed", async () => {
-    renderInApp(<ForgotPassword />);
+    renderInApp(<ForgotPassword site="admin" />);
     const button = screen.getByRole("button", { name: "Send the link" });
     expect(button.hasAttribute("disabled") || button.getAttribute("data-disabled") === "true").toBe(true);
     fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "x" } });

@@ -14,8 +14,7 @@ import type { SignedInSite } from "@/lib/site";
 
 // a Staff invite is admin only; a reset link comes from either site
 type Props =
-  | { kind: "invite"; site?: "admin"; token: string | null }
-  | { kind: "reset"; site?: SignedInSite; token: string | null };
+  { kind: "invite"; site: "admin"; token: string | null } | { kind: "reset"; site: SignedInSite; token: string | null };
 
 type Body = { token: string; password: string };
 
@@ -28,7 +27,7 @@ const savePassword = (kind: Props["kind"], site: SignedInSite, body: Body) => {
   return site === "club" ? api.POST("/api/club/auth/reset", { body }) : api.POST("/api/admin/auth/reset", { body });
 };
 
-export function PasswordFromLink({ kind, site = "admin", token }: Props) {
+export function PasswordFromLink({ kind, site, token }: Props) {
   const t = useTranslations("signInHelp");
   const passwordFailure = usePasswordFailure();
   const [password, setPassword] = useState("");

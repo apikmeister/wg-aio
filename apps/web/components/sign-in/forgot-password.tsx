@@ -20,13 +20,7 @@ const askForLink = (site: SignedInSite, typed: string) =>
     : api.POST("/api/admin/auth/forgot", { body: { identifier: toIdentifier(typed) } });
 
 // the answer is the same whether or not anyone signs in with that email or phone
-export function ForgotPassword({
-  site = "admin",
-  inboxHref = null,
-}: {
-  site?: SignedInSite;
-  inboxHref?: string | null;
-}) {
+export function ForgotPassword({ site, inboxHref = null }: { site: SignedInSite; inboxHref?: string | null }) {
   const t = useTranslations("signInHelp");
   const tClub = useTranslations("signInHelp.club");
   const [identifier, setIdentifier] = useState("");
