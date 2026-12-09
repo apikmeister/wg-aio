@@ -42,17 +42,7 @@ export function Contact({ branches }: { branches: Loaded<PublicBranches> }) {
           ))}
         </div>
       )}
-      <div className="mt-6 flex flex-col gap-2 text-xs text-muted">
-        <p>{t("footer.photos")}</p>
-        <p className="flex flex-wrap gap-4">
-          <a href="/booking-terms" className={linkQuiet}>
-            {t("footer.bookingTerms")}
-          </a>
-          <a href="/credits" className={linkQuiet}>
-            {t("footer.credits")}
-          </a>
-        </p>
-      </div>
+      <p className="mt-6 text-xs text-muted">{t("footer.photos")}</p>
     </section>
   );
 }
