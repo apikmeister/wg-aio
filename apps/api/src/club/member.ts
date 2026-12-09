@@ -19,3 +19,7 @@ export function memberRoutes(app: OpenAPIHono<AppEnv>) {
 }
 
 export const memberCustomerId = (c: Context<AppEnv>) => c.get("member").customerId!;
+
+// changes go only to the caller's own records
+export const mayEdit = (c: Context<AppEnv>) =>
+  can(c.get("member"), "profile.edit", { customerId: memberCustomerId(c) }).ok;

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { NotificationPage } from "@wg/contract";
@@ -6,11 +7,13 @@ import { authApp, json } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld } from "./billing.js";
 import type { ClubCustomer } from "./billing.js";
+import { clubTools } from "./club-support.js";
 import { useDb } from "./db.js";
 
 const pg = useDb();
 const t = authApp(pg);
 const { staff, ownManager, makeClubCustomer, makeJob } = billingWorld(pg, t);
+const { mergeInto } = clubTools(t, pg);
 
 type Page = z.infer<typeof NotificationPage>;
 
@@ -180,5 +183,17 @@ describe("the bell", () => {
     expect((await markRead(m, n!.id, "admin")).status).toBe(403);
     expect((await readAll(m, "admin")).status).toBe(403);
     expect((await bell(m)).unread).toBe(1);
+  });
+
+  it("is refused to a record merged into another, and leaves its bell as it was", async () => {
+    const kept = await makeClubCustomer();
+    const merged = await makeClubCustomer();
+    const [n] = await notify(merged, { event: "job.ready", params: { code: "J1" } });
+    await mergeInto(kept.customerId, merged.customerId);
+    expect((await t.get("club", "/api/club/notifications", { cookie: merged.cookie })).status).toBe(401);
+    expect((await markRead(merged, n!.id)).status).toBe(401);
+    expect((await readAll(merged)).status).toBe(401);
+    const [row] = await pg.db.select().from(s.notification).where(eq(s.notification.id, n!.id));
+    expect(row!.readAt).toBeNull();
   });
 });

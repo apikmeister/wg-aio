@@ -19,7 +19,6 @@ import { createOtpStore } from "../auth/otp.js";
 import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
 import { hashPassword, passwordProblem } from "../auth/password.js";
 import { checkOwnPassword, refusePassword } from "../auth/password-check.js";
-import { can } from "../auth/permissions.js";
 import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
 import { newOtpCode } from "../auth/tokens.js";
 import type { Config } from "../config.js";
@@ -29,7 +28,7 @@ import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { maskPhone } from "../phone.js";
 import { HOUR, mytIso } from "../time.js";
-import { memberCustomerId } from "./member.js";
+import { mayEdit, memberCustomerId } from "./member.js";
 
 type Ctx = Context<AppEnv>;
 type Fields = { [K in (typeof PROFILE_FIELDS)[number]]?: (typeof customer.$inferSelect)[K] | undefined };
@@ -43,9 +42,6 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
   const kit = createAuthKit(config, deps);
   const { db, clock, audit, outbox, limiter, bucket, auditCtx } = kit;
   const otp = createOtpStore(db, config.authSecret);
-
-  // changes go only to the caller's own records
-  const mayEdit = (c: Ctx) => can(c.get("member"), "profile.edit", { customerId: memberCustomerId(c) }).ok;
 
   async function profileOf(c: Ctx) {
     const auth = c.get("auth");

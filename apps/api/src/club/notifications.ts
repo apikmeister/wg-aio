@@ -7,7 +7,7 @@ import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cur
 import { problem } from "../http/problem.js";
 import { bellTarget, bellText } from "../messages/bell.js";
 import { mytIso } from "../time.js";
-import { memberCustomerId } from "./member.js";
+import { mayEdit, memberCustomerId } from "./member.js";
 
 const PAGE = 20;
 const createdMicros = micros(notification.createdAt);
@@ -68,6 +68,7 @@ export function notificationRoutes(app: OpenAPIHono<AppEnv>, { db, clock }: Deps
 
   // someone else's notification looks the same as one that isn't there
   app.openapi(clubNotificationReadRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
     const mine = and(eq(notification.id, c.req.valid("param").id), eq(notification.customerId, memberCustomerId(c)));
     const [found] = await db.select({ readAt: notification.readAt }).from(notification).where(mine);
     if (!found) return problem(c, 404, "not-found");
@@ -81,6 +82,7 @@ export function notificationRoutes(app: OpenAPIHono<AppEnv>, { db, clock }: Deps
   });
 
   app.openapi(clubNotificationsReadAllRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
     await db
       .update(notification)
       .set({ readAt: clock.realNow() })
