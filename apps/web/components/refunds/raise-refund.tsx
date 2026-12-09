@@ -40,7 +40,7 @@ export function RaiseRefund({ on, state, onRaised }: { on: RaiseOn; state: Raise
       />
     );
   }
-  if (state.open) return <OpenRequest amountSen={state.open.amountSen} frozenPoints={null} />;
+  if (state.open) return <OpenRequest amountSen={state.open.amountSen} frozenPoints={state.open.frozenPoints} />;
   if (!state.canRaise) return null;
 
   const left = formatRm(state.leftSen, locale);

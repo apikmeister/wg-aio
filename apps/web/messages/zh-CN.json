@@ -1915,7 +1915,7 @@
     "moneyBack": "{amount} 退回至{method}",
     "clawedBack": "扣回 {points} 积分",
     "returned": "退还已使用的 {points} 积分",
-    "unfrozen": "{points} 积分已解冻",
+    "unfrozen": "积分已解冻。",
     "decideOn": "处理 {name} 的退款",
     "password": "您的密码",
     "rejectReason": "拒绝原因",

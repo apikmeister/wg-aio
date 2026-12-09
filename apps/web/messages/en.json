@@ -1914,7 +1914,7 @@
     "moneyBack": "{amount} back by {method}",
     "clawedBack": "{points} Points clawed back",
     "returned": "{points} spent Points returned",
-    "unfrozen": "{points} Points no longer frozen",
+    "unfrozen": "The Points are no longer frozen.",
     "decideOn": "Decide on {name}'s refund",
     "password": "Your password",
     "rejectReason": "Reason for rejecting",
@@ -1946,12 +1946,12 @@
     "cancel": "Cancel",
     "notAmount": "Enter an amount in ringgit, like 300.00.",
     "overLeft": "That's more than the {amount} left to refund.",
-    "openTitle": "Refund request open",
+    "openTitle": "Refund Request open",
     "open": "A refund of {amount} waits for the Owner.",
     "frozen": "{points} Points are frozen until then.",
     "seeQueue": "See Refund Requests",
     "problems": {
-      "refund-open": "A refund request is already open on this. The Owner decides it first.",
+      "refund-open": "A Refund Request is already open on this. The Owner decides it first.",
       "refund-over-paid": "That's more than is left to refund.",
       "not-refundable": "This can't be refunded any more.",
       "forbidden": "You can't raise a refund here."

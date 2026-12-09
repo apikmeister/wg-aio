@@ -63,7 +63,7 @@ describe("Requesting a refund on a collected Job", () => {
       canReject: false,
     });
     backend.on("POST /api/admin/refund-requests", () => {
-      collected({ leftSen: 87750, open: { id: FARAH_REFUND, amountSen: 30000 }, canRaise: false });
+      collected({ leftSen: 87750, open: { id: FARAH_REFUND, amountSen: 30000, frozenPoints: 1096 }, canRaise: false });
       return { status: 201, body: open };
     });
     await openJob();
@@ -100,17 +100,18 @@ describe("Requesting a refund on a collected Job", () => {
     expect(backend.callsTo("POST /api/admin/refund-requests")).toEqual([]);
   });
 
-  it("shows the request already open instead of the button", async () => {
-    collected({ leftSen: 87750, open: { id: FARAH_REFUND, amountSen: 87750 }, canRaise: false });
+  it("shows the request already open, with the Points it froze, instead of the button", async () => {
+    collected({ leftSen: 87750, open: { id: FARAH_REFUND, amountSen: 87750, frozenPoints: 1096 }, canRaise: false });
     await openJob();
     const panel = refundPanel();
     expect(within(panel).getByText("A refund of RM 877.50 waits for the Owner.")).toBeTruthy();
+    expect(within(panel).getByText("1,096 Points are frozen until then.")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "See Refund Requests" })).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Request a refund" })).toBeNull();
   });
 
   it.each([
-    ["refund-open", 409, "A refund request is already open on this. The Owner decides it first."],
+    ["refund-open", 409, "A Refund Request is already open on this. The Owner decides it first."],
     ["refund-over-paid", 422, "That's more than is left to refund."],
     ["not-refundable", 409, "This can't be refunded any more."],
   ])("shows the server's refusal: %s", async (slug, status, text) => {
@@ -124,7 +125,7 @@ describe("Requesting a refund on a collected Job", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Send to the Owner" }));
     expect(await within(panel).findByText(text)).toBeTruthy();
     expect(within(panel).getByText("Trace ID: trace-0000")).toBeTruthy();
-    expect(within(panel).queryByRole("status", { name: "Refund request open" })).toBeNull();
+    expect(within(panel).queryByRole("status", { name: "Refund Request open" })).toBeNull();
   });
 
   it("offers nothing where the server allows no request", async () => {
@@ -150,7 +151,7 @@ describe("Requesting a refund on a car sale from My sales", () => {
   it("sends Sales' amount and reason for the sale, then shows the open request", async () => {
     mySales({ leftSen: 13377777, open: null, canRaise: true });
     backend.on("POST /api/admin/refund-requests", () => {
-      mySales({ leftSen: 13377777, open: { id: CAR_REFUND, amountSen: 500000 }, canRaise: false });
+      mySales({ leftSen: 13377777, open: { id: CAR_REFUND, amountSen: 500000, frozenPoints: null }, canRaise: false });
       return { status: 201, body: carRefundBody({ lot: null, canApprove: false, canReject: false }) };
     });
     renderInApp(<MySalesScreen />);
@@ -161,7 +162,7 @@ describe("Requesting a refund on a car sale from My sales", () => {
     fireEvent.change(within(sale).getByLabelText("Reason"), { target: { value: "Dent on the rear door" } });
     fireEvent.click(within(sale).getByRole("button", { name: "Send to the Owner" }));
 
-    const open = await within(sale).findByRole("status", { name: "Refund request open" });
+    const open = await within(sale).findByRole("status", { name: "Refund Request open" });
     expect(within(open).getByText("A refund of RM 5,000.00 waits for the Owner.")).toBeTruthy();
     expect(within(open).queryByText(/Points are frozen/)).toBeNull();
     expect(backend.callsTo("POST /api/admin/refund-requests").map((c) => c.body)).toEqual([
@@ -178,7 +179,7 @@ describe("Requesting a refund on a car sale from My sales", () => {
   });
 
   it("shows a request already waiting, in Bahasa Melayu too", async () => {
-    mySales({ leftSen: 13377777, open: { id: CAR_REFUND, amountSen: 500000 }, canRaise: false });
+    mySales({ leftSen: 13377777, open: { id: CAR_REFUND, amountSen: 500000, frozenPoints: null }, canRaise: false });
     renderInApp(<MySalesScreen />, "ms");
     const sale = await saleCard();
     expect(within(sale).getByText("Bayaran balik RM 5,000.00 menunggu keputusan Pemilik.")).toBeTruthy();

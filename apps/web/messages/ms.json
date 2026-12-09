@@ -1915,7 +1915,7 @@
     "moneyBack": "{amount} dikembalikan melalui {method}",
     "clawedBack": "{points} Mata ditarik balik",
     "returned": "{points} Mata yang dibelanjakan dikembalikan",
-    "unfrozen": "{points} Mata tidak lagi dibekukan",
+    "unfrozen": "Mata itu tidak lagi dibekukan.",
     "decideOn": "Putuskan bayaran balik untuk {name}",
     "password": "Kata laluan anda",
     "rejectReason": "Sebab menolak",
@@ -1932,7 +1932,7 @@
       "forbidden": "Anda tidak boleh memutuskan permohonan ini.",
       "refund-over-paid": "Jumlah itu melebihi baki yang boleh dibayar balik. Tiada yang berubah."
     },
-    "emptyTitle": "Belum ada permohonan bayaran balik",
+    "emptyTitle": "Belum ada Permohonan bayaran balik",
     "emptyBody": "Apabila Pengurus Cawangan memohon bayaran balik untuk Kerja yang sudah diambil, atau Jualan untuk jualan kereta, permohonan itu menunggu di sini.",
     "older": "Muat permohonan lebih lama"
   },

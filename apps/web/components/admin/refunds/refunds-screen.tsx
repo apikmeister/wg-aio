@@ -13,14 +13,12 @@ import { CardsSkeleton, EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
+import { REFUNDS_KEY } from "@/lib/refunds";
+import type { RefundRequest as Refund } from "@/lib/refunds";
 
-type Refund = Json<"/api/admin/refund-requests", "get">["refunds"][number];
 type Decision = "approve" | "reject";
-
-export const REFUNDS_KEY = ["admin", "refund-requests"] as const;
 
 const STATUS_COLOR = { open: "warning", approved: "success", rejected: "danger" } as const;
 
@@ -93,9 +91,8 @@ function Outcome({ refund: r }: { refund: Refund }) {
     ...r.refunds.map((p) => t("moneyBack", { amount: formatRm(p.amountSen, locale), method: tMethod(p.method) })),
     ...(r.pointsClawedBack > 0 ? [t("clawedBack", { points: points(r.pointsClawedBack) })] : []),
     ...(r.pointsReturned > 0 ? [t("returned", { points: points(r.pointsReturned) })] : []),
-    ...(r.status === "rejected" && r.lot && r.lot.status !== "frozen"
-      ? [t("unfrozen", { points: points(r.lot.remaining) })]
-      : []),
+    // the Lot as it is now may be frozen again by a later request, so no number here
+    ...(r.status === "rejected" && r.lot ? [t("unfrozen")] : []),
   ];
   if (lines.length === 0) return null;
   return (
@@ -136,7 +133,7 @@ function Request({ refund: r, onDecided }: { refund: Refund; onDecided: (r: Refu
       <p className="text-xs text-muted">
         {r.branch ? t("raisedBy", { ...raised, branch: branchName(r.branch, locale) }) : t("raisedBySale", raised)}
       </p>
-      {r.lot?.status === "frozen" && (
+      {r.status === "open" && r.lot && (
         <p className="text-sm font-medium">{t("frozen", { points: formatCount(r.lot.remaining, locale) })}</p>
       )}
       {r.decidedBy && r.decidedAt && (

@@ -122,7 +122,7 @@ describe("Refund Requests", () => {
 
     const box = await screen.findByRole("status", { name: "Refund rejected" });
     expect(within(box).getByText("Farah Aziz's request for RM 1,050.00 was rejected.")).toBeTruthy();
-    expect(within(box).getByText("1,050 Points no longer frozen")).toBeTruthy();
+    expect(within(box).getByText("The Points are no longer frozen.")).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/refund-requests/{id}/reject").map((c) => c.body)).toEqual([
       { password: PASSWORD, reason: "Haze polished out under warranty" },
     ]);
@@ -151,6 +151,28 @@ describe("Refund Requests", () => {
       await within(form).findByText("This request was already decided. The list shows what happened."),
     ).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Refund approved" })).toBeNull();
+  });
+
+  it("reads an old rejected request as decided while a newer one on the same Job freezes the Lot again", async () => {
+    const frozenAgain = { id: FARAH_LOT, points: 1050, remaining: 1050, status: "frozen" };
+    queue([
+      refundBody({ id: CAR_REFUND, amountSen: 20000, isFull: false, lot: frozenAgain }),
+      refundBody({
+        status: "rejected",
+        decidedBy: { id: OWNER, name: "Owner (demo)" },
+        decidedAt: myt("2026-12-05", "10:00"),
+        lot: frozenAgain,
+        canApprove: false,
+        canReject: false,
+      }),
+    ]);
+    renderInApp(<RefundsScreen />);
+    const [open] = within(await waiting()).getAllByRole("article");
+    expect(within(open!).getByText("1,050 Points frozen until it's decided")).toBeTruthy();
+    const [old] = within(screen.getByRole("region", { name: "Decided" })).getAllByRole("article");
+    expect(within(old!).getByText("Rejected")).toBeTruthy();
+    expect(within(old!).queryByText(/frozen until/)).toBeNull();
+    expect(within(old!).getByText("The Points are no longer frozen.")).toBeTruthy();
   });
 
   it("shows a Branch Manager or Sales the requests the server lets them see, with nothing to decide", async () => {
