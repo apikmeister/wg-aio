@@ -2654,5 +2654,41 @@
       "expired": "过期",
       "clawedBack": "追回"
     }
+  },
+  "takings": {
+    "title": "今日收款",
+    "loading": "正在加载今日收款",
+    "refused": "您无权查看此内容",
+    "noBranch": "您还没有关联分店。",
+    "branch": "分店",
+    "asOf": "截至 {time}",
+    "netToday": "今日净额",
+    "emptyTitle": "还没有收款",
+    "emptyBody": "今天在柜台或线上收到的款项会实时显示在这里。",
+    "byMethod": "按方式",
+    "method": "方式",
+    "taken": "实收",
+    "refunded": "已退款",
+    "voided": "已作废",
+    "net": "净额",
+    "total": "合计",
+    "channelMethod": "{channel} · {method}",
+    "channels": {
+      "counter": "柜台",
+      "online": "线上"
+    },
+    "payments": "收款记录",
+    "kinds": {
+      "deposit": "订金",
+      "balance": "尾款",
+      "car_sale": "汽车销售",
+      "refund": "退款"
+    },
+    "voidedChip": "已作废",
+    "voidReason": "原因：{reason}",
+    "replacedBy": "作废后已重新收款",
+    "replaces": "为一笔作废的收款重新收款",
+    "refunds": "退还之前的一笔收款",
+    "adds": "计入今日 {amount}"
   }
 }

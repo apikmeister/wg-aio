@@ -2654,5 +2654,41 @@
       "expired": "Luput",
       "clawedBack": "Ditarik balik"
     }
+  },
+  "takings": {
+    "title": "Kutipan hari ini",
+    "loading": "Memuatkan kutipan hari ini",
+    "refused": "Anda tiada akses kepada ini",
+    "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
+    "branch": "Cawangan",
+    "asOf": "Setakat {time}",
+    "netToday": "Bersih hari ini",
+    "emptyTitle": "Belum ada bayaran",
+    "emptyBody": "Bayaran di kaunter atau dalam talian hari ini akan muncul di sini sebaik diterima.",
+    "byMethod": "Mengikut kaedah",
+    "method": "Kaedah",
+    "taken": "Diterima",
+    "refunded": "Dipulangkan",
+    "voided": "Dibatalkan",
+    "net": "Bersih",
+    "total": "Jumlah",
+    "channelMethod": "{channel} · {method}",
+    "channels": {
+      "counter": "Kaunter",
+      "online": "Dalam talian"
+    },
+    "payments": "Bayaran",
+    "kinds": {
+      "deposit": "Deposit",
+      "balance": "Baki",
+      "car_sale": "Jualan kereta",
+      "refund": "Bayaran balik"
+    },
+    "voidedChip": "Dibatalkan",
+    "voidReason": "Sebab: {reason}",
+    "replacedBy": "Diterima semula selepas pembatalan ini",
+    "replaces": "Diterima semula bagi bayaran yang dibatalkan",
+    "refunds": "Bayaran balik untuk bayaran terdahulu",
+    "adds": "Menambah {amount} kepada hari ini"
   }
 }

@@ -2653,5 +2653,41 @@
       "expired": "Expired",
       "clawedBack": "Clawed back"
     }
+  },
+  "takings": {
+    "title": "Today's takings",
+    "loading": "Loading today's takings",
+    "refused": "You don't have access to this",
+    "noBranch": "You aren't linked to a Branch yet.",
+    "branch": "Branch",
+    "asOf": "As of {time}",
+    "netToday": "Net today",
+    "emptyTitle": "No payments yet",
+    "emptyBody": "Payments taken at the counter or online today show up here as they come in.",
+    "byMethod": "By method",
+    "method": "Method",
+    "taken": "Taken",
+    "refunded": "Refunded",
+    "voided": "Voided",
+    "net": "Net",
+    "total": "Total",
+    "channelMethod": "{channel} · {method}",
+    "channels": {
+      "counter": "Counter",
+      "online": "Online"
+    },
+    "payments": "Payments",
+    "kinds": {
+      "deposit": "Deposit",
+      "balance": "Balance",
+      "car_sale": "Car sale",
+      "refund": "Refund"
+    },
+    "voidedChip": "Voided",
+    "voidReason": "Reason: {reason}",
+    "replacedBy": "Taken again after this void",
+    "replaces": "Taken again for a voided payment",
+    "refunds": "Refund of an earlier payment",
+    "adds": "Adds {amount} to the day"
   }
 }
