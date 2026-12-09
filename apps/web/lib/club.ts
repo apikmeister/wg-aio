@@ -41,7 +41,7 @@ export type ClubVoucher = Omit<Json<"/api/club/vouchers", "get">["vouchers"][num
   name: Named | null;
 };
 
-type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
+export type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 
 // Owner-edited text in the reader's language, English when it isn't there
 export const localName = (text: Named, locale: string) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;

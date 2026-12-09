@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { QueryState } from "@/components/problem-state";
+import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { numberOf } from "@/lib/format";
+import { AreaSave, AreaScreen, CellField } from "./area";
+
+const KEY = ["admin", "settings", "care-reminder"] as const;
+
+export function CareReminderSettings() {
+  const query = useQuery({
+    queryKey: KEY,
+    queryFn: () => dataOrThrow(api.GET("/api/admin/settings/care-reminder")),
+  });
+  return (
+    <AreaScreen area="careReminder">
+      {query.data ? <CareReminderForm months={query.data.months} /> : <QueryState query={query} rows={1} />}
+    </AreaScreen>
+  );
+}
+
+function CareReminderForm({ months }: { months: number }) {
+  const t = useTranslations("settings");
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState(String(months));
+  const save = useMutation({
+    mutationFn: (sent: number) => dataOrThrow(api.PUT("/api/admin/settings/care-reminder", { body: { months: sent } })),
+    onSuccess: (saved) => {
+      setValue(String(saved.months));
+      queryClient.setQueryData(KEY, saved);
+    },
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate(numberOf(value));
+  };
+
+  return (
+    <form aria-label={t("areas.careReminder.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <CellField
+        label={t("careReminder.months")}
+        value={value}
+        onChange={setValue}
+        invalid={problemFields(save.error, ["months"]).length > 0}
+        type="number"
+        step={1}
+        showLabel
+        className="max-w-xs"
+      />
+      <AreaSave area="careReminder" saving={save} />
+    </form>
+  );
+}
