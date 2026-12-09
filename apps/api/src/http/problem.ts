@@ -91,7 +91,8 @@ export type ProblemSlug =
   | "refund-open"
   | "refund-over-paid"
   | "already-merged"
-  | "merge-blocked";
+  | "merge-blocked"
+  | "not-rolled-up";
 
 type Extra = {
   errors?: { path: string; message: string }[];

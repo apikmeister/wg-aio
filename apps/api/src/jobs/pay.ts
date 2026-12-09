@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, notExists } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { spendFromLots } from "../club/ledger.js";
 import type { Taken } from "../club/ledger.js";
 import { payment, voucher } from "../db/schema/index.js";
@@ -67,8 +68,23 @@ export async function useVoucher(tx: Writer, { bill, record }: Paying, voucherId
   );
 }
 
-// a balance payment, kept by the Company the Branch belongs to
+// a balance payment, kept by the Company the Branch belongs to; the caller holds the Customer's row lock
 export async function insertBalancePayment(tx: Writer, { bill, now, record }: Paying, paid: Paid) {
+  // taken again after a void, it stands in for the oldest voided payment nothing has replaced yet
+  const replacement = alias(payment, "replacement");
+  const [voided] = await tx
+    .select({ id: payment.id })
+    .from(payment)
+    .where(
+      and(
+        eq(payment.jobId, bill.job.id),
+        eq(payment.kind, "balance"),
+        eq(payment.status, "voided"),
+        notExists(tx.select().from(replacement).where(eq(replacement.replacesPaymentId, payment.id))),
+      ),
+    )
+    .orderBy(asc(payment.paidAt), asc(payment.id))
+    .limit(1);
   const [row] = await tx
     .insert(payment)
     .values({
@@ -78,6 +94,7 @@ export async function insertBalancePayment(tx: Writer, { bill, now, record }: Pa
       kind: "balance",
       status: "succeeded",
       paidAt: now,
+      replacesPaymentId: voided?.id ?? null,
       ...paid,
     })
     .returning();
@@ -92,6 +109,7 @@ export async function insertBalancePayment(tx: Writer, { bill, now, record }: Pa
         method: paid.method,
         amountSen: paid.amountSen,
         jobId: bill.job.id,
+        ...(voided ? { replacesPaymentId: voided.id } : {}),
       },
     },
     tx,

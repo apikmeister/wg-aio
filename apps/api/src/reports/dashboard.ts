@@ -1,19 +1,18 @@
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
-import { JOB_STEPS, PAYMENT_METHODS, TIERS } from "@wg/contract";
+import { JOB_STEPS, TIERS } from "@wg/contract";
 import type { Dashboard } from "@wg/contract";
 import type { Db } from "../db/client.js";
 import { SEN_PER_POINT } from "../points.js";
 import { addDays, monthsUpTo, mytAt, mytDay } from "../time.js";
 import { crossCompanySpends, liveDay, METRIC, pointsFlow, signedSen } from "./rollups.js";
-import type { RollupRow } from "./rollups.js";
+import type { SqlRunner } from "./rollups.js";
+import { pointsFlowsOf, takingsOf, total, unspentPoints } from "./sums.js";
+import type { Row } from "./sums.js";
 
 type DashboardData = z.infer<typeof Dashboard>;
-type Row = Pick<RollupRow, "branchId" | "metric" | "value"> & { month?: string };
-type SqlRunner = Pick<Db, "execute">;
 
-const total = (rows: Row[], keep: (r: Row) => boolean) => rows.filter(keep).reduce((s, r) => s + r.value, 0);
 const atBranch = (rows: Row[], branchId: string) => rows.filter((r) => r.branchId === branchId);
 const groupWide = (r: Row) => r.branchId === null;
 const bayUse = (booked: number, open: number) => (open > 0 ? Math.round((100 * booked) / open) : null);
@@ -22,19 +21,6 @@ const oneOf = (names: string[]) =>
     names.map((n) => sql`${n}`),
     sql`, `,
   )})`;
-
-function takingsOf(rows: Row[], prefix = "") {
-  return PAYMENT_METHODS.map((method) => {
-    const sum = (metric: string) => total(rows, (r) => r.metric === prefix + metric + method);
-    return {
-      method,
-      sen: sum(METRIC.takings),
-      refundedSen: sum(METRIC.refunds),
-      voidedSen: sum(METRIC.voids),
-      replacementSen: sum(METRIC.replacements),
-    };
-  }).filter((t) => t.sen || t.refundedSen || t.voidedSen || t.replacementSen);
-}
 
 async function rowsOf(db: SqlRunner, query: SQL) {
   const { rows } = await db.execute<{ month?: string; branch_id: string | null; metric: string; value: string }>(query);
@@ -133,9 +119,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
               AND p.paid_at >= ${mytAt(yearAgo)}::timestamptz AND p.paid_at <= ${now}::timestamptz
             GROUP BY c.id ORDER BY sen DESC, c.id LIMIT 5`,
         ),
-        tx.execute<{ company_id: string; points: string }>(
-          sql`SELECT company_id, sum(remaining) AS points FROM points_lot WHERE status <> 'closed' GROUP BY company_id`,
-        ),
+        unspentPoints(tx),
         tx.execute<{ branch_id: string; step: string; n: number }>(
           sql`SELECT branch_id, step, count(*)::int AS n FROM job WHERE step NOT IN ('collected', 'cancelled') GROUP BY 1, 2`,
         ),
@@ -183,18 +167,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
   const inMonth = (m: string) => monthly.filter((r) => r.month === m);
   const thisMonth = inMonth(month);
 
-  const flowsOf = (rows: Row[]) => {
-    const sum = (metric: string) => total(rows, (r) => groupWide(r) && r.metric === metric);
-    return {
-      issued: sum(METRIC.pointsIssued),
-      spent: sum(METRIC.pointsSpent),
-      expired: sum(METRIC.pointsExpired),
-      clawedBack: sum(METRIC.pointsClawed),
-    };
-  };
-
-  const unspentBy = new Map(unspent.rows.map((r) => [r.company_id, Number(r.points)]));
-  const outstanding = [...unspentBy.values()].reduce((s, p) => s + p, 0);
+  const outstanding = [...unspent.values()].reduce((s, p) => s + p, 0);
   const tierCount = Object.fromEntries(tiers.rows.map((r) => [r.tier, r.n]));
   const listing = Object.fromEntries(listings.rows.map((r) => [r.status, r]));
 
@@ -219,7 +192,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     },
     pointsOwed: {
       companies: companies.rows.map((c) => {
-        const points = unspentBy.get(c.id) ?? 0;
+        const points = unspent.get(c.id) ?? 0;
         return { companyId: c.id, code: c.code, name: c.name, points, sen: points * SEN_PER_POINT };
       }),
       flows: flowsSinceStart.rows.map((f) => ({ from: f.from, to: f.to, points: Number(f.points) })),
@@ -280,8 +253,8 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     },
     club: {
       month,
-      thisMonth: flowsOf(thisMonth),
-      sinceStart: flowsOf(pointsSinceStart),
+      thisMonth: pointsFlowsOf(thisMonth),
+      sinceStart: pointsFlowsOf(pointsSinceStart),
       outstanding: { points: outstanding, sen: outstanding * SEN_PER_POINT },
     },
     showroom: {

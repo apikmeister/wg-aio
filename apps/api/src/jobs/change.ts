@@ -4,7 +4,7 @@ import type { jobEvent } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 import type { ProblemSlug } from "../http/problem.js";
 
-export type Writer = Pick<Db, "select" | "insert" | "update" | "delete">;
+export type Writer = Pick<Db, "select" | "insert" | "update" | "delete" | "execute">;
 
 // who makes a change, how it's audited, and when
 export type Acting = { actorId: string; record: ActorAudit; now: Date };

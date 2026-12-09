@@ -6735,6 +6735,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/cross-company/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cross-company Points, as CSV. Owner only, finished days only, read from the daily rollups. Every export is audited. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A CSV file, amounts in RM */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The range reaches today or later, which isn't rolled up yet */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/cross-company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Points spent at one Company from the other's Lots, both ways. Owner only. Past days from the daily rollups, today live. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CrossCompanyReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/customers": {
         parameters: {
             query?: never;
@@ -9276,6 +9421,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/no-shows/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** No-shows and Deposits, as CSV. Owner only, finished days only, read from the daily rollups. Every export is audited. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                    /** @description Every Branch when left out, which only the Owner may ask for */
+                    branchId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A CSV file, amounts in RM */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The range reaches today or later, which isn't rolled up yet */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/no-shows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** No-shows and the Deposits kept or refunded, by Branch. Past days from the daily rollups, today live. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                    /** @description Every Branch when left out, which only the Owner may ask for */
+                    branchId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NoShowsReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/payments/{id}/void": {
         parameters: {
             query?: never;
@@ -9363,6 +9675,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/payments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments reconciled, as CSV. Owner only, finished days only, read from the daily rollups. Every export is audited. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                    /** @description Every Branch when left out, which only the Owner may ask for */
+                    branchId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A CSV file, amounts in RM */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The range reaches today or later, which isn't rolled up yet */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments reconciled by Branch and method, voids next to their replacements. Past days from the daily rollups, today live. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First MYT day, on the Demo Clock */
+                    from: string;
+                    /** @description Last MYT day, included */
+                    to: string;
+                    /** @description Every Branch when left out, which only the Owner may ask for */
+                    branchId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentsReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/photos/{photoId}/link": {
         parameters: {
             query?: never;
@@ -9420,6 +9899,275 @@ export interface paths {
                 };
                 /** @description No such photo */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/points-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Points Debt outstanding now. Owner only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PointsDebtReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/points-liability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outstanding Points liability per Company now, at RM0.05 a Point. Owner only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PointsLiabilityReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/points-monthly/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly Points, as CSV. Owner only, finished days only, read from the daily rollups. Every export is audited. */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    /** @description Last month, included */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A CSV file, amounts in RM */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The range reaches today or later, which isn't rolled up yet */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/points-monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Points issued, spent, expired and clawed back each month. Owner only. Past days from the daily rollups, today live. */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    /** @description Last month, included */
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PointsMonthlyReport"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role without this Report, or another Branch */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -11655,6 +12403,82 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/takings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Branch's payments for one day by method, voids and refunds included, queried live */
+        get: {
+            parameters: {
+                query: {
+                    branchId: string;
+                    /** @description A MYT day; today on the Demo Clock when left out. Front Desk may only ask for today. */
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Takings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Takings"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, another Branch, or a day other than today for Front Desk */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Branch */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13955,6 +14779,26 @@ export interface components {
             contentType: "image/jpeg" | "image/png" | "image/webp";
             bytes: number;
         };
+        CrossCompanyReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Today is in the range, so its numbers are live and still moving */
+            live: boolean;
+            /** @description Points from one Company's Lots spent at the other, every direction, zeros included */
+            flows: {
+                from: components["schemas"]["CompanyRef"];
+                to: components["schemas"]["CompanyRef"];
+                points: number;
+                sen: number;
+            }[];
+        };
         CreatedCustomer: {
             /** Format: uuid */
             id: string;
@@ -14778,11 +15622,203 @@ export interface components {
             /** @description Whether the signed-in Login may raise one on it now */
             canRaise: boolean;
         } | null;
+        NoShowsReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Today is in the range, so its numbers are live and still moving */
+            live: boolean;
+            branches: {
+                branch: components["schemas"]["BranchRef"];
+                noShows: number;
+                depositsKeptSen: number;
+                depositsRefundedSen: number;
+            }[];
+            totals: {
+                noShows: number;
+                depositsKeptSen: number;
+                depositsRefundedSen: number;
+            };
+        };
         ManagerApprovalBody: {
             /** Format: uuid */
             approverLoginId: string;
             pin: string;
             reason: string;
+        };
+        PaymentsReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Today is in the range, so its numbers are live and still moving */
+            live: boolean;
+            branches: {
+                branch: components["schemas"]["BranchRef"];
+                /** @description Methods with any money, in order */
+                methods: {
+                    /** @enum {string} */
+                    method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
+                    refundedSen: number;
+                    /** @description paidSen less refundedSen */
+                    netSen: number;
+                    /** @description Voided payments; never part of the money */
+                    voidedSen: number;
+                    /** @description Payments taken again after a void; already in paidSen */
+                    replacementSen: number;
+                }[];
+                totals: {
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
+                    refundedSen: number;
+                    /** @description paidSen less refundedSen */
+                    netSen: number;
+                    /** @description Voided payments; never part of the money */
+                    voidedSen: number;
+                    /** @description Payments taken again after a void; already in paidSen */
+                    replacementSen: number;
+                };
+                /** @description Oldest first, each next to its replacement */
+                voids: components["schemas"]["VoidedPayment"][];
+            }[];
+            /** @description The Branches above together */
+            totals: {
+                /** @description Payments that stand, before refunds */
+                paidSen: number;
+                refundedSen: number;
+                /** @description paidSen less refundedSen */
+                netSen: number;
+                /** @description Voided payments; never part of the money */
+                voidedSen: number;
+                /** @description Payments taken again after a void; already in paidSen */
+                replacementSen: number;
+            };
+            /** @description Money with no Branch, such as car sales; only across every Branch */
+            noBranch: {
+                methods: {
+                    /** @enum {string} */
+                    method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
+                    refundedSen: number;
+                    /** @description paidSen less refundedSen */
+                    netSen: number;
+                    /** @description Voided payments; never part of the money */
+                    voidedSen: number;
+                    /** @description Payments taken again after a void; already in paidSen */
+                    replacementSen: number;
+                }[];
+                totals: {
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
+                    refundedSen: number;
+                    /** @description paidSen less refundedSen */
+                    netSen: number;
+                    /** @description Voided payments; never part of the money */
+                    voidedSen: number;
+                    /** @description Payments taken again after a void; already in paidSen */
+                    replacementSen: number;
+                };
+            } | null;
+        };
+        VoidedPayment: {
+            jobCode: string | null;
+            voided: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                paidAt: string;
+                /** @enum {string} */
+                method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                amountSen: number;
+                reason: string;
+                voidedBy: string | null;
+                approvedBy: string | null;
+            };
+            /** @description Null until the payment is taken again */
+            replacement: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date-time
+                 * @description MYT, written with its +08:00 offset
+                 */
+                paidAt: string;
+                /** @enum {string} */
+                method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                amountSen: number;
+                /** @enum {string} */
+                status: "succeeded" | "voided";
+            } | null;
+        };
+        PointsDebtReport: {
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Customers in Points Debt */
+            customers: number;
+            points: number;
+            /** @description The Points at RM0.05 a Point */
+            sen: number;
+        };
+        PointsLiabilityReport: {
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Unspent Points in each Company's Lots, at RM0.05 a Point */
+            companies: {
+                company: components["schemas"]["CompanyRef"];
+                points: number;
+                sen: number;
+            }[];
+            totals: {
+                points: number;
+                sen: number;
+            };
+        };
+        PointsMonthlyReport: {
+            from: string;
+            to: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Today is in the range, so its numbers are live and still moving */
+            live: boolean;
+            months: {
+                month: string;
+                issued: number;
+                spent: number;
+                expired: number;
+                clawedBack: number;
+            }[];
+            totals: {
+                issued: number;
+                spent: number;
+                expired: number;
+                clawedBack: number;
+            };
         };
         PricesSetting: {
             rates: components["schemas"]["PriceRate"][];
@@ -15412,6 +16448,77 @@ export interface components {
             role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
             /** Format: uuid */
             branchId: string | null;
+        };
+        Takings: {
+            branch: components["schemas"]["BranchRef"];
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date-time
+             * @description The Demo Clock's now
+             */
+            asOf: string;
+            /** @description Every counter and online method, in order, zeros included */
+            lines: components["schemas"]["TakingsLine"][];
+            /** @description Oldest first; empty means no payments yet */
+            payments: components["schemas"]["TakingsPayment"][];
+            totals: {
+                /** @description Payments that stand, before refunds */
+                paidSen: number;
+                refundedSen: number;
+                /** @description Voided payments; never part of the money */
+                voidedSen: number;
+                /** @description paidSen less refundedSen */
+                netSen: number;
+            };
+        };
+        TakingsLine: {
+            /** @enum {string} */
+            channel: "counter" | "online";
+            /** @enum {string} */
+            method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+            /** @description Payments that stand, before refunds */
+            paidSen: number;
+            refundedSen: number;
+            /** @description Voided payments; never part of the money */
+            voidedSen: number;
+            /** @description paidSen less refundedSen */
+            netSen: number;
+        };
+        TakingsPayment: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            paidAt: string;
+            /** @enum {string} */
+            kind: "deposit" | "balance" | "car_sale" | "refund";
+            /** @enum {string} */
+            channel: "counter" | "online";
+            /** @enum {string} */
+            method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+            amountSen: number;
+            /** @enum {string} */
+            status: "succeeded" | "voided";
+            /** @description What it adds to the day: less for a refund, nothing once voided */
+            netSen: number;
+            jobCode: string | null;
+            bookingCode: string | null;
+            voidReason: string | null;
+            /**
+             * Format: uuid
+             * @description The voided payment this one was taken again for
+             */
+            replacesPaymentId: string | null;
+            /**
+             * Format: uuid
+             * @description The payment taken again after this one was voided
+             */
+            replacedByPaymentId: string | null;
+            /** Format: uuid */
+            refundsPaymentId: string | null;
         };
         TodayJobs: {
             /**
