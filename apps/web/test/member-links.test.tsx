@@ -38,6 +38,12 @@ describe("verifying an email from its link", () => {
     confirm();
 
     expect(await screen.findByText("Your email is verified.")).toBeTruthy();
+    // the response doesn't say whether a password is set, so the words fit either way
+    expect(
+      screen.getByText(
+        "You can now sign in with this email and your password. No password yet? Set one in your Profile.",
+      ),
+    ).toBeTruthy();
     const [call] = backend.callsTo("POST /api/club/auth/verify-email");
     expect(call?.body).toEqual({ token: TOKEN });
     expect(call?.headers["x-requested-with"]).toBe("wg-web");
