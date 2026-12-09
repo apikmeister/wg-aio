@@ -1935,6 +1935,28 @@
     "emptyBody": "When a Branch Manager asks to refund a collected Job, or Sales a car sale, the request waits here.",
     "older": "Load older requests"
   },
+  "refundRaise": {
+    "title": "Refund",
+    "request": "Request a refund",
+    "left": "Up to {amount} is left to refund.",
+    "amount": "Amount (RM)",
+    "reason": "Reason",
+    "reasonHint": "The Owner reads this before deciding.",
+    "send": "Send to the Owner",
+    "cancel": "Cancel",
+    "notAmount": "Enter an amount in ringgit, like 300.00.",
+    "overLeft": "That's more than the {amount} left to refund.",
+    "openTitle": "Refund request open",
+    "open": "A refund of {amount} waits for the Owner.",
+    "frozen": "{points} Points are frozen until then.",
+    "seeQueue": "See Refund Requests",
+    "problems": {
+      "refund-open": "A refund request is already open on this. The Owner decides it first.",
+      "refund-over-paid": "That's more than is left to refund.",
+      "not-refundable": "This can't be refunded any more.",
+      "forbidden": "You can't raise a refund here."
+    }
+  },
   "security": {
     "title": "Sign-in security",
     "lead": "Who signed in, who couldn't, and every session still open on WG Admin and WG Club. Times here are real, never the Demo Clock.",

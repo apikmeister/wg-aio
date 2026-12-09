@@ -144,6 +144,7 @@ export function mySaleBody(over: Record<string, unknown> = {}) {
     pointsGiven: 1337,
     status: "completed",
     soldBy: { id: id(5901), name: "Marcus" },
+    refund: null,
     ...over,
   };
 }

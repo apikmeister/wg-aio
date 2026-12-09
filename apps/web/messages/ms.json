@@ -1936,6 +1936,28 @@
     "emptyBody": "Apabila Pengurus Cawangan memohon bayaran balik untuk Kerja yang sudah diambil, atau Jualan untuk jualan kereta, permohonan itu menunggu di sini.",
     "older": "Muat permohonan lebih lama"
   },
+  "refundRaise": {
+    "title": "Bayaran balik",
+    "request": "Mohon bayaran balik",
+    "left": "Sehingga {amount} masih boleh dibayar balik.",
+    "amount": "Jumlah (RM)",
+    "reason": "Sebab",
+    "reasonHint": "Pemilik membaca ini sebelum membuat keputusan.",
+    "send": "Hantar kepada Pemilik",
+    "cancel": "Batal",
+    "notAmount": "Masukkan jumlah dalam ringgit, contohnya 300.00.",
+    "overLeft": "Jumlah itu melebihi baki {amount} yang boleh dibayar balik.",
+    "openTitle": "Permohonan bayaran balik terbuka",
+    "open": "Bayaran balik {amount} menunggu keputusan Pemilik.",
+    "frozen": "{points} Mata dibekukan sehingga itu.",
+    "seeQueue": "Lihat Permohonan bayaran balik",
+    "problems": {
+      "refund-open": "Permohonan bayaran balik sudah terbuka untuk ini. Pemilik perlu memutuskannya dahulu.",
+      "refund-over-paid": "Jumlah itu melebihi baki yang boleh dibayar balik.",
+      "not-refundable": "Ini tidak boleh dibayar balik lagi.",
+      "forbidden": "Anda tidak boleh memohon bayaran balik di sini."
+    }
+  },
   "security": {
     "title": "Keselamatan log masuk",
     "lead": "Siapa yang log masuk, siapa yang gagal, dan setiap sesi yang masih dibuka di WG Admin dan WG Club. Masa di sini ialah masa sebenar, bukan Jam Demo.",

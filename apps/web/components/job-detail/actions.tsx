@@ -12,6 +12,7 @@ import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
 import { ScreenProblem } from "@/components/problem-state";
+import { RaiseRefund, offersRefund } from "@/components/refunds/raise-refund";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
@@ -243,5 +244,22 @@ export function CollectButton({ job }: { job: StaffJob }) {
         {t("collect")}
       </Button>
     </div>
+  );
+}
+
+// a Branch Manager asks the Owner to refund a collected Job
+export function JobRefund({ job }: { job: StaffJob }) {
+  const t = useTranslations("refundRaise");
+  const queryClient = useQueryClient();
+  const state = job.refund;
+  if (!offersRefund(state)) return null;
+  return (
+    <Panel title={t("title")}>
+      <RaiseRefund
+        on={{ jobId: job.id }}
+        state={state}
+        onRaised={() => queryClient.invalidateQueries({ queryKey: staffJobKey(job.id) })}
+      />
+    </Panel>
   );
 }
