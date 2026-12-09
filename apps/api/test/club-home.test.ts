@@ -1,6 +1,4 @@
 import { eq } from "drizzle-orm";
-import jsQRModule from "jsqr";
-import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { ClubHome, Garage, OwnedVehicleDetail, Problem, VehicleDetail } from "@wg/contract";
@@ -11,10 +9,8 @@ import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js"
 import { useDb } from "./db.js";
 import { DEMO } from "./demo-support.js";
 import { fakePhone, makeCustomer, makeVehicle, sourceKey } from "./fixtures.js";
+import { scanQr as scan } from "./qr.js";
 import { config } from "./support.js";
-
-// jsqr ships CommonJS typed as an ES default export
-const jsQR = jsQRModule as unknown as typeof jsQRModule.default;
 
 const pg = useDb();
 const t = authApp(pg);
@@ -87,19 +83,6 @@ describe("GET /api/club/home", () => {
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const qr = (cookie: string, bookingId: string) => t.get("club", `/api/club/bookings/${bookingId}/qr`, { cookie });
-
-// renders the SVG and reads the QR back, the way the check-in webcam would
-async function scan(svg: string) {
-  const { data, info } = await sharp(Buffer.from(svg))
-    .resize(400, 400)
-    .flatten({ background: "#fff" })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const found = jsQR(new Uint8ClampedArray(data), info.width, info.height);
-  if (!found) throw new Error("no QR in the SVG");
-  return found.data;
-}
 
 describe("the check-in QR", () => {
   let visitor: Awaited<ReturnType<typeof signInByOtp>>;

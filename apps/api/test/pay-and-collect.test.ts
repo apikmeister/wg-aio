@@ -6,7 +6,7 @@ import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
 import { authApp, json, makeStaff, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, NOW, problemType } from "./billing.js";
+import { billingWorld, NOW, PIN, problemType } from "./billing.js";
 import type { ClubCustomer, Who } from "./billing.js";
 import { useDb } from "./db.js";
 import { makeVehicle } from "./fixtures.js";
@@ -26,16 +26,11 @@ const {
   giveLots,
   giveVoucher,
   goldPolishAndCoating,
+  setManagerPins,
   lockedRace,
 } = billingWorld(pg, t);
 
-const PIN = "111111";
-beforeAll(async () => {
-  const pinHash = await hashPassword(PIN);
-  for (const who of [staff.manager, staff.owner, staff.otherManager, ownManager]) {
-    await pg.db.update(s.login).set({ pinHash }).where(eq(s.login.id, who.id));
-  }
-});
+beforeAll(setManagerPins);
 
 type Site = "club" | "admin";
 type Json = Record<string, unknown>;
