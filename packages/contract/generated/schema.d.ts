@@ -15776,7 +15776,7 @@ export interface components {
             /** @description Customers in Points Debt */
             customers: number;
             points: number;
-            /** @description At RM0.05 a Point */
+            /** @description The Points at RM0.05 a Point */
             sen: number;
         };
         PointsLiabilityReport: {

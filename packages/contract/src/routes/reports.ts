@@ -14,37 +14,53 @@ export const REPORT_MAX_DAYS = 366;
 export const REPORT_MAX_MONTHS = 24;
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
-const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
-const monthsBetween = (from: string, to: string) =>
+const daysApart = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+const monthsApart = (from: string, to: string) =>
   (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
 
 const From = Day.openapi({ description: "First MYT day, on the Demo Clock" });
 const To = Day.openapi({ description: "Last MYT day, included" });
 
-export const BranchReportQuery = z
-  .strictObject({
+// from no later than to, and not too far apart
+const ranged = <T extends z.ZodObject<{ from: z.ZodType<string>; to: z.ZodType<string> }>>(
+  query: T,
+  apart: (from: string, to: string) => number,
+  most: number,
+  unit: string,
+) =>
+  query
+    .refine((q) => q.from <= q.to, { message: "from is after to", path: ["to"] })
+    .refine((q) => apart(q.from, q.to) < most, { message: `Too many ${unit}`, path: ["to"] });
+
+export const BranchReportQuery = ranged(
+  z.strictObject({
     from: From,
     to: To,
     branchId: z
       .uuid()
       .optional()
       .openapi({ description: "Every Branch when left out, which only the Owner may ask for" }),
-  })
-  .refine((q) => q.from <= q.to, { message: "from is after to", path: ["to"] })
-  .refine((q) => daysBetween(q.from, q.to) < REPORT_MAX_DAYS, { message: "Too many days", path: ["to"] })
-  .openapi("BranchReportQuery");
+  }),
+  daysApart,
+  REPORT_MAX_DAYS,
+  "days",
+).openapi("BranchReportQuery");
 
-export const GroupReportQuery = z
-  .strictObject({ from: From, to: To })
-  .refine((q) => q.from <= q.to, { message: "from is after to", path: ["to"] })
-  .refine((q) => daysBetween(q.from, q.to) < REPORT_MAX_DAYS, { message: "Too many days", path: ["to"] })
-  .openapi("GroupReportQuery");
+export const GroupReportQuery = ranged(
+  z.strictObject({ from: From, to: To }),
+  daysApart,
+  REPORT_MAX_DAYS,
+  "days",
+).openapi("GroupReportQuery");
 
-export const MonthReportQuery = z
-  .strictObject({ from: Month, to: Month.openapi({ description: "Last month, included" }) })
-  .refine((q) => q.from <= q.to, { message: "from is after to", path: ["to"] })
-  .refine((q) => monthsBetween(q.from, q.to) < REPORT_MAX_MONTHS, { message: "Too many months", path: ["to"] })
-  .openapi("MonthReportQuery");
+export const MonthReportQuery = ranged(
+  z.strictObject({ from: Month, to: Month.openapi({ description: "Last month, included" }) }),
+  monthsApart,
+  REPORT_MAX_MONTHS,
+  "months",
+).openapi("MonthReportQuery");
+
+const AT_POINT_VALUE = "at RM0.05 a Point";
 
 export const NoQuery = z.strictObject({}).openapi("NoQuery");
 
@@ -211,7 +227,7 @@ export const PointsLiabilityReport = z
     asOf: Ranged.asOf,
     companies: z
       .array(z.strictObject({ company: CompanyRef, points: Count, sen: Count }))
-      .openapi({ description: "Unspent Points in each Company's Lots, at RM0.05 a Point" }),
+      .openapi({ description: `Unspent Points in each Company's Lots, ${AT_POINT_VALUE}` }),
     totals: z.strictObject({ points: Count, sen: Count }),
   })
   .openapi("PointsLiabilityReport");
@@ -221,7 +237,7 @@ export const PointsDebtReport = z
     asOf: Ranged.asOf,
     customers: Count.openapi({ description: "Customers in Points Debt" }),
     points: Count,
-    sen: Count.openapi({ description: "At RM0.05 a Point" }),
+    sen: Count.openapi({ description: `The Points ${AT_POINT_VALUE}` }),
   })
   .openapi("PointsDebtReport");
 
@@ -299,7 +315,7 @@ export const pointsMonthlyReportRoute = report(
 
 export const pointsLiabilityReportRoute = report(
   "points-liability",
-  "Outstanding Points liability per Company now, at RM0.05 a Point. Owner only.",
+  `Outstanding Points liability per Company now, ${AT_POINT_VALUE}. Owner only.`,
   NoQuery,
   PointsLiabilityReport,
 );
