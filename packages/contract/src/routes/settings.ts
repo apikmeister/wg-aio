@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { SIZE_CLASSES } from "../enums.js";
+import { LANGUAGES, SIZE_CLASSES, TIERS } from "../enums.js";
+import type { Tier } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { Myt } from "../shared.js";
@@ -53,6 +54,10 @@ const ownerReads = {
 
 const TermsText = z.string().trim().min(1).max(5000);
 
+// the same schema under each of these keys, and no others
+const eachOf = <K extends string, S extends z.ZodType>(keys: readonly K[], schema: S) =>
+  z.strictObject(Object.fromEntries(keys.map((k) => [k, schema])) as Record<K, S>);
+
 export const TermsDepositRule = z
   .strictObject({
     refundBeforeCutoff: z.boolean(),
@@ -65,7 +70,7 @@ export const NewBookingTerms = z
   .strictObject({
     // the latest version when the Owner started writing, null for the first; refused if another came since
     replaces: z.number().int().min(1).nullable(),
-    body: z.strictObject({ en: TermsText, ms: TermsText, "zh-CN": TermsText }),
+    body: eachOf(LANGUAGES, TermsText),
     cutoffHours: z.number().int().min(1).max(168),
     depositRule: TermsDepositRule,
   })
@@ -126,9 +131,9 @@ export const TierNumbers = z
   })
   .openapi("TierNumbers");
 
-type Tiers = Record<"silver" | "gold" | "platinum" | "black", z.infer<typeof TierNumbers>>;
+type Tiers = Record<Tier, z.infer<typeof TierNumbers>>;
 const climbs = (t: Tiers, pick: (n: z.infer<typeof TierNumbers>) => number, strictly: boolean) => {
-  const values = [t.silver, t.gold, t.platinum, t.black].map(pick);
+  const values = TIERS.map((tier) => pick(t[tier]));
   return values.every((v, i) => i === 0 || (strictly ? v > values[i - 1]! : v >= values[i - 1]!));
 };
 
@@ -138,8 +143,7 @@ export const ClubSettings = z
       detailingPointsPerRm: whole(100, 1),
       carRmPerPoint: whole(100_000, 1),
     }),
-    tiers: z
-      .strictObject({ silver: TierNumbers, gold: TierNumbers, platinum: TierNumbers, black: TierNumbers })
+    tiers: eachOf(TIERS, TierNumbers)
       .refine((t) => t.silver.threshold === 0, { message: "Silver starts at 0", path: ["silver", "threshold"] })
       .refine((t) => climbs(t, (n) => n.threshold, true), { message: "Each Tier needs more Points than the last" })
       .refine((t) => climbs(t, (n) => n.discountPct, false), { message: "A higher Tier can't give less discount" })
