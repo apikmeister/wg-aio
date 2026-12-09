@@ -2590,7 +2590,8 @@
       "wrong-password": "密码不正确，未作任何更改。",
       "reauth-required": "请重新输入密码，然后保存。",
       "forbidden": "您无权进行此操作，未作任何更改。",
-      "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
+      "conflict": "另一项保存同时进行，未作任何更改；请再次保存。",
+      "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
     },
     "terms": {
       "title": "预约条款",
@@ -2756,10 +2757,7 @@
       "openOn": "{day}营业",
       "opensOn": "{day}开门",
       "closesOn": "{day}关门",
-      "closed": "休息",
-      "problems": {
-        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
-      }
+      "closed": "休息"
     },
     "bays": {
       "table": "{branch}的工位",
@@ -2780,8 +2778,7 @@
       "problems": {
         "bay-in-use": "仍有未来工位时间的工位不能停用或更改类型。请先改约这些预约。未作任何更改。",
         "bay-code-taken": "此分店已有工位使用该代码。未作任何更改。",
-        "unknown-bay": "其中一个工位已不存在。请刷新页面后重试。",
-        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
+        "unknown-bay": "其中一个工位已不存在。请刷新页面后重试。"
       }
     },
     "branchServices": {
@@ -2789,8 +2786,7 @@
       "empty": "目前没有服务。",
       "problems": {
         "service-in-use": "仍有未来预约使用您取消的服务。请保留至这些预约完成。未作任何更改。",
-        "unknown-service": "其中一项服务已不存在。请刷新页面后重试。",
-        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
+        "unknown-service": "其中一项服务已不存在。请刷新页面后重试。"
       }
     },
     "careReminder": {
@@ -2840,9 +2836,8 @@
       "saveHolidays": "保存公共假期",
       "saveBranch": "保存{branch}休息日",
       "problems": {
-        "already-closed": "此分店当天已休息。未作任何更改。",
+        "already-closed": "那里当天已是休息日。未作任何更改。",
         "past-date": "该日期已过去。已过去的日期不能添加或更改。未作任何更改。",
-        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。",
         "not-found": "该分店已不存在。请刷新页面后重试。"
       },
       "removeShort": "删除"

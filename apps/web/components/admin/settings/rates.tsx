@@ -9,22 +9,18 @@ import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { rmInput, toSen } from "@/lib/format";
-import { AreaSave, AreaScreen, CellField, ScrollTable, td, th, useNamed, wholeNumber } from "./area";
+import { numberOf, rmInput, senOf } from "@/lib/format";
+import { AreaSave, AreaScreen, CellField, ScrollTable, td, th, useNamed } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Prices = Json<"/api/admin/settings/prices", "get">;
 type Durations = Json<"/api/admin/settings/durations", "get">;
 type Service = Prices["services"][number];
 type SizeClass = Prices["rates"][number]["sizeClass"];
-type Saving = { error: unknown; isPending: boolean; isSuccess: boolean };
 
 const SIZES: SizeClass[] = ["S", "M", "L", "XL"];
 const PRICES_KEY = ["admin", "settings", "prices"] as const;
 const DURATIONS_KEY = ["admin", "settings", "durations"] as const;
-
-// a missing or mistyped price goes as null, for the server to refuse by name
-const senOf = (text: string) => toSen(text) ?? Number.NaN;
 
 export function PricesSettings() {
   const query = useQuery({ queryKey: PRICES_KEY, queryFn: () => dataOrThrow(api.GET("/api/admin/settings/prices")) });
@@ -113,7 +109,7 @@ function DurationsForm({ view }: { view: Durations }) {
     mutationFn: (sent: string[]) =>
       dataOrThrow(
         api.PUT("/api/admin/settings/durations", {
-          body: { rates: view.rates.map((r, i) => ({ ...r, durationMin: wholeNumber(sent[i] ?? "") })) },
+          body: { rates: view.rates.map((r, i) => ({ ...r, durationMin: numberOf(sent[i] ?? "") })) },
         }),
       ),
     onSuccess: (saved) => {
@@ -138,7 +134,7 @@ function DurationsForm({ view }: { view: Durations }) {
         )}
         step={1}
       />
-      <AreaSave area="durations" saving={save as Saving} />
+      <AreaSave area="durations" saving={save} />
     </form>
   );
 }

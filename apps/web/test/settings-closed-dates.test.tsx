@@ -144,7 +144,7 @@ describe("Closed dates for the Owner", () => {
   });
 
   it.each([
-    ["already-closed", "That day is already closed for this Branch. Nothing changed."],
+    ["already-closed", "That day is already closed there. Nothing changed."],
     ["past-date", "That day has gone by. Days gone by can't be added or changed. Nothing changed."],
   ])("says why the server refused with %s", async (slug, words) => {
     backend.on(BRANCH, problemReply(slug, 422));

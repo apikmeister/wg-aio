@@ -12,6 +12,7 @@ import { SuccessBox } from "@/components/success-box";
 import { problemFields } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import type { Named } from "@/lib/club";
+import type { Locale } from "@/lib/prefs";
 
 export const AREAS = [
   { key: "prices", href: "/settings/prices" },
@@ -26,8 +27,15 @@ export const AREAS = [
 
 export type AreaKey = (typeof AREAS)[number]["key"];
 
-// anything that isn't a number goes as null, for the server to refuse by name
-export const wholeNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
+export type Words = Record<Locale, string>;
+export const NO_WORDS: Words = { en: "", ms: "", "zh-CN": "" };
+
+// English always; another language only once it has words
+export const textOf = (words: Words) => ({
+  en: words.en,
+  ...(words.ms ? { ms: words.ms } : {}),
+  ...(words["zh-CN"] ? { "zh-CN": words["zh-CN"] } : {}),
+});
 
 // one row of a table changed, the rest kept
 export const updateAt = <T,>(all: T[], i: number, next: Partial<T>) =>
@@ -90,17 +98,15 @@ export function AreaSave({
   area,
   saving,
   label,
-  texts,
 }: {
   area: AreaKey;
   saving: { error: unknown; isPending: boolean; isSuccess: boolean };
   label?: string | undefined;
-  texts?: Record<string, string>;
 }) {
   const t = useTranslations("settings");
   return (
     <div className="flex flex-col gap-4 border-t border-separator pt-4">
-      <ScreenProblem error={saving.error} messages={[`settings.${area}`, "settings"]} texts={texts ?? {}} />
+      <ScreenProblem error={saving.error} messages={[`settings.${area}`, "settings"]} />
       {saving.isSuccess && (
         <SuccessBox title={t("saved")}>
           <p className="text-sm">{t("savedBody")}</p>

@@ -2590,7 +2590,8 @@
       "wrong-password": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
       "reauth-required": "Masukkan kata laluan anda sekali lagi, kemudian simpan.",
       "forbidden": "Anda tiada akses untuk ini. Tiada apa yang berubah.",
-      "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi."
+      "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi.",
+      "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
     },
     "terms": {
       "title": "Terma Tempahan",
@@ -2756,10 +2757,7 @@
       "openOn": "Buka pada {day}",
       "opensOn": "Dibuka pada {day}",
       "closesOn": "Ditutup pada {day}",
-      "closed": "Tutup",
-      "problems": {
-        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
-      }
+      "closed": "Tutup"
     },
     "bays": {
       "table": "Bay di {branch}",
@@ -2780,8 +2778,7 @@
       "problems": {
         "bay-in-use": "Bay yang masih ada masa Bay akan datang tidak boleh dinyahaktifkan atau ditukar jenis. Pindahkan Tempahan itu dahulu. Tiada apa yang berubah.",
         "bay-code-taken": "Bay lain di Cawangan ini sudah menggunakan kod itu. Tiada apa yang berubah.",
-        "unknown-bay": "Salah satu Bay ini sudah tiada. Muat semula halaman dan cuba lagi.",
-        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
+        "unknown-bay": "Salah satu Bay ini sudah tiada. Muat semula halaman dan cuba lagi."
       }
     },
     "branchServices": {
@@ -2789,8 +2786,7 @@
       "empty": "Belum ada Perkhidmatan.",
       "problems": {
         "service-in-use": "Ada Tempahan akan datang yang masih menggunakan Perkhidmatan yang anda buang. Kekalkannya sehingga Tempahan itu selesai. Tiada apa yang berubah.",
-        "unknown-service": "Salah satu Perkhidmatan ini sudah tiada. Muat semula halaman dan cuba lagi.",
-        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
+        "unknown-service": "Salah satu Perkhidmatan ini sudah tiada. Muat semula halaman dan cuba lagi."
       }
     },
     "careReminder": {
@@ -2840,9 +2836,8 @@
       "saveHolidays": "Simpan cuti umum",
       "saveBranch": "Simpan tarikh tutup {branch}",
       "problems": {
-        "already-closed": "Hari itu sudah ditutup untuk Cawangan ini. Tiada apa yang berubah.",
+        "already-closed": "Hari itu sudah ditutup di situ. Tiada apa yang berubah.",
         "past-date": "Hari itu sudah berlalu. Hari yang sudah berlalu tidak boleh ditambah atau diubah. Tiada apa yang berubah.",
-        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi.",
         "not-found": "Cawangan itu sudah tiada. Muat semula halaman dan cuba lagi."
       },
       "removeShort": "Buang"

@@ -6,7 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
-import { AreaSave, AreaScreen, CellField, wholeNumber } from "./area";
+import { numberOf } from "@/lib/format";
+import { AreaSave, AreaScreen, CellField } from "./area";
 
 const KEY = ["admin", "settings", "care-reminder"] as const;
 
@@ -35,7 +36,7 @@ function CareReminderForm({ months }: { months: number }) {
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(wholeNumber(value));
+    save.mutate(numberOf(value));
   };
 
   return (

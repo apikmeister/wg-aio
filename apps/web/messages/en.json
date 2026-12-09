@@ -2589,7 +2589,8 @@
       "wrong-password": "That isn't your password. Nothing changed.",
       "reauth-required": "Enter your password again, then save.",
       "forbidden": "You don't have access to this. Nothing changed.",
-      "conflict": "Another save got in the way. Nothing changed; save again."
+      "conflict": "Another save got in the way. Nothing changed; save again.",
+      "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
     },
     "terms": {
       "title": "Booking Terms",
@@ -2755,10 +2756,7 @@
       "openOn": "Open on {day}",
       "opensOn": "Opens on {day}",
       "closesOn": "Closes on {day}",
-      "closed": "Closed",
-      "problems": {
-        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
-      }
+      "closed": "Closed"
     },
     "bays": {
       "table": "Bays at {branch}",
@@ -2779,8 +2777,7 @@
       "problems": {
         "bay-in-use": "A Bay with Bay time to come can't be deactivated or change type. Move those Bookings first. Nothing changed.",
         "bay-code-taken": "Another Bay at this Branch already has that code. Nothing changed.",
-        "unknown-bay": "One of these Bays isn't there any more. Reload the page and try again.",
-        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
+        "unknown-bay": "One of these Bays isn't there any more. Reload the page and try again."
       }
     },
     "branchServices": {
@@ -2788,8 +2785,7 @@
       "empty": "No Services yet.",
       "problems": {
         "service-in-use": "A Booking to come still has a Service you took off. Keep it until those Bookings are done. Nothing changed.",
-        "unknown-service": "One of these Services isn't there any more. Reload the page and try again.",
-        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
+        "unknown-service": "One of these Services isn't there any more. Reload the page and try again."
       }
     },
     "careReminder": {
@@ -2839,9 +2835,8 @@
       "saveHolidays": "Save public holidays",
       "saveBranch": "Save {branch} closed dates",
       "problems": {
-        "already-closed": "That day is already closed for this Branch. Nothing changed.",
+        "already-closed": "That day is already closed there. Nothing changed.",
         "past-date": "That day has gone by. Days gone by can't be added or changed. Nothing changed.",
-        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again.",
         "not-found": "That Branch isn't there any more. Reload the page and try again."
       },
       "removeShort": "Remove"

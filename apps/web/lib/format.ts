@@ -60,3 +60,7 @@ export const toSen = (rm: string) => (/^\d{1,7}(\.\d{1,2})?$/.test(rm.trim()) ? 
 
 // and back, for filling a field with what the server says
 export const rmInput = (sen: number) => (sen / 100).toFixed(2);
+
+// a form field as sent: anything that isn't a number goes as null, for the server to refuse by name
+export const numberOf = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
+export const senOf = (rm: string) => toSen(rm) ?? Number.NaN;

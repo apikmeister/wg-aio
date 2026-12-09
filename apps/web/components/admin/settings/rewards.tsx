@@ -10,16 +10,16 @@ import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { COMPANIES } from "@/lib/companies";
-import { rmInput, toSen } from "@/lib/format";
+import { numberOf, rmInput, senOf } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
-import { AreaSave, AreaScreen, CellField, CellSelect, TickBox, useNamed, wholeNumber } from "./area";
+import { AreaSave, AreaScreen, CellField, CellSelect, NO_WORDS, TickBox, textOf, updateAt, useNamed } from "./area";
+import type { Words } from "./area";
 
 type View = Json<"/api/admin/settings/rewards", "get">;
 type Row = components["schemas"]["RewardRow"];
 type Company = Row["company"];
-type Words = Record<Locale, string>;
 type Draft = {
   id: string | null;
   company: Company;
@@ -39,12 +39,6 @@ const KEY = ["admin", "settings", "rewards"] as const;
 const COMPANY_NAMES: Record<Company, string> = { wg_detailing: COMPANIES[0], wg_automotives: COMPANIES[1] };
 
 const wordsOf = (text: Row["name"]): Words => ({ en: text.en, ms: text.ms ?? "", "zh-CN": text["zh-CN"] ?? "" });
-// English always; another language only once it has words
-const textOf = (words: Words) => ({
-  en: words.en,
-  ...(words.ms ? { ms: words.ms } : {}),
-  ...(words["zh-CN"] ? { "zh-CN": words["zh-CN"] } : {}),
-});
 
 const draftOf = (r: Row, services: View["services"]): Draft => ({
   id: r.id,
@@ -63,8 +57,8 @@ const editOf = (d: Draft): Edit => ({
   company: d.company,
   name: textOf(d.name),
   description: textOf(d.description),
-  pointsCost: wholeNumber(d.points),
-  covers: d.covers === "value" ? { valueSen: toSen(d.valueRm) ?? Number.NaN } : { serviceId: d.serviceId },
+  pointsCost: numberOf(d.points),
+  covers: d.covers === "value" ? { valueSen: senOf(d.valueRm) } : { serviceId: d.serviceId },
   active: d.active,
 });
 
@@ -87,8 +81,8 @@ function RewardsForm({ view }: { view: View }) {
       dataOrThrow(api.PUT("/api/admin/settings/rewards", { body: { rewards: sent as Sent } })),
     onSuccess: (saved) => {
       setDrafts(saved.rewards.map((r) => draftOf(r, view.services)));
-      void queryClient.invalidateQueries({ queryKey: KEY });
       // whether a Voucher has been got from each comes from the server
+      void queryClient.invalidateQueries({ queryKey: KEY });
     },
   });
 
@@ -103,16 +97,15 @@ function RewardsForm({ view }: { view: View }) {
   );
   const invalid = problemFields(save.error, known);
 
-  const change = (i: number, next: Partial<Draft>) =>
-    setDrafts((all) => all.map((d, j) => (j === i ? { ...d, ...next } : d)));
+  const change = (i: number, next: Partial<Draft>) => setDrafts((all) => updateAt(all, i, next));
   const add = () =>
     setDrafts((all) => [
       ...all,
       {
         id: null,
         company: "wg_detailing",
-        name: { en: "", ms: "", "zh-CN": "" },
-        description: { en: "", ms: "", "zh-CN": "" },
+        name: NO_WORDS,
+        description: NO_WORDS,
         points: "",
         covers: "value",
         valueRm: "",
