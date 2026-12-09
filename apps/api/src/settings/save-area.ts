@@ -9,13 +9,15 @@ import { commitOrRefuse } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 
 type Snapshot = Record<string, unknown>;
-export type Area = { name: string; needsPassword: boolean; refreshes: DataSet[] };
+// a Branch's own area, such as its closed dates, names the Branch
+export type Area = { name: string; needsPassword: boolean; refreshes: DataSet[]; branchId?: string };
 type Change<T> = (
   tx: Writer,
   actorId: string,
 ) => Promise<{ saved: T; changed: { before: Snapshot | null; after: Snapshot } | null }>;
 
-const areaEditor = (c: Context<AppEnv>, area: Area) => permittedActor(c, "settings.edit", { setting: area.name });
+const areaEditor = (c: Context<AppEnv>, area: Area) =>
+  permittedActor(c, "settings.edit", { setting: area.name, ...(area.branchId ? { branchId: area.branchId } : {}) });
 
 // the Owner may read any settings area they may edit
 export function mayReadArea(c: Context<AppEnv>, area: Area) {
@@ -29,7 +31,7 @@ export async function saveArea<T>(c: Context<AppEnv>, deps: Deps, area: Area, ch
   if (area.needsPassword && !recentlyReauthed(c.get("auth").reauthAt, deps.clock.realNow())) {
     return { refused: problem(c, 403, "reauth-required") };
   }
-  const record = actorAudit(c, deps.audit, { branchId: null, customerId: null });
+  const record = actorAudit(c, deps.audit, { branchId: area.branchId ?? null, customerId: null });
   const result = await commitOrRefuse(
     deps.db,
     async (tx) => {

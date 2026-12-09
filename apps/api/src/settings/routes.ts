@@ -6,18 +6,29 @@ import type { PriceRate } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { service, serviceRate } from "../db/schema/index.js";
 import { Conflict } from "../jobs/change.js";
+import { baySettingsRoutes } from "./bays.js";
 import { bookingTermsRoutes } from "./booking-terms.js";
+import { branchHoursRoutes } from "./branch-hours.js";
+import { branchServicesRoutes } from "./branch-services.js";
+import { careReminderRoutes } from "./care-reminder.js";
+import { closedDatesRoutes } from "./closed-dates.js";
 import { clubSettingsRoutes } from "./club.js";
+import { PRICES, rateSettingsRoutes } from "./rates.js";
+import { rewardSettingsRoutes } from "./rewards.js";
 import { saveArea } from "./save-area.js";
-import type { Area } from "./save-area.js";
 
 type Rate = z.infer<typeof PriceRate>;
-
-const PRICES: Area = { name: "prices", needsPassword: true, refreshes: ["prices"] };
 
 export function settingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   bookingTermsRoutes(app, deps);
   clubSettingsRoutes(app, deps);
+  rateSettingsRoutes(app, deps);
+  branchHoursRoutes(app, deps);
+  closedDatesRoutes(app, deps);
+  baySettingsRoutes(app, deps);
+  branchServicesRoutes(app, deps);
+  careReminderRoutes(app, deps);
+  rewardSettingsRoutes(app, deps);
 
   // Bookings carry their own line prices, so they keep what they were made at
   app.openapi(pricesSettingRoute, async (c) => {

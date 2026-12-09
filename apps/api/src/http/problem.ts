@@ -95,7 +95,14 @@ export type ProblemSlug =
   | "not-rolled-up"
   | "current-password-required"
   | "same-phone"
-  | "phone-taken";
+  | "phone-taken"
+  | "unknown-service"
+  | "unknown-reward"
+  | "unknown-bay"
+  | "bay-code-taken"
+  | "bay-in-use"
+  | "service-in-use"
+  | "already-closed";
 
 type Extra = {
   errors?: { path: string; message: string }[];
