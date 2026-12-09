@@ -5515,7 +5515,7 @@
         ],
         "additionalProperties": false
       },
-      "ClubPasswordBody": {
+      "PasswordChangeBody": {
         "type": "object",
         "properties": {
           "currentPassword": {
@@ -5596,7 +5596,7 @@
           "sessions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ClubSession"
+              "$ref": "#/components/schemas/LoginSession"
             },
             "description": "Active Member App sessions, newest first"
           }
@@ -5613,7 +5613,7 @@
         ],
         "additionalProperties": false
       },
-      "ClubSession": {
+      "LoginSession": {
         "type": "object",
         "properties": {
           "id": {
@@ -13661,26 +13661,6 @@
           "additionalProperties": false
         }
       },
-      "PasswordChangeBody": {
-        "type": "object",
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "newPassword": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          }
-        },
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ],
-        "additionalProperties": false
-      },
       "StaffProfile": {
         "type": "object",
         "properties": {
@@ -13706,7 +13686,7 @@
           "sessions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StaffSession"
+              "$ref": "#/components/schemas/LoginSession"
             },
             "description": "Active Admin Portal sessions, newest first"
           }
@@ -13715,44 +13695,6 @@
           "me",
           "managerPin",
           "sessions"
-        ],
-        "additionalProperties": false
-      },
-      "StaffSession": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "device": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The browser's user agent, as it signed in"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "lastSeenAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "current": {
-            "type": "boolean",
-            "description": "The session making this request"
-          }
-        },
-        "required": [
-          "id",
-          "device",
-          "createdAt",
-          "lastSeenAt",
-          "current"
         ],
         "additionalProperties": false
       },
@@ -19659,7 +19601,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClubPasswordBody"
+                "$ref": "#/components/schemas/PasswordChangeBody"
               }
             }
           }
@@ -27410,7 +27352,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, or the current password is wrong",
+            "description": "Not the admin site, or the current password is missing or wrong",
             "content": {
               "application/problem+json": {
                 "schema": {

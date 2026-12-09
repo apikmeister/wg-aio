@@ -249,7 +249,10 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   app.openapi(adminReauthRoute, async (c) => {
     const auth = c.get("auth");
-    const checked = await checkOwnPassword(kit, c, auth.login, c.req.valid("json").password, "auth.reauth_failed");
+    const { password } = c.req.valid("json");
+    const checked = await checkOwnPassword(kit, c, auth.login, password, "auth.reauth_failed", {
+      branchId: auth.login.staffBranchId,
+    });
     if (checked.result === "locked") {
       return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
     }

@@ -2,21 +2,12 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { customerRefusals, IdParams, Myt } from "../shared.js";
+import { customerRefusals, IdParams } from "../shared.js";
 import { Email, Me, OtpSent, Phone } from "./auth.js";
+import { LoginSession, PasswordChangeBody } from "./profile.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Password = z.string().min(1).max(256);
-
-export const ClubSession = z
-  .strictObject({
-    id: z.uuid(),
-    device: z.string().nullable().openapi({ description: "The browser's user agent, as it signed in" }),
-    createdAt: Myt,
-    lastSeenAt: Myt,
-    current: z.boolean().openapi({ description: "The session making this request" }),
-  })
-  .openapi("ClubSession");
 
 export const ClubProfile = z
   .strictObject({
@@ -30,7 +21,7 @@ export const ClubProfile = z
       .openapi({ description: "Only a verified email signs in with a password" }),
     pendingEmail: Email.nullable().openapi({ description: "An email added but not yet verified from its link" }),
     hasPassword: z.boolean(),
-    sessions: z.array(ClubSession).openapi({ description: "Active Member App sessions, newest first" }),
+    sessions: z.array(LoginSession).openapi({ description: "Active Member App sessions, newest first" }),
   })
   .openapi("ClubProfile");
 
@@ -75,19 +66,12 @@ export const clubSessionRevokeRoute = createRoute({
   },
 });
 
-export const ClubPasswordBody = z
-  .strictObject({
-    currentPassword: Password.optional().openapi({ description: "Needed once a password is set" }),
-    newPassword: Password,
-  })
-  .openapi("ClubPasswordBody");
-
 export const clubPasswordRoute = createRoute({
   method: "put",
   path: "/api/club/profile/password",
   summary: "Set a first password, or change it with the current one. Ends every other session of this Login.",
   security: [{ apiKey: [] }],
-  request: { body: jsonBody(ClubPasswordBody) },
+  request: { body: jsonBody(PasswordChangeBody) },
   responses: {
     204: { description: "Password saved" },
     ...customerRefusals,

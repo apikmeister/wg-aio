@@ -17,9 +17,9 @@ import type { Rule } from "../auth/limits.js";
 import { meFor } from "../auth/logins.js";
 import { createOtpStore } from "../auth/otp.js";
 import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
-import { hashPassword, passwordProblem } from "../auth/password.js";
-import { checkOwnPassword, refusePassword } from "../auth/password-check.js";
-import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
+import { endOwnSession, ownSessions, saveOwnPassword } from "../auth/own-login.js";
+import { refusePassword } from "../auth/password-check.js";
+import { revokeSessions } from "../auth/sessions.js";
 import { newOtpCode } from "../auth/tokens.js";
 import type { Config } from "../config.js";
 import { isUniqueViolation } from "../db/errors.js";
@@ -27,7 +27,7 @@ import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
 import { maskPhone } from "../phone.js";
-import { HOUR, mytIso } from "../time.js";
+import { HOUR } from "../time.js";
 import { mayEdit, memberCustomerId } from "./member.js";
 
 type Ctx = Context<AppEnv>;
@@ -50,7 +50,6 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       .from(customer)
       .where(eq(customer.id, memberCustomerId(c)));
     const [row] = await db.select().from(login).where(eq(login.id, auth.login.id));
-    const sessions = await activeSessions(db, row!.id, "club", clock.realNow());
     return {
       me: meFor(row!, "club"),
       name: me!.name,
@@ -59,13 +58,7 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       email: row!.email ? { address: row!.email, verified: row!.emailVerifiedAt !== null } : null,
       pendingEmail: await pendingEmail(db, row!.id, clock.realNow()),
       hasPassword: row!.passwordHash !== null,
-      sessions: sessions.map((s) => ({
-        id: s.id,
-        device: s.userAgent,
-        createdAt: mytIso(s.createdAt),
-        lastSeenAt: mytIso(s.lastSeenAt),
-        current: s.id === auth.sessionId,
-      })),
+      sessions: await ownSessions(kit, c),
     };
   }
 
@@ -100,67 +93,12 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
 
   app.openapi(clubSessionRevokeRoute, async (c) => {
     if (!mayEdit(c)) return problem(c, 404, "not-found");
-    const auth = c.get("auth");
-    const { id } = c.req.valid("param");
-    const now = clock.realNow();
-    // another Login's session, or one already over, looks the same as one that isn't there
-    const active = await activeSessions(db, auth.login.id, "club", now);
-    if (!active.some((s) => s.id === id)) return problem(c, 404, "not-found");
-    const count = await revokeSessions(db, auth.login.id, now, { site: "club", onlyId: id });
-    if (count === 0) return problem(c, 404, "not-found");
-
-    if (id === auth.sessionId) clearSessionCookie(c);
-    await audit.write(
-      {
-        action: "auth.sessions_revoked",
-        actorLoginId: auth.login.id,
-        customerId: memberCustomerId(c),
-        targetType: "session",
-        targetId: id,
-        after: { count, reason: "one_session" },
-      },
-      auditCtx(c),
-    );
-    return c.body(null, 204);
+    return endOwnSession(kit, c, c.req.valid("param").id, { customerId: memberCustomerId(c) });
   });
 
-  // a Customer signed in by code sets a first password freely; after that the current one is needed
   app.openapi(clubPasswordRoute, async (c) => {
     if (!mayEdit(c)) return problem(c, 404, "not-found");
-    const auth = c.get("auth");
-    const { currentPassword, newPassword } = c.req.valid("json");
-    const [row] = await db.select().from(login).where(eq(login.id, auth.login.id));
-    const first = row!.passwordHash === null;
-    if (!first) {
-      // 403, not 401: the web client reads a 401 as signed out
-      if (currentPassword === undefined) return problem(c, 403, "current-password-required");
-      const checked = await checkOwnPassword(kit, c, row!, currentPassword, "auth.password_change_failed");
-      if (checked.result === "locked") {
-        return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
-      }
-      if (checked.result === "wrong") return problem(c, 403, "wrong-password");
-    }
-    const weak = passwordProblem(newPassword);
-    if (weak) return problem(c, 400, "weak-password", { errors: [{ path: "newPassword", message: weak }] });
-
-    const passwordHash = await hashPassword(newPassword);
-    await db.transaction(async (tx) => {
-      await tx.update(login).set({ passwordHash }).where(eq(login.id, row!.id));
-      const count = await revokeSessions(tx, row!.id, clock.realNow(), { exceptId: auth.sessionId });
-      await audit.write(
-        {
-          action: first ? "auth.password_set" : "auth.password_changed",
-          actorLoginId: row!.id,
-          customerId: memberCustomerId(c),
-          targetType: "login",
-          targetId: row!.id,
-          after: { sessionsRevoked: count },
-        },
-        auditCtx(c),
-        tx,
-      );
-    });
-    return c.body(null, 204);
+    return saveOwnPassword(kit, c, c.req.valid("json"), { customerId: memberCustomerId(c) });
   });
 
   // whether the number is free is only said once the code proves the caller holds it
@@ -240,7 +178,7 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     const signedIn = c.get("auth").login;
     // the email is how Forgot resets the password, so it never moves on a session alone
     if (signedIn.passwordHash) {
-      const refused = await refusePassword(kit, c, password);
+      const refused = await refusePassword(kit, c, password, { customerId: memberCustomerId(c) });
       if (refused) return refused;
     }
 

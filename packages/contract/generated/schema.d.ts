@@ -5073,7 +5073,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ClubPasswordBody"];
+                    "application/json": components["schemas"]["PasswordChangeBody"];
                 };
             };
             responses: {
@@ -12907,7 +12907,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, or the current password is wrong */
+                /** @description Not the admin site, or the current password is missing or wrong */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -15376,7 +15376,7 @@ export interface components {
         OtpRequestBody: {
             phone: components["schemas"]["Phone"];
         };
-        ClubPasswordBody: {
+        PasswordChangeBody: {
             /** @description Needed once a password is set */
             currentPassword?: string;
             newPassword: string;
@@ -15398,9 +15398,9 @@ export interface components {
             pendingEmail: components["schemas"]["Email"] & (string | null);
             hasPassword: boolean;
             /** @description Active Member App sessions, newest first */
-            sessions: components["schemas"]["ClubSession"][];
+            sessions: components["schemas"]["LoginSession"][];
         };
-        ClubSession: {
+        LoginSession: {
             /** Format: uuid */
             id: string;
             /** @description The browser's user agent, as it signed in */
@@ -17436,10 +17436,6 @@ export interface components {
             role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
             needsBranch: boolean;
         }[];
-        PasswordChangeBody: {
-            currentPassword: string;
-            newPassword: string;
-        };
         StaffProfile: {
             me: components["schemas"]["Me"];
             /** @description Null for a role that never holds a Manager PIN */
@@ -17447,25 +17443,7 @@ export interface components {
                 set: boolean;
             } | null;
             /** @description Active Admin Portal sessions, newest first */
-            sessions: components["schemas"]["StaffSession"][];
-        };
-        StaffSession: {
-            /** Format: uuid */
-            id: string;
-            /** @description The browser's user agent, as it signed in */
-            device: string | null;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            lastSeenAt: string;
-            /** @description The session making this request */
-            current: boolean;
+            sessions: components["schemas"]["LoginSession"][];
         };
         StaffMemberRead: {
             member: components["schemas"]["StaffMember"];
