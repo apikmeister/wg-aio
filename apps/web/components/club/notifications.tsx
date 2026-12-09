@@ -148,7 +148,7 @@ function Row({
           {href && (
             <Link
               href={href}
-              onClick={unread ? onRead : undefined}
+              {...(unread ? { onClick: onRead } : {})}
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("open")}
