@@ -1,6 +1,15 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { dashboardRoute, noShowsReportRoute, paymentsReportRoute, takingsRoute } from "@wg/contract";
+import {
+  crossCompanyReportRoute,
+  dashboardRoute,
+  noShowsReportRoute,
+  paymentsReportRoute,
+  pointsDebtReportRoute,
+  pointsLiabilityReportRoute,
+  pointsMonthlyReportRoute,
+  takingsRoute,
+} from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { problem } from "../http/problem.js";
@@ -8,6 +17,7 @@ import { mytDay } from "../time.js";
 import { readDashboard } from "./dashboard.js";
 import { readNoShowsReport } from "./no-shows.js";
 import { readPaymentsReport } from "./payments.js";
+import { readCrossCompany, readPointsDebt, readPointsLiability, readPointsMonthly } from "./points.js";
 import { readTakings } from "./takings.js";
 
 export function reportRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "db" | "clock">) {
@@ -49,5 +59,29 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "db" | "
     const report = await readNoShowsReport(deps.db, { from, to, today: mytDay(now) }, branchId, now);
     if (!report) return problem(c, 404, "not-found");
     return c.json(report, 200);
+  });
+
+  // Points are owed by a Company, not a Branch, so these are the Owner's
+  app.openapi(crossCompanyReportRoute, async (c) => {
+    if (!allowed(c, "crossCompany")) return problem(c, 403, "forbidden");
+    const { from, to } = c.req.valid("query");
+    const now = await deps.clock.now();
+    return c.json(await readCrossCompany(deps.db, { from, to, today: mytDay(now) }, now), 200);
+  });
+
+  app.openapi(pointsMonthlyReportRoute, async (c) => {
+    if (!allowed(c, "pointsMonthly")) return problem(c, 403, "forbidden");
+    const now = await deps.clock.now();
+    return c.json(await readPointsMonthly(deps.db, c.req.valid("query"), mytDay(now), now), 200);
+  });
+
+  app.openapi(pointsLiabilityReportRoute, async (c) => {
+    if (!allowed(c, "pointsLiability")) return problem(c, 403, "forbidden");
+    return c.json(await readPointsLiability(deps.db, await deps.clock.now()), 200);
+  });
+
+  app.openapi(pointsDebtReportRoute, async (c) => {
+    if (!allowed(c, "pointsDebt")) return problem(c, 403, "forbidden");
+    return c.json(await readPointsDebt(deps.db, await deps.clock.now()), 200);
   });
 }

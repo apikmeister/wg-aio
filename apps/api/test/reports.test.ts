@@ -102,6 +102,58 @@ async function noShow(local: string, branchId: string, deposit: "kept" | "refund
   });
 }
 
+// one Member's Points over November and December, two Customers in Points Debt, and a Lot still pending
+async function pointsStory() {
+  const member = await makeCustomer(pg.db);
+  const [detailingLot, automotivesLot] = (await giveLots(member.id, [
+    { points: 1000, expires: "2028-06-01" },
+    { points: 400, expires: "2028-06-01", company: ids.automotives },
+  ])) as [string, string];
+  await giveLots((await makeCustomer(pg.db)).id, [{ points: 200, expires: "2028-01-01", status: "pending" }]);
+  await makeCustomer(pg.db, { pointsBalance: -150 });
+  await makeCustomer(pg.db, { pointsBalance: -50 });
+
+  let balance = 0;
+  const move = async (
+    local: string,
+    type: "earn" | "spend" | "expire" | "clawback" | "adjust",
+    category: (typeof s.pointsMovement.$inferInsert)["category"],
+    points: number,
+    at: { company: string; branch: string | null; lot?: string },
+  ) => {
+    balance += points;
+    const [m] = await pg.db
+      .insert(s.pointsMovement)
+      .values({
+        customerId: member.id,
+        type,
+        category,
+        points,
+        balanceAfter: balance,
+        companyId: at.company,
+        branchId: at.branch,
+        at: new Date(myt(local)),
+        sourceKey: sourceKey(),
+      })
+      .returning();
+    if (at.lot) await pg.db.insert(s.pointsMovementLot).values({ movementId: m!.id, lotId: at.lot, points });
+  };
+  const detailing = { company: ids.detailing, branch: ids.branch };
+  await move("2026-11-05 10:00", "earn", "job_payment", 500, detailing);
+  await move("2026-11-20 00:05", "expire", "scheduled_expiry", -100, { company: ids.detailing, branch: null });
+  await move("2026-12-11 12:00", "earn", "job_payment", 300, detailing);
+  // Wheelersgate Automotives Points spent on detailing
+  await move("2026-12-11 13:00", "spend", "detailing_checkout", -200, { ...detailing, lot: automotivesLot });
+  await move("2026-12-11 14:00", "clawback", "job_refund", -50, detailing);
+  // and today WG Detailing Points off a car
+  await move("2026-12-12 10:30", "spend", "car_purchase_discount", -120, {
+    company: ids.automotives,
+    branch: null,
+    lot: detailingLot,
+  });
+  await move("2026-12-12 10:45", "adjust", "goodwill", 40, detailing);
+}
+
 // the mock refund of a collected Job, back to the card it came from
 async function refund(of: Paid & { jobId: string }, amountSen: number, local: string) {
   const [row] = await pg.db
@@ -162,6 +214,7 @@ beforeAll(async () => {
   await noShow("2026-12-11 10:00", ids.branch, "kept");
   await noShow("2026-12-11 14:00", ids.branch, null);
   await noShow("2026-12-12 09:00", ids.otherBranch, "refunded");
+  await pointsStory();
 
   // overnight, the finished days are rolled up
   await clockAt("2026-12-12 08:00");
@@ -545,6 +598,112 @@ describe("who sees the Branch Reports", () => {
         expect(res.status, `${name}?${query}`).toBe(400);
         expect(await problemType(res)).toBe("/problems/validation");
       }
+    }
+  });
+});
+
+const company = (id: string, code: string) => expect.objectContaining({ id, code });
+
+describe("WG Club Reports", () => {
+  it("shows Points spent across the Companies both ways, worth RM0.05 each", async () => {
+    const r = await read<{ live: boolean; flows: Json[] }>(`/api/admin/reports/cross-company?from=2026-12-01&to=2026-12-12`);
+    expect(r.live).toBe(true);
+    expect(r.flows).toEqual([
+      {
+        from: company(ids.automotives, "wg_automotives"),
+        to: company(ids.detailing, "wg_detailing"),
+        points: 200,
+        sen: 10 * RM,
+      },
+      {
+        from: company(ids.detailing, "wg_detailing"),
+        to: company(ids.automotives, "wg_automotives"),
+        points: 120,
+        sen: 6 * RM,
+      },
+    ]);
+    const past = await read<{ flows: { points: number }[] }>(
+      `/api/admin/reports/cross-company?from=2026-12-01&to=2026-12-11`,
+    );
+    expect(past.flows.map((f) => f.points)).toEqual([200, 0]);
+  });
+
+  it("shows the Points issued, spent, expired and clawed back each month", async () => {
+    const r = await read(`/api/admin/reports/points-monthly?from=2026-10&to=2026-12`);
+    expect(r).toEqual({
+      from: "2026-10",
+      to: "2026-12",
+      asOf: "2026-12-12T12:00:00+08:00",
+      live: true,
+      months: [
+        { month: "2026-10", issued: 0, spent: 0, expired: 0, clawedBack: 0 },
+        { month: "2026-11", issued: 500, spent: 0, expired: 100, clawedBack: 0 },
+        // 300 earned and 40 given today; 200 spent on the 11th and 120 today
+        { month: "2026-12", issued: 340, spent: 320, expired: 0, clawedBack: 50 },
+      ],
+      totals: { issued: 840, spent: 320, expired: 100, clawedBack: 50 },
+    });
+    const past = await read<{ live: boolean }>(`/api/admin/reports/points-monthly?from=2026-11&to=2026-11`);
+    expect(past.live).toBe(false);
+  });
+
+  it("owes each Company's unspent Points, pending ones included, at RM0.05 each", async () => {
+    const r = await read(`/api/admin/reports/points-liability`);
+    expect(r).toEqual({
+      asOf: "2026-12-12T12:00:00+08:00",
+      companies: [
+        { company: company(ids.automotives, "wg_automotives"), points: 400, sen: 20 * RM },
+        { company: company(ids.detailing, "wg_detailing"), points: 1200, sen: 60 * RM },
+      ],
+      totals: { points: 1600, sen: 80 * RM },
+    });
+  });
+
+  it("totals the Points Debt outstanding", async () => {
+    expect(await read(`/api/admin/reports/points-debt`)).toEqual({
+      asOf: "2026-12-12T12:00:00+08:00",
+      customers: 2,
+      points: 200,
+      sen: 10 * RM,
+    });
+  });
+
+  const groupReports = [
+    "cross-company?from=2026-12-01&to=2026-12-12",
+    "points-monthly?from=2026-11&to=2026-12",
+    "points-liability",
+    "points-debt",
+  ];
+
+  it("are the Owner's alone", async () => {
+    for (const report of groupReports) {
+      for (const who of [staff.manager, staff.desk, staff.sales, staff.detailer]) {
+        const res = await get(`/api/admin/reports/${report}`, who);
+        expect(res.status, report).toBe(403);
+        expect(await problemType(res)).toBe("/problems/forbidden");
+      }
+      const member = await makeClubCustomer();
+      expect((await get(`/api/admin/reports/${report}`, member)).status, report).toBe(401);
+      expect((await get(`/api/admin/reports/${report}`, member, "club")).status, report).toBe(403);
+      expect((await get(`/api/admin/reports/${report}`, staff.owner, "club")).status, report).toBe(403);
+      expect((await get(`/api/admin/reports/${report}`, staff.owner, "root")).status, report).toBe(403);
+    }
+  });
+
+  it("rejects a Branch, a bad range and stray fields", async () => {
+    for (const query of [
+      `cross-company?from=2026-12-01&to=2026-12-12&branchId=${ids.branch}`,
+      "cross-company?from=2026-12-12&to=2026-12-01",
+      "points-monthly?from=2026-12&to=2026-11",
+      "points-monthly?from=2024-12&to=2026-12",
+      "points-monthly?from=2026-13&to=2026-12",
+      "points-monthly?from=2026-11-01&to=2026-12-12",
+      "points-liability?branchId=" + ids.branch,
+      "points-debt?from=2026-12-01",
+    ]) {
+      const res = await get(`/api/admin/reports/${query}`, staff.owner);
+      expect(res.status, query).toBe(400);
+      expect(await problemType(res)).toBe("/problems/validation");
     }
   });
 });
