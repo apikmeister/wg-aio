@@ -4967,6 +4967,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's profile, sign-in details and active Member App sessions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Change the signed-in Customer's name or message language. The interface language stays on the Login. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClubProfileBody"];
+                };
+            };
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/quotations/{id}/accept": {
         parameters: {
             query?: never;
@@ -14501,6 +14633,48 @@ export interface components {
             uiLanguage?: "en" | "ms" | "zh-CN";
             /** @enum {string} */
             theme?: "light" | "dark";
+        };
+        ClubProfile: {
+            me: components["schemas"]["Me"];
+            name: string;
+            phone: components["schemas"]["Phone"];
+            /**
+             * @description The language of every message to this Customer
+             * @enum {string}
+             */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            /** @description Only a verified email signs in with a password */
+            email: {
+                address: components["schemas"]["Email"];
+                verified: boolean;
+            } | null;
+            pendingEmail: components["schemas"]["Email"] & (string | null);
+            hasPassword: boolean;
+            /** @description Active Member App sessions, newest first */
+            sessions: components["schemas"]["ClubSession"][];
+        };
+        ClubSession: {
+            /** Format: uuid */
+            id: string;
+            /** @description The browser's user agent, as it signed in */
+            device: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            lastSeenAt: string;
+            /** @description The session making this request */
+            current: boolean;
+        };
+        ClubProfileBody: {
+            name?: string;
+            /** @enum {string} */
+            messageLanguage?: "en" | "ms" | "zh-CN";
         };
         QuotationBooking: {
             /** Format: uuid */

@@ -13,7 +13,7 @@ import { checkOwnPassword } from "./password-check.js";
 import { can, holdsPermission } from "./permissions.js";
 import type { Permission } from "./permissions.js";
 import { savePreferences } from "./preferences.js";
-import { activeAdminSessions, clearSessionCookie, revokeSessions } from "./sessions.js";
+import { activeSessions, clearSessionCookie, revokeSessions } from "./sessions.js";
 
 // reading one's own Profile as well as changing it
 const OWN_PROFILE = "staffProfile.edit" satisfies Permission;
@@ -33,7 +33,7 @@ export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const me = signedIn(c);
     if (!me) return problem(c, 403, "forbidden");
     const { auth, actor } = me;
-    const sessions = await activeAdminSessions(db, auth.login.id, clock.realNow());
+    const sessions = await activeSessions(db, auth.login.id, "admin", clock.realNow());
     return c.json(
       {
         me: meFor(auth.login, "admin"),
@@ -57,7 +57,7 @@ export function profileRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
     const { id } = c.req.valid("param");
     const now = clock.realNow();
     // another Login's session, or one already over, looks the same as one that isn't there
-    const active = await activeAdminSessions(db, auth.login.id, now);
+    const active = await activeSessions(db, auth.login.id, "admin", now);
     if (!active.some((s) => s.id === id)) return problem(c, 404, "not-found");
     const count = await revokeSessions(db, auth.login.id, now, { site: "admin", onlyId: id });
     if (count === 0) return problem(c, 404, "not-found");

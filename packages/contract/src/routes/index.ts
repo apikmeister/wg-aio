@@ -8,6 +8,7 @@ export * from "./booking.js";
 export * from "./booking-detail.js";
 export * from "./branches.js";
 export * from "./club.js";
+export * from "./club-profile.js";
 export * from "./club-points.js";
 export * from "./customers.js";
 export * from "./dashboard.js";
