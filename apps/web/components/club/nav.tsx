@@ -16,21 +16,24 @@ const LINKS = [
 const inFlow = (path: string) =>
   path === "/book" || path === "/quotes/new" || path === "/garage/new" || path.startsWith("/pay/");
 
-// the wallet sits under Rewards
+// pages that sit under a tab without living at its path
+const PARENT_TAB: Record<string, { href: string; label: "backToRewards" }> = {
+  "/vouchers": { href: "/rewards", label: "backToRewards" },
+};
+
 const isCurrent = (path: string, href: string) =>
-  path === href || (href !== "/" && path.startsWith(`${href}/`)) || (href === "/rewards" && path === "/vouchers");
+  path === href || (href !== "/" && path.startsWith(`${href}/`)) || PARENT_TAB[path]?.href === href;
 
 const BACK_HOME = ["/points", "/tier"];
 
-// a Vehicle's page and adding one lead back to the Garage, the wallet to Rewards; the other flows, a Booking and the pages above go Home
+// back to the Garage or the parent tab, else Home
 const backFrom = (path: string) =>
   path.startsWith("/garage/")
     ? ({ href: "/garage", label: "backToGarage" } as const)
-    : path === "/vouchers"
-      ? ({ href: "/rewards", label: "backToRewards" } as const)
-      : inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
+    : (PARENT_TAB[path] ??
+      (inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
         ? ({ href: "/", label: "back" } as const)
-        : null;
+        : null));
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");

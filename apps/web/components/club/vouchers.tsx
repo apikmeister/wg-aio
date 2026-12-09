@@ -47,7 +47,6 @@ function Wallet({ vouchers }: { vouchers: ClubVoucher[] }) {
       />
     );
   }
-  // the server sends usable ones first; only its status says which those are
   const usable = vouchers.filter((v) => v.status === "active");
   const past = vouchers.filter((v) => v.status !== "active");
   return (
