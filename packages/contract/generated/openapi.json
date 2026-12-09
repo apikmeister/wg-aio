@@ -4869,6 +4869,12 @@
         "properties": {
           "email": {
             "$ref": "#/components/schemas/Email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The current password, needed once the Login has one"
           }
         },
         "required": [
@@ -19116,7 +19122,7 @@
     },
     "/api/club/profile/email": {
       "post": {
-        "summary": "Send a verification link to an email. Same answer whether or not the email is someone else's.",
+        "summary": "Send a verification link to an email. Same answer whether or not the email is someone else's. A Login with a password re-enters it.",
         "security": [
           {
             "apiKey": []
@@ -19157,7 +19163,7 @@
             }
           },
           "403": {
-            "description": "Not the club site",
+            "description": "Not the club site, or the current password is missing or wrong",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19177,7 +19183,7 @@
             }
           },
           "429": {
-            "description": "Too many requests",
+            "description": "Too many requests, or locked after too many wrong passwords",
             "content": {
               "application/problem+json": {
                 "schema": {

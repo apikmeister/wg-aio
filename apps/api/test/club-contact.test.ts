@@ -1,62 +1,14 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import type { z } from "zod";
-import type { AuditEntryView, ClubProfile } from "@wg/contract";
-import {
-  authApp,
-  freshIp,
-  inbox,
-  json,
-  latestCode,
-  makeStaff,
-  MINUTE,
-  sessionCookie,
-  signInByOtp,
-  signInStaff,
-} from "./auth-support.js";
+import { describe, expect, it } from "vitest";
+import { authApp, freshIp, inbox, json, latestCode, makeStaff, MINUTE, PASSWORD, signInByOtp } from "./auth-support.js";
+import { clubTools } from "./club-support.js";
+import type { Profile } from "./club-support.js";
 import { config } from "./support.js";
 import { useDb } from "./db.js";
 import { fakePhone, makeCustomer } from "./fixtures.js";
 
 const pg = useDb();
 const t = authApp(pg);
-
-type Profile = z.infer<typeof ClubProfile>;
-type Entry = z.infer<typeof AuditEntryView>;
-
-let ownerEmail: string;
-// a fresh session each time, since the test clock jumps past an Admin session's life
-const ownerSession = () => signInStaff(t, ownerEmail);
-beforeAll(async () => {
-  ownerEmail = (await makeStaff(pg.db, "owner", null)).email!;
-});
-
-const profileOf = async (cookie: string) => {
-  const res = await t.get("club", "/api/club/profile", { cookie });
-  expect(res.status).toBe(200);
-  return json<Profile>(res);
-};
-const signedIn = async (cookie: string) => (await t.get("club", "/api/club/auth/me", { cookie })).status;
-
-async function auditOf(customerId: string, action: string) {
-  const res = await t.get("admin", `/api/admin/audit?customerId=${customerId}&action=${action}`, {
-    cookie: await ownerSession(),
-  });
-  expect(res.status).toBe(200);
-  return (await json<{ entries: Entry[] }>(res)).entries;
-}
-
-// the same Member signing in again on another device
-async function anotherSession(phone: string) {
-  t.advance(MINUTE);
-  const ip = freshIp();
-  await t.post("club", "/api/club/auth/otp", { body: { phone }, ip });
-  const res = await t.post("club", "/api/club/auth/verify", {
-    body: { phone, code: await latestCode(pg.db, phone) },
-    ip,
-  });
-  expect(res.status).toBe(200);
-  return sessionCookie(res)!;
-}
+const { owner, profileOf, signedIn, auditOf, anotherSession } = clubTools(t, pg);
 
 const askCode = (cookie: string | undefined, phone: string, site: "club" | "admin" = "club") =>
   t.post(site, "/api/club/profile/phone/code", { cookie, body: { phone }, ip: freshIp() });
@@ -169,10 +121,10 @@ describe("changing the phone", () => {
     const phone = fakePhone();
     expect((await askCode(undefined, phone)).status).toBe(401);
     expect((await askCode(m.cookie, phone, "admin")).status).toBe(403);
-    expect((await askCode(await ownerSession(), phone)).status).toBe(401);
+    expect((await askCode(await owner(), phone)).status).toBe(401);
     expect((await changePhone(undefined, phone, "123456")).status).toBe(401);
     expect((await changePhone(m.cookie, phone, "123456", "admin")).status).toBe(403);
-    expect((await changePhone(await ownerSession(), phone, "123456")).status).toBe(401);
+    expect((await changePhone(await owner(), phone, "123456")).status).toBe(401);
     expect(await inbox(pg.db, phone)).toEqual([]);
 
     await pg.owner.query("UPDATE login SET disabled_at = now() WHERE id = $1", [m.me.id]);
@@ -181,8 +133,8 @@ describe("changing the phone", () => {
   });
 });
 
-const addEmail = (cookie: string | undefined, email: string, site: "club" | "admin" = "club") =>
-  t.post(site, "/api/club/profile/email", { cookie, body: { email } });
+const addEmail = (cookie: string | undefined, email: string, site: "club" | "admin" = "club", password?: string) =>
+  t.post(site, "/api/club/profile/email", { cookie, body: { email, ...(password ? { password } : {}) } });
 const verifyEmail = (token: string, site: "club" | "admin" = "club") =>
   t.post(site, "/api/club/auth/verify-email", { body: { token } });
 const PASSWORD_ONE = "member password one";
@@ -198,7 +150,7 @@ async function verifyToken(address: string) {
   return { msg: msg!, token };
 }
 
-// a Member with a verified email, as they'd get one
+// a Customer with a verified email, as they'd get one
 async function memberWithEmail() {
   const m = await signInByOtp(t, pg.db);
   const email = freshEmail();
@@ -244,6 +196,60 @@ describe("adding an email", () => {
     expect((await profileOf(m.cookie)).email).toEqual({ address: next, verified: true });
   });
 
+  it("tells the address it replaces, without naming the new one", async () => {
+    const m = await memberWithEmail();
+    const next = freshEmail();
+    await addEmail(m.cookie, next);
+    expect((await verifyEmail((await verifyToken(next)).token)).status).toBe(204);
+    const [notice] = await inbox(pg.db, m.email);
+    expect(notice).toMatchObject({ channel: "email", event: "auth.email_changed", toLoginId: m.me.id });
+    expect(notice!.body).not.toContain(next);
+  });
+
+  it("needs the current password once the Login has one, under the same lock as every password check", async () => {
+    const m = await memberWithEmail();
+    await t.put("club", "/api/club/profile/password", { cookie: m.cookie, body: { newPassword: PASSWORD_ONE } });
+    const next = freshEmail();
+
+    const missing = await addEmail(m.cookie, next);
+    expect(missing.status).toBe(403);
+    expect(await missing.json()).toMatchObject({ type: "/problems/reauth-required" });
+    for (let i = 0; i < 5; i++) {
+      const wrong = await addEmail(m.cookie, next, "club", "not the password");
+      expect(wrong.status).toBe(403);
+      expect(await wrong.json()).toMatchObject({ type: "/problems/wrong-password" });
+    }
+    expect((await addEmail(m.cookie, next, "club", PASSWORD_ONE)).status).toBe(429);
+    const change = await t.put("club", "/api/club/profile/password", {
+      cookie: m.cookie,
+      body: { currentPassword: PASSWORD_ONE, newPassword: "another password two" },
+    });
+    expect(change.status).toBe(429);
+    expect(await inbox(pg.db, next)).toEqual([]);
+    expect((await profileOf(m.cookie)).pendingEmail).toBeNull();
+    expect(await auditOf(m.me.customerId!, "auth.locked")).toMatchObject([
+      { after: { site: "club", scope: "password" } },
+    ]);
+
+    t.advance(16 * MINUTE);
+    expect((await addEmail(m.cookie, next, "club", PASSWORD_ONE)).status).toBe(202);
+    expect((await profileOf(m.cookie)).pendingEmail).toBe(next);
+  });
+
+  it("takes a Staff member's email off their admin sign-in only with their password, and tells the old one", async () => {
+    const own = await makeCustomer(pg.db);
+    const staff = await makeStaff(pg.db, "sales", null, { customerId: own.id, phone: own.phone });
+    const { cookie } = await signInByOtp(t, pg.db, own.phone);
+    const taken = freshEmail();
+
+    expect((await addEmail(cookie, taken)).status).toBe(403);
+    expect(await inbox(pg.db, taken)).toEqual([]);
+    expect((await addEmail(cookie, taken, "club", PASSWORD)).status).toBe(202);
+    expect((await verifyEmail((await verifyToken(taken)).token)).status).toBe(204);
+    const [notice] = await inbox(pg.db, staff.email!);
+    expect(notice).toMatchObject({ channel: "email", event: "auth.email_changed", toLoginId: staff.id });
+  });
+
   it("uses a link once, for a day, and only while the email is still free", async () => {
     const m = await signInByOtp(t, pg.db);
     const email = freshEmail();
@@ -261,7 +267,7 @@ describe("adding an email", () => {
     t.advance(24 * 60 * MINUTE + MINUTE);
     expect((await verifyEmail(lateToken)).status).toBe(400);
 
-    // two Members ask for the same address; whoever's link is used first gets it
+    // two Customers ask for the same address; whoever's link is used first gets it
     const a = await signInByOtp(t, pg.db);
     const b = await signInByOtp(t, pg.db);
     const shared = freshEmail();
@@ -275,25 +281,30 @@ describe("adding an email", () => {
     expect((await verifyEmail("x".repeat(43))).status).toBe(400);
   });
 
-  it("answers the same, in about the same time, whether or not the email is someone else's", async () => {
-    const timings = { known: [] as number[], unknown: [] as number[] };
-    const answers = new Set<string>();
-    for (let i = 0; i < 6; i++) {
-      for (const kind of ["known", "unknown"] as const) {
-        const asker = await signInByOtp(t, pg.db);
-        const email = kind === "known" ? (await makeStaff(pg.db, "sales", null)).email! : freshEmail();
-        const start = performance.now();
-        const res = await addEmail(asker.cookie, email);
-        timings[kind].push(performance.now() - start);
-        answers.add(`${res.status} ${await res.text()}`);
-        expect((await profileOf(asker.cookie)).pendingEmail).toBe(email);
+  // dozens of sign-ins and a floor on every answer: more than the default 5 seconds under load
+  it(
+    "answers the same, in about the same time, whether or not the email is someone else's",
+    { timeout: 60_000 },
+    async () => {
+      const timings = { known: [] as number[], unknown: [] as number[] };
+      const answers = new Set<string>();
+      for (let i = 0; i < 6; i++) {
+        for (const kind of ["known", "unknown"] as const) {
+          const asker = await signInByOtp(t, pg.db);
+          const email = kind === "known" ? (await makeStaff(pg.db, "sales", null)).email! : freshEmail();
+          const start = performance.now();
+          const res = await addEmail(asker.cookie, email);
+          timings[kind].push(performance.now() - start);
+          answers.add(`${res.status} ${await res.text()}`);
+          expect((await profileOf(asker.cookie)).pendingEmail).toBe(email);
+        }
       }
-    }
-    expect(answers.size).toBe(1);
-    const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
-    const [k, u] = [median(timings.known), median(timings.unknown)];
-    expect(Math.min(k, u) / Math.max(k, u)).toBeGreaterThan(0.7);
-  });
+      expect(answers.size).toBe(1);
+      const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+      const [k, u] = [median(timings.known), median(timings.unknown)];
+      expect(Math.min(k, u) / Math.max(k, u)).toBeGreaterThan(0.7);
+    },
+  );
 
   it("never moves someone else's email: its owner is only told, with no link", async () => {
     const owner2 = await memberWithEmail();
@@ -332,7 +343,7 @@ describe("adding an email", () => {
     const email = freshEmail();
     expect((await addEmail(undefined, email)).status).toBe(401);
     expect((await addEmail(m.cookie, email, "admin")).status).toBe(403);
-    expect((await addEmail(await ownerSession(), email)).status).toBe(401);
+    expect((await addEmail(await owner(), email)).status).toBe(401);
     expect(await inbox(pg.db, email)).toEqual([]);
 
     await addEmail(m.cookie, email);

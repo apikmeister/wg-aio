@@ -23,6 +23,11 @@ const TEMPLATES = {
     ms: "Sahkan e-mel ini untuk akaun Wheelersgate anda di sini: {link}. Pautan sah selama 24 jam.",
     "zh-CN": "请在此确认您 Wheelersgate 账户的邮箱：{link}。链接 24 小时内有效。",
   },
+  emailChanged: {
+    en: "The email on your Wheelersgate account has been changed to another address. If you didn't do this, contact any Wheelersgate branch.",
+    ms: "E-mel pada akaun Wheelersgate anda telah ditukar kepada alamat lain. Jika bukan anda yang membuatnya, hubungi mana-mana cawangan Wheelersgate.",
+    "zh-CN": "您 Wheelersgate 账户的邮箱已更改为其他地址。如果这不是您本人操作，请联系任何一家 Wheelersgate 分店。",
+  },
   emailInUse: {
     en: "Someone asked to add this email to another Wheelersgate account. It stays with your account and nothing has changed. If it wasn't you, you can ignore this.",
     ms: "Seseorang meminta untuk menambah e-mel ini pada akaun Wheelersgate yang lain. E-mel ini kekal pada akaun anda dan tiada apa-apa yang berubah. Jika bukan anda, abaikan mesej ini.",

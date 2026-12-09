@@ -13,6 +13,7 @@ import type { AppEnv } from "../app.js";
 import { isUniqueViolation } from "../db/errors.js";
 import { authToken, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { render } from "../messages/templates.js";
 import { HOUR } from "../time.js";
 import { byEmail } from "./email-links.js";
 import type { AuthKit } from "./kit.js";
@@ -138,6 +139,21 @@ export function recoveryRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
           .where(and(byEmail(email), ne(login.id, loginId)));
         if (other) return false;
         await tx.update(login).set({ email, emailVerifiedAt: now }).where(eq(login.id, loginId));
+        // the address it replaces hears of it, without learning the new one
+        if (row.email && row.email.toLowerCase() !== email.toLowerCase()) {
+          await outbox.send(
+            {
+              channel: "email",
+              toAddress: row.email,
+              toLoginId: row.id,
+              toCustomerId: row.customerId,
+              language: row.uiLanguage,
+              event: "auth.email_changed",
+              body: render("emailChanged", row.uiLanguage, {}),
+            },
+            tx,
+          );
+        }
         await audit.write(
           {
             action: "auth.email_verified",

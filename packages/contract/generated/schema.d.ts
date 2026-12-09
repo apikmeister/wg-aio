@@ -4476,7 +4476,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a verification link to an email. Same answer whether or not the email is someone else's. */
+        /** Send a verification link to an email. Same answer whether or not the email is someone else's. A Login with a password re-enters it. */
         post: {
             parameters: {
                 query?: never;
@@ -4515,7 +4515,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the club site */
+                /** @description Not the club site, or the current password is missing or wrong */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4533,7 +4533,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Too many requests */
+                /** @description Too many requests, or locked after too many wrong passwords */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -15217,6 +15217,8 @@ export interface components {
         };
         EmailAddBody: {
             email: components["schemas"]["Email"];
+            /** @description The current password, needed once the Login has one */
+            password?: string;
         };
         ClubForgotBody: {
             email: components["schemas"]["Email"];

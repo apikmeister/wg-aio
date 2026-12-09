@@ -132,18 +132,25 @@ export const clubPhoneChangeRoute = createRoute({
   },
 });
 
-export const EmailAddBody = z.strictObject({ email: Email }).openapi("EmailAddBody");
+export const EmailAddBody = z
+  .strictObject({
+    email: Email,
+    password: Password.optional().openapi({ description: "The current password, needed once the Login has one" }),
+  })
+  .openapi("EmailAddBody");
 
 export const clubEmailAddRoute = createRoute({
   method: "post",
   path: "/api/club/profile/email",
-  summary: "Send a verification link to an email. Same answer whether or not the email is someone else's.",
+  summary:
+    "Send a verification link to an email. Same answer whether or not the email is someone else's. A Login with a password re-enters it.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(EmailAddBody) },
   responses: {
     202: { description: "If the email can be used, a link is on its way" },
     ...customerRefusals,
-    429: problemResponse("Too many requests"),
+    403: problemResponse("Not the club site, or the current password is missing or wrong"),
+    429: problemResponse("Too many requests, or locked after too many wrong passwords"),
   },
 });
 

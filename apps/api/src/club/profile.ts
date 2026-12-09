@@ -18,7 +18,7 @@ import { meFor } from "../auth/logins.js";
 import { createOtpStore } from "../auth/otp.js";
 import { OTP_RESEND, refuseOtp } from "../auth/otp-gate.js";
 import { hashPassword, passwordProblem } from "../auth/password.js";
-import { checkOwnPassword } from "../auth/password-check.js";
+import { checkOwnPassword, refusePassword } from "../auth/password-check.js";
 import { can } from "../auth/permissions.js";
 import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
 import { newOtpCode } from "../auth/tokens.js";
@@ -240,8 +240,14 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
 
   app.openapi(clubEmailAddRoute, async (c) => {
     if (!mayEdit(c)) return problem(c, 404, "not-found");
-    const { email } = c.req.valid("json");
+    const { email, password } = c.req.valid("json");
     const signedIn = c.get("auth").login;
+    // the email is how Forgot resets the password, so it never moves on a session alone
+    if (signedIn.passwordHash) {
+      const refused = await refusePassword(kit, c, password);
+      if (refused) return refused;
+    }
+
     const now = clock.realNow();
     const check = [bucket("email:login", signedIn.id), EMAIL_LOGIN] as const;
     const wait = await limiter.waitFor([check], now);
