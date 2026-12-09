@@ -1,48 +1,24 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { and, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import { pricesSettingRoute } from "@wg/contract";
 import type { PriceRate } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { recentlyReauthed } from "../auth/sessions.js";
-import type { DataSet } from "../cache.js";
 import { service, serviceRate } from "../db/schema/index.js";
-import { actorAudit } from "../http/actor-audit.js";
-import { permittedActor } from "../http/permitted.js";
-import { problem } from "../http/problem.js";
-import { commitOrRefuse, Conflict } from "../jobs/change.js";
-import type { Writer } from "../jobs/change.js";
+import { Conflict } from "../jobs/change.js";
+import { bookingTermsRoutes } from "./booking-terms.js";
+import { clubSettingsRoutes } from "./club.js";
+import { saveArea } from "./save-area.js";
+import type { Area } from "./save-area.js";
 
-type Snapshot = Record<string, unknown>;
-type Area = { name: string; needsPassword: boolean; refreshes: DataSet[] };
-type Change<T> = (tx: Writer) => Promise<{ saved: T; changed: { before: Snapshot; after: Snapshot } | null }>;
 type Rate = z.infer<typeof PriceRate>;
-
-async function saveArea<T>(c: Context<AppEnv>, deps: Deps, area: Area, change: Change<T>) {
-  const who = permittedActor(c, "settings.edit", { setting: area.name });
-  if ("refused" in who) return { refused: who.refused };
-  if (area.needsPassword && !recentlyReauthed(c.get("auth").reauthAt, deps.clock.realNow())) {
-    return { refused: problem(c, 403, "reauth-required") };
-  }
-  const record = actorAudit(c, deps.audit, { branchId: null, customerId: null });
-  const result = await commitOrRefuse(
-    deps.db,
-    async (tx) => {
-      const { saved, changed } = await change(tx);
-      if (changed) await record({ action: `settings.${area.name}`, targetType: "settings", ...changed }, tx);
-      return { saved, changed: changed !== null };
-    },
-    "conflict",
-  );
-  if ("refused" in result) return { refused: problem(c, 422, result.refused) };
-  if (result.done.changed) await deps.cache.refresh(area.refreshes);
-  return { saved: result.done.saved };
-}
 
 const PRICES: Area = { name: "prices", needsPassword: true, refreshes: ["prices"] };
 
 export function settingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
+  bookingTermsRoutes(app, deps);
+  clubSettingsRoutes(app, deps);
+
   // Bookings carry their own line prices, so they keep what they were made at
   app.openapi(pricesSettingRoute, async (c) => {
     const { rates } = c.req.valid("json");

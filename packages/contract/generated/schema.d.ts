@@ -3173,6 +3173,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/booking-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every Booking Terms version, newest first, with how many Bookings and Customers accepted each */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Versions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingTermsVersions"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Publishes a new Booking Terms version, in force at once. Bookings already made keep the version they accepted. Needs the password re-entered first. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewBookingTerms"];
+                };
+            };
+            responses: {
+                /** @description Published */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingTermsVersionView"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Another version was published after the one this replaces (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/showroom/buyer-lookup": {
         parameters: {
             query?: never;
@@ -5603,6 +5717,120 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/club": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The WG Club numbers in use now */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description WG Club numbers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubSettings"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets every WG Club number for what happens from now on. Points, Vouchers and Bookings already made keep the numbers they were made with. Needs the password re-entered first. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClubSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubSettings"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Another save got in the way; try again (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -13042,6 +13270,31 @@ export interface components {
              */
             start: string;
         };
+        BookingTermsVersions: {
+            /** @description Newest first */
+            versions: components["schemas"]["BookingTermsVersionView"][];
+        };
+        BookingTermsVersionView: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            body: components["schemas"]["Translated"];
+            cutoffHours: number;
+            depositRule: components["schemas"]["TermsDepositRule"];
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            publishedAt: string;
+            inForce: boolean;
+            bookings: number;
+            customers: number;
+        };
+        TermsDepositRule: {
+            refundBeforeCutoff: boolean;
+            keepInsideCutoff: boolean;
+            keepOnNoShow: boolean;
+        };
         BuyerLookup: {
             /** @enum {string} */
             status: "found";
@@ -13546,6 +13799,39 @@ export interface components {
             covers: components["schemas"]["VoucherCovers"];
             pointsShort: number;
             canGet: boolean;
+        };
+        ClubSettings: {
+            earn: {
+                detailingPointsPerRm: number;
+                carRmPerPoint: number;
+            };
+            tiers: {
+                silver: components["schemas"]["TierNumbers"];
+                gold: components["schemas"]["TierNumbers"];
+                platinum: components["schemas"]["TierNumbers"];
+                black: components["schemas"]["TierNumbers"];
+            };
+            locks: {
+                jobDays: number;
+                carDays: number;
+            };
+            expiryMonths: number;
+            deposits: {
+                bookingFixedSen: number;
+                bookingMinSen: number;
+                quotationPct: number;
+            };
+            carDiscountCapSen: number;
+            referralPoints: number;
+            vouchers: {
+                months: number;
+                cancelledReturnDays: number;
+            };
+        };
+        TierNumbers: {
+            threshold: number;
+            discountPct: number;
+            multiplier: number;
         };
         ClubSignInBody: {
             email: components["schemas"]["Email"];
@@ -14593,6 +14879,16 @@ export interface components {
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];
+        };
+        NewBookingTerms: {
+            replaces: number | null;
+            body: {
+                en: string;
+                ms: string;
+                "zh-CN": string;
+            };
+            cutoffHours: number;
+            depositRule: components["schemas"]["TermsDepositRule"];
         };
         RefundRequestView: {
             /** Format: uuid */

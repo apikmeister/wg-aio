@@ -3906,6 +3906,89 @@
         ],
         "additionalProperties": false
       },
+      "BookingTermsVersions": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingTermsVersionView"
+            },
+            "description": "Newest first"
+          }
+        },
+        "required": [
+          "versions"
+        ],
+        "additionalProperties": false
+      },
+      "BookingTermsVersionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "cutoffHours": {
+            "type": "integer"
+          },
+          "depositRule": {
+            "$ref": "#/components/schemas/TermsDepositRule"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "inForce": {
+            "type": "boolean"
+          },
+          "bookings": {
+            "type": "integer"
+          },
+          "customers": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "body",
+          "cutoffHours",
+          "depositRule",
+          "publishedAt",
+          "inForce",
+          "bookings",
+          "customers"
+        ],
+        "additionalProperties": false
+      },
+      "TermsDepositRule": {
+        "type": "object",
+        "properties": {
+          "refundBeforeCutoff": {
+            "type": "boolean"
+          },
+          "keepInsideCutoff": {
+            "type": "boolean"
+          },
+          "keepOnNoShow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "refundBeforeCutoff",
+          "keepInsideCutoff",
+          "keepOnNoShow"
+        ],
+        "additionalProperties": false
+      },
       "BuyerLookup": {
         "oneOf": [
           {
@@ -5997,6 +6080,173 @@
           "covers",
           "pointsShort",
           "canGet"
+        ],
+        "additionalProperties": false
+      },
+      "ClubSettings": {
+        "type": "object",
+        "properties": {
+          "earn": {
+            "type": "object",
+            "properties": {
+              "detailingPointsPerRm": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "carRmPerPoint": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "detailingPointsPerRm",
+              "carRmPerPoint"
+            ],
+            "additionalProperties": false
+          },
+          "tiers": {
+            "type": "object",
+            "properties": {
+              "silver": {
+                "$ref": "#/components/schemas/TierNumbers"
+              },
+              "gold": {
+                "$ref": "#/components/schemas/TierNumbers"
+              },
+              "platinum": {
+                "$ref": "#/components/schemas/TierNumbers"
+              },
+              "black": {
+                "$ref": "#/components/schemas/TierNumbers"
+              }
+            },
+            "required": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ],
+            "additionalProperties": false
+          },
+          "locks": {
+            "type": "object",
+            "properties": {
+              "jobDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "carDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              }
+            },
+            "required": [
+              "jobDays",
+              "carDays"
+            ],
+            "additionalProperties": false
+          },
+          "expiryMonths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "deposits": {
+            "type": "object",
+            "properties": {
+              "bookingFixedSen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "bookingMinSen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "quotationPct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "bookingFixedSen",
+              "bookingMinSen",
+              "quotationPct"
+            ],
+            "additionalProperties": false
+          },
+          "carDiscountCapSen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "referralPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "vouchers": {
+            "type": "object",
+            "properties": {
+              "months": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              "cancelledReturnDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              }
+            },
+            "required": [
+              "months",
+              "cancelledReturnDays"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "earn",
+          "tiers",
+          "locks",
+          "expiryMonths",
+          "deposits",
+          "carDiscountCapSen",
+          "referralPoints",
+          "vouchers"
+        ],
+        "additionalProperties": false
+      },
+      "TierNumbers": {
+        "type": "object",
+        "properties": {
+          "threshold": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "discountPct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "multiplier": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "threshold",
+          "discountPct",
+          "multiplier"
         ],
         "additionalProperties": false
       },
@@ -10265,6 +10515,59 @@
         },
         "required": [
           "listings"
+        ],
+        "additionalProperties": false
+      },
+      "NewBookingTerms": {
+        "type": "object",
+        "properties": {
+          "replaces": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              },
+              "ms": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              },
+              "zh-CN": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000
+              }
+            },
+            "required": [
+              "en",
+              "ms",
+              "zh-CN"
+            ],
+            "additionalProperties": false
+          },
+          "cutoffHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "depositRule": {
+            "$ref": "#/components/schemas/TermsDepositRule"
+          }
+        },
+        "required": [
+          "replaces",
+          "body",
+          "cutoffHours",
+          "depositRule"
         ],
         "additionalProperties": false
       },
@@ -16102,6 +16405,118 @@
         }
       }
     },
+    "/api/admin/settings/booking-terms": {
+      "get": {
+        "summary": "Every Booking Terms version, newest first, with how many Bookings and Customers accepted each",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingTermsVersions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Publishes a new Booking Terms version, in force at once. Bookings already made keep the version they accepted. Needs the password re-entered first.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBookingTerms"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingTermsVersionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Another version was published after the one this replaces (conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/showroom/buyer-lookup": {
       "post": {
         "summary": "Find a car buyer by phone, with the limited Customer view Sales may see. Each find is audited.",
@@ -18458,6 +18873,118 @@
           },
           "404": {
             "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/club": {
+      "get": {
+        "summary": "The WG Club numbers in use now",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "WG Club numbers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Sets every WG Club number for what happens from now on. Points, Vouchers and Bookings already made keep the numbers they were made with. Needs the password re-entered first.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClubSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, not the Owner, or the password wasn't re-entered in the last 5 minutes",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Another save got in the way; try again (conflict)",
             "content": {
               "application/problem+json": {
                 "schema": {
