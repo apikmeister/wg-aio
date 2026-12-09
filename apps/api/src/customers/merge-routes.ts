@@ -5,9 +5,9 @@ import { mergePreviewRoute, mergeRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { passwordRefusal } from "../auth/password-check.js";
-import { can } from "../auth/permissions.js";
 import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
+import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { commitOrRefuse } from "../jobs/change.js";
 import { mergeInto } from "./merge-apply.js";
@@ -16,12 +16,8 @@ import { mergeBlockers, mergeMoves, mergeSide } from "./merge.js";
 type Pair = { survivorId: string; otherId: string };
 
 // a Branch Manager or the Owner, and neither record their own
-function merger(c: Context<AppEnv>, { survivorId, otherId }: Pair) {
-  const actor = c.get("auth").actor;
-  if (!actor) return undefined;
-  const allowed = [survivorId, otherId].every((customerId) => can(actor, "customer.merge", { customerId }).ok);
-  return allowed ? actor : undefined;
-}
+const merger = (c: Context<AppEnv>, { survivorId, otherId }: Pair) =>
+  permittedActor(c, "customer.merge", [{ customerId: survivorId }, { customerId: otherId }]);
 
 export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock } = deps;
@@ -39,7 +35,8 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps
 
   app.openapi(mergePreviewRoute, async (c) => {
     const pair = c.req.valid("query");
-    if (!merger(c, pair)) return problem(c, 403, "forbidden");
+    const who = merger(c, pair);
+    if ("refused" in who) return who.refused;
     const both = await bothOf(pair);
     if (!both) return problem(c, 404, "not-found");
     const { survivor, other } = both;
@@ -56,8 +53,9 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps
 
   app.openapi(mergeRoute, async (c) => {
     const body = c.req.valid("json");
-    const actor = merger(c, body);
-    if (!actor) return problem(c, 403, "forbidden");
+    const who = merger(c, body);
+    if ("refused" in who) return who.refused;
+    const { actor } = who;
     const both = await bothOf(body);
     if (!both) return problem(c, 404, "not-found");
     const wrong = await passwordRefusal(kit, c, body.password);

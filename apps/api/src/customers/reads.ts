@@ -1,14 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { and, asc, eq, ilike, isNotNull, like, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { customerProfileRoute, customerSearchRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { can } from "../auth/permissions.js";
-import type { Target } from "../auth/permissions.js";
 import { customer, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
+import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { malaysianMobile, maskPhone } from "../phone.js";
 import { normalisePlate } from "../plate.js";
@@ -16,13 +14,6 @@ import { customerProfile } from "./profile.js";
 
 const SEARCH_LIMIT = 20;
 const survivor = alias(customer, "survivor");
-
-// Owner, Branch Manager and Front Desk; Sales has its own narrower view elsewhere
-function fullViewer(c: Context<AppEnv>, target: Target = {}) {
-  const actor = c.get("auth").actor;
-  const decision = actor && can(actor, "customer.view", target);
-  return decision?.ok && decision.view === "full" ? actor : undefined;
-}
 
 const likeText = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 
@@ -47,8 +38,10 @@ export function customerReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
 
   app.openapi(customerSearchRoute, async (c) => {
-    const actor = fullViewer(c);
-    if (!actor) return problem(c, 403, "forbidden");
+    // Owner, Branch Manager and Front Desk; Sales has its own narrower view elsewhere
+    const who = permittedActor(c, "customer.view", {}, { view: "full" });
+    if ("refused" in who) return who.refused;
+    const { actor } = who;
     const { q, limit = SEARCH_LIMIT } = c.req.valid("query");
     const rows = await db
       .select({
@@ -85,8 +78,9 @@ export function customerReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   // registered after any other /customers/<word> route, so those win
   app.openapi(customerProfileRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const actor = fullViewer(c, { customerId: id });
-    if (!actor) return problem(c, 403, "forbidden");
+    const who = permittedActor(c, "customer.view", { customerId: id }, { view: "full" });
+    if ("refused" in who) return who.refused;
+    const { actor } = who;
     const [me] = await db.select().from(customer).where(eq(customer.id, id));
     if (!me) return problem(c, 404, "not-found");
     await actorAudit(c, audit, { branchId: actor.branchId, customerId: me.id })(
