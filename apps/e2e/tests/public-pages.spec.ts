@@ -85,28 +85,28 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
   }).toPass({ timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toHaveCount(0);
   const camryId = camryPage.split("/").pop()!;
+  // a soft 404: the page answers 200 with the not-found page, so the 404 is checked on the API
   expect((await readFromPage(page, root(`/api/public/listings/${camryId}`))).status).toBe(404);
   await page.context().close();
 });
 
 test("the public pages fit a phone in dark mode", async ({ browser }) => {
   const page = await demoHub(browser, PHONE);
-  const [car] = await listingsOnTheSite(page);
+  const [first] = await listingsOnTheSite(page);
+  const pages = [
+    ["/booking-terms", "Booking Terms"],
+    ["/credits", "Photo credits"],
+    [`/cars/${first!.id}`, first!.title],
+  ] as const;
 
-  await page.goto(root("/booking-terms"));
-  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
-  await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  await fitsThePhone(page);
-
-  await page.goto(root("/credits"));
-  await expect(page.getByRole("heading", { level: 1, name: "Photo credits" })).toBeVisible();
-  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  await fitsThePhone(page);
-
-  await page.goto(root(`/cars/${car!.id}`));
-  await expect(page.getByRole("heading", { level: 1, name: car!.title })).toBeVisible();
-  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  await fitsThePhone(page);
+  const darkMode = page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" });
+  for (const [i, [path, heading]] of pages.entries()) {
+    await page.goto(root(path));
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    // switched once on the first page, then remembered
+    if (i === 0) await darkMode.click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await fitsThePhone(page);
+  }
   await page.context().close();
 });
