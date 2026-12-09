@@ -369,6 +369,18 @@ describe("the Branches", () => {
     await renderHome();
     expect(within(within(branches()).getByRole("alert")).getByText("Trace ID: trace-0000")).toBeTruthy();
   });
+
+  it("shows the problem in place of the open status when the clock can't be read, with a retry", async () => {
+    backend.on("GET /api/public/clock", problemReply("internal", 500));
+    await renderHome();
+    const alert = within(branches()).getByRole("alert");
+    expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
+    expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(branch("Cheras")).queryByText(/Open now|Opens|Closed/)).toBeNull();
+    expect(within(branch("Cheras")).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalled();
+  });
 });
 
 const showroom = () => screen.getByRole("region", { name: "Cars for sale" });

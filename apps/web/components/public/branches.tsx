@@ -27,11 +27,14 @@ export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBr
     body = <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
   } else {
     body = (
-      <div className="grid gap-3 sm:grid-cols-3">
-        {branches.data.branches.map((b) => (
-          <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
-        ))}
-      </div>
+      <>
+        {clock.data === undefined && <ProblemState error={clock.problem} onRetry={() => router.refresh()} />}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {branches.data.branches.map((b) => (
+            <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
+          ))}
+        </div>
+      </>
     );
   }
 
