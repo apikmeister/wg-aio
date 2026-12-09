@@ -6,7 +6,18 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { CERAMIC, CLEAN, SERVICES, itShowsTheStandardStates, press, sid, typeInto } from "./support/settings";
+import {
+  CERAMIC,
+  CLEAN,
+  SERVICES,
+  choose,
+  chooser,
+  chosen,
+  itShowsTheStandardStates,
+  press,
+  sid,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings/rewards" }));
 
@@ -55,9 +66,6 @@ const reward = (f: HTMLElement, n: number) => within(f).getByRole("group", { nam
 const text = (scope: HTMLElement, name: string) => within(scope).getByRole("textbox", { name }) as HTMLInputElement;
 const number = (scope: HTMLElement, name: string) =>
   within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
-const choice = (scope: HTMLElement, name: string) => within(scope).getByRole("combobox", { name }) as HTMLSelectElement;
-const pick = (scope: HTMLElement, name: string, value: string) =>
-  fireEvent.change(choice(scope, name), { target: { value } });
 
 beforeEach(() => {
   backend.reset();
@@ -73,12 +81,12 @@ describe("Rewards catalogue settings", () => {
     expect(text(first, "Name in English").value).toBe("RM20 off");
     expect(text(first, "Name in Bahasa Melayu (optional)").value).toBe("Potongan RM20");
     expect(number(first, "Points").value).toBe("500");
-    expect(choice(first, "The Voucher covers").value).toBe("value");
+    expect(chosen(first, "The Voucher covers")).toBe("An amount off the bill");
     expect(number(first, "Amount off (RM)").value).toBe("20.00");
-    expect(choice(first, "Voucher used at").value).toBe("wg_detailing");
+    expect(chosen(first, "Voucher used at")).toBe("WG Detailing Sdn Bhd");
 
     const second = reward(f, 2);
-    expect(choice(second, "Service covered").value).toBe(CERAMIC.id);
+    expect(chosen(second, "Service covered")).toBe("Ceramic Coating");
     expect(within(second).queryByRole("spinbutton", { name: "Amount off (RM)" })).toBeNull();
   });
 
@@ -99,8 +107,8 @@ describe("Rewards catalogue settings", () => {
     typeInto(text(added, "Name in English"), "Free Clean");
     typeInto(text(added, "Description in English"), "One Clean on us.");
     typeInto(number(added, "Points"), "800");
-    pick(added, "The Voucher covers", "service");
-    pick(added, "Service covered", CLEAN.id);
+    await choose(added, "The Voucher covers", "One Service");
+    await choose(added, "Service covered", "Clean");
     press(f, "Save changes");
 
     expect(await screen.findByRole("status", { name: "Changes saved" })).toBeTruthy();
@@ -130,7 +138,7 @@ describe("Rewards catalogue settings", () => {
     renderInApp(<RewardsSettings />);
     const f = await form();
 
-    pick(reward(f, 2), "The Voucher covers", "value");
+    await choose(reward(f, 2), "The Voucher covers", "An amount off the bill");
     typeInto(number(reward(f, 2), "Amount off (RM)"), "0");
     press(f, "Save changes");
 
@@ -149,8 +157,8 @@ describe("Rewards catalogue settings", () => {
     for (const name of ["Name in English", "Name in Bahasa Melayu (optional)", "Name in 中文 (optional)"]) {
       expect(text(issued, name).disabled).toBe(true);
     }
-    expect(choice(issued, "Voucher used at").disabled).toBe(true);
-    expect(choice(issued, "The Voucher covers").disabled).toBe(true);
+    expect(chooser(issued, "Voucher used at").disabled).toBe(true);
+    expect(chooser(issued, "The Voucher covers").disabled).toBe(true);
     expect(number(issued, "Amount off (RM)").disabled).toBe(true);
     expect(number(issued, "Points").disabled).toBe(false);
     expect(text(issued, "Description in English").disabled).toBe(false);
@@ -159,7 +167,7 @@ describe("Rewards catalogue settings", () => {
     expect(within(open).queryByText(LOCKED)).toBeNull();
     typeInto(number(issued, "Points"), "600");
     typeInto(text(open, "Name in English"), "Ceramic top-up, big cars");
-    pick(open, "The Voucher covers", "value");
+    await choose(open, "The Voucher covers", "An amount off the bill");
     typeInto(number(open, "Amount off (RM)"), "150");
     press(f, "Save changes");
 

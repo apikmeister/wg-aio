@@ -6,7 +6,17 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { BRANCHES, CHERAS, KD, itShowsTheStandardStates, press, sid, typeInto } from "./support/settings";
+import {
+  BRANCHES,
+  CHERAS,
+  KD,
+  choose,
+  chosen,
+  itShowsTheStandardStates,
+  press,
+  sid,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings/bays" }));
 
@@ -42,8 +52,6 @@ const form = () => screen.findByRole("form", { name: FORM });
 const table = (f: HTMLElement, branch: string) => within(f).getByRole("table", { name: `Bays at ${branch}` });
 const code = (scope: HTMLElement, n: number) =>
   within(scope).getByRole("textbox", { name: `Bay ${n} code` }) as HTMLInputElement;
-const type = (scope: HTMLElement, n: number) =>
-  within(scope).getByRole("combobox", { name: `Bay ${n} type` }) as HTMLSelectElement;
 const active = (scope: HTMLElement, n: number) =>
   within(scope).getByRole("checkbox", { name: `Bay ${n} active` }) as HTMLInputElement;
 
@@ -59,7 +67,7 @@ describe("Bays settings", () => {
 
     const cheras = table(f, "Cheras");
     expect(code(cheras, 1).value).toBe("W1");
-    expect(type(cheras, 3).value).toBe("film");
+    expect(chosen(cheras, "Bay 3 type")).toBe("Film");
     expect(active(cheras, 2).checked).toBe(true);
     expect(within(cheras).queryByRole("textbox", { name: "Bay 4 code" })).toBeNull();
 
@@ -78,11 +86,11 @@ describe("Bays settings", () => {
     expect(within(f).queryByLabelText("Your password")).toBeNull();
 
     const cheras = table(f, "Cheras");
-    fireEvent.change(type(cheras, 2), { target: { value: "wash" } });
+    await choose(cheras, "Bay 2 type", "Wash");
     fireEvent.click(active(cheras, 3));
     press(f, "Add a Bay");
     typeInto(code(cheras, 4), "w2");
-    fireEvent.change(type(cheras, 4), { target: { value: "wash" } });
+    await choose(cheras, "Bay 4 type", "Wash");
     press(f, "Save changes");
 
     expect(await screen.findByRole("status", { name: "Changes saved" })).toBeTruthy();

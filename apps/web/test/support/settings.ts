@@ -28,6 +28,17 @@ export const PASSWORD = "abcabcabcabc";
 export const typeInto = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
 export const press = (scope: HTMLElement, name: string) => fireEvent.click(within(scope).getByRole("button", { name }));
 
+const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// a HeroUI Select's button, read out as what it shows and then its label
+export const chooser = (scope: HTMLElement, label: string) =>
+  within(scope).getByRole("button", { name: new RegExp(`(^| )${literally(label)}$`) }) as HTMLButtonElement;
+export const chosen = (scope: HTMLElement, label: string) => chooser(scope, label).textContent;
+export async function choose(scope: HTMLElement, label: string, option: string) {
+  fireEvent.click(chooser(scope, label));
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 // loading, the problem with its trace ID and a retry, and the 403 refusal, the same on every area
 export function itShowsTheStandardStates(
   backend: () => FakeBackend,

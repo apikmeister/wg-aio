@@ -6,7 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { CHERAS, KD, itShowsTheStandardStates, press, sid, typeInto } from "./support/settings";
+import { CHERAS, KD, choose, itShowsTheStandardStates, press, sid, typeInto } from "./support/settings";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -90,7 +90,7 @@ describe("Closed dates for the Owner", () => {
 
     expect(within(form).queryByText(WARNING)).toBeNull();
     typeInto(within(form).getByLabelText("Day to close"), "2027-03-01");
-    fireEvent.change(within(form).getByRole("combobox", { name: "Closes" }), { target: { value: CHERAS.id } });
+    await choose(form, "Closes", "Cheras");
     typeInto(within(form).getByRole("textbox", { name: "Reason in English" }), "State holiday");
     typeInto(within(form).getByRole("textbox", { name: "Reason in Bahasa Melayu (optional)" }), "Cuti negeri");
     press(form, "Add this day");

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Checkbox, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchPicker } from "@/components/admin/branch-picker";
 import { linkStyle } from "@/components/links";
@@ -171,7 +171,7 @@ export function TickBox({
   );
 }
 
-// a plain native select, which fits a table cell and works with any input
+// one choice from a short list, compact enough for a table cell
 export function CellSelect<V extends string>({
   label,
   value,
@@ -190,22 +190,31 @@ export function CellSelect<V extends string>({
   showLabel?: boolean;
 }) {
   return (
-    <label className="flex min-w-28 flex-col gap-1 text-sm">
-      <span className={showLabel ? "font-medium" : "sr-only"}>{label}</span>
-      <select
-        value={value}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        onChange={(e) => onChange(e.target.value as V)}
-        className="h-9 rounded-[var(--radius)] border border-border bg-field px-2 text-sm text-foreground aria-invalid:border-danger"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      className="min-w-32"
+      value={value}
+      onChange={(key) => {
+        if (key !== null) onChange(String(key) as V);
+      }}
+      isInvalid={invalid}
+      isDisabled={disabled}
+    >
+      <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {options.map((o) => (
+            <ListBox.Item key={o.value} id={o.value} textValue={o.label}>
+              {o.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
   );
 }
 
