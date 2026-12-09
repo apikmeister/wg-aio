@@ -597,6 +597,52 @@
       },
       "emptyTitle": "还没有人用你的推荐码加入",
       "emptyBody": "把链接发给爱护爱车的人。打开后会进入注册页，并已填好你的推荐码。"
+    },
+    "profile": {
+      "title": "个人资料",
+      "details": {
+        "title": "你的资料",
+        "name": "姓名",
+        "nameRule": "请输入你的姓名。",
+        "messageLanguage": "消息语言",
+        "messageLanguageHint": "我们发给你的 WhatsApp、短信和邮件都使用这种语言。",
+        "save": "保存",
+        "saved": "已保存。",
+        "problems": {
+          "validation": "请输入你的姓名。"
+        }
+      },
+      "phone": {
+        "title": "手机",
+        "lead": "你用这个号码登录。要换新号码，我们会向新号码发送验证码。",
+        "new": "新手机号码",
+        "change": "更换手机",
+        "moved": "你的手机号码已改为 {phone}。你的其他会话已退出登录。",
+        "problems": {
+          "same-phone": "这已经是你的手机号码。",
+          "phone-taken": "该号码属于另一个 WG Club 记录。请联系分店为你处理。",
+          "validation": "请输入完整的手机号码。"
+        }
+      },
+      "email": {
+        "title": "邮箱",
+        "none": "尚未添加邮箱。",
+        "verified": "已验证",
+        "notVerified": "未验证",
+        "pending": "等待你打开发送到 {email} 的链接。",
+        "lead": "我们会向该地址发送链接，打开链接后即可添加。",
+        "leadWithPassword": "还需输入你的密码。我们会向该地址发送链接，打开链接后即完成更改。",
+        "email": "邮箱",
+        "newEmail": "新邮箱",
+        "password": "你的密码",
+        "send": "发送链接",
+        "sent": "如果该邮箱可以使用，我们已向其发送链接。打开链接即可完成。",
+        "problems": {
+          "reauth-required": "请输入密码以更改邮箱。",
+          "too-many-requests": "请求链接次数过多。请在 {minutes} 分钟后重试。",
+          "validation": "请输入完整的邮箱地址。"
+        }
+      }
     }
   },
   "signIn": {

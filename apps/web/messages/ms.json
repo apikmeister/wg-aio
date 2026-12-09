@@ -597,6 +597,52 @@
       },
       "emptyTitle": "Belum ada sesiapa yang menyertai dengan kod anda",
       "emptyBody": "Hantar pautan anda kepada seseorang yang menjaga keretanya. Ia membuka pendaftaran dengan kod anda sudah diisi."
+    },
+    "profile": {
+      "title": "Profil",
+      "details": {
+        "title": "Butiran anda",
+        "name": "Nama",
+        "nameRule": "Masukkan nama anda.",
+        "messageLanguage": "Bahasa mesej",
+        "messageLanguageHint": "Mesej WhatsApp, SMS dan e-mel daripada kami dihantar dalam bahasa ini.",
+        "save": "Simpan",
+        "saved": "Disimpan.",
+        "problems": {
+          "validation": "Masukkan nama anda."
+        }
+      },
+      "phone": {
+        "title": "Telefon",
+        "lead": "Anda log masuk dengan nombor ini. Untuk bertukar ke nombor baharu, kami akan menghantar kod kepadanya.",
+        "new": "Nombor telefon bimbit baharu",
+        "change": "Tukar telefon",
+        "moved": "Telefon anda kini {phone}. Sesi anda yang lain telah dilog keluar.",
+        "problems": {
+          "same-phone": "Itu sudah pun nombor telefon anda.",
+          "phone-taken": "Nombor itu milik rekod WG Club yang lain. Hubungi cawangan dan mereka akan menyelesaikannya.",
+          "validation": "Masukkan nombor telefon bimbit yang lengkap."
+        }
+      },
+      "email": {
+        "title": "E-mel",
+        "none": "Belum ada e-mel.",
+        "verified": "Disahkan",
+        "notVerified": "Belum disahkan",
+        "pending": "Menunggu anda membuka pautan yang dihantar ke {email}.",
+        "lead": "Kami akan menghantar pautan ke alamat itu. Ia ditambah sebaik sahaja anda membuka pautan.",
+        "leadWithPassword": "Masukkan kata laluan anda juga. Kami akan menghantar pautan ke alamat itu, dan ia ditukar sebaik sahaja anda membuka pautan.",
+        "email": "E-mel",
+        "newEmail": "E-mel baharu",
+        "password": "Kata laluan anda",
+        "send": "Hantar pautan",
+        "sent": "Jika e-mel itu boleh digunakan, kami telah menghantar pautan kepadanya. Bukanya untuk selesai.",
+        "problems": {
+          "reauth-required": "Masukkan kata laluan anda untuk menukar e-mel anda.",
+          "too-many-requests": "Terlalu banyak pautan diminta. Cuba lagi dalam {minutes} minit.",
+          "validation": "Masukkan alamat e-mel yang lengkap."
+        }
+      }
     }
   },
   "signIn": {

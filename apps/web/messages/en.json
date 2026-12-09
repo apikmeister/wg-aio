@@ -596,6 +596,52 @@
       },
       "emptyTitle": "No one has joined with your code yet",
       "emptyBody": "Send your link to someone who looks after their car. It opens sign-up with your code filled in."
+    },
+    "profile": {
+      "title": "Profile",
+      "details": {
+        "title": "Your details",
+        "name": "Name",
+        "nameRule": "Enter your name.",
+        "messageLanguage": "Message language",
+        "messageLanguageHint": "WhatsApp, SMS and email messages from us come in this language.",
+        "save": "Save",
+        "saved": "Saved.",
+        "problems": {
+          "validation": "Enter your name."
+        }
+      },
+      "phone": {
+        "title": "Phone",
+        "lead": "You sign in with this number. To move to a new one, we'll send a code to it.",
+        "new": "New mobile number",
+        "change": "Change phone",
+        "moved": "Your phone is now {phone}. Your other sessions were signed out.",
+        "problems": {
+          "same-phone": "That's already your phone number.",
+          "phone-taken": "That number belongs to another WG Club record. Contact a branch and they'll sort it out.",
+          "validation": "Enter a full mobile number."
+        }
+      },
+      "email": {
+        "title": "Email",
+        "none": "No email yet.",
+        "verified": "Verified",
+        "notVerified": "Not verified",
+        "pending": "Waiting for you to open the link sent to {email}.",
+        "lead": "We'll send a link to the address. It's added once you open the link.",
+        "leadWithPassword": "Enter your password too. We'll send a link to the address, and it's changed once you open the link.",
+        "email": "Email",
+        "newEmail": "New email",
+        "password": "Your password",
+        "send": "Send the link",
+        "sent": "If that email can be used, we've sent it a link. Open it to finish.",
+        "problems": {
+          "reauth-required": "Enter your password to change your email.",
+          "too-many-requests": "Too many links asked for. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+          "validation": "Enter a full email address."
+        }
+      }
     }
   },
   "signIn": {

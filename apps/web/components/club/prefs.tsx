@@ -1,11 +1,13 @@
 "use client";
 
 import { Button, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useApplySavedPrefs } from "@/components/saved-prefs";
 import { MoonIcon, SunIcon, useTheme } from "@/components/theme";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { CLUB_PROFILE_KEY } from "@/lib/club";
+import type { ClubProfile } from "@/lib/club";
 import { LOCALES, isLocale } from "@/lib/prefs";
 import type { Locale, Theme } from "@/lib/prefs";
 
@@ -17,11 +19,16 @@ export function MemberPrefs() {
   const locale = useLocale();
   const { theme } = useTheme();
   const apply = useApplySavedPrefs();
+  const queryClient = useQueryClient();
 
   const save = useMutation({
     mutationFn: (body: { uiLanguage: Locale } | { theme: Theme }) =>
       dataOrThrow(api.PUT("/api/club/profile/preferences", { body })),
-    onSuccess: (me) => apply(me),
+    onSuccess: (me) => {
+      // the Profile page marks the same choices
+      queryClient.setQueryData<ClubProfile>(CLUB_PROFILE_KEY, (p) => p && { ...p, me });
+      apply(me);
+    },
   });
 
   const toDark = theme === "light";

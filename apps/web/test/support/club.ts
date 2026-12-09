@@ -353,7 +353,7 @@ export function referralBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export const NOTE ={ ready: id(1401), points: id(1402), confirmed: id(1403) };
+export const NOTE = { ready: id(1401), points: id(1402), confirmed: id(1403) };
 
 // the bell, newest first, worded by the server in the Customer's message language
 export function notificationsBody(over: Record<string, unknown> = {}) {
