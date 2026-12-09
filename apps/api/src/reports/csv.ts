@@ -16,8 +16,11 @@ function cell(value: Cell) {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-export const toCsv = (header: string[], rows: Cell[][]) =>
-  [header, ...rows].map((r) => `${r.map(cell).join(",")}\r\n`).join("");
+// the file, and how many rows it holds under its header
+export const toCsv = (header: string[], rows: Cell[][]) => ({
+  csv: [header, ...rows].map((r) => `${r.map(cell).join(",")}\r\n`).join(""),
+  rows: rows.length,
+});
 
 const money = (m: z.infer<typeof PaymentsReport>["totals"]) =>
   [m.paidSen, m.refundedSen, m.netSen, m.voidedSen, m.replacementSen].map(rm);
@@ -25,23 +28,23 @@ const money = (m: z.infer<typeof PaymentsReport>["totals"]) =>
 export function paymentsCsv(r: z.infer<typeof PaymentsReport>) {
   const rows = r.branches.flatMap((b) => b.methods.map((m) => [b.branch.name.en, m.method, ...money(m)]));
   for (const m of r.noBranch?.methods ?? []) rows.push(["No Branch", m.method, ...money(m)]);
-  return {
-    rows: rows.length,
-    csv: toCsv(["branch", "method", "paid_rm", "refunded_rm", "net_rm", "voided_rm", "replacement_rm"], rows),
-  };
+  return toCsv(["branch", "method", "paid_rm", "refunded_rm", "net_rm", "voided_rm", "replacement_rm"], rows);
 }
 
-export function noShowsCsv(r: z.infer<typeof NoShowsReport>) {
-  const rows = r.branches.map((b) => [b.branch.name.en, b.noShows, rm(b.depositsKeptSen), rm(b.depositsRefundedSen)]);
-  return { rows: rows.length, csv: toCsv(["branch", "no_shows", "deposits_kept_rm", "deposits_refunded_rm"], rows) };
-}
+export const noShowsCsv = (r: z.infer<typeof NoShowsReport>) =>
+  toCsv(
+    ["branch", "no_shows", "deposits_kept_rm", "deposits_refunded_rm"],
+    r.branches.map((b) => [b.branch.name.en, b.noShows, rm(b.depositsKeptSen), rm(b.depositsRefundedSen)]),
+  );
 
-export function crossCompanyCsv(r: z.infer<typeof CrossCompanyReport>) {
-  const rows = r.flows.map((f) => [f.from.code, f.to.code, f.points, rm(f.sen)]);
-  return { rows: rows.length, csv: toCsv(["from", "to", "points", "value_rm"], rows) };
-}
+export const crossCompanyCsv = (r: z.infer<typeof CrossCompanyReport>) =>
+  toCsv(
+    ["from", "to", "points", "value_rm"],
+    r.flows.map((f) => [f.from.code, f.to.code, f.points, rm(f.sen)]),
+  );
 
-export function pointsMonthlyCsv(r: z.infer<typeof PointsMonthlyReport>) {
-  const rows = r.months.map((m) => [m.month, m.issued, m.spent, m.expired, m.clawedBack]);
-  return { rows: rows.length, csv: toCsv(["month", "issued", "spent", "expired", "clawed_back"], rows) };
-}
+export const pointsMonthlyCsv = (r: z.infer<typeof PointsMonthlyReport>) =>
+  toCsv(
+    ["month", "issued", "spent", "expired", "clawed_back"],
+    r.months.map((m) => [m.month, m.issued, m.spent, m.expired, m.clawedBack]),
+  );

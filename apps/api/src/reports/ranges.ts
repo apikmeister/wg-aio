@@ -51,8 +51,9 @@ export async function summed(db: SqlRunner, range: Range, picks: Wanted[]): Prom
   }
   const live = from <= today && today <= to;
   if (live) {
-    for (const r of await liveDay(db, today)) {
-      if (picked(picks, r)) rows.push({ branchId: r.branchId, metric: r.metric, value: r.value, month: today.slice(0, 7) });
+    const month = today.slice(0, 7);
+    for (const { branchId, metric, value } of await liveDay(db, today)) {
+      if (picked(picks, { branchId, metric })) rows.push({ branchId, metric, value, month });
     }
   }
   return { rows, live };

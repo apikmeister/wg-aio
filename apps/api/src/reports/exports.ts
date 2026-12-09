@@ -15,21 +15,24 @@ import { crossCompanyCsv, noShowsCsv, paymentsCsv, pointsMonthlyCsv } from "./cs
 import { readNoShowsReport } from "./no-shows.js";
 import { readPaymentsReport } from "./payments.js";
 import { lastDayOf, readCrossCompany, readPointsMonthly } from "./points.js";
+import { reportTarget } from "./routes.js";
+import type { ReportName } from "./routes.js";
 
-type Made = { csv: string; rows: number };
-type Query = { from: string; to: string; branchId?: string | undefined };
+type Export = {
+  report: ReportName;
+  query: { from: string; to: string; branchId?: string | undefined };
+  // the range's last MYT day, which has to be rolled up already
+  lastDay: string;
+  make: (now: Date, today: string) => Promise<{ csv: string; rows: number } | null>;
+};
 
 // the Owner's, finished days only so it all comes from the rollups, and every one audited
 export function reportExportRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "db" | "clock" | "audit">) {
-  async function exported(
-    c: Context<AppEnv>,
-    report: string,
-    query: Query,
-    lastDay: string,
-    make: (now: Date, today: string) => Promise<Made | null>,
-  ) {
+  async function exported(c: Context<AppEnv>, { report, query, lastDay, make }: Export) {
     const { actor } = c.get("auth");
-    if (!actor || !can(actor, "reports.export", {}).ok) return problem(c, 403, "forbidden");
+    if (!actor || !can(actor, "reports.export", reportTarget(report, query.branchId)).ok) {
+      return problem(c, 403, "forbidden");
+    }
     const now = await deps.clock.now();
     const today = mytDay(now);
     if (lastDay >= today) return problem(c, 422, "not-rolled-up");
@@ -48,32 +51,48 @@ export function reportExportRoutes(app: OpenAPIHono<AppEnv>, deps: Pick<Deps, "d
   }
 
   app.openapi(paymentsExportRoute, (c) => {
-    const q = c.req.valid("query");
-    return exported(c, "payments", q, q.to, async (now, today) => {
-      const r = await readPaymentsReport(deps.db, { from: q.from, to: q.to, today }, q.branchId, now);
-      return r && paymentsCsv(r);
+    const query = c.req.valid("query");
+    return exported(c, {
+      report: "payments",
+      query,
+      lastDay: query.to,
+      make: async (now, today) => {
+        const r = await readPaymentsReport(deps.db, { ...query, today }, query.branchId, now);
+        return r && paymentsCsv(r);
+      },
     });
   });
 
   app.openapi(noShowsExportRoute, (c) => {
-    const q = c.req.valid("query");
-    return exported(c, "no-shows", q, q.to, async (now, today) => {
-      const r = await readNoShowsReport(deps.db, { from: q.from, to: q.to, today }, q.branchId, now);
-      return r && noShowsCsv(r);
+    const query = c.req.valid("query");
+    return exported(c, {
+      report: "no-shows",
+      query,
+      lastDay: query.to,
+      make: async (now, today) => {
+        const r = await readNoShowsReport(deps.db, { ...query, today }, query.branchId, now);
+        return r && noShowsCsv(r);
+      },
     });
   });
 
   app.openapi(crossCompanyExportRoute, (c) => {
-    const q = c.req.valid("query");
-    return exported(c, "cross-company", q, q.to, async (now, today) =>
-      crossCompanyCsv(await readCrossCompany(deps.db, { from: q.from, to: q.to, today }, now)),
-    );
+    const query = c.req.valid("query");
+    return exported(c, {
+      report: "cross-company",
+      query,
+      lastDay: query.to,
+      make: async (now, today) => crossCompanyCsv(await readCrossCompany(deps.db, { ...query, today }, now)),
+    });
   });
 
   app.openapi(pointsMonthlyExportRoute, (c) => {
-    const q = c.req.valid("query");
-    return exported(c, "points-monthly", q, lastDayOf(q.to), async (now, today) =>
-      pointsMonthlyCsv(await readPointsMonthly(deps.db, q, today, now)),
-    );
+    const query = c.req.valid("query");
+    return exported(c, {
+      report: "points-monthly",
+      query,
+      lastDay: lastDayOf(query.to),
+      make: async (now, today) => pointsMonthlyCsv(await readPointsMonthly(deps.db, query, today, now)),
+    });
   });
 }
