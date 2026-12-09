@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/public/listing-page";
-import { problemInfo } from "@/lib/api/browser";
+import { problemInfo } from "@/lib/api/problem";
 import { isLocale } from "@/lib/prefs";
 import { loadListing } from "@/lib/server/public-data";
 import { isUuid } from "@/lib/uuid";

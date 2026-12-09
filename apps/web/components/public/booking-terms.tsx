@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import { problemInfo } from "@/lib/api/browser";
+import { problemInfo } from "@/lib/api/problem";
 import { mytDay } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatDate } from "@/lib/format";
