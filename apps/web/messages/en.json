@@ -2102,7 +2102,7 @@
     },
     "handoff": {
       "title": "Continue in WG Club",
-      "body": "WG Club is WG Detailing's free member app. Sign in with your phone number, then pick a branch and a time. Every visit earns Points.",
+      "body": "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
       "carried": "Carried over · {size}",
       "estimate": "Estimate {total}",
       "continue": "Continue to WG Club",

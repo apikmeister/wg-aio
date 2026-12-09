@@ -500,7 +500,11 @@ describe("the hand-off and the rest of the page", () => {
     );
 
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
-    expect(within(dialog).getByText(/^WG Club is WG Detailing's free member app\./)).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
+      ),
+    ).toBeTruthy();
     const carried = within(dialog).getByRole("group", { name: "Carried over · Medium" });
     expect(within(carried).getByText("Fine Polish + Ceramic Coating + Leather Cleaning & Treatment")).toBeTruthy();
     expect(within(carried).getByText("Estimate RM 1,633")).toBeTruthy();
@@ -553,6 +557,9 @@ describe("the hand-off and the rest of the page", () => {
     expect(within(screen.getByRole("region", { name: "在售车辆" })).getByRole("radio", { name: "在售" })).toBeTruthy();
 
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "预约" }));
-    expect(await screen.findByRole("dialog", { name: "在 WG Club 继续" })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "在 WG Club 继续" });
+    expect(
+      within(dialog).getByText("WG Club 是 WG Detailing 的免费会员应用，在这里选择分行和时间，每次到店都能赚积分。"),
+    ).toBeTruthy();
   });
 });

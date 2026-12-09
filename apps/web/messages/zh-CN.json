@@ -2103,7 +2103,7 @@
     },
     "handoff": {
       "title": "在 WG Club 继续",
-      "body": "WG Club 是 WG Detailing 的免费会员应用。用手机号登录，然后选择分行和时间。每次到店都能赚积分。",
+      "body": "WG Club 是 WG Detailing 的免费会员应用，在这里选择分行和时间，每次到店都能赚积分。",
       "carried": "已带入 · {size}",
       "estimate": "估价 {total}",
       "continue": "前往 WG Club",
