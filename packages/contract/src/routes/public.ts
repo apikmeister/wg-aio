@@ -39,7 +39,7 @@ export const CatalogueService = z
     // empty for Services priced by Quotation
     rates: z.array(ServiceRate),
     // the published "from" price of a Service priced by Quotation, when it has one
-    fromSen: z.number().int().nullable().optional(),
+    fromSen: z.number().int().nullable(),
   })
   .openapi("CatalogueService");
 

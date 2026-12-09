@@ -15,6 +15,7 @@ const priced = (n: number, code: string, name: [string, string, string], rm: Rm,
   pricing: "size_class",
   isAddOn,
   rates: SIZES.map((sizeClass, i) => ({ sizeClass, priceSen: rm[i]! * 100, durationMin: 60 })),
+  fromSen: null,
 });
 
 const quoted = (n: number, code: string, name: [string, string, string], fromSen: number | null) => ({

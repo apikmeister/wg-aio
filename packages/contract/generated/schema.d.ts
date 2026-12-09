@@ -13160,7 +13160,7 @@ export interface components {
             pricing: "size_class" | "quotation";
             isAddOn: boolean;
             rates: components["schemas"]["ServiceRate"][];
-            fromSen?: number | null;
+            fromSen: number | null;
         };
         ServiceRate: {
             /** @enum {string} */

@@ -8815,7 +8815,8 @@
           "bayType",
           "pricing",
           "isAddOn",
-          "rates"
+          "rates",
+          "fromSen"
         ],
         "additionalProperties": false
       },

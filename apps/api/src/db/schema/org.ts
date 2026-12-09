@@ -99,22 +99,28 @@ export const bay = pgTable(
   (t) => [unique("bay_branch_code").on(t.branchId, t.code)],
 );
 
-export const service = pgTable("service", {
-  id: id(),
-  code: text().notNull().unique(),
-  name: jsonb().notNull(),
-  bayType: bayType().notNull(),
-  pricing: servicePricing().notNull(),
-  isAddon: boolean().notNull(),
-  requiresAnyOf: uuid().array(),
-  family: text(),
-  isWash: boolean().notNull(),
-  startsCareReminder: boolean().notNull(),
-  givesWarranty: boolean().notNull(),
-  bookableOnline: boolean().notNull(),
-  sort: smallint().notNull(),
-  ...timestamps,
-});
+export const service = pgTable(
+  "service",
+  {
+    id: id(),
+    code: text().notNull().unique(),
+    name: jsonb().notNull(),
+    bayType: bayType().notNull(),
+    pricing: servicePricing().notNull(),
+    isAddon: boolean().notNull(),
+    requiresAnyOf: uuid().array(),
+    family: text(),
+    isWash: boolean().notNull(),
+    startsCareReminder: boolean().notNull(),
+    givesWarranty: boolean().notNull(),
+    bookableOnline: boolean().notNull(),
+    // the published "from" price of a Service priced by Quotation
+    fromSen: integer(),
+    sort: smallint().notNull(),
+    ...timestamps,
+  },
+  (t) => [positive("service_from_price", t.fromSen)],
+);
 
 export const serviceRate = pgTable(
   "service_rate",
