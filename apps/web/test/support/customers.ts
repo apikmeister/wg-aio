@@ -1,4 +1,5 @@
-import { CHERAS, KOTA_DAMANSARA, myt } from "./club";
+import { CHERAS_REF } from "./accountability";
+import { BRANCHES, myt } from "./club";
 
 // made-up Customers shaped like the admin Customer endpoints, with fake phones
 const id = (n: number) => `0193b6c0-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -21,13 +22,8 @@ export const SIEW_LING = id(3701);
 export const OWNER = id(3702);
 
 const DETAILING = { id: id(3801), name: "WG Detailing" };
-const branch = (bid: string, en: string, zh: string) => ({
-  id: bid,
-  code: en.slice(0, 3).toLowerCase(),
-  name: { en, ms: en, "zh-CN": zh },
-});
-const CHERAS_REF = branch(CHERAS, "Cheras", "蕉赖");
-const KD_REF = branch(KOTA_DAMANSARA, "Kota Damansara", "哥打白沙罗");
+const { id: kdId, code: kdCode, name: kdName } = BRANCHES.branches[1]!;
+const KD_REF = { id: kdId, code: kdCode, name: kdName };
 
 export function searchItem(over: Record<string, unknown> = {}) {
   return {
@@ -146,12 +142,19 @@ export function profileBody(over: Record<string, unknown> = {}) {
       { id: OWNER, name: "Owner (demo)" },
       { id: SIEW_LING, name: "Siew Ling" },
     ],
-    can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: false },
+    can: { adjust: false, merge: false, inviteBlack: false, cancelVoucher: false, qualifyingAdjustment: false },
     ...over,
   };
 }
 
-export const OWNER_CAN = { adjust: true, merge: true, inviteBlack: true, cancelVoucher: true };
+export const OWNER_CAN = {
+  adjust: true,
+  merge: true,
+  inviteBlack: true,
+  cancelVoucher: true,
+  qualifyingAdjustment: true,
+};
+export const MANAGER_CAN = { ...OWNER_CAN, inviteBlack: false, qualifyingAdjustment: false };
 
 export function mergePreviewBody(over: Record<string, unknown> = {}) {
   return {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Checkbox, Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import { ADJUSTMENT_CATEGORIES } from "@wg/contract/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,13 +26,14 @@ const toPoints = (typed: string) => {
 
 export function AdjustPanel({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
-  const tCategory = useTranslations("adjustments.category");
+  const tAdjustments = useTranslations("adjustments");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [typed, setTyped] = useState("");
   const [category, setCategory] = useState<Category | null>(null);
   const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");
+  const [qualifying, setQualifying] = useState(false);
   const points = toPoints(typed);
 
   const raise = useMutation({
@@ -44,6 +45,7 @@ export function AdjustPanel({ profile: p }: { profile: CustomerProfile }) {
             points: points!,
             category: category!,
             reason: reason.trim(),
+            ...(p.can.qualifyingAdjustment ? { qualifying } : {}),
             ...(password ? { password } : {}),
           },
         }),
@@ -53,6 +55,7 @@ export function AdjustPanel({ profile: p }: { profile: CustomerProfile }) {
       setCategory(null);
       setReason("");
       setPassword("");
+      setQualifying(false);
       await queryClient.invalidateQueries({ queryKey: customerKey(p.id) });
     },
   });
@@ -85,7 +88,7 @@ export function AdjustPanel({ profile: p }: { profile: CustomerProfile }) {
         <InlineRadios
           label={t("category")}
           values={ADJUSTMENT_CATEGORIES}
-          name={(c) => tCategory(c)}
+          name={(c) => tAdjustments(`category.${c}`)}
           value={category}
           onChange={setCategory}
         />
@@ -93,6 +96,16 @@ export function AdjustPanel({ profile: p }: { profile: CustomerProfile }) {
           <Label>{t("reason")}</Label>
           <TextArea rows={2} />
         </TextField>
+        {p.can.qualifyingAdjustment && (
+          <Checkbox isSelected={qualifying} onChange={setQualifying}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{tAdjustments("qualifying")}</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        )}
         {askPassword && (
           <TextField value={password} onChange={setPassword} className="max-w-sm">
             <Label>{t("password")}</Label>

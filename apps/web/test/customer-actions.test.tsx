@@ -5,6 +5,7 @@ import { CustomerProfileScreen } from "@/components/admin/customers/profile-scre
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { adjustmentBody } from "./support/accountability";
 import {
+  MANAGER_CAN,
   NURUL,
   OWNER_CAN,
   RAJESH,
@@ -255,9 +256,10 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       body: adjustmentBody({ customer: { id: RAJESH, name: "Rajesh Kumar" }, ...over }),
     });
 
-    it("applies a small one now", async () => {
-      await open();
+    it("applies a Branch Manager's small one now, with no say over Tier", async () => {
+      await open({ can: MANAGER_CAN });
       backend.on("POST /api/admin/adjustments", view({ points: -200, category: "correction", status: "applied" }));
+      expect(within(region("Adjustment Request")).queryByRole("checkbox")).toBeNull();
       raise("-200", "Correction");
       const done = await screen.findByRole("status", { name: "Points adjusted" });
       expect(within(done).getByText("−200 Points applied.")).toBeTruthy();
@@ -269,8 +271,8 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       });
     });
 
-    it("sends a larger one to the Owner", async () => {
-      await open();
+    it("sends a Branch Manager's larger one to the Owner", async () => {
+      await open({ can: MANAGER_CAN });
       backend.on("POST /api/admin/adjustments", view({ points: 800, status: "pending" }));
       raise("800", "Compensation");
       const done = await screen.findByRole("status", { name: "Sent to the Owner" });
@@ -289,9 +291,31 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
       expect(await screen.findByRole("status", { name: "Points adjusted" })).toBeTruthy();
       expect(backend.callsTo("POST /api/admin/adjustments").map((c) => c.body)).toEqual([
-        { customerId: RAJESH, points: 800, category: "goodwill", reason: "Missed the panel" },
-        { customerId: RAJESH, points: 800, category: "goodwill", reason: "Missed the panel", password: PASSWORD },
+        { customerId: RAJESH, points: 800, category: "goodwill", reason: "Missed the panel", qualifying: false },
+        {
+          customerId: RAJESH,
+          points: 800,
+          category: "goodwill",
+          reason: "Missed the panel",
+          qualifying: false,
+          password: PASSWORD,
+        },
       ]);
+    });
+
+    it("lets the Owner count it toward Tier when the server allows it", async () => {
+      await open();
+      backend.on("POST /api/admin/adjustments", view({ points: 300, category: "goodwill", status: "applied" }));
+      fireEvent.click(within(region("Adjustment Request")).getByRole("checkbox", { name: "Counts toward Tier" }));
+      raise("300", "Goodwill");
+      expect(await screen.findByRole("status", { name: "Points adjusted" })).toBeTruthy();
+      expect(backend.callsTo("POST /api/admin/adjustments")[0]?.body).toEqual({
+        customerId: RAJESH,
+        points: 300,
+        category: "goodwill",
+        reason: "Missed the panel",
+        qualifying: true,
+      });
     });
   });
 });
