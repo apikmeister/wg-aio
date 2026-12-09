@@ -59,8 +59,9 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
     catalogue.services.find((s) => s.code === code)!.rates.find((r) => r.sizeClass === "M")!.priceSen;
   const sen = listed("fine_polish") + listed("ceramic_coating");
   const rm = (sen / 100).toLocaleString("en-GB");
-  await expect(lasting.getByTestId("step-price")).toHaveText(`RM ${rm}`);
-  await lasting.getByRole("button", { name: "Choose" }).click();
+  const choose = lasting.getByRole("button", { name: "Choose" });
+  await expect(choose).toHaveAccessibleDescription(`RM ${rm}`);
+  await choose.click();
   const tray = page.getByRole("region", { name: "Estimate" });
   await expect(tray).toContainText("Estimate · 2 services");
   await expect(tray).toContainText(`RM ${rm}`);
