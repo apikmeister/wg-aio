@@ -532,13 +532,13 @@ describe("the hand-off and the rest of the page", () => {
     );
   });
 
-  it("ends with each Branch's contacts and the photo line, with no link to a page that isn't there yet", async () => {
+  it("ends with each Branch's contacts, the Booking Terms and Photo credits, and the photo line", async () => {
     await renderHome();
     const contact = screen.getByRole("region", { name: "Contact" });
     expect(within(contact).getByText("Cheras")).toBeTruthy();
     expect(within(contact).getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
-    expect(within(contact).queryByRole("link", { name: "Booking Terms" })).toBeNull();
-    expect(within(contact).queryByRole("link", { name: "Photo credits" })).toBeNull();
+    expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
+    expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
     expect(
       within(contact).getByText("Photos borrowed from WG Detailing's Instagram and website for this concept demo."),
     ).toBeTruthy();

@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { BranchLinks } from "@/components/public/branches";
 import { localName } from "@/lib/club";
 import type { Loaded, PublicBranches } from "@/lib/public-site";
@@ -27,7 +28,15 @@ export function Contact({ branches }: { branches: Loaded<PublicBranches> }) {
           ))}
         </div>
       )}
-      <p className="mt-6 text-xs text-muted">{t("footer.photos")}</p>
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/booking-terms" className="underline-offset-4 hover:underline">
+          {t("footer.terms")}
+        </Link>
+        <Link href="/credits" className="underline-offset-4 hover:underline">
+          {t("footer.credits")}
+        </Link>
+      </div>
+      <p className="mt-3 text-xs text-muted">{t("footer.photos")}</p>
     </section>
   );
 }
