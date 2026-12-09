@@ -270,6 +270,12 @@
               "other-branch",
               "own-customer"
             ]
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MergeBlocker"
+            }
           }
         },
         "required": [
@@ -278,6 +284,28 @@
           "status",
           "traceId"
         ]
+      },
+      "MergeBlocker": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "points_on_hold",
+              "refund_open",
+              "already_merged"
+            ]
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "customerId"
+        ],
+        "additionalProperties": false
       },
       "AdjustmentDecideBody": {
         "type": "object",
@@ -9074,28 +9102,6 @@
           "debt",
           "login",
           "emailMoves"
-        ],
-        "additionalProperties": false
-      },
-      "MergeBlocker": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "enum": [
-              "points_on_hold",
-              "refund_open",
-              "already_merged"
-            ]
-          },
-          "customerId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "reason",
-          "customerId"
         ],
         "additionalProperties": false
       },

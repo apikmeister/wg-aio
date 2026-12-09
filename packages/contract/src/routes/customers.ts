@@ -12,7 +12,7 @@ import {
   VOUCHER_KINDS,
   VOUCHER_STATUSES,
 } from "../enums.js";
-import { problemResponse } from "../problem.js";
+import { MergeBlocker, problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
@@ -91,13 +91,11 @@ export const customerSearchRoute = createRoute({
   },
 });
 
-const Company = z.strictObject({ id: z.uuid(), name: z.string() });
-
 export const CustomerLot = z
   .strictObject({
     id: z.uuid(),
     category: z.enum(LOT_CATEGORIES),
-    company: Company.openapi({ description: "The issuing Company" }),
+    company: Named.openapi({ description: "The issuing Company" }),
     amount: z.number().int(),
     remaining: z.number().int(),
     status: z.enum(LOT_STATUSES),
@@ -117,7 +115,7 @@ export const CustomerMovement = z
     points: z.number().int(),
     balanceAfter: z.number().int(),
     at: Myt,
-    company: Company,
+    company: Named,
     reason: z.string().nullable(),
   })
   .openapi("CustomerMovement");
@@ -145,7 +143,7 @@ export const CustomerVoucher = z
     kind: z.enum(VOUCHER_KINDS),
     status: z.enum(VOUCHER_STATUSES),
     name: Translated.nullable().openapi({ description: "The Reward's name; null for the welcome Voucher" }),
-    company: Company,
+    company: Named,
     expiresAt: Myt,
   })
   .openapi("CustomerVoucher");
@@ -230,7 +228,6 @@ export const blackInviteRoute = createRoute({
   },
 });
 
-export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"] as const;
 export const MERGE_LOGINS = ["none", "disable_other", "move_other"] as const;
 
 const MergePair = {
@@ -266,10 +263,6 @@ export const MergeMoves = z
     emailMoves: z.boolean().openapi({ description: "The other Login's email moves to the kept Login, which has none" }),
   })
   .openapi("MergeMoves");
-
-export const MergeBlocker = z
-  .strictObject({ reason: z.enum(MERGE_BLOCKERS), customerId: z.uuid() })
-  .openapi("MergeBlocker");
 
 export const MergePreview = z
   .strictObject({

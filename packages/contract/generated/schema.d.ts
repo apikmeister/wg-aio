@@ -11802,6 +11802,13 @@ export interface components {
             };
             /** @enum {string} */
             refusal?: "other-branch" | "own-customer";
+            blockers?: components["schemas"]["MergeBlocker"][];
+        };
+        MergeBlocker: {
+            /** @enum {string} */
+            reason: "points_on_hold" | "refund_open" | "already_merged";
+            /** Format: uuid */
+            customerId: string;
         };
         AdjustmentDecideBody: {
             /** @enum {string} */
@@ -13987,12 +13994,6 @@ export interface components {
             login: "none" | "disable_other" | "move_other";
             /** @description The other Login's email moves to the kept Login, which has none */
             emailMoves: boolean;
-        };
-        MergeBlocker: {
-            /** @enum {string} */
-            reason: "points_on_hold" | "refund_open" | "already_merged";
-            /** Format: uuid */
-            customerId: string;
         };
         MergeResult: {
             /** Format: uuid */
