@@ -8,7 +8,7 @@ import { refusePassword } from "../auth/password-check.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Config } from "../config.js";
 import { lockCustomer } from "../customers.js";
-import { carSale, customer, job, pointsLot, refundRequest } from "../db/schema/index.js";
+import { carSale, job, refundRequest } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { badCursor, decodeCursor, encodeCursor, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
