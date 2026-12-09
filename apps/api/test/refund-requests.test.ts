@@ -15,7 +15,7 @@ import { billingWorld, myt, problemType } from "./billing.js";
 import { useDb } from "./db.js";
 import { gatedApp } from "./demo-support.js";
 import { startFakeWeb } from "./fake-web.js";
-import { makeCustomer } from "./fixtures.js";
+import { LISTINGS_TAGS, makeCustomer, makeListing } from "./fixtures.js";
 import { memoryStorage } from "./memory-storage.js";
 import { config } from "./support.js";
 
@@ -87,31 +87,9 @@ async function collectedJob(expiring = { soonest: "2028-01-15", voucher: "2027-0
   return { m, job, voucher, soonest: soonest!, later: later! };
 }
 
-// made-up Stock, written straight in
-async function makeListing() {
-  const [car] = await pg.db
-    .insert(s.vehicle)
-    .values({ make: "Mercedes-Benz", model: "C200 Avantgarde", year: 2021, sizeClass: "M", isStock: true })
-    .returning();
-  const [row] = await pg.db
-    .insert(s.listing)
-    .values({
-      vehicleId: car!.id,
-      priceSen: 16_880_000,
-      description: { en: "2021 Mercedes-Benz C200 Avantgarde, 38,000 km." },
-      body: "Sedan",
-      transmission: "Automatic",
-      mileageKm: 38000,
-      status: "available",
-      published: true,
-    })
-    .returning();
-  return row!;
-}
-
 // the C200 at RM168,800, less 2,000 Points and a RM1,000 car Voucher: RM30,000 down, RM137,700 financed
 async function soldCar() {
-  const car = await makeListing();
+  const car = await makeListing(pg.db);
   const m = await makeClubCustomer();
   const [soonest, later] = await giveLots(m.customerId, [
     { points: 1000, expires: "2028-01-15" },
@@ -280,8 +258,6 @@ describe("the Owner rejecting", () => {
     expect(await pointsOf(m)).toMatchObject({ pendingTotal: 1677, frozen: 0, balance: 1460 });
   });
 });
-
-const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
 
 const publicCar = async (id: string) => (await t.get("root", `/api/public/listings/${id}`)).status;
 
@@ -689,7 +665,7 @@ describe("who is refused", () => {
     const managersOwn = await makeJob({ customerId: ownManager.customerId, step: "collected" });
     await refused([raise({ jobId: managersOwn.id, amountSen: 1000, reason: HAZE }, ownManager)]);
 
-    const car = await makeListing();
+    const car = await makeListing(pg.db);
     const sold = await t.post("admin", "/api/admin/showroom/sales", {
       cookie: staff.sales.cookie,
       body: {

@@ -188,3 +188,37 @@ export async function makeCarSale(db: Db) {
 }
 
 export const sourceKey = () => `test:${uuid()}`;
+
+// what the web is told to refresh when the public Listings change
+export const LISTINGS_TAGS = ["listings:en", "listings:ms", "listings:zh-CN"];
+
+type ListingStatus = (typeof s.listing.$inferInsert)["status"];
+
+// made-up Stock, written straight in
+export async function makeListing(db: Db, over: { priceSen?: number; status?: ListingStatus; model?: string } = {}) {
+  const [car] = await db
+    .insert(s.vehicle)
+    .values({
+      make: "Mercedes-Benz",
+      model: over.model ?? "C200 Avantgarde",
+      year: 2021,
+      colour: "Obsidian Black",
+      sizeClass: "M",
+      isStock: true,
+    })
+    .returning();
+  const [row] = await db
+    .insert(s.listing)
+    .values({
+      vehicleId: car!.id,
+      priceSen: over.priceSen ?? 16_880_000,
+      description: { en: "2021 Mercedes-Benz C200 Avantgarde, Obsidian Black, 38,000 km." },
+      body: "Sedan",
+      transmission: "Automatic",
+      mileageKm: 38000,
+      status: over.status ?? "available",
+      published: true,
+    })
+    .returning();
+  return row!;
+}
