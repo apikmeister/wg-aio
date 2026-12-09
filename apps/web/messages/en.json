@@ -2720,7 +2720,7 @@
       },
       "rewards": {
         "title": "Rewards catalogue",
-        "lead": "What Members can get with their Points. A Reward is never deleted, only deactivated."
+        "lead": "What Customers can get with their Points. A Reward is never deleted, only deactivated."
       }
     },
     "rates": {
@@ -2798,7 +2798,6 @@
     "rewards": {
       "list": "Rewards",
       "reward": "Reward {n}",
-      "newReward": "New Reward",
       "nameIn": "Name in {language}",
       "descriptionIn": "Description in {language}",
       "pointsCost": "Points",

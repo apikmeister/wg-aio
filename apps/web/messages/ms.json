@@ -2721,7 +2721,7 @@
       },
       "rewards": {
         "title": "Katalog Ganjaran",
-        "lead": "Apa yang Ahli boleh dapat dengan Mata mereka. Ganjaran tidak pernah dipadam, hanya dinyahaktifkan."
+        "lead": "Apa yang Pelanggan boleh dapat dengan Mata mereka. Ganjaran tidak pernah dipadam, hanya dinyahaktifkan."
       }
     },
     "rates": {
@@ -2799,7 +2799,6 @@
     "rewards": {
       "list": "Ganjaran",
       "reward": "Ganjaran {n}",
-      "newReward": "Ganjaran baharu",
       "nameIn": "Nama dalam {language}",
       "descriptionIn": "Keterangan dalam {language}",
       "pointsCost": "Mata",

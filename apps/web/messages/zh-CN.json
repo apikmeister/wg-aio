@@ -2721,7 +2721,7 @@
       },
       "rewards": {
         "title": "奖励目录",
-        "lead": "会员可用积分兑换的奖励。奖励不会被删除，只能停用。"
+        "lead": "客户可用积分兑换的奖励。奖励不会被删除，只能停用。"
       }
     },
     "rates": {
@@ -2799,7 +2799,6 @@
     "rewards": {
       "list": "奖励",
       "reward": "奖励 {n}",
-      "newReward": "新奖励",
       "nameIn": "{language}名称",
       "descriptionIn": "{language}说明",
       "pointsCost": "积分",
@@ -2837,7 +2836,7 @@
       "reasonIn": "{language}原因",
       "add": "添加此日",
       "empty": "没有休息日。",
-      "warning": "新休息日当天已有的预约保持不变。分店应联系这些顾客。",
+      "warning": "新休息日当天已有的预约保持不变。分店应联系这些客户。",
       "saveHolidays": "保存公共假期",
       "saveBranch": "保存{branch}休息日",
       "problems": {
