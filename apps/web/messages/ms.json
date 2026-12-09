@@ -217,7 +217,9 @@
       "garage": "Garaj",
       "back": "Kembali ke Utama",
       "quotations": "Sebut Harga",
-      "backToGarage": "Kembali ke Garaj"
+      "backToGarage": "Kembali ke Garaj",
+      "rewards": "Ganjaran",
+      "backToRewards": "Kembali ke Ganjaran"
     },
     "prefs": {
       "failed": "Tetapan itu tidak disimpan. Cuba lagi."
@@ -252,7 +254,9 @@
       "seePoints": "Lihat Mata anda",
       "seeTier": "Tahap dan faedah",
       "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}.",
-      "momentLink": "Lihat faedah baharu anda"
+      "momentLink": "Lihat faedah baharu anda",
+      "getRewards": "Tebus Ganjaran",
+      "vouchers": "Baucar anda"
     },
     "points": {
       "title": "Mata",
@@ -508,6 +512,51 @@
         "already-in-garage": "Nombor plat itu sudah ada dalam Garaj anda.",
         "vehicle-not-addable": "Kenderaan itu tidak boleh ditambah."
       }
+    },
+    "rewards": {
+      "title": "Ganjaran",
+      "spendable": "Sedia dibelanjakan",
+      "wallet": "Baucar anda",
+      "cost": "{points} Mata",
+      "short": "Perlu {points} Mata lagi",
+      "get": "Dapatkan Ganjaran ini",
+      "confirmTitle": "Sebelum anda mendapatkannya",
+      "confirmBody": "{points} Mata ditolak daripada baki anda sekarang, dan Baucar sah selama {months} bulan.",
+      "confirm": "Dapatkan dengan {points} Mata",
+      "keep": "Bukan sekarang",
+      "doneTitle": "Baucar anda sudah sedia",
+      "seeWallet": "Lihat semua Baucar anda",
+      "debtTitle": "Hutang Mata",
+      "debt": "Anda berhutang {points} Mata, jadi tiada Ganjaran boleh didapatkan sehingga ia dibayar.",
+      "emptyTitle": "Tiada Ganjaran buat masa ini",
+      "emptyBody": "Ganjaran baharu daripada WG Detailing dan Wheelersgate Automotives dipaparkan di sini.",
+      "problems": {
+        "points-debt": "Anda ada Mata terhutang, jadi tiada Ganjaran boleh didapatkan sehingga ia dibayar.",
+        "not-enough-points": "Mata anda yang boleh dibelanjakan tidak mencukupi untuk Ganjaran ini sekarang.",
+        "not-found": "Ganjaran ini tidak ditawarkan lagi."
+      },
+      "left": "{points} Mata lagi boleh dibelanjakan"
+    },
+    "vouchers": {
+      "title": "Baucar anda",
+      "usable": "Sedia digunakan",
+      "past": "Digunakan, tamat tempoh dan dibatalkan",
+      "usedAt": "Guna di {company}",
+      "worth": "Bernilai {amount}",
+      "coversService": "Untuk satu {service}",
+      "expires": "Tamat tempoh {date}",
+      "expired": "Tamat tempoh pada {date}",
+      "welcome": "Baucar Salutan Seramik",
+      "status": {
+        "active": "Sedia digunakan",
+        "used": "Sudah digunakan",
+        "expired": "Tamat tempoh",
+        "cancelled": "Dibatalkan"
+      },
+      "qrAlt": "QR untuk {name}",
+      "emptyTitle": "Tiada Baucar lagi",
+      "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
+      "seeRewards": "Lihat Ganjaran"
     }
   },
   "signIn": {

@@ -13545,6 +13545,7 @@ export interface components {
             pointsCost: number;
             covers: components["schemas"]["VoucherCovers"];
             pointsShort: number;
+            canGet: boolean;
         };
         ClubSignInBody: {
             email: components["schemas"]["Email"];

@@ -280,3 +280,60 @@ export function tierBody(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+
+const AUTOMOTIVES = { id: id(952), code: "wg_automotives", name: "Wheelersgate Automotives" };
+const DETAILING_REF = { ...DETAILING, code: "wg_detailing" };
+
+export const REWARD = { rm20: id(1201), wash: id(1202), car500: id(1203), car1000: id(1204) };
+
+const reward = (rid: string, company: object, en: string, zh: string, cost: number, short: number) => ({
+  id: rid,
+  company,
+  name: { en, ms: en, "zh-CN": zh },
+  description: { en: `${en}, one time.` },
+  pointsCost: cost,
+  covers: { valueSen: 2000 },
+  pointsShort: short,
+  canGet: short === 0,
+});
+
+// 950 spendable: enough for both detailing Rewards, short of both car ones
+export function rewardsBody(over: Record<string, unknown> = {}) {
+  return {
+    spendable: 950,
+    debt: 0,
+    voucherMonths: 6,
+    notice: {
+      en: "An unused Voucher returns nothing when it expires.",
+      ms: "Baucar yang tidak digunakan tidak memulangkan apa-apa.",
+      "zh-CN": "优惠券过期未使用将不予退还。",
+    },
+    rewards: [
+      reward(REWARD.rm20, DETAILING_REF, "RM20 off detailing", "美容服务立减 RM20", 400, 0),
+      reward(REWARD.wash, DETAILING_REF, "Free Premium Car Wash", "免费高级洗车", 800, 0),
+      reward(REWARD.car500, AUTOMOTIVES, "RM500 off your next car", "购车立减 RM500", 10000, 9050),
+      reward(REWARD.car1000, AUTOMOTIVES, "RM1,000 off your next car", "购车立减 RM1,000", 20000, 19050),
+    ],
+    ...over,
+  };
+}
+
+const QR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="2" height="2"/></svg>';
+
+// what getting the car wash Reward hands back
+export function redeemedBody() {
+  return {
+    voucher: {
+      id: id(1301),
+      kind: "reward",
+      status: "active",
+      name: { en: "Free Premium Car Wash", ms: "Cucian Kereta Premium Percuma", "zh-CN": "免费高级洗车" },
+      company: DETAILING_REF,
+      covers: { service: { id: SERVICE.wash, name: { en: "Premium Car Wash" } } },
+      pointsSpent: 800,
+      expiresAt: myt("2027-06-12", "20:30"),
+      qrSvg: QR_SVG,
+    },
+    spendable: 150,
+  };
+}

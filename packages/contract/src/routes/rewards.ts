@@ -33,6 +33,8 @@ export const ClubReward = z
     covers: VoucherCovers,
     // how many more spendable Points it needs; 0 when it can be got now, unless in Points Debt
     pointsShort: points,
+    // enough spendable Points and no Points Debt
+    canGet: z.boolean(),
   })
   .openapi("ClubReward");
 

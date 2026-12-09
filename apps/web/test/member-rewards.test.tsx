@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { RewardsScreen } from "@/components/club/rewards";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { REWARD, redeemedBody, rewardsBody } from "./support/club";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { renderInApp } from "./support/render";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/rewards" }));
+
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+
+const rewards = (over: Record<string, unknown> = {}) =>
+  backend.on("GET /api/club/rewards", { status: 200, body: rewardsBody(over) });
+
+beforeEach(() => {
+  backend.reset();
+  rewards();
+});
+
+const rewardCard = (name: string) => screen.getByRole("article", { name });
+
+describe("the Rewards page", () => {
+  it("lists each Company's Rewards with their Points cost and how many more Points each still needs", async () => {
+    renderInApp(<RewardsScreen />);
+    const detailing = await screen.findByRole("region", { name: "WG Detailing" });
+    expect(
+      within(detailing)
+        .getAllByRole("article")
+        .map((a) => within(a).getByRole("heading").textContent),
+    ).toEqual(["RM20 off detailing", "Free Premium Car Wash"]);
+    const automotives = screen.getByRole("region", { name: "Wheelersgate Automotives" });
+    expect(within(automotives).getAllByRole("article")).toHaveLength(2);
+
+    const wash = rewardCard("Free Premium Car Wash");
+    expect(within(wash).getByText("800 Points")).toBeTruthy();
+    expect(within(wash).getByRole("button", { name: "Get this Reward" })).toBeTruthy();
+
+    const car = rewardCard("RM500 off your next car");
+    expect(within(car).getByText("10,000 Points")).toBeTruthy();
+    expect(within(car).getByText("9,050 more Points needed")).toBeTruthy();
+    expect(within(car).queryByRole("button")).toBeNull();
+  });
+
+  it("tells the Member an unused Voucher returns nothing before redeeming, then shows the new Voucher", async () => {
+    backend.on("POST /api/club/rewards/{id}/redeem", { status: 201, body: redeemedBody() });
+    renderInApp(<RewardsScreen />);
+    await screen.findByRole("region", { name: "WG Detailing" });
+    fireEvent.click(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" }));
+
+    const before = screen.getByRole("region", { name: "Before you get it" });
+    expect(within(before).getByText("An unused Voucher returns nothing when it expires.")).toBeTruthy();
+    expect(
+      within(before).getByText("800 Points come off your balance now, and the Voucher lasts 6 months."),
+    ).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/rewards/{id}/redeem")).toHaveLength(0);
+
+    fireEvent.click(within(before).getByRole("button", { name: "Get it for 800 Points" }));
+    const done = await screen.findByRole("region", { name: "Your Voucher is ready" });
+    expect(backend.callsTo("POST /api/club/rewards/{id}/redeem").map((c) => c.path)).toEqual([
+      `/api/club/rewards/${REWARD.wash}/redeem`,
+    ]);
+    expect(within(done).getByRole("img", { name: "QR for Free Premium Car Wash" })).toBeTruthy();
+    expect(within(done).getByText("Use at WG Detailing")).toBeTruthy();
+    expect(within(done).getByText("Expires Sat, 12 Jun 2027")).toBeTruthy();
+    expect(within(done).getByText("150 Points left to spend")).toBeTruthy();
+    expect(within(done).getByRole("link", { name: "See all your Vouchers" }).getAttribute("href")).toBe("/vouchers");
+  });
+
+  it("says when the server finds too few Points at redeem time, and shows how many more it now needs", async () => {
+    backend.on("POST /api/club/rewards/{id}/redeem", problemReply("not-enough-points", 422));
+    renderInApp(<RewardsScreen />);
+    await screen.findByRole("region", { name: "WG Detailing" });
+    fireEvent.click(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" }));
+    // Points spent at the counter meanwhile
+    const [rm20, wash, ...cars] = rewardsBody().rewards;
+    rewards({ spendable: 450, rewards: [rm20, { ...wash!, pointsShort: 350, canGet: false }, ...cars] });
+    fireEvent.click(screen.getByRole("button", { name: "Get it for 800 Points" }));
+
+    const before = screen.getByRole("region", { name: "Before you get it" });
+    expect(await within(before).findByText("You don't have enough spendable Points for this Reward now.")).toBeTruthy();
+    expect(await within(rewardCard("Free Premium Car Wash")).findByText("350 more Points needed")).toBeTruthy();
+    expect(within(before).queryByRole("button", { name: "Get it for 800 Points" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your Voucher is ready" })).toBeNull();
+  });
+
+  it("offers a Reward only when the server says it can be got", async () => {
+    const [rm20, wash, ...cars] = rewardsBody().rewards;
+    rewards({ rewards: [rm20, { ...wash!, pointsShort: 0, canGet: false }, ...cars] });
+    renderInApp(<RewardsScreen />);
+    expect(
+      await within(await screen.findByRole("article", { name: "RM20 off detailing" })).findByRole("button"),
+    ).toBeTruthy();
+    expect(within(rewardCard("Free Premium Car Wash")).queryByRole("button")).toBeNull();
+  });
+
+  it("names a new Voucher without a Reward name by what it covers", async () => {
+    const redeemed = redeemedBody();
+    backend.on("POST /api/club/rewards/{id}/redeem", {
+      status: 201,
+      body: { ...redeemed, voucher: { ...redeemed.voucher, name: null } },
+    });
+    renderInApp(<RewardsScreen />);
+    await screen.findByRole("region", { name: "WG Detailing" });
+    fireEvent.click(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get it for 800 Points" }));
+    const done = await screen.findByRole("region", { name: "Your Voucher is ready" });
+    expect(within(done).getByRole("article", { name: "Premium Car Wash" })).toBeTruthy();
+    expect(within(done).queryByText("Ceramic Coating Voucher")).toBeNull();
+  });
+
+  it("explains that Points Debt blocks every Reward", async () => {
+    rewards({
+      spendable: 0,
+      debt: 137,
+      rewards: rewardsBody().rewards.map((r) => ({ ...r, pointsShort: r.pointsCost, canGet: false })),
+    });
+    renderInApp(<RewardsScreen />);
+    const debt = await screen.findByRole("region", { name: "Points Debt" });
+    expect(within(debt).getByText("You owe 137 Points, so no Reward can be got until it's repaid.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Get this Reward" })).toBeNull();
+  });
+
+  it("says when no Rewards are offered", async () => {
+    rewards({ rewards: [] });
+    renderInApp(<RewardsScreen />);
+    expect(await screen.findByRole("heading", { name: "No Rewards right now" })).toBeTruthy();
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("shows a skeleton while loading", async () => {
+    let release = () => {};
+    backend.on(
+      "GET /api/club/rewards",
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ status: 200, body: rewardsBody() });
+        }),
+    );
+    renderInApp(<RewardsScreen />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    await waitFor(() => expect(backend.callsTo("GET /api/club/rewards")).toHaveLength(1));
+    release();
+    expect(await screen.findByRole("region", { name: "WG Detailing" })).toBeTruthy();
+    expect(screen.queryByRole("status", { name: "Loading" })).toBeNull();
+  });
+
+  it("shows the problem in the Member's language with its trace id, and a retry that loads the page", async () => {
+    backend.on("GET /api/club/rewards", problemReply("internal", 500));
+    renderInApp(<RewardsScreen />, "ms");
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("Ada masalah di pihak kami.")).toBeTruthy();
+    expect(within(alert).getByText(/trace-0000/)).toBeTruthy();
+    rewards();
+    fireEvent.click(within(alert).getByRole("button", { name: "Cuba lagi" }));
+    expect(await screen.findByRole("region", { name: "Sedia dibelanjakan" })).toBeTruthy();
+  });
+
+  it("reads in 中文, with the notice in 中文 too", async () => {
+    renderInApp(<RewardsScreen />, "zh-CN");
+    expect(screen.getByRole("heading", { level: 1, name: "奖励" })).toBeTruthy();
+    const car = await screen.findByRole("article", { name: "购车立减 RM500" });
+    expect(within(car).getByText("10,000 积分")).toBeTruthy();
+    expect(within(car).getByText("还需 9,050 积分")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "免费高级洗车" })).getByRole("button", { name: "兑换此奖励" }),
+    );
+    const before = screen.getByRole("region", { name: "兑换前请注意" });
+    expect(within(before).getByText("优惠券过期未使用将不予退还。")).toBeTruthy();
+    expect(within(before).getByText("现在将扣除 800 积分，优惠券有效期为 6 个月。")).toBeTruthy();
+    expect(within(before).getByRole("button", { name: "用 800 积分兑换" })).toBeTruthy();
+  });
+});

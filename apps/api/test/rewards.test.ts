@@ -184,8 +184,10 @@ describe("the Rewards catalogue", () => {
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 1000, expires: "2027-06-01" }]);
     const body = await rewardsOf(m);
-    expect(body.rewards.map((r) => [r.id, r.name.en, r.company.name, r.pointsCost, r.covers, r.pointsShort])).toEqual([
-      [REWARD.detailing20, "RM20 off detailing", "WG Detailing", 400, { valueSen: 2000 }, 0],
+    expect(
+      body.rewards.map((r) => [r.id, r.name.en, r.company.name, r.pointsCost, r.covers, r.pointsShort, r.canGet]),
+    ).toEqual([
+      [REWARD.detailing20, "RM20 off detailing", "WG Detailing", 400, { valueSen: 2000 }, 0, true],
       [
         REWARD.freePolish,
         "Free Fine Polish",
@@ -193,8 +195,9 @@ describe("the Rewards catalogue", () => {
         800,
         { service: { id: SERVICE.polish, name: { en: "Fine Polish" } } },
         0,
+        true,
       ],
-      [REWARD.car500, "RM500 off your next car", "Wheelersgate Automotives", 10000, { valueSen: 50000 }, 9000],
+      [REWARD.car500, "RM500 off your next car", "Wheelersgate Automotives", 10000, { valueSen: 50000 }, 9000, false],
     ]);
     expect(body.rewards[0]).toMatchObject({
       name: { en: "RM20 off detailing", ms: "Diskaun RM20 untuk detailing" },
@@ -263,7 +266,9 @@ describe("getting a Reward", () => {
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 1000, expires: "2028-06-01" }]);
     await clawedIntoDebt(m.customerId, 200);
-    expect(await rewardsOf(m)).toMatchObject({ spendable: 0, debt: 200 });
+    const catalogue = await rewardsOf(m);
+    expect(catalogue).toMatchObject({ spendable: 0, debt: 200 });
+    expect(catalogue.rewards.map((r) => r.canGet)).toEqual([false, false, false]);
 
     const res = await redeem(REWARD.detailing20, m);
     expect(res.status).toBe(422);
