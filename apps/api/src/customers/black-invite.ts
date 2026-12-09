@@ -32,9 +32,21 @@ export function blackInviteRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       if (me.mergedIntoId) throw new Conflict("already-merged");
       // a renewal isn't a Tier change the Customer gets told about, just a line in the history
       if (me.tier === "black") {
-        await tx
+        const [line] = await tx
           .insert(tierChange)
-          .values({ customerId: id, fromTier: "black", toTier: "black", reason: "black_invite", at: now });
+          .values({ customerId: id, fromTier: "black", toTier: "black", reason: "black_invite", at: now })
+          .returning();
+        await record(
+          {
+            action: "tier.change",
+            targetType: "tier_change",
+            targetId: line!.id,
+            before: { tier: "black" },
+            after: { tier: "black" },
+            reason: "black_invite",
+          },
+          tx,
+        );
       } else {
         await changeTier(tx, deps, {
           customerId: id,

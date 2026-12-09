@@ -299,6 +299,14 @@ describe("inviting to Black", () => {
     expect((await opened(m.customerId, staff.owner)).tier.history).toEqual([
       { fromTier: "black", toTier: "black", reason: "black_invite", at: "2026-12-20T09:00:00+08:00" },
     ]);
+    expect(await auditOf(m.customerId, "tier.change")).toEqual([
+      expect.objectContaining({
+        actor: expect.objectContaining({ id: staff.owner.id }),
+        target: expect.objectContaining({ type: "tier_change" }),
+        before: { tier: "black" },
+        after: { tier: "black" },
+      }),
+    ]);
   });
 
   it("is refused to everyone but the Owner, and on the Owner's own linked Customer", async () => {
