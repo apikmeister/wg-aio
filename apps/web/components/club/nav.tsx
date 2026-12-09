@@ -24,7 +24,7 @@ const PARENT_TAB: Record<string, { href: string; label: "backToRewards" }> = {
 const isCurrent = (path: string, href: string) =>
   path === href || (href !== "/" && path.startsWith(`${href}/`)) || PARENT_TAB[path]?.href === href;
 
-const BACK_HOME = ["/points", "/tier"];
+const BACK_HOME = ["/points", "/tier", "/notifications", "/referral", "/profile"];
 
 // back to the Garage or the parent tab, else Home
 const backFrom = (path: string) =>

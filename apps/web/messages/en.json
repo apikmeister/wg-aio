@@ -255,7 +255,11 @@
       "momentBody": "Your Qualifying Points took you from {from} to {to}.",
       "momentLink": "See your new benefits",
       "getRewards": "Spend on Rewards",
-      "vouchers": "Your Vouchers"
+      "vouchers": "Your Vouchers",
+      "profile": "Profile",
+      "inviteTitle": "Referrals",
+      "inviteBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
+      "invite": "Share your code"
     },
     "points": {
       "title": "Points",
@@ -556,6 +560,19 @@
       "emptyTitle": "No Vouchers yet",
       "emptyBody": "Get one from Rewards with your Points.",
       "seeRewards": "See Rewards"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "unreadCount": "{count} unread",
+      "allRead": "All read",
+      "readAll": "Mark all as read",
+      "unread": "Unread",
+      "markRead": "Mark as read",
+      "open": "Open",
+      "older": "Show older",
+      "emptyTitle": "No messages yet",
+      "emptyBody": "We'll tell you here when a Booking is confirmed, your car is ready or Points arrive.",
+      "bellUnread": "Notifications, {count} unread"
     }
   },
   "signIn": {

@@ -50,6 +50,14 @@ export const GARAGE_KEY = ["club", "vehicles"] as const;
 export const TIER_KEY = ["club", "tier"] as const;
 export const REWARDS_KEY = ["club", "rewards"] as const;
 export const VOUCHERS_KEY = ["club", "vouchers"] as const;
+export const NOTIFICATIONS_KEY = ["club", "notifications"] as const;
+export const REFERRAL_KEY = ["club", "referral"] as const;
+export const CLUB_PROFILE_KEY = ["club", "profile"] as const;
+
+export type NotificationPage = Json<"/api/club/notifications", "get">;
+export type ClubNotification = NotificationPage["notifications"][number];
+export type ClubReferral = Json<"/api/club/referral", "get">;
+export type ClubProfile = Json<"/api/club/profile", "get">;
 
 export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === "owned";
 

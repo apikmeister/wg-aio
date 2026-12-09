@@ -256,7 +256,11 @@
       "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}.",
       "momentLink": "Lihat faedah baharu anda",
       "getRewards": "Tebus Ganjaran",
-      "vouchers": "Baucar anda"
+      "vouchers": "Baucar anda",
+      "profile": "Profil",
+      "inviteTitle": "Rujukan",
+      "inviteBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
+      "invite": "Kongsi kod anda"
     },
     "points": {
       "title": "Mata",
@@ -557,6 +561,19 @@
       "emptyTitle": "Tiada Baucar lagi",
       "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
       "seeRewards": "Lihat Ganjaran"
+    },
+    "notifications": {
+      "title": "Pemberitahuan",
+      "unreadCount": "{count} belum dibaca",
+      "allRead": "Semua sudah dibaca",
+      "readAll": "Tanda semua sudah dibaca",
+      "unread": "Belum dibaca",
+      "markRead": "Tanda sudah dibaca",
+      "open": "Buka",
+      "older": "Tunjuk yang lebih lama",
+      "emptyTitle": "Belum ada mesej",
+      "emptyBody": "Kami akan beritahu di sini apabila Tempahan disahkan, kereta anda siap atau Mata masuk.",
+      "bellUnread": "Pemberitahuan, {count} belum dibaca"
     }
   },
   "signIn": {

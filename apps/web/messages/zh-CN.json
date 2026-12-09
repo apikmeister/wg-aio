@@ -256,7 +256,11 @@
       "momentBody": "您的定级积分让您从{from}升级至{to}。",
       "momentLink": "查看新权益",
       "getRewards": "兑换奖励",
-      "vouchers": "我的优惠券"
+      "vouchers": "我的优惠券",
+      "profile": "个人资料",
+      "inviteTitle": "推荐",
+      "inviteBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
+      "invite": "分享你的推荐码"
     },
     "points": {
       "title": "积分",
@@ -557,6 +561,19 @@
       "emptyTitle": "还没有优惠券",
       "emptyBody": "用积分在奖励中兑换一张吧。",
       "seeRewards": "查看奖励"
+    },
+    "notifications": {
+      "title": "通知",
+      "unreadCount": "{count} 条未读",
+      "allRead": "全部已读",
+      "readAll": "全部标为已读",
+      "unread": "未读",
+      "markRead": "标为已读",
+      "open": "查看",
+      "older": "显示更早的",
+      "emptyTitle": "暂无消息",
+      "emptyBody": "预约确认、爱车完工或积分到账时，我们会在这里通知你。",
+      "bellUnread": "通知，{count} 条未读"
     }
   },
   "signIn": {

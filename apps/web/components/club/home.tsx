@@ -7,6 +7,7 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
+import { Bell } from "@/components/club/notifications";
 import { Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -28,17 +29,52 @@ export function MemberHome() {
 
   return (
     <>
-      <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="wg-display min-w-0 text-2xl font-bold">{t("welcome")}</h1>
+        <div className="flex shrink-0 items-center gap-1">
+          <Bell />
+          <Link
+            href="/profile"
+            aria-label={t("profile")}
+            className={buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })}
+          >
+            <PersonIcon />
+          </Link>
+        </div>
+      </div>
       <TierMoment />
       <PointsCard home={home.data} />
       <NextVisitCard visit={home.data.nextVisit} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
       </Section>
+      <InviteCard />
       <div className="self-start">
         <SignOutButton site="club" />
       </div>
     </>
+  );
+}
+
+function InviteCard() {
+  const t = useTranslations("club.home");
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
+      <p className="font-semibold">{t("inviteTitle")}</p>
+      <p className="text-sm text-muted">{t("inviteBody")}</p>
+      <Link href="/referral" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        {t("invite")}
+      </Link>
+    </div>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
   );
 }
 
