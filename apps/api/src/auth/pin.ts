@@ -1,5 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import type { Context } from "hono";
 import { setPinRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import type { AuditWriter } from "../audit.js";
@@ -73,6 +74,19 @@ export async function verifyManagerPin(
     { clientIp: opts.clientIp },
   );
   return { ok: false, reason: "locked", retryAfterSeconds: LOCK_MS / 1000 };
+}
+
+// null once approved, otherwise the refusal to send back
+export async function managerApproval(
+  c: Context<AppEnv>,
+  deps: { db: Db; clock: Clock; audit: AuditWriter },
+  opts: { managerLoginId: string; pin: string; branchId: string | null; customerId?: string },
+) {
+  const check = await verifyManagerPin(deps, { ...opts, clientIp: c.get("clientIp") });
+  if (check.ok) return null;
+  if (check.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: check.triesLeft });
+  if (check.reason === "locked") return problem(c, 403, "pin-locked", { retryAfterSeconds: check.retryAfterSeconds });
+  return problem(c, 403, "approver-not-allowed");
 }
 
 export function pinRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {

@@ -3,7 +3,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { voucherCancelRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { verifyManagerPin } from "../auth/pin.js";
+import { managerApproval } from "../auth/pin.js";
 import { lockCustomer } from "../customers.js";
 import { voucher } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -33,20 +33,13 @@ export function voucherCancelRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (!usable(v, now)) return problem(c, 409, "voucher-not-cancellable");
 
     const clientIp = c.get("clientIp");
-    const pinCheck = await verifyManagerPin(deps, {
+    const pinRefused = await managerApproval(c, deps, {
       managerLoginId: approverLoginId,
       pin,
       branchId,
       customerId: v.customerId,
-      clientIp,
     });
-    if (!pinCheck.ok) {
-      if (pinCheck.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: pinCheck.triesLeft });
-      if (pinCheck.reason === "locked") {
-        return problem(c, 403, "pin-locked", { retryAfterSeconds: pinCheck.retryAfterSeconds });
-      }
-      return problem(c, 403, "approver-not-allowed");
-    }
+    if (pinRefused) return pinRefused;
 
     const record = actorAudit(c, audit, { branchId, customerId: v.customerId });
     const result = await commitOrRefuse(
