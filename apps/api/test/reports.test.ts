@@ -17,6 +17,7 @@ const { runDue } = overHttp(t);
 type Site = "admin" | "club" | "root";
 type Json = Record<string, unknown>;
 const RM = 100;
+const NO_BRANCH = "0193b2f0-0000-7000-8000-000000000000";
 
 // the Demo Clock at a MYT wall time; real time stays put
 async function clockAt(local: string) {
@@ -47,7 +48,9 @@ async function payAtCounter(jobId: string, payments: { method: string; amountSen
     body: { points: 0, payments },
   });
   expect(res.status).toBe(201);
-  return (await json<{ payments: Paid[] }>(res)).payments;
+  const { payments: paid } = await json<{ payments: Paid[] }>(res);
+  // in the order they were paid; callers read only as many as they paid
+  return paid as [Paid, Paid];
 }
 
 async function voidPayment(paymentId: string, who: Who, approver: Who) {
@@ -81,6 +84,7 @@ async function refund(of: Paid & { jobId: string }, amountSen: number, local: st
 
 const W = {} as {
   p1: Paid & { jobId: string; jobCode: string };
+  p2: { code: string };
   p2Voided: Paid;
   p2Again: Paid;
   t1Job: { id: string; code: string; bookingId: string | null };
@@ -102,6 +106,7 @@ beforeAll(async () => {
 
   await clockAt("2026-12-11 10:00");
   const p2 = await readyJob(200 * RM);
+  W.p2 = p2;
   [W.p2Voided] = await payAtCounter(p2.id, [{ method: "debit_card", amountSen: 200 * RM }], staff.desk);
   await clockAt("2026-12-11 10:05");
   await voidPayment(W.p2Voided!.id, staff.desk, staff.manager);
@@ -296,6 +301,170 @@ describe("Today's takings", () => {
       const res = await takings(query, staff.owner);
       expect(res.status, query).toBe(400);
       expect(await problemType(res)).toBe("/problems/validation");
+    }
+  });
+});
+
+// what a report sums for one method or Branch
+const money = (paidSen = 0, refundedSen = 0, voidedSen = 0, replacementSen = 0) => ({
+  paidSen,
+  refundedSen,
+  netSen: paidSen - refundedSen,
+  voidedSen,
+  replacementSen,
+});
+
+type Reconciled = {
+  from: string;
+  to: string;
+  live: boolean;
+  branches: { branch: { id: string }; methods: Json[]; totals: Json; voids: Json[] }[];
+  totals: Json;
+  noBranch: { methods: Json[]; totals: Json } | null;
+};
+
+const branchIn = <T extends { branch: { id: string } }>(r: { branches: T[] }, id: string) =>
+  r.branches.find((b) => b.branch.id === id)!;
+
+describe("Payments reconciled", () => {
+  it("sums the rolled-up days and today live, by Branch and method, voids next to their replacements", async () => {
+    const r = await read<Reconciled>(`/api/admin/reports/payments?from=2026-12-10&to=2026-12-12`);
+    expect(r).toMatchObject({ from: "2026-12-10", to: "2026-12-12", live: true, asOf: "2026-12-12T12:00:00+08:00" });
+    expect(r.branches.map((b) => b.branch.id).sort()).toEqual([ids.branch, ids.otherBranch].sort());
+
+    const main = branchIn(r, ids.branch);
+    // RM300 card on the 10th; RM200 debit voided and taken again by card on the 11th, RM50 refunded;
+    // today the RM100 Deposit, RM150 DuitNow, RM50 debit voided and taken again by card, RM30 refunded
+    expect(main.methods).toEqual([
+      { method: "duitnow_qr", ...money(250 * RM) },
+      { method: "debit_card", ...money(0, 0, 250 * RM) },
+      { method: "credit_card", ...money(550 * RM, 80 * RM, 0, 250 * RM) },
+    ]);
+    expect(main.totals).toEqual(money(800 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(main.voids).toEqual([
+      {
+        jobCode: W.p2.code,
+        voided: {
+          id: W.p2Voided.id,
+          paidAt: "2026-12-11T10:00:00+08:00",
+          method: "debit_card",
+          amountSen: 200 * RM,
+          reason: "Wrong card",
+          voidedBy: "Staff 1",
+          approvedBy: "Staff 2",
+        },
+        replacement: {
+          id: W.p2Again.id,
+          paidAt: "2026-12-11T10:10:00+08:00",
+          method: "credit_card",
+          amountSen: 200 * RM,
+          status: "succeeded",
+        },
+      },
+      {
+        jobCode: W.t1Job.code,
+        voided: {
+          id: W.t1Voided.id,
+          paidAt: "2026-12-12T09:00:00+08:00",
+          method: "debit_card",
+          amountSen: 50 * RM,
+          reason: "Wrong card",
+          voidedBy: "Staff 1",
+          approvedBy: "Staff 2",
+        },
+        replacement: {
+          id: W.t1Again.id,
+          paidAt: "2026-12-12T09:10:00+08:00",
+          method: "credit_card",
+          amountSen: 50 * RM,
+          status: "succeeded",
+        },
+      },
+    ]);
+
+    const other = branchIn(r, ids.otherBranch);
+    expect(other.methods).toEqual([
+      { method: "duitnow_qr", ...money(500 * RM) },
+      { method: "credit_card", ...money(400 * RM) },
+    ]);
+    expect(other.voids).toEqual([]);
+    expect(r.totals).toEqual(money(1700 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(r.noBranch).toEqual({ methods: [], totals: money() });
+  });
+
+  it("reads past days alone from the rollups, today left out", async () => {
+    const r = await read<Reconciled>(`/api/admin/reports/payments?from=2026-12-10&to=2026-12-11`);
+    expect(r.live).toBe(false);
+    const main = branchIn(r, ids.branch);
+    expect(main.methods).toEqual([
+      { method: "debit_card", ...money(0, 0, 200 * RM) },
+      { method: "credit_card", ...money(500 * RM, 50 * RM, 0, 200 * RM) },
+    ]);
+    expect(main.voids.map((v) => (v.voided as { id: string }).id)).toEqual([W.p2Voided.id]);
+    expect(branchIn(r, ids.otherBranch).totals).toEqual(money(500 * RM));
+  });
+
+  it("shows a Branch Manager their own Branch only, and nothing with no Branch", async () => {
+    const r = await read<Reconciled>(
+      `/api/admin/reports/payments?from=2026-12-10&to=2026-12-12&branchId=${ids.branch}`,
+      staff.manager,
+    );
+    expect(r.branches.map((b) => b.branch.id)).toEqual([ids.branch]);
+    expect(r.totals).toEqual(money(800 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(r.noBranch).toBeNull();
+  });
+});
+
+const range = "from=2026-12-10&to=2026-12-12";
+const branchReports = ["payments"];
+
+describe("who sees the Branch Reports", () => {
+  it("refuses a Branch Manager every Branch or another Branch, and Front Desk, Sales and a Detailer outright", async () => {
+    for (const name of branchReports) {
+      const path = `/api/admin/reports/${name}?${range}`;
+      expect((await get(path, staff.manager)).status, name).toBe(403);
+      expect((await get(`${path}&branchId=${ids.otherBranch}`, staff.manager)).status, name).toBe(403);
+      for (const who of [staff.desk, staff.sales, staff.detailer]) {
+        const res = await get(`${path}&branchId=${ids.branch}`, who);
+        expect(res.status, name).toBe(403);
+        expect(await problemType(res)).toBe("/problems/forbidden");
+      }
+    }
+  });
+
+  it("refuses a club session, no session and the wrong site", async () => {
+    const member = await makeClubCustomer();
+    for (const name of branchReports) {
+      const path = `/api/admin/reports/${name}?${range}`;
+      expect((await get(path, member)).status, name).toBe(401);
+      expect((await get(path, member, "club")).status, name).toBe(403);
+      expect((await get(path, {})).status, name).toBe(401);
+      expect((await get(path, staff.owner, "club")).status, name).toBe(403);
+      expect((await get(path, staff.owner, "root")).status, name).toBe(403);
+    }
+  });
+
+  it("tells the Owner when there's no such Branch", async () => {
+    for (const name of branchReports) {
+      const res = await get(`/api/admin/reports/${name}?${range}&branchId=${NO_BRANCH}`, staff.owner);
+      expect(res.status, name).toBe(404);
+    }
+  });
+
+  it("rejects a range the wrong way round, too long, malformed or with unknown fields", async () => {
+    for (const name of branchReports) {
+      for (const query of [
+        "from=2026-12-12&to=2026-12-10",
+        "from=2025-12-01&to=2026-12-12",
+        "from=2026-12-10",
+        "from=2026-12-10&to=tomorrow",
+        `${range}&branchId=nope`,
+        `${range}&extra=1`,
+      ]) {
+        const res = await get(`/api/admin/reports/${name}?${query}`, staff.owner);
+        expect(res.status, `${name}?${query}`).toBe(400);
+        expect(await problemType(res)).toBe("/problems/validation");
+      }
     }
   });
 });

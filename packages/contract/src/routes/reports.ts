@@ -245,14 +245,22 @@ export const takingsRoute = createRoute({
   },
 });
 
-const report = <Q extends z.ZodObject, R extends z.ZodType>(path: string, summary: string, query: Q, schema: R) =>
+const noBranch = { 404: problemResponse("No such Branch") };
+
+const report = <Q extends z.ZodObject, R extends z.ZodType, E extends object = object>(
+  path: string,
+  summary: string,
+  query: Q,
+  schema: R,
+  extra: E = {} as E,
+) =>
   createRoute({
     method: "get",
     path: `/api/admin/reports/${path}`,
     summary,
     security: [{ apiKey: [] }],
     request: { query },
-    responses: { 200: { description: "The Report", ...json(schema) }, ...refusals },
+    responses: { 200: { description: "The Report", ...json(schema) }, ...refusals, ...extra },
   });
 
 const LIVE = "Past days from the daily rollups, today live.";
@@ -262,6 +270,7 @@ export const paymentsReportRoute = report(
   `Payments reconciled by Branch and method, voids next to their replacements. ${LIVE}`,
   BranchReportQuery,
   PaymentsReport,
+  noBranch,
 );
 
 export const noShowsReportRoute = report(
@@ -269,6 +278,7 @@ export const noShowsReportRoute = report(
   `No-shows and the Deposits kept or refunded, by Branch. ${LIVE}`,
   BranchReportQuery,
   NoShowsReport,
+  noBranch,
 );
 
 export const crossCompanyReportRoute = report(
@@ -299,7 +309,12 @@ export const pointsDebtReportRoute = report(
   PointsDebtReport,
 );
 
-const exportRoute = <Q extends z.ZodObject>(path: string, summary: string, query: Q) =>
+const exportRoute = <Q extends z.ZodObject, E extends object = object>(
+  path: string,
+  summary: string,
+  query: Q,
+  extra: E = {} as E,
+) =>
   createRoute({
     method: "get",
     path: `/api/admin/reports/${path}/export`,
@@ -314,10 +329,11 @@ const exportRoute = <Q extends z.ZodObject>(path: string, summary: string, query
       ...refusals,
       403: problemResponse("Not the admin site, or not the Owner"),
       422: problemResponse("The range reaches today or later, which isn't rolled up yet"),
+      ...extra,
     },
   });
 
-export const paymentsExportRoute = exportRoute("payments", "Payments reconciled, as CSV.", BranchReportQuery);
-export const noShowsExportRoute = exportRoute("no-shows", "No-shows and Deposits, as CSV.", BranchReportQuery);
+export const paymentsExportRoute = exportRoute("payments", "Payments reconciled, as CSV.", BranchReportQuery, noBranch);
+export const noShowsExportRoute = exportRoute("no-shows", "No-shows and Deposits, as CSV.", BranchReportQuery, noBranch);
 export const crossCompanyExportRoute = exportRoute("cross-company", "Cross-company Points, as CSV.", GroupReportQuery);
 export const pointsMonthlyExportRoute = exportRoute("points-monthly", "Monthly Points, as CSV.", MonthReportQuery);
