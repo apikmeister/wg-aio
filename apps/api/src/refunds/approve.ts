@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { AuditWriter } from "../audit.js";
+import { refundPayment } from "../bookings/deposits.js";
 import { creditLot } from "../club/ledger.js";
 import { liveFrom } from "../club/schedule.js";
 import { qualifyingAt } from "../club/tiers.js";
@@ -9,7 +10,6 @@ import {
   customer,
   listing,
   ownershipTransfer,
-  payment,
   pointsLot,
   pointsMovement,
   pointsMovementLot,
@@ -51,41 +51,15 @@ async function sendMoneyBack(tx: Writer, a: Approving) {
     const amountSen = Math.min(p.amountSen - already, left);
     if (amountSen <= 0) continue;
     left -= amountSen;
-    const [row] = await tx
-      .insert(payment)
-      .values({
-        jobId: r.jobId,
-        carSaleId: r.carSaleId,
-        companyId: p.companyId,
-        branchId: p.branchId,
-        kind: "refund",
-        channel: p.channel,
-        method: p.method,
-        amountSen,
-        refundsPaymentId: p.id,
-        status: "succeeded",
-        recordedByLoginId: a.actorId,
-        paidAt: a.now,
-        sourceKey: refundKey(r.id, p.id),
-      })
-      .returning();
-    await a.record(
-      {
-        action: "payment.refund",
-        targetType: "payment",
-        targetId: row!.id,
-        after: {
-          kind: "refund",
-          method: row!.method,
-          amountSen,
-          refundsPaymentId: p.id,
-          refundRequestId: r.id,
-          ...(r.jobId ? { jobId: r.jobId } : { carSaleId: r.carSaleId }),
-        },
-        reason: r.reason,
-      },
-      tx,
-    );
+    await refundPayment(tx, a.record, p, {
+      amountSen,
+      belongsTo: r.jobId ? { jobId: r.jobId } : { carSaleId: r.carSaleId! },
+      sourceKey: refundKey(r.id, p.id),
+      recordedByLoginId: a.actorId,
+      now: a.now,
+      reason: r.reason,
+      also: { refundRequestId: r.id },
+    });
   }
   if (left > 0) throw new Conflict("refund-over-paid");
   return money.paidSen;

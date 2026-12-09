@@ -4,6 +4,7 @@ import { branch, payment } from "../db/schema/index.js";
 import type { ActorAudit } from "../http/actor-audit.js";
 
 type Writer = Pick<Db, "select" | "insert">;
+type Payment = typeof payment.$inferSelect;
 
 export const paidDeposits = (db: Pick<Db, "select">, bookingId: string) =>
   db
@@ -18,7 +19,58 @@ type Refunding = {
   jobId?: string;
 };
 
-// each Deposit goes back by the channel and method it came in on; a repeat refunds nothing twice
+type GivingBack = {
+  amountSen: number;
+  belongsTo: { bookingId: string } | { jobId: string } | { carSaleId: string };
+  sourceKey: string;
+  recordedByLoginId: string | null;
+  now: Date;
+  reason: string;
+  // anything else the audit should say
+  also?: Record<string, unknown>;
+};
+
+// money back by the channel and method it came in on; a repeat key refunds nothing twice
+export async function refundPayment(tx: Writer, record: ActorAudit, original: Payment, g: GivingBack) {
+  const [refund] = await tx
+    .insert(payment)
+    .values({
+      ...g.belongsTo,
+      companyId: original.companyId,
+      branchId: original.branchId,
+      kind: "refund",
+      channel: original.channel,
+      method: original.method,
+      amountSen: g.amountSen,
+      refundsPaymentId: original.id,
+      status: "succeeded",
+      recordedByLoginId: g.recordedByLoginId,
+      paidAt: g.now,
+      sourceKey: g.sourceKey,
+    })
+    .onConflictDoNothing({ target: payment.sourceKey })
+    .returning();
+  if (!refund) return;
+  await record(
+    {
+      action: "payment.refund",
+      targetType: "payment",
+      targetId: refund.id,
+      after: {
+        kind: "refund",
+        method: refund.method,
+        amountSen: refund.amountSen,
+        refundsPaymentId: original.id,
+        ...g.belongsTo,
+        ...g.also,
+      },
+      reason: g.reason,
+    },
+    tx,
+  );
+}
+
+// each Deposit goes back whole
 export async function refundDeposits(
   tx: Writer,
   record: ActorAudit,
@@ -28,41 +80,14 @@ export async function refundDeposits(
 ) {
   const belongsTo = jobId ? { jobId } : { bookingId };
   for (const deposit of await paidDeposits(tx, bookingId)) {
-    const [refund] = await tx
-      .insert(payment)
-      .values({
-        ...belongsTo,
-        companyId: deposit.companyId,
-        branchId: deposit.branchId,
-        kind: "refund",
-        channel: deposit.channel,
-        method: deposit.method,
-        amountSen: deposit.amountSen,
-        refundsPaymentId: deposit.id,
-        status: "succeeded",
-        recordedByLoginId,
-        paidAt: now,
-        sourceKey: `refund:${deposit.id}`,
-      })
-      .onConflictDoNothing({ target: payment.sourceKey })
-      .returning();
-    if (!refund) continue;
-    await record(
-      {
-        action: "payment.refund",
-        targetType: "payment",
-        targetId: refund.id,
-        after: {
-          kind: "refund",
-          method: refund.method,
-          amountSen: refund.amountSen,
-          refundsPaymentId: deposit.id,
-          ...belongsTo,
-        },
-        reason,
-      },
-      tx,
-    );
+    await refundPayment(tx, record, deposit, {
+      amountSen: deposit.amountSen,
+      belongsTo,
+      sourceKey: `refund:${deposit.id}`,
+      recordedByLoginId,
+      now,
+      reason,
+    });
   }
 }
 
