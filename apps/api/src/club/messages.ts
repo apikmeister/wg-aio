@@ -77,3 +77,10 @@ const LABELS: Record<Category, Record<Language, string>> = {
 };
 
 export const movementLabel = (category: Category, language: Language) => LABELS[category][language];
+
+// shown before a Reward is redeemed
+export const VOUCHER_NOTICE: Record<Language, string> = {
+  en: "An unused Voucher returns nothing when it expires: the Points spent on it don't come back.",
+  ms: "Baucar yang tidak digunakan tidak memulangkan apa-apa apabila tamat tempoh: Mata yang dibelanjakan tidak dikembalikan.",
+  "zh-CN": "优惠券过期未使用将不予退还：兑换时所用的积分不会返还。",
+};
