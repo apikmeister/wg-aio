@@ -1,9 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { VOUCHER_KINDS, VOUCHER_STATUSES } from "../enums.js";
+import { COMPANY_CODES, VOUCHER_KINDS, VOUCHER_STATUSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { adminRefusals, IdParams } from "../shared.js";
-import { SetPinBody } from "./auth.js";
+import { adminRefusals, customerRefusals, IdParams } from "../shared.js";
+import { ManagerApprovalBody } from "./auth.js";
 import { Translated } from "./public.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -11,7 +11,7 @@ const noQuery = z.strictObject({});
 const points = z.number().int();
 
 export const CompanyRef = z
-  .strictObject({ id: z.uuid(), code: z.enum(["wg_detailing", "wg_automotives"]), name: z.string() })
+  .strictObject({ id: z.uuid(), code: z.enum(COMPANY_CODES), name: z.string() })
   .openapi("CompanyRef");
 
 // a value off the bill, or one Service
@@ -77,13 +77,6 @@ export const ClubVouchers = z
   })
   .openapi("ClubVouchers");
 
-const customerRefusals = {
-  400: problemResponse("Invalid input"),
-  401: problemResponse("Not signed in"),
-  403: problemResponse("Not the club site"),
-  404: problemResponse("No Customer for this session"),
-};
-
 export const clubRewardsRoute = createRoute({
   method: "get",
   path: "/api/club/rewards",
@@ -109,14 +102,6 @@ export const clubRewardRedeemRoute = createRoute({
   },
 });
 
-export const VoucherCancelBody = z
-  .strictObject({
-    approverLoginId: z.uuid(),
-    pin: SetPinBody.shape.pin,
-    reason: z.string().trim().min(1).max(500),
-  })
-  .openapi("VoucherCancelBody");
-
 export const VoucherCancelled = z
   .strictObject({
     voucher: z.strictObject({ id: z.uuid(), status: z.literal("cancelled") }),
@@ -140,7 +125,7 @@ export const voucherCancelRoute = createRoute({
   summary:
     "Cancel an unused Voucher with a Manager PIN. Its Points come back as a new Lot that is not Qualifying and expires after the Voucher return days. The approver is a Branch Manager of the actor's Branch or the Owner.",
   security: [{ apiKey: [] }],
-  request: { params: IdParams, body: jsonBody(VoucherCancelBody) },
+  request: { params: IdParams, body: jsonBody(ManagerApprovalBody) },
   responses: {
     200: { description: "The cancelled Voucher and the returned Lot", ...json(VoucherCancelled) },
     ...adminRefusals("No such Voucher"),

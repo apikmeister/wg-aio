@@ -9736,7 +9736,7 @@
         ],
         "additionalProperties": false
       },
-      "PaymentVoidBody": {
+      "ManagerApprovalBody": {
         "type": "object",
         "properties": {
           "approverLoginId": {
@@ -12296,30 +12296,6 @@
         "required": [
           "voucher",
           "returnedLot"
-        ],
-        "additionalProperties": false
-      },
-      "VoucherCancelBody": {
-        "type": "object",
-        "properties": {
-          "approverLoginId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "pin": {
-            "type": "string",
-            "pattern": "^\\d{6}$"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "approverLoginId",
-          "pin",
-          "reason"
         ],
         "additionalProperties": false
       },
@@ -21836,7 +21812,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PaymentVoidBody"
+                "$ref": "#/components/schemas/ManagerApprovalBody"
               }
             }
           }
@@ -24266,7 +24242,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VoucherCancelBody"
+                "$ref": "#/components/schemas/ManagerApprovalBody"
               }
             }
           }

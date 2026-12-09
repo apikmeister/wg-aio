@@ -199,6 +199,15 @@ export const inviteAcceptRoute = createRoute({
 
 export const SetPinBody = z.strictObject({ pin: z.string().regex(/^\d{6}$/) }).openapi("SetPinBody");
 
+// a manager's PIN approving one action at someone's counter, such as voiding a payment
+export const ManagerApprovalBody = z
+  .strictObject({
+    approverLoginId: z.uuid(),
+    pin: SetPinBody.shape.pin,
+    reason: z.string().trim().min(1).max(500),
+  })
+  .openapi("ManagerApprovalBody");
+
 export const setPinRoute = createRoute({
   method: "put",
   path: "/api/admin/profile/pin",

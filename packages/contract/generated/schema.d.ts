@@ -9069,7 +9069,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PaymentVoidBody"];
+                    "application/json": components["schemas"]["ManagerApprovalBody"];
                 };
             };
             responses: {
@@ -11612,7 +11612,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["VoucherCancelBody"];
+                    "application/json": components["schemas"]["ManagerApprovalBody"];
                 };
             };
             responses: {
@@ -14466,7 +14466,7 @@ export interface components {
                 name: string;
             };
         };
-        PaymentVoidBody: {
+        ManagerApprovalBody: {
             /** Format: uuid */
             approverLoginId: string;
             pin: string;
@@ -15121,12 +15121,6 @@ export interface components {
                 expiresAt: string;
                 qualifying: boolean;
             } | null;
-        };
-        VoucherCancelBody: {
-            /** Format: uuid */
-            approverLoginId: string;
-            pin: string;
-            reason: string;
         };
         VoucherScanBody: {
             voucherToken: string;
