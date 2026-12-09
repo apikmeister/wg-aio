@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/public/listing-page";
 import { problemInfo } from "@/lib/api/problem";
-import { isLocale } from "@/lib/prefs";
 import { loadListing } from "@/lib/server/public-data";
+import { requestLocale } from "@/lib/server/request";
 import { isUuid } from "@/lib/uuid";
 
 type Props = { params: Promise<{ id: string }> };
@@ -12,8 +12,7 @@ type Props = { params: Promise<{ id: string }> };
 async function load({ params }: Props) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const wanted = await getLocale();
-  const listing = await loadListing(isLocale(wanted) ? wanted : "en", id);
+  const listing = await loadListing(await requestLocale(), id);
   // drafts and unknown ids are both a 404 from the backend
   if (problemInfo(listing.problem).slug === "not-found") notFound();
   return listing;
