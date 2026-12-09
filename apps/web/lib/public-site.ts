@@ -65,9 +65,7 @@ export const listTotal = (services: CatalogueService[], codes: string[], size: S
 // what WG Club needs to preselect the Booking; no price ever goes in the link
 export function handoffHref(clubOrigin: string, size: SizeClass, codes: string[]) {
   const url = new URL("/book", clubOrigin);
-  if (codes.length > 0) {
-    url.searchParams.set("size", size);
-    url.searchParams.set("services", codes.join(","));
-  }
+  url.searchParams.set("size", size);
+  if (codes.length > 0) url.searchParams.set("services", codes.join(","));
   return url.toString();
 }

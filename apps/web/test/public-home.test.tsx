@@ -498,13 +498,14 @@ describe("the hand-off and the rest of the page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Continue in WG Club" })).toBeNull());
   });
 
-  it("goes to a plain new Booking when nothing is picked", async () => {
+  it("still carries the chosen size when no Service is picked", async () => {
     await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Book" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(within(dialog).queryByRole("group")).toBeNull();
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
-      "http://club.localhost:3000/book",
+      "http://club.localhost:3000/book?size=L",
     );
   });
 
