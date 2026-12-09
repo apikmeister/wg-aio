@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Checkbox, Chip, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Checkbox, Chip, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TERMS_TEXT_MAX } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
-import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
@@ -17,13 +17,13 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
-import { PasswordField, SETTINGS_PROBLEMS } from "./password";
+import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Versions = Json<"/api/admin/settings/booking-terms", "get">;
 type Version = Versions["versions"][number];
 type DepositRule = Version["depositRule"];
 
-export const TERMS_KEY = ["admin", "settings", "booking-terms"] as const;
+const TERMS_KEY = ["admin", "settings", "booking-terms"] as const;
 
 const RULES = ["refundBeforeCutoff", "keepInsideCutoff", "keepOnNoShow"] as const;
 const FIRST_RULE: DepositRule = { refundBeforeCutoff: true, keepInsideCutoff: true, keepOnNoShow: true };
@@ -114,13 +114,11 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => draftFrom(latest));
   const [startedFrom, setStartedFrom] = useState(latest?.version ?? null);
-  const [password, setPassword] = useState("");
   const next = (startedFrom ?? 0) + 1;
 
-  const publish = useMutation({
-    mutationFn: async (sent: Draft) => {
-      await dataOrThrow(api.POST("/api/admin/auth/reauth", { body: { password } }));
-      return dataOrThrow(
+  const publish = useSaveWithPassword({
+    save: (sent: Draft) =>
+      dataOrThrow(
         api.POST("/api/admin/settings/booking-terms", {
           body: {
             replaces: startedFrom,
@@ -129,10 +127,8 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
             depositRule: sent.depositRule,
           },
         }),
-      );
-    },
-    onSuccess: (v) => {
-      setPassword("");
+      ),
+    onSaved: (v) => {
       setDraft(draftFrom(v));
       setStartedFrom(v.version);
       onPublished(v);
@@ -208,17 +204,7 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
           </Checkbox>
         ))}
       </fieldset>
-      <PasswordField value={password} onChange={setPassword} isDisabled={publish.isPending} />
-      <ScreenProblem error={publish.error} messages={["settings.terms", ...SETTINGS_PROBLEMS]} />
-      <Button
-        type="submit"
-        variant="primary"
-        className="self-start"
-        isPending={publish.isPending}
-        isDisabled={!password}
-      >
-        {t("publish", { n: next })}
-      </Button>
+      <PasswordSave saving={publish} messages="settings.terms" label={t("publish", { n: next })} />
     </form>
   );
 }

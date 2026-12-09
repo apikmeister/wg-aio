@@ -2,25 +2,25 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FieldError, Input, Label, TextField } from "@heroui/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
-import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { QueryState } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { rmInput, toSen } from "@/lib/format";
-import { PasswordField, SETTINGS_PROBLEMS } from "./password";
+import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Club = Json<"/api/admin/settings/club", "get">;
-type Branch = Record<string, unknown>;
+type Nested = Record<string, unknown>;
 // sen fields are typed and shown in ringgit; the rest as they come
 type Kind = "count" | "decimal" | "rm";
 type Field = { path: string; kind: Kind };
 type Values = Record<string, string>;
 
-export const CLUB_KEY = ["admin", "settings", "club"] as const;
+const CLUB_KEY = ["admin", "settings", "club"] as const;
 
 const TIERS = ["silver", "gold", "platinum", "black"] as const;
 
@@ -41,7 +41,7 @@ const SECTIONS = {
 const FIELDS: Field[] = [...Object.values(SECTIONS).flat(), ...TIERS.flatMap(tierFields)];
 
 const valueAt = (club: Club, path: string) =>
-  path.split(".").reduce<unknown>((at, step) => (at as Branch)[step], club) as number;
+  path.split(".").reduce<unknown>((at, step) => (at as Nested)[step], club) as number;
 
 const valuesFrom = (club: Club): Values =>
   Object.fromEntries(
@@ -56,10 +56,10 @@ const asNumber = (text: string, kind: Kind) =>
   kind === "rm" ? (toSen(text) ?? Number.NaN) : text.trim() === "" ? Number.NaN : Number(text);
 
 function clubFrom(values: Values): Club {
-  const club: Branch = {};
+  const club: Nested = {};
   for (const { path, kind } of FIELDS) {
     const steps = path.split(".");
-    const parent = steps.slice(0, -1).reduce<Branch>((at, step) => (at[step] ??= {}) as Branch, club);
+    const parent = steps.slice(0, -1).reduce<Nested>((at, step) => (at[step] ??= {}) as Nested, club);
     parent[steps.at(-1)!] = asNumber(values[path] ?? "", kind);
   }
   return club as Club;
@@ -84,15 +84,10 @@ function ClubForm({ club }: { club: Club }) {
   const tTiers = useTranslations("club.tiers");
   const queryClient = useQueryClient();
   const [values, setValues] = useState(() => valuesFrom(club));
-  const [password, setPassword] = useState("");
 
-  const save = useMutation({
-    mutationFn: async () => {
-      await dataOrThrow(api.POST("/api/admin/auth/reauth", { body: { password } }));
-      return dataOrThrow(api.PUT("/api/admin/settings/club", { body: clubFrom(values) }));
-    },
-    onSuccess: (saved) => {
-      setPassword("");
+  const save = useSaveWithPassword({
+    save: (sent: Values) => dataOrThrow(api.PUT("/api/admin/settings/club", { body: clubFrom(sent) })),
+    onSaved: (saved) => {
       setValues(valuesFrom(saved));
       queryClient.setQueryData(CLUB_KEY, saved);
     },
@@ -125,7 +120,7 @@ function ClubForm({ club }: { club: Club }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate();
+    save.mutate(values);
   };
 
   return (
@@ -145,22 +140,13 @@ function ClubForm({ club }: { club: Club }) {
       {section("deposits")}
       {section("cars")}
       <div className="flex flex-col gap-4 border-t border-separator pt-4">
-        <PasswordField value={password} onChange={setPassword} isDisabled={save.isPending} />
-        <ScreenProblem error={save.error} messages={["settings.club", ...SETTINGS_PROBLEMS]} />
-        {save.isSuccess && (
-          <SuccessBox title={t("savedTitle")}>
-            <p className="text-sm">{t("savedBody")}</p>
-          </SuccessBox>
-        )}
-        <Button
-          type="submit"
-          variant="primary"
-          className="self-start"
-          isPending={save.isPending}
-          isDisabled={!password}
-        >
-          {t("save")}
-        </Button>
+        <PasswordSave saving={save} messages="settings.club" label={t("save")}>
+          {save.isSuccess && (
+            <SuccessBox title={t("savedTitle")}>
+              <p className="text-sm">{t("savedBody")}</p>
+            </SuccessBox>
+          )}
+        </PasswordSave>
       </div>
     </form>
   );
