@@ -4864,6 +4864,24 @@
         ],
         "additionalProperties": false
       },
+      "EmailAddBody": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/Email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The current password, needed once the Login has one"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false
+      },
       "ClubForgotBody": {
         "type": "object",
         "properties": {
@@ -5365,6 +5383,114 @@
         ],
         "additionalProperties": false
       },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubNotification"
+            },
+            "description": "Newest first"
+          },
+          "unread": {
+            "type": "integer",
+            "description": "Every unread one, not just this page's: the bell's count"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ]
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "notifications",
+          "unread",
+          "language",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "ClubNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event": {
+            "type": "string",
+            "example": "job.ready"
+          },
+          "text": {
+            "type": "string",
+            "description": "Written by the server in the Customer's message language"
+          },
+          "target": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "booking",
+                  "job",
+                  "voucher",
+                  "vehicle",
+                  "points",
+                  "tier"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "What the message is about, for a link to it"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "readAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          }
+        },
+        "required": [
+          "id",
+          "event",
+          "text",
+          "target",
+          "createdAt",
+          "readAt"
+        ],
+        "additionalProperties": false
+      },
       "OtpSent": {
         "type": "object",
         "properties": {
@@ -5378,6 +5504,171 @@
         "additionalProperties": false
       },
       "OtpRequestBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "additionalProperties": false
+      },
+      "PasswordChangeBody": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Needed once a password is set"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "newPassword"
+        ],
+        "additionalProperties": false
+      },
+      "ClubProfile": {
+        "type": "object",
+        "properties": {
+          "me": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
+            ],
+            "description": "The language of every message to this Customer"
+          },
+          "email": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "$ref": "#/components/schemas/Email"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "address",
+              "verified"
+            ],
+            "additionalProperties": false,
+            "description": "Only a verified email signs in with a password"
+          },
+          "pendingEmail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Email"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "An email added but not yet verified from its link"
+              }
+            ]
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoginSession"
+            },
+            "description": "Active Member App sessions, newest first"
+          }
+        },
+        "required": [
+          "me",
+          "name",
+          "phone",
+          "messageLanguage",
+          "email",
+          "pendingEmail",
+          "hasPassword",
+          "sessions"
+        ],
+        "additionalProperties": false
+      },
+      "LoginSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The browser's user agent, as it signed in"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session making this request"
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "createdAt",
+          "lastSeenAt",
+          "current"
+        ],
+        "additionalProperties": false
+      },
+      "PhoneChangeBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "PhoneCodeBody": {
         "type": "object",
         "properties": {
           "phone": {
@@ -5600,6 +5891,25 @@
             "enum": [
               "light",
               "dark"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClubProfileBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "messageLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ms",
+              "zh-CN"
             ]
           }
         },
@@ -5856,6 +6166,96 @@
         },
         "required": [
           "requests"
+        ],
+        "additionalProperties": false
+      },
+      "ClubReferral": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ReferralCode"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "The public site, which forwards to sign-up with the code filled in"
+          },
+          "referredBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferredCustomer"
+            },
+            "description": "Newest first"
+          },
+          "pointsEarned": {
+            "type": "integer",
+            "description": "Every Referral's Points together, Pending included"
+          }
+        },
+        "required": [
+          "code",
+          "link",
+          "referredBy",
+          "joined",
+          "pointsEarned"
+        ],
+        "additionalProperties": false
+      },
+      "ReferralCode": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]{8}$",
+        "example": "K7RW2MPA"
+      },
+      "ReferredCustomer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null until they give one"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_first_job",
+              "rewarded"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "description": "What this Referral earned the referrer, Pending included"
+          }
+        },
+        "required": [
+          "name",
+          "joinedAt",
+          "status",
+          "points"
         ],
         "additionalProperties": false
       },
@@ -6634,6 +7034,45 @@
         ],
         "additionalProperties": false
       },
+      "VerifyEmailBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "ClubVerified": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Me"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "referral": {
+                "type": "string",
+                "enum": [
+                  "applied",
+                  "not-at-signup",
+                  "unknown-code",
+                  "own-code",
+                  "already-referred",
+                  "after-first-job"
+                ],
+                "description": "What became of the Referral code, when one was given"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
       "OtpVerifyBody": {
         "type": "object",
         "properties": {
@@ -6651,6 +7090,28 @@
               "ms",
               "zh-CN"
             ]
+          },
+          "referral": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/ReferralCode"
+              },
+              "via": {
+                "type": "string",
+                "enum": [
+                  "link",
+                  "code_at_signup"
+                ],
+                "description": "Came by a Referral link, or typed the code"
+              }
+            },
+            "required": [
+              "code",
+              "via"
+            ],
+            "additionalProperties": false,
+            "description": "Taken only before the Customer's first Job is Collected, from one referrer"
           }
         },
         "required": [
@@ -13200,26 +13661,6 @@
           "additionalProperties": false
         }
       },
-      "PasswordChangeBody": {
-        "type": "object",
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "newPassword": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          }
-        },
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ],
-        "additionalProperties": false
-      },
       "StaffProfile": {
         "type": "object",
         "properties": {
@@ -13245,7 +13686,7 @@
           "sessions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StaffSession"
+              "$ref": "#/components/schemas/LoginSession"
             },
             "description": "Active Admin Portal sessions, newest first"
           }
@@ -13254,44 +13695,6 @@
           "me",
           "managerPin",
           "sessions"
-        ],
-        "additionalProperties": false
-      },
-      "StaffSession": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "device": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The browser's user agent, as it signed in"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "lastSeenAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "current": {
-            "type": "boolean",
-            "description": "The session making this request"
-          }
-        },
-        "required": [
-          "id",
-          "device",
-          "createdAt",
-          "lastSeenAt",
-          "current"
         ],
         "additionalProperties": false
       },
@@ -18660,6 +19063,81 @@
         }
       }
     },
+    "/api/club/profile/email": {
+      "post": {
+        "summary": "Send a verification link to an email. Same answer whether or not the email is someone else's. A Login with a password re-enters it.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailAddBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "If the email can be used, a link is on its way"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or the current password is missing or wrong",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests, or locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/auth/forgot": {
       "post": {
         "summary": "Send a password reset link. Same answer whether or not the email is known.",
@@ -18852,6 +19330,212 @@
         }
       }
     },
+    "/api/club/notifications/{id}/read": {
+      "post": {
+        "summary": "Mark one of the signed-in Customer's notifications as read. Reading it again changes nothing.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Read"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not one of this Customer's notifications",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/notifications/read-all": {
+      "post": {
+        "summary": "Mark every one of the signed-in Customer's notifications as read",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "All read"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/notifications": {
+      "get": {
+        "summary": "The signed-in Customer's bell, a page at a time, with the unread count",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Defaults to 20"
+            },
+            "required": false,
+            "description": "Defaults to 20",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the bell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/auth/otp": {
       "post": {
         "summary": "Send a sign-in code by SMS. Same answer whether or not the phone is known.",
@@ -18883,6 +19567,255 @@
           },
           "400": {
             "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too soon or too many codes",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/password": {
+      "put": {
+        "summary": "Set a first password, or change it with the current one. Ends every other session of this Login.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password saved"
+          },
+          "400": {
+            "description": "Invalid input or a weak password",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or the current password is missing or wrong",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked after too many wrong passwords",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/phone": {
+      "put": {
+        "summary": "Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneChangeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site, or a wrong or expired code",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The number belongs to another record: contact a branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/phone/code": {
+      "post": {
+        "summary": "Send a code by SMS to the new phone. Whether the number is taken is only said once the code is right.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That is already this Customer's phone",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19090,6 +20023,138 @@
           },
           "404": {
             "description": "Not a Member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile": {
+      "get": {
+        "summary": "The signed-in Customer's profile, sign-in details and active Member App sessions",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change the signed-in Customer's name or message language. The interface language stays on the Login.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClubProfileBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -19594,6 +20659,68 @@
         }
       }
     },
+    "/api/club/referral": {
+      "get": {
+        "summary": "The signed-in Customer's Referral link and code, who joined with it, and the Points it earned",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Referral",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubReferral"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/bookings/{id}/availability": {
       "get": {
         "summary": "The starts on one day the Booking can move to, for the same work",
@@ -19845,6 +20972,72 @@
           },
           "404": {
             "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/club/profile/sessions/{id}/revoke": {
+      "post": {
+        "summary": "End one of the signed-in Customer's own Member App sessions. Ending the current one signs out.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such active session of this Login",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20399,9 +21592,44 @@
         }
       }
     },
+    "/api/club/auth/verify-email": {
+      "post": {
+        "summary": "Verify an email from its link. Needs no session.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Verified"
+          },
+          "400": {
+            "description": "Invalid input, or a used, expired or no longer usable link",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/auth/verify": {
       "post": {
-        "summary": "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one.",
+        "summary": "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. A Referral code the rules refuse never stops the sign-in.",
         "security": [
           {
             "apiKey": []
@@ -20423,7 +21651,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Me"
+                  "$ref": "#/components/schemas/ClubVerified"
                 }
               }
             }
@@ -26124,7 +27352,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, or the current password is wrong",
+            "description": "Not the admin site, or the current password is missing or wrong",
             "content": {
               "application/problem+json": {
                 "schema": {

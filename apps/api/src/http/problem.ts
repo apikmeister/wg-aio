@@ -92,7 +92,10 @@ export type ProblemSlug =
   | "refund-over-paid"
   | "already-merged"
   | "merge-blocked"
-  | "not-rolled-up";
+  | "not-rolled-up"
+  | "current-password-required"
+  | "same-phone"
+  | "phone-taken";
 
 type Extra = {
   errors?: { path: string; message: string }[];

@@ -346,12 +346,14 @@ describe("PUT /api/admin/profile/password", () => {
     }
   });
 
-  it("rejects missing and unknown fields", async () => {
+  it("rejects missing and unknown fields, and asks for a missing current password", async () => {
     const desk = await makeStaff(pg.db, "front_desk", branchId);
     const here = await signIn(desk.email!);
+    const missing = await changePassword(here, { newPassword: NEW_PASSWORD });
+    expect(missing.status).toBe(403);
+    expect(await missing.json()).toMatchObject({ type: "/problems/current-password-required" });
     for (const body of [
       {},
-      { newPassword: NEW_PASSWORD },
       { currentPassword: PASSWORD },
       { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, loginId: desk.id },
       { currentPassword: PASSWORD, newPassword: "x".repeat(257) },

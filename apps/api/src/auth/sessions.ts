@@ -123,10 +123,8 @@ export const liveSession = (now: Date) =>
     or(eq(session.site, "club"), gt(session.lastSeenAt, new Date(now.getTime() - ADMIN_IDLE))),
   );
 
-export const liveAdminSession = (now: Date) => and(eq(session.site, "admin"), liveSession(now));
-
 // what a session list shows, newest first by id (v7, made in order), not by the database clock
-export async function activeAdminSessions(db: Pick<Db, "select">, loginId: string, now: Date) {
+export async function activeSessions(db: Pick<Db, "select">, loginId: string, site: SessionSite, now: Date) {
   return db
     .select({
       id: session.id,
@@ -135,7 +133,7 @@ export async function activeAdminSessions(db: Pick<Db, "select">, loginId: strin
       lastSeenAt: session.lastSeenAt,
     })
     .from(session)
-    .where(and(eq(session.loginId, loginId), liveAdminSession(now)))
+    .where(and(eq(session.loginId, loginId), eq(session.site, site), liveSession(now)))
     .orderBy(desc(session.id));
 }
 

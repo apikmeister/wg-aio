@@ -119,7 +119,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     const found = await decidable(c, id);
     if ("refused" in found) return found.refused;
     const { actor, customerId, branchId } = found;
-    const wrong = await refusePassword(kit, c, c.req.valid("json").password);
+    const wrong = await refusePassword(kit, c, c.req.valid("json").password, { branchId: actor.branchId });
     if (wrong) return wrong;
 
     const now = await clock.now();
@@ -153,7 +153,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     const found = await decidable(c, id);
     if ("refused" in found) return found.refused;
     const { actor, customerId, branchId } = found;
-    const wrong = await refusePassword(kit, c, body.password);
+    const wrong = await refusePassword(kit, c, body.password, { branchId: actor.branchId });
     if (wrong) return wrong;
 
     const now = await clock.now();

@@ -4467,6 +4467,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/profile/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a verification link to an email. Same answer whether or not the email is someone else's. A Login with a password re-enters it. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailAddBody"];
+                };
+            };
+            responses: {
+                /** @description If the email can be used, a link is on its way */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or the current password is missing or wrong */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Too many requests, or locked after too many wrong passwords */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/forgot": {
         parameters: {
             query?: never;
@@ -4696,6 +4779,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one of the signed-in Customer's notifications as read. Reading it again changes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not one of this Customer's notifications */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every one of the signed-in Customer's notifications as read */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description All read */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's bell, a page at a time, with the unread count */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    /** @description Defaults to 20 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of the bell */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/otp": {
         parameters: {
             query?: never;
@@ -4730,6 +5031,268 @@ export interface paths {
                 };
                 /** @description Invalid input */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Too soon or too many codes */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a first password, or change it with the current one. Ends every other session of this Login. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordChangeBody"];
+                };
+            };
+            responses: {
+                /** @description Password saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input or a weak password */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or the current password is missing or wrong */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Locked after too many wrong passwords */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeBody"];
+                };
+            };
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site, or a wrong or expired code */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The number belongs to another record: contact a branch */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a code by SMS to the new phone. Whether the number is taken is only said once the code is right. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeBody"];
+                };
+            };
+            responses: {
+                /** @description Code sent */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtpSent"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description That is already this Customer's phone */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4950,6 +5513,138 @@ export interface paths {
                     };
                 };
                 /** @description Not a Member */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's profile, sign-in details and active Member App sessions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Change the signed-in Customer's name or message language. The interface language stays on the Login. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClubProfileBody"];
+                };
+            };
+            responses: {
+                /** @description Profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubProfile"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -5446,6 +6141,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Referral link and code, who joined with it, and the Points it earned */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Referral */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubReferral"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/bookings/{id}/availability": {
         parameters: {
             query?: never;
@@ -5718,6 +6485,78 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/profile/sessions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End one of the signed-in Customer's own Member App sessions. Ending the current one signs out. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Session ended */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such active session of this Login */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6332,6 +7171,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify an email from its link. Needs no session. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailBody"];
+                };
+            };
+            responses: {
+                /** @description Verified */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input, or a used, expired or no longer usable link */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/verify": {
         parameters: {
             query?: never;
@@ -6341,7 +7227,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. */
+        /** Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. A Referral code the rules refuse never stops the sign-in. */
         post: {
             parameters: {
                 query?: never;
@@ -6361,7 +7247,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Me"];
+                        "application/json": components["schemas"]["ClubVerified"];
                     };
                 };
                 /** @description Invalid input */
@@ -12021,7 +12907,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, or the current password is wrong */
+                /** @description Not the admin site, or the current password is missing or wrong */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -14329,6 +15215,11 @@ export interface components {
             contentType: "image/jpeg" | "image/png" | "image/webp";
             bytes: number;
         };
+        EmailAddBody: {
+            email: components["schemas"]["Email"];
+            /** @description The current password, needed once the Login has one */
+            password?: string;
+        };
         ClubForgotBody: {
             email: components["schemas"]["Email"];
         };
@@ -14445,10 +15336,93 @@ export interface components {
             };
             photos: components["schemas"]["JobPhoto"][];
         };
+        NotificationPage: {
+            /** @description Newest first */
+            notifications: components["schemas"]["ClubNotification"][];
+            /** @description Every unread one, not just this page's: the bell's count */
+            unread: number;
+            /** @enum {string} */
+            language: "en" | "ms" | "zh-CN";
+            nextCursor: string | null;
+        };
+        ClubNotification: {
+            /** Format: uuid */
+            id: string;
+            /** @example job.ready */
+            event: string;
+            /** @description Written by the server in the Customer's message language */
+            text: string;
+            /** @description What the message is about, for a link to it */
+            target: {
+                /** @enum {string} */
+                type: "booking" | "job" | "voucher" | "vehicle" | "points" | "tier";
+                /** Format: uuid */
+                id: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            readAt: string | null;
+        };
         OtpSent: {
             resendInSeconds: number;
         };
         OtpRequestBody: {
+            phone: components["schemas"]["Phone"];
+        };
+        PasswordChangeBody: {
+            /** @description Needed once a password is set */
+            currentPassword?: string;
+            newPassword: string;
+        };
+        ClubProfile: {
+            me: components["schemas"]["Me"];
+            name: string;
+            phone: components["schemas"]["Phone"];
+            /**
+             * @description The language of every message to this Customer
+             * @enum {string}
+             */
+            messageLanguage: "en" | "ms" | "zh-CN";
+            /** @description Only a verified email signs in with a password */
+            email: {
+                address: components["schemas"]["Email"];
+                verified: boolean;
+            } | null;
+            pendingEmail: components["schemas"]["Email"] & (string | null);
+            hasPassword: boolean;
+            /** @description Active Member App sessions, newest first */
+            sessions: components["schemas"]["LoginSession"][];
+        };
+        LoginSession: {
+            /** Format: uuid */
+            id: string;
+            /** @description The browser's user agent, as it signed in */
+            device: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            lastSeenAt: string;
+            /** @description The session making this request */
+            current: boolean;
+        };
+        PhoneChangeBody: {
+            phone: components["schemas"]["Phone"];
+            code: string;
+        };
+        PhoneCodeBody: {
             phone: components["schemas"]["Phone"];
         };
         PhotoLink: {
@@ -14501,6 +15475,11 @@ export interface components {
             uiLanguage?: "en" | "ms" | "zh-CN";
             /** @enum {string} */
             theme?: "light" | "dark";
+        };
+        ClubProfileBody: {
+            name?: string;
+            /** @enum {string} */
+            messageLanguage?: "en" | "ms" | "zh-CN";
         };
         QuotationBooking: {
             /** Format: uuid */
@@ -14570,6 +15549,36 @@ export interface components {
         };
         ClubQuotationRequestList: {
             requests: components["schemas"]["ClubQuotationRequest"][];
+        };
+        ClubReferral: {
+            code: components["schemas"]["ReferralCode"];
+            /**
+             * Format: uri
+             * @description The public site, which forwards to sign-up with the code filled in
+             */
+            link: string;
+            referredBy: {
+                name: string | null;
+            } | null;
+            /** @description Newest first */
+            joined: components["schemas"]["ReferredCustomer"][];
+            /** @description Every Referral's Points together, Pending included */
+            pointsEarned: number;
+        };
+        /** @example K7RW2MPA */
+        ReferralCode: string;
+        ReferredCustomer: {
+            /** @description Null until they give one */
+            name: string | null;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            joinedAt: string;
+            /** @enum {string} */
+            status: "waiting_first_job" | "rewarded";
+            /** @description What this Referral earned the referrer, Pending included */
+            points: number;
         };
         RewardRedeemed: {
             voucher: components["schemas"]["ClubVoucher"];
@@ -14739,11 +15748,30 @@ export interface components {
         Garage: {
             vehicles: components["schemas"]["VehicleSummary"][];
         };
+        VerifyEmailBody: {
+            token: string;
+        };
+        ClubVerified: components["schemas"]["Me"] & {
+            /**
+             * @description What became of the Referral code, when one was given
+             * @enum {string}
+             */
+            referral?: "applied" | "not-at-signup" | "unknown-code" | "own-code" | "already-referred" | "after-first-job";
+        };
         OtpVerifyBody: {
             phone: components["schemas"]["Phone"];
             code: string;
             /** @enum {string} */
             language?: "en" | "ms" | "zh-CN";
+            /** @description Taken only before the Customer's first Job is Collected, from one referrer */
+            referral?: {
+                code: components["schemas"]["ReferralCode"];
+                /**
+                 * @description Came by a Referral link, or typed the code
+                 * @enum {string}
+                 */
+                via: "link" | "code_at_signup";
+            };
         };
         ClubVouchers: {
             vouchers: components["schemas"]["ClubVoucher"][];
@@ -16408,10 +17436,6 @@ export interface components {
             role: "owner" | "branch_manager" | "front_desk" | "detailer" | "sales";
             needsBranch: boolean;
         }[];
-        PasswordChangeBody: {
-            currentPassword: string;
-            newPassword: string;
-        };
         StaffProfile: {
             me: components["schemas"]["Me"];
             /** @description Null for a role that never holds a Manager PIN */
@@ -16419,25 +17443,7 @@ export interface components {
                 set: boolean;
             } | null;
             /** @description Active Admin Portal sessions, newest first */
-            sessions: components["schemas"]["StaffSession"][];
-        };
-        StaffSession: {
-            /** Format: uuid */
-            id: string;
-            /** @description The browser's user agent, as it signed in */
-            device: string | null;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            createdAt: string;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            lastSeenAt: string;
-            /** @description The session making this request */
-            current: boolean;
+            sessions: components["schemas"]["LoginSession"][];
         };
         StaffMemberRead: {
             member: components["schemas"]["StaffMember"];

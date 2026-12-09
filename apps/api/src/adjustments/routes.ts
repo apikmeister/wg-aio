@@ -95,7 +95,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
       Math.abs(body.points) > ADJUSTMENT_LIMIT &&
       !recentlyReauthed(c.get("auth").reauthAt, clock.realNow())
     ) {
-      const refused = await refusePassword(kit, c, body.password);
+      const refused = await refusePassword(kit, c, body.password, { branchId: actor.branchId });
       if (refused) return refused;
     }
 
@@ -187,7 +187,7 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
     if (body.decision === "approve" && !can(actor, "points.adjust.approve", { customerId: found.customerId }).ok) {
       return problem(c, 403, "forbidden");
     }
-    const wrong = await refusePassword(kit, c, body.password);
+    const wrong = await refusePassword(kit, c, body.password, { branchId: actor.branchId });
     if (wrong) return wrong;
 
     const now = await clock.now();

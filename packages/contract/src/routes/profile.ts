@@ -8,7 +8,8 @@ import { PreferencesBody } from "./club.js";
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Password = z.string().min(1).max(256);
 
-export const StaffSession = z
+// one signed-in browser, on either site
+export const LoginSession = z
   .strictObject({
     id: z.uuid(),
     device: z.string().nullable().openapi({ description: "The browser's user agent, as it signed in" }),
@@ -16,7 +17,7 @@ export const StaffSession = z
     lastSeenAt: Myt,
     current: z.boolean().openapi({ description: "The session making this request" }),
   })
-  .openapi("StaffSession");
+  .openapi("LoginSession");
 
 export const StaffProfile = z
   .strictObject({
@@ -25,7 +26,7 @@ export const StaffProfile = z
       .strictObject({ set: z.boolean() })
       .nullable()
       .openapi({ description: "Null for a role that never holds a Manager PIN" }),
-    sessions: z.array(StaffSession).openapi({ description: "Active Admin Portal sessions, newest first" }),
+    sessions: z.array(LoginSession).openapi({ description: "Active Admin Portal sessions, newest first" }),
   })
   .openapi("StaffProfile");
 
@@ -58,7 +59,10 @@ export const staffSessionRevokeRoute = createRoute({
 });
 
 export const PasswordChangeBody = z
-  .strictObject({ currentPassword: Password, newPassword: Password })
+  .strictObject({
+    currentPassword: Password.optional().openapi({ description: "Needed once a password is set" }),
+    newPassword: Password,
+  })
   .openapi("PasswordChangeBody");
 
 export const staffPasswordRoute = createRoute({
@@ -71,7 +75,7 @@ export const staffPasswordRoute = createRoute({
     204: { description: "Password changed" },
     400: problemResponse("Invalid input or a weak password"),
     401: problemResponse("Not signed in"),
-    403: problemResponse("Not the admin site, or the current password is wrong"),
+    403: problemResponse("Not the admin site, or the current password is missing or wrong"),
     429: problemResponse("Locked after too many wrong passwords"),
   },
 });

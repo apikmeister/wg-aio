@@ -113,6 +113,13 @@
       "when": 1796787293923,
       "tag": "0015_welcome_voucher_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796810388409,
+      "tag": "0016_email_verify_address",
+      "breakpoints": true
     }
   ]
 }

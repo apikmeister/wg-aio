@@ -16,16 +16,17 @@ import {
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import type { Config } from "../config.js";
+import { captureReferral } from "../club/referral.js";
 import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { render } from "../messages/templates.js";
-import { HOUR, MINUTE } from "../time.js";
 import { createAuthKit } from "./kit.js";
 import { SIGN_IN_ID, SIGN_IN_IP } from "./limits.js";
-import type { Check, Rule } from "./limits.js";
+import type { Check } from "./limits.js";
 import { byIdentifier, loginForPhone, meFor } from "./logins.js";
 import type { LoginRow } from "./logins.js";
 import { createOtpStore } from "./otp.js";
+import { OTP_RESEND, refuseOtp } from "./otp-gate.js";
 import { burnPasswordCheck, verifyPassword } from "./password.js";
 import { checkOwnPassword } from "./password-check.js";
 import { pinRoutes } from "./pin.js";
@@ -45,10 +46,6 @@ import type { SessionSite } from "./sessions.js";
 import { securityRoutes } from "./security.js";
 import { staffRoutes } from "./staff-routes.js";
 import { newOtpCode } from "./tokens.js";
-
-const OTP_RESEND: Rule = { limit: 1, windowMs: MINUTE };
-const OTP_PHONE: Rule = { limit: 5, windowMs: HOUR };
-const OTP_IP: Rule = { limit: 20, windowMs: HOUR };
 
 // the paths a visitor reaches without a session
 const OPEN_PATHS = new Set([
@@ -129,18 +126,8 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   app.openapi(clubOtpRoute, async (c) => {
     const { phone } = c.req.valid("json");
     const now = clock.realNow();
-    const ip = c.get("clientIp");
-    const resend: Check = [bucket("otp:resend", phone), OTP_RESEND];
-    const quota: Check[] = [
-      [bucket("otp:phone", phone), OTP_PHONE],
-      [ip && bucket("otp:ip", ip), OTP_IP],
-    ];
-
-    const tooSoon = await limiter.waitFor([resend], now);
-    if (tooSoon > 0) return problem(c, 429, "too-soon", { retryAfterSeconds: tooSoon });
-    const wait = await limiter.waitFor(quota, now);
-    if (wait > 0) return problem(c, 429, "too-many-requests", { retryAfterSeconds: wait });
-    await limiter.hitAll([resend, ...quota], now);
+    const refused = await refuseOtp(kit, c, phone, now);
+    if (refused) return refused;
 
     // unknown phones get a code too: that's how sign-up works, and it gives nothing away
     const [known] = await db
@@ -162,7 +149,7 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   });
 
   app.openapi(clubVerifyRoute, async (c) => {
-    const { phone, code, language } = c.req.valid("json");
+    const { phone, code, language, referral } = c.req.valid("json");
     const now = clock.realNow();
     const checks = signInChecks(c, phone);
 
@@ -170,13 +157,19 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     if (wait > 0) return problem(c, 429, "locked", { retryAfterSeconds: wait });
 
     const result = await otp.check(phone, "sign_in", code, now);
-    const row = result.ok ? await loginForPhone(db, phone, language, await clock.now()) : undefined;
-    if (!row) {
+    const found = result.ok ? await loginForPhone(db, phone, language, await clock.now()) : undefined;
+    if (!found) {
       await countFailure(c, checks, "club", null, now);
       return problem(c, 401, "wrong-code", { attemptsLeft: result.ok ? 0 : result.attemptsLeft });
     }
     await limiter.clear(checks[0]![0]!);
-    return c.json(await startSession(c, row, "club", now), 200);
+    const { row, joined } = found;
+    const me = await startSession(c, row, "club", now);
+    if (!referral) return c.json(me, 200);
+    // a code only counts on the sign-in that signs the Customer up
+    if (!joined) return c.json({ ...me, referral: "not-at-signup" as const }, 200);
+    const who = { loginId: row.id, customerId: row.customerId! };
+    return c.json({ ...me, referral: await captureReferral(kit, who, referral, auditCtx(c)) }, 200);
   });
 
   async function passwordSignIn(c: Ctx, site: SessionSite, identifier: string, password: string) {
@@ -256,7 +249,10 @@ export function authRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
 
   app.openapi(adminReauthRoute, async (c) => {
     const auth = c.get("auth");
-    const checked = await checkOwnPassword(kit, c, auth.login, c.req.valid("json").password, "auth.reauth_failed");
+    const { password } = c.req.valid("json");
+    const checked = await checkOwnPassword(kit, c, auth.login, password, "auth.reauth_failed", {
+      branchId: auth.login.staffBranchId,
+    });
     if (checked.result === "locked") {
       return problem(c, 429, "locked", { retryAfterSeconds: checked.retryAfterSeconds });
     }

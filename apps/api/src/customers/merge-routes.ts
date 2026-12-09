@@ -60,7 +60,7 @@ export function mergeRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps
     const { actor } = who;
     const both = await bothOf(body);
     if (!both) return problem(c, 404, "not-found");
-    const wrong = await refusePassword(kit, c, body.password);
+    const wrong = await refusePassword(kit, c, body.password, { branchId: actor.branchId });
     if (wrong) return wrong;
 
     const now = await clock.now();

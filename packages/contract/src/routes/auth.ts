@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { LANGUAGES, SESSION_SITES, STAFF_ROLES, THEMES } from "../enums.js";
+import { LANGUAGES, REFERRAL_OUTCOMES, SESSION_SITES, STAFF_ROLES, THEMES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 
@@ -44,18 +44,43 @@ export const clubOtpRoute = createRoute({
   },
 });
 
+// eight letters and digits, as printed; read in any case
+export const ReferralCode = z
+  .string()
+  .regex(/^[A-Za-z0-9]{8}$/)
+  .openapi("ReferralCode", { example: "K7RW2MPA" });
+
 export const OtpVerifyBody = z
-  .strictObject({ phone: Phone, code: z.string().regex(/^\d{6}$/), language: z.enum(LANGUAGES).optional() })
+  .strictObject({
+    phone: Phone,
+    code: z.string().regex(/^\d{6}$/),
+    language: z.enum(LANGUAGES).optional(),
+    referral: z
+      .strictObject({
+        code: ReferralCode,
+        via: z.enum(["link", "code_at_signup"]).openapi({ description: "Came by a Referral link, or typed the code" }),
+      })
+      .optional()
+      .openapi({ description: "Taken only before the Customer's first Job is Collected, from one referrer" }),
+  })
   .openapi("OtpVerifyBody");
+
+export const ClubVerified = Me.extend({
+  referral: z
+    .enum(REFERRAL_OUTCOMES)
+    .optional()
+    .openapi({ description: "What became of the Referral code, when one was given" }),
+}).openapi("ClubVerified");
 
 export const clubVerifyRoute = createRoute({
   method: "post",
   path: "/api/club/auth/verify",
-  summary: "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one.",
+  summary:
+    "Check a sign-in code. Signs in, claims an existing Customer, or signs up a new one. A Referral code the rules refuse never stops the sign-in.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(OtpVerifyBody) },
   responses: {
-    200: meResponse,
+    200: { description: "Signed in", content: { "application/json": { schema: ClubVerified } } },
     400: problemResponse("Invalid input"),
     401: problemResponse("Wrong or expired code"),
     429: problemResponse("Locked"),
