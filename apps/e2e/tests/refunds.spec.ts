@@ -1,18 +1,12 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { PERSONA_PASSWORD } from "../support/demo.js";
-import { admin, demoHub, fitsThePhone, PHONE, readFromPage, resetDemo, signInStaff } from "../support/pages.js";
+import { admin, backToTheSeed, fitsThePhone, PHONE, readFromPage, signInStaff } from "../support/pages.js";
 
 type Lot = { amount: number; remaining: number; status: string };
 type Movement = { type: string; points: number };
 type Profile = { points: { balance: number; lots: Lot[]; movements: Movement[] } };
 type Queue = { refunds: { customer: { id: string; name: string }; job: { id: string } | null }[] };
-
-async function backToTheSeed(browser: Parameters<typeof demoHub>[0]) {
-  const hub = await demoHub(browser);
-  await resetDemo(hub);
-  await hub.context().close();
-}
 
 // Farah's Points as the Owner's own read of her profile has them
 async function farahsPoints(owner: Page, customerId: string) {
