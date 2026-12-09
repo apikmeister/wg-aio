@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Input, Label, ListBox, Select, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PersonaList } from "@/components/demo/personas";
 import type { CustomerPersona } from "@/components/demo/personas";
+import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
@@ -159,39 +160,13 @@ function PhoneFlow({
     };
     return (
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-1.5">
-          <span id="phone-label" className="text-sm font-medium">
-            {t("phone")}
-          </span>
-          <div className="flex gap-2">
-            <Select
-              aria-label={t("country")}
-              className="w-28 shrink-0"
-              value={countryCode}
-              onChange={(key) => {
-                if (key !== null) setCountryCode(String(key));
-              }}
-            >
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {COUNTRY_CODES.map((c) => (
-                    <ListBox.Item key={c} id={c} textValue={c}>
-                      {c}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-            <TextField aria-labelledby="phone-label" className="min-w-0 flex-1" value={local} onChange={setLocal}>
-              <Input type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t("phonePlaceholder")} />
-            </TextField>
-          </div>
-        </div>
+        <PhoneField
+          label={t("phone")}
+          countryCode={countryCode}
+          onCountryCode={setCountryCode}
+          local={local}
+          onLocal={setLocal}
+        />
         <ProblemAlert problem={problem} />
         <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!local.trim()}>
           {t("sendCode")}
