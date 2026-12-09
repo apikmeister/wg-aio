@@ -15561,13 +15561,13 @@ export interface components {
                 name: string | null;
             } | null;
             /** @description Newest first */
-            joined: components["schemas"]["ReferredFriend"][];
+            joined: components["schemas"]["ReferredCustomer"][];
             /** @description Every Referral's Points together, Pending included */
             pointsEarned: number;
         };
         /** @example K7RW2MPA */
         ReferralCode: string;
-        ReferredFriend: {
+        ReferredCustomer: {
             /** @description Null until they give one */
             name: string | null;
             /**

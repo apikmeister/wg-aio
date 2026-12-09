@@ -137,10 +137,10 @@ const addEmail = (cookie: string | undefined, email: string, site: "club" | "adm
   t.post(site, "/api/club/profile/email", { cookie, body: { email, ...(password ? { password } : {}) } });
 const verifyEmail = (token: string, site: "club" | "admin" = "club") =>
   t.post(site, "/api/club/auth/verify-email", { body: { token } });
-const PASSWORD_ONE = "member password one";
+const PASSWORD_ONE = "customer password one";
 
 let emails = 0;
-const freshEmail = () => `member${++emails}@example.com`;
+const freshEmail = () => `customer${++emails}@example.com`;
 
 // the token in the newest verify link the Dev Inbox holds for an address
 async function verifyToken(address: string) {
@@ -151,7 +151,7 @@ async function verifyToken(address: string) {
 }
 
 // a Customer with a verified email, as they'd get one
-async function memberWithEmail() {
+async function customerWithEmail() {
   const m = await signInByOtp(t, pg.db);
   const email = freshEmail();
   await addEmail(m.cookie, email);
@@ -185,7 +185,7 @@ describe("adding an email", () => {
   });
 
   it("keeps the verified email until a new one is verified", async () => {
-    const m = await memberWithEmail();
+    const m = await customerWithEmail();
     const next = freshEmail();
     await addEmail(m.cookie, next);
     expect(await profileOf(m.cookie)).toMatchObject({
@@ -197,7 +197,7 @@ describe("adding an email", () => {
   });
 
   it("tells the address it replaces, without naming the new one", async () => {
-    const m = await memberWithEmail();
+    const m = await customerWithEmail();
     const next = freshEmail();
     await addEmail(m.cookie, next);
     expect((await verifyEmail((await verifyToken(next)).token)).status).toBe(204);
@@ -207,7 +207,7 @@ describe("adding an email", () => {
   });
 
   it("needs the current password once the Login has one, under the same lock as every password check", async () => {
-    const m = await memberWithEmail();
+    const m = await customerWithEmail();
     await t.put("club", "/api/club/profile/password", { cookie: m.cookie, body: { newPassword: PASSWORD_ONE } });
     const next = freshEmail();
 
@@ -307,7 +307,7 @@ describe("adding an email", () => {
   );
 
   it("never moves someone else's email: its owner is only told, with no link", async () => {
-    const owner2 = await memberWithEmail();
+    const owner2 = await customerWithEmail();
     const m = await signInByOtp(t, pg.db);
     expect((await addEmail(m.cookie, owner2.email.toUpperCase())).status).toBe(202);
     const [notice] = await inbox(pg.db, owner2.email);

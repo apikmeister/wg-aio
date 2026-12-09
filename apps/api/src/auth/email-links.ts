@@ -13,8 +13,7 @@ export const byEmail = (email: string) => sql`lower(${login.email}) = lower(${em
 
 type Asker = { loginId: string; customerId: string; language: Language };
 
-// a link to the address, or, when another Login has it, a note to that Login with no link;
-// both write the same rows, so the answer and its timing give nothing away
+// a taken address gets a note with no link, written the same way so nothing gives it away
 export async function sendVerifyLink(
   deps: { db: Db; outbox: Outbox },
   asker: Asker,

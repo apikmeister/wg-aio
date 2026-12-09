@@ -6201,7 +6201,7 @@
           "joined": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferredFriend"
+              "$ref": "#/components/schemas/ReferredCustomer"
             },
             "description": "Newest first"
           },
@@ -6224,7 +6224,7 @@
         "pattern": "^[A-Za-z0-9]{8}$",
         "example": "K7RW2MPA"
       },
-      "ReferredFriend": {
+      "ReferredCustomer": {
         "type": "object",
         "properties": {
           "name": {

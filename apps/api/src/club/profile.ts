@@ -128,7 +128,7 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     return c.body(null, 204);
   });
 
-  // a Member signed in by code sets a first password freely; after that the current one is needed
+  // a Customer signed in by code sets a first password freely; after that the current one is needed
   app.openapi(clubPasswordRoute, async (c) => {
     if (!mayEdit(c)) return problem(c, 404, "not-found");
     const auth = c.get("auth");
