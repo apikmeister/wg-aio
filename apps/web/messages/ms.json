@@ -2469,5 +2469,109 @@
       "pin-locked": "PIN itu dikunci selepas terlalu banyak cubaan salah. Cuba lagi dalam {minutes} minit.",
       "approver-not-allowed": "Orang itu tidak boleh meluluskan ini di Cawangan ini."
     }
+  },
+  "settings": {
+    "title": "Tetapan",
+    "lead": "Peraturan yang dipatuhi setiap Cawangan. Perubahan berkuat kuasa mulai sekarang; Tempahan, Mata dan Baucar yang sudah dibuat kekal seperti semasa ia dibuat.",
+    "password": "Kata laluan anda",
+    "passwordHint": "Diperlukan untuk setiap perubahan di sini.",
+    "problems": {
+      "sign-in-failed": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
+      "wrong-password": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
+      "reauth-required": "Masukkan kata laluan anda sekali lagi, kemudian simpan.",
+      "forbidden": "Anda tiada akses untuk ini. Tiada apa yang berubah."
+    },
+    "terms": {
+      "title": "Terma Tempahan",
+      "lead": "Apa yang Pelanggan terima semasa menempah. Versi baharu berkuat kuasa sebaik sahaja diterbitkan. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
+      "versions": "Versi Terma Tempahan",
+      "version": "Versi {n}",
+      "inForce": "Berkuat kuasa",
+      "published": "Diterbitkan {time}",
+      "cutoff": "Had masa {hours} jam sebelum Tempahan",
+      "accepted": "Diterima pada {bookingCount} Tempahan oleh {customerCount} Pelanggan",
+      "rule": {
+        "refundBeforeCutoff": {
+          "yes": "Deposit dipulangkan jika dibatalkan sebelum had masa",
+          "no": "Deposit tidak dipulangkan jika dibatalkan sebelum had masa"
+        },
+        "keepInsideCutoff": {
+          "yes": "Deposit disimpan jika dibatalkan dalam had masa",
+          "no": "Deposit dipulangkan jika dibatalkan dalam had masa"
+        },
+        "keepOnNoShow": {
+          "yes": "Deposit disimpan jika tidak hadir",
+          "no": "Deposit dipulangkan jika tidak hadir"
+        }
+      },
+      "emptyTitle": "Belum ada Terma Tempahan",
+      "emptyBody": "Terbitkan versi pertama di bawah. Sehingga itu, Pelanggan menempah tanpa menerima sebarang terma.",
+      "newTitle": "Terbitkan versi baharu",
+      "newLead": "Ini bermula daripada versi terbaharu. Ubah apa yang perlu, dalam setiap bahasa.",
+      "firstLead": "Tulis terma dalam setiap bahasa.",
+      "bodyIn": "Terma dalam {language}",
+      "bodyNeeded": "Tulis terma dalam bahasa ini.",
+      "cutoffLabel": "Had masa (jam sebelum Tempahan)",
+      "cutoffHint": "Jam penuh, dari 1 hingga 168.",
+      "depositRule": "Peraturan Deposit",
+      "ruleLabel": {
+        "refundBeforeCutoff": "Pulangkan Deposit jika dibatalkan sebelum had masa",
+        "keepInsideCutoff": "Simpan Deposit jika dibatalkan dalam had masa",
+        "keepOnNoShow": "Simpan Deposit jika tidak hadir"
+      },
+      "publish": "Terbitkan versi {n}",
+      "publishedTitle": "Versi {n} kini berkuat kuasa",
+      "publishedBody": "Tempahan yang dibuat mulai sekarang menerimanya. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
+      "problems": {
+        "conflict": "Ada orang lain menerbitkan versi baharu dahulu. Ia kini dalam senarai: semaknya, kemudian terbitkan versi anda sekali lagi."
+      },
+      "bodyTooLong": "Hadkan terma kepada {max} aksara atau kurang."
+    },
+    "club": {
+      "title": "Nombor WG Club",
+      "lead": "Cara Mata diperoleh, disimpan dan dibelanjakan, serta Deposit yang dibayar Pelanggan. Mata, Baucar dan Tempahan yang sudah dibuat kekal dengan nombor semasa ia dibuat.",
+      "sections": {
+        "earn": "Memperoleh Mata",
+        "tiers": "Tahap",
+        "points": "Mata belum tersedia, tempoh luput dan Rujukan",
+        "deposits": "Deposit",
+        "cars": "Diskaun kereta dan Baucar"
+      },
+      "fields": {
+        "earn": {
+          "detailingPointsPerRm": "Mata bagi setiap RM1 untuk detailing",
+          "carRmPerPoint": "RM dibelanjakan untuk kereta bagi setiap Mata"
+        },
+        "tier": {
+          "threshold": "Mata untuk mencapai",
+          "discountPct": "Diskaun (%)",
+          "multiplier": "Pengganda Mata"
+        },
+        "pendingDays": {
+          "job": "Mata belum tersedia selepas Kerja (hari)",
+          "car": "Mata belum tersedia selepas jualan kereta (hari)"
+        },
+        "expiryMonths": "Mata luput selepas (bulan)",
+        "referralPoints": "Mata Rujukan",
+        "deposits": {
+          "bookingFixedSen": "Deposit Tempahan (RM)",
+          "bookingMinSen": "Tempahan dari jumlah ini perlu Deposit (RM)",
+          "quotationPct": "Deposit Sebut harga (%)"
+        },
+        "carDiscountCapSen": "Paling banyak Mata boleh potong harga kereta (RM)",
+        "vouchers": {
+          "months": "Baucar sah selama (bulan)",
+          "cancelledReturnDays": "Mata yang dipulangkan daripada Baucar dibatalkan sah selama (hari)"
+        }
+      },
+      "checkNumber": "Semak nombor ini.",
+      "tiersClimb": "Setiap Tahap perlu lebih banyak Mata daripada yang sebelumnya, dan tidak boleh memberi diskaun lebih rendah atau memperoleh Mata lebih perlahan.",
+      "save": "Simpan nombor WG Club",
+      "savedTitle": "Nombor WG Club disimpan",
+      "savedBody": "Ia berkuat kuasa mulai sekarang. Mata, Baucar dan Tempahan yang sudah dibuat kekal dengan nombor semasa ia dibuat.",
+      "problems": {
+        "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi."
+      }
+    }
   }
 }

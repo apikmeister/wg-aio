@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES, SIZE_CLASSES, TIERS } from "../enums.js";
+import { TERMS_TEXT_MAX } from "../limits.js";
 import type { Tier } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
@@ -52,7 +53,7 @@ export const ownerReads = {
   403: problemResponse("Not the admin site, or not the Owner"),
 };
 
-const TermsText = z.string().trim().min(1).max(5000);
+const TermsText = z.string().trim().min(1).max(TERMS_TEXT_MAX);
 
 // the same schema under each of these keys, and no others
 const eachOf = <K extends string, S extends z.ZodType>(keys: readonly K[], schema: S) =>

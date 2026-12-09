@@ -2469,5 +2469,109 @@
       "pin-locked": "PIN 因错误次数过多已锁定。请在 {minutes} 分钟后再试。",
       "approver-not-allowed": "此人不能在这家分店批准此操作。"
     }
+  },
+  "settings": {
+    "title": "设置",
+    "lead": "各分店共同遵循的规则。更改从现在起生效；已有的预约、积分和优惠券保留其产生时的设置。",
+    "password": "您的密码",
+    "passwordHint": "此处每次更改都需要输入密码。",
+    "problems": {
+      "sign-in-failed": "密码不正确，未作任何更改。",
+      "wrong-password": "密码不正确，未作任何更改。",
+      "reauth-required": "请重新输入密码，然后保存。",
+      "forbidden": "您无权进行此操作，未作任何更改。"
+    },
+    "terms": {
+      "title": "预约条款",
+      "lead": "客户预约时所接受的条款。新版本一经发布即刻生效。已有的预约保留其接受时的版本。",
+      "versions": "预约条款版本",
+      "version": "第 {n} 版",
+      "inForce": "现行版本",
+      "published": "发布于 {time}",
+      "cutoff": "预约前 {hours} 小时截止",
+      "accepted": "{bookingCount} 个预约、{customerCount} 位客户已接受",
+      "rule": {
+        "refundBeforeCutoff": {
+          "yes": "截止前取消，订金退还",
+          "no": "截止前取消，订金不退还"
+        },
+        "keepInsideCutoff": {
+          "yes": "截止后取消，订金不退还",
+          "no": "截止后取消，订金退还"
+        },
+        "keepOnNoShow": {
+          "yes": "未到场，订金不退还",
+          "no": "未到场，订金退还"
+        }
+      },
+      "emptyTitle": "尚无预约条款",
+      "emptyBody": "请在下方发布第一版。在此之前，客户预约时无需接受任何条款。",
+      "newTitle": "发布新版本",
+      "newLead": "以最新版本为起点。按需修改，每种语言都要更新。",
+      "firstLead": "请用每种语言填写条款。",
+      "bodyIn": "{language}条款",
+      "bodyNeeded": "请填写此语言的条款。",
+      "cutoffLabel": "截止时间（预约前的小时数）",
+      "cutoffHint": "整数小时，1 至 168。",
+      "depositRule": "订金规则",
+      "ruleLabel": {
+        "refundBeforeCutoff": "截止前取消时退还订金",
+        "keepInsideCutoff": "截止后取消时不退还订金",
+        "keepOnNoShow": "未到场时不退还订金"
+      },
+      "publish": "发布第 {n} 版",
+      "publishedTitle": "第 {n} 版现已生效",
+      "publishedBody": "从现在起的预约将接受此版本。已有的预约保留其接受时的版本。",
+      "problems": {
+        "conflict": "已有人先发布了新版本。它现已显示在列表中：请先查看，再重新发布您的版本。"
+      },
+      "bodyTooLong": "条款不能超过 {max} 个字符。"
+    },
+    "club": {
+      "title": "WG Club 参数",
+      "lead": "积分如何获得、保留和使用，以及客户需支付的订金。已有的积分、优惠券和预约保留其产生时的参数。",
+      "sections": {
+        "earn": "获得积分",
+        "tiers": "等级",
+        "points": "待生效积分、有效期与推荐",
+        "deposits": "订金",
+        "cars": "购车抵扣与优惠券"
+      },
+      "fields": {
+        "earn": {
+          "detailingPointsPerRm": "美容服务每消费 RM1 获得的积分",
+          "carRmPerPoint": "购车每多少 RM 获得 1 积分"
+        },
+        "tier": {
+          "threshold": "升级所需积分",
+          "discountPct": "折扣 (%)",
+          "multiplier": "积分倍数"
+        },
+        "pendingDays": {
+          "job": "工单后积分待生效天数",
+          "car": "购车后积分待生效天数"
+        },
+        "expiryMonths": "积分有效期（月）",
+        "referralPoints": "推荐积分",
+        "deposits": {
+          "bookingFixedSen": "预约订金 (RM)",
+          "bookingMinSen": "预约金额达到此数需付订金 (RM)",
+          "quotationPct": "报价单订金 (%)"
+        },
+        "carDiscountCapSen": "积分购车最高抵扣 (RM)",
+        "vouchers": {
+          "months": "优惠券有效期（月）",
+          "cancelledReturnDays": "取消优惠券退回积分的有效期（天）"
+        }
+      },
+      "checkNumber": "请检查此数字。",
+      "tiersClimb": "每个等级所需积分须高于上一级，且折扣不能更低、积分获得不能更慢。",
+      "save": "保存 WG Club 参数",
+      "savedTitle": "WG Club 参数已保存",
+      "savedBody": "从现在起生效。已有的积分、优惠券和预约保留其产生时的参数。",
+      "problems": {
+        "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
+      }
+    }
   }
 }
