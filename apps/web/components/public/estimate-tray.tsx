@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { Plate } from "@/components/public/plate";
 import { formatPrice } from "@/lib/format";
-import type { SizeClass } from "@/lib/public-site";
+import type { SizeClass } from "@/lib/handoff";
 
 export type EstimateLine = { code: string; name: string; priceSen: number };
 

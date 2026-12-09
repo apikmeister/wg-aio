@@ -1,5 +1,5 @@
-import { SIZE_CLASSES } from "@wg/contract/client";
 import type { Json } from "@/lib/club";
+import type { SizeClass } from "@/lib/handoff";
 
 export type PublicCatalogue = Json<"/api/public/catalogue", "get">;
 export type CatalogueService = PublicCatalogue["services"][number];
@@ -11,9 +11,6 @@ export type ClockNow = Json<"/api/public/clock", "get">;
 
 // a public data set as the page read it: the data, or the problem the backend sent
 export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; problem: unknown };
-
-export type SizeClass = (typeof SIZE_CLASSES)[number];
-export const SIZES = SIZE_CLASSES;
 
 // the Outside ladder: the names are the site's own labels, the codes are the Services a Booking stores
 export type StepId = "wash" | "seal" | "polish" | "ceramic";

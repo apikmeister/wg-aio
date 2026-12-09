@@ -12,16 +12,9 @@ import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
+import type { SizeClass } from "@/lib/handoff";
 import { NO_CHOICE, chosenCodes, handoffHref, listTotal, priceOf } from "@/lib/public-site";
-import type {
-  Choice,
-  ClockNow,
-  Loaded,
-  PublicBranches,
-  PublicCatalogue,
-  PublicListings,
-  SizeClass,
-} from "@/lib/public-site";
+import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
 export function PublicHome({
   clubOrigin,

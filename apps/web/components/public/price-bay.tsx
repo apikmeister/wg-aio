@@ -13,6 +13,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "@heroui/react";
+import { SIZE_CLASSES } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
@@ -20,17 +21,9 @@ import { Plate } from "@/components/public/plate";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
-import { FIXES, INSIDE, LADDER, extraOffered, listTotal, priceOf, SIZES, stepOffered } from "@/lib/public-site";
-import type {
-  CatalogueService,
-  Choice,
-  Extra,
-  Loaded,
-  Polish,
-  PublicCatalogue,
-  SizeClass,
-  Step,
-} from "@/lib/public-site";
+import type { SizeClass } from "@/lib/handoff";
+import { FIXES, INSIDE, LADDER, extraOffered, listTotal, priceOf, stepOffered } from "@/lib/public-site";
+import type { CatalogueService, Choice, Extra, Loaded, Polish, PublicCatalogue, Step } from "@/lib/public-site";
 
 type Props = {
   catalogue: Loaded<PublicCatalogue>;
@@ -186,7 +179,7 @@ function SizeTiles({ size, onSize }: { size: SizeClass; onSize: (size: SizeClass
       onChange={(value) => onSize(value as SizeClass)}
       className="grid grid-cols-2 gap-3 md:grid-cols-4"
     >
-      {SIZES.map((s) => (
+      {SIZE_CLASSES.map((s) => (
         <Radio
           key={s}
           value={s}
@@ -377,7 +370,7 @@ function FullList({ services, size }: { services: CatalogueService[]; size: Size
                 <th scope="col" className="pb-3 text-xs font-normal text-muted">
                   {t("service")}
                 </th>
-                {SIZES.map((s) => (
+                {SIZE_CLASSES.map((s) => (
                   <th
                     key={s}
                     scope="col"
@@ -395,7 +388,7 @@ function FullList({ services, size }: { services: CatalogueService[]; size: Size
                   <th scope="row" className="py-3 pr-4 text-left font-normal">
                     {localName(service.name, locale)}
                   </th>
-                  {SIZES.map((s) => {
+                  {SIZE_CLASSES.map((s) => {
                     const price = priceOf(services, service.code, s);
                     return (
                       <td

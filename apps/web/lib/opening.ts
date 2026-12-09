@@ -1,8 +1,8 @@
+import { MYT_OFFSET_MS } from "@/lib/demo-time";
 import { intlLocale } from "@/lib/format";
 import type { PublicBranch } from "@/lib/public-site";
 
 // display only: worked out on each visit from the cached hours and the Demo Clock's time
-const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // a week and a holiday or two is as far ahead as anyone needs to read
 const LOOK_AHEAD_DAYS = 14;

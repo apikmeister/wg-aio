@@ -1,7 +1,7 @@
 import { intlLocale } from "@/lib/format";
 
 // display only: the backend owns the Demo Clock
-const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
+export const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 const DATE_PARTS = { weekday: "short", day: "numeric", month: "short", year: "numeric" } as const;
 const TIME_PARTS = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
