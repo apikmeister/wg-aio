@@ -553,8 +553,19 @@ type Reward = {
   active: boolean;
 };
 
+// the catalogue as the Owner edits it, without whether a Voucher has been got from each
 const rewardList = async () =>
-  (await read<{ services: unknown[]; rewards: Reward[] }>("admin", "/api/admin/settings/rewards", staff.owner)).rewards;
+  (
+    await read<{ services: unknown[]; rewards: (Reward & { issued: boolean })[] }>(
+      "admin",
+      "/api/admin/settings/rewards",
+      staff.owner,
+    )
+  ).rewards.map((r) => {
+    const row: Partial<typeof r> = { ...r };
+    delete row.issued;
+    return row as Reward;
+  });
 const putRewards = (who: Cookie, body: unknown, site: Site = "admin") =>
   t.put(site, "/api/admin/settings/rewards", { cookie: who.cookie, body });
 
@@ -646,6 +657,34 @@ describe("Rewards catalogue", () => {
     expect(res.status).toBe(200);
     expect(await rewardList()).toEqual(expect.arrayContaining([retired, { ...replacement, id: expect.any(String) }]));
     expect(await wallet()).toEqual(held);
+  });
+
+  it("says which Rewards a Voucher has been got from", async () => {
+    const [got, never] = (
+      await json<{ rewards: Reward[] }>(
+        await putRewards(staff.owner, { rewards: [CAR_REWARD, { ...CAR_REWARD, name: { en: "RM200 off a car" } }] }),
+      )
+    ).rewards;
+    const member = await makeClubCustomer();
+    await pg.db.insert(s.voucher).values({
+      customerId: member.customerId,
+      companyId: ids.automotives,
+      rewardId: got!.id,
+      kind: "reward",
+      covers: { valueSen: 100000 },
+      pointsSpent: 5000,
+      tokenHash: Buffer.from(uuid()),
+      expiresAt: new Date(myt("2027-06-12 08:00")),
+      status: "active",
+    });
+
+    const { rewards } = await read<{ rewards: (Reward & { issued: boolean })[] }>(
+      "admin",
+      "/api/admin/settings/rewards",
+      staff.owner,
+    );
+    expect(rewards.find((r) => r.id === got!.id)).toEqual({ ...got, issued: true });
+    expect(rewards.find((r) => r.id === never!.id)).toEqual({ ...never, issued: false });
   });
 
   it("can only be changed by the Owner once a Voucher has been got from it", { timeout: 30_000 }, async () => {

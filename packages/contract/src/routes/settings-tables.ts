@@ -411,14 +411,20 @@ export const RewardsSetting = z
   )
   .openapi("RewardsSetting");
 
+export const RewardSettingsRow = RewardRow.extend({
+  // once one has, its name, what it covers and its company stay as they are
+  issued: z.boolean().openapi({ description: "Whether a Voucher has been got from it" }),
+}).openapi("RewardSettingsRow");
+
 export const RewardsSettingView = z
-  .strictObject({ services: z.array(SettingsService), rewards: z.array(RewardRow) })
+  .strictObject({ services: z.array(SettingsService), rewards: z.array(RewardSettingsRow) })
   .openapi("RewardsSettingView");
 
 export const rewardsSettingRoute = createRoute({
   method: "get",
   path: "/api/admin/settings/rewards",
-  summary: "The Rewards catalogue, active or not, with the Services a Reward can cover",
+  summary:
+    "The Rewards catalogue, active or not, with whether a Voucher has been got from each and the Services a Reward can cover",
   security: [{ apiKey: [] }],
   responses: { 200: { description: "Rewards", ...json(RewardsSettingView) }, ...ownerReads },
 });
@@ -431,7 +437,7 @@ export const putRewardsSettingRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { body: jsonBody(RewardsSetting) },
   responses: {
-    200: { description: "Saved, with the new Rewards' ids", ...json(RewardsSettingView.pick({ rewards: true })) },
+    200: { description: "Saved, with the new Rewards' ids", ...json(z.strictObject({ rewards: z.array(RewardRow) })) },
     ...ownerSaves,
     422: problemResponse(
       "No such Reward (unknown-reward), Service (unknown-service) or Company (unknown-company), a Voucher has been got from a Reward whose name, cover or company changes (reward-issued), or another save got in first (conflict)",

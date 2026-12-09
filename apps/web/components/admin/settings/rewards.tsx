@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
-import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
+import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { COMPANIES } from "@/lib/companies";
 import { rmInput, toSen } from "@/lib/format";
@@ -17,7 +17,7 @@ import type { components } from "@wg/contract/client";
 import { AreaSave, AreaScreen, CellField, CellSelect, TickBox, useNamed, wholeNumber } from "./area";
 
 type View = Json<"/api/admin/settings/rewards", "get">;
-type Row = View["rewards"][number];
+type Row = components["schemas"]["RewardRow"];
 type Company = Row["company"];
 type Words = Record<Locale, string>;
 type Draft = {
@@ -68,10 +68,6 @@ const editOf = (d: Draft): Edit => ({
   active: d.active,
 });
 
-// what a Voucher carries from its Reward, so what the server keeps once one is got
-const whatItIs = (r: Pick<Edit, "name" | "covers" | "company">) =>
-  JSON.stringify([r.name.en, r.name.ms, r.name["zh-CN"], r.covers, r.company]);
-
 export function RewardsSettings() {
   const query = useQuery({ queryKey: KEY, queryFn: () => dataOrThrow(api.GET("/api/admin/settings/rewards")) });
   return (
@@ -91,18 +87,11 @@ function RewardsForm({ view }: { view: View }) {
       dataOrThrow(api.PUT("/api/admin/settings/rewards", { body: { rewards: sent as Sent } })),
     onSuccess: (saved) => {
       setDrafts(saved.rewards.map((r) => draftOf(r, view.services)));
-      queryClient.setQueryData(KEY, { ...view, rewards: saved.rewards });
+      void queryClient.invalidateQueries({ queryKey: KEY });
+      // whether a Voucher has been got from each comes from the server
     },
   });
 
-  // which of the sent Rewards changed what the server keeps once a Voucher is got
-  const locked =
-    problemInfo(save.error).slug === "reward-issued"
-      ? (save.variables ?? []).flatMap((sent, i) => {
-          const was = view.rewards.find((r) => r.id === sent.id);
-          return was && whatItIs(was) !== whatItIs(sent) ? [i] : [];
-        })
-      : [];
   const known = drafts.flatMap((_, i) =>
     [
       "pointsCost",
@@ -150,7 +139,7 @@ function RewardsForm({ view }: { view: View }) {
                 services={view.services}
                 onChange={(next) => change(i, next)}
                 invalid={(field) => invalid.includes(`rewards.${i}.${field}`)}
-                locked={locked.includes(i)}
+                locked={view.rewards.some((r) => r.id === d.id && r.issued)}
               />
             </li>
           ))}
@@ -194,7 +183,8 @@ function RewardFields({
         label={label(key === "name" ? "nameIn" : "descriptionIn", l)}
         value={d[key][l]}
         onChange={(text) => onChange({ [key]: { ...d[key], [l]: text } })}
-        invalid={invalid(`${key}.${l}`) || (key === "name" && locked)}
+        invalid={invalid(`${key}.${l}`)}
+        disabled={key === "name" && locked}
         showLabel
         className="min-w-0"
       />
@@ -203,7 +193,7 @@ function RewardFields({
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border p-3">
       <legend className="px-1 text-sm font-semibold">{t("reward", { n })}</legend>
-      {locked && <p className="text-sm text-danger">{t("locked")}</p>}
+      {locked && <p className="text-sm text-muted">{t("locked")}</p>}
       <div className="grid gap-3 sm:grid-cols-3">{words("name")}</div>
       <div className="grid gap-3 sm:grid-cols-3">{words("description")}</div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -222,7 +212,8 @@ function RewardFields({
           value={d.company}
           options={(Object.keys(COMPANY_NAMES) as Company[]).map((c) => ({ value: c, label: COMPANY_NAMES[c] }))}
           onChange={(company) => onChange({ company })}
-          invalid={invalid("company") || locked}
+          invalid={invalid("company")}
+          disabled={locked}
           showLabel
         />
         <CellSelect
@@ -233,7 +224,7 @@ function RewardFields({
             { value: "service", label: t("coversService") },
           ]}
           onChange={(covers) => onChange({ covers })}
-          invalid={locked}
+          disabled={locked}
           showLabel
         />
         {d.covers === "value" ? (
@@ -241,7 +232,8 @@ function RewardFields({
             label={t("valueRm")}
             value={d.valueRm}
             onChange={(valueRm) => onChange({ valueRm })}
-            invalid={invalid("covers.valueSen") || locked}
+            invalid={invalid("covers.valueSen")}
+            disabled={locked}
             type="number"
             step={0.01}
             showLabel
@@ -253,7 +245,8 @@ function RewardFields({
             value={d.serviceId}
             options={services.map((s) => ({ value: s.id, label: named(s) }))}
             onChange={(serviceId) => onChange({ serviceId })}
-            invalid={invalid("covers.serviceId") || locked}
+            invalid={invalid("covers.serviceId")}
+            disabled={locked}
             showLabel
           />
         )}

@@ -42,7 +42,13 @@ const CERAMIC_TOP_UP = {
   covers: { serviceId: CERAMIC.id },
   active: true,
 };
-const REWARDS = [RM20, CERAMIC_TOP_UP];
+// a Voucher has been got from the RM20 off, none from the top-up
+const SERVED = [
+  { ...RM20, issued: true },
+  { ...CERAMIC_TOP_UP, issued: false },
+];
+const LOCKED =
+  "A Voucher has been got from this Reward, so its name, what it covers and where it's used stay as they are. Deactivate it and add a new Reward instead.";
 
 const form = () => screen.findByRole("form", { name: FORM });
 const reward = (f: HTMLElement, n: number) => within(f).getByRole("group", { name: `Reward ${n}` });
@@ -55,7 +61,7 @@ const pick = (scope: HTMLElement, name: string, value: string) =>
 
 beforeEach(() => {
   backend.reset();
-  backend.on(READ, { status: 200, body: { services: SERVICES, rewards: REWARDS } });
+  backend.on(READ, { status: 200, body: { services: SERVICES, rewards: SERVED } });
 });
 
 describe("Rewards catalogue settings", () => {
@@ -133,32 +139,44 @@ describe("Rewards catalogue settings", () => {
     expect(number(reward(f, 2), "Points").getAttribute("aria-invalid")).toBeNull();
   });
 
-  it("shows why a Reward a Voucher came from keeps its name, cover and company", async () => {
-    backend.on(SAVE, problemReply("reward-issued", 422));
+  it("keeps an issued Reward's name, cover and company fixed, while an unissued one can change them", async () => {
+    backend.on(SAVE, (call) => ({ status: 200, body: call.body }));
     renderInApp(<RewardsSettings />);
     const f = await form();
 
-    typeInto(text(reward(f, 1), "Name in English"), "RM25 off");
-    typeInto(number(reward(f, 2), "Points"), "3500");
+    const issued = reward(f, 1);
+    expect(within(issued).getByText(LOCKED)).toBeTruthy();
+    for (const name of ["Name in English", "Name in Bahasa Melayu (optional)", "Name in 中文 (optional)"]) {
+      expect(text(issued, name).disabled).toBe(true);
+    }
+    expect(choice(issued, "Voucher used at").disabled).toBe(true);
+    expect(choice(issued, "The Voucher covers").disabled).toBe(true);
+    expect(number(issued, "Amount off (RM)").disabled).toBe(true);
+    expect(number(issued, "Points").disabled).toBe(false);
+    expect(text(issued, "Description in English").disabled).toBe(false);
+
+    const open = reward(f, 2);
+    expect(within(open).queryByText(LOCKED)).toBeNull();
+    typeInto(number(issued, "Points"), "600");
+    typeInto(text(open, "Name in English"), "Ceramic top-up, big cars");
+    pick(open, "The Voucher covers", "value");
+    typeInto(number(open, "Amount off (RM)"), "150");
     press(f, "Save changes");
 
-    expect(
-      await within(f).findByText(
-        "A Voucher has been got from a Reward you changed, so its name, what it covers and where it's used stay as they are. Nothing changed.",
-      ),
-    ).toBeTruthy();
-    const first = reward(f, 1);
-    expect(
-      within(first).getByText(
-        "A Voucher has been got from this Reward, so its name, what it covers and where it's used stay as they are. Deactivate it and add a new Reward instead.",
-      ),
-    ).toBeTruthy();
-    expect(text(first, "Name in English").getAttribute("aria-invalid")).toBe("true");
-    expect(number(first, "Points").getAttribute("aria-invalid")).toBeNull();
-    expect(within(reward(f, 2)).queryByText(/Deactivate it and add a new Reward instead/)).toBeNull();
+    expect(await screen.findByRole("status", { name: "Changes saved" })).toBeTruthy();
+    expect(backend.callsTo(SAVE)[0]?.body).toEqual({
+      rewards: [
+        { ...RM20, pointsCost: 600 },
+        { ...CERAMIC_TOP_UP, name: { en: "Ceramic top-up, big cars" }, covers: { valueSen: 15000 } },
+      ],
+    });
   });
 
   it.each([
+    [
+      "reward-issued",
+      "A Voucher has been got from a Reward you changed, so its name, what it covers and where it's used stay as they are. Nothing changed.",
+    ],
     ["unknown-reward", "One of these Rewards isn't there any more. Reload the page and try again."],
     ["unknown-service", "A Service one of these Rewards covers isn't there any more. Reload the page and try again."],
     ["unknown-company", "That company isn't there any more. Reload the page and try again."],

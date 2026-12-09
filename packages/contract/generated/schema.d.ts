@@ -12367,7 +12367,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Rewards catalogue, active or not, with the Services a Reward can cover */
+        /** The Rewards catalogue, active or not, with whether a Voucher has been got from each and the Services a Reward can cover */
         get: {
             parameters: {
                 query?: never;
@@ -18161,7 +18161,11 @@ export interface components {
         };
         RewardsSettingView: {
             services: components["schemas"]["SettingsService"][];
-            rewards: components["schemas"]["RewardRow"][];
+            rewards: components["schemas"]["RewardSettingsRow"][];
+        };
+        RewardSettingsRow: components["schemas"]["RewardRow"] & {
+            /** @description Whether a Voucher has been got from it */
+            issued: boolean;
         };
         RunDueResponse: {
             /** @enum {string} */

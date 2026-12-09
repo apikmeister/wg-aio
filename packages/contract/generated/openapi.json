@@ -12844,7 +12844,7 @@
           "rewards": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RewardRow"
+              "$ref": "#/components/schemas/RewardSettingsRow"
             }
           }
         },
@@ -12853,6 +12853,26 @@
           "rewards"
         ],
         "additionalProperties": false
+      },
+      "RewardSettingsRow": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RewardRow"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "issued": {
+                "type": "boolean",
+                "description": "Whether a Voucher has been got from it"
+              }
+            },
+            "required": [
+              "issued"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "RunDueResponse": {
         "type": "object",
@@ -27633,7 +27653,7 @@
         }
       },
       "get": {
-        "summary": "The Rewards catalogue, active or not, with the Services a Reward can cover",
+        "summary": "The Rewards catalogue, active or not, with whether a Voucher has been got from each and the Services a Reward can cover",
         "security": [
           {
             "apiKey": []

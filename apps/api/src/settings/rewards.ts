@@ -64,8 +64,12 @@ export function rewardSettingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   app.openapi(rewardsSettingRoute, async (c) => {
     const refused = mayReadArea(c, REWARDS);
     if (refused) return refused;
-    const [services, rewards] = await Promise.all([settingsServices(deps.db), rewardRows(deps.db)]);
-    return c.json({ services, rewards }, 200);
+    const [services, rows] = await Promise.all([settingsServices(deps.db), rewardRows(deps.db)]);
+    const issued = await issuedFrom(
+      deps.db,
+      rows.map((r) => r.id),
+    );
+    return c.json({ services, rewards: rows.map((r) => ({ ...r, issued: issued.has(r.id) })) }, 200);
   });
 
   // never deleted, and once a Voucher is got from one only its cost, description and offer can change

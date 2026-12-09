@@ -94,12 +94,14 @@ export function CellField({
   type = "text",
   step,
   showLabel = false,
+  disabled = false,
   className = "min-w-24",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  disabled?: boolean;
   type?: "text" | "number" | "time" | "date";
   step?: number;
   showLabel?: boolean;
@@ -107,7 +109,7 @@ export function CellField({
 }) {
   const t = useTranslations("settings");
   return (
-    <TextField value={value} onChange={onChange} isInvalid={invalid} className={className}>
+    <TextField value={value} onChange={onChange} isInvalid={invalid} isDisabled={disabled} className={className}>
       <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
       <Input
         type={type}
@@ -148,6 +150,7 @@ export function CellSelect<V extends string>({
   options,
   onChange,
   invalid = false,
+  disabled = false,
   showLabel = false,
 }: {
   label: string;
@@ -155,6 +158,7 @@ export function CellSelect<V extends string>({
   options: { value: V; label: string }[];
   onChange: (value: V) => void;
   invalid?: boolean;
+  disabled?: boolean;
   showLabel?: boolean;
 }) {
   return (
@@ -162,6 +166,7 @@ export function CellSelect<V extends string>({
       <span className={showLabel ? "font-medium" : "sr-only"}>{label}</span>
       <select
         value={value}
+        disabled={disabled}
         aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value as V)}
         className="h-9 rounded-[var(--radius)] border border-border bg-field px-2 text-sm text-foreground aria-invalid:border-danger"
