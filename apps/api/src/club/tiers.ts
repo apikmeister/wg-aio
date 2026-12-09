@@ -32,8 +32,7 @@ export async function tierRules(db: Reader): Promise<TierRule[]> {
 export const qualifiedTier = (rules: TierRule[], qualifying: number) =>
   rules.reduce((best, r) => (qualifying >= r.threshold ? r.tier : best), rules[0]!.tier);
 
-// Points earned that count toward Tier in the 12 months up to `at`, less what was clawed back from them;
-// records merged into this one count too, through their original Lots rather than the merged-in copies
+// Tier Points from the last 12 months, net of clawbacks, counting merged records by their original Lots
 export async function qualifyingAt(db: Reader, customerId: string, at: Date) {
   const from = addMonths(at, -12).toISOString();
   const to = at.toISOString();
