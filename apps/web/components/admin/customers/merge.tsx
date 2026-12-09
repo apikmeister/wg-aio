@@ -64,22 +64,13 @@ export function MergePanel({ profile: p }: { profile: CustomerProfile }) {
 function PickOther({ survivorId, onPick }: { survivorId: string; onPick: (c: FoundCustomer) => void }) {
   const t = useTranslations("customers");
   const tStates = useTranslations("states");
-  const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const found = useCustomerSearch(q);
   const others = found.data?.customers.filter((c) => c.id !== survivorId) ?? [];
 
   return (
     <div className="flex flex-col gap-3">
-      <SearchForm
-        label={t("findOther")}
-        value={typed}
-        onChange={setTyped}
-        onSubmit={(e) => {
-          e.preventDefault();
-          setQ(typed.trim());
-        }}
-      />
+      <SearchForm label={t("findOther")} onSearch={setQ} />
       {q &&
         (!found.data ? (
           <QueryState query={found} skeleton={<PageSkeleton label={tStates("loading")} rows={2} />} />

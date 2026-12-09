@@ -30,12 +30,9 @@ export function useCustomerSearch(q: string) {
 export function CustomersScreen({ initialQuery = "" }: { initialQuery?: string }) {
   const t = useTranslations("customers");
   const router = useRouter();
-  const [typed, setTyped] = useState(initialQuery);
   const [q, setQ] = useState(initialQuery.trim());
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const next = typed.trim();
+  const search = (next: string) => {
     setQ(next);
     router.replace(`/customers?${new URLSearchParams({ q: next })}`);
   };
@@ -46,7 +43,7 @@ export function CustomersScreen({ initialQuery = "" }: { initialQuery?: string }
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
-      <SearchForm label={t("query")} value={typed} onChange={setTyped} onSubmit={submit} />
+      <SearchForm label={t("query")} initial={initialQuery} onSearch={search} />
       {q.length >= MIN_QUERY && <Results q={q} />}
     </div>
   );
@@ -54,19 +51,22 @@ export function CustomersScreen({ initialQuery = "" }: { initialQuery?: string }
 
 export function SearchForm({
   label,
-  value,
-  onChange,
-  onSubmit,
+  initial = "",
+  onSearch,
 }: {
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: (e: FormEvent) => void;
+  initial?: string;
+  onSearch: (q: string) => void;
 }) {
   const t = useTranslations("customers");
+  const [value, setValue] = useState(initial);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (value.trim().length >= MIN_QUERY) onSearch(value.trim());
+  };
   return (
-    <form role="search" onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <TextField value={value} onChange={onChange} className="min-w-0 flex-1">
+    <form role="search" onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <TextField value={value} onChange={setValue} className="min-w-0 flex-1">
         <Label>{label}</Label>
         <Input type="search" variant="secondary" autoComplete="off" />
       </TextField>
