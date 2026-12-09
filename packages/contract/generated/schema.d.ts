@@ -14476,6 +14476,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 amountSen: number;
+                /** @description The Points frozen while it waits; null if the sale earned none */
+                frozenPoints: number | null;
             } | null;
             /** @description Whether the signed-in Login may raise one on it now */
             canRaise: boolean;

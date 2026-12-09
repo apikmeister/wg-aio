@@ -67,7 +67,15 @@ export const RefundRaiseState = z
       .int()
       .openapi({ description: "Money paid less what's been refunded: the most a request can ask for" }),
     open: z
-      .strictObject({ id: z.uuid(), amountSen: z.number().int() })
+      .strictObject({
+        id: z.uuid(),
+        amountSen: z.number().int(),
+        frozenPoints: z
+          .number()
+          .int()
+          .nullable()
+          .openapi({ description: "The Points frozen while it waits; null if the sale earned none" }),
+      })
       .nullable()
       .openapi({ description: "The request waiting for the Owner, if there is one" }),
     canRaise: z.boolean().openapi({ description: "Whether the signed-in Login may raise one on it now" }),

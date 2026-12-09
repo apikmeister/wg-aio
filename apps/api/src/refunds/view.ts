@@ -9,7 +9,7 @@ import { branch, carSale, customer, job, listing, login, refundRequest, vehicle 
 import { micros } from "../http/cursor.js";
 import { carTitle } from "../showroom/lookups.js";
 import { mytIso } from "../time.js";
-import { clawedBack, earnedLot, paymentsOf, refundOf, refundsBy, returnedBy } from "./refund-of.js";
+import { earnedLot, paymentsOf, pointsClawedBackBy, pointsReturnedBy, refundOf, refundsBy } from "./refund-of.js";
 
 type Reader = Pick<Db, "select">;
 
@@ -65,8 +65,8 @@ export async function refundView(db: Reader, actor: Actor, row: Row) {
     paymentsOf(db, of),
     earnedLot(db, of),
     refundsBy(db, r.id),
-    clawedBack(db, thisOne),
-    returnedBy(db, thisOne),
+    pointsClawedBackBy(db, thisOne),
+    pointsReturnedBy(db, thisOne),
   ]);
   const open = r.status === "open";
   const mayDecide = open && can(actor, "refund.approve", { customerId: row.customer.id }).ok;

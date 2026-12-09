@@ -439,7 +439,7 @@ describe("where a request is raised from", () => {
     const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
     expect(await onJobPage(job.id)).toEqual({
       leftSen: 87750,
-      open: { id: raised.id, amountSen: 30000 },
+      open: { id: raised.id, amountSen: 30000, frozenPoints: 1096 },
       canRaise: false,
     });
     expect((await approve(raised.id)).status).toBe(200);
@@ -459,7 +459,7 @@ describe("where a request is raised from", () => {
     );
     expect(await inMySales(sale.id)).toEqual({
       leftSen: 16_770_000,
-      open: { id: raised.id, amountSen: 1_000_000 },
+      open: { id: raised.id, amountSen: 1_000_000, frozenPoints: 1677 },
       canRaise: false,
     });
     expect((await approve(raised.id)).status).toBe(200);

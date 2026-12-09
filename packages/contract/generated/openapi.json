@@ -9762,11 +9762,19 @@
               },
               "amountSen": {
                 "type": "integer"
+              },
+              "frozenPoints": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The Points frozen while it waits; null if the sale earned none"
               }
             },
             "required": [
               "id",
-              "amountSen"
+              "amountSen",
+              "frozenPoints"
             ],
             "additionalProperties": false,
             "description": "The request waiting for the Owner, if there is one"

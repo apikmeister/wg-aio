@@ -11,6 +11,7 @@ import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { commitOrRefuse, Conflict } from "../jobs/change.js";
 import { raiseState } from "../refunds/raise-state.js";
+import { refundSubject } from "../refunds/refund-of.js";
 import { carTitle } from "./lookups.js";
 import { priceSale, recordSale, SaleNotFound } from "./sale.js";
 import type { SaleChoice } from "./sale.js";
@@ -110,12 +111,7 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
         pointsGiven: sale.pointsEarned,
         status: sale.status,
         soldBy: { id: sale.soldByLoginId, name: seller ?? "" },
-        refund: await raiseState(
-          db,
-          who.actor,
-          { kind: "car_sale", id: sale.id },
-          { customerId: buyer.id, branchId: null, refundable: sale.status === "completed" },
-        ),
+        refund: await raiseState(db, who.actor, { kind: "car_sale", id: sale.id }, refundSubject.carSale(sale)),
       })),
     );
     return c.json({ sales }, 200);
