@@ -1,46 +1,17 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import type { z } from "zod";
-import type { AuditEntryView, ClubProfile } from "@wg/contract";
-import {
-  authApp,
-  freshIp,
-  json,
-  latestCode,
-  makeStaff,
-  MINUTE,
-  sessionCookie,
-  signInByOtp,
-  signInStaff,
-} from "./auth-support.js";
+import { describe, expect, it } from "vitest";
+import { authApp, json, signInByOtp } from "./auth-support.js";
+import { clubTools } from "./club-support.js";
+import type { Profile } from "./club-support.js";
 import { useDb } from "./db.js";
 
 const pg = useDb();
 const t = authApp(pg);
+const { owner, profileOf, signedIn, auditOf, anotherSession, mergeInto } = clubTools(t, pg);
 
-type Profile = z.infer<typeof ClubProfile>;
-type Entry = z.infer<typeof AuditEntryView>;
-
-let owner: string;
-beforeAll(async () => {
-  owner = await signInStaff(t, (await makeStaff(pg.db, "owner", null)).email!);
-});
-
-const profileOf = async (cookie: string) => {
-  const res = await t.get("club", "/api/club/profile", { cookie });
-  expect(res.status).toBe(200);
-  return json<Profile>(res);
-};
 const update = (cookie: string | undefined, body: unknown, site: "club" | "admin" = "club") =>
   t.put(site, "/api/club/profile", { cookie, body });
 
-// what the Owner reads in the audit log about one Customer
-async function auditOf(customerId: string, action: string) {
-  const res = await t.get("admin", `/api/admin/audit?customerId=${customerId}&action=${action}`, { cookie: owner });
-  expect(res.status).toBe(200);
-  return (await json<{ entries: Entry[] }>(res)).entries;
-}
-
-describe("the Member Profile", () => {
+describe("the Customer's Profile", () => {
   it("shows the Customer's name, phone, languages, sign-in details and this session", async () => {
     const m = await signInByOtp(t, pg.db);
     const profile = await profileOf(m.cookie);
@@ -122,33 +93,18 @@ describe("the Member Profile", () => {
     expect((await update(undefined, { name: "Nobody" })).status).toBe(401);
     expect((await t.get("admin", "/api/club/profile", { cookie: m.cookie })).status).toBe(403);
     expect((await update(m.cookie, { name: "Nobody" }, "admin")).status).toBe(403);
-    expect((await t.get("club", "/api/club/profile", { cookie: owner })).status).toBe(401);
-    expect((await update(owner, { name: "Nobody" })).status).toBe(401);
+    expect((await t.get("club", "/api/club/profile", { cookie: await owner() })).status).toBe(401);
+    expect((await update(await owner(), { name: "Nobody" })).status).toBe(401);
   });
 });
 
-// the same Member signing in again on another device
-async function anotherSession(phone: string) {
-  t.advance(MINUTE);
-  const ip = freshIp();
-  await t.post("club", "/api/club/auth/otp", { body: { phone }, ip });
-  const res = await t.post("club", "/api/club/auth/verify", {
-    body: { phone, code: await latestCode(pg.db, phone) },
-    ip,
-    headers: { "user-agent": "Phone browser" },
-  });
-  expect(res.status).toBe(200);
-  return sessionCookie(res)!;
-}
-
 const revoke = (cookie: string | undefined, id: string, site: "club" | "admin" = "club") =>
   t.post(site, `/api/club/profile/sessions/${id}/revoke`, { cookie });
-const signedIn = async (cookie: string) => (await t.get("club", "/api/club/auth/me", { cookie })).status;
 
-describe("the Member's sessions", () => {
+describe("the Customer's sessions", () => {
   it("lists every active Member App session, newest first, and ends one", async () => {
     const m = await signInByOtp(t, pg.db);
-    const phone = await anotherSession(m.phone);
+    const phone = await anotherSession(m.phone, "Phone browser");
     const [newest, oldest] = (await profileOf(m.cookie)).sessions;
     expect([newest, oldest]).toMatchObject([
       { device: "Phone browser", current: false },
@@ -196,7 +152,7 @@ describe("the Member's sessions", () => {
     const id = (await profileOf(m.cookie)).sessions[0]!.id;
     expect((await revoke(undefined, id)).status).toBe(401);
     expect((await revoke(m.cookie, id, "admin")).status).toBe(403);
-    expect((await revoke(owner, id)).status).toBe(401);
+    expect((await revoke(await owner(), id)).status).toBe(401);
     expect(await signedIn(m.cookie)).toBe(200);
   });
 });
@@ -206,7 +162,7 @@ const SECOND = "second password two";
 const setPassword = (cookie: string | undefined, body: unknown, site: "club" | "admin" = "club") =>
   t.put(site, "/api/club/profile/password", { cookie, body });
 
-describe("the Member's password", () => {
+describe("the Customer's password", () => {
   it("sets a first password without a current one, ending every other session", async () => {
     const m = await signInByOtp(t, pg.db);
     const other = await anotherSession(m.phone);
@@ -290,7 +246,22 @@ describe("the Member's password", () => {
     const m = await signInByOtp(t, pg.db);
     expect((await setPassword(undefined, { newPassword: FIRST })).status).toBe(401);
     expect((await setPassword(m.cookie, { newPassword: FIRST }, "admin")).status).toBe(403);
-    expect((await setPassword(owner, { newPassword: FIRST })).status).toBe(401);
+    expect((await setPassword(await owner(), { newPassword: FIRST })).status).toBe(401);
     expect((await profileOf(m.cookie)).hasPassword).toBe(false);
+  });
+});
+
+describe("a Customer record merged into another", () => {
+  it("is refused its Profile, sessions and password, and the record kept is untouched", async () => {
+    const kept = await signInByOtp(t, pg.db);
+    const merged = await signInByOtp(t, pg.db);
+    const session = (await profileOf(merged.cookie)).sessions[0]!.id;
+    await mergeInto(kept.me.customerId!, merged.me.customerId!);
+
+    expect((await t.get("club", "/api/club/profile", { cookie: merged.cookie })).status).toBe(401);
+    expect((await update(merged.cookie, { name: "Merged Test" })).status).toBe(401);
+    expect((await revoke(merged.cookie, session)).status).toBe(401);
+    expect((await setPassword(merged.cookie, { newPassword: FIRST })).status).toBe(401);
+    expect(await profileOf(kept.cookie)).toMatchObject({ name: "", hasPassword: false });
   });
 });
