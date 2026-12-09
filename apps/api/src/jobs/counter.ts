@@ -9,6 +9,8 @@ import { sha256 } from "../auth/tokens.js";
 import { job, payment, voucher } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
+import { rerollDay } from "../reports/rollups.js";
+import { mytDay } from "../time.js";
 import { jobLookup, jobTarget, refuseAtStep } from "./access.js";
 import { billView, loadBill } from "./bill.js";
 import { commitOrConflict, Conflict } from "./change.js";
@@ -156,6 +158,7 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           .where(and(eq(payment.id, paid.id), eq(payment.status, "succeeded")))
           .returning();
         if (!voided) throw new Conflict("payment-not-voidable");
+        await rerollDay(tx, mytDay(paid.paidAt));
         await record(
           {
             action: "payment.void",

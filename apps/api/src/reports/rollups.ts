@@ -239,6 +239,20 @@ export async function rebuildAllRollups(db: SqlRunner, today: string) {
   await writeRollups(db, null, today);
 }
 
+// writers take this first, so a day changed after it was rolled up can't cross the nightly rollup
+const lockRollups = (tx: SqlRunner) => tx.execute(sql`LOCK TABLE daily_rollup IN EXCLUSIVE MODE`);
+
+// rolls a finished day up again after a change to it, such as a late void; a day not yet rolled up is left alone
+export async function rerollDay(tx: SqlRunner, day: string) {
+  await lockRollups(tx);
+  const { rows } = await tx.execute<{ rolled: boolean }>(
+    sql`SELECT EXISTS (SELECT 1 FROM daily_rollup WHERE day >= ${day}::date) AS rolled`,
+  );
+  if (!rows[0]?.rolled) return;
+  await tx.execute(sql`DELETE FROM daily_rollup WHERE day = ${day}::date`);
+  await writeRollups(tx, day, addDays(day, 1));
+}
+
 // rolls up the finished days since the last one rolled up; run-due's lock keeps it to one at a time
 export function rollUpFinishedDays(deps: { db: Db; clock: Clock }): DueJob {
   return {
@@ -246,6 +260,7 @@ export function rollUpFinishedDays(deps: { db: Db; clock: Clock }): DueJob {
     async run() {
       const today = mytDay(await deps.clock.now());
       await deps.db.transaction(async (tx) => {
+        await lockRollups(tx);
         const { rows } = await tx.execute<{ last: string | null }>(
           sql`SELECT max(day)::text AS last FROM daily_rollup`,
         );

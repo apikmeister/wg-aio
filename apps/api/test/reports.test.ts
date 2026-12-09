@@ -180,6 +180,7 @@ const W = {} as {
   p2: { code: string };
   p2Voided: Paid;
   p2Again: Paid;
+  p3Paid: Paid;
   t1Job: { id: string; code: string; bookingId: string | null };
   t1Qr: Paid;
   t1Voided: Paid;
@@ -208,7 +209,7 @@ beforeAll(async () => {
 
   await clockAt("2026-12-11 15:00");
   const p3 = await readyJob(500 * RM, ids.otherBranch);
-  await payAtCounter(p3.id, [{ method: "duitnow_qr", amountSen: 500 * RM }], staff.owner);
+  [W.p3Paid] = await payAtCounter(p3.id, [{ method: "duitnow_qr", amountSen: 500 * RM }], staff.owner);
   await refund(W.p1, 50 * RM, "2026-12-11 16:00");
   // a car paid for by bank transfer, money with no Branch
   await pg.db.insert(s.payment).values({
@@ -422,10 +423,10 @@ describe("Today's takings", () => {
 });
 
 // what a report sums for one method or Branch
-const money = (paidSen = 0, refundedSen = 0, voidedSen = 0, replacementSen = 0) => ({
+const money = (paidSen: number, refundedSen: number, netSen: number, voidedSen: number, replacementSen: number) => ({
   paidSen,
   refundedSen,
-  netSen: paidSen - refundedSen,
+  netSen,
   voidedSen,
   replacementSen,
 });
@@ -452,11 +453,11 @@ describe("Payments reconciled", () => {
     // RM300 card on the 10th; RM200 debit voided and taken again by card on the 11th, RM50 refunded;
     // today the RM100 Deposit, RM150 DuitNow, RM50 debit voided and taken again by card, RM30 refunded
     expect(main.methods).toEqual([
-      { method: "duitnow_qr", ...money(250 * RM) },
-      { method: "debit_card", ...money(0, 0, 250 * RM) },
-      { method: "credit_card", ...money(550 * RM, 80 * RM, 0, 250 * RM) },
+      { method: "duitnow_qr", ...money(250 * RM, 0, 250 * RM, 0, 0) },
+      { method: "debit_card", ...money(0, 0, 0, 250 * RM, 0) },
+      { method: "credit_card", ...money(550 * RM, 80 * RM, 470 * RM, 0, 250 * RM) },
     ]);
-    expect(main.totals).toEqual(money(800 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(main.totals).toEqual(money(800 * RM, 80 * RM, 720 * RM, 250 * RM, 250 * RM));
     expect(main.voids).toEqual([
       {
         jobCode: W.p2.code,
@@ -500,14 +501,14 @@ describe("Payments reconciled", () => {
 
     const other = branchIn(r, ids.otherBranch);
     expect(other.methods).toEqual([
-      { method: "duitnow_qr", ...money(500 * RM) },
-      { method: "credit_card", ...money(400 * RM) },
+      { method: "duitnow_qr", ...money(500 * RM, 0, 500 * RM, 0, 0) },
+      { method: "credit_card", ...money(400 * RM, 0, 400 * RM, 0, 0) },
     ]);
     expect(other.voids).toEqual([]);
-    expect(r.totals).toEqual(money(1700 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(r.totals).toEqual(money(1700 * RM, 80 * RM, 1620 * RM, 250 * RM, 250 * RM));
     expect(r.noBranch).toEqual({
-      methods: [{ method: "bank_transfer", ...money(85_000 * RM) }],
-      totals: money(85_000 * RM),
+      methods: [{ method: "bank_transfer", ...money(85_000 * RM, 0, 85_000 * RM, 0, 0) }],
+      totals: money(85_000 * RM, 0, 85_000 * RM, 0, 0),
     });
   });
 
@@ -516,11 +517,11 @@ describe("Payments reconciled", () => {
     expect(r.live).toBe(false);
     const main = branchIn(r, ids.branch);
     expect(main.methods).toEqual([
-      { method: "debit_card", ...money(0, 0, 200 * RM) },
-      { method: "credit_card", ...money(500 * RM, 50 * RM, 0, 200 * RM) },
+      { method: "debit_card", ...money(0, 0, 0, 200 * RM, 0) },
+      { method: "credit_card", ...money(500 * RM, 50 * RM, 450 * RM, 0, 200 * RM) },
     ]);
     expect(main.voids.map((v) => (v.voided as { id: string }).id)).toEqual([W.p2Voided.id]);
-    expect(branchIn(r, ids.otherBranch).totals).toEqual(money(500 * RM));
+    expect(branchIn(r, ids.otherBranch).totals).toEqual(money(500 * RM, 0, 500 * RM, 0, 0));
   });
 
   it("shows a Branch Manager their own Branch only, and nothing with no Branch", async () => {
@@ -529,7 +530,7 @@ describe("Payments reconciled", () => {
       staff.manager,
     );
     expect(r.branches.map((b) => b.branch.id)).toEqual([ids.branch]);
-    expect(r.totals).toEqual(money(800 * RM, 80 * RM, 250 * RM, 250 * RM));
+    expect(r.totals).toEqual(money(800 * RM, 80 * RM, 720 * RM, 250 * RM, 250 * RM));
     expect(r.noBranch).toBeNull();
   });
 });
@@ -837,5 +838,42 @@ describe("exports", () => {
       expect((await exported(path)).status, path).toBe(400);
     }
     expect(await exportsAudited()).toHaveLength(before);
+  });
+});
+
+// last, as it changes a day the Reports above have already read
+describe("a void after its day is rolled up", () => {
+  it("comes off that day's rolled-up takings, in the Report, its export and the dashboard", async () => {
+    // paid on the 11th and rolled up overnight, voided at noon today
+    await voidPayment(W.p3Paid.id, staff.owner, staff.owner);
+    const day = `from=2026-12-11&to=2026-12-11&branchId=${ids.otherBranch}`;
+
+    const r = await read<Reconciled>(`/api/admin/reports/payments?${day}`);
+    expect(r.live).toBe(false);
+    expect(r.branches[0]!.methods).toEqual([{ method: "duitnow_qr", ...money(0, 0, 0, 500 * RM, 0) }]);
+    expect(r.branches[0]!.voids.map((v) => (v.voided as { id: string }).id)).toEqual([W.p3Paid.id]);
+
+    const res = await get(`/api/admin/reports/payments/export?${day}`, staff.owner);
+    expect(res.status).toBe(200);
+    const takings = await read<{ branch: { name: { en: string } } }>(
+      `/api/admin/reports/takings?branchId=${ids.otherBranch}`,
+    );
+    expect(await res.text()).toBe(
+      "branch,method,paid_rm,refunded_rm,net_rm,voided_rm,replacement_rm\r\n" +
+        `${takings.branch.name.en},duitnow_qr,0.00,0.00,0.00,500.00,0.00\r\n`,
+    );
+
+    const dashboard = await read<{ yesterday: { branches: { branchId: string; takings: Json[] }[] } }>(
+      "/api/admin/dashboard",
+    );
+    expect(dashboard.yesterday.branches.find((b) => b.branchId === ids.otherBranch)!.takings).toEqual([
+      { method: "duitnow_qr", sen: 0, refundedSen: 0, voidedSen: 500 * RM, replacementSen: 0 },
+    ]);
+
+    // the rest of the day is as it was
+    const main = await read<Reconciled>(
+      `/api/admin/reports/payments?from=2026-12-11&to=2026-12-11&branchId=${ids.branch}`,
+    );
+    expect(main.totals).toEqual(money(200 * RM, 50 * RM, 150 * RM, 200 * RM, 200 * RM));
   });
 });
