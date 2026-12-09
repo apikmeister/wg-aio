@@ -72,6 +72,7 @@ export type ProblemSlug =
   | "payments-mismatch"
   | "not-fully-paid"
   | "payment-not-voidable"
+  | "voucher-not-cancellable"
   | "job-collected"
   | "wrong-pin"
   | "pin-locked"

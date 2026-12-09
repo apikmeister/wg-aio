@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { beforeAll } from "vitest";
+import { hashPassword } from "../src/auth/password.js";
 import * as s from "../src/db/schema/index.js";
 import type { Language } from "@wg/contract";
 import { makeStaff, myt, signInByOtp, signInStaff } from "./auth-support.js";
@@ -21,6 +22,8 @@ type VoucherSpec = Partial<typeof s.voucher.$inferInsert> & { covers: unknown };
 export const TODAY = "2026-12-12";
 // what the test clock reads: Sat 12 Dec 2026, 08:00 MYT
 export const NOW = new Date(myt(`${TODAY} 08:00`));
+
+export const PIN = "111111";
 
 export const problemType = async (res: Response) => ((await res.json()) as { type: string }).type;
 
@@ -279,6 +282,14 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     return { m, job, soonest: lots[1]!, later: lots[0]! };
   }
 
+  // the Manager PIN for both Branch Managers, the Owner and the Manager who is a Customer too
+  async function setManagerPins() {
+    const pinHash = await hashPassword(PIN);
+    for (const who of [staff.manager, staff.owner, staff.otherManager, ownManager]) {
+      await pg.db.update(s.login).set({ pinHash }).where(eq(s.login.id, who.id));
+    }
+  }
+
   // holds a row lock from outside the app, so racing requests queue behind it
   async function lockedRace(id: string, calls: (() => Response | Promise<Response>)[], table = "job") {
     const holder = await pg.owner.connect();
@@ -321,6 +332,7 @@ export function billingWorld(pg: Pg, t: AuthApp) {
     giveLots,
     giveVoucher,
     goldPolishAndCoating,
+    setManagerPins,
     lockedRace,
   };
 }

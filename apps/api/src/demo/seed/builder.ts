@@ -1,5 +1,6 @@
 import { lastReminderDue } from "../../club/lots-due.js";
 import { voucherReminderAt } from "../../club/reminders-due.js";
+import { voucherTokenHash } from "../../club/vouchers.js";
 import { tierCheckAt } from "../../club/schedule.js";
 import { SEN_PER_POINT } from "../../points.js";
 import { DAY, MINUTE } from "../../time.js";
@@ -145,7 +146,7 @@ const expiryRun = (expiresAt: Date) => {
 
 const REFERRAL_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function createBuilder(opts: { now: Date; passwordHash: string }) {
+export function createBuilder(opts: { now: Date; passwordHash: string; authSecret: string }) {
   const rows = emptyRows();
   const now = opts.now;
   const customers: Customer[] = [];
@@ -914,6 +915,8 @@ export function createBuilder(opts: { now: Date; passwordHash: string }) {
       lot.frozen = true;
     },
     lotId: (key: string) => seedId(`lot:${key}`),
+    // the same hash a Voucher issued by the app gets, so its QR scans at the counter
+    voucherHash: (voucherId: string) => voucherTokenHash(opts.authSecret, voucherId),
     visits: () => events.flatMap((e) => (e.kind === "visit" ? [e.plan] : [])),
     settle,
     finish,

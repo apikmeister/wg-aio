@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { v7 } from "uuid";
 import type { AuditWriter } from "../audit.js";
-import { sha256, newToken } from "../auth/tokens.js";
+import { voucherTokenHash } from "../club/vouchers.js";
 import { earnOnCarSale } from "../club/earn.js";
 import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
@@ -15,10 +15,9 @@ import {
   vehicle,
   voucher,
 } from "../db/schema/index.js";
-import { freeLots } from "../jobs/bill.js";
 import { Conflict } from "../jobs/change.js";
 import type { Acting, Writer } from "../jobs/change.js";
-import { pickLots, spendFromLots } from "../club/ledger.js";
+import { pickLots, spendablePoints, spendFromLots } from "../club/ledger.js";
 import { tellCustomer } from "../messages/customer.js";
 import type { Outbox } from "../messages/outbox.js";
 import { POINTS_MIN, POINTS_RULE, POINTS_STEP, SEN_PER_POINT, spendableStep } from "../points.js";
@@ -57,13 +56,12 @@ export async function priceSale(db: Reader, choice: SaleChoice, now: Date) {
 
   const settings = await numberSettings(db, ["car_discount.cap_sen", "earn.car_rm_per_point"]);
   const capPoints = Math.floor(settings["car_discount.cap_sen"] / SEN_PER_POINT);
-  const debt = buyer.pointsBalance < 0;
-  const spendable = debt ? 0 : (await freeLots(db, buyer.id, now)).reduce((sum, l) => sum + l.free, 0);
+  const { spendable, debt } = await spendablePoints(db, buyer, now);
   const leftSen = priceSen - (voucherUsed?.valueSen ?? 0);
   const { points } = choice;
   if (!spendableStep(points)) throw new Conflict("points-steps");
   if (points > capPoints) throw new Conflict("points-over-cap");
-  if (points > 0 && debt) throw new Conflict("points-debt");
+  if (points > 0 && debt > 0) throw new Conflict("points-debt");
   if (points > spendable) throw new Conflict("not-enough-points");
   if (points * SEN_PER_POINT > leftSen) throw new Conflict("points-over-bill");
 
@@ -89,7 +87,7 @@ export async function priceSale(db: Reader, choice: SaleChoice, now: Date) {
   };
 }
 
-export type SaleDeps = { outbox: Outbox; audit: AuditWriter; clubOrigin: string };
+export type SaleDeps = { outbox: Outbox; audit: AuditWriter; clubOrigin: string; authSecret: string };
 // record is the audit about the buyer
 type Selling = SaleChoice & Acting & { payments: CarPayment[] };
 
@@ -238,16 +236,18 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
 
   const { "voucher.months": months } = await numberSettings(tx, ["voucher.months"]);
   const [coating] = await tx.select({ id: service.id }).from(service).where(eq(service.code, "ceramic_coating"));
+  const welcomeId = v7();
   const [welcome] = await tx
     .insert(voucher)
     .values({
+      id: welcomeId,
       customerId: buyer.id,
       companyId: await companyIdByCode(tx, "wg_detailing"),
       kind: "welcome_ceramic",
       covers: { serviceId: coating!.id },
       issuedForCarSaleId: saleId,
       pointsSpent: 0,
-      tokenHash: sha256(newToken()),
+      tokenHash: voucherTokenHash(deps.authSecret, welcomeId),
       expiresAt: addMonths(now, months),
       status: "active",
     })

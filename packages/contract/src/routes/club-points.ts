@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES, MOVEMENT_CATEGORIES, MOVEMENT_TYPES, TIER_CHANGE_REASONS, TIERS } from "../enums.js";
-import { problemResponse } from "../problem.js";
+import { customerRefusals } from "../shared.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const noQuery = z.strictObject({});
@@ -70,13 +70,6 @@ export const ClubTier = z
     ),
   })
   .openapi("ClubTier");
-
-const customerRefusals = {
-  400: problemResponse("Invalid input"),
-  401: problemResponse("Not signed in"),
-  403: problemResponse("Not the club site"),
-  404: problemResponse("No Customer for this session"),
-};
 
 export const clubPointsRoute = createRoute({
   method: "get",

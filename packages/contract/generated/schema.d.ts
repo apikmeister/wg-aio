@@ -5455,6 +5455,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/rewards/{id}/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a Reward: one transaction spends its Points from the Lots that expire soonest and gives a single-use Voucher that lasts the Voucher months */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The new Voucher */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RewardRedeemed"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session, or no such active Reward */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not enough spendable Points, or Points Debt */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active Rewards of both Companies with their Points cost and what the signed-in Customer still needs, plus the notice that an unused Voucher returns nothing when it expires */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rewards */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubRewards"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/auth/sign-in": {
         parameters: {
             query?: never;
@@ -6010,6 +6165,78 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/club/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in Customer's Voucher wallet: where each Voucher can be used, what it covers, its expiry and status, and the QR of each one that can still be used */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Vouchers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubVouchers"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8842,7 +9069,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PaymentVoidBody"];
+                    "application/json": components["schemas"]["ManagerApprovalBody"];
                 };
             };
             responses: {
@@ -11364,6 +11591,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/vouchers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an unused Voucher with a Manager PIN. Its Points come back as a new Lot that is not Qualifying and expires after the Voucher return days. The approver is a Branch Manager of the actor's Branch or the Owner. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ManagerApprovalBody"];
+                };
+            };
+            responses: {
+                /** @description The cancelled Voucher and the returned Lot */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VoucherCancelled"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, a role that can't cancel, the actor's own Customer, or the PIN is wrong, locked or not a manager's for this Branch */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Voucher */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Voucher is used, expired or already cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/jobs/{id}/voucher-scan": {
         parameters: {
             query?: never;
@@ -13180,6 +13494,58 @@ export interface components {
         ClubQuotationRequestList: {
             requests: components["schemas"]["ClubQuotationRequest"][];
         };
+        RewardRedeemed: {
+            voucher: components["schemas"]["ClubVoucher"];
+            spendable: number;
+        };
+        ClubVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            /** @enum {string} */
+            status: "active" | "used" | "cancelled" | "expired";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            company: components["schemas"]["CompanyRef"];
+            covers: components["schemas"]["VoucherCovers"];
+            pointsSpent: number;
+            /** Format: date-time */
+            expiresAt: string;
+            qrSvg: string | null;
+        };
+        CompanyRef: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            code: "wg_detailing" | "wg_automotives";
+            name: string;
+        };
+        VoucherCovers: {
+            valueSen: number;
+        } | {
+            service: {
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["Translated"];
+            };
+        };
+        ClubRewards: {
+            spendable: number;
+            debt: number;
+            voucherMonths: number;
+            notice: components["schemas"]["Translated"];
+            rewards: components["schemas"]["ClubReward"][];
+        };
+        ClubReward: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["CompanyRef"];
+            name: components["schemas"]["Translated"];
+            description: components["schemas"]["Translated"];
+            pointsCost: number;
+            covers: components["schemas"]["VoucherCovers"];
+            pointsShort: number;
+        };
         ClubSignInBody: {
             email: components["schemas"]["Email"];
             password: string;
@@ -13267,6 +13633,9 @@ export interface components {
             code: string;
             /** @enum {string} */
             language?: "en" | "ms" | "zh-CN";
+        };
+        ClubVouchers: {
+            vouchers: components["schemas"]["ClubVoucher"][];
         };
         CounterCheckout: {
             /** Format: uuid */
@@ -14097,7 +14466,7 @@ export interface components {
                 name: string;
             };
         };
-        PaymentVoidBody: {
+        ManagerApprovalBody: {
             /** Format: uuid */
             approverLoginId: string;
             pin: string;
@@ -14735,6 +15104,23 @@ export interface components {
             };
             /** @description By start time. A Detailer gets only their own. */
             jobs: components["schemas"]["JobListItem"][];
+        };
+        VoucherCancelled: {
+            voucher: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "cancelled";
+            };
+            returnedLot: {
+                /** Format: uuid */
+                id: string;
+                points: number;
+                debtRepaid: number;
+                /** Format: date-time */
+                expiresAt: string;
+                qualifying: boolean;
+            } | null;
         };
         VoucherScanBody: {
             voucherToken: string;

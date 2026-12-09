@@ -22,12 +22,17 @@ export function createDemoReset(opts: {
   // the wg_demo_reset login: the app's rights plus TRUNCATE
   databaseUrl: string;
   personaPassword: string;
+  // derives the QR token hash of every seeded Voucher
+  authSecret: string;
   ipSalt: string;
   realNow: () => Date;
 }): DemoReset {
   // hashed once, so every reset loads the very same rows
   let seed: Promise<Rows> | undefined;
-  const rows = () => (seed ??= hashPassword(opts.personaPassword).then((passwordHash) => buildSeed({ passwordHash })));
+  const rows = () =>
+    (seed ??= hashPassword(opts.personaPassword).then((passwordHash) =>
+      buildSeed({ passwordHash, authSecret: opts.authSecret }),
+    ));
 
   return async (ctx) => {
     const data = await rows();
@@ -73,7 +78,7 @@ export function createDemoReset(opts: {
       ]);
       await rebuildAllRollups(db, STORY_DAY);
 
-      const checked = await runSeedChecks(client, STORY_START);
+      const checked = await runSeedChecks(client, STORY_START, opts.authSecret);
       if (!checked.ok) {
         await client.query("ROLLBACK");
         console.error(`seed check "${checked.failedCheck}" failed: ${checked.detail}`);

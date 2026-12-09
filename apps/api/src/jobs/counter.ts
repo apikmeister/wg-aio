@@ -4,7 +4,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { adminJobBillRoute, counterCheckoutRoute, paymentVoidRoute, voucherScanRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
-import { verifyManagerPin } from "../auth/pin.js";
+import { managerApproval } from "../auth/pin.js";
 import { sha256 } from "../auth/tokens.js";
 import { job, payment, voucher } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -129,20 +129,13 @@ export function counterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (owner.step === "cancelled") return problem(c, 409, "job-closed");
     if (paid.kind !== "balance" || paid.status !== "succeeded") return problem(c, 409, "payment-not-voidable");
 
-    const pinCheck = await verifyManagerPin(deps, {
+    const pinRefused = await managerApproval(c, deps, {
       managerLoginId: approverLoginId,
       pin,
       branchId: owner.branchId,
       customerId: owner.customerId,
-      clientIp: c.get("clientIp"),
     });
-    if (!pinCheck.ok) {
-      if (pinCheck.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: pinCheck.triesLeft });
-      if (pinCheck.reason === "locked") {
-        return problem(c, 403, "pin-locked", { retryAfterSeconds: pinCheck.retryAfterSeconds });
-      }
-      return problem(c, 403, "approver-not-allowed");
-    }
+    if (pinRefused) return pinRefused;
 
     const record = actorAudit(c, audit, owner);
     const voidBy = actor.id;

@@ -15,6 +15,7 @@ export function demoRoutes(app: OpenAPIHono<AppEnv>, config: Config, demo: DemoC
     createDemoReset({
       databaseUrl: demo.resetDatabaseUrl,
       personaPassword: demo.personaPassword,
+      authSecret: config.authSecret,
       ipSalt: config.ipHashSalt,
       realNow: deps.clock.realNow,
     });

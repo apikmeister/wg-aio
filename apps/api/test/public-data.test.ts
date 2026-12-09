@@ -34,6 +34,7 @@ beforeAll(async () => {
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => t.now(),
   });
   for (const site of ["root", "club", "admin"] as const) access[site] = await enter(t, site);

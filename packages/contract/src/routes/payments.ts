@@ -3,7 +3,7 @@ import { COUNTER_METHODS, PAYMENT_CHANNELS, PAYMENT_KINDS, PAYMENT_METHODS, PAYM
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
-import { SetPinBody } from "./auth.js";
+import { ManagerApprovalBody } from "./auth.js";
 import { BillChoiceQuery, BillVoucher, JobBill } from "./bill.js";
 import { AdminJob } from "./jobs.js";
 
@@ -70,14 +70,6 @@ export const VoucherScanBody = z
   .strictObject({ voucherToken: CounterCheckoutBody.shape.voucherToken.unwrap() })
   .openapi("VoucherScanBody");
 
-export const PaymentVoidBody = z
-  .strictObject({
-    approverLoginId: z.uuid(),
-    pin: SetPinBody.shape.pin,
-    reason: z.string().trim().min(1).max(500),
-  })
-  .openapi("PaymentVoidBody");
-
 const jobRefusals = adminRefusals("No such Job");
 
 export const adminJobBillRoute = createRoute({
@@ -133,7 +125,7 @@ export const paymentVoidRoute = createRoute({
   summary:
     "Void a Job's balance payment with a Manager PIN, before the Job is Collected. The approver is a Branch Manager of the Job's Branch or the Owner.",
   security: [{ apiKey: [] }],
-  request: { params: IdParams, body: jsonBody(PaymentVoidBody) },
+  request: { params: IdParams, body: jsonBody(ManagerApprovalBody) },
   responses: {
     200: ok("The voided payment", JobPayment),
     ...adminRefusals("No such payment on a Job"),

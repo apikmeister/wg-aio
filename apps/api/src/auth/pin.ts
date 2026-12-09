@@ -1,5 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import type { Context } from "hono";
 import { setPinRoute } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import type { AuditWriter } from "../audit.js";
@@ -25,14 +26,24 @@ export type PinResult =
 // approves one action at a counter; it never becomes a session
 export async function verifyManagerPin(
   deps: { db: Db; clock: Clock; audit: AuditWriter },
-  opts: { managerLoginId: string; pin: string; branchId: string; customerId?: string; clientIp?: string | undefined },
+  // no Branch is the Owner's own screen, which only the Owner approves
+  opts: {
+    managerLoginId: string;
+    pin: string;
+    branchId: string | null;
+    customerId?: string;
+    clientIp?: string | undefined;
+  },
 ): Promise<PinResult> {
   const { db, clock, audit } = deps;
   const now = clock.realNow();
   const [row] = await db.select().from(login).where(eq(login.id, opts.managerLoginId));
   const actor = row && actorFor(row);
   // nobody approves for their own linked Customer either
-  const target = { branchId: opts.branchId, ...(opts.customerId ? { customerId: opts.customerId } : {}) };
+  const target = {
+    ...(opts.branchId ? { branchId: opts.branchId } : {}),
+    ...(opts.customerId ? { customerId: opts.customerId } : {}),
+  };
   if (!actor || !row.pinHash || !can(actor, "managerPin.approve", target).ok) {
     return { ok: false, reason: "not-allowed" };
   }
@@ -63,6 +74,19 @@ export async function verifyManagerPin(
     { clientIp: opts.clientIp },
   );
   return { ok: false, reason: "locked", retryAfterSeconds: LOCK_MS / 1000 };
+}
+
+// null once approved, otherwise the refusal to send back
+export async function managerApproval(
+  c: Context<AppEnv>,
+  deps: { db: Db; clock: Clock; audit: AuditWriter },
+  opts: { managerLoginId: string; pin: string; branchId: string | null; customerId?: string },
+) {
+  const check = await verifyManagerPin(deps, { ...opts, clientIp: c.get("clientIp") });
+  if (check.ok) return null;
+  if (check.reason === "wrong") return problem(c, 403, "wrong-pin", { attemptsLeft: check.triesLeft });
+  if (check.reason === "locked") return problem(c, 403, "pin-locked", { retryAfterSeconds: check.retryAfterSeconds });
+  return problem(c, 403, "approver-not-allowed");
 }
 
 export function pinRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {

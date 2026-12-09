@@ -5,6 +5,14 @@ export const Myt = z.iso.datetime({ offset: true }).openapi({ description: "MYT,
 
 export const IdParams = z.strictObject({ id: z.uuid().openapi({ param: { name: "id", in: "path" } }) });
 
+// what any signed-in Member App route can refuse
+export const customerRefusals = {
+  400: problemResponse("Invalid input"),
+  401: problemResponse("Not signed in"),
+  403: problemResponse("Not the club site"),
+  404: problemResponse("No Customer for this session"),
+};
+
 // what any admin route can refuse, plus its own 404
 export const adminRefusals = (notFound: string) => ({
   400: problemResponse("Invalid input"),

@@ -1,4 +1,5 @@
 import { v7 as uuid } from "uuid";
+import type { CompanyCode } from "@wg/contract";
 import type { Db } from "../src/db/client.js";
 import * as s from "../src/db/schema/index.js";
 
@@ -26,7 +27,8 @@ export async function makeOrg(db: Db) {
   const i = next();
   const [company] = await db
     .insert(s.company)
-    .values({ code: `co_${i}`, legalName: "WG Detailing Sdn Bhd", displayName: "WG Detailing" })
+    // tests need more Companies than the real two
+    .values({ code: `co_${i}` as CompanyCode, legalName: "WG Detailing Sdn Bhd", displayName: "WG Detailing" })
     .returning();
   const [branch] = await db
     .insert(s.branch)

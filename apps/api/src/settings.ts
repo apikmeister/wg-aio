@@ -21,6 +21,7 @@ export const SETTING_DEFAULTS = {
   "earn.car_rm_per_point": 100,
   "car_discount.cap_sen": 200000,
   "voucher.months": 6,
+  "voucher_return.days": 90,
   "expiry.months": 24,
   "care_reminder.months": 3,
   "referral.points": 300,

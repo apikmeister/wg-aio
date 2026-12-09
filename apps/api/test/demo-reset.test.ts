@@ -22,6 +22,7 @@ const reset = () =>
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => realNow,
   });
 
