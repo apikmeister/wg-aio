@@ -6,7 +6,9 @@ import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { ADJUSTMENT_CATEGORIES } from "@wg/contract/client";
 import { AdjustPanel, BlackInvitePanel } from "@/components/admin/customers/actions";
+import { MergedInto } from "@/components/admin/customers/customers-screen";
 import { customerKey, fetchProfile } from "@/components/admin/customers/keys";
 import type { CustomerProfile } from "@/components/admin/customers/keys";
 import { MergePanel } from "@/components/admin/customers/merge";
@@ -23,6 +25,18 @@ import { branchName } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
+
+type Category =
+  CustomerProfile["points"]["movements"][number]["category"] | CustomerProfile["points"]["lots"][number]["category"];
+const isAdjustment = (c: string): c is (typeof ADJUSTMENT_CATEGORIES)[number] =>
+  (ADJUSTMENT_CATEGORIES as readonly string[]).includes(c);
+
+// adjustment categories read the same as on the Adjustment Requests screen
+function useCategoryLabel() {
+  const t = useTranslations("customers.categories");
+  const tAdjustment = useTranslations("adjustments.category");
+  return (c: Category) => (isAdjustment(c) ? tAdjustment(c) : t(c));
+}
 
 export function CustomerProfileScreen({ id }: { id: string }) {
   const t = useTranslations("customers");
@@ -50,14 +64,7 @@ export function CustomerProfileScreen({ id }: { id: string }) {
           {p.mergedInto && (
             <Panel title={t("mergedTitle")} tone="warning" live={false}>
               <p className="text-sm">
-                {t.rich("mergedBody", {
-                  name: p.mergedInto.name,
-                  link: (chunks) => (
-                    <Link href={`/customers/${p.mergedInto!.id}`} className="font-semibold underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
+                <MergedInto message="mergedBody" to={p.mergedInto} />
               </p>
             </Panel>
           )}
@@ -167,6 +174,7 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
 
 function Points({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
+  const category = useCategoryLabel();
   const locale = useLocale();
   const count = (n: number) => formatCount(n, locale);
   const { balance, pending, onHold, debt, lots, movements } = p.points;
@@ -183,7 +191,7 @@ function Points({ profile: p }: { profile: CustomerProfile }) {
           <li key={l.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-semibold">
-                {t(`categories.${l.category}`)} · {l.company.name}
+                {category(l.category)} · {l.company.name}
               </span>
               <span className="tabular-nums">
                 {t("lotLeft", { remaining: count(l.remaining), amount: count(l.amount) })}
@@ -211,7 +219,7 @@ function Points({ profile: p }: { profile: CustomerProfile }) {
           <li key={m.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-semibold">
-                {t(`categories.${m.category}`)} · {m.company.name}
+                {category(m.category)} · {m.company.name}
               </span>
               <span className="font-semibold tabular-nums">{formatSignedCount(m.points, locale)}</span>
             </div>
@@ -263,30 +271,31 @@ function Vouchers({ profile: p }: { profile: CustomerProfile }) {
         <p className="text-sm text-muted">{t("noVouchers")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-separator">
-          {p.vouchers.map((v) => (
-            <li key={v.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold break-words">
-                  {v.name ? localName(v.name, locale) : t("welcomeVoucher")}
-                </span>
-                <Chip size="sm" variant="soft" color={v.status === "active" ? "success" : "default"}>
-                  {t(`voucherStatus.${v.status}`)}
-                </Chip>
-              </div>
-              <p className="text-sm text-muted">
-                {t("voucherLine", { company: v.company.name, date: formatMyt(v.expiresAt, locale, "date") })}
-              </p>
-              {p.can.cancelVoucher && v.status === "active" && (
-                <CancelVoucher
-                  customerId={p.id}
-                  voucherId={v.id}
-                  name={v.name ? localName(v.name, locale) : t("welcomeVoucher")}
-                  approvers={p.approvers}
-                  onCancelled={setCancelled}
-                />
-              )}
-            </li>
-          ))}
+          {p.vouchers.map((v) => {
+            const name = v.name ? localName(v.name, locale) : t("welcomeVoucher");
+            return (
+              <li key={v.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold break-words">{name}</span>
+                  <Chip size="sm" variant="soft" color={v.status === "active" ? "success" : "default"}>
+                    {t(`voucherStatus.${v.status}`)}
+                  </Chip>
+                </div>
+                <p className="text-sm text-muted">
+                  {t("voucherLine", { company: v.company.name, date: formatMyt(v.expiresAt, locale, "date") })}
+                </p>
+                {p.can.cancelVoucher && v.status === "active" && (
+                  <CancelVoucher
+                    customerId={p.id}
+                    voucherId={v.id}
+                    name={name}
+                    approvers={p.approvers}
+                    onCancelled={setCancelled}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Panel>

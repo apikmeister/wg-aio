@@ -825,7 +825,8 @@
     "terms-not-accepted": "请先勾选预约条款。",
     "service-not-offered": "该分店不提供此服务。",
     "add-on-rule": "附加项需要与其对应的服务一起预约。",
-    "queue-order": "临时到店排队中更早的车辆适合该车位，因此它优先。"
+    "queue-order": "临时到店排队中更早的车辆适合该车位，因此它优先。",
+    "wrong-password": "密码不正确，未做任何更改。"
   },
   "gate": {
     "title": "私人演示",
@@ -1593,12 +1594,7 @@
     "void": "作废",
     "voidTitle": "作废这笔付款",
     "voidWhich": "{method}，{amount}。需由经理输入 PIN 批准。",
-    "noApprovers": "这家分店还没有经理设置 PIN。",
-    "approver": "经理",
-    "pin": "经理 PIN",
-    "reason": "原因",
     "voidPayment": "作废付款",
-    "cancel": "取消",
     "problems": {
       "voucher-not-usable": "这张优惠券不能在这里使用。",
       "voucher-already-used": "这张工单已经用过一张优惠券。",
@@ -1612,8 +1608,6 @@
       "job-closed": "这张工单已关闭。",
       "job-collected": "车已取走，付款不能作废。",
       "payment-not-voidable": "这笔付款不能作废。",
-      "wrong-pin": "PIN 错误。{count, plural, =0 {没有剩余次数。} other {还剩 # 次。}}",
-      "pin-locked": "PIN 因错误次数过多已锁定。请在 {minutes} 分钟后再试。",
       "approver-not-allowed": "此人不能批准这家分店的作废。"
     },
     "leftToPay": "尚需支付：{amount}",
@@ -1881,7 +1875,6 @@
     "approve": "批准",
     "reject": "拒绝",
     "problems": {
-      "wrong-password": "密码不正确，未做任何更改。",
       "request-closed": "此申请已有决定，列表中显示了结果。",
       "not-enough-points": "该客户没有足够的积分可扣除。",
       "forbidden": "您不能处理此申请。"
@@ -2300,20 +2293,16 @@
     "noMovements": "还没有积分变动。",
     "balanceAfter": "变动后余额：{points}",
     "categories": {
-      "job_payment": "美容服务",
+      "job_payment": "工单",
       "car_purchase": "购车",
       "referral_referrer": "推荐（推荐人）",
       "referral_new": "推荐（新顾客）",
-      "detailing_checkout": "用于美容服务",
+      "detailing_checkout": "用于工单",
       "car_purchase_discount": "用于购车",
       "reward_redemption": "奖励",
       "scheduled_expiry": "已过期",
-      "job_refund": "美容服务退款",
+      "job_refund": "工单退款",
       "car_sale_cancellation": "购车取消",
-      "goodwill": "善意补偿",
-      "correction": "更正",
-      "compensation": "补偿",
-      "data_migration": "数据迁移",
       "voucher_cancelled": "优惠券已取消",
       "refund_return": "退款后退回",
       "merge_out": "合并时转出",
@@ -2400,15 +2389,23 @@
     "mergedDoneTitle": "记录已合并",
     "mergedDone": "{other}现已并入{survivor}。",
     "problems": {
-      "wrong-password": "密码不正确。没有任何更改。",
-      "wrong-pin": "PIN 不正确。{count, plural, =0 {没有剩余次数。} other {还剩 # 次。}}",
-      "pin-locked": "输错次数过多，该 PIN 已锁定。请在 {minutes} 分钟后重试。",
-      "approver-not-allowed": "此人不能在这里批准。",
       "voucher-not-cancellable": "此优惠券已使用、已过期或已取消。",
       "merge-blocked": "无法合并。没有任何更改。",
       "not-enough-points": "顾客没有足够的积分可扣减。",
       "customer-merged": "此记录已合并到另一条记录。请打开那条记录。",
       "forbidden": "你不能为此顾客执行此操作。"
+    }
+  },
+  "managerApproval": {
+    "approver": "经理",
+    "pin": "经理 PIN",
+    "reason": "原因",
+    "noApprovers": "这家分店还没有经理设置 PIN。",
+    "cancel": "取消",
+    "problems": {
+      "wrong-pin": "PIN 错误。{count, plural, =0 {没有剩余次数。} other {还剩 # 次。}}",
+      "pin-locked": "PIN 因错误次数过多已锁定。请在 {minutes} 分钟后再试。",
+      "approver-not-allowed": "此人不能在这家分店批准此操作。"
     }
   }
 }

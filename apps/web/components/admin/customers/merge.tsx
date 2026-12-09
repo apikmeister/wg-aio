@@ -5,9 +5,9 @@ import type { FormEvent } from "react";
 import { Alert, Button, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { FoundRow, SEARCH_KEY, SearchForm, useCustomerSearch } from "@/components/admin/customers/customers-screen";
+import { FoundRow, SearchForm, useCustomerSearch } from "@/components/admin/customers/customers-screen";
 import type { FoundCustomer } from "@/components/admin/customers/customers-screen";
-import { customerKey } from "@/components/admin/customers/keys";
+import { customerKey, mergePreviewKey, SEARCH_KEY } from "@/components/admin/customers/keys";
 import type { CustomerProfile } from "@/components/admin/customers/keys";
 import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
@@ -25,15 +25,8 @@ const fetchPreview = (pair: Pair) =>
 type Preview = Awaited<ReturnType<typeof fetchPreview>>;
 type Moves = Preview["moves"];
 type Side = Preview["survivor"];
-type Blocker = Preview["blockers"][number];
 
 const COUNTS = ["vehicles", "bookings", "jobs", "vouchers", "lots", "points", "pendingPoints", "debt"] as const;
-
-// what stands in the way, as the server sent it with a refused merge
-const blockersIn = (error: unknown): Blocker[] => {
-  const raw = (error as { blockers?: unknown } | null)?.blockers;
-  return Array.isArray(raw) ? (raw as Blocker[]) : [];
-};
 
 // the record on screen is the one kept; the other is picked by search
 export function MergePanel({ profile: p }: { profile: CustomerProfile }) {
@@ -110,7 +103,7 @@ function Confirm({
   const queryClient = useQueryClient();
   const [password, setPassword] = useState("");
   const preview = useQuery({
-    queryKey: ["admin", "customers", "merge-preview", pair.survivorId, pair.otherId],
+    queryKey: mergePreviewKey(pair.survivorId, pair.otherId),
     queryFn: () => fetchPreview(pair),
   });
 
@@ -129,7 +122,7 @@ function Confirm({
   if (!preview.data)
     return <QueryState query={preview} skeleton={<PageSkeleton label={tStates("loading")} rows={3} />} />;
   const pv = preview.data;
-  const refused = problemInfo(merge.error).slug === "merge-blocked" ? blockersIn(merge.error) : [];
+  const refused = problemInfo(merge.error).blockers ?? [];
   const blockers = pv.blockers.length ? pv.blockers : refused;
   const submit = (e: FormEvent) => {
     e.preventDefault();

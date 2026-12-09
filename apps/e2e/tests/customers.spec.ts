@@ -32,7 +32,7 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
   await expect(owner.getByRole("heading", { level: 1, name: "Rajesh Kumar" })).toBeVisible();
   const rajeshUrl = owner.url();
   await expect(owner.getByRole("region", { name: "Contact" }).getByRole("link", { name: /^Call \+60/ })).toBeVisible();
-  await expect(owner.getByRole("list", { name: "Lots" })).toContainText("expires Sun, 20 Dec 2026");
+  await expect(owner.getByRole("list", { name: "Points Lots" })).toContainText("expires Sun, 20 Dec 2026");
 
   // Nurul's Walk-in record merged into Rajesh's, after the preview and the warning
   const merge = owner.getByRole("region", { name: "Customer Merge" });

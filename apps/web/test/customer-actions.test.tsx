@@ -107,7 +107,7 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
           .getAllByRole("term")
           .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
       );
-      expect(facts).toMatchObject({ Vehicles: "1", Jobs: "1", "Open Lots": "1", "Spendable Points": "350" });
+      expect(facts).toMatchObject({ Vehicles: "1", Jobs: "1", "Open Points Lots": "1", "Spendable Points": "350" });
       expect(
         within(preview).getByText("Nurul Huda's Login moves to Rajesh Kumar, so they can still sign in."),
       ).toBeTruthy();
@@ -225,7 +225,9 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       fillPin("111111");
 
       const done = await screen.findByRole("status", { name: "Voucher cancelled" });
-      expect(within(done).getByText("380 Points came back as a new Lot, expiring Fri, 12 Mar 2027.")).toBeTruthy();
+      expect(
+        within(done).getByText("380 Points came back as a new Points Lot, expiring Fri, 12 Mar 2027."),
+      ).toBeTruthy();
       expect(within(done).getByText("They don't count toward Tier.")).toBeTruthy();
       expect(within(done).getByText("120 Points went to paying off Points Debt.")).toBeTruthy();
       const [call] = backend.callsTo("POST /api/admin/vouchers/{id}/cancel");

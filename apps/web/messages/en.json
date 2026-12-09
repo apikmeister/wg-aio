@@ -824,7 +824,8 @@
     "terms-not-accepted": "Tick the Booking Terms first.",
     "service-not-offered": "This Branch doesn't offer that Service.",
     "add-on-rule": "An Add-on needs the Service it goes with.",
-    "queue-order": "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first."
+    "queue-order": "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first.",
+    "wrong-password": "That isn't your password. Nothing changed."
   },
   "gate": {
     "title": "Private demo",
@@ -1592,12 +1593,7 @@
     "void": "Void",
     "voidTitle": "Void this payment",
     "voidWhich": "{method}, {amount}. A manager approves with their PIN.",
-    "noApprovers": "No manager at this Branch has a PIN set yet.",
-    "approver": "Manager",
-    "pin": "Manager PIN",
-    "reason": "Reason",
     "voidPayment": "Void payment",
-    "cancel": "Cancel",
     "problems": {
       "voucher-not-usable": "This Voucher isn't valid here.",
       "voucher-already-used": "A Voucher is already used on this Job.",
@@ -1611,8 +1607,6 @@
       "job-closed": "This Job is closed.",
       "job-collected": "The car is already collected, so its payments can't be voided.",
       "payment-not-voidable": "This payment can't be voided.",
-      "wrong-pin": "Wrong PIN. {count, plural, =0 {No tries left.} one {# try left.} other {# tries left.}}",
-      "pin-locked": "That PIN is locked after too many wrong tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "approver-not-allowed": "That person can't approve a void at this Branch."
     },
     "leftToPay": "Left to pay: {amount}",
@@ -1880,7 +1874,6 @@
     "approve": "Approve",
     "reject": "Reject",
     "problems": {
-      "wrong-password": "That isn't your password. Nothing changed.",
       "request-closed": "This request was already decided. The list shows what happened.",
       "not-enough-points": "The Customer doesn't have that many Points to take away.",
       "forbidden": "You can't decide this request."
@@ -2283,8 +2276,8 @@
     "pending": "Pending",
     "onHold": "On hold",
     "debt": "Points Debt",
-    "lots": "Lots",
-    "noLots": "No Lots yet.",
+    "lots": "Points Lots",
+    "noLots": "No Points Lots yet.",
     "lotLeft": "{remaining} of {amount} left",
     "lotDates": "Earned {earned} · expires {expires}",
     "qualifying": "Qualifying",
@@ -2299,20 +2292,16 @@
     "noMovements": "No movements yet.",
     "balanceAfter": "Balance after: {points}",
     "categories": {
-      "job_payment": "Detailing visit",
+      "job_payment": "Job",
       "car_purchase": "Car purchase",
       "referral_referrer": "Referral, as the referrer",
       "referral_new": "Referral, as the new Customer",
-      "detailing_checkout": "Spent on detailing",
+      "detailing_checkout": "Spent on a Job",
       "car_purchase_discount": "Spent on a car",
       "reward_redemption": "Reward",
       "scheduled_expiry": "Expired",
-      "job_refund": "Detailing refund",
+      "job_refund": "Job refund",
       "car_sale_cancellation": "Car sale cancelled",
-      "goodwill": "Goodwill",
-      "correction": "Correction",
-      "compensation": "Compensation",
-      "data_migration": "Data migration",
       "voucher_cancelled": "Voucher cancelled",
       "refund_return": "Returned after a refund",
       "merge_out": "Moved out in a merge",
@@ -2337,11 +2326,11 @@
     },
     "cancelVoucher": "Cancel {name}",
     "cancelTitle": "Cancel this Voucher",
-    "cancelWhich": "{name}. A manager approves with their PIN. Any Points it cost come back as a new Lot.",
+    "cancelWhich": "{name}. A manager approves with their PIN. Any Points it cost come back as a new Points Lot.",
     "reason": "Reason",
     "confirmCancel": "Cancel the Voucher",
     "cancelledTitle": "Voucher cancelled",
-    "returned": "{points} Points came back as a new Lot, expiring {date}.",
+    "returned": "{points} Points came back as a new Points Lot, expiring {date}.",
     "notQualifyingNote": "They don't count toward Tier.",
     "debtRepaid": "{points} Points went to paying off Points Debt.",
     "nothingReturned": "This Voucher cost no Points, so none came back.",
@@ -2375,7 +2364,7 @@
       "bookings": "Bookings",
       "jobs": "Jobs",
       "vouchers": "Vouchers",
-      "lots": "Open Lots",
+      "lots": "Open Points Lots",
       "points": "Spendable Points",
       "pendingPoints": "Pending Points",
       "debt": "Points Debt"
@@ -2399,15 +2388,23 @@
     "mergedDoneTitle": "Records merged",
     "mergedDone": "{other} is now part of {survivor}.",
     "problems": {
-      "wrong-password": "That isn't your password. Nothing changed.",
-      "wrong-pin": "Wrong PIN. {count, plural, =0 {No tries left.} one {# try left.} other {# tries left.}}",
-      "pin-locked": "That PIN is locked after too many wrong tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
-      "approver-not-allowed": "That person can't approve this here.",
       "voucher-not-cancellable": "This Voucher is used, expired or already cancelled.",
       "merge-blocked": "The merge is blocked. Nothing changed.",
       "not-enough-points": "The Customer doesn't have that many Points to take away.",
       "customer-merged": "This record was merged into another. Open that one instead.",
       "forbidden": "You can't do that for this Customer."
+    }
+  },
+  "managerApproval": {
+    "approver": "Manager",
+    "pin": "Manager PIN",
+    "reason": "Reason",
+    "noApprovers": "No manager at this Branch has a PIN set yet.",
+    "cancel": "Cancel",
+    "problems": {
+      "wrong-pin": "Wrong PIN. {count, plural, =0 {No tries left.} one {# try left.} other {# tries left.}}",
+      "pin-locked": "That PIN is locked after too many wrong tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "approver-not-allowed": "That person can't approve this at this Branch."
     }
   }
 }

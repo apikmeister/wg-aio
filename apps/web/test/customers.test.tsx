@@ -142,7 +142,7 @@ describe("Customer profile", () => {
     expect(there!.textContent).toContain("Kota Damansara");
   });
 
-  it("shows the Points with every Lot and movement, the Tier with its history, and the Vouchers", async () => {
+  it("shows the Points with every Points Lot and movement, the Tier with its history, and the Vouchers", async () => {
     profile({
       points: { ...profileBody().points, pending: 120, onHold: 200, debt: 0 },
       tier: { ...profileBody().tier, tier: "black", heldUntil: myt("2027-03-01", "00:00") },
@@ -156,12 +156,12 @@ describe("Customer profile", () => {
         .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
     );
     expect(facts).toEqual({ Balance: "1,240", Pending: "120", "On hold": "200", "Points Debt": "0" });
-    expect(items(within(points).getByRole("list", { name: "Lots" }))).toEqual([
-      "Detailing visit · WG Detailing400 of 400 leftAvailableQualifyingEarned Fri, 20 Dec 2024 · expires Sun, 20 Dec 2026",
+    expect(items(within(points).getByRole("list", { name: "Points Lots" }))).toEqual([
+      "Job · WG Detailing400 of 400 leftAvailableQualifyingEarned Fri, 20 Dec 2024 · expires Sun, 20 Dec 2026",
       "Goodwill · WG Detailing0 of 100 leftClosedNot QualifyingEarned Sun, 5 Jan 2025 · expires Tue, 5 Jan 2027",
     ]);
     expect(items(within(points).getByRole("list", { name: "Movements" }))).toEqual([
-      "Detailing visit · WG Detailing+660Tue, 9 Jun 2026, 16:30 · Balance after: 1,240",
+      "Job · WG Detailing+660Tue, 9 Jun 2026, 16:30 · Balance after: 1,240",
     ]);
 
     const tier = region("Tier");
@@ -201,7 +201,7 @@ describe("Customer profile", () => {
     for (const empty of [
       "No Vehicles yet.",
       "No Jobs yet.",
-      "No Lots yet.",
+      "No Points Lots yet.",
       "No movements yet.",
       "No Tier changes yet.",
       "No Vouchers.",
@@ -232,7 +232,7 @@ describe("Customer profile", () => {
     profile();
     await openProfile(RAJESH, "zh-CN");
     expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp +601100001004" })).toBeTruthy();
-    expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("美容服务");
+    expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("工单");
     expect(within(region("工单")).getByText("只读")).toBeTruthy();
     expect(within(region("优惠券")).getByText("洗车减RM20")).toBeTruthy();
   });

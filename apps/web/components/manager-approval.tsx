@@ -2,18 +2,20 @@
 
 import { useState } from "react";
 import { Input, Label, RadioGroup, TextArea, TextField } from "@heroui/react";
+import type { components } from "@wg/contract/client";
 import { useTranslations } from "next-intl";
 import { RadioOption } from "@/components/customer-fields";
 import { SIX_DIGITS } from "@/lib/format";
 
-type Approver = { id: string; name: string };
+export type Approver = { id: string; name: string };
+export type ManagerApprovalBody = components["schemas"]["ManagerApprovalBody"];
 
 // a manager's name, PIN and reason for one action; the body is null until all three are there
 export function useManagerApproval() {
   const [approver, setApprover] = useState<string | null>(null);
   const [pin, setPin] = useState("");
   const [reason, setReason] = useState("");
-  const body =
+  const body: ManagerApprovalBody | null =
     approver !== null && SIX_DIGITS.test(pin) && reason.trim() !== ""
       ? { approverLoginId: approver, pin, reason: reason.trim() }
       : null;
@@ -27,7 +29,7 @@ export function ManagerApprovalFields({
   approvers: Approver[];
   approval: ReturnType<typeof useManagerApproval>;
 }) {
-  const t = useTranslations("counter");
+  const t = useTranslations("managerApproval");
   return (
     <>
       {approvers.length === 0 ? (

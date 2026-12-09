@@ -7,13 +7,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { customerKey } from "@/components/admin/customers/keys";
 import { ManagerApprovalFields, useManagerApproval } from "@/components/manager-approval";
+import type { Approver, ManagerApprovalBody } from "@/components/manager-approval";
 import { ScreenProblem } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 
-const cancelVoucher = (id: string, body: NonNullable<ReturnType<typeof useManagerApproval>["body"]>) =>
+const cancelVoucher = (id: string, body: ManagerApprovalBody) =>
   dataOrThrow(api.POST("/api/admin/vouchers/{id}/cancel", { params: { path: { id } }, body }));
 
 export type Cancelled = Awaited<ReturnType<typeof cancelVoucher>>;
@@ -28,11 +29,11 @@ export function CancelVoucher({
   customerId: string;
   voucherId: string;
   name: string;
-  approvers: { id: string; name: string }[];
+  approvers: Approver[];
   onCancelled: (result: Cancelled) => void;
 }) {
   const t = useTranslations("customers");
-  const tCounter = useTranslations("counter");
+  const tApproval = useTranslations("managerApproval");
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const approval = useManagerApproval();
@@ -68,13 +69,13 @@ export function CancelVoucher({
       <h3 className="font-semibold">{t("cancelTitle")}</h3>
       <p className="text-sm text-muted">{t("cancelWhich", { name })}</p>
       <ManagerApprovalFields approvers={approvers} approval={approval} />
-      <ScreenProblem messages="customers" error={cancel.error} />
+      <ScreenProblem messages={["customers", "managerApproval"]} error={cancel.error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="danger" isDisabled={!approval.body} isPending={cancel.isPending}>
           {t("confirmCancel")}
         </Button>
         <Button variant="ghost" onPress={() => setOpen(false)}>
-          {tCounter("cancel")}
+          {tApproval("cancel")}
         </Button>
       </div>
     </form>

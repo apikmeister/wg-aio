@@ -56,6 +56,7 @@ export function CounterPayments({
 function VoidForm({ job, payment, onClose }: { job: StaffJob; payment: JobPayment; onClose: (done: boolean) => void }) {
   const t = useTranslations("counter");
   const tMethod = useTranslations("jobDetail.methods");
+  const tApproval = useTranslations("managerApproval");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const approval = useManagerApproval();
@@ -91,13 +92,13 @@ function VoidForm({ job, payment, onClose }: { job: StaffJob; payment: JobPaymen
         {t("voidWhich", { method: tMethod(payment.method), amount: formatRm(payment.amountSen, locale) })}
       </p>
       <ManagerApprovalFields approvers={job.approvers} approval={approval} />
-      <ScreenProblem messages="counter" error={voidIt.error} />
+      <ScreenProblem messages={["counter", "managerApproval"]} error={voidIt.error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="danger" isDisabled={!approval.body} isPending={voidIt.isPending}>
           {t("voidPayment")}
         </Button>
         <Button variant="ghost" onPress={() => onClose(false)}>
-          {t("cancel")}
+          {tApproval("cancel")}
         </Button>
       </div>
     </form>
