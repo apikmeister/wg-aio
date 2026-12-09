@@ -155,7 +155,10 @@ describe("Booking Terms settings", () => {
         within(within(await versionList()).getAllByRole("article")[0]!).getByRole("heading", { name: "Version 3" }),
       ).toBeTruthy(),
     );
-    expect(within(form).getByRole("textbox", { name: "Terms in English" })).toHaveProperty("value", "My own rewording.");
+    expect(within(form).getByRole("textbox", { name: "Terms in English" })).toHaveProperty(
+      "value",
+      "My own rewording.",
+    );
     expect(screen.queryByRole("status", { name: /is in force/ })).toBeNull();
 
     backend.on("POST /api/admin/settings/booking-terms", { status: 201, body: version(4, { inForce: true }) });

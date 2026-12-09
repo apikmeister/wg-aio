@@ -2525,6 +2525,52 @@
       "problems": {
         "conflict": "已有人先发布了新版本。它现已显示在列表中：请先查看，再重新发布您的版本。"
       }
+    },
+    "club": {
+      "title": "WG Club 参数",
+      "lead": "积分如何获得、保留和使用，以及客户需支付的订金。已有的积分、优惠券和预约保留其产生时的参数。",
+      "sections": {
+        "earn": "获得积分",
+        "tiers": "等级",
+        "points": "待生效积分、有效期与推荐",
+        "deposits": "订金",
+        "cars": "购车抵扣与优惠券"
+      },
+      "fields": {
+        "earn": {
+          "detailingPointsPerRm": "美容服务每消费 RM1 获得的积分",
+          "carRmPerPoint": "购车每多少 RM 获得 1 积分"
+        },
+        "tier": {
+          "threshold": "升级所需积分",
+          "discountPct": "折扣 (%)",
+          "multiplier": "积分倍数"
+        },
+        "pendingDays": {
+          "job": "工单后积分待生效天数",
+          "car": "购车后积分待生效天数"
+        },
+        "expiryMonths": "积分有效期（月）",
+        "referralPoints": "推荐积分",
+        "deposits": {
+          "bookingFixedSen": "预约订金 (RM)",
+          "bookingMinSen": "预约金额达到此数需付订金 (RM)",
+          "quotationPct": "报价单订金 (%)"
+        },
+        "carDiscountCapSen": "积分购车最高抵扣 (RM)",
+        "vouchers": {
+          "months": "优惠券有效期（月）",
+          "cancelledReturnDays": "取消优惠券退回积分的有效期（天）"
+        }
+      },
+      "checkNumber": "请检查此数字。",
+      "tiersClimb": "每个等级所需积分须高于上一级，且折扣不能更低、积分获得不能更慢。",
+      "save": "保存 WG Club 参数",
+      "savedTitle": "WG Club 参数已保存",
+      "savedBody": "从现在起生效。已有的积分、优惠券和预约保留其产生时的参数。",
+      "problems": {
+        "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
+      }
     }
   }
 }

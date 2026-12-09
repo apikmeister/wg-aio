@@ -2524,6 +2524,52 @@
       "problems": {
         "conflict": "Someone published a new version first. It's in the list now: check it, then publish yours again."
       }
+    },
+    "club": {
+      "title": "WG Club numbers",
+      "lead": "How Points are earned, kept and spent, and the Deposits Customers pay. Points, Vouchers and Bookings already made keep the numbers they were made with.",
+      "sections": {
+        "earn": "Earning Points",
+        "tiers": "Tiers",
+        "points": "Pending Points, expiry and Referrals",
+        "deposits": "Deposits",
+        "cars": "Car discount and Vouchers"
+      },
+      "fields": {
+        "earn": {
+          "detailingPointsPerRm": "Points per RM1 spent on detailing",
+          "carRmPerPoint": "RM spent on a car for each Point"
+        },
+        "tier": {
+          "threshold": "Points to reach",
+          "discountPct": "Discount (%)",
+          "multiplier": "Points multiplier"
+        },
+        "pendingDays": {
+          "job": "Points stay Pending after a Job (days)",
+          "car": "Points stay Pending after a car sale (days)"
+        },
+        "expiryMonths": "Points expire after (months)",
+        "referralPoints": "Referral Points",
+        "deposits": {
+          "bookingFixedSen": "Booking Deposit (RM)",
+          "bookingMinSen": "Bookings from this total need a Deposit (RM)",
+          "quotationPct": "Quotation Deposit (%)"
+        },
+        "carDiscountCapSen": "Most Points can take off a car (RM)",
+        "vouchers": {
+          "months": "Vouchers last (months)",
+          "cancelledReturnDays": "Points back from a cancelled Voucher last (days)"
+        }
+      },
+      "checkNumber": "Check this number.",
+      "tiersClimb": "Each Tier needs more Points than the one before, and can't give less discount or earn more slowly.",
+      "save": "Save WG Club numbers",
+      "savedTitle": "WG Club numbers saved",
+      "savedBody": "They apply from now on. Points, Vouchers and Bookings already made keep the numbers they were made with.",
+      "problems": {
+        "conflict": "Another save got in the way. Nothing changed; save again."
+      }
     }
   }
 }
