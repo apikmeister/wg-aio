@@ -10,7 +10,7 @@ import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { toSen } from "@/lib/format";
+import { rmInput, toSen } from "@/lib/format";
 import { PasswordField, SETTINGS_PROBLEMS } from "./password";
 
 type Club = Json<"/api/admin/settings/club", "get">;
@@ -47,7 +47,7 @@ const valuesFrom = (club: Club): Values =>
   Object.fromEntries(
     FIELDS.map(({ path, kind }) => {
       const n = valueAt(club, path);
-      return [path, kind === "rm" ? (n / 100).toFixed(2) : String(n)];
+      return [path, kind === "rm" ? rmInput(n) : String(n)];
     }),
   );
 
