@@ -15,11 +15,11 @@ import { customerProfile } from "./profile.js";
 const SEARCH_LIMIT = 20;
 const survivor = alias(customer, "survivor");
 
-const likeText = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 
 // a name anywhere in it, a phone in full or by its digits, or the start of a plate
 function matching(q: string) {
-  const ways: SQL[] = [ilike(customer.name, `%${likeText(q)}%`)];
+  const ways: SQL[] = [ilike(customer.name, `%${escapeLike(q)}%`)];
   const phone = malaysianMobile(q);
   const digits = q.replace(/[\s\-().+]/g, "");
   if (phone) ways.push(eq(customer.phone, phone));
