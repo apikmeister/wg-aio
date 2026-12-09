@@ -2588,7 +2588,8 @@
       "sign-in-failed": "That isn't your password. Nothing changed.",
       "wrong-password": "That isn't your password. Nothing changed.",
       "reauth-required": "Enter your password again, then save.",
-      "forbidden": "You don't have access to this. Nothing changed."
+      "forbidden": "You don't have access to this. Nothing changed.",
+      "conflict": "Another save got in the way. Nothing changed; save again."
     },
     "terms": {
       "title": "Booking Terms",
@@ -2680,6 +2681,170 @@
       "savedBody": "They apply from now on. Points, Vouchers and Bookings already made keep the numbers they were made with.",
       "problems": {
         "conflict": "Another save got in the way. Nothing changed; save again."
+      }
+    },
+    "back": "All settings",
+    "more": "More settings",
+    "save": "Save changes",
+    "saved": "Changes saved",
+    "savedBody": "They apply from now on. Bookings already made keep what they were made with.",
+    "checkThis": "Check this.",
+    "areas": {
+      "prices": {
+        "title": "Prices per Size Class",
+        "lead": "What each Service costs for each Size Class, in ringgit. Bookings already made keep the price they were made at."
+      },
+      "durations": {
+        "title": "Durations per Size Class",
+        "lead": "How long each Service takes for each Size Class, in minutes. Bookings already made keep their Bay time."
+      },
+      "branchHours": {
+        "title": "Branch hours",
+        "lead": "When each Branch opens and closes on each weekday. New Bookings follow the new hours; Bookings already made stay where they are."
+      },
+      "closedDates": {
+        "title": "Closed dates",
+        "lead": "Public holidays and the days a Branch closes. Days gone by stay as they are."
+      },
+      "bays": {
+        "title": "Bays",
+        "lead": "The Bays at each Branch. A Bay is never deleted, only deactivated, and not while it still has Bay time to come."
+      },
+      "branchServices": {
+        "title": "Services each Branch offers",
+        "lead": "Tick the Services each Branch offers. A Service stays while a Booking to come still has it."
+      },
+      "careReminder": {
+        "title": "Care Reminder interval",
+        "lead": "How long after collection a Ceramic Coating's Care Reminder falls due. Reminders already set keep their due date."
+      },
+      "rewards": {
+        "title": "Rewards catalogue",
+        "lead": "What Members can get with their Points. A Reward is never deleted, only deactivated."
+      }
+    },
+    "rates": {
+      "service": "Service",
+      "size": "Size Class {size}",
+      "notOffered": "Not priced",
+      "empty": "No Service is priced by Size Class yet."
+    },
+    "prices": {
+      "table": "Prices",
+      "cell": "{service}, Size Class {size} (RM)",
+      "save": "Save prices",
+      "problems": {
+        "unknown-rate": "One of these Services isn't priced by Size Class any more. Reload the page and try again."
+      }
+    },
+    "durations": {
+      "table": "Durations",
+      "cell": "{service}, Size Class {size} (minutes)",
+      "problems": {
+        "unknown-rate": "One of these Services isn't priced by Size Class any more. Reload the page and try again."
+      }
+    },
+    "branch": "Branch",
+    "noBranches": "No Branches yet.",
+    "branchHours": {
+      "table": "Opening hours at {branch}",
+      "day": "Day",
+      "open": "Open",
+      "opens": "Opens",
+      "closes": "Closes",
+      "openOn": "Open on {day}",
+      "opensOn": "Opens on {day}",
+      "closesOn": "Closes on {day}",
+      "closed": "Closed",
+      "problems": {
+        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
+      }
+    },
+    "bays": {
+      "table": "Bays at {branch}",
+      "code": "Code",
+      "type": "Type",
+      "active": "Active",
+      "codeOf": "Bay {n} code",
+      "typeOf": "Bay {n} type",
+      "activeOf": "Bay {n} active",
+      "codeHint": "Capital letters and digits, up to 8.",
+      "types": {
+        "wash": "Wash",
+        "general": "General",
+        "film": "Film"
+      },
+      "add": "Add a Bay",
+      "empty": "No Bays at this Branch yet.",
+      "problems": {
+        "bay-in-use": "A Bay with Bay time to come can't be deactivated or change type. Move those Bookings first. Nothing changed.",
+        "bay-code-taken": "Another Bay at this Branch already has that code. Nothing changed.",
+        "unknown-bay": "One of these Bays isn't there any more. Reload the page and try again.",
+        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
+      }
+    },
+    "branchServices": {
+      "offered": "Services at {branch}",
+      "empty": "No Services yet.",
+      "problems": {
+        "service-in-use": "A Booking to come still has a Service you took off. Keep it until those Bookings are done. Nothing changed.",
+        "unknown-service": "One of these Services isn't there any more. Reload the page and try again.",
+        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
+      }
+    },
+    "careReminder": {
+      "months": "Months after collection"
+    },
+    "rewards": {
+      "list": "Rewards",
+      "reward": "Reward {n}",
+      "newReward": "New Reward",
+      "nameIn": "Name in {language}",
+      "descriptionIn": "Description in {language}",
+      "optional": "{label} (optional)",
+      "pointsCost": "Points",
+      "company": "Voucher used at",
+      "covers": "The Voucher covers",
+      "coversValue": "An amount off the bill",
+      "coversService": "One Service",
+      "valueRm": "Amount off (RM)",
+      "service": "Service covered",
+      "active": "Active",
+      "add": "Add a Reward",
+      "empty": "No Rewards yet",
+      "emptyBody": "Add the first one, then save.",
+      "locked": "A Voucher has been got from this Reward, so its name, what it covers and where it's used stay as they are. Deactivate it and add a new Reward instead.",
+      "problems": {
+        "reward-issued": "A Voucher has been got from a Reward you changed, so its name, what it covers and where it's used stay as they are. Nothing changed.",
+        "unknown-reward": "One of these Rewards isn't there any more. Reload the page and try again.",
+        "unknown-service": "A Service one of these Rewards covers isn't there any more. Reload the page and try again.",
+        "unknown-company": "That company isn't there any more. Reload the page and try again."
+      }
+    },
+    "closedDates": {
+      "holidays": "Public holidays",
+      "holidaysLead": "Close every Branch, or only the Branches in one state.",
+      "holidaysReadOnly": "Only the Owner changes public holidays.",
+      "branchDates": "{branch} closed dates",
+      "date": "Date",
+      "closes": "Closes",
+      "reason": "Reason",
+      "everyBranch": "Every Branch",
+      "remove": "Remove {date}",
+      "fixed": "Fixed",
+      "newDay": "Close another day",
+      "day": "Day to close",
+      "reasonIn": "Reason in {language}",
+      "add": "Add this day",
+      "empty": "No closed dates.",
+      "warning": "Bookings already made on a newly closed day stay as they are. The Branch should contact those Customers.",
+      "saveHolidays": "Save public holidays",
+      "saveBranch": "Save {branch} closed dates",
+      "problems": {
+        "already-closed": "That day is already closed for this Branch. Nothing changed.",
+        "past-date": "That day has gone by. Days gone by can't be added or changed. Nothing changed.",
+        "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again.",
+        "not-found": "That Branch isn't there any more. Reload the page and try again."
       }
     }
   },

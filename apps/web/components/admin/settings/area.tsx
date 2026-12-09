@@ -1,0 +1,186 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Button, Checkbox, FieldError, Input, Label, TextField } from "@heroui/react";
+import { useLocale, useTranslations } from "next-intl";
+import { linkStyle } from "@/components/links";
+import { ScreenProblem } from "@/components/problem-state";
+import { SuccessBox } from "@/components/success-box";
+import { isLocale } from "@/lib/prefs";
+
+export const AREAS = [
+  { key: "prices", href: "/settings/prices" },
+  { key: "durations", href: "/settings/durations" },
+  { key: "branchHours", href: "/settings/branch-hours" },
+  { key: "closedDates", href: "/settings/closed-dates" },
+  { key: "bays", href: "/settings/bays" },
+  { key: "branchServices", href: "/settings/branch-services" },
+  { key: "careReminder", href: "/settings/care-reminder" },
+  { key: "rewards", href: "/settings/rewards" },
+] as const;
+
+export type AreaKey = (typeof AREAS)[number]["key"];
+
+// anything that isn't a number goes as null, for the server to refuse by name
+export const wholeNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
+
+type Named = { name: { en: string; ms?: string | undefined; "zh-CN"?: string | undefined } };
+
+// a Branch's or Service's name in the reader's language, English when it has none
+export function useNamed() {
+  const locale = useLocale();
+  return (item: Named) => (isLocale(locale) ? item.name[locale] : undefined) ?? item.name.en;
+}
+
+// a Thin settings page: the way back, its title, then its one table
+export function AreaScreen({ area, back = true, children }: { area: AreaKey; back?: boolean; children: ReactNode }) {
+  const t = useTranslations("settings");
+  return (
+    <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5">
+      {back && (
+        <Link href="/settings" className={`self-start ${linkStyle}`}>
+          {t("back")}
+        </Link>
+      )}
+      <div className="flex flex-col gap-1">
+        <h1 className="wg-display text-2xl font-bold">{t(`areas.${area}.title`)}</h1>
+        <p className="text-sm text-muted">{t(`areas.${area}.lead`)}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// what went wrong, that it saved, and the button; an area's own words for a problem come first
+export function AreaSave({
+  area,
+  saving,
+  label,
+  texts,
+}: {
+  area: AreaKey;
+  saving: { error: unknown; isPending: boolean; isSuccess: boolean };
+  label?: string | undefined;
+  texts?: Record<string, string>;
+}) {
+  const t = useTranslations("settings");
+  return (
+    <div className="flex flex-col gap-4 border-t border-separator pt-4">
+      <ScreenProblem error={saving.error} messages={[`settings.${area}`, "settings"]} texts={texts ?? {}} />
+      {saving.isSuccess && (
+        <SuccessBox title={t("saved")}>
+          <p className="text-sm">{t("savedBody")}</p>
+        </SuccessBox>
+      )}
+      <Button type="submit" variant="primary" className="self-start" isPending={saving.isPending}>
+        {label ?? t("save")}
+      </Button>
+    </div>
+  );
+}
+
+// one field in a table cell, its label read out but not shown
+export function CellField({
+  label,
+  value,
+  onChange,
+  invalid = false,
+  type = "text",
+  step,
+  showLabel = false,
+  className = "min-w-24",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+  type?: "text" | "number" | "time" | "date";
+  step?: number;
+  showLabel?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("settings");
+  return (
+    <TextField value={value} onChange={onChange} isInvalid={invalid} className={className}>
+      <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
+      <Input
+        type={type}
+        {...(type === "number" ? { inputMode: step && step < 1 ? "decimal" : "numeric", min: 0, step } : {})}
+      />
+      <FieldError>{t("checkThis")}</FieldError>
+    </TextField>
+  );
+}
+
+export function TickBox({
+  label,
+  isSelected,
+  onChange,
+  showLabel = false,
+}: {
+  label: string;
+  isSelected: boolean;
+  onChange: (on: boolean) => void;
+  showLabel?: boolean;
+}) {
+  return (
+    <Checkbox isSelected={isSelected} onChange={onChange}>
+      <Checkbox.Content>
+        <Checkbox.Control>
+          <Checkbox.Indicator />
+        </Checkbox.Control>
+        <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
+      </Checkbox.Content>
+    </Checkbox>
+  );
+}
+
+// a plain native select, which fits a table cell and works with any input
+export function CellSelect<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  invalid = false,
+  showLabel = false,
+}: {
+  label: string;
+  value: V;
+  options: { value: V; label: string }[];
+  onChange: (value: V) => void;
+  invalid?: boolean;
+  showLabel?: boolean;
+}) {
+  return (
+    <label className="flex min-w-28 flex-col gap-1 text-sm">
+      <span className={showLabel ? "font-medium" : "sr-only"}>{label}</span>
+      <select
+        value={value}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value as V)}
+        className="h-9 rounded-[var(--radius)] border border-border bg-field px-2 text-sm text-foreground aria-invalid:border-danger"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// a wide table scrolls inside its own box, never the page
+export function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="-mx-1 overflow-x-auto px-1">
+      <table aria-label={label} className="w-full min-w-max border-collapse text-sm">
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export const th = "border-b border-separator px-2 py-2 text-left font-semibold text-muted";
+export const td = "border-b border-separator px-2 py-2 align-top";

@@ -2589,7 +2589,8 @@
       "sign-in-failed": "密码不正确，未作任何更改。",
       "wrong-password": "密码不正确，未作任何更改。",
       "reauth-required": "请重新输入密码，然后保存。",
-      "forbidden": "您无权进行此操作，未作任何更改。"
+      "forbidden": "您无权进行此操作，未作任何更改。",
+      "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
     },
     "terms": {
       "title": "预约条款",
@@ -2681,6 +2682,170 @@
       "savedBody": "从现在起生效。已有的积分、优惠券和预约保留其产生时的参数。",
       "problems": {
         "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
+      }
+    },
+    "back": "全部设置",
+    "more": "更多设置",
+    "save": "保存更改",
+    "saved": "更改已保存",
+    "savedBody": "从现在起生效。已有的预约保持原样。",
+    "checkThis": "请检查此项。",
+    "areas": {
+      "prices": {
+        "title": "各车型尺寸价格",
+        "lead": "每项服务在各车型尺寸下的价格（令吉）。已有的预约保持原价。"
+      },
+      "durations": {
+        "title": "各车型尺寸时长",
+        "lead": "每项服务在各车型尺寸下所需的时间（分钟）。已有的预约保持原定的工位时间。"
+      },
+      "branchHours": {
+        "title": "分店营业时间",
+        "lead": "每家分店每周各天的营业时间。新预约按新时间安排；已有的预约保持不变。"
+      },
+      "closedDates": {
+        "title": "休息日",
+        "lead": "公共假期及分店休息日。已过去的日期保持不变。"
+      },
+      "bays": {
+        "title": "工位",
+        "lead": "各分店的工位。工位不会被删除，只能停用；仍有未来工位时间时不能停用。"
+      },
+      "branchServices": {
+        "title": "各分店提供的服务",
+        "lead": "勾选每家分店提供的服务。只要仍有未来预约使用某项服务，该服务就会保留。"
+      },
+      "careReminder": {
+        "title": "保养提醒间隔",
+        "lead": "陶瓷镀膜在取车后多久发出保养提醒。已设定的提醒保持原定日期。"
+      },
+      "rewards": {
+        "title": "奖励目录",
+        "lead": "会员可用积分兑换的奖励。奖励不会被删除，只能停用。"
+      }
+    },
+    "rates": {
+      "service": "服务",
+      "size": "车型尺寸 {size}",
+      "notOffered": "未定价",
+      "empty": "目前没有按车型尺寸定价的服务。"
+    },
+    "prices": {
+      "table": "价格",
+      "cell": "{service}，车型尺寸 {size}（令吉）",
+      "save": "保存价格",
+      "problems": {
+        "unknown-rate": "其中一项服务已不再按车型尺寸定价。请刷新页面后重试。"
+      }
+    },
+    "durations": {
+      "table": "时长",
+      "cell": "{service}，车型尺寸 {size}（分钟）",
+      "problems": {
+        "unknown-rate": "其中一项服务已不再按车型尺寸定价。请刷新页面后重试。"
+      }
+    },
+    "branch": "分店",
+    "noBranches": "目前没有分店。",
+    "branchHours": {
+      "table": "{branch}的营业时间",
+      "day": "星期",
+      "open": "营业",
+      "opens": "开门",
+      "closes": "关门",
+      "openOn": "{day}营业",
+      "opensOn": "{day}开门",
+      "closesOn": "{day}关门",
+      "closed": "休息",
+      "problems": {
+        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
+      }
+    },
+    "bays": {
+      "table": "{branch}的工位",
+      "code": "代码",
+      "type": "类型",
+      "active": "启用",
+      "codeOf": "工位 {n} 代码",
+      "typeOf": "工位 {n} 类型",
+      "activeOf": "工位 {n} 启用",
+      "codeHint": "大写字母和数字，最多 8 个。",
+      "types": {
+        "wash": "洗车",
+        "general": "通用",
+        "film": "贴膜"
+      },
+      "add": "添加工位",
+      "empty": "此分店还没有工位。",
+      "problems": {
+        "bay-in-use": "仍有未来工位时间的工位不能停用或更改类型。请先改约这些预约。未作任何更改。",
+        "bay-code-taken": "此分店已有工位使用该代码。未作任何更改。",
+        "unknown-bay": "其中一个工位已不存在。请刷新页面后重试。",
+        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
+      }
+    },
+    "branchServices": {
+      "offered": "{branch}的服务",
+      "empty": "目前没有服务。",
+      "problems": {
+        "service-in-use": "仍有未来预约使用您取消的服务。请保留至这些预约完成。未作任何更改。",
+        "unknown-service": "其中一项服务已不存在。请刷新页面后重试。",
+        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
+      }
+    },
+    "careReminder": {
+      "months": "取车后月数"
+    },
+    "rewards": {
+      "list": "奖励",
+      "reward": "奖励 {n}",
+      "newReward": "新奖励",
+      "nameIn": "{language}名称",
+      "descriptionIn": "{language}说明",
+      "optional": "{label}（选填）",
+      "pointsCost": "积分",
+      "company": "礼券使用地点",
+      "covers": "礼券涵盖",
+      "coversValue": "账单减免金额",
+      "coversService": "一项服务",
+      "valueRm": "减免金额（令吉）",
+      "service": "涵盖的服务",
+      "active": "启用",
+      "add": "添加奖励",
+      "empty": "目前没有奖励",
+      "emptyBody": "添加第一项，然后保存。",
+      "locked": "已有会员从此奖励获得礼券，因此其名称、涵盖内容和使用地点保持不变。请停用它并添加新奖励。",
+      "problems": {
+        "reward-issued": "已有会员从您更改的奖励获得礼券，因此其名称、涵盖内容和使用地点保持不变。未作任何更改。",
+        "unknown-reward": "其中一项奖励已不存在。请刷新页面后重试。",
+        "unknown-service": "其中一项奖励涵盖的服务已不存在。请刷新页面后重试。",
+        "unknown-company": "该公司已不存在。请刷新页面后重试。"
+      }
+    },
+    "closedDates": {
+      "holidays": "公共假期",
+      "holidaysLead": "关闭所有分店，或仅关闭某一州的分店。",
+      "holidaysReadOnly": "只有老板可以更改公共假期。",
+      "branchDates": "{branch}休息日",
+      "date": "日期",
+      "closes": "关闭",
+      "reason": "原因",
+      "everyBranch": "所有分店",
+      "remove": "删除 {date}",
+      "fixed": "不可更改",
+      "newDay": "新增休息日",
+      "day": "休息日",
+      "reasonIn": "{language}原因",
+      "add": "添加此日",
+      "empty": "没有休息日。",
+      "warning": "新休息日当天已有的预约保持不变。分店应联系这些顾客。",
+      "saveHolidays": "保存公共假期",
+      "saveBranch": "保存{branch}休息日",
+      "problems": {
+        "already-closed": "此分店当天已休息。未作任何更改。",
+        "past-date": "该日期已过去。已过去的日期不能添加或更改。未作任何更改。",
+        "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。",
+        "not-found": "该分店已不存在。请刷新页面后重试。"
       }
     }
   },

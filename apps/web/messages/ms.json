@@ -2589,7 +2589,8 @@
       "sign-in-failed": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
       "wrong-password": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
       "reauth-required": "Masukkan kata laluan anda sekali lagi, kemudian simpan.",
-      "forbidden": "Anda tiada akses untuk ini. Tiada apa yang berubah."
+      "forbidden": "Anda tiada akses untuk ini. Tiada apa yang berubah.",
+      "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi."
     },
     "terms": {
       "title": "Terma Tempahan",
@@ -2681,6 +2682,170 @@
       "savedBody": "Ia berkuat kuasa mulai sekarang. Mata, Baucar dan Tempahan yang sudah dibuat kekal dengan nombor semasa ia dibuat.",
       "problems": {
         "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi."
+      }
+    },
+    "back": "Semua tetapan",
+    "more": "Tetapan lain",
+    "save": "Simpan perubahan",
+    "saved": "Perubahan disimpan",
+    "savedBody": "Ia berkuat kuasa mulai sekarang. Tempahan yang sudah dibuat kekal seperti semasa ia dibuat.",
+    "checkThis": "Semak ini.",
+    "areas": {
+      "prices": {
+        "title": "Harga mengikut Kelas Saiz",
+        "lead": "Harga setiap Perkhidmatan bagi setiap Kelas Saiz, dalam ringgit. Tempahan yang sudah dibuat kekal pada harga asalnya."
+      },
+      "durations": {
+        "title": "Tempoh mengikut Kelas Saiz",
+        "lead": "Berapa lama setiap Perkhidmatan bagi setiap Kelas Saiz, dalam minit. Tempahan yang sudah dibuat kekal pada masa Bay asalnya."
+      },
+      "branchHours": {
+        "title": "Waktu Cawangan",
+        "lead": "Bila setiap Cawangan dibuka dan ditutup pada setiap hari dalam seminggu. Tempahan baharu ikut waktu baharu; Tempahan yang sudah dibuat kekal."
+      },
+      "closedDates": {
+        "title": "Tarikh tutup",
+        "lead": "Cuti umum dan hari Cawangan ditutup. Hari yang sudah berlalu kekal seperti asal."
+      },
+      "bays": {
+        "title": "Bay",
+        "lead": "Bay di setiap Cawangan. Bay tidak pernah dipadam, hanya dinyahaktifkan, dan tidak semasa masih ada masa Bay akan datang."
+      },
+      "branchServices": {
+        "title": "Perkhidmatan setiap Cawangan",
+        "lead": "Tandakan Perkhidmatan yang ditawarkan setiap Cawangan. Perkhidmatan kekal selagi ada Tempahan akan datang yang menggunakannya."
+      },
+      "careReminder": {
+        "title": "Selang Peringatan Penjagaan",
+        "lead": "Berapa lama selepas kereta diambil Peringatan Penjagaan Salutan Seramik perlu dibuat. Peringatan yang sudah ditetapkan kekal tarikhnya."
+      },
+      "rewards": {
+        "title": "Katalog Ganjaran",
+        "lead": "Apa yang Ahli boleh dapat dengan Mata mereka. Ganjaran tidak pernah dipadam, hanya dinyahaktifkan."
+      }
+    },
+    "rates": {
+      "service": "Perkhidmatan",
+      "size": "Kelas Saiz {size}",
+      "notOffered": "Tiada harga",
+      "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz."
+    },
+    "prices": {
+      "table": "Harga",
+      "cell": "{service}, Kelas Saiz {size} (RM)",
+      "save": "Simpan harga",
+      "problems": {
+        "unknown-rate": "Salah satu Perkhidmatan ini tidak lagi berharga mengikut Kelas Saiz. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "durations": {
+      "table": "Tempoh",
+      "cell": "{service}, Kelas Saiz {size} (minit)",
+      "problems": {
+        "unknown-rate": "Salah satu Perkhidmatan ini tidak lagi berharga mengikut Kelas Saiz. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "branch": "Cawangan",
+    "noBranches": "Belum ada Cawangan.",
+    "branchHours": {
+      "table": "Waktu buka di {branch}",
+      "day": "Hari",
+      "open": "Buka",
+      "opens": "Dibuka",
+      "closes": "Ditutup",
+      "openOn": "Buka pada {day}",
+      "opensOn": "Dibuka pada {day}",
+      "closesOn": "Ditutup pada {day}",
+      "closed": "Tutup",
+      "problems": {
+        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "bays": {
+      "table": "Bay di {branch}",
+      "code": "Kod",
+      "type": "Jenis",
+      "active": "Aktif",
+      "codeOf": "Kod Bay {n}",
+      "typeOf": "Jenis Bay {n}",
+      "activeOf": "Bay {n} aktif",
+      "codeHint": "Huruf besar dan digit, hingga 8.",
+      "types": {
+        "wash": "Cucian",
+        "general": "Am",
+        "film": "Filem"
+      },
+      "add": "Tambah Bay",
+      "empty": "Belum ada Bay di Cawangan ini.",
+      "problems": {
+        "bay-in-use": "Bay yang masih ada masa Bay akan datang tidak boleh dinyahaktifkan atau ditukar jenis. Pindahkan Tempahan itu dahulu. Tiada apa yang berubah.",
+        "bay-code-taken": "Bay lain di Cawangan ini sudah menggunakan kod itu. Tiada apa yang berubah.",
+        "unknown-bay": "Salah satu Bay ini sudah tiada. Muat semula halaman dan cuba lagi.",
+        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "branchServices": {
+      "offered": "Perkhidmatan di {branch}",
+      "empty": "Belum ada Perkhidmatan.",
+      "problems": {
+        "service-in-use": "Ada Tempahan akan datang yang masih menggunakan Perkhidmatan yang anda buang. Kekalkannya sehingga Tempahan itu selesai. Tiada apa yang berubah.",
+        "unknown-service": "Salah satu Perkhidmatan ini sudah tiada. Muat semula halaman dan cuba lagi.",
+        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "careReminder": {
+      "months": "Bulan selepas diambil"
+    },
+    "rewards": {
+      "list": "Ganjaran",
+      "reward": "Ganjaran {n}",
+      "newReward": "Ganjaran baharu",
+      "nameIn": "Nama dalam {language}",
+      "descriptionIn": "Keterangan dalam {language}",
+      "optional": "{label} (pilihan)",
+      "pointsCost": "Mata",
+      "company": "Baucar digunakan di",
+      "covers": "Baucar ini meliputi",
+      "coversValue": "Potongan daripada bil",
+      "coversService": "Satu Perkhidmatan",
+      "valueRm": "Potongan (RM)",
+      "service": "Perkhidmatan yang diliputi",
+      "active": "Aktif",
+      "add": "Tambah Ganjaran",
+      "empty": "Belum ada Ganjaran",
+      "emptyBody": "Tambah yang pertama, kemudian simpan.",
+      "locked": "Baucar sudah diperoleh daripada Ganjaran ini, jadi nama, liputan dan tempat ia digunakan kekal. Nyahaktifkannya dan tambah Ganjaran baharu.",
+      "problems": {
+        "reward-issued": "Baucar sudah diperoleh daripada Ganjaran yang anda ubah, jadi nama, liputan dan tempat ia digunakan kekal. Tiada apa yang berubah.",
+        "unknown-reward": "Salah satu Ganjaran ini sudah tiada. Muat semula halaman dan cuba lagi.",
+        "unknown-service": "Perkhidmatan yang diliputi salah satu Ganjaran ini sudah tiada. Muat semula halaman dan cuba lagi.",
+        "unknown-company": "Syarikat itu sudah tiada. Muat semula halaman dan cuba lagi."
+      }
+    },
+    "closedDates": {
+      "holidays": "Cuti umum",
+      "holidaysLead": "Tutup semua Cawangan, atau hanya Cawangan di satu negeri.",
+      "holidaysReadOnly": "Hanya Pemilik boleh mengubah cuti umum.",
+      "branchDates": "Tarikh tutup {branch}",
+      "date": "Tarikh",
+      "closes": "Menutup",
+      "reason": "Sebab",
+      "everyBranch": "Semua Cawangan",
+      "remove": "Buang {date}",
+      "fixed": "Tetap",
+      "newDay": "Tutup hari lain",
+      "day": "Hari ditutup",
+      "reasonIn": "Sebab dalam {language}",
+      "add": "Tambah hari ini",
+      "empty": "Tiada tarikh tutup.",
+      "warning": "Tempahan yang sudah dibuat pada hari yang baru ditutup kekal seperti asal. Cawangan perlu menghubungi Pelanggan tersebut.",
+      "saveHolidays": "Simpan cuti umum",
+      "saveBranch": "Simpan tarikh tutup {branch}",
+      "problems": {
+        "already-closed": "Hari itu sudah ditutup untuk Cawangan ini. Tiada apa yang berubah.",
+        "past-date": "Hari itu sudah berlalu. Hari yang sudah berlalu tidak boleh ditambah atau diubah. Tiada apa yang berubah.",
+        "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi.",
+        "not-found": "Cawangan itu sudah tiada. Muat semula halaman dan cuba lagi."
       }
     }
   },
