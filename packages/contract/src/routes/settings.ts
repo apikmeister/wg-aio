@@ -144,7 +144,8 @@ export const ClubSettings = z
       .refine((t) => climbs(t, (n) => n.threshold, true), { message: "Each Tier needs more Points than the last" })
       .refine((t) => climbs(t, (n) => n.discountPct, false), { message: "A higher Tier can't give less discount" })
       .refine((t) => climbs(t, (n) => n.multiplier, false), { message: "A higher Tier can't earn less" }),
-    locks: z.strictObject({ jobDays: whole(90, 1), carDays: whole(90, 1) }),
+    // how long newly earned Points stay Pending
+    pendingDays: z.strictObject({ job: whole(90, 1), car: whole(90, 1) }),
     expiryMonths: whole(120, 1),
     deposits: z.strictObject({
       bookingFixedSen: whole(MAX_PRICE_SEN),

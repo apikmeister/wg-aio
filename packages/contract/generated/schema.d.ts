@@ -13811,9 +13811,9 @@ export interface components {
                 platinum: components["schemas"]["TierNumbers"];
                 black: components["schemas"]["TierNumbers"];
             };
-            locks: {
-                jobDays: number;
-                carDays: number;
+            pendingDays: {
+                job: number;
+                car: number;
             };
             expiryMonths: number;
             deposits: {

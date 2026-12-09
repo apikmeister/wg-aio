@@ -6130,23 +6130,23 @@
             ],
             "additionalProperties": false
           },
-          "locks": {
+          "pendingDays": {
             "type": "object",
             "properties": {
-              "jobDays": {
+              "job": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 90
               },
-              "carDays": {
+              "car": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 90
               }
             },
             "required": [
-              "jobDays",
-              "carDays"
+              "job",
+              "car"
             ],
             "additionalProperties": false
           },
@@ -6215,7 +6215,7 @@
         "required": [
           "earn",
           "tiers",
-          "locks",
+          "pendingDays",
           "expiryMonths",
           "deposits",
           "carDiscountCapSen",

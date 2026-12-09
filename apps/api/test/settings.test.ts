@@ -292,7 +292,7 @@ const CLUB_NOW = {
     platinum: { threshold: 10000, discountPct: 10, multiplier: 1.5 },
     black: { threshold: 30000, discountPct: 15, multiplier: 2 },
   },
-  locks: { jobDays: 7, carDays: 14 },
+  pendingDays: { job: 7, car: 14 },
   expiryMonths: 24,
   deposits: { bookingFixedSen: 10000, bookingMinSen: 30000, quotationPct: 30 },
   carDiscountCapSen: 200000,
@@ -304,7 +304,7 @@ const CLUB_NEXT: Club = {
   ...CLUB_NOW,
   earn: { ...CLUB_NOW.earn, detailingPointsPerRm: 2 },
   tiers: { ...CLUB_NOW.tiers, gold: { threshold: 4000, discountPct: 5, multiplier: 1.25 } },
-  locks: { ...CLUB_NOW.locks, jobDays: 10 },
+  pendingDays: { ...CLUB_NOW.pendingDays, job: 10 },
   referralPoints: 500,
 };
 
@@ -451,8 +451,8 @@ describe("WG Club numbers", () => {
       tiers({ gold: { threshold: 3000, discountPct: 5, multiplier: 1.255 } }),
       tiers({ gold: { threshold: 3000, discountPct: 101, multiplier: 1.25 } }),
       { ...n, tiers: { silver: n.tiers.silver, gold: n.tiers.gold, platinum: n.tiers.platinum } },
-      { ...n, locks: { ...n.locks, jobDays: 0 } },
-      { ...n, locks: { ...n.locks, carDays: "14" } },
+      { ...n, pendingDays: { ...n.pendingDays, job: 0 } },
+      { ...n, pendingDays: { ...n.pendingDays, car: "14" } },
       { ...n, expiryMonths: -1 },
       { ...n, deposits: { ...n.deposits, quotationPct: 130 } },
       { ...n, deposits: { ...n.deposits, bookingFixedSen: 100.5 } },
