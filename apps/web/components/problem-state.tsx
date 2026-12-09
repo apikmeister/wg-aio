@@ -26,10 +26,19 @@ export function useProblemText(messages?: string | string[]) {
   };
 }
 
-export function ProblemState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function ProblemState({
+  error,
+  onRetry,
+  messages,
+}: {
+  error: unknown;
+  onRetry: () => void;
+  // a screen's own "problems" messages, tried first
+  messages?: string | undefined;
+}) {
   const t = useTranslations("errors");
   const tStates = useTranslations("states");
-  const problemText = useProblemText();
+  const problemText = useProblemText(messages);
   const problem = problemInfo(error);
   return (
     <div role="alert" className="flex flex-col items-start gap-3 rounded-[var(--radius)] bg-surface p-5">
@@ -74,16 +83,18 @@ export function QueryState({
   query,
   rows = 4,
   skeleton,
+  messages,
 }: {
   query: { isPending: boolean; error: unknown; refetch: () => unknown };
   rows?: number;
   // a skeleton shaped like the screen, in place of plain rows
   skeleton?: ReactNode;
+  messages?: string | undefined;
 }) {
   const tStates = useTranslations("states");
   if (query.isPending && !query.error) return skeleton ?? <PageSkeleton label={tStates("loading")} rows={rows} />;
   if (problemInfo(query.error).slug === "forbidden") return <EmptyState title={tStates("refused")} />;
-  return <ProblemState error={query.error} onRetry={() => void query.refetch()} />;
+  return <ProblemState error={query.error} messages={messages} onRetry={() => void query.refetch()} />;
 }
 
 // failures worth trying again as they are; refusals and bad input aren't

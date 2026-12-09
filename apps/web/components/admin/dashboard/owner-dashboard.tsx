@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Chip, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { ALL_BRANCHES as ALL, BranchPicker } from "@/components/admin/branch-picker";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -50,31 +51,15 @@ function Loaded({ data }: { data: Dashboard }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span id="dashboard-branch" className="text-sm font-medium">
-            {t("branch")}
-          </span>
-          <p className="text-xs text-muted">{t("asOf", { time: formatMyt(data.asOf, locale) })}</p>
-        </div>
-        <ToggleButtonGroup
-          aria-labelledby="dashboard-branch"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[branch]}
-          onSelectionChange={(keys) => {
-            const [picked] = keys;
-            if (picked !== undefined) setBranch(String(picked));
-          }}
-          className="flex-wrap"
-        >
-          <ToggleButton id={ALL}>{t("allBranches")}</ToggleButton>
-          {data.branches.map((b) => (
-            <ToggleButton key={b.id} id={b.id}>
-              {b.name}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <BranchPicker
+          label={t("branch")}
+          value={branch}
+          onChange={setBranch}
+          branches={data.branches}
+          allLabel={t("allBranches")}
+        />
+        <p className="text-xs text-muted">{t("asOf", { time: formatMyt(data.asOf, locale) })}</p>
       </div>
       <Today view={view} />
       <Yesterday view={view} />
@@ -90,8 +75,6 @@ function Loaded({ data }: { data: Dashboard }) {
     </div>
   );
 }
-
-const ALL = "all";
 
 function ClosedChip() {
   const t = useTranslations("dashboard");
