@@ -21,6 +21,7 @@ const SIDEBARS: Record<Role, string[]> = {
     "Refund Requests",
     "Showroom",
     "Reports",
+    "Today's takings",
     "Audit log",
     "Sign-in security",
     "Staff",
@@ -36,6 +37,7 @@ const SIDEBARS: Record<Role, string[]> = {
     "Adjustment Requests",
     "Refund Requests",
     "Reports",
+    "Today's takings",
     "Audit log",
     "Staff",
     "Closed dates",
@@ -106,5 +108,8 @@ describe("admin sidebar", () => {
     expect(labelForPath("/board", "owner")).toBe("board");
     expect(labelForPath("/profile", "sales")).toBe("profile");
     expect(labelForPath("/reports", "detailer")).toBeUndefined();
+    expect(labelForPath("/takings", "owner")).toBe("takings");
+    expect(labelForPath("/takings", "branch_manager")).toBe("takings");
+    expect(labelForPath("/takings", "sales")).toBeUndefined();
   });
 });

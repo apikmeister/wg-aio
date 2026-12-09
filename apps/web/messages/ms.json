@@ -2573,5 +2573,126 @@
         "conflict": "Simpanan lain berlaku serentak. Tiada apa yang berubah; simpan sekali lagi."
       }
     }
+  },
+  "reports": {
+    "title": "Laporan",
+    "leadOwner": "Semua Cawangan dan kedua-dua Syarikat. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
+    "leadManager": "Bayaran dan ketidakhadiran Cawangan anda. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
+    "loading": "Memuatkan Laporan",
+    "loadingReport": "Memuatkan {report}",
+    "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
+    "range": "Hari untuk dilaporkan",
+    "from": "Dari",
+    "to": "Hingga",
+    "monthRange": "Bulan untuk dilaporkan",
+    "fromMonth": "Dari bulan",
+    "toMonth": "Hingga bulan",
+    "branch": "Cawangan",
+    "allBranches": "Semua Cawangan",
+    "ownBranch": "Cawangan: {branch}",
+    "live": "termasuk hari ini, langsung setakat {time}",
+    "asOf": "Setakat {time}",
+    "method": "Kaedah",
+    "taken": "Diterima",
+    "refunded": "Dipulangkan",
+    "net": "Bersih",
+    "voided": "Dibatalkan",
+    "replaced": "Diganti",
+    "total": "Jumlah",
+    "company": "Syarikat",
+    "points": "Mata",
+    "inRm": "Dalam RM",
+    "export": "Eksport CSV",
+    "exportReport": "Eksport {report} sebagai CSV",
+    "exported": "{file} dimuat turun",
+    "problems": {
+      "not-rolled-up": "Eksport hanya untuk hari yang sudah selesai. Tamatkan julat semalam atau lebih awal, atau sebulan sebelum bulan ini.",
+      "validation": "Semak julat: tarikh mula tidak boleh selepas tarikh akhir, dan paling lama setahun."
+    },
+    "payments": {
+      "title": "Bayaran disesuaikan",
+      "empty": "Tiada bayaran pada hari-hari ini.",
+      "noBranch": "Tiada Cawangan (jualan kereta)",
+      "voidsAt": "Bayaran dibatalkan di {branch}",
+      "voidedPayment": "{method}, {amount} dibatalkan",
+      "voidedBy": "Dibatalkan oleh {by}",
+      "voidedApproved": "Dibatalkan oleh {by}, diluluskan oleh {approver}",
+      "someone": "seseorang",
+      "replacement": "Diterima semula: {method}, {amount}, {time}",
+      "replacementVoided": "Diterima semula dan turut dibatalkan: {method}, {amount}, {time}",
+      "notReplaced": "Belum diterima semula",
+      "nothingAtBranch": "Tiada bayaran diterima pada hari-hari ini."
+    },
+    "noShows": {
+      "title": "Tidak hadir dan Deposit disimpan",
+      "empty": "Tiada yang tidak hadir pada hari-hari ini.",
+      "count": "Tidak hadir",
+      "kept": "Deposit disimpan",
+      "refunded": "Deposit dipulangkan"
+    },
+    "liability": {
+      "title": "Liabiliti Mata setiap Syarikat",
+      "empty": "Tiada Mata yang terhutang."
+    },
+    "flows": {
+      "title": "Aliran antara Syarikat",
+      "empty": "Tiada Mata dibelanjakan merentas Syarikat pada hari-hari ini.",
+      "from": "Diperoleh di",
+      "to": "Dibelanjakan di"
+    },
+    "debt": {
+      "title": "Hutang Mata",
+      "outstanding": "Hutang Mata tertunggak",
+      "customers": "Pelanggan berhutang"
+    },
+    "monthly": {
+      "title": "Mata bulanan",
+      "empty": "Tiada pergerakan Mata pada bulan-bulan ini.",
+      "month": "Bulan",
+      "issued": "Dikeluarkan",
+      "spent": "Dibelanjakan",
+      "expired": "Luput",
+      "clawedBack": "Ditarik balik"
+    }
+  },
+  "takings": {
+    "title": "Kutipan hari ini",
+    "loading": "Memuatkan kutipan hari ini",
+    "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
+    "branch": "Cawangan",
+    "asOf": "Setakat {time}",
+    "netToday": "Bersih hari ini",
+    "emptyTitle": "Belum ada bayaran",
+    "emptyBody": "Bayaran di kaunter atau dalam talian hari ini akan muncul di sini sebaik diterima.",
+    "byMethod": "Mengikut kaedah",
+    "method": "Kaedah",
+    "taken": "Diterima",
+    "refunded": "Dipulangkan",
+    "voided": "Dibatalkan",
+    "net": "Bersih",
+    "total": "Jumlah",
+    "channelMethod": "{channel} · {method}",
+    "channels": {
+      "counter": "Kaunter",
+      "online": "Dalam talian"
+    },
+    "payments": "Bayaran",
+    "kinds": {
+      "deposit": "Deposit",
+      "balance": "Baki",
+      "car_sale": "Jualan kereta",
+      "refund": "Bayaran balik"
+    },
+    "voidedChip": "Dibatalkan",
+    "voidReason": "Sebab: {reason}",
+    "adds": "Menambah {amount} kepada hari ini",
+    "links": {
+      "replacedBy": "Diterima semula pada {time}: {method}, {amount}",
+      "replacedByElsewhere": "Diterima semula pada hari lain",
+      "replaces": "Menggantikan bayaran {method} sebanyak {amount} yang dibatalkan, diterima pada {time}",
+      "replacesElsewhere": "Menggantikan bayaran yang dibatalkan dari hari lain",
+      "refunds": "Bayaran balik untuk bayaran {method} sebanyak {amount} pada {time}",
+      "refundsElsewhere": "Bayaran balik untuk bayaran dari hari lain"
+    }
   }
 }

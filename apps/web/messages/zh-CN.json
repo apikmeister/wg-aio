@@ -2573,5 +2573,126 @@
         "conflict": "另一项保存同时进行，未作任何更改；请再次保存。"
       }
     }
+  },
+  "reports": {
+    "title": "报表",
+    "leadOwner": "所有分店和两家公司。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
+    "leadManager": "您分店的收款和爽约。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
+    "loading": "正在加载报表",
+    "loadingReport": "正在加载{report}",
+    "noBranch": "您还没有关联分店。",
+    "range": "报表日期",
+    "from": "从",
+    "to": "到",
+    "monthRange": "报表月份",
+    "fromMonth": "起始月份",
+    "toMonth": "结束月份",
+    "branch": "分店",
+    "allBranches": "所有分店",
+    "ownBranch": "分店：{branch}",
+    "live": "包含今天，截至 {time} 的实时数据",
+    "asOf": "截至 {time}",
+    "method": "方式",
+    "taken": "实收",
+    "refunded": "已退款",
+    "net": "净额",
+    "voided": "已作废",
+    "replaced": "已重付",
+    "total": "合计",
+    "company": "公司",
+    "points": "积分",
+    "inRm": "折合 RM",
+    "export": "导出 CSV",
+    "exportReport": "将{report}导出为 CSV",
+    "exported": "已下载 {file}",
+    "problems": {
+      "not-rolled-up": "导出只包含已结束的日子。请把范围结束在昨天或更早，或本月之前的月份。",
+      "validation": "请检查范围：开始不能晚于结束，且最长一年。"
+    },
+    "payments": {
+      "title": "收款对账",
+      "empty": "这些日子没有收款。",
+      "noBranch": "无分店（汽车销售）",
+      "voidsAt": "{branch}的作废收款",
+      "voidedPayment": "{method}，{amount} 已作废",
+      "voidedBy": "由 {by} 作废",
+      "voidedApproved": "由 {by} 作废，{approver} 批准",
+      "someone": "某人",
+      "replacement": "已重新收款：{method}，{amount}，{time}",
+      "replacementVoided": "已重新收款但也已作废：{method}，{amount}，{time}",
+      "notReplaced": "尚未重新收款",
+      "nothingAtBranch": "这些日子没有收款。"
+    },
+    "noShows": {
+      "title": "爽约与保留的订金",
+      "empty": "这些日子没有爽约。",
+      "count": "爽约",
+      "kept": "保留的订金",
+      "refunded": "退还的订金"
+    },
+    "liability": {
+      "title": "各公司积分负债",
+      "empty": "没有未兑现的积分。"
+    },
+    "flows": {
+      "title": "跨公司积分流动",
+      "empty": "这些日子没有跨公司使用的积分。",
+      "from": "赚取于",
+      "to": "使用于"
+    },
+    "debt": {
+      "title": "积分欠款",
+      "outstanding": "未结清的积分欠款",
+      "customers": "欠款客户"
+    },
+    "monthly": {
+      "title": "每月积分",
+      "empty": "这些月份没有积分变动。",
+      "month": "月份",
+      "issued": "发放",
+      "spent": "使用",
+      "expired": "过期",
+      "clawedBack": "追回"
+    }
+  },
+  "takings": {
+    "title": "今日收款",
+    "loading": "正在加载今日收款",
+    "noBranch": "您还没有关联分店。",
+    "branch": "分店",
+    "asOf": "截至 {time}",
+    "netToday": "今日净额",
+    "emptyTitle": "还没有收款",
+    "emptyBody": "今天在柜台或线上收到的款项会实时显示在这里。",
+    "byMethod": "按方式",
+    "method": "方式",
+    "taken": "实收",
+    "refunded": "已退款",
+    "voided": "已作废",
+    "net": "净额",
+    "total": "合计",
+    "channelMethod": "{channel} · {method}",
+    "channels": {
+      "counter": "柜台",
+      "online": "线上"
+    },
+    "payments": "收款记录",
+    "kinds": {
+      "deposit": "订金",
+      "balance": "尾款",
+      "car_sale": "汽车销售",
+      "refund": "退款"
+    },
+    "voidedChip": "已作废",
+    "voidReason": "原因：{reason}",
+    "adds": "计入今日 {amount}",
+    "links": {
+      "replacedBy": "已于 {time} 重新收款：{method}，{amount}",
+      "replacedByElsewhere": "已在另一天重新收款",
+      "replaces": "替代 {time} 收取后作废的 {method} 收款 {amount}",
+      "replacesElsewhere": "替代另一天作废的收款",
+      "refunds": "退还 {time} 的 {method} 收款 {amount}",
+      "refundsElsewhere": "退还另一天的收款"
+    }
   }
 }
