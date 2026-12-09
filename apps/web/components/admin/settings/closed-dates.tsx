@@ -1,0 +1,333 @@
+"use client";
+
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
+import { Alert, Button } from "@heroui/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { QueryState } from "@/components/problem-state";
+import { useBranches } from "@/components/staff/queries";
+import type { Branch } from "@/components/staff/queries";
+import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import type { Json } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
+import { LOCALES } from "@/lib/prefs";
+import type { Locale } from "@/lib/prefs";
+import type { components } from "@wg/contract/client";
+import { AreaSave, AreaScreen, CellField, CellSelect, ScrollTable, td, th, useLocalText, useNamed } from "./area";
+
+type Served = Json<"/api/admin/settings/closed-dates", "get">["closedDates"][number];
+// the generated type drops the null a public holiday for every Branch comes with
+type Row = Omit<Served, "branch"> & { branch: components["schemas"]["BranchRef"] | null };
+type Reason = Row["reason"];
+type Day = { date: string; branchId: string | null; reason: Reason; added: boolean };
+type Line = { date: string; branchId: string | null; reason: Reason; fixed: boolean; i: number };
+
+const KEY = ["admin", "settings", "closed-dates"] as const;
+const EVERY_BRANCH = "all";
+const NO_WORDS: Record<Locale, string> = { en: "", ms: "", "zh-CN": "" };
+
+const dayOf = (r: Row): Day => ({ date: r.date, branchId: r.branch?.id ?? null, reason: r.reason, added: false });
+const byDate = (a: Line, b: Line) => a.date.localeCompare(b.date) || (a.branchId ?? "").localeCompare(b.branchId ?? "");
+
+// a Branch Manager reads the public holidays and edits only their own Branch's days
+export function ClosedDatesSettings({ owner }: { owner: boolean }) {
+  const query = useQuery({
+    queryKey: KEY,
+    queryFn: () => dataOrThrow(api.GET("/api/admin/settings/closed-dates")),
+  });
+  const branches = useBranches();
+  return (
+    <AreaScreen area="closedDates" back={owner}>
+      {!query.data ? (
+        <QueryState query={query} />
+      ) : !branches.data ? (
+        <QueryState query={branches} />
+      ) : (
+        <Scopes rows={query.data.closedDates as Row[]} branches={branches.data.branches} owner={owner} />
+      )}
+    </AreaScreen>
+  );
+}
+
+function Scopes({ rows, branches, owner }: { rows: Row[]; branches: Branch[]; owner: boolean }) {
+  const t = useTranslations("settings.closedDates");
+  const named = useNamed();
+  const holidays = rows.filter((r) => r.kind === "public_holiday");
+  return (
+    <div className="flex flex-col gap-5">
+      {owner ? (
+        <ScopeForm title={t("holidays")} lead={t("holidaysLead")} rows={holidays} branches={branches} />
+      ) : (
+        <section className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5">
+          <h2 className="wg-display text-lg font-bold">{t("holidays")}</h2>
+          <p className="text-sm text-muted">{t("holidaysReadOnly")}</p>
+          <DayTable
+            label={t("holidays")}
+            lines={holidays.map((r) => ({ ...dayOf(r), fixed: true, i: -1 })).sort(byDate)}
+            branches={branches}
+            withBranch
+          />
+        </section>
+      )}
+      {branches.map((b) => (
+        <ScopeForm
+          key={b.id}
+          title={t("branchDates", { branch: named(b) })}
+          rows={rows.filter((r) => r.kind === "branch" && r.branch?.id === b.id)}
+          branches={branches}
+          branchId={b.id}
+        />
+      ))}
+    </div>
+  );
+}
+
+// one scope's days: the public holidays, or one Branch's own; each saves on its own
+function ScopeForm({
+  title,
+  lead,
+  rows,
+  branches,
+  branchId,
+}: {
+  title: string;
+  lead?: string;
+  rows: Row[];
+  branches: Branch[];
+  branchId?: string;
+}) {
+  const t = useTranslations("settings");
+  const named = useNamed();
+  const queryClient = useQueryClient();
+  const headingId = useId();
+  const holidays = branchId === undefined;
+  const list = holidays ? "holidays" : "dates";
+  const [days, setDays] = useState(() => rows.filter((r) => r.editable).map(dayOf));
+
+  const save = useMutation({
+    mutationFn: async (sent: Day[]) => {
+      if (holidays) {
+        const body = { holidays: sent.map(({ date, branchId: b, reason }) => ({ date, branchId: b, reason })) };
+        await dataOrThrow(api.PUT("/api/admin/settings/closed-dates/holidays", { body }));
+      } else {
+        const body = { dates: sent.map(({ date, reason }) => ({ date, reason })) };
+        await dataOrThrow(
+          api.PUT("/api/admin/settings/closed-dates/branches/{branchId}", { params: { path: { branchId } }, body }),
+        );
+      }
+      return sent;
+    },
+    onSuccess: (sent) => {
+      setDays(sent.map((d) => ({ ...d, added: false })));
+      void queryClient.invalidateQueries({ queryKey: KEY });
+    },
+  });
+  const fields = ["date", "branchId", ...LOCALES.map((l) => `reason.${l}`)];
+  const invalid = problemFields(
+    save.error,
+    days.flatMap((_, i) => fields.map((f) => `${list}.${i}.${f}`)),
+  );
+
+  const lines: Line[] = [
+    ...rows.filter((r) => !r.editable).map((r) => ({ ...dayOf(r), fixed: true, i: -1 })),
+    ...days.map((d, i) => ({ ...d, fixed: false, i })),
+  ].sort(byDate);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate(days);
+  };
+
+  return (
+    <form
+      aria-labelledby={headingId}
+      onSubmit={submit}
+      noValidate
+      className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5"
+    >
+      <h2 id={headingId} className="wg-display text-lg font-bold">
+        {title}
+      </h2>
+      {lead && <p className="text-sm text-muted">{lead}</p>}
+      <DayTable
+        label={title}
+        lines={lines}
+        branches={branches}
+        withBranch={holidays}
+        invalid={(i) => invalid.some((path) => path.startsWith(`${list}.${i}.`))}
+        onRemove={(i) => setDays((all) => all.filter((_, j) => j !== i))}
+      />
+      <NewDay
+        branches={holidays ? branches.map((b) => ({ value: b.id, label: named(b) })) : null}
+        onAdd={(day) => setDays((all) => [...all, { ...day, branchId: holidays ? day.branchId : branchId }])}
+      />
+      {days.some((d) => d.added) && (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("closedDates.warning")}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
+      <AreaSave
+        area="closedDates"
+        saving={save}
+        label={
+          holidays
+            ? t("closedDates.saveHolidays")
+            : t("closedDates.saveBranch", { branch: named(branches.find((b) => b.id === branchId)!) })
+        }
+      />
+    </form>
+  );
+}
+
+function DayTable({
+  label,
+  lines,
+  branches,
+  withBranch,
+  invalid = () => false,
+  onRemove,
+}: {
+  label: string;
+  lines: Line[];
+  branches: Branch[];
+  withBranch: boolean;
+  invalid?: (i: number) => boolean;
+  onRemove?: (i: number) => void;
+}) {
+  const t = useTranslations("settings.closedDates");
+  const locale = useLocale();
+  const local = useLocalText();
+  const named = useNamed();
+  if (lines.length === 0) return <p className="text-sm text-muted">{t("empty")}</p>;
+  const where = (branchId: string | null) => {
+    const b = branchId && branches.find((x) => x.id === branchId);
+    return b ? named(b) : t("everyBranch");
+  };
+  return (
+    <ScrollTable label={label}>
+      <thead>
+        <tr>
+          <th scope="col" className={th}>
+            {t("date")}
+          </th>
+          {withBranch && (
+            <th scope="col" className={th}>
+              {t("closes")}
+            </th>
+          )}
+          <th scope="col" className={th}>
+            {t("reason")}
+          </th>
+          {onRemove && (
+            <th scope="col" className={th}>
+              <span className="sr-only">{t("fixed")}</span>
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => {
+          const date = formatMyt(`${line.date}T12:00:00+08:00`, locale, "date");
+          const bad = !line.fixed && invalid(line.i);
+          return (
+            <tr
+              key={`${line.fixed ? "fixed" : line.i}:${line.branchId ?? EVERY_BRANCH}:${line.date}`}
+              aria-invalid={bad || undefined}
+              className={bad ? "bg-danger-soft" : undefined}
+            >
+              <td className={`${td} whitespace-nowrap`}>
+                <time dateTime={line.date}>{date}</time>
+              </td>
+              {withBranch && <td className={td}>{where(line.branchId)}</td>}
+              <td className={td}>{local(line.reason)}</td>
+              {onRemove && (
+                <td className={td}>
+                  {line.fixed ? (
+                    <span className="text-muted">{t("fixed")}</span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("remove", { date })}
+                      onPress={() => onRemove(line.i)}
+                    >
+                      {t("removeShort")}
+                    </Button>
+                  )}
+                </td>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </ScrollTable>
+  );
+}
+
+// the day to close and why, in each language the Owner has words for
+function NewDay({
+  branches,
+  onAdd,
+}: {
+  branches: { value: string; label: string }[] | null;
+  onAdd: (day: Day) => void;
+}) {
+  const t = useTranslations("settings");
+  const tLanguage = useTranslations("language");
+  const [date, setDate] = useState("");
+  const [where, setWhere] = useState(EVERY_BRANCH);
+  const [reason, setReason] = useState(NO_WORDS);
+  const ready = date !== "" && reason.en.trim() !== "";
+  const add = () => {
+    onAdd({
+      date,
+      branchId: where === EVERY_BRANCH ? null : where,
+      reason: {
+        en: reason.en,
+        ...(reason.ms ? { ms: reason.ms } : {}),
+        ...(reason["zh-CN"] ? { "zh-CN": reason["zh-CN"] } : {}),
+      },
+      added: true,
+    });
+    setDate("");
+    setReason(NO_WORDS);
+  };
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-3 border-t border-separator pt-3">
+      <legend className="pt-3 text-sm font-semibold">{t("closedDates.newDay")}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <CellField label={t("closedDates.day")} value={date} onChange={setDate} type="date" showLabel />
+        {branches && (
+          <CellSelect
+            label={t("closedDates.closes")}
+            value={where}
+            options={[{ value: EVERY_BRANCH, label: t("closedDates.everyBranch") }, ...branches]}
+            onChange={setWhere}
+            showLabel
+          />
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {LOCALES.map((l) => {
+          const label = t("closedDates.reasonIn", { language: tLanguage(l) });
+          return (
+            <CellField
+              key={l}
+              label={l === "en" ? label : t("optional", { label })}
+              value={reason[l]}
+              onChange={(text) => setReason((r) => ({ ...r, [l]: text }))}
+              showLabel
+              className="min-w-0"
+            />
+          );
+        })}
+      </div>
+      <Button variant="secondary" size="sm" className="self-start" isDisabled={!ready} onPress={add}>
+        {t("closedDates.add")}
+      </Button>
+    </fieldset>
+  );
+}

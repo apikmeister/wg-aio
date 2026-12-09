@@ -25,12 +25,17 @@ export type AreaKey = (typeof AREAS)[number]["key"];
 // anything that isn't a number goes as null, for the server to refuse by name
 export const wholeNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
 
-type Named = { name: { en: string; ms?: string | undefined; "zh-CN"?: string | undefined } };
+type Text = { en: string; ms?: string | undefined; "zh-CN"?: string | undefined };
 
-// a Branch's or Service's name in the reader's language, English when it has none
-export function useNamed() {
+// words in the reader's language, English when there are none
+export function useLocalText() {
   const locale = useLocale();
-  return (item: Named) => (isLocale(locale) ? item.name[locale] : undefined) ?? item.name.en;
+  return (text: Text) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
+}
+
+export function useNamed() {
+  const local = useLocalText();
+  return (item: { name: Text }) => local(item.name);
 }
 
 // a Thin settings page: the way back, its title, then its one table

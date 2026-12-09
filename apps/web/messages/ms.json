@@ -2802,7 +2802,6 @@
       "newReward": "Ganjaran baharu",
       "nameIn": "Nama dalam {language}",
       "descriptionIn": "Keterangan dalam {language}",
-      "optional": "{label} (pilihan)",
       "pointsCost": "Mata",
       "company": "Baucar digunakan di",
       "covers": "Baucar ini meliputi",
@@ -2846,8 +2845,10 @@
         "past-date": "Hari itu sudah berlalu. Hari yang sudah berlalu tidak boleh ditambah atau diubah. Tiada apa yang berubah.",
         "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi.",
         "not-found": "Cawangan itu sudah tiada. Muat semula halaman dan cuba lagi."
-      }
-    }
+      },
+      "removeShort": "Buang"
+    },
+    "optional": "{label} (pilihan)"
   },
   "reports": {
     "title": "Laporan",

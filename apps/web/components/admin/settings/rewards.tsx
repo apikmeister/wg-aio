@@ -180,11 +180,12 @@ function RewardFields({
   locked: boolean;
 }) {
   const t = useTranslations("settings.rewards");
+  const tSettings = useTranslations("settings");
   const tLanguage = useTranslations("language");
   const named = useNamed();
   const label = (key: "nameIn" | "descriptionIn", l: Locale) => {
     const text = t(key, { language: tLanguage(l) });
-    return l === "en" ? text : t("optional", { label: text });
+    return l === "en" ? text : tSettings("optional", { label: text });
   };
   const words = (key: "name" | "description") =>
     LOCALES.map((l) => (

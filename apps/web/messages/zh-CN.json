@@ -2802,7 +2802,6 @@
       "newReward": "新奖励",
       "nameIn": "{language}名称",
       "descriptionIn": "{language}说明",
-      "optional": "{label}（选填）",
       "pointsCost": "积分",
       "company": "礼券使用地点",
       "covers": "礼券涵盖",
@@ -2846,8 +2845,10 @@
         "past-date": "该日期已过去。已过去的日期不能添加或更改。未作任何更改。",
         "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。",
         "not-found": "该分店已不存在。请刷新页面后重试。"
-      }
-    }
+      },
+      "removeShort": "删除"
+    },
+    "optional": "{label}（选填）"
   },
   "reports": {
     "title": "报表",

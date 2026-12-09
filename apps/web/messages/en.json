@@ -2801,7 +2801,6 @@
       "newReward": "New Reward",
       "nameIn": "Name in {language}",
       "descriptionIn": "Description in {language}",
-      "optional": "{label} (optional)",
       "pointsCost": "Points",
       "company": "Voucher used at",
       "covers": "The Voucher covers",
@@ -2845,8 +2844,10 @@
         "past-date": "That day has gone by. Days gone by can't be added or changed. Nothing changed.",
         "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again.",
         "not-found": "That Branch isn't there any more. Reload the page and try again."
-      }
-    }
+      },
+      "removeShort": "Remove"
+    },
+    "optional": "{label} (optional)"
   },
   "reports": {
     "title": "Reports",
