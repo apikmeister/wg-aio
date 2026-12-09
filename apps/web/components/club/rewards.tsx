@@ -143,8 +143,6 @@ function RewardCard({ reward, data, flow }: { reward: ClubReward; data: ClubRewa
   const id = useId();
   const confirming = flow.picked === reward.id;
   const done = flow.done?.rewardId === reward.id ? flow.done.result : null;
-  // the server's word on whether it can be got now
-  const canGet = reward.pointsShort === 0 && data.debt === 0;
   return (
     <>
       <article aria-labelledby={id} className={`${panelCard} border border-border`}>
@@ -158,7 +156,7 @@ function RewardCard({ reward, data, flow }: { reward: ClubReward; data: ClubRewa
         {reward.pointsShort > 0 ? (
           <p className="text-sm text-muted">{t("short", { points: formatCount(reward.pointsShort, locale) })}</p>
         ) : (
-          canGet &&
+          reward.canGet &&
           !confirming &&
           !done && (
             <Button variant="primary" size="sm" className="self-start" onPress={() => flow.pick(reward.id)}>
@@ -169,14 +167,13 @@ function RewardCard({ reward, data, flow }: { reward: ClubReward; data: ClubRewa
       </article>
       {confirming && (
         <Panel title={t("confirmTitle")} tone="warning">
-          {/* the server's words, in the reader's language */}
           <p className="font-semibold">{localName(data.notice, locale)}</p>
           <p className="text-sm text-muted">
             {t("confirmBody", { points: formatCount(reward.pointsCost, locale), months: data.voucherMonths })}
           </p>
           <ScreenProblem messages="club.rewards" error={flow.error} />
           <div className="flex flex-wrap gap-2">
-            {canGet && (
+            {reward.canGet && (
               <Button variant="primary" isPending={flow.pending} onPress={() => flow.confirm(reward.id)}>
                 {t("confirm", { points: formatCount(reward.pointsCost, locale) })}
               </Button>

@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { panelCard } from "@/components/club/parts";
+import { QrImage } from "@/components/club/qr-image";
 import { localName } from "@/lib/club";
 import type { ClubVoucher } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -16,11 +17,19 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
   const t = useTranslations("club.vouchers");
   const locale = useLocale();
   const id = useId();
-  const name = voucher.name ? localName(voucher.name, locale) : t("welcome");
+  const c = voucher.covers;
   const covers =
-    "valueSen" in voucher.covers
-      ? t("worth", { amount: formatPrice(voucher.covers.valueSen, locale) })
-      : t("coversService", { service: localName(voucher.covers.service.name, locale) });
+    "valueSen" in c
+      ? t("worth", { amount: formatPrice(c.valueSen, locale) })
+      : t("coversService", { service: localName(c.service.name, locale) });
+  const name =
+    voucher.kind === "welcome_ceramic"
+      ? t("welcome")
+      : voucher.name
+        ? localName(voucher.name, locale)
+        : "service" in c
+          ? localName(c.service.name, locale)
+          : covers;
   const usable = voucher.status === "active";
 
   return (
@@ -38,19 +47,14 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
       </div>
       <p className="text-sm">{covers}</p>
       <p className="text-sm text-muted">{t("usedAt", { company: voucher.company.name })}</p>
-      {voucher.status === "active" && (
+      {usable && (
         <p className="text-sm font-semibold">{t("expires", { date: formatMyt(voucher.expiresAt, locale, "date") })}</p>
       )}
       {voucher.status === "expired" && (
         <p className="text-sm text-muted">{t("expired", { date: formatMyt(voucher.expiresAt, locale, "date") })}</p>
       )}
       {voucher.qrSvg && (
-        // eslint-disable-next-line @next/next/no-img-element -- an inline SVG from our own backend
-        <img
-          src={`data:image/svg+xml,${encodeURIComponent(voucher.qrSvg)}`}
-          alt={t("qrAlt", { name })}
-          className="mt-1 size-44 self-start rounded-md bg-white p-2"
-        />
+        <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
       )}
     </article>
   );

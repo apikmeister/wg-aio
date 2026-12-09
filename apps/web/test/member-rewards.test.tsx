@@ -84,7 +84,7 @@ describe("the Rewards page", () => {
     fireEvent.click(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" }));
     // Points spent at the counter meanwhile
     const [rm20, wash, ...cars] = rewardsBody().rewards;
-    rewards({ spendable: 450, rewards: [rm20, { ...wash!, pointsShort: 350 }, ...cars] });
+    rewards({ spendable: 450, rewards: [rm20, { ...wash!, pointsShort: 350, canGet: false }, ...cars] });
     fireEvent.click(screen.getByRole("button", { name: "Get it for 800 Points" }));
 
     const before = screen.getByRole("region", { name: "Before you get it" });
@@ -94,11 +94,36 @@ describe("the Rewards page", () => {
     expect(screen.queryByRole("region", { name: "Your Voucher is ready" })).toBeNull();
   });
 
+  it("offers a Reward only when the server says it can be got", async () => {
+    const [rm20, wash, ...cars] = rewardsBody().rewards;
+    rewards({ rewards: [rm20, { ...wash!, pointsShort: 0, canGet: false }, ...cars] });
+    renderInApp(<RewardsScreen />);
+    expect(
+      await within(await screen.findByRole("article", { name: "RM20 off detailing" })).findByRole("button"),
+    ).toBeTruthy();
+    expect(within(rewardCard("Free Premium Car Wash")).queryByRole("button")).toBeNull();
+  });
+
+  it("names a new Voucher without a Reward name by what it covers", async () => {
+    const redeemed = redeemedBody();
+    backend.on("POST /api/club/rewards/{id}/redeem", {
+      status: 201,
+      body: { ...redeemed, voucher: { ...redeemed.voucher, name: null } },
+    });
+    renderInApp(<RewardsScreen />);
+    await screen.findByRole("region", { name: "WG Detailing" });
+    fireEvent.click(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get it for 800 Points" }));
+    const done = await screen.findByRole("region", { name: "Your Voucher is ready" });
+    expect(within(done).getByRole("article", { name: "Premium Car Wash" })).toBeTruthy();
+    expect(within(done).queryByText("Ceramic Coating Voucher")).toBeNull();
+  });
+
   it("explains that Points Debt blocks every Reward", async () => {
     rewards({
       spendable: 0,
       debt: 137,
-      rewards: rewardsBody().rewards.map((r) => ({ ...r, pointsShort: r.pointsCost })),
+      rewards: rewardsBody().rewards.map((r) => ({ ...r, pointsShort: r.pointsCost, canGet: false })),
     });
     renderInApp(<RewardsScreen />);
     const debt = await screen.findByRole("region", { name: "Points Debt" });

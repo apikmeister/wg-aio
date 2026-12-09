@@ -294,6 +294,7 @@ const reward = (rid: string, company: object, en: string, zh: string, cost: numb
   pointsCost: cost,
   covers: { valueSen: 2000 },
   pointsShort: short,
+  canGet: short === 0,
 });
 
 // 950 spendable: enough for both detailing Rewards, short of both car ones
@@ -317,7 +318,7 @@ export function rewardsBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export const QR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="2" height="2"/></svg>';
+const QR_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="2" height="2"/></svg>';
 
 // what getting the car wash Reward hands back
 export function redeemedBody() {
