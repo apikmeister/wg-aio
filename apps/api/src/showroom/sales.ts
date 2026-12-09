@@ -10,6 +10,7 @@ import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { commitOrRefuse, Conflict } from "../jobs/change.js";
+import { raiseState } from "../refunds/raise-state.js";
 import { carTitle } from "./lookups.js";
 import { priceSale, recordSale, SaleNotFound } from "./sale.js";
 import type { SaleChoice } from "./sale.js";
@@ -99,16 +100,24 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
       .leftJoin(login, eq(login.id, carSale.soldByLoginId))
       .where(everyone ? undefined : eq(carSale.soldByLoginId, who.actor.id))
       .orderBy(desc(carSale.soldAt), desc(carSale.id));
-    const sales = rows.map(({ sale, vehicle: v, buyer, seller }) => ({
-      id: sale.id,
-      soldAt: sale.soldAt.toISOString(),
-      car: { listingId: sale.listingId, title: carTitle(v) },
-      buyer: { id: buyer.id, name: buyer.name, phone: buyer.phone },
-      netSen: sale.netSen,
-      pointsGiven: sale.pointsEarned,
-      status: sale.status,
-      soldBy: { id: sale.soldByLoginId, name: seller ?? "" },
-    }));
+    const sales = await Promise.all(
+      rows.map(async ({ sale, vehicle: v, buyer, seller }) => ({
+        id: sale.id,
+        soldAt: sale.soldAt.toISOString(),
+        car: { listingId: sale.listingId, title: carTitle(v) },
+        buyer: { id: buyer.id, name: buyer.name, phone: buyer.phone },
+        netSen: sale.netSen,
+        pointsGiven: sale.pointsEarned,
+        status: sale.status,
+        soldBy: { id: sale.soldByLoginId, name: seller ?? "" },
+        refund: await raiseState(
+          db,
+          who.actor,
+          { kind: "car_sale", id: sale.id },
+          { customerId: buyer.id, branchId: null, refundable: sale.status === "completed" },
+        ),
+      })),
+    );
     return c.json({ sales }, 200);
   });
 }

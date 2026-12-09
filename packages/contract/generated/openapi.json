@@ -9722,6 +9722,9 @@
               "name"
             ],
             "additionalProperties": false
+          },
+          "refund": {
+            "$ref": "#/components/schemas/RefundRaiseState"
           }
         },
         "required": [
@@ -9732,9 +9735,54 @@
           "netSen",
           "pointsGiven",
           "status",
-          "soldBy"
+          "soldBy",
+          "refund"
         ],
         "additionalProperties": false
+      },
+      "RefundRaiseState": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "leftSen": {
+            "type": "integer",
+            "description": "Money paid less what's been refunded: the most a request can ask for"
+          },
+          "open": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "amountSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "amountSen"
+            ],
+            "additionalProperties": false,
+            "description": "The request waiting for the Owner, if there is one"
+          },
+          "canRaise": {
+            "type": "boolean",
+            "description": "Whether the signed-in Login may raise one on it now"
+          }
+        },
+        "required": [
+          "leftSen",
+          "open",
+          "canRaise"
+        ],
+        "additionalProperties": false,
+        "description": "Refunding the sale; null when the actor can't raise one"
       },
       "ManagerApprovalBody": {
         "type": "object",
@@ -10357,6 +10405,10 @@
             "type": "integer",
             "description": "Taken back once approved; 0 until then"
           },
+          "pointsReturned": {
+            "type": "integer",
+            "description": "Spent Points given back by a full refund once approved; 0 otherwise"
+          },
           "canApprove": {
             "type": "boolean",
             "description": "Whether the signed-in Login may approve it now"
@@ -10386,6 +10438,7 @@
           "decidedAt",
           "refunds",
           "pointsClawedBack",
+          "pointsReturned",
           "canApprove",
           "canReject"
         ],
@@ -11759,6 +11812,16 @@
               "collect"
             ],
             "additionalProperties": false
+          },
+          "refund": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRaiseState"
+              },
+              {
+                "description": "Refunding a collected Job; null before it's collected or when the actor can't raise one"
+              }
+            ]
           }
         },
         "required": [
@@ -11785,7 +11848,8 @@
           "timeline",
           "detailers",
           "approvers",
-          "can"
+          "can",
+          "refund"
         ],
         "additionalProperties": false
       },

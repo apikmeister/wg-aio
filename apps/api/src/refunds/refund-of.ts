@@ -57,12 +57,15 @@ export const refundsBy = (db: Reader, requestId: string) =>
     .where(like(payment.sourceKey, refundKey(requestId, "%")))
     .orderBy(payment.createdAt, payment.id);
 
-// the Points clawed back by the requests that match
-export async function clawedBack(db: Reader, requests: SQL | undefined) {
+// the Points the matching requests moved, clawed back or returned, as a positive number
+async function movedBy(db: Reader, type: "clawback" | "return", requests: SQL | undefined) {
   const [row] = await db
-    .select({ points: sql<number>`coalesce(sum(-${pointsMovement.points}), 0)::int` })
+    .select({ points: sql<number>`coalesce(sum(abs(${pointsMovement.points})), 0)::int` })
     .from(pointsMovement)
     .innerJoin(refundRequest, eq(refundRequest.id, pointsMovement.linkedId))
-    .where(and(eq(pointsMovement.type, "clawback"), eq(pointsMovement.linkedType, "refund_request"), requests));
+    .where(and(eq(pointsMovement.type, type), eq(pointsMovement.linkedType, "refund_request"), requests));
   return row!.points;
 }
+
+export const clawedBack = (db: Reader, requests: SQL | undefined) => movedBy(db, "clawback", requests);
+export const returnedBy = (db: Reader, requests: SQL | undefined) => movedBy(db, "return", requests);

@@ -7,6 +7,7 @@ import { actorFor } from "../auth/sessions.js";
 import { branchRef } from "../club/branch-ref.js";
 import { bay, branch, customer, job, jobEvent, login, photo, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { raiseState } from "../refunds/raise-state.js";
 import { jobTarget } from "./access.js";
 import { agreedWorkVersions } from "./agreed-work.js";
 import { amountDue, loadBill } from "./bill.js";
@@ -164,6 +165,10 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         detailers,
         approvers: approvers.map((a) => ({ id: a.id, name: a.staffDisplayName ?? "" })),
         can: allowed,
+        refund:
+          row.step === "collected"
+            ? await raiseState(db, actor, { kind: "job", id: row.id }, { ...row, refundable: true })
+            : null,
       },
       200,
     );

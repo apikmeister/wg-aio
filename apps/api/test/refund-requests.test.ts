@@ -141,6 +141,7 @@ describe("raising a Refund Request on a Job", () => {
       decidedAt: null,
       refunds: [],
       pointsClawedBack: 0,
+      pointsReturned: 0,
       canApprove: false,
       canReject: false,
     });
@@ -290,6 +291,7 @@ describe("the Owner approving a car sale's refund", () => {
         { method: "bank_transfer", amountSen: 3_000_000 },
       ],
       pointsClawedBack: 1677,
+      pointsReturned: 2000,
       lot: { remaining: 0, status: "closed" },
     });
     expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([[{ tags: LISTINGS_TAGS }, 404]]);
@@ -417,6 +419,54 @@ describe("the queue", () => {
   });
 });
 
+// what the Job's page and My sales offer for raising one
+const onJobPage = async (jobId: string, who: Cookie = staff.manager) => {
+  const res = await t.get("admin", `/api/admin/jobs/${jobId}`, { cookie: who.cookie });
+  expect(res.status).toBe(200);
+  return (await json<{ refund: Json | null }>(res)).refund;
+};
+
+const inMySales = async (saleId: string) => {
+  const res = await t.get("admin", "/api/admin/showroom/my-sales", { cookie: staff.sales.cookie });
+  expect(res.status).toBe(200);
+  return (await json<{ sales: { id: string; refund: Json | null }[] }>(res)).sales.find((s) => s.id === saleId)!.refund;
+};
+
+describe("where a request is raised from", () => {
+  it("tells a Branch Manager what's left to refund on a collected Job, and when one is already open", async () => {
+    const { job } = await collectedJob();
+    expect(await onJobPage(job.id)).toEqual({ leftSen: 87750, open: null, canRaise: true });
+    const raised = await json<Refund>(await raise({ jobId: job.id, amountSen: 30000, reason: HAZE }));
+    expect(await onJobPage(job.id)).toEqual({
+      leftSen: 87750,
+      open: { id: raised.id, amountSen: 30000 },
+      canRaise: false,
+    });
+    expect((await approve(raised.id)).status).toBe(200);
+    expect(await onJobPage(job.id)).toEqual({ leftSen: 57750, open: null, canRaise: true });
+
+    // Front Desk never raises one, and a Job that isn't collected has nothing to refund yet
+    expect(await onJobPage(job.id, staff.desk)).toBeNull();
+    const { job: ready } = await goldPolishAndCoating();
+    expect(await onJobPage(ready.id)).toBeNull();
+  });
+
+  it("tells Sales what's left to refund on a completed sale, and nothing more once part of it is refunded", async () => {
+    const { sale } = await soldCar();
+    expect(await inMySales(sale.id)).toEqual({ leftSen: 16_770_000, open: null, canRaise: true });
+    const raised = await json<Refund>(
+      await raise({ carSaleId: sale.id, amountSen: 1_000_000, reason: "Scratch on delivery" }, staff.sales),
+    );
+    expect(await inMySales(sale.id)).toEqual({
+      leftSen: 16_770_000,
+      open: { id: raised.id, amountSen: 1_000_000 },
+      canRaise: false,
+    });
+    expect((await approve(raised.id)).status).toBe(200);
+    expect(await inMySales(sale.id)).toEqual({ leftSen: 15_770_000, open: null, canRaise: false });
+  });
+});
+
 describe("the Owner approving a Job's refund", () => {
   it("needs the Owner's password in the call, and moves nothing without it", async () => {
     const { m, job } = await collectedJob();
@@ -463,6 +513,7 @@ describe("the Owner approving a Job's refund", () => {
       ],
       refundedSen: 30000,
       pointsClawedBack: 374,
+      pointsReturned: 0,
       lot: { points: 1096, remaining: 722, status: "pending" },
       canApprove: false,
       canReject: false,
@@ -501,6 +552,7 @@ describe("the Owner approving a Job's refund", () => {
       ],
       refundedSen: 87750,
       pointsClawedBack: 1096,
+      pointsReturned: 2000,
       lot: { remaining: 0, status: "closed" },
     });
 

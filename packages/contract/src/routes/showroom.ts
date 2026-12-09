@@ -6,6 +6,7 @@ import { adminRefusals, IdParams } from "../shared.js";
 import { Phone } from "./auth.js";
 import { PointsRule } from "./bill.js";
 import { Translated } from "./public.js";
+import { RefundRaiseState } from "./refunds.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
@@ -349,6 +350,9 @@ export const MySale = z
     pointsGiven: z.number().int(),
     status: z.enum(CAR_SALE_STATUSES),
     soldBy: z.strictObject({ id: z.uuid(), name: z.string() }),
+    refund: RefundRaiseState.nullable().openapi({
+      description: "Refunding the sale; null when the actor can't raise one",
+    }),
   })
   .openapi("MySale");
 

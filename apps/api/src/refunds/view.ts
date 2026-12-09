@@ -9,7 +9,7 @@ import { branch, carSale, customer, job, listing, login, refundRequest, vehicle 
 import { micros } from "../http/cursor.js";
 import { carTitle } from "../showroom/lookups.js";
 import { mytIso } from "../time.js";
-import { clawedBack, earnedLot, paymentsOf, refundOf, refundsBy } from "./refund-of.js";
+import { clawedBack, earnedLot, paymentsOf, refundOf, refundsBy, returnedBy } from "./refund-of.js";
 
 type Reader = Pick<Db, "select">;
 
@@ -60,11 +60,13 @@ export function visibleTo(actor: Actor) {
 export async function refundView(db: Reader, actor: Actor, row: Row) {
   const { r } = row;
   const of = refundOf(r);
-  const [money, lot, refunds, clawed] = await Promise.all([
+  const thisOne = eq(refundRequest.id, r.id);
+  const [money, lot, refunds, clawed, returned] = await Promise.all([
     paymentsOf(db, of),
     earnedLot(db, of),
     refundsBy(db, r.id),
-    clawedBack(db, eq(refundRequest.id, r.id)),
+    clawedBack(db, thisOne),
+    returnedBy(db, thisOne),
   ]);
   const open = r.status === "open";
   const mayDecide = open && can(actor, "refund.approve", { customerId: row.customer.id }).ok;
@@ -93,6 +95,7 @@ export async function refundView(db: Reader, actor: Actor, row: Row) {
       refundsPaymentId: p.refundsPaymentId!,
     })),
     pointsClawedBack: clawed,
+    pointsReturned: returned,
     canApprove: mayDecide,
     canReject: mayDecide,
   };

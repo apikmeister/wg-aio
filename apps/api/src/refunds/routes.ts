@@ -16,6 +16,7 @@ import { commitOrConflict, Conflict } from "../jobs/change.js";
 import type { Writer } from "../jobs/change.js";
 import { approveRefund } from "./approve.js";
 import { freeze, thaw } from "./freeze.js";
+import { raiseTarget } from "./raise-state.js";
 import { earnedLot, idsOf, paymentsOf, refundOf, requestsOn } from "./refund-of.js";
 import type { RefundOf } from "./refund-of.js";
 import { oneRefund, raisedMicros, refundView, selectRefunds, visibleTo } from "./view.js";
@@ -45,8 +46,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     const found = await whoseRefund(of);
     if (!found) return problem(c, 404, "not-found");
     const { customerId, branchId } = found;
-    const target = { refundOf: of.kind, customerId, ...(branchId ? { branchId } : {}) };
-    if (!can(actor, "refund.raise", target).ok) return problem(c, 403, "forbidden");
+    if (!can(actor, "refund.raise", raiseTarget(of, found)).ok) return problem(c, 403, "forbidden");
 
     const record = actorAudit(c, audit, { branchId, customerId });
     let id = "";

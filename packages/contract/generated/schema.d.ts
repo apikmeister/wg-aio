@@ -14465,7 +14465,21 @@ export interface components {
                 id: string;
                 name: string;
             };
+            refund: components["schemas"]["RefundRaiseState"];
         };
+        /** @description Refunding the sale; null when the actor can't raise one */
+        RefundRaiseState: {
+            /** @description Money paid less what's been refunded: the most a request can ask for */
+            leftSen: number;
+            /** @description The request waiting for the Owner, if there is one */
+            open: {
+                /** Format: uuid */
+                id: string;
+                amountSen: number;
+            } | null;
+            /** @description Whether the signed-in Login may raise one on it now */
+            canRaise: boolean;
+        } | null;
         ManagerApprovalBody: {
             /** Format: uuid */
             approverLoginId: string;
@@ -14625,6 +14639,8 @@ export interface components {
             refunds: components["schemas"]["RefundPayment"][];
             /** @description Taken back once approved; 0 until then */
             pointsClawedBack: number;
+            /** @description Spent Points given back by a full refund once approved; 0 otherwise */
+            pointsReturned: number;
             /** @description Whether the signed-in Login may approve it now */
             canApprove: boolean;
             /** @description Whether the signed-in Login may reject it now */
@@ -14991,6 +15007,7 @@ export interface components {
                 voidPayment: boolean;
                 collect: boolean;
             };
+            refund: components["schemas"]["RefundRaiseState"] & unknown;
         };
         StaffJobEvent: {
             /** @enum {string} */
