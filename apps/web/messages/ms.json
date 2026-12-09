@@ -2282,12 +2282,7 @@
     },
     "credits": {
       "title": "Kredit foto",
-      "list": "Kredit",
-      "photos": "Foto",
-      "hero": "Foto laman utama",
-      "heroNone": "Belum ada. Ruang ini kekal kosong sehingga foto sebenar WG Detailing dipilih, dan ia dikreditkan di sini.",
-      "type": "Fon",
-      "typeBody": "Archivo dan Noto Sans SC, di bawah SIL Open Font License."
+      "list": "Kredit"
     }
   },
   "roadmap": {

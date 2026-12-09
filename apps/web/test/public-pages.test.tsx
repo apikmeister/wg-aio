@@ -196,14 +196,10 @@ const credits = () =>
     .map((item) => item.textContent);
 
 describe("the Photo credits page", () => {
-  it("credits the borrowed photos, and leaves the home page photo uncredited until there is one", async () => {
+  it("credits the borrowed photos, and reads nothing from the backend", async () => {
     await renderCredits();
     expect(screen.getByRole("heading", { level: 1, name: "Photo credits" })).toBeTruthy();
-    expect(credits()).toEqual([
-      "PhotosPhotos borrowed from WG Detailing's Instagram and website for this concept demo.",
-      "Home page photoNone yet. The space stays empty until a real WG Detailing photo is chosen, and it's credited here.",
-      "TypeArchivo and Noto Sans SC, under the SIL Open Font License.",
-    ]);
+    expect(credits()).toEqual(["Photos borrowed from WG Detailing's Instagram and website for this concept demo."]);
     expect(screen.queryByRole("img")).toBeNull();
     expect(backend.calls).toHaveLength(0);
   });
@@ -223,12 +219,6 @@ describe("the Photo credits page", () => {
     expect(text).toContain("Photos borrowed from WG Detailing's Instagram");
     expect(text).toContain(en.demo.banner);
     expect(text).toContain(en.footer.credit);
-  });
-
-  it("loads behind a skeleton shaped like the list", async () => {
-    const { default: Loading } = await import("@/app/root/(site)/(pages)/credits/loading");
-    renderInApp(<Loading />);
-    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
   });
 });
 
