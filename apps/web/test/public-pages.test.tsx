@@ -1,82 +1,24 @@
 // @vitest-environment jsdom
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { createTranslator } from "next-intl";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import en from "@/messages/en.json";
-import ms from "@/messages/ms.json";
-import zhCN from "@/messages/zh-CN.json";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { request, resetRequest, router } from "./support/public-request";
+import type { Locale } from "./support/public-request";
 import { LISTING, LISTINGS_BODY, termsBody } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
-type Locale = "en" | "ms" | "zh-CN";
-const MESSAGES = { en, ms, "zh-CN": zhCN };
-
-const request = vi.hoisted(() => ({ locale: "en" as "en" | "ms" | "zh-CN", cookies: {} as Record<string, string> }));
-vi.mock("next/headers", () => ({
-  headers: async () => ({
-    get: (name: string) => ({ "x-wg-client-ip": "203.0.113.7", "x-wg-site": "root" })[name] ?? null,
-  }),
-  cookies: async () => ({
-    get: (name: string) => (name in request.cookies ? { name, value: request.cookies[name] } : undefined),
-    has: (name: string) => name in request.cookies,
-  }),
-}));
-vi.mock("next-intl/server", () => ({
-  getLocale: async () => request.locale,
-  getTranslations: async (namespace?: string) =>
-    createTranslator({
-      locale: request.locale,
-      messages: MESSAGES[request.locale],
-      ...(namespace ? { namespace: namespace as "public" } : {}),
-    }),
-}));
-
-// the framework's data cache, kept for the life of a test
-const dataCache = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("next/cache", () => ({
-  unstable_cache:
-    <A extends unknown[], R>(fn: (...args: A) => Promise<R>, keyParts: string[] = []) =>
-    async (...args: A) => {
-      const key = JSON.stringify([keyParts, args]);
-      if (!dataCache.has(key)) dataCache.set(key, await fn(...args));
-      return dataCache.get(key) as R;
-    },
-}));
-
-vi.mock("next/font/google", () => ({
-  Archivo: () => ({ variable: "font-archivo" }),
-  Noto_Sans_SC: () => ({ variable: "font-noto" }),
-}));
-// the root layout's provider takes the request's language, as next-intl's plugin would give it
-vi.mock("next-intl", async (original) => {
-  const real = await original<typeof import("next-intl")>();
-  return {
-    ...real,
-    NextIntlClientProvider: ({ children, ...props }: ComponentProps<typeof real.NextIntlClientProvider>) => (
-      <real.NextIntlClientProvider locale={request.locale} messages={MESSAGES[request.locale]} {...props}>
-        {children}
-      </real.NextIntlClientProvider>
-    ),
-  };
-});
-
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  usePathname: () => "/",
-  notFound: () => {
-    throw new Error("not found");
-  },
-  redirect: () => {
-    throw new Error("redirect");
-  },
-}));
+const stubs = vi.hoisted(() => () => import("./support/public-request"));
+vi.mock("next/headers", async () => (await stubs()).nextHeaders());
+vi.mock("next-intl/server", async () => (await stubs()).nextIntlServer(await vi.importActual("next-intl")));
+vi.mock("next-intl", async (original) => (await stubs()).nextIntl(await original()));
+vi.mock("next/cache", async () => (await stubs()).nextCache());
+vi.mock("next/navigation", async () => (await stubs()).nextNavigation());
+vi.mock("next/font/google", async () => (await stubs()).nextFonts());
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -92,9 +34,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   backend.reset();
-  dataCache.clear();
-  request.cookies = {};
-  request.locale = "en";
+  resetRequest();
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url, DEMO_MODE: "true" });
   backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
@@ -173,8 +113,8 @@ describe("the Booking Terms page", () => {
     const { default: BookingTermsPage } = await import("@/app/root/(site)/(pages)/booking-terms/page");
     const text = await servedPage(BookingTermsPage);
     expect(text).toContain("Version 2");
-    expect(text).toContain(en.demo.banner);
-    expect(text).toContain(en.footer.credit);
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
   });
 
   it("loads behind a skeleton shaped like the terms", async () => {
@@ -217,8 +157,8 @@ describe("the Photo credits page", () => {
     const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
     const text = await servedPage(async () => <CreditsPage />);
     expect(text).toContain("Photos borrowed from WG Detailing's Instagram");
-    expect(text).toContain(en.demo.banner);
-    expect(text).toContain(en.footer.credit);
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
   });
 });
 
@@ -313,21 +253,21 @@ describe("the Listing page", () => {
   });
 
   it.each([
-    ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik."],
-    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。"],
-  ] as const)("reads in %s", async (locale, status, buyers) => {
+    ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.", "Tanya tentang kereta ini"],
+    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "咨询这辆车"],
+  ] as const)("reads in %s", async (locale, status, buyers, ask) => {
     await renderListing(LISTING.civic, locale);
     expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
     expect(screen.getByText(status)).toBeTruthy();
     expect(screen.getByText(buyers)).toBeTruthy();
-    expect(screen.getByRole("form", { name: MESSAGES[locale].public.showroom.ask })).toBeTruthy();
+    expect(screen.getByRole("form", { name: ask })).toBeTruthy();
   });
 
   it("carries the Demo banner and the credit line", async () => {
     const text = await servedPage(() => listingRoute(LISTING.civic));
     expect(text).toContain("2022 Honda Civic 1.5 RS");
-    expect(text).toContain(en.demo.banner);
-    expect(text).toContain(en.footer.credit);
+    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
+    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
   });
 
   it("loads behind a skeleton shaped like the car", async () => {
