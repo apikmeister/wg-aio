@@ -2523,7 +2523,8 @@
       "publishedBody": "Bookings made from now on accept it. Bookings already made keep the version they accepted.",
       "problems": {
         "conflict": "Someone published a new version first. It's in the list now: check it, then publish yours again."
-      }
+      },
+      "bodyTooLong": "Keep the terms to {max} characters or fewer."
     },
     "club": {
       "title": "WG Club numbers",

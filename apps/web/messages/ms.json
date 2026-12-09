@@ -2524,7 +2524,8 @@
       "publishedBody": "Tempahan yang dibuat mulai sekarang menerimanya. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
       "problems": {
         "conflict": "Ada orang lain menerbitkan versi baharu dahulu. Ia kini dalam senarai: semaknya, kemudian terbitkan versi anda sekali lagi."
-      }
+      },
+      "bodyTooLong": "Hadkan terma kepada {max} aksara atau kurang."
     },
     "club": {
       "title": "Nombor WG Club",

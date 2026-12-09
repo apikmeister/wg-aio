@@ -216,6 +216,27 @@ describe("Booking Terms settings", () => {
     expect(within(form).getByRole("textbox", { name: "Terms in English" }).getAttribute("aria-invalid")).toBeNull();
   });
 
+  it("caps each language at the contract's length and says so when the server finds one too long", async () => {
+    backend.on("POST /api/admin/auth/reauth", { status: 204 });
+    backend.on(
+      "POST /api/admin/settings/booking-terms",
+      problemReply("validation", 400, { errors: [{ path: "body.zh-CN", message: "Too big" }] }),
+    );
+    renderInApp(<BookingTermsSettings />);
+    const form = await publishForm();
+
+    for (const label of ["Terms in English", "Terms in Bahasa Melayu", "Terms in 中文"]) {
+      expect(within(form).getByRole("textbox", { name: label }).getAttribute("maxlength")).toBe("5000");
+    }
+    fill(form, "Terms in 中文", "条款".repeat(40));
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
+
+    expect(await within(form).findByText("Keep the terms to 5,000 characters or fewer.")).toBeTruthy();
+    expect(within(form).queryByText("Write the terms in this language.")).toBeNull();
+    expect(within(form).getByRole("textbox", { name: "Terms in 中文" }).getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("offers the first version when there are none yet", async () => {
     serve([]);
     backend.on("POST /api/admin/auth/reauth", { status: 204 });
