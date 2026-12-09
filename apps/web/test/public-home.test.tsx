@@ -44,6 +44,8 @@ let backend: FakeBackend;
 beforeAll(async () => {
   backend = await startFakeBackend();
   sendBrowserCallsTo(backend.url);
+  // HeroUI is slow to load the first time
+  await import("@/app/root/(site)/page");
 }, 60_000);
 afterAll(async () => {
   sendBrowserCallsTo(null);
