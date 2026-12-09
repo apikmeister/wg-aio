@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CarDetails, StatusDot } from "@/components/public/listing";
+import { ListingDetails, StatusDot } from "@/components/public/listing";
 import { ProblemState } from "@/components/problem-state";
 import type { Loaded, PublicListing } from "@/lib/public-site";
 
@@ -23,7 +23,7 @@ export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
             <StatusDot status={car.status} />
             <h1 className="wg-display text-3xl font-semibold text-balance">{car.title}</h1>
           </div>
-          <CarDetails car={car} />
+          <ListingDetails car={car} />
         </>
       ) : (
         <ProblemState error={listing.problem} onRetry={() => router.refresh()} />

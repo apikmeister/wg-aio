@@ -6,7 +6,7 @@ import { Button, Drawer, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CarDetails, CarPhoto, StatusDot } from "@/components/public/listing";
+import { CarPhoto, ListingDetails, StatusDot } from "@/components/public/listing";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { formatCount, formatPrice } from "@/lib/format";
@@ -131,7 +131,7 @@ function CarDrawer({ car, onClose }: { car: PublicListing; onClose: () => void }
             </Link>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-4 pb-6">
-            <CarDetails car={car} />
+            <ListingDetails car={car} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>

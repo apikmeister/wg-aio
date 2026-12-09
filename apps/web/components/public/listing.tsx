@@ -35,7 +35,7 @@ export function CarPhoto({ car, alt, blank }: { car: PublicListing; alt: string;
 }
 
 // what the Listing drawer and the Listing page both show under the title
-export function CarDetails({ car }: { car: PublicListing }) {
+export function ListingDetails({ car }: { car: PublicListing }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   return (

@@ -17,7 +17,7 @@ async function hasTheDemoChrome(page: Page) {
   await expect(page.getByRole("contentinfo").getByText(CREDIT)).toBeVisible();
 }
 
-async function carsOnTheSite(page: Page) {
+async function listingsOnTheSite(page: Page) {
   const { body } = await readFromPage<Listings>(page, root("/api/public/listings"));
   return body.listings;
 }
@@ -66,7 +66,7 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
   const camryPage = page.url();
 
   // a sold car is shown, with nothing to ask
-  const sold = (await carsOnTheSite(page)).find((l) => l.status === "sold")!;
+  const sold = (await listingsOnTheSite(page)).find((l) => l.status === "sold")!;
   await page.goto(root(`/cars/${sold.id}`));
   await expect(page.getByRole("heading", { level: 1, name: sold.title })).toBeVisible();
   await expect(page.getByRole("main").getByText("Sold", { exact: true })).toBeVisible();
@@ -91,7 +91,7 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
 
 test("the public pages fit a phone in dark mode", async ({ browser }) => {
   const page = await demoHub(browser, PHONE);
-  const [car] = await carsOnTheSite(page);
+  const [car] = await listingsOnTheSite(page);
 
   await page.goto(root("/booking-terms"));
   await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();

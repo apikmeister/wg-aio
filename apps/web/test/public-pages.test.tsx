@@ -239,14 +239,14 @@ const listingsById = () =>
     return car ? { status: 200, body: car } : problemReply("not-found", 404);
   });
 
-const carPage = async (id: string) => {
-  const { default: ListingPage } = await import("@/app/root/(site)/(pages)/cars/[id]/page");
-  return ListingPage({ params: Promise.resolve({ id }) });
+const listingRoute = async (id: string) => {
+  const { default: ListingRoute } = await import("@/app/root/(site)/(pages)/cars/[id]/page");
+  return ListingRoute({ params: Promise.resolve({ id }) });
 };
 
-async function renderCar(id: string, locale: Locale = "en") {
+async function renderListing(id: string, locale: Locale = "en") {
   request.locale = locale;
-  return renderInApp(await carPage(id), locale);
+  return renderInApp(await listingRoute(id), locale);
 }
 
 const DRAFT = "0193b6c0-0000-7000-8000-000000008999";
@@ -255,7 +255,7 @@ describe("the Listing page", () => {
   beforeEach(listingsById);
 
   it("shows what the Listing drawer shows: status, title, photo, price, details and the Enquiry form", async () => {
-    await renderCar(LISTING.c200);
+    await renderListing(LISTING.c200);
     const main = screen.getByRole("main");
     expect(within(main).getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
     expect(within(main).getByText("Available")).toBeTruthy();
@@ -276,7 +276,7 @@ describe("the Listing page", () => {
 
   it("sends an Enquiry from the page, leaving the checks to the server", async () => {
     backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
-    await renderCar(LISTING.civic);
+    await renderListing(LISTING.civic);
     const form = screen.getByRole("form", { name: "Ask about this car" });
     fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
     fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
@@ -290,32 +290,32 @@ describe("the Listing page", () => {
   });
 
   it("has no Enquiry form for a sold car", async () => {
-    await renderCar(LISTING.alphard);
+    await renderListing(LISTING.alphard);
     expect(screen.getByRole("heading", { level: 1, name: "2021 Toyota Alphard 2.5 SC" })).toBeTruthy();
     expect(screen.getByText("Sold")).toBeTruthy();
     expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("is not found for a draft or unknown Listing", async () => {
-    await expect(carPage(DRAFT)).rejects.toThrow("not found");
+    await expect(listingRoute(DRAFT)).rejects.toThrow("not found");
     expect(backend.callsTo("GET /api/public/listings/{id}")).toHaveLength(1);
   });
 
   it("is not found, without asking the backend, when the address isn't a Listing id", async () => {
-    await expect(carPage("not-a-car")).rejects.toThrow("not found");
+    await expect(listingRoute("not-a-car")).rejects.toThrow("not found");
     expect(backend.calls).toHaveLength(0);
   });
 
   it("passes the visitor's Demo Mode access on and nothing else from their cookies", async () => {
     request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
-    await renderCar(LISTING.civic);
+    await renderListing(LISTING.civic);
     const [read] = backend.callsTo("GET /api/public/listings/{id}");
     expect(read?.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
   it("shows the problem with its trace and a retry when the car can't be read", async () => {
     backend.on("GET /api/public/listings/{id}", problemReply("internal", 500));
-    await renderCar(LISTING.civic);
+    await renderListing(LISTING.civic);
     const alert = screen.getByRole("alert");
     expect(within(alert).getByText("Something went wrong on our side.")).toBeTruthy();
     expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
@@ -327,7 +327,7 @@ describe("the Listing page", () => {
     ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik."],
     ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。"],
   ] as const)("reads in %s", async (locale, status, buyers) => {
-    await renderCar(LISTING.civic, locale);
+    await renderListing(LISTING.civic, locale);
     expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
     expect(screen.getByText(status)).toBeTruthy();
     expect(screen.getByText(buyers)).toBeTruthy();
@@ -335,7 +335,7 @@ describe("the Listing page", () => {
   });
 
   it("carries the Demo banner and the credit line", async () => {
-    const text = await servedPage(() => carPage(LISTING.civic));
+    const text = await servedPage(() => listingRoute(LISTING.civic));
     expect(text).toContain("2022 Honda Civic 1.5 RS");
     expect(text).toContain(en.demo.banner);
     expect(text).toContain(en.footer.credit);

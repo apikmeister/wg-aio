@@ -23,6 +23,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: listing.data?.title ?? (await getTranslations("public.showroom"))("title") };
 }
 
-export default async function CarPage(props: Props) {
+export default async function ListingRoute(props: Props) {
   return <ListingPage listing={await load(props)} />;
 }
