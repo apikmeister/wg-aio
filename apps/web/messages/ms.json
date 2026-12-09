@@ -258,9 +258,9 @@
       "getRewards": "Tebus Ganjaran",
       "vouchers": "Baucar anda",
       "profile": "Profil",
-      "inviteTitle": "Rujukan",
-      "inviteBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
-      "invite": "Kongsi kod anda"
+      "referralTitle": "Rujukan",
+      "referralBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
+      "referralLink": "Kongsi kod anda"
     },
     "points": {
       "title": "Mata",

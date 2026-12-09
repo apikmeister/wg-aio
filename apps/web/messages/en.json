@@ -257,9 +257,9 @@
       "getRewards": "Spend on Rewards",
       "vouchers": "Your Vouchers",
       "profile": "Profile",
-      "inviteTitle": "Referrals",
-      "inviteBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
-      "invite": "Share your code"
+      "referralTitle": "Referrals",
+      "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
+      "referralLink": "Share your code"
     },
     "points": {
       "title": "Points",

@@ -258,9 +258,9 @@
       "getRewards": "兑换奖励",
       "vouchers": "我的优惠券",
       "profile": "个人资料",
-      "inviteTitle": "推荐",
-      "inviteBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
-      "invite": "分享你的推荐码"
+      "referralTitle": "推荐",
+      "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
+      "referralLink": "分享你的推荐码"
     },
     "points": {
       "title": "积分",

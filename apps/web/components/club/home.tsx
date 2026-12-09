@@ -48,7 +48,7 @@ export function MemberHome() {
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
       </Section>
-      <InviteCard />
+      <ReferralCard />
       <div className="self-start">
         <SignOutButton site="club" />
       </div>
@@ -56,14 +56,14 @@ export function MemberHome() {
   );
 }
 
-function InviteCard() {
+function ReferralCard() {
   const t = useTranslations("club.home");
   return (
     <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
-      <p className="font-semibold">{t("inviteTitle")}</p>
-      <p className="text-sm text-muted">{t("inviteBody")}</p>
+      <p className="font-semibold">{t("referralTitle")}</p>
+      <p className="text-sm text-muted">{t("referralBody")}</p>
       <Link href="/referral" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-        {t("invite")}
+        {t("referralLink")}
       </Link>
     </div>
   );
