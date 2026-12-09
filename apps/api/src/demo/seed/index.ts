@@ -12,8 +12,8 @@ export type { Rows } from "./rows.js";
 const EXPIRED_SHARE = 0.03;
 
 // every row Reset demo loads; the same input always gives the same rows
-export function buildSeed(opts: { passwordHash: string }) {
-  const b = createBuilder({ now: STORY_START, passwordHash: opts.passwordHash });
+export function buildSeed(opts: { passwordHash: string; authSecret: string }) {
+  const b = createBuilder({ now: STORY_START, passwordHash: opts.passwordHash, authSecret: opts.authSecret });
   addCatalogue(b.rows);
   for (const p of STAFF) {
     b.addStaff({

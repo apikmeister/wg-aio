@@ -71,6 +71,7 @@ beforeAll(async () => {
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => t.now(),
   });
   root = await enter(t, "root");

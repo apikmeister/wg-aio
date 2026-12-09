@@ -30,6 +30,7 @@ beforeAll(async () => {
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => t.now(),
   });
   const result = await reset({ clientIp: "203.0.113.7" });

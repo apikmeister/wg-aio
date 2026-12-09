@@ -23,6 +23,7 @@ beforeAll(async () => {
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => t.now(),
   });
   expect((await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" } })).status).toBe(200);

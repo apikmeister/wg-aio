@@ -52,7 +52,7 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
       (tx) =>
         recordSale(
           tx,
-          { outbox, audit, clubOrigin: config.origins.club },
+          { outbox, audit, clubOrigin: config.origins.club, authSecret: config.authSecret },
           { ...choice, payments, actorId, now, record },
         ),
       "listing-not-available",

@@ -4,7 +4,7 @@ import type { BranchCode, ServiceCode, Size } from "./catalogue.js";
 import type { Builder, Customer, VisitPlan, Vehicle } from "./builder.js";
 import { CUSTOMER_PERSONAS, personaCustomerId, personaLoginId, staffId } from "./people.js";
 import type { CustomerPersona } from "./people.js";
-import { addMonths, at, dayOf, plus, seedHash, seedId } from "./util.js";
+import { addMonths, at, dayOf, plus, seedId } from "./util.js";
 
 export const STORY_DAY = "2026-12-12";
 export const STORY_START = at(STORY_DAY, "08:00");
@@ -238,7 +238,7 @@ export function addStory(b: Builder) {
     kind: "reward",
     covers: { valueSen: 50000 },
     pointsSpent: 10000,
-    tokenHash: seedHash("voucher:lim-car500"),
+    tokenHash: b.voucherHash(limVoucher),
     expiresAt: addMonths(redeemed, 6),
     status: "active",
   });
@@ -722,7 +722,7 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
       covers: { serviceId: serviceId("ceramic_coating") },
       issuedForCarSaleId: saleId,
       pointsSpent: 0,
-      tokenHash: seedHash(`voucher:welcome:${key}`),
+      tokenHash: b.voucherHash(welcome),
       expiresAt: addMonths(soldAt, 6),
       status: voucherStatus,
     });

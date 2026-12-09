@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import QRCode from "qrcode";
 import type { z } from "zod";
@@ -42,20 +42,10 @@ type Row = Awaited<ReturnType<typeof selectVouchers>>[number];
 const byExpiry = (a: Row, b: Row) => a.v.expiresAt.getTime() - b.v.expiresAt.getTime() || a.v.id.localeCompare(b.v.id);
 
 // usable ones first, soonest expiry first, then the rest latest first
-export async function wallet(db: Pick<Db, "select" | "update">, secret: string, customerId: string, now: Date) {
+export async function wallet(db: Reader, secret: string, customerId: string, now: Date) {
   const rows = await selectVouchers(db, eq(voucher.customerId, customerId));
   const open = rows.filter((r) => usable(r.v, now)).sort(byExpiry);
   const closed = rows.filter((r) => !usable(r.v, now)).sort((a, b) => byExpiry(b, a));
-  // Vouchers given before the QR was drawn this way get its hash the first time they're shown
-  for (const { v } of open) {
-    const hash = voucherTokenHash(secret, v.id);
-    if (!hash.equals(v.tokenHash)) {
-      await db
-        .update(voucher)
-        .set({ tokenHash: hash })
-        .where(and(eq(voucher.id, v.id), eq(voucher.status, "active")));
-    }
-  }
   return Promise.all([...open, ...closed].map((r) => voucherView(r, secret, now)));
 }
 

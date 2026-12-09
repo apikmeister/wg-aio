@@ -30,6 +30,7 @@ beforeAll(async () => {
     databaseUrl: pg.resetUrl,
     personaPassword: DEMO.personaPassword,
     ipSalt: config.ipHashSalt,
+    authSecret: config.authSecret,
     realNow: () => t.now(),
   });
   const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" } });

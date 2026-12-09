@@ -1,34 +1,23 @@
 import { eq } from "drizzle-orm";
-import jsQRModule from "jsqr";
-import sharp from "sharp";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { ClubRewards, ClubVouchers, RewardRedeemed, VoucherCancelled } from "@wg/contract";
-import { hashPassword } from "../src/auth/password.js";
-import { sha256 } from "../src/auth/tokens.js";
 import * as s from "../src/db/schema/index.js";
 import { authApp, json, overHttp, signInByOtp } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
-import { billingWorld, myt, NOW, problemType } from "./billing.js";
+import { billingWorld, myt, NOW, PIN, problemType } from "./billing.js";
 import type { Who } from "./billing.js";
 import { useDb } from "./db.js";
-
-// jsqr ships CommonJS typed as an ES default export
-const jsQR = jsQRModule as unknown as typeof jsQRModule.default;
+import { scanQr } from "./qr.js";
 
 const pg = useDb();
 const t = authApp(pg);
-const { ids, SERVICE, staff, ownManager, makeClubCustomer, giveLots, lockedRace } = billingWorld(pg, t);
+const { ids, SERVICE, staff, ownManager, makeClubCustomer, makeJob, giveLots, setManagerPins, lockedRace } =
+  billingWorld(pg, t);
 const { pointsOf, tierOf } = overHttp(t);
 
-const PIN = "111111";
-beforeAll(async () => {
-  const pinHash = await hashPassword(PIN);
-  for (const who of [staff.manager, staff.owner, staff.otherManager, ownManager]) {
-    await pg.db.update(s.login).set({ pinHash }).where(eq(s.login.id, who.id));
-  }
-});
+beforeAll(setManagerPins);
 
 type Site = "root" | "club" | "admin";
 type Rewards = z.infer<typeof ClubRewards>;
@@ -149,17 +138,45 @@ const welcomeFor = (customerId: string, expires = "2027-01-20 12:00") =>
     expiresAt: new Date(myt(expires)),
   });
 
-// renders the SVG and reads the QR back, the way the counter's scanner would
-async function scan(svg: string) {
-  const { data, info } = await sharp(Buffer.from(svg))
-    .resize(400, 400)
-    .flatten({ background: "#fff" })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const found = jsQR(new Uint8ClampedArray(data), info.width, info.height);
-  if (!found) throw new Error("no QR in the SVG");
-  return found.data;
+// Front Desk scans a QR at a Ready Job's counter; the Voucher it finds, if it fits the bill
+async function counterScan(jobId: string, voucherToken: string) {
+  const res = await t.post("admin", `/api/admin/jobs/${jobId}/voucher-scan`, {
+    cookie: staff.desk.cookie,
+    body: { voucherToken },
+  });
+  return { status: res.status, id: res.status === 200 ? (await json<{ id: string }>(res)).id : undefined };
+}
+
+// Sales sells a made-up Stock car to the Customer, paid in full by bank transfer
+async function sellCar(buyerCustomerId: string) {
+  const [car] = await pg.db
+    .insert(s.vehicle)
+    .values({ make: "Perodua", model: "Ativa", year: 2023, colour: "White", sizeClass: "M", isStock: true })
+    .returning();
+  const [listing] = await pg.db
+    .insert(s.listing)
+    .values({
+      vehicleId: car!.id,
+      priceSen: 7_000_000,
+      description: { en: "2023 Perodua Ativa, White." },
+      body: "SUV",
+      transmission: "Automatic",
+      mileageKm: 21000,
+      status: "available",
+      published: true,
+    })
+    .returning();
+  const res = await t.post("admin", "/api/admin/showroom/sales", {
+    cookie: staff.sales.cookie,
+    body: {
+      listingId: listing!.id,
+      buyerCustomerId,
+      points: 0,
+      payments: [{ method: "bank_transfer", amountSen: 7_000_000, reference: "TT-ATIVA-1" }],
+    },
+  });
+  expect(res.status).toBe(201);
+  return json<{ welcomeVoucher: { id: string } }>(res);
 }
 
 describe("the Rewards catalogue", () => {
@@ -322,25 +339,29 @@ describe("the Voucher wallet", () => {
     expect(await walletOf(await makeClubCustomer())).toEqual([]);
   });
 
-  it("draws a QR holding an opaque token, the same on every fetch, that is kept only as a hash", async () => {
+  it("draws a QR holding an opaque token, the same on every fetch, that the counter scans to that Voucher", async () => {
     const m = await makeClubCustomer();
     await giveLots(m.customerId, [{ points: 400, expires: "2028-06-01" }]);
-    const redeemed = await json<Redeemed>(await redeem(REWARD.detailing20, m));
-    const welcome = await welcomeFor(m.customerId);
+    const redeemed = (await json<Redeemed>(await redeem(REWARD.detailing20, m))).voucher;
+    const job = await makeJob({ customerId: m.customerId, step: "ready" });
 
-    const first = await walletOf(m);
-    const again = await walletOf(m);
-    for (const id of [redeemed.voucher.id, welcome.id]) {
-      const token = await scan(first.find((v) => v.id === id)!.qrSvg!);
-      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(token).not.toContain(id);
-      expect(await scan(again.find((v) => v.id === id)!.qrSvg!)).toBe(token);
-      const [row] = await pg.db.select().from(s.voucher).where(eq(s.voucher.id, id));
-      expect(row!.tokenHash.equals(sha256(token))).toBe(true);
-    }
-    // the QR given when it was redeemed is the same one
-    const inWallet = first.find((v) => v.id === redeemed.voucher.id)!;
-    expect(await scan(redeemed.voucher.qrSvg!)).toBe(await scan(inWallet.qrSvg!));
+    const token = await scanQr(redeemed.qrSvg!);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(token).not.toContain(redeemed.id);
+    const [shown] = await walletOf(m);
+    expect(await scanQr(shown!.qrSvg!)).toBe(token);
+    expect(await counterScan(job.id, token)).toEqual({ status: 200, id: redeemed.id });
+    expect(await counterScan(job.id, `${token.slice(0, -1)}x`)).toEqual({ status: 422, id: undefined });
+  });
+
+  it("gives a car buyer's welcome Voucher a QR the counter takes", async () => {
+    const m = await makeClubCustomer();
+    const sold = await sellCar(m.customerId);
+    const job = await makeJob({ customerId: m.customerId, step: "ready" });
+
+    const [welcome] = await walletOf(m);
+    expect(welcome).toMatchObject({ id: sold.welcomeVoucher.id, kind: "welcome_ceramic", status: "active" });
+    expect(await counterScan(job.id, await scanQr(welcome!.qrSvg!))).toEqual({ status: 200, id: welcome!.id });
   });
 });
 

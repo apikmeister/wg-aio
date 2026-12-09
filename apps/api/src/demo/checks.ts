@@ -34,7 +34,8 @@ import { seedId } from "./seed/util.js";
 
 type Query = Pick<Client, "query">;
 // a failed check says what it found
-type Check = { name: string; run?: (q: Query, now: Date) => Promise<string | undefined> };
+// the auth secret derives the QR token hash of any Voucher a check issues
+type Check = { name: string; run?: (q: Query, now: Date, authSecret: string) => Promise<string | undefined> };
 
 const one = async <T>(q: Query, sql: string, params: unknown[] = []) => (await q.query(sql, params)).rows[0] as T;
 
@@ -261,7 +262,7 @@ export const SEED_CHECKS: Check[] = [
   },
   {
     name: "Tan's C200",
-    run: (q, now) =>
+    run: (q, now, authSecret) =>
       throwaway(q, "tan_c200", async (db) => {
         const tan = persona("tan");
         const [buyer] = await db
@@ -273,7 +274,7 @@ export const SEED_CHECKS: Check[] = [
         try {
           const sold = await recordSale(
             db,
-            { outbox: outboxAt(db, now), audit, clubOrigin: "https://club.invalid" },
+            { outbox: outboxAt(db, now), audit, clubOrigin: "https://club.invalid", authSecret },
             {
               listingId: seedId("listing:c200"),
               buyerCustomerId: buyer!.id,
@@ -550,7 +551,7 @@ async function jobMix(q: Query, from: Date, to: Date) {
 
 const round = (x: number) => (Number.isInteger(x) ? x : Math.round(x * 1000) / 1000);
 
-export async function runSeedChecks(q: Query, now: Date) {
+export async function runSeedChecks(q: Query, now: Date, authSecret: string) {
   // read-only, but run on a throwaway copy of the state all the same
   await q.query("SAVEPOINT seed_checks");
   try {
@@ -560,7 +561,7 @@ export async function runSeedChecks(q: Query, now: Date) {
         results.push({ name: check.name, status: "not-built-yet" });
         continue;
       }
-      const problem = await check.run(q, now);
+      const problem = await check.run(q, now, authSecret);
       if (problem) return { ok: false as const, failedCheck: check.name, detail: problem };
       results.push({ name: check.name, status: "passed" });
     }

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { v7 } from "uuid";
 import type { AuditWriter } from "../audit.js";
-import { sha256, newToken } from "../auth/tokens.js";
+import { voucherTokenHash } from "../club/vouchers.js";
 import { earnOnCarSale } from "../club/earn.js";
 import { lockCustomer } from "../customers.js";
 import type { Db } from "../db/client.js";
@@ -89,7 +89,7 @@ export async function priceSale(db: Reader, choice: SaleChoice, now: Date) {
   };
 }
 
-export type SaleDeps = { outbox: Outbox; audit: AuditWriter; clubOrigin: string };
+export type SaleDeps = { outbox: Outbox; audit: AuditWriter; clubOrigin: string; authSecret: string };
 // record is the audit about the buyer
 type Selling = SaleChoice & Acting & { payments: CarPayment[] };
 
@@ -238,16 +238,18 @@ export async function recordSale(tx: Writer, deps: SaleDeps, sale: Selling) {
 
   const { "voucher.months": months } = await numberSettings(tx, ["voucher.months"]);
   const [coating] = await tx.select({ id: service.id }).from(service).where(eq(service.code, "ceramic_coating"));
+  const welcomeId = v7();
   const [welcome] = await tx
     .insert(voucher)
     .values({
+      id: welcomeId,
       customerId: buyer.id,
       companyId: await companyIdByCode(tx, "wg_detailing"),
       kind: "welcome_ceramic",
       covers: { serviceId: coating!.id },
       issuedForCarSaleId: saleId,
       pointsSpent: 0,
-      tokenHash: sha256(newToken()),
+      tokenHash: voucherTokenHash(deps.authSecret, welcomeId),
       expiresAt: addMonths(now, months),
       status: "active",
     })
