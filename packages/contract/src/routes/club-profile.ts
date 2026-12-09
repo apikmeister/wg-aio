@@ -1,7 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { LANGUAGES } from "../enums.js";
+import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { customerRefusals, Myt } from "../shared.js";
+import { customerRefusals, IdParams, Myt } from "../shared.js";
 import { Email, Me, Phone } from "./auth.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -59,4 +60,16 @@ export const clubProfileUpdateRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { body: jsonBody(ClubProfileBody) },
   responses: { 200: profileResponse, ...customerRefusals },
+});
+export const clubSessionRevokeRoute = createRoute({
+  method: "post",
+  path: "/api/club/profile/sessions/{id}/revoke",
+  summary: "End one of the signed-in Customer's own Member App sessions. Ending the current one signs out.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    204: { description: "Session ended" },
+    ...customerRefusals,
+    404: problemResponse("No such active session of this Login"),
+  },
 });

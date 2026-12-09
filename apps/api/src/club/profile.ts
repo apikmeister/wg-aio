@@ -1,12 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { eq } from "drizzle-orm";
-import { clubProfileRoute, clubProfileUpdateRoute } from "@wg/contract";
+import { clubProfileRoute, clubProfileUpdateRoute, clubSessionRevokeRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { meFor } from "../auth/logins.js";
 import { can } from "../auth/permissions.js";
-import { activeSessions } from "../auth/sessions.js";
+import { activeSessions, clearSessionCookie, revokeSessions } from "../auth/sessions.js";
 import type { Config } from "../config.js";
 import { customer, login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
@@ -78,5 +78,31 @@ export function memberProfileRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       );
     });
     return c.json(await profileOf(c), 200);
+  });
+
+  app.openapi(clubSessionRevokeRoute, async (c) => {
+    if (!mayEdit(c)) return problem(c, 404, "not-found");
+    const auth = c.get("auth");
+    const { id } = c.req.valid("param");
+    const now = clock.realNow();
+    // another Login's session, or one already over, looks the same as one that isn't there
+    const active = await activeSessions(db, auth.login.id, "club", now);
+    if (!active.some((s) => s.id === id)) return problem(c, 404, "not-found");
+    const count = await revokeSessions(db, auth.login.id, now, { site: "club", onlyId: id });
+    if (count === 0) return problem(c, 404, "not-found");
+
+    if (id === auth.sessionId) clearSessionCookie(c);
+    await audit.write(
+      {
+        action: "auth.sessions_revoked",
+        actorLoginId: auth.login.id,
+        customerId: memberCustomerId(c),
+        targetType: "session",
+        targetId: id,
+        after: { count, reason: "one_session" },
+      },
+      auditCtx(c),
+    );
+    return c.body(null, 204);
   });
 }

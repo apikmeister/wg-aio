@@ -1,7 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { AuditEntryView, ClubProfile } from "@wg/contract";
-import { authApp, json, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
+import {
+  authApp,
+  freshIp,
+  json,
+  latestCode,
+  makeStaff,
+  MINUTE,
+  sessionCookie,
+  signInByOtp,
+  signInStaff,
+} from "./auth-support.js";
 import { useDb } from "./db.js";
 
 const pg = useDb();
@@ -114,5 +124,79 @@ describe("the Member Profile", () => {
     expect((await update(m.cookie, { name: "Nobody" }, "admin")).status).toBe(403);
     expect((await t.get("club", "/api/club/profile", { cookie: owner })).status).toBe(401);
     expect((await update(owner, { name: "Nobody" })).status).toBe(401);
+  });
+});
+
+// the same Member signing in again on another device
+async function anotherSession(phone: string) {
+  t.advance(MINUTE);
+  const ip = freshIp();
+  await t.post("club", "/api/club/auth/otp", { body: { phone }, ip });
+  const res = await t.post("club", "/api/club/auth/verify", {
+    body: { phone, code: await latestCode(pg.db, phone) },
+    ip,
+    headers: { "user-agent": "Phone browser" },
+  });
+  expect(res.status).toBe(200);
+  return sessionCookie(res)!;
+}
+
+const revoke = (cookie: string | undefined, id: string, site: "club" | "admin" = "club") =>
+  t.post(site, `/api/club/profile/sessions/${id}/revoke`, { cookie });
+const signedIn = async (cookie: string) => (await t.get("club", "/api/club/auth/me", { cookie })).status;
+
+describe("the Member's sessions", () => {
+  it("lists every active Member App session, newest first, and ends one", async () => {
+    const m = await signInByOtp(t, pg.db);
+    const phone = await anotherSession(m.phone);
+    const [newest, oldest] = (await profileOf(m.cookie)).sessions;
+    expect([newest, oldest]).toMatchObject([
+      { device: "Phone browser", current: false },
+      { device: null, current: true },
+    ]);
+
+    expect((await revoke(m.cookie, newest!.id)).status).toBe(204);
+    expect(await signedIn(phone)).toBe(401);
+    expect(await signedIn(m.cookie)).toBe(200);
+    expect((await profileOf(m.cookie)).sessions.map((s) => s.id)).toEqual([oldest!.id]);
+    const [entry] = await auditOf(m.me.customerId!, "auth.sessions_revoked");
+    expect(entry).toMatchObject({
+      actor: { id: m.me.id },
+      target: { type: "session", id: newest!.id },
+      after: { count: 1, reason: "one_session" },
+    });
+  });
+
+  it("signs out when the current session is ended", async () => {
+    const m = await signInByOtp(t, pg.db);
+    const [current] = (await profileOf(m.cookie)).sessions;
+    const res = await revoke(m.cookie, current!.id);
+    expect(res.status).toBe(204);
+    expect(res.headers.get("set-cookie")).toMatch(/__Host-wg_session=;/);
+    expect(await signedIn(m.cookie)).toBe(401);
+  });
+
+  it("answers 404 for another Customer's session, an ended one, or one that isn't there", async () => {
+    const a = await signInByOtp(t, pg.db);
+    const b = await signInByOtp(t, pg.db);
+    const theirs = (await profileOf(b.cookie)).sessions[0]!.id;
+    expect((await revoke(a.cookie, theirs)).status).toBe(404);
+    expect(await signedIn(b.cookie)).toBe(200);
+
+    const extra = await anotherSession(a.phone);
+    const ended = (await profileOf(extra)).sessions.find((s) => s.current)!.id;
+    expect((await revoke(a.cookie, ended)).status).toBe(204);
+    expect((await revoke(a.cookie, ended)).status).toBe(404);
+    expect((await revoke(a.cookie, "0193b6c0-0000-7000-8000-000000000000")).status).toBe(404);
+    expect((await revoke(a.cookie, "not-a-session")).status).toBe(400);
+  });
+
+  it("is refused with no session, on the admin site, and to a Staff session", async () => {
+    const m = await signInByOtp(t, pg.db);
+    const id = (await profileOf(m.cookie)).sessions[0]!.id;
+    expect((await revoke(undefined, id)).status).toBe(401);
+    expect((await revoke(m.cookie, id, "admin")).status).toBe(403);
+    expect((await revoke(owner, id)).status).toBe(401);
+    expect(await signedIn(m.cookie)).toBe(200);
   });
 });
