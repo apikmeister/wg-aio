@@ -139,12 +139,17 @@ describe("Reset demo", () => {
     );
     expect(lots).toEqual([{ amount: 1050, remaining: 1050, status: "frozen" }]);
     const refunds = await q(
-      `SELECT r.status, r.amount_sen, (r.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date::text AS raised
+      `SELECT r.status, r.amount_sen, r.is_full, (r.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date::text AS raised,
+         (SELECT sum(p.amount_sen)::int FROM payment p WHERE p.status = 'succeeded'
+            AND ((p.job_id = j.id AND p.kind = 'balance') OR (p.booking_id = j.booking_id AND p.kind = 'deposit'))) AS paid
        FROM refund_request r JOIN job j ON j.id = r.job_id
        JOIN customer c ON c.id = j.customer_id WHERE c.phone = $1`,
       [FARAH],
     );
-    expect(refunds).toEqual([{ status: "open", amount_sen: 53000, raised: "2026-12-03" }]);
+    // the whole RM1,050 she paid, Deposit included
+    expect(refunds).toEqual([
+      { status: "open", amount_sen: 105000, is_full: true, raised: "2026-12-03", paid: 105000 },
+    ]);
   });
 
   it("leaves Bay G2 at Cheras free from 10:00 to 20:30", async () => {

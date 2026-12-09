@@ -244,7 +244,7 @@ export const SEED_CHECKS: Check[] = [
            (SELECT count(*)::int FROM points_lot l WHERE l.customer_id = c.id AND l.status = 'frozen'
               AND l.amount = 1050 AND l.remaining = 1050) AS frozen,
            (SELECT count(*)::int FROM refund_request r JOIN job j ON j.id = r.job_id
-              WHERE j.customer_id = c.id AND r.status = 'open') AS refunds
+              WHERE j.customer_id = c.id AND r.status = 'open' AND r.amount_sen = 105000 AND r.is_full) AS refunds
          FROM customer c WHERE c.phone = $1`,
         [FARAH],
       );

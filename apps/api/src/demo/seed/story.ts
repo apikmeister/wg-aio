@@ -305,8 +305,8 @@ export function addStory(b: Builder) {
       b.rows.refundRequest.push({
         id: seedId("refund:farah"),
         jobId: seedId(`job:${farahVisit.key}`),
-        amountSen: 53000,
-        isFull: false,
+        amountSen: 105000,
+        isFull: true,
         reason: "Coating haze on the bonnet and roof a few days after collection.",
         raisedByLoginId: staffId("siewling"),
         status: "open",
