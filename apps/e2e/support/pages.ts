@@ -8,6 +8,11 @@ export const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => 
   return value;
 };
 
+// a full URL on each site, e.g. club("/book")
+export const root = (path = "/") => `${origin("ORIGIN_ROOT")}${path}`;
+export const club = (path = "/") => `${origin("ORIGIN_CLUB")}${path}`;
+export const admin = (path = "/") => `${origin("ORIGIN_ADMIN")}${path}`;
+
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
 // the same calls the browser makes: from the page's own site, marked as ours

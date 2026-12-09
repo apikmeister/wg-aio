@@ -2,22 +2,20 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { PERSONA_PASSWORD } from "../support/demo.js";
 import {
+  admin,
   amirFinishes,
   demoHub,
   extendTheAxia,
   fitsThePhone,
   handBack,
-  origin,
   passQc,
   PHONE,
   resetDemo,
+  root,
   setClock,
   signInStaff,
   startWork,
 } from "../support/pages.js";
-
-const admin = (path: string) => `${origin("ORIGIN_ADMIN")}${path}`;
-const root = (path: string) => `${origin("ORIGIN_ROOT")}${path}`;
 
 // Front Desk books Ahmad's Civic at the counter, so he needn't be sent another sign-in code
 async function bookTheCivicForAhmad(desk: Page) {

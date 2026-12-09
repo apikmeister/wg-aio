@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { demoHub, fitsThePhone, origin, PHONE, resetDemo, signInMember, signInStaff } from "../support/pages.js";
+import { admin, demoHub, fitsThePhone, origin, PHONE, resetDemo, signInMember, signInStaff } from "../support/pages.js";
 
 const TAN_PHONE = "011-0000 1002";
 const C200 = "2021 Mercedes-Benz C200 Avantgarde";
 
-const admin = (path: string) => `${origin("ORIGIN_ADMIN")}${path}`;
 const listing = (page: Page, title: string) =>
   page.getByRole("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 

@@ -1,18 +1,17 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
+  club,
   demoHub,
   fitsThePhone,
   origin,
   PHONE,
   readFromPage,
   resetDemo,
+  root,
   setClock,
   signInStaff,
 } from "../support/pages.js";
-
-const root = (path = "/") => `${origin("ORIGIN_ROOT")}${path}`;
-const club = (path: string) => `${origin("ORIGIN_CLUB")}${path}`;
 
 const branch = (page: Page, name: string) =>
   page.getByRole("region", { name: "Branches" }).getByRole("article", { name });
