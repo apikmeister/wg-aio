@@ -1447,7 +1447,20 @@
     "another": "再登记一辆",
     "stale": "刷新失败，正在显示上次的数据并重试。",
     "noTerms": "预约条款发布后才能登记临时到店。",
-    "bookInstead": "改为预约"
+    "bookInstead": "改为预约",
+    "newNumber": "还没有客户使用这个号码，登记时会新增客户。",
+    "theirCars": "客户的车辆",
+    "anotherCar": "其他车辆",
+    "stillNeeded": "还需要：{list}。",
+    "needs": {
+      "phone": "手机号码",
+      "plate": "车牌",
+      "mileage": "里程",
+      "service": "一项服务",
+      "terms": "勾选预约条款",
+      "placement": "车辆安排",
+      "bay": "一个车位"
+    }
   },
   "signInHelp": {
     "inviteTitle": "设置密码",

@@ -1447,7 +1447,20 @@
     "another": "Daftar yang lain",
     "stale": "Tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
     "noTerms": "Walk-in boleh didaftarkan setelah Terma Tempahan diterbitkan.",
-    "bookInstead": "Buat Tempahan sebagai ganti"
+    "bookInstead": "Buat Tempahan sebagai ganti",
+    "newNumber": "Belum ada Pelanggan dengan nombor ini, jadi mereka akan ditambah.",
+    "theirCars": "Kereta mereka",
+    "anotherCar": "Kereta lain",
+    "stillNeeded": "Masih diperlukan: {list}.",
+    "needs": {
+      "phone": "nombor telefon bimbit",
+      "plate": "nombor plat",
+      "mileage": "perbatuan",
+      "service": "satu Servis",
+      "terms": "tanda Terma Tempahan",
+      "placement": "ke mana Kenderaan pergi",
+      "bay": "satu Bay"
+    }
   },
   "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",

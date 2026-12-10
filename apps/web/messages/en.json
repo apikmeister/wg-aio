@@ -1446,7 +1446,20 @@
     "another": "Register another",
     "stale": "Couldn’t refresh. Showing the last update; trying again.",
     "noTerms": "Walk-ins can be registered once Booking Terms are published.",
-    "bookInstead": "Make a Booking instead"
+    "bookInstead": "Make a Booking instead",
+    "newNumber": "No Customer has this number yet, so they'll be added.",
+    "theirCars": "Their cars",
+    "anotherCar": "Another car",
+    "stillNeeded": "Still needed: {list}.",
+    "needs": {
+      "phone": "the mobile number",
+      "plate": "the plate",
+      "mileage": "the mileage",
+      "service": "a Service",
+      "terms": "the Booking Terms tick",
+      "placement": "where the Vehicle goes",
+      "bay": "a Bay"
+    }
   },
   "signInHelp": {
     "inviteTitle": "Set your password",
