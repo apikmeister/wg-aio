@@ -93,7 +93,8 @@ function WaitingCard({ waiting }: { waiting: WaitingFor }) {
   const id = useId();
   const catalogue = usePublicCatalogue();
   const names = waiting.services.flatMap((code) => serviceName(catalogue.data?.services, code, locale) ?? []);
-  const carriesAnything = waiting.services.length > 0 || !!waiting.size;
+  // only claim picks the card can actually show
+  const listsAnything = names.length > 0 || !!waiting.size;
   return (
     <section aria-labelledby={id} className="rounded-xl bg-default p-4 text-sm">
       <h2 id={id} className="font-semibold">
@@ -107,7 +108,7 @@ function WaitingCard({ waiting }: { waiting: WaitingFor }) {
         </ul>
       )}
       {waiting.size && <p className="mt-1 text-muted">{t("size", { size: tSizes(`${waiting.size}.name`) })}</p>}
-      <p className="mt-2 text-xs text-muted">{t(`${waiting.to}${carriesAnything ? "" : "Empty"}`)}</p>
+      <p className="mt-2 text-xs text-muted">{t(`${waiting.to}${listsAnything ? "" : "Empty"}`)}</p>
     </section>
   );
 }

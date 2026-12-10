@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClubSignIn } from "@/components/sign-in/club-sign-in";
 import { useSignedIn } from "@/components/sign-in/shared";
 import { ThemeProvider } from "@/components/theme";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { startFakeBackend } from "./support/fake-backend";
+import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { catalogueBody } from "./support/public-site";
 import { renderInApp } from "./support/render";
@@ -51,6 +51,17 @@ describe("what's waiting behind sign-in", () => {
     renderInApp(<ClubSignIn returnTo="/quotes/new?service=partial_ppf" />, "ms");
     const card = await screen.findByRole("region", { name: "Menanti anda" });
     expect(await within(card).findByText("PPF Separa")).toBeTruthy();
+  });
+
+  it("says only what's next while the catalogue can't name the picks", async () => {
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    renderInApp(<ClubSignIn returnTo="/book?services=fine_polish,ceramic_coating" />);
+    const card = await waiting();
+    expect(within(card).getByText("Sign in, and booking opens next.")).toBeTruthy();
+    await waitFor(() => expect(backend.callsTo("GET /api/public/catalogue")).toHaveLength(1));
+    expect(within(card).getByText("Sign in, and booking opens next.")).toBeTruthy();
+    expect(within(card).queryByText(/with these picked/)).toBeNull();
+    expect(within(card).queryByRole("list")).toBeNull();
   });
 
   it("still says what's next when the hand-off carries nothing", async () => {
