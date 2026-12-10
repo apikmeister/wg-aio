@@ -16,7 +16,7 @@ import type {
 } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
-import { authApp, signInByOtp } from "./auth-support.js";
+import { authApp, makeStaff, signInByOtp, signInStaff } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { DEMO } from "./demo-support.js";
 import { fakePhone, makeVehicle } from "./fixtures.js";
@@ -291,5 +291,72 @@ describe("Points held back", () => {
       await pg.db.update(s.pointsHold).set({ status: "released" }).where(eq(s.pointsHold.id, hold!.id));
     }
     expect((await home(rajesh)).points.held).toEqual([]);
+  });
+});
+
+describe("who is refused", () => {
+  let paths: string[];
+  // reads of Rajesh's car and Lim's Quotation, which only they may make
+  let theirs: { path: string; owner: () => string }[];
+
+  beforeAll(async () => {
+    const myvi = await firstCar(rajesh);
+    const { branchId, services } = await options(rajesh, `vehicleId=${myvi.id}`);
+    const wash = services.find((sv) => sv.code === "premium_car_wash")!;
+    const { requests } = await read<z.infer<typeof ClubQuotationRequestList>>(lim, "/api/club/quotation-requests");
+    const quoteId = requests.find((r) => r.quotation?.status === "accepted")!.quotation!.id;
+    theirs = [
+      { path: `/api/club/vehicles/${myvi.id}`, owner: () => rajesh },
+      { path: `/api/club/booking/options?branchId=${branchId}&vehicleId=${myvi.id}`, owner: () => rajesh },
+      {
+        path: `/api/club/booking/availability?branchId=${branchId}&vehicleId=${myvi.id}&serviceIds=${wash.id}&date=2026-12-14`,
+        owner: () => rajesh,
+      },
+      { path: `/api/club/quotations/${quoteId}`, owner: () => lim },
+    ];
+    paths = [
+      "/api/club/home",
+      "/api/club/vehicles",
+      "/api/club/rewards",
+      "/api/club/branches",
+      "/api/club/notifications",
+      ...theirs.map((x) => x.path),
+    ];
+  });
+
+  it("refuses every read without a session", async () => {
+    for (const path of paths) expect((await t.get("club", path)).status, path).toBe(401);
+  });
+
+  it("refuses a Staff session on the club site, even the Owner's", async () => {
+    const owner = await makeStaff(pg.db, "owner", null);
+    const cookie = await signInStaff(t, owner.email!);
+    for (const path of paths) expect((await t.get("club", path, { cookie })).status, path).toBe(401);
+  });
+
+  it("refuses a club session on the admin and root sites", async () => {
+    for (const site of ["admin", "root"] as const) {
+      for (const path of paths) expect((await t.get(site, path, { cookie: rajesh })).status, path).toBe(403);
+    }
+  });
+
+  it("answers another Member's car or Quotation as if it weren't there", async () => {
+    for (const { path, owner } of theirs) {
+      expect((await t.get("club", path, { cookie: owner() })).status, path).toBe(200);
+      expect((await t.get("club", path, { cookie: farah })).status, path).toBe(404);
+    }
+  });
+
+  it("gives a Staff member who is a Customer too only their own records, and only on their club session", async () => {
+    const [branch] = await pg.db.select({ id: s.branch.id }).from(s.branch).where(eq(s.branch.code, "chr"));
+    const desk = await makeStaff(pg.db, "front_desk", branch!.id, {
+      phone: fakePhone(9103),
+      email: "desk9103@example.test",
+    });
+    const own = await signInByOtp(t, pg.db, desk.phone!);
+    const admin = await signInStaff(t, desk.email!);
+    for (const path of paths) expect((await t.get("club", path, { cookie: admin })).status, path).toBe(401);
+    for (const { path } of theirs) expect((await t.get("club", path, { cookie: own.cookie })).status, path).toBe(404);
+    expect((await home(own.cookie)).vehicles).toEqual([]);
   });
 });

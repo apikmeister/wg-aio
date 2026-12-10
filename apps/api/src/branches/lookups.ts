@@ -35,9 +35,7 @@ export async function lastBranchId(db: Pick<Db, "select">, customerId: string) {
   const [booked] = await db
     .select({ branchId: booking.branchId, at: sql<string>`lower(${booking.timeRange})` })
     .from(booking)
-    .where(
-      and(eq(booking.customerId, customerId), inArray(booking.status, ["confirmed", "checked_in", "no_show"])),
-    )
+    .where(and(eq(booking.customerId, customerId), inArray(booking.status, ["confirmed", "checked_in", "no_show"])))
     .orderBy(desc(sql`lower(${booking.timeRange})`))
     .limit(1);
   const [worked] = await db
