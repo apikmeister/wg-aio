@@ -16338,7 +16338,12 @@ export interface components {
              */
             ownership: "owned";
             warranties: components["schemas"]["Warranty"][];
-            careReminder: components["schemas"]["CareReminder"];
+            careReminder: {
+                /** Format: date */
+                dueOn: string;
+                paused: boolean;
+                overdue: boolean;
+            } | null;
         };
         Warranty: {
             product: string;
@@ -16348,12 +16353,6 @@ export interface components {
             /** Format: date */
             endsOn: string;
         };
-        CareReminder: {
-            /** Format: date */
-            dueOn: string;
-            paused: boolean;
-            overdue: boolean;
-        } | null;
         HeldVehicle: {
             /** Format: uuid */
             id: string;

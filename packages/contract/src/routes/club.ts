@@ -18,11 +18,6 @@ export const Warranty = z
   .strictObject({ product: z.string(), coverage: z.string(), startsOn: z.iso.date(), endsOn: z.iso.date() })
   .openapi("Warranty");
 
-// overdue is decided on the server, against the Demo Clock: past its due day and not paused
-export const CareReminder = z
-  .strictObject({ dueOn: z.iso.date(), paused: z.boolean(), overdue: z.boolean() })
-  .openapi("CareReminder");
-
 export const OwnedVehicle = z
   .strictObject({
     id: z.uuid(),
@@ -34,7 +29,8 @@ export const OwnedVehicle = z
     sizeClass: z.enum(SIZE_CLASSES),
     ownership: z.literal("owned"),
     warranties: z.array(Warranty),
-    careReminder: CareReminder.nullable(),
+    // overdue is decided on the server, against the Demo Clock: past its due day and not paused
+    careReminder: z.strictObject({ dueOn: z.iso.date(), paused: z.boolean(), overdue: z.boolean() }).nullable(),
   })
   .openapi("OwnedVehicle");
 

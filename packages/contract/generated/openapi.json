@@ -5608,7 +5608,28 @@
             }
           },
           "careReminder": {
-            "$ref": "#/components/schemas/CareReminder"
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "dueOn": {
+                "type": "string",
+                "format": "date"
+              },
+              "paused": {
+                "type": "boolean"
+              },
+              "overdue": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "dueOn",
+              "paused",
+              "overdue"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -5648,30 +5669,6 @@
           "coverage",
           "startsOn",
           "endsOn"
-        ],
-        "additionalProperties": false
-      },
-      "CareReminder": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "properties": {
-          "dueOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "paused": {
-            "type": "boolean"
-          },
-          "overdue": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "dueOn",
-          "paused",
-          "overdue"
         ],
         "additionalProperties": false
       },
