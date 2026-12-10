@@ -220,7 +220,6 @@ function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: st
     queryFn: () =>
       dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId, date: today! } } })) as Promise<Board>,
   });
-  // only a shortcut beside the search, so it stays out of the way when it can't load
   if (!board.data) return null;
   const arrivals = arrivalsOn(board.data);
 
@@ -246,7 +245,12 @@ function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: st
             return (
               <li key={a.id}>
                 {plate ? (
-                  <Button variant="secondary" fullWidth className="justify-start" onPress={() => onPick(a.id, plate)}>
+                  <Button
+                    variant="secondary"
+                    fullWidth
+                    className="h-auto min-h-10 justify-start py-2 text-start whitespace-normal"
+                    onPress={() => onPick(a.id, plate)}
+                  >
                     {line}
                   </Button>
                 ) : (
@@ -306,7 +310,6 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
   const [transfer, setTransfer] = useState<string | null>(null);
   const [terms, setTerms] = useState(false);
   const mileageInput = useRef<HTMLInputElement>(null);
-  // the odometer is the next thing to read once the car is found
   useEffect(() => mileageInput.current?.focus(), []);
 
   // whole kilometres as the odometer shows them; anything else is a typo to fix, not to guess at

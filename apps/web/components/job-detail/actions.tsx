@@ -218,7 +218,6 @@ function QualityCheck({ job }: { job: StaffJob }) {
 
 function ReadyToCollect({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
-  // once it's paid, Collect is the thing to press
   const paid = job.can.collect && job.amountDueSen === 0;
   return (
     <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good">

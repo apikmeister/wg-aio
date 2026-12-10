@@ -16,7 +16,6 @@ export function Panel({
   body?: string | undefined;
   tone?: keyof typeof TONE;
   live?: boolean;
-  // for a heading that's given focus
   headingRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {

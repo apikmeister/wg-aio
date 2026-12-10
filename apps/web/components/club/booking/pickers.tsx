@@ -44,7 +44,6 @@ export function VehiclePicker({
   value: string | null;
   onChange: (id: string) => void;
   showSize?: boolean;
-  // one more choice after the Vehicles, such as a car not in the Garage yet
   other?: { value: string; label: string };
 }) {
   const t = useTranslations("club");
