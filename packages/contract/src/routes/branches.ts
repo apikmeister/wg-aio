@@ -24,7 +24,12 @@ export const adminBranchesRoute = createRoute({
   },
 });
 
-export const ClubBranch = AdminBranch.extend({ appointmentRecommended: z.boolean() }).openapi("ClubBranch");
+export const ClubBranch = AdminBranch.extend({
+  appointmentRecommended: z.boolean(),
+  // for Call and WhatsApp, in E.164
+  phone: z.string(),
+  whatsapp: z.string(),
+}).openapi("ClubBranch");
 
 export const ClubBranches = z.strictObject({ branches: z.array(ClubBranch) }).openapi("ClubBranches");
 

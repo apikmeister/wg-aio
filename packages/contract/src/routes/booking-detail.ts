@@ -265,9 +265,9 @@ export const StaffBookingOptionsQuery = z
   .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)
   .openapi("StaffBookingOptionsQuery");
 
-export const StaffBookingOptions = BookingOptions.extend({
-  vehicleId: z.uuid().nullable(),
-}).openapi("StaffBookingOptions");
+export const StaffBookingOptions = BookingOptions.omit({ branch: true, lastBranchId: true })
+  .extend({ vehicleId: z.uuid().nullable() })
+  .openapi("StaffBookingOptions");
 
 export const StaffBookingAvailabilityQuery = BookingAvailabilityQuery.extend(bookedFor)
   .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)

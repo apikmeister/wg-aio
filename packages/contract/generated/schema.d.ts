@@ -3216,7 +3216,8 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    branchId: string;
+                    /** @description Left out, the Member's last-used Branch; a 400 if they have none yet */
+                    branchId?: string;
                     vehicleId: string;
                 };
                 header?: never;
@@ -15169,9 +15170,21 @@ export interface components {
             /** @enum {string} */
             method: "duitnow_qr" | "debit_card" | "credit_card";
         };
-        StaffBookingOptions: components["schemas"]["BookingOptions"] & {
+        StaffBookingOptions: {
             /** Format: uuid */
-            vehicleId?: string | null;
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string | null;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            services: components["schemas"]["BookableService"][];
+            addOnRules: components["schemas"]["AddOnRules"];
+            tierDiscountPct: number;
+            terms: {
+                version: number;
+                /** Format: date-time */
+                acceptedAt: string | null;
+            } | null;
         };
         BookableService: {
             /** Format: uuid */
@@ -15183,6 +15196,9 @@ export interface components {
             isAddOn: boolean;
             priceSen: number;
             durationMin: number;
+            /** @enum {string} */
+            group: "wash" | "polish_coating" | "glass_lights" | "interior" | "film" | "other";
+            goesWith: string[];
         };
         Translated: {
             en: string;
@@ -15196,22 +15212,6 @@ export interface components {
                 anyOf: string[];
             }[];
             atMostOne: string[][];
-        };
-        BookingOptions: {
-            /** Format: uuid */
-            branchId: string;
-            /** Format: uuid */
-            vehicleId: string;
-            /** @enum {string} */
-            sizeClass: "S" | "M" | "L" | "XL";
-            services: components["schemas"]["BookableService"][];
-            addOnRules: components["schemas"]["AddOnRules"];
-            tierDiscountPct: number;
-            terms: {
-                version: number;
-                /** Format: date-time */
-                acceptedAt: string | null;
-            } | null;
         };
         BookingRescheduleBody: {
             /**
@@ -15938,6 +15938,30 @@ export interface components {
              */
             start: string;
         };
+        BookingOptions: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** @enum {string} */
+            sizeClass: "S" | "M" | "L" | "XL";
+            services: components["schemas"]["BookableService"][];
+            addOnRules: components["schemas"]["AddOnRules"];
+            tierDiscountPct: number;
+            terms: {
+                version: number;
+                /** Format: date-time */
+                acceptedAt: string | null;
+            } | null;
+            branch: components["schemas"]["ClubBranch"];
+            /** Format: uuid */
+            lastBranchId: string | null;
+        };
+        ClubBranch: components["schemas"]["AdminBranch"] & {
+            appointmentRecommended: boolean;
+            phone: string;
+            whatsapp: string;
+        };
         BookingTermsVersions: {
             /** @description Newest first */
             versions: components["schemas"]["BookingTermsVersionView"][];
@@ -16194,9 +16218,6 @@ export interface components {
         };
         ClubBranches: {
             branches: components["schemas"]["ClubBranch"][];
-        };
-        ClubBranch: components["schemas"]["AdminBranch"] & {
-            appointmentRecommended: boolean;
         };
         Photo: {
             /** Format: uuid */

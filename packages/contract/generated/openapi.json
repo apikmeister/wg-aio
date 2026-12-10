@@ -985,24 +985,74 @@
         ]
       },
       "StaffBookingOptions": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/BookingOptions"
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
           },
-          {
-            "type": "object",
+          "vehicleId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "terms": {
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
-              "vehicleId": {
+              "version": {
+                "type": "integer"
+              },
+              "acceptedAt": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "format": "uuid"
+                "format": "date-time"
               }
             },
+            "required": [
+              "version",
+              "acceptedAt"
+            ],
             "additionalProperties": false
           }
-        ]
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "sizeClass",
+          "services",
+          "addOnRules",
+          "tierDiscountPct",
+          "terms"
+        ],
+        "additionalProperties": false
       },
       "BookableService": {
         "type": "object",
@@ -1033,6 +1083,24 @@
           },
           "durationMin": {
             "type": "integer"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "wash",
+              "polish_coating",
+              "glass_lights",
+              "interior",
+              "film",
+              "other"
+            ]
+          },
+          "goesWith": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
@@ -1042,7 +1110,9 @@
           "bayType",
           "isAddOn",
           "priceSen",
-          "durationMin"
+          "durationMin",
+          "group",
+          "goesWith"
         ],
         "additionalProperties": false
       },
@@ -1105,73 +1175,6 @@
         "required": [
           "requires",
           "atMostOne"
-        ],
-        "additionalProperties": false
-      },
-      "BookingOptions": {
-        "type": "object",
-        "properties": {
-          "branchId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "vehicleId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sizeClass": {
-            "type": "string",
-            "enum": [
-              "S",
-              "M",
-              "L",
-              "XL"
-            ]
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BookableService"
-            }
-          },
-          "addOnRules": {
-            "$ref": "#/components/schemas/AddOnRules"
-          },
-          "tierDiscountPct": {
-            "type": "number"
-          },
-          "terms": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "version": {
-                "type": "integer"
-              },
-              "acceptedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "version",
-              "acceptedAt"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "branchId",
-          "vehicleId",
-          "sizeClass",
-          "services",
-          "addOnRules",
-          "tierDiscountPct",
-          "terms"
         ],
         "additionalProperties": false
       },
@@ -3965,6 +3968,112 @@
         ],
         "additionalProperties": false
       },
+      "BookingOptions": {
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sizeClass": {
+            "type": "string",
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookableService"
+            }
+          },
+          "addOnRules": {
+            "$ref": "#/components/schemas/AddOnRules"
+          },
+          "tierDiscountPct": {
+            "type": "number"
+          },
+          "terms": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "acceptedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "version",
+              "acceptedAt"
+            ],
+            "additionalProperties": false
+          },
+          "branch": {
+            "$ref": "#/components/schemas/ClubBranch"
+          },
+          "lastBranchId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "branchId",
+          "vehicleId",
+          "sizeClass",
+          "services",
+          "addOnRules",
+          "tierDiscountPct",
+          "terms",
+          "branch",
+          "lastBranchId"
+        ],
+        "additionalProperties": false
+      },
+      "ClubBranch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AdminBranch"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "appointmentRecommended": {
+                "type": "boolean"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "whatsapp": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "appointmentRecommended",
+              "phone",
+              "whatsapp"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "BookingTermsVersions": {
         "type": "object",
         "properties": {
@@ -5013,25 +5122,6 @@
           "branches"
         ],
         "additionalProperties": false
-      },
-      "ClubBranch": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/AdminBranch"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "appointmentRecommended": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "appointmentRecommended"
-            ],
-            "additionalProperties": false
-          }
-        ]
       },
       "Photo": {
         "type": "object",
@@ -18614,9 +18704,11 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "description": "Left out, the Member's last-used Branch; a 400 if they have none yet"
             },
-            "required": true,
+            "required": false,
+            "description": "Left out, the Member's last-used Branch; a 400 if they have none yet",
             "name": "branchId",
             "in": "query"
           },

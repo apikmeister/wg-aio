@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { bookingAvailabilityRoute, bookingCreateRoute, bookingOptionsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
+import { lastBranchId, memberBranchById } from "../branches/lookups.js";
 import { termsAcceptance, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
@@ -131,10 +132,18 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
   });
 
+  // with no Branch asked for, the one the Member last used
   app.openapi(bookingOptionsRoute, async (c) => {
-    const context = await bookingContext(c, c.req.valid("query"));
+    const { vehicleId, branchId: asked } = c.req.valid("query");
+    const lastBranch = await lastBranchId(db, c.get("member").customerId!);
+    const branchId = asked ?? lastBranch;
+    if (!branchId) {
+      return problem(c, 400, "validation", { errors: [{ path: "branchId", message: "Pick a Branch" }] });
+    }
+    const context = await bookingContext(c, { branchId, vehicleId });
     if ("refused" in context) return context.refused;
-    return c.json(await requests.options(context), 200);
+    const branch = await memberBranchById(db, branchId);
+    return c.json({ ...(await requests.options(context)), branch: branch!, lastBranchId: lastBranch }, 200);
   });
 
   app.openapi(bookingAvailabilityRoute, async (c) => {

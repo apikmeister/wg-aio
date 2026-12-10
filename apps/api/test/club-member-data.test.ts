@@ -1,18 +1,28 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
-import type { ClubHome, ClubRewards, Garage, OwnedVehicleDetail } from "@wg/contract";
+import type {
+  BookingOptions,
+  ClubBranches,
+  ClubHome,
+  ClubRewards,
+  Garage,
+  OwnedVehicleDetail,
+  Problem,
+} from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import { authApp, signInByOtp } from "./auth-support.js";
 import { useDb } from "./db.js";
 import { DEMO } from "./demo-support.js";
+import { fakePhone, makeVehicle } from "./fixtures.js";
 import { config } from "./support.js";
 
 const pg = useDb();
 const t = authApp(pg);
 
 const RAJESH = "+601100001004";
+const LIM = "+601100001005";
 const FARAH = "+601100001006";
 
 let rajesh: string;
@@ -71,6 +81,83 @@ describe("the Care Reminder on each car", () => {
       expect(myvi!.careReminder).toEqual({ dueOn: "2026-09-02", paused: false, overdue: false });
       expect(owned((await garage(rajesh)).vehicles)[0]!.careReminder?.overdue).toBe(false);
     });
+  });
+});
+
+// the seeded Branch lines, which also take WhatsApp
+const CONTACT = {
+  kd: { phone: "+601100000101", whatsapp: "+601100000101" },
+  chr: { phone: "+601100000202", whatsapp: "+601100000202" },
+  okr: { phone: "+601100000303", whatsapp: "+601100000303" },
+};
+
+describe("a Branch's contact", () => {
+  it("gives every Branch's phone and WhatsApp number", async () => {
+    const { branches } = await read<z.infer<typeof ClubBranches>>(rajesh, "/api/club/branches");
+    expect(Object.fromEntries(branches.map((b) => [b.code, { phone: b.phone, whatsapp: b.whatsapp }]))).toEqual(
+      CONTACT,
+    );
+  });
+});
+
+type Options = z.infer<typeof BookingOptions>;
+const options = (cookie: string, query: string) => read<Options>(cookie, `/api/club/booking/options?${query}`);
+const firstCar = async (cookie: string) => owned((await garage(cookie)).vehicles)[0]!;
+
+// the Catalogue's groups, and the Services each seeded Add-on goes with
+const GROUPS: Record<string, string> = {
+  premium_car_wash: "wash",
+  hydro_sealant: "wash",
+  basic_polish: "polish_coating",
+  fine_polish: "polish_coating",
+  ceramic_coating: "polish_coating",
+  headlight_restoration: "glass_lights",
+  glass_watermark: "glass_lights",
+  leather_cleaning: "interior",
+  fabric_cleaning: "interior",
+  dashboard_trim_carpet: "interior",
+  sanitising: "interior",
+};
+const GOES_WITH: Record<string, string[]> = {
+  hydro_sealant: ["premium_car_wash"],
+  ceramic_coating: ["basic_polish", "fine_polish"],
+};
+
+describe("the booking options", () => {
+  it("start at the Branch Lim last went to, Old Klang Road, with its contact, when none is asked for", async () => {
+    const lim = (await signInByOtp(t, pg.db, LIM)).cookie;
+    const car = await firstCar(lim);
+    const body = await options(lim, `vehicleId=${car.id}`);
+    expect(body.branch).toMatchObject({ code: "okr", ...CONTACT.okr });
+    expect(body.branchId).toBe(body.branch.id);
+    expect(body.lastBranchId).toBe(body.branch.id);
+  });
+
+  it("still name the last-used Branch when another is asked for", async () => {
+    const myvi = await firstCar(rajesh);
+    const { branches } = await read<z.infer<typeof ClubBranches>>(rajesh, "/api/club/branches");
+    const id = (code: string) => branches.find((b) => b.code === code)!.id;
+    const body = await options(rajesh, `branchId=${id("kd")}&vehicleId=${myvi.id}`);
+    expect(body.branch).toMatchObject({ id: id("kd"), code: "kd", ...CONTACT.kd });
+    expect(body.lastBranchId).toBe(id("chr"));
+  });
+
+  it("put each Service in a group and name the Services each Add-on goes with", async () => {
+    const myvi = await firstCar(rajesh);
+    const { services } = await options(rajesh, `vehicleId=${myvi.id}`);
+    const codeOf = new Map(services.map((sv) => [sv.id, sv.code]));
+    expect(Object.fromEntries(services.map((sv) => [sv.code, sv.group]))).toEqual(GROUPS);
+    for (const sv of services) {
+      expect(sv.goesWith.map((id) => codeOf.get(id)).sort(), sv.code).toEqual(GOES_WITH[sv.code] ?? []);
+    }
+  });
+
+  it("asks for a Branch from a Member who has never been to one", async () => {
+    const fresh = await signInByOtp(t, pg.db, fakePhone(9101));
+    const car = await makeVehicle(pg.db, fresh.me.customerId!);
+    const res = await t.get("club", `/api/club/booking/options?vehicleId=${car.id}`, { cookie: fresh.cookie });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as z.infer<typeof Problem>).type).toBe("/problems/validation");
   });
 });
 

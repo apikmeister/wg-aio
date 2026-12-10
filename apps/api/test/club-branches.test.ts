@@ -10,6 +10,7 @@ const t = authApp(pg);
 
 let org: Org;
 let member: string;
+const KD_PHONE = fakePhone();
 
 beforeAll(async () => {
   org = await makeOrg(pg.db);
@@ -18,7 +19,7 @@ beforeAll(async () => {
     code: "kd",
     name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
     address: { en: "Jalan Test" },
-    phone: fakePhone(),
+    phone: KD_PHONE,
     appointmentRecommended: true,
     doesFilm: false,
   });
@@ -40,6 +41,8 @@ describe("GET /api/club/branches", () => {
           name: { en: "Cheras" },
           appointmentRecommended: false,
           doesFilm: true,
+          phone: org.branch.phone,
+          whatsapp: org.branch.phone,
         },
         {
           id: expect.any(String),
@@ -47,6 +50,8 @@ describe("GET /api/club/branches", () => {
           name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
           appointmentRecommended: true,
           doesFilm: false,
+          phone: KD_PHONE,
+          whatsapp: KD_PHONE,
         },
       ],
     });

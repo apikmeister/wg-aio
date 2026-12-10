@@ -6,9 +6,11 @@ import {
   CHECKOUT_STATUSES,
   JOB_STEPS,
   ONLINE_METHODS,
+  SERVICE_GROUPS,
   SIZE_CLASSES,
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
+import { ClubBranch } from "./branches.js";
 import { Translated } from "./public.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -24,7 +26,13 @@ const vehicleHeld = problemResponse(
 );
 
 export const BookingOptionsQuery = z
-  .strictObject({ branchId: z.uuid(), vehicleId: z.uuid() })
+  .strictObject({
+    branchId: z
+      .uuid()
+      .optional()
+      .openapi({ description: "Left out, the Member's last-used Branch; a 400 if they have none yet" }),
+    vehicleId: z.uuid(),
+  })
   .openapi("BookingOptionsQuery");
 
 export const BookableService = z
@@ -36,6 +44,10 @@ export const BookableService = z
     isAddOn: z.boolean(),
     priceSen: z.number().int(),
     durationMin: z.number().int(),
+    // where the Service sits in the list
+    group: z.enum(SERVICE_GROUPS),
+    // for an Add-on, the Services it can go with, any one of them; empty otherwise
+    goesWith: z.array(z.uuid()),
   })
   .openapi("BookableService");
 
@@ -58,6 +70,10 @@ export const BookingOptions = z
     tierDiscountPct: z.number(),
     // null until the Owner publishes a version
     terms: z.strictObject({ version: z.number().int(), acceptedAt: z.iso.datetime().nullable() }).nullable(),
+    // the Branch these options are for, with its contact
+    branch: ClubBranch,
+    // where the Member last went or is booked to go; null before their first visit
+    lastBranchId: z.uuid().nullable(),
   })
   .openapi("BookingOptions");
 

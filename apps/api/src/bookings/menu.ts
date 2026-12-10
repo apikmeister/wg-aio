@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { serviceSummary } from "../catalogue.js";
+import { serviceGroup, serviceSummary } from "../catalogue.js";
 import type { Db } from "../db/client.js";
 import { branchService, service, serviceRate } from "../db/schema/index.js";
 
@@ -8,6 +8,7 @@ type SizeClass = (typeof serviceRate.$inferSelect)["sizeClass"];
 export type MenuItem = ReturnType<typeof serviceSummary> & {
   requiresAnyOf: string[] | null;
   family: string | null;
+  group: ReturnType<typeof serviceGroup>;
   priceSen: number;
   durationMin: number;
 };
@@ -36,20 +37,23 @@ export async function menuFor(
     ...serviceSummary(svc),
     requiresAnyOf: svc.requiresAnyOf,
     family: svc.family,
+    group: serviceGroup(svc),
     priceSen: rate.priceSen,
     durationMin: rate.durationMin,
   }));
 }
 
 // a menu item as the screens that pick Services see it
-export const bookable = ({ id, code, name, bayType, isAddOn, priceSen, durationMin }: MenuItem) => ({
-  id,
-  code,
-  name,
-  bayType,
-  isAddOn,
-  priceSen,
-  durationMin,
+export const bookable = (item: MenuItem) => ({
+  id: item.id,
+  code: item.code,
+  name: item.name,
+  bayType: item.bayType,
+  isAddOn: item.isAddOn,
+  priceSen: item.priceSen,
+  durationMin: item.durationMin,
+  group: item.group,
+  goesWith: item.requiresAnyOf ?? [],
 });
 
 export type ServicePick =

@@ -138,6 +138,8 @@ export const MOVEMENT_CATEGORIES = [
   "debt_repayment",
 ] as const;
 export const HOLD_STATUSES = ["held", "spent", "released"] as const;
+// how the Service list is grouped: Wash, Polish & coating, Glass & lights, Interior, Film, Other
+export const SERVICE_GROUPS = ["wash", "polish_coating", "glass_lights", "interior", "film", "other"] as const;
 // why Points can't be spent for now: a payment in progress, or an open Refund Request
 export const HELD_POINTS_REASONS = ["payment", "refund_request"] as const;
 export const ADJUSTMENT_CATEGORIES = ["goodwill", "correction", "compensation", "data_migration"] as const;
