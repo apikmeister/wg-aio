@@ -247,5 +247,7 @@ export async function payTheBill(ahmad: Page, jobId: string) {
 export async function handBack(desk: Page, jobId: string) {
   await desk.goto(`${origin("ORIGIN_ADMIN")}/jobs/${jobId}`);
   await desk.getByRole("button", { name: "Collect" }).click();
-  await expect(desk.getByText("Collected. The car has gone home.")).toBeVisible();
+  await expect(desk.getByRole("region", { name: "Car handed back" })).toContainText(
+    /has the car back\. Handed over at \d{2}:\d{2}\./,
+  );
 }
