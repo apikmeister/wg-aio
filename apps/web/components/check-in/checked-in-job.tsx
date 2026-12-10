@@ -7,13 +7,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
-import { Stepper, useFocusWhen } from "@/components/jobs/stepper";
+import { Stepper } from "@/components/jobs/stepper";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
+import { useFocusWhen } from "@/lib/focus";
 import { formatCount } from "@/lib/format";
 import { approvalOf, POLL_MS } from "@/lib/jobs";
 import type { AdminJob, CheckInJob } from "@/lib/jobs";
@@ -41,24 +42,25 @@ export function CheckedInJob({ id }: { id: string }) {
   return <JobPanels data={read.data} />;
 }
 
-// where the Job is in check-in, as an index into the steps; past the last once a Detailer has it
-const stageOf = ({ job, photos }: CheckInJob) => {
-  if (job.step !== "checked_in") return CHECK_IN_STEPS.length;
-  if (photos.length === 0) return 1;
-  return job.agreedWork.status === "agreed" ? 3 : 2;
+const CHECK_IN_STEPS = ["carIn", "photos", "agreedWork", "detailer"] as const;
+type CheckInStage = (typeof CHECK_IN_STEPS)[number] | "done";
+
+const stageOf = ({ job, photos }: CheckInJob): CheckInStage => {
+  if (job.step !== "checked_in") return "done";
+  if (photos.length === 0) return "photos";
+  return job.agreedWork.status === "agreed" ? "detailer" : "agreedWork";
 };
 
-const CHECK_IN_STEPS = ["carIn", "photos", "agreedWork", "detailer"] as const;
-
-export function CheckInSteps({ at }: { at: number }) {
+export function CheckInSteps({ at }: { at: CheckInStage }) {
   const t = useTranslations("checkIn");
   const total = CHECK_IN_STEPS.length;
+  const current = at === "done" ? total : CHECK_IN_STEPS.indexOf(at);
   return (
     <Stepper
       label={t("stepsLabel")}
       steps={CHECK_IN_STEPS.map((s) => t(`stepNames.${s}`))}
-      current={at}
-      stepOf={at < total ? t("stepOf", { n: at + 1, total }) : null}
+      current={current}
+      stepOf={at === "done" ? null : t("stepOf", { n: current + 1, total })}
     />
   );
 }
@@ -67,13 +69,20 @@ function JobPanels({ data }: { data: CheckInJob }) {
   const [dirty, setDirty] = useState(false);
   const work = data.job.agreedWork;
   const stage = stageOf(data);
+  // the stage the page opened at; only finishing a card here moves focus on
+  const [opened] = useState(stage);
   return (
     <>
       {data.job.step !== "cancelled" && <CheckInSteps at={stage} />}
       <JobSummary data={data} />
-      <BeforePhotos data={data} current={stage === 1} />
-      <AgreedWorkEditor key={`${work.version}-${work.status}`} data={data} onDirty={setDirty} current={stage === 2} />
-      <NextStep data={data} dirty={dirty} />
+      <BeforePhotos data={data} current={stage === "photos"} />
+      <AgreedWorkEditor
+        key={`${work.version}-${work.status}`}
+        data={data}
+        onDirty={setDirty}
+        current={stage === "agreedWork"}
+      />
+      <NextStep data={data} dirty={dirty} arrived={opened !== "detailer"} />
     </>
   );
 }
@@ -118,7 +127,7 @@ function BeforePhotos({ data, current }: { data: CheckInJob; current: boolean })
       aria-labelledby={headingId}
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5"
     >
-      <h2 id={headingId} ref={heading} tabIndex={-1} className="wg-display text-lg font-bold focus:outline-none">
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="wg-display text-lg font-bold">
         {t("beforePhotos")}
       </h2>
       {data.photos.length > 0 ? (
@@ -158,7 +167,7 @@ function useJobChange<V, J>(data: CheckInJob, call: (vars: V) => Promise<J>) {
   });
 }
 
-function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
+function NextStep({ data, dirty, arrived }: { data: CheckInJob; dirty: boolean; arrived: boolean }) {
   const t = useTranslations("checkIn");
   const { job, customer } = data;
   const work = job.agreedWork;
@@ -204,7 +213,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
     );
   }
 
-  if (work.status === "agreed") return <AssignDetailer data={data} />;
+  if (work.status === "agreed") return <AssignDetailer data={data} arrived={arrived} />;
 
   const noPhoto = data.photos.length === 0;
   const blocked = noPhoto || dirty;
@@ -240,7 +249,7 @@ function NextStep({ data, dirty }: { data: CheckInJob; dirty: boolean }) {
   );
 }
 
-function AssignDetailer({ data }: { data: CheckInJob }) {
+function AssignDetailer({ data, arrived }: { data: CheckInJob; arrived: boolean }) {
   const t = useTranslations("checkIn");
   const { job, customer } = data;
   const [detailer, setDetailer] = useState<string | null>(null);
@@ -250,7 +259,7 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
     ),
   );
   const tApproval = useTranslations("approval");
-  const heading = useFocusWhen(true);
+  const heading = useFocusWhen(true, !arrived);
   return (
     <Panel
       title={t("assignTitle")}

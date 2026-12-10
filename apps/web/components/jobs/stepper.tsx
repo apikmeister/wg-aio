@@ -1,18 +1,3 @@
-"use client";
-
-import { useEffect, useRef } from "react";
-
-// a card's heading that takes focus, and scrolls into view, once it's the step to do
-export function useFocusWhen(on: boolean) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (!on || !ref.current) return;
-    ref.current.focus({ preventScroll: true });
-    ref.current.scrollIntoView?.({ behavior: "smooth", block: "start" });
-  }, [on]);
-  return ref;
-}
-
 // the current dot in yellow, the ones before it filled; the names are there for screen readers
 export function Stepper({
   label,

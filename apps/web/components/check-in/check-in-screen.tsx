@@ -43,7 +43,7 @@ export function CheckInScreen({ job }: { job?: string | undefined }) {
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         {!job && <p className="text-muted">{t("lead")}</p>}
       </div>
-      {!job && <CheckInSteps at={0} />}
+      {!job && <CheckInSteps at="carIn" />}
       {job ? <CheckedInJob id={job} /> : <FindBooking />}
     </>
   );

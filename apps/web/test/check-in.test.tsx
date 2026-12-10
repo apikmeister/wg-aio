@@ -510,6 +510,8 @@ describe("the checked-in Job", () => {
     // the next card takes focus, so it scrolls into view
     const detailer = await screen.findByRole("heading", { name: "Assign a Detailer" });
     await waitFor(() => expect(document.activeElement).toBe(detailer));
+    // the browser's own focus ring shows where it went
+    expect(detailer.className).not.toContain("outline-none");
     expect(currentStep()).toBe("Detailer");
     expect(screen.getByText("Step 4 of 4")).toBeTruthy();
   });
@@ -519,6 +521,16 @@ describe("the checked-in Job", () => {
     renderInApp(<CheckInScreen job={JOB} />);
     const card = await screen.findByRole("region", { name: "Assign a Detailer" });
     expect(within(card).getByText("The total didn't go up, so there was nothing to approve.")).toBeTruthy();
+    // coming back to a Job leaves focus where it was
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves focus alone when a Job is opened", async () => {
+    jobRead();
+    renderInApp(<CheckInScreen job={JOB} />);
+    await screen.findByRole("region", { name: "Before photos" });
+    await screen.findByRole("region", { name: "Agreed Work" });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("shows how far check-in has got", async () => {

@@ -26,12 +26,7 @@ export function Panel({
       aria-live={live ? "polite" : undefined}
       className={`flex flex-col gap-3 rounded-[var(--radius)] border bg-surface p-5 ${TONE[tone]}`}
     >
-      <h2
-        id={id}
-        ref={headingRef}
-        tabIndex={headingRef ? -1 : undefined}
-        className="wg-display text-lg font-bold focus:outline-none"
-      >
+      <h2 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="wg-display text-lg font-bold">
         {title}
       </h2>
       {body && <p className="text-sm text-muted">{body}</p>}
