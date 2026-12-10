@@ -319,6 +319,42 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     });
   });
 
+  it("drops the car a lookup filled in once the phone changes, or when another car is picked", async () => {
+    const MYVI = { id: uuid(), plate: "VBN 2201", make: "Perodua", model: "Myvi", sizeClass: "S" };
+    backend.on("POST /api/admin/booking/customer-lookup", {
+      status: 200,
+      body: { customer: { id: uuid(), name: "Lim Wei", phone: "+601100001005" }, vehicles: [MYVI] },
+    });
+    backend.on("GET /api/admin/walk-ins/options", (call) => {
+      const size = call.query.get("sizeClass") ?? "M";
+      const body = options(size);
+      return { status: 200, body: size === "S" ? { ...body, services: [{ ...WASH, priceSen: 2300 }] } : body };
+    });
+    renderInApp(<WalkInScreen />);
+    await screen.findByRole("checkbox", { name: /Premium Car Wash/ });
+    const phone = screen.getByRole("textbox", { name: "Mobile number" });
+    const plate = () => (screen.getByRole("textbox", { name: "Plate" }) as HTMLInputElement).value;
+
+    fireEvent.change(phone, { target: { value: "011-0000 1005" } });
+    fireEvent.blur(phone);
+    await waitFor(() => expect(plate()).toBe("VBN 2201"));
+    expect(await screen.findByText("RM 23.00")).toBeTruthy();
+
+    fireEvent.change(phone, { target: { value: "011-0000 1006" } });
+    expect(plate()).toBe("");
+    expect((screen.getByRole("textbox", { name: "Make" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("RM 30.00")).toBeTruthy();
+
+    fireEvent.change(phone, { target: { value: "011-0000 1005" } });
+    fireEvent.blur(phone);
+    await waitFor(() => expect(plate()).toBe("VBN 2201"));
+    fireEvent.click(screen.getByRole("radio", { name: "Another car" }));
+    expect(plate()).toBe("");
+    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("RM 30.00")).toBeTruthy();
+  });
+
   it("can't be sent with the old Size Class's prices while the new ones load", async () => {
     await fillIn();
     choose("Add to the Walk-in Queue");

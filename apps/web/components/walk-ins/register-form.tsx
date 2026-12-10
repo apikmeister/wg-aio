@@ -9,6 +9,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { BayRadios } from "@/components/board/bay-radios";
+import { useCustomerLookup } from "@/components/bookings/customer-lookup";
+import type { FoundCustomer } from "@/components/bookings/customer-lookup";
 import { ServicePicker, VehiclePicker } from "@/components/club/booking/pickers";
 import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
 import type { SizeClass } from "@/components/customer-fields";
@@ -25,8 +27,10 @@ import type { Locale } from "@/lib/prefs";
 
 type Options = paths["/api/admin/walk-ins/options"]["get"]["responses"][200]["content"]["application/json"];
 type Registered = paths["/api/admin/walk-ins"]["post"]["responses"][201]["content"]["application/json"];
-type Known = paths["/api/admin/booking/customer-lookup"]["post"]["responses"][200]["content"]["application/json"];
 type Placement = "bay" | "queue";
+
+// the Size Class the form starts at, and goes back to when a found car is dropped
+export const WALK_IN_SIZE: SizeClass = "M";
 
 // the choice for a car the Customer doesn't have with us yet
 const ANOTHER_CAR = "another";
@@ -74,27 +78,29 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
 
   // one of their cars fills the Vehicle in, and its Size Class prices the Services
-  const takeCar = (car: Known["vehicles"][number]) => {
+  const takeCar = (car: FoundCustomer["vehicles"][number]) => {
     set({ car: car.id, plate: car.plate ?? "", make: car.make ?? "", model: car.model ?? "" });
     onSizeClass(car.sizeClass);
   };
-  // a POST, so the phone stays out of URLs; the server records each find
-  const lookup = useMutation({
-    mutationFn: (phone: string) =>
-      dataOrThrow(api.POST("/api/admin/booking/customer-lookup", { body: { branchId, phone } })),
-    onSuccess: ({ vehicles }) => {
-      if (vehicles.length === 1) takeCar(vehicles[0]!);
-    },
+  const dropCar = (car: string | null) => {
+    set({ car, plate: "", make: "", model: "" });
+    onSizeClass(WALK_IN_SIZE);
+  };
+  const lookup = useCustomerLookup(branchId, ({ vehicles }) => {
+    if (vehicles.length === 1) takeCar(vehicles[0]!);
   });
-  const phone = toIdentifier(form.phone);
+  // a different number forgets what the last one found
+  const typePhone = (typed: string) => {
+    set({ phone: typed });
+    lookup.reset();
+    if (form.car && form.car !== ANOTHER_CAR) dropCar(null);
+  };
   const longEnough = /\d{7,}/.test(form.phone.replace(/\D/g, ""));
   const lookUp = () => {
-    if (longEnough && (lookup.variables !== phone || lookup.isError)) lookup.mutate(phone);
+    if (longEnough && lookup.isIdle) lookup.mutate(toIdentifier(form.phone));
   };
-  // only what was found for the number in the field now
-  const forThisPhone = lookup.variables === phone;
-  const known = forThisPhone ? lookup.data : undefined;
-  const isNew = forThisPhone && lookup.isError && problemInfo(lookup.error).slug === "not-found";
+  const known = lookup.data;
+  const isNew = lookup.isError && problemInfo(lookup.error).slug === "not-found";
   // a Size Class change keeps the Services this Branch still offers
   const picked = options.services.filter((s) => form.serviceCodes.includes(s.code));
   const { termsVersion } = options;
@@ -165,7 +171,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
     >
       <Part title={t("customer")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField value={form.phone} onChange={(phone) => set({ phone })} onBlur={lookUp}>
+          <TextField value={form.phone} onChange={typePhone} onBlur={lookUp}>
             <Label>{t("phone")}</Label>
             <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
             {known && (
@@ -200,7 +206,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             onChange={(id) => {
               const car = known.vehicles.find((v) => v.id === id);
               if (car) takeCar(car);
-              else set({ car: ANOTHER_CAR, plate: "", make: "", model: "" });
+              else dropCar(ANOTHER_CAR);
             }}
           />
         )}
