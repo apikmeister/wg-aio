@@ -12,6 +12,7 @@ import { BottomBar, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
+import { HOME_KEY } from "@/lib/club";
 import type { Checkout, OnlineMethod } from "@/lib/club";
 import { formatRm } from "@/lib/format";
 import { clubJobKey } from "@/lib/jobs";
@@ -43,7 +44,7 @@ export function MockPayment({ id }: { id: string }) {
       dataOrThrow(api.POST("/api/club/checkouts/{id}/simulate", { params: { path: { id } }, body })),
     onSuccess: (result) => {
       queryClient.setQueryData(key, result.checkout);
-      void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
       if (result.checkout.job) void queryClient.invalidateQueries({ queryKey: clubJobKey(result.checkout.job.id) });
     },
   });
@@ -77,7 +78,8 @@ export function MockPayment({ id }: { id: string }) {
   const jobPage = data.job ? `/jobs/${data.job.id}` : null;
   const again = jobPage ?? (data.quotationRequestId ? `/quotes/${data.quotationRequestId}` : "/book");
   const lateSimulate = simulate.isError && problemInfo(simulate.error).slug === "checkout-expired";
-  if (data.status === "succeeded") return <Paid jobPage={jobPage} />;
+  const bookingPage = data.booking ? `/bookings/${data.booking.id}?booked=1` : null;
+  if (data.status === "succeeded") return <Paid jobPage={jobPage} bookingPage={bookingPage} />;
   if (data.status === "failed") {
     const body = jobPage ? t("failedJobBody") : t("failedBody");
     return <Result title={t("failedTitle")} body={body} link={{ href: again, label: t("bookAgain") }} />;
@@ -171,10 +173,10 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
   );
 }
 
-function Paid({ jobPage }: { jobPage: string | null }) {
+function Paid({ jobPage, bookingPage }: { jobPage: string | null; bookingPage: string | null }) {
   const t = useTranslations("club.pay");
   const router = useRouter();
-  const next = jobPage ?? "/";
+  const next = jobPage ?? bookingPage ?? "/";
   useEffect(() => {
     const timer = setTimeout(() => router.replace(next), REDIRECT_MS);
     return () => clearTimeout(timer);
@@ -189,7 +191,8 @@ function Paid({ jobPage }: { jobPage: string | null }) {
       />
     );
   }
-  return <Result title={t("paidTitle")} body={t("paidBody")} link={{ href: "/", label: t("goHome") }} tone="good" />;
+  const link = bookingPage ? { href: bookingPage, label: t("seeBooking") } : { href: "/", label: t("goHome") };
+  return <Result title={t("paidTitle")} body={t("paidBody")} link={link} tone="good" />;
 }
 
 function Result({

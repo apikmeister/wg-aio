@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { MockPayment } from "@/components/club/mock-payment";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { CHECKOUT, checkoutBody } from "./support/club";
+import { BOOKING, CHECKOUT, checkoutBody } from "./support/club";
 import { clubBillBody } from "./support/jobs";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -63,7 +63,7 @@ describe("the mock payment page", () => {
     expect(backend.callsTo("GET /api/club/checkouts/{id}")[0]?.path).toBe(`/api/club/checkouts/${CHECKOUT}`);
   });
 
-  it("simulates a success with the picked method, confirms, then goes Home", async () => {
+  it("simulates a success with the picked method, confirms, then opens the Booking", async () => {
     backend.on("POST /api/club/checkouts/{id}/simulate", settled("succeeded"));
     renderInApp(<MockPayment id={CHECKOUT} />);
     fireEvent.click(await screen.findByRole("radio", { name: "FPX online banking" }));
@@ -73,8 +73,9 @@ describe("the mock payment page", () => {
     expect(backend.callsTo("POST /api/club/checkouts/{id}/simulate").map((c) => c.body)).toEqual([
       { method: "fpx", outcome: "success" },
     ]);
-    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"), { timeout: 4000 });
+    const booking = `/bookings/${BOOKING}?booked=1`;
+    expect(screen.getByRole("link", { name: "See your Booking" }).getAttribute("href")).toBe(booking);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(booking), { timeout: 4000 });
   });
 
   it("simulates a failure and offers to try again", async () => {

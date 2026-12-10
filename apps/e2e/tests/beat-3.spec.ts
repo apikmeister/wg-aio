@@ -24,7 +24,8 @@ async function bookTheCivic(ahmad: Page) {
   await ahmad.getByRole("button", { name: /^Pay RM\s100\.00 Deposit$/ }).click();
   await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
   await ahmad.getByRole("button", { name: "Simulate success" }).click();
-  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
+  await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/bookings/[0-9a-f-]{36}$`), { timeout: 10_000 });
+  await ahmad.goto(origin("ORIGIN_CLUB"));
 }
 
 const FRAME = { width: 640, height: 480, qr: 360 };

@@ -15,7 +15,7 @@ import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-time
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
-import { localName } from "@/lib/club";
+import { HOME_KEY, localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatDay, formatRm } from "@/lib/format";
 import { QUOTATIONS_KEY, QUOTATION_STARTS_KEY, memberQuotationState, quotationKey } from "@/lib/quotations";
@@ -217,7 +217,7 @@ function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: 
         }),
       ),
     onSuccess: (booking) => {
-      void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
       if (booking.checkoutId) router.push(`/pay/${booking.checkoutId}`);
       else refresh();
     },

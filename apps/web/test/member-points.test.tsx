@@ -93,7 +93,7 @@ describe("the Points page", () => {
       within(expiring)
         .getAllByRole("listitem")
         .map((l) => l.textContent),
-    ).toEqual(["400 Points expire Sun, 20 Dec 2026", "75 Points expire Sun, 3 Jan 2027"]);
+    ).toEqual(["400 Points expire on Sun, 20 Dec 2026", "75 Points expire on Sun, 3 Jan 2027"]);
     expect(within(expiring).getByRole("link", { name: "Spend them" }).getAttribute("href")).toBe("/rewards");
   });
 

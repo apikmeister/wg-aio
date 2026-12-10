@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
+import { api, dataOrThrow } from "@/lib/api/browser";
 import { isLocale } from "@/lib/prefs";
 
 export type Json<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
@@ -46,10 +48,17 @@ export type Named = { en: string; ms?: string | undefined; "zh-CN"?: string | un
 // Owner-edited text in the reader's language, English when it isn't there
 export const localName = (text: Named, locale: string) => (isLocale(locale) ? text[locale] : undefined) ?? text.en;
 
+export const HOME_KEY = ["club", "home"] as const;
 export const GARAGE_KEY = ["club", "vehicles"] as const;
 export const TIER_KEY = ["club", "tier"] as const;
 export const REWARDS_KEY = ["club", "rewards"] as const;
 export const VOUCHERS_KEY = ["club", "vouchers"] as const;
+
+export const useClubHome = () =>
+  useQuery({ queryKey: HOME_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
+
+// Bookings are WG Detailing's, and the booking reads don't name the Company
+export const DETAILING_COMPANY: ClubVoucher["company"]["code"] = "wg_detailing";
 export const NOTIFICATIONS_KEY = ["club", "notifications"] as const;
 export const REFERRAL_KEY = ["club", "referral"] as const;
 export const CLUB_PROFILE_KEY = ["club", "profile"] as const;

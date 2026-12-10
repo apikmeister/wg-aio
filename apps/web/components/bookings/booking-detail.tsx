@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useRouter } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { CancelPanel } from "@/components/bookings/cancel";
 import { DepositDue } from "@/components/bookings/deposit-due";
@@ -21,7 +22,7 @@ import { NamePhone, VehicleLine } from "@/components/vehicle-line";
 import { problemInfo } from "@/lib/api/browser";
 import { BOOKING_CALLS, bookingKey, isStaffView } from "@/lib/bookings";
 import type { AdminBookingDetail, AnyBookingDetail, BookingSite } from "@/lib/bookings";
-import { localName } from "@/lib/club";
+import { HOME_KEY, localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { useDuration } from "@/lib/labels";
@@ -43,6 +44,8 @@ export function BookingDetailScreen({ site, id, booked = false }: { site: Bookin
   const t = useTranslations("bookingDetail");
   const tStates = useTranslations("states");
   const read = useQuery({ queryKey: bookingKey(site, id), queryFn: () => BOOKING_CALLS[site].detail(id) });
+  // still shown after the flag leaves the address
+  const [justBooked] = useState(booked);
 
   let body;
   if (read.isError) {
@@ -53,15 +56,24 @@ export function BookingDetailScreen({ site, id, booked = false }: { site: Bookin
   } else if (!read.data) {
     body = <PageSkeleton label={tStates("loading")} rows={4} />;
   } else {
-    body = <BookingView site={site} booking={read.data} booked={booked} />;
+    body = <BookingView site={site} booking={read.data} booked={justBooked} />;
   }
 
   return (
     <div className="flex w-full max-w-3xl min-w-0 flex-col gap-5">
       {site === "admin" && <BackLink href="/board">{t("backToBoard")}</BackLink>}
+      {booked && <DropBookedFlag />}
       {body}
     </div>
   );
+}
+
+// so a reload doesn't say Booked again
+function DropBookedFlag() {
+  const router = useRouter();
+  const path = usePathname();
+  useEffect(() => router.replace(path), [router, path]);
+  return null;
 }
 
 function BookingView({ site, booking, booked }: { site: BookingSite; booking: AnyBookingDetail; booked: boolean }) {
@@ -76,7 +88,7 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
   const changed: Changed = (next, message) => {
     queryClient.setQueryData(bookingKey(site, booking.id), next);
     // Home's next visit and the board show this Booking too
-    void queryClient.invalidateQueries({ queryKey: site === "club" ? ["club", "home"] : ["board"] });
+    void queryClient.invalidateQueries({ queryKey: site === "club" ? HOME_KEY : ["board"] });
     setPanel(null);
     setNotice(message);
   };

@@ -8,13 +8,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import { Bell } from "@/components/club/notifications";
-import { Section, TierProgress, heroCard } from "@/components/club/parts";
+import { ExpiryLine, Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, localName, vehicleName } from "@/lib/club";
+import { TIER_KEY, localName, useClubHome, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
@@ -22,7 +22,7 @@ import { formatCount } from "@/lib/format";
 export function MemberHome() {
   const t = useTranslations("club.home");
   const tStates = useTranslations("states");
-  const home = useQuery({ queryKey: ["club", "home"], queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
+  const home = useClubHome();
 
   if (home.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
   if (home.isError) return <ProblemState error={home.error} onRetry={() => void home.refetch()} />;
@@ -138,17 +138,7 @@ function PointsCard({ home }: { home: ClubHome }) {
             : t("pending", { points: formatCount(points.pending, locale) })}
         </p>
       )}
-      {points.soonestExpiry && (
-        <Link
-          href="/rewards"
-          className="self-start text-sm font-semibold underline decoration-warning underline-offset-4"
-        >
-          {t("expiring", {
-            points: formatCount(points.soonestExpiry.points, locale),
-            date: formatMyt(points.soonestExpiry.expiresAt, locale, "date"),
-          })}
-        </Link>
-      )}
+      {points.soonestExpiry && <ExpiryLine expiry={points.soonestExpiry} href="/rewards" />}
       {next ? (
         <TierProgress value={points.qualifying} max={next.qualifying} tier={next.tier}>
           {t("qualifying", {

@@ -52,6 +52,11 @@ beforeEach(() => {
 });
 
 const civicAtCheras = { vehicle: CIVIC, branch: "chr" };
+const CAR_COMPANY = {
+  id: "0193b6c0-0000-7000-8000-000000000952",
+  code: "wg_automotives",
+  name: "Wheelersgate Automotives",
+};
 // the amount is spaced with a no-break space
 const PAY = /^Pay RM\s100\.00 Deposit$/;
 const service = (name: string) => screen.getByRole("checkbox", { name });
@@ -247,6 +252,7 @@ describe("New Booking", () => {
         vouchers: [
           { ...held, name: { en: "RM20 off detailing" }, covers: { valueSen: 2000 } },
           { ...held, id: CHECKOUT, status: "used", qrSvg: null },
+          { ...held, id: BOOKING, company: CAR_COMPANY, covers: { valueSen: 50000 } },
         ],
       },
     });
@@ -255,6 +261,22 @@ describe("New Booking", () => {
     const total = await screen.findByRole("region", { name: "Total" });
     expect(await within(total).findByText("You have 1 Voucher (RM 20) to use at the counter")).toBeTruthy();
     expect(within(total).getByText("RM 997.50")).toBeTruthy();
+  });
+
+  it("keeps Confirm disabled and names the next step while the Services load", async () => {
+    let release = () => {};
+    backend.on(
+      "GET /api/club/booking/options",
+      () => new Promise((resolve) => (release = () => resolve({ status: 200, body: optionsBody() }))),
+    );
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/booking/options")).toHaveLength(1));
+    expect(within(bar).getByText("Next: pick a Service")).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Confirm Booking" }).hasAttribute("disabled")).toBe(true);
+    release();
+    expect(await screen.findByRole("group", { name: "Services" })).toBeTruthy();
+    expect(within(bar).getByText("Next: pick a Service")).toBeTruthy();
   });
 
   it("says nothing about Vouchers when the Member holds none", async () => {

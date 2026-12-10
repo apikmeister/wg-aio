@@ -15,14 +15,15 @@ import {
   useDayNav,
   useStartChoice,
 } from "@/components/start-times";
-import { BottomBar, Section } from "@/components/club/parts";
+import { BottomBar, Section, firstMissing } from "@/components/club/parts";
+import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
-import { isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
+import { DETAILING_COMPANY, HOME_KEY, isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
-import { formatPrice, formatRm, intlLocale } from "@/lib/format";
+import { formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
 import type { Handoff, SearchParams } from "@/lib/handoff";
 
@@ -148,7 +149,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         }),
       ),
     onSuccess: (booking) => {
-      void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
       router.push(booking.checkoutId ? `/pay/${booking.checkoutId}` : `/bookings/${booking.id}?booked=1`);
     },
     onError: onRefused,
@@ -176,20 +177,18 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   const branch = branches.find((b) => b.id === branchId);
-  const busy = book.isPending || book.isSuccess;
-  const canSubmit = !!chosen && (!needsTerms || termsOk) && !busy;
   const deposit = availability.data?.depositSen ?? 0;
-  const addOnFirst = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
-
-  // the first thing still missing, in the order the form asks for it
-  let next: string | null = null;
-  if (!vehicleId) next = t("next.car");
-  else if (!branchId) next = t("next.branch");
-  else if (!options) next = null;
-  else if (pickedIds.length === 0) next = t("next.service");
-  else if (addOnFirst) next = t("next.addOn", { service: localName(addOnFirst.name, locale) });
-  else if (!chosen) next = t("next.time");
-  else if (needsTerms && !termsOk) next = t("next.terms");
+  const addOn = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
+  const next = firstMissing([
+    [!vehicleId, t("next.car")],
+    [!branchId, t("next.branch")],
+    [pickedIds.length === 0, t("next.service")],
+    [unmet.length > 0, t("next.addOn", { service: addOn ? localName(addOn.name, locale) : "" })],
+    [!chosen, t("next.time")],
+    [needsTerms && !termsOk, t("next.terms")],
+  ]);
+  const busy = book.isPending || book.isSuccess;
+  const canSubmit = next === null && !busy;
 
   return (
     <>
@@ -315,21 +314,17 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   );
 }
 
-// usable Vouchers for WG Detailing, named as the server describes them; the total stays the server's
+// a reminder of what's held, not a discount: the total stays the server's
 function HeldVouchers() {
   const t = useTranslations("club.booking");
-  const tVouchers = useTranslations("club.vouchers");
   const locale = useLocale();
+  const valueOf = useVoucherValue();
   const vouchers = useQuery({ queryKey: VOUCHERS_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/vouchers")) });
   const held = (vouchers.data?.vouchers ?? []).filter(
-    (v) => v.status === "active" && v.company.code === "wg_detailing",
+    (v) => v.status === "active" && v.company.code === DETAILING_COMPANY,
   );
   if (held.length === 0) return null;
-  const values = held.map((v) =>
-    "valueSen" in v.covers
-      ? formatPrice(v.covers.valueSen, locale)
-      : tVouchers("coversService", { service: localName(v.covers.service.name, locale) }),
-  );
+  const values = held.map((v) => valueOf(v.covers));
   return (
     <p className="text-sm font-semibold">
       {t("vouchersHeld", { count: held.length, values: new Intl.ListFormat(intlLocale(locale)).format(values) })}

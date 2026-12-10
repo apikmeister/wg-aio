@@ -12,7 +12,7 @@ import { SIZE_CLASSES } from "@wg/contract/client";
 import { BottomBar, HeldNotice, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, isRetryable } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
-import { GARAGE_KEY } from "@/lib/club";
+import { GARAGE_KEY, HOME_KEY } from "@/lib/club";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
 const FIELDS = ["plate", "make", "model", "colour", "sizeClass"] as const;
@@ -57,7 +57,7 @@ function AddVehicleForm() {
       ),
     onSuccess: (added) => {
       void queryClient.invalidateQueries({ queryKey: GARAGE_KEY });
-      void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
       if (added.ownership === "owned") router.push(`/garage/${added.id}`);
     },
   });
@@ -100,6 +100,7 @@ function AddVehicleForm() {
   const errorFor = (field: Field) => (invalid.includes(field) ? t(`fieldErrors.${field}`) : undefined);
   const own = problem ? ownProblem(problem.slug) : undefined;
   const showAlert = problem && !(problem.slug === "validation" && invalid.length > 0);
+  const next = size ? null : t("next");
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -159,8 +160,15 @@ function AddVehicleForm() {
         />
       )}
 
-      <BottomBar label={t("finish")} next={size ? null : t("next")}>
-        <Button type="submit" variant="primary" fullWidth size="lg" isDisabled={!size} isPending={add.isPending}>
+      <BottomBar label={t("finish")} next={next}>
+        <Button
+          type="submit"
+          variant="primary"
+          fullWidth
+          size="lg"
+          isDisabled={next !== null}
+          isPending={add.isPending}
+        >
           {t("save")}
         </Button>
       </BottomBar>

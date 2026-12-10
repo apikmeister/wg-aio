@@ -94,8 +94,15 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   await ahmad.getByRole("button", { name: "Simulasi berjaya" }).click();
   await expect(ahmad.getByRole("heading", { name: "Tempahan disahkan" })).toBeVisible();
 
-  // then home, with the visit and its check-in QR
-  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`, { timeout: 10_000 });
+  // then the Booking itself, said to be booked once, with its check-in QR
+  await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/bookings/[0-9a-f-]{36}$`), { timeout: 10_000 });
+  await expect(ahmad.getByRole("region", { name: "Sudah ditempah" })).toBeVisible();
+  await expect(ahmad.getByRole("img", { name: /QR daftar masuk/ })).toBeVisible();
+  await fitsThePhone(ahmad);
+
+  // and home has the visit too
+  await ahmad.getByRole("link", { name: /Kembali ke Utama/ }).click();
+  await expect(ahmad).toHaveURL(`${origin("ORIGIN_CLUB")}/`);
   const next = ahmad.getByRole("region", { name: "Lawatan seterusnya" });
   await expect(next).toContainText("Sab, 12 Dis 2026, 10:00");
   await expect(next.getByRole("img", { name: /QR daftar masuk/ })).toBeVisible();
