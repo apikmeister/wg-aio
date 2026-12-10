@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type {
   BookingAvailability,
+  BookingDetail,
   BookingOptions,
   ClubBranches,
   ClubHome,
@@ -164,6 +165,47 @@ describe("the booking options", () => {
     expect(res.status).toBe(400);
     expect(((await res.json()) as z.infer<typeof Problem>).type).toBe("/problems/validation");
   });
+
+  it("answers someone else's car with a 404 before asking for a Branch", async () => {
+    const fresh = await signInByOtp(t, pg.db, fakePhone(9104));
+    const myvi = await firstCar(rajesh);
+    const res = await t.get("club", `/api/club/booking/options?vehicleId=${myvi.id}`, { cookie: fresh.cookie });
+    expect(res.status).toBe(404);
+  });
+
+  it("go by where Rajesh last went, Cheras, not Kota Damansara where he's booked next", async () => {
+    const myvi = await firstCar(rajesh);
+    const { branches } = await read<z.infer<typeof ClubBranches>>(rajesh, "/api/club/branches");
+    const kd = branches.find((b) => b.code === "kd")!.id;
+    const atKd = await options(rajesh, `branchId=${kd}&vehicleId=${myvi.id}`);
+    const wash = atKd.services.find((sv) => sv.code === "premium_car_wash")!;
+    const free = await read<z.infer<typeof BookingAvailability>>(
+      rajesh,
+      `/api/club/booking/availability?branchId=${kd}&vehicleId=${myvi.id}&serviceIds=${wash.id}&date=2026-12-14`,
+    );
+    const res = await t.post("club", "/api/club/bookings", {
+      cookie: rajesh,
+      body: {
+        branchId: kd,
+        vehicleId: myvi.id,
+        serviceIds: [wash.id],
+        start: free.starts[0]!.start,
+        ...(atKd.terms && !atKd.terms.acceptedAt ? { acceptTermsVersion: atKd.terms.version } : {}),
+      },
+    });
+    expect(res.status).toBe(201);
+    const booked = (await res.json()) as { id: string; status: string };
+    // a wash this small takes no Deposit, so it's confirmed at once
+    expect(booked.status).toBe("confirmed");
+
+    const body = await options(rajesh, `vehicleId=${myvi.id}`);
+    expect(body.branch.code).toBe("chr");
+    expect(body.lastBranchId).toBe(body.branch.id);
+
+    // and the Booking itself carries its Branch's contact
+    const detail = await read<z.infer<typeof BookingDetail>>(rajesh, `/api/club/bookings/${booked.id}`);
+    expect(detail.branch).toMatchObject({ id: kd, code: "kd", ...CONTACT.kd });
+  });
 });
 
 describe("the change cut-off on availability", () => {
@@ -255,6 +297,14 @@ describe("Points held back", () => {
     const { points } = await home(farah);
     expect(points.spendable).toBe(0);
     expect(points.held).toEqual([frozen]);
+  });
+
+  it("shows Points Debt on Home the same as on Rewards", async () => {
+    const indebted = await signInByOtp(t, pg.db, fakePhone(9105));
+    await pg.db.update(s.customer).set({ pointsBalance: -120 }).where(eq(s.customer.id, indebted.me.customerId!));
+    expect((await home(indebted.cookie)).points).toMatchObject({ debt: 120, held: [] });
+    expect((await rewards(indebted.cookie)).debt).toBe(120);
+    expect((await home(farah)).points.debt).toBe(0);
   });
 
   it("explains it on Rewards too, where every Reward stays out of reach", async () => {

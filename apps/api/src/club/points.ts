@@ -2,6 +2,7 @@ import { and, asc, eq, gt, sum } from "drizzle-orm";
 import type { Tier } from "@wg/contract";
 import type { Db } from "../db/client.js";
 import { pointsLot } from "../db/schema/index.js";
+import { spendablePoints } from "./ledger.js";
 import { heldBack } from "./points-read.js";
 import { qualifyingAt, tierOrder, tierRules } from "./tiers.js";
 
@@ -41,5 +42,6 @@ export async function pointsSummary(db: Db, customerId: string, cached: Cached, 
     soonestAvailable: available && { points: available.points, availableAt: available.at },
     nextTier: await nextTier(db, cached.tier),
     held: await heldBack(db, customerId, now),
+    debt: (await spendablePoints(db, { id: customerId, pointsBalance: cached.pointsBalance }, now)).debt,
   };
 }

@@ -15104,7 +15104,10 @@ export interface components {
             status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
             /** @enum {string} */
             source: "online" | "staff";
-            branch: components["schemas"]["BranchRef"];
+            branch: components["schemas"]["BranchRef"] & {
+                phone: string;
+                whatsapp: string;
+            };
             vehicle: {
                 /** Format: uuid */
                 id: string;
@@ -16294,6 +16297,7 @@ export interface components {
                 qualifying: number;
             } | null;
             held: components["schemas"]["HeldPoints"][];
+            debt: number;
         };
         HeldPoints: {
             points: number;

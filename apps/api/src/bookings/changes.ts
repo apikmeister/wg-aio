@@ -19,6 +19,7 @@ import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
+import { withContact } from "../branches/lookups.js";
 import type { Db } from "../db/client.js";
 import {
   bay,
@@ -132,7 +133,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     const { row, start, end } = found;
     const [[place], [booked], lines, [checkout], [terms], outcome] = await Promise.all([
       db
-        .select({ id: branch.id, code: branch.code, name: branch.name })
+        .select({ id: branch.id, code: branch.code, name: branch.name, phone: branch.phone })
         .from(branch)
         .where(eq(branch.id, row.branchId)),
       db.select(vehicleCard).from(vehicle).where(eq(vehicle.id, row.vehicleId)),
@@ -169,7 +170,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       kind: row.kind,
       status: row.status,
       source: row.source,
-      branch: { id: place!.id, code: place!.code, name: place!.name as z.infer<typeof LocalText> },
+      branch: withContact(place!),
       vehicle: booked!,
       start: start.toISOString(),
       readyAt: end.toISOString(),

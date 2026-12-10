@@ -60,6 +60,8 @@ export const PointsSummary = z
     nextTier: z.strictObject({ tier: z.enum(TIERS), qualifying: z.number().int() }).nullable(),
     // Points that can't be spent for now, and why, so a low balance can be explained
     held: z.array(HeldPoints),
+    // Points Debt, which every new earning pays off first
+    debt: z.number().int(),
   })
   .openapi("PointsSummary");
 

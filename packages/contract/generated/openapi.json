@@ -691,7 +691,27 @@
             ]
           },
           "branch": {
-            "$ref": "#/components/schemas/BranchRef"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "whatsapp": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "whatsapp"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "vehicle": {
             "type": "object",
@@ -5409,6 +5429,9 @@
             "items": {
               "$ref": "#/components/schemas/HeldPoints"
             }
+          },
+          "debt": {
+            "type": "integer"
           }
         },
         "required": [
@@ -5418,7 +5441,8 @@
           "soonestExpiry",
           "soonestAvailable",
           "nextTier",
-          "held"
+          "held",
+          "debt"
         ],
         "additionalProperties": false
       },

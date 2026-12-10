@@ -44,7 +44,8 @@ export const BookingDetail = z
     kind: z.enum(BOOKING_KINDS),
     status: z.enum(BOOKING_STATUSES),
     source: z.enum(BOOKING_SOURCES),
-    branch: BranchRef,
+    // with its contact, for Call and WhatsApp
+    branch: BranchRef.extend({ phone: z.string(), whatsapp: z.string() }),
     vehicle: z.strictObject({
       id: z.uuid(),
       plate: z.string().nullable(),
