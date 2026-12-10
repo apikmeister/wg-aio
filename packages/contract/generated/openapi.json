@@ -443,24 +443,7 @@
           "starts": {
             "type": "array",
             "items": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/BookingStart"
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "changeViaBranch": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "changeViaBranch"
-                  ],
-                  "additionalProperties": false
-                }
-              ],
-              "description": "Drop off at start, ready around readyAt"
+              "$ref": "#/components/schemas/BookingStart"
             }
           },
           "totalSen": {
@@ -480,6 +463,10 @@
           },
           "cutoffHours": {
             "type": "integer"
+          },
+          "changeViaBranchBefore": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -493,7 +480,8 @@
           "estimatedTotalSen",
           "depositSen",
           "holdMinutes",
-          "cutoffHours"
+          "cutoffHours",
+          "changeViaBranchBefore"
         ],
         "additionalProperties": false
       },

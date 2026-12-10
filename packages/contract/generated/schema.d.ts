@@ -15042,15 +15042,15 @@ export interface components {
                 /** Format: date-time */
                 closesAt: string;
             } | null;
-            starts: (components["schemas"]["BookingStart"] & {
-                changeViaBranch: boolean;
-            })[];
+            starts: components["schemas"]["BookingStart"][];
             totalSen: number;
             tierDiscountPct: number;
             estimatedTotalSen: number;
             depositSen: number;
             holdMinutes: number;
             cutoffHours: number;
+            /** Format: date-time */
+            changeViaBranchBefore: string;
         };
         /** @description Drop off at start, ready around readyAt */
         BookingStart: {
