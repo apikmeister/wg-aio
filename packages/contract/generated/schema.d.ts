@@ -15473,6 +15473,8 @@ export interface components {
             issuedBy: {
                 displayName: string;
             };
+            /** Format: uuid */
+            bookingId: string | null;
         };
         QuotationLine: {
             /** Format: uuid */

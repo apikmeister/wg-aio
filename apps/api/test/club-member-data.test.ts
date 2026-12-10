@@ -6,10 +6,12 @@ import type {
   BookingOptions,
   ClubBranches,
   ClubHome,
+  ClubQuotationRequestList,
   ClubRewards,
   Garage,
   OwnedVehicleDetail,
   Problem,
+  Quotation,
 } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
@@ -28,6 +30,7 @@ const FARAH = "+601100001006";
 
 let rajesh: string;
 let farah: string;
+let lim: string;
 
 beforeAll(async () => {
   const reset = createDemoReset({
@@ -40,6 +43,7 @@ beforeAll(async () => {
   expect((await reset({ clientIp: "203.0.113.7" })).ok).toBe(true);
   rajesh = (await signInByOtp(t, pg.db, RAJESH)).cookie;
   farah = (await signInByOtp(t, pg.db, FARAH)).cookie;
+  lim = (await signInByOtp(t, pg.db, LIM)).cookie;
 }, 180_000);
 
 const read = async <T>(cookie: string, path: string) => {
@@ -126,7 +130,6 @@ const GOES_WITH: Record<string, string[]> = {
 
 describe("the booking options", () => {
   it("start at the Branch Lim last went to, Old Klang Road, with its contact, when none is asked for", async () => {
-    const lim = (await signInByOtp(t, pg.db, LIM)).cookie;
     const car = await firstCar(lim);
     const body = await options(lim, `vehicleId=${car.id}`);
     expect(body.branch).toMatchObject({ code: "okr", ...CONTACT.okr });
@@ -193,6 +196,21 @@ describe("the change cut-off on availability", () => {
       expect(tomorrow.get("2026-12-13T04:30:00.000Z")).toBe(false);
       expect(tomorrow.get("2026-12-13T10:00:00.000Z")).toBe(false);
     });
+  });
+});
+
+describe("an accepted Quotation", () => {
+  it("leads to its Booking: Lim's Model 3 PPF on 15 Aug at Kota Damansara", async () => {
+    const { requests } = await read<z.infer<typeof ClubQuotationRequestList>>(lim, "/api/club/quotation-requests");
+    const accepted = requests.filter((r) => r.quotation?.status === "accepted");
+    expect(accepted).toHaveLength(1);
+    const quote = await read<z.infer<typeof Quotation>>(lim, `/api/club/quotations/${accepted[0]!.quotation!.id}`);
+    const { rows } = await pg.owner.query<{ id: string }>(
+      `SELECT b.id FROM booking b JOIN vehicle v ON v.id = b.vehicle_id
+        WHERE v.plate = 'VMT 3333' AND lower(b.time_range) = '2026-08-15 09:30+08'`,
+    );
+    expect(rows).toHaveLength(1);
+    expect(quote).toMatchObject({ status: "accepted", bookingId: rows[0]!.id });
   });
 });
 

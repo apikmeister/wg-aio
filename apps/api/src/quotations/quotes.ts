@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { and, asc, desc, eq, gt, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, notInArray, or } from "drizzle-orm";
 import type { AppEnv } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
@@ -115,6 +115,16 @@ export async function quotationView(db: Reader, id: string, now: Date) {
     .from(quotationLine)
     .where(eq(quotationLine.quotationId, id))
     .orderBy(asc(quotationLine.id));
+  // the Booking whose Deposit accepted it
+  const [made] =
+    q.status === "accepted"
+      ? await db
+          .select({ id: booking.id })
+          .from(booking)
+          .where(and(eq(booking.quotationId, id), notInArray(booking.status, ["tentative", "released"])))
+          .orderBy(desc(booking.createdAt))
+          .limit(1)
+      : [];
   return {
     id: q.id,
     requestId: q.requestId,
@@ -133,6 +143,7 @@ export async function quotationView(db: Reader, id: string, now: Date) {
     daysNeeded: q.daysNeeded,
     expiresAt: q.expiresAt.toISOString(),
     issuedBy: { displayName: found.issuedBy ?? "" },
+    bookingId: made?.id ?? null,
   };
 }
 

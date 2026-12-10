@@ -2233,6 +2233,13 @@
               "displayName"
             ],
             "additionalProperties": false
+          },
+          "bookingId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
@@ -2247,7 +2254,8 @@
           "depositSen",
           "daysNeeded",
           "expiresAt",
-          "issuedBy"
+          "issuedBy",
+          "bookingId"
         ],
         "additionalProperties": false
       },

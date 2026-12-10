@@ -71,6 +71,8 @@ export const Quotation = z
     daysNeeded: z.number().int(),
     expiresAt: z.iso.datetime(),
     issuedBy: z.strictObject({ displayName: z.string() }),
+    // the Booking it became once accepted; null until then
+    bookingId: z.uuid().nullable(),
   })
   .openapi("Quotation");
 
