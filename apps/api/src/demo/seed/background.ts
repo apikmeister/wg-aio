@@ -1,3 +1,4 @@
+import { INTERIOR_SERVICES } from "../../catalogue.js";
 import { DAY, HOUR, MINUTE } from "../../time.js";
 import { hoursOn, isOpen, priceSen } from "./catalogue.js";
 import type { BranchCode, ServiceCode, Size } from "./catalogue.js";
@@ -164,7 +165,7 @@ const FILM: { service: ServiceCode; label: string; from: number; to: number; day
 export const CATEGORY_SERVICES: [Exclude<Category, "wash">, ServiceCode[]][] = [
   ["film", ["partial_ppf", "full_ppf", "headlight_mirror_ppf", "window_film"]],
   ["polish", ["basic_polish", "fine_polish", "ceramic_coating", "headlight_restoration", "glass_watermark"]],
-  ["interior", ["leather_cleaning", "fabric_cleaning", "dashboard_trim_carpet", "sanitising"]],
+  ["interior", [...INTERIOR_SERVICES]],
 ];
 
 export const categoryOf = (codes: ServiceCode[]): Category =>

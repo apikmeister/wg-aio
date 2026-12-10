@@ -6,7 +6,14 @@ export type BayType = (typeof BAY_TYPES)[number];
 type ServiceGroup = (typeof SERVICE_GROUPS)[number];
 
 const GLASS_LIGHTS = new Set(["headlight_restoration", "glass_watermark"]);
-const INTERIOR = new Set(["leather_cleaning", "fabric_cleaning", "dashboard_trim_carpet", "sanitising"]);
+// the seed counts these as interior Jobs too
+export const INTERIOR_SERVICES = [
+  "leather_cleaning",
+  "fabric_cleaning",
+  "dashboard_trim_carpet",
+  "sanitising",
+] as const;
+const INTERIOR = new Set<string>(INTERIOR_SERVICES);
 
 // the Bay a Service needs says most of it; the rest go by their code
 export function serviceGroup(s: typeof service.$inferSelect): ServiceGroup {
