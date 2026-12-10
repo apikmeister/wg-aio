@@ -13,6 +13,7 @@ import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import type { CounterPaid, JobBill, StaffJob } from "@/lib/jobs";
 import { PayForm, useCounterBill } from "./pay-form";
@@ -54,7 +55,9 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          {receipt ? (
+          {job.data.step === "collected" ? (
+            <HandedBack job={job.data} />
+          ) : receipt ? (
             <Receipt paid={receipt} bill={current} job={job.data} />
           ) : current.amountDueSen === 0 ? (
             <PaidInFull bill={current} job={job.data} />
@@ -109,6 +112,30 @@ function Receipt({ paid, bill, job }: { paid: CounterPaid; bill: JobBill; job: S
       )}
       <CollectButton job={job} />
       <BackToJob jobId={job.id} />
+    </Panel>
+  );
+}
+
+function HandedBack({ job }: { job: StaffJob }) {
+  const t = useTranslations("counter");
+  const tCheckIn = useTranslations("checkIn");
+  const locale = useLocale();
+  const at = job.steps.find((s) => s.step === "collected")?.at;
+  return (
+    <Panel
+      title={t("handedBackTitle")}
+      body={at ? t("handedBack", { name: job.customer.name, time: formatMyt(at, locale, "time") }) : undefined}
+      tone="good"
+    >
+      <div className="flex flex-wrap gap-3">
+        <Link href="/board" className={buttonVariants({ variant: "primary" })}>
+          {t("backToBoard")}
+        </Link>
+        {/* a full page load, so the scanner gets its camera */}
+        <a href="/check-in" className={buttonVariants({ variant: "secondary" })}>
+          {tCheckIn("next")}
+        </a>
+      </div>
     </Panel>
   );
 }

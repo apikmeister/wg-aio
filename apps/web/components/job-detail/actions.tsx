@@ -218,11 +218,16 @@ function QualityCheck({ job }: { job: StaffJob }) {
 
 function ReadyToCollect({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
+  // once it's paid, Collect is the thing to press
+  const paid = job.can.collect && job.amountDueSen === 0;
   return (
     <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good">
       <div className="flex flex-wrap items-start gap-3">
         {job.can.checkout && (
-          <Link href={`/jobs/${job.id}/checkout`} className={buttonVariants({ variant: "primary" })}>
+          <Link
+            href={`/jobs/${job.id}/checkout`}
+            className={buttonVariants({ variant: paid ? "secondary" : "primary" })}
+          >
             {t("counterCheckout")}
           </Link>
         )}
@@ -245,7 +250,7 @@ export function CollectButton({ job }: { job: StaffJob }) {
       {due > 0 && <p className="text-sm text-muted">{t("collectBlocked", { amount: formatRm(due, locale) })}</p>}
       <ScreenProblem messages="jobDetail" error={collect.error} />
       <Button
-        variant="secondary"
+        variant={due > 0 ? "secondary" : "primary"}
         isDisabled={due > 0}
         isPending={collect.isPending}
         onPress={() => collect.mutate(undefined)}

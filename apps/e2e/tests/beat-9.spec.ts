@@ -38,7 +38,9 @@ async function bookTheCivicForAhmad(desk: Page) {
 async function payAtTheCounter(desk: Page, jobId: string) {
   await desk.goto(admin(`/jobs/${jobId}/checkout`));
   await desk.getByRole("slider", { name: "Points to use" }).fill("2000");
-  await desk.getByRole("button", { name: /^Use RM\s797\.50$/ }).click();
+  await expect(
+    desk.getByRole("group", { name: "Payment 1" }).getByRole("textbox", { name: "Amount (RM)" }),
+  ).toHaveValue("797.50");
   await desk.getByRole("button", { name: /^Take RM\s797\.50$/ }).click();
   await expect(desk.getByRole("region", { name: "Paid" })).toBeVisible();
 }

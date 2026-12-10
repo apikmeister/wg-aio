@@ -32,7 +32,7 @@ export function CounterPayments({
       payments={payments}
       action={(p) =>
         voidable(p) && (
-          <Button size="sm" variant="danger-soft" onPress={() => setVoiding(p)} isDisabled={voiding?.id === p.id}>
+          <Button size="sm" variant="ghost" onPress={() => setVoiding(p)} isDisabled={voiding?.id === p.id}>
             {t("void")}
           </Button>
         )
