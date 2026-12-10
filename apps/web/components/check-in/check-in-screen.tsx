@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Alert,
@@ -22,13 +22,13 @@ import { Fact, Facts } from "@/components/facts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName } from "@/lib/board";
-import type { AdminBranch } from "@/lib/board";
+import { branchName, byStart, mytDay } from "@/lib/board";
+import type { AdminBranch, Board, BoardItem } from "@/lib/board";
 import { vehicleName } from "@/lib/club";
-import { formatMytRange } from "@/lib/demo-time";
+import { formatMyt, formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
 import { toIdentifier } from "@/lib/phone";
-import { CheckedInJob } from "./checked-in-job";
+import { CheckedInJob, CheckInSteps } from "./checked-in-job";
 import { QrScanner } from "./qr-scanner";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
@@ -43,6 +43,7 @@ export function CheckInScreen({ job }: { job?: string | undefined }) {
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         {!job && <p className="text-muted">{t("lead")}</p>}
       </div>
+      {!job && <CheckInSteps at={0} />}
       {job ? <CheckedInJob id={job} /> : <FindBooking />}
     </>
   );
@@ -100,6 +101,8 @@ function Finder({ branch }: { branch: AdminBranch }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [search, setSearch] = useState("");
+  // the arrival picked from today's list, so a plate on two Bookings still opens the right one
+  const wanted = useRef<string | null>(null);
 
   const lookup = useMutation({
     mutationFn: (by: Lookup) =>
@@ -107,7 +110,8 @@ function Finder({ branch }: { branch: AdminBranch }) {
     onMutate: () => setNote(null),
     onSuccess: ({ bookings }, by) => {
       setMatches(bookings);
-      setChosen(bookings.length === 1 ? bookings[0]!.id : null);
+      const picked = bookings.find((b) => b.id === wanted.current) ?? (bookings.length === 1 ? bookings[0] : null);
+      setChosen(picked?.id ?? null);
       if (bookings.length === 0) setNote("qrToken" in by ? "qrUnknown" : "noneToday");
     },
     onError: (error) => {
@@ -121,6 +125,7 @@ function Finder({ branch }: { branch: AdminBranch }) {
     e.preventDefault();
     const value = search.trim();
     if (!value) return;
+    wanted.current = null;
     lookup.mutate(looksLikePhone(value) ? { phone: toIdentifier(value) } : { plate: value });
   };
 
@@ -182,7 +187,79 @@ function Finder({ branch }: { branch: AdminBranch }) {
             ))}
           </ul>
         )}
+        <ArrivingToday
+          branchId={branch.id}
+          onPick={(id, plate) => {
+            wanted.current = id;
+            lookup.mutate({ plate });
+          }}
+        />
       </section>
+    </div>
+  );
+}
+
+type Arrival = Extract<BoardItem, { kind: "booking" }>;
+
+// a confirmed Booking still on the board as a Booking hasn't been checked in yet
+const arrivalsOn = (board: Board): Arrival[] =>
+  board.bays
+    .flatMap((b) => b.items)
+    .filter((i): i is Arrival => i.kind === "booking" && i.status === "confirmed")
+    .sort(byStart);
+
+function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: string, plate: string) => void }) {
+  const t = useTranslations("checkIn");
+  const locale = useLocale();
+  const headingId = useId();
+  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
+  const today = clock.data ? mytDay(clock.data.now) : null;
+  const board = useQuery({
+    queryKey: ["board", branchId, today],
+    enabled: today !== null,
+    queryFn: () =>
+      dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId, date: today! } } })) as Promise<Board>,
+  });
+  // only a shortcut beside the search, so it stays out of the way when it can't load
+  if (!board.data) return null;
+  const arrivals = arrivalsOn(board.data);
+
+  return (
+    <div className="flex flex-col gap-2 pt-2">
+      <h3 id={headingId} className="font-semibold">
+        {t("arriving")}
+      </h3>
+      {arrivals.length === 0 ? (
+        <p className="text-sm text-muted">{t("noArrivals")}</p>
+      ) : (
+        <ul aria-labelledby={headingId} className="flex flex-col gap-2">
+          {arrivals.map((a) => {
+            const plate = a.vehicle.plate;
+            const line = [
+              formatMyt(a.start, locale, "time"),
+              plate,
+              vehicleName({ ...a.vehicle, plate: null }),
+              a.customer.name,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li key={a.id}>
+                {plate ? (
+                  <Button variant="secondary" fullWidth className="justify-start" onPress={() => onPick(a.id, plate)}>
+                    {line}
+                  </Button>
+                ) : (
+                  <p className="flex flex-col rounded-[var(--radius)] border border-border px-4 py-2 text-sm">
+                    <span>{line}</span>
+                    <span className="text-muted">{t("noPlate")}</span>
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -228,11 +305,15 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
   const [size, setSize] = useState<SizeClass>(match.vehicle.sizeClass);
   const [transfer, setTransfer] = useState<string | null>(null);
   const [terms, setTerms] = useState(false);
+  const mileageInput = useRef<HTMLInputElement>(null);
+  // the odometer is the next thing to read once the car is found
+  useEffect(() => mileageInput.current?.focus(), []);
 
   // whole kilometres as the odometer shows them; anything else is a typo to fix, not to guess at
   const km = mileage.trim();
   const wholeKm = /^\d+$/.test(km);
-  const ready = wholeKm && (match.termsToAccept === null || terms);
+  const needTerms = match.termsToAccept !== null && !terms;
+  const ready = wholeKm && !needTerms;
 
   const checkIn = useMutation({
     mutationFn: () =>
@@ -265,7 +346,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField value={mileage} onChange={setMileage} isRequired isInvalid={km !== "" && !wholeKm}>
           <Label>{t("mileage")}</Label>
-          <Input inputMode="numeric" autoComplete="off" />
+          <Input ref={mileageInput} inputMode="numeric" autoComplete="off" />
           <FieldError>{t("mileageWhole")}</FieldError>
         </TextField>
         <RadioGroup
@@ -316,6 +397,8 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
       )}
 
       <ScreenProblem messages="checkIn" error={checkIn.error} />
+      {!wholeKm && <p className="text-sm font-medium">{t("needMileage")}</p>}
+      {needTerms && <p className="text-sm font-medium">{t("needTerms")}</p>}
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={checkIn.isPending}>
         {t("checkIn")}
       </Button>

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
+import { Stepper, useFocusWhen } from "@/components/jobs/stepper";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
@@ -40,14 +41,38 @@ export function CheckedInJob({ id }: { id: string }) {
   return <JobPanels data={read.data} />;
 }
 
+// where the Job is in check-in, as an index into the steps; past the last once a Detailer has it
+const stageOf = ({ job, photos }: CheckInJob) => {
+  if (job.step !== "checked_in") return CHECK_IN_STEPS.length;
+  if (photos.length === 0) return 1;
+  return job.agreedWork.status === "agreed" ? 3 : 2;
+};
+
+const CHECK_IN_STEPS = ["carIn", "photos", "agreedWork", "detailer"] as const;
+
+export function CheckInSteps({ at }: { at: number }) {
+  const t = useTranslations("checkIn");
+  const total = CHECK_IN_STEPS.length;
+  return (
+    <Stepper
+      label={t("stepsLabel")}
+      steps={CHECK_IN_STEPS.map((s) => t(`stepNames.${s}`))}
+      current={at}
+      stepOf={at < total ? t("stepOf", { n: at + 1, total }) : null}
+    />
+  );
+}
+
 function JobPanels({ data }: { data: CheckInJob }) {
   const [dirty, setDirty] = useState(false);
   const work = data.job.agreedWork;
+  const stage = stageOf(data);
   return (
     <>
+      {data.job.step !== "cancelled" && <CheckInSteps at={stage} />}
       <JobSummary data={data} />
-      <BeforePhotos data={data} />
-      <AgreedWorkEditor key={`${work.version}-${work.status}`} data={data} onDirty={setDirty} />
+      <BeforePhotos data={data} current={stage === 1} />
+      <AgreedWorkEditor key={`${work.version}-${work.status}`} data={data} onDirty={setDirty} current={stage === 2} />
       <NextStep data={data} dirty={dirty} />
     </>
   );
@@ -82,17 +107,18 @@ function JobSummary({ data }: { data: CheckInJob }) {
   );
 }
 
-function BeforePhotos({ data }: { data: CheckInJob }) {
+function BeforePhotos({ data, current }: { data: CheckInJob; current: boolean }) {
   const t = useTranslations("checkIn");
   const queryClient = useQueryClient();
   const headingId = useId();
+  const heading = useFocusWhen(current);
   const open = data.job.step === "checked_in";
   return (
     <section
       aria-labelledby={headingId}
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5"
     >
-      <h2 id={headingId} className="wg-display text-lg font-bold">
+      <h2 id={headingId} ref={heading} tabIndex={-1} className="wg-display text-lg font-bold focus:outline-none">
         {t("beforePhotos")}
       </h2>
       {data.photos.length > 0 ? (
@@ -224,8 +250,14 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
     ),
   );
   const tApproval = useTranslations("approval");
+  const heading = useFocusWhen(true);
   return (
-    <Panel title={tApproval(approvalOf(job.agreedWork), { who: "staff", name: customer.name })} tone="good">
+    <Panel
+      title={t("assignTitle")}
+      body={tApproval(approvalOf(job.agreedWork), { who: "staff", name: customer.name })}
+      tone="good"
+      headingRef={heading}
+    >
       {data.detailers.length === 0 ? (
         <p className="text-sm text-muted">{t("noDetailers")}</p>
       ) : (
@@ -246,6 +278,7 @@ function AssignDetailer({ data }: { data: CheckInJob }) {
         </RadioGroup>
       )}
       <ScreenProblem messages="checkIn" error={assign.error} />
+      {!detailer && data.detailers.length > 0 && <p className="text-sm font-medium">{t("pickDetailer")}</p>}
       <Button
         variant="primary"
         className="self-start"

@@ -1179,6 +1179,21 @@
     "phoneOrPlateHint": "011-0000 1001 或 WXY 8812",
     "searchButton": "搜索",
     "matches": "找到的预约",
+    "arriving": "今天到店",
+    "noArrivals": "今天没有更多已确认的预约。",
+    "noPlate": "没有车牌，请扫描二维码或按电话搜索。",
+    "stepsLabel": "登记步骤",
+    "stepOf": "第 {n} 步，共 {total} 步",
+    "stepNames": {
+      "carIn": "车辆入店",
+      "photos": "照片",
+      "agreedWork": "确认工作",
+      "detailer": "美容技师"
+    },
+    "needMileage": "请填写里程以完成登记。",
+    "needTerms": "请勾选预约条款以完成登记。",
+    "assignTitle": "指派美容技师",
+    "pickDetailer": "请选择要指派的美容技师。",
     "notes": {
       "qrUnknown": "无法识别二维码。它不是本店今天已确认的预约。请顾客在 WG Club 里重新打开，或改用搜索。",
       "noneToday": "该电话或车牌今天没有已确认的预约。",

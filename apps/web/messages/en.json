@@ -1178,6 +1178,21 @@
     "phoneOrPlateHint": "011-0000 1001 or WXY 8812",
     "searchButton": "Search",
     "matches": "Bookings found",
+    "arriving": "Arriving today",
+    "noArrivals": "No more confirmed Bookings today.",
+    "noPlate": "No plate, so scan their QR or search by phone.",
+    "stepsLabel": "Check-in steps",
+    "stepOf": "Step {n} of {total}",
+    "stepNames": {
+      "carIn": "Car in",
+      "photos": "Photos",
+      "agreedWork": "Agreed Work",
+      "detailer": "Detailer"
+    },
+    "needMileage": "Type the mileage to check in.",
+    "needTerms": "Tick the Booking Terms to check in.",
+    "assignTitle": "Assign a Detailer",
+    "pickDetailer": "Pick a Detailer to assign.",
     "notes": {
       "qrUnknown": "QR not recognised. It isn't one of today's confirmed Bookings here. Ask the Customer to open it again in WG Club, or search instead.",
       "noneToday": "No confirmed Booking today for that phone or plate.",

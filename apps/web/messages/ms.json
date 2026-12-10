@@ -1179,6 +1179,21 @@
     "phoneOrPlateHint": "011-0000 1001 atau WXY 8812",
     "searchButton": "Cari",
     "matches": "Tempahan ditemui",
+    "arriving": "Tiba hari ini",
+    "noArrivals": "Tiada lagi Tempahan yang disahkan hari ini.",
+    "noPlate": "Tiada nombor plat, jadi imbas QR atau cari mengikut telefon.",
+    "stepsLabel": "Langkah daftar masuk",
+    "stepOf": "Langkah {n} daripada {total}",
+    "stepNames": {
+      "carIn": "Kereta masuk",
+      "photos": "Foto",
+      "agreedWork": "Kerja Dipersetujui",
+      "detailer": "Detailer"
+    },
+    "needMileage": "Isi perbatuan untuk daftar masuk.",
+    "needTerms": "Tandakan Terma Tempahan untuk daftar masuk.",
+    "assignTitle": "Tugaskan Detailer",
+    "pickDetailer": "Pilih Detailer untuk ditugaskan.",
     "notes": {
       "qrUnknown": "QR tidak dikenali. Ia bukan Tempahan yang disahkan hari ini di sini. Minta Pelanggan membukanya semula dalam WG Club, atau cari.",
       "noneToday": "Tiada Tempahan yang disahkan hari ini untuk telefon atau nombor plat itu.",
