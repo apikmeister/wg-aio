@@ -558,6 +558,7 @@
         "cancelled": "Cancelled"
       },
       "qrAlt": "QR for {name}",
+      "howToUse": "Show this at the counter when you pay",
       "emptyTitle": "No Vouchers yet",
       "emptyBody": "Get one from Rewards with your Points.",
       "seeRewards": "See Rewards"

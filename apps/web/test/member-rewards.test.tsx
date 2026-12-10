@@ -91,6 +91,7 @@ describe("the Rewards page", () => {
       `/api/club/rewards/${REWARD.wash}/redeem`,
     ]);
     expect(within(done).getByRole("img", { name: "QR for Free Premium Car Wash" })).toBeTruthy();
+    expect(within(done).getByText("Show this at the counter when you pay")).toBeTruthy();
     expect(within(done).getByText("Use at WG Detailing")).toBeTruthy();
     expect(within(done).getByText("Expires Sat, 12 Jun 2027")).toBeTruthy();
     expect(within(done).getByText("150 Points left to spend")).toBeTruthy();

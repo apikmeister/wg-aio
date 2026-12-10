@@ -54,7 +54,10 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
         <p className="text-sm text-muted">{t("expired", { date: formatMyt(voucher.expiresAt, locale, "date") })}</p>
       )}
       {voucher.qrSvg && (
-        <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
+        <>
+          <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
+          <p className="text-sm text-muted">{t("howToUse")}</p>
+        </>
       )}
     </article>
   );
