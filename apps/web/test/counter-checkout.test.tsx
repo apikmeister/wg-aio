@@ -166,7 +166,8 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
 
     const collect = await within(receipt).findByRole("button", { name: "Collect" });
     await waitFor(() => expect(collect.hasAttribute("disabled")).toBe(false));
-    expect(collect.className).toContain("button--primary");
+    const backToJob = within(receipt).getByRole("link", { name: "Back to the Job" });
+    expect(collect.compareDocumentPosition(backToJob) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(collect);
     await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/collect")).toHaveLength(1));
 
@@ -282,6 +283,8 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     expect(within(paid).getByRole("button", { name: "Collect" })).toBeTruthy();
     const payments = screen.getByRole("region", { name: "Payments" });
     expect(within(payments).getAllByRole("button", { name: "Void" })).toHaveLength(1);
+    // a quiet button, so it never looks like the next thing to press
+    expect(within(payments).getByRole("button", { name: "Void" }).className).not.toMatch(/button--(danger|primary)/);
     fireEvent.click(within(payments).getByRole("button", { name: "Void" }));
 
     const form = screen.getByRole("form", { name: "Void this payment" });

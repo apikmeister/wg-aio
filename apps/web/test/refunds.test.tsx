@@ -97,6 +97,23 @@ describe("Refund Requests", () => {
     expect(within(await waiting()).getByText("Nothing is waiting")).toBeTruthy();
   });
 
+  it("says above the buttons what a decision still needs, until it's typed", async () => {
+    renderInApp(<RefundsScreen />);
+    const [request] = within(await waiting()).getAllByRole("article");
+    const form = within(request!).getByRole("form", { name: "Decide on Farah Aziz's refund" });
+    const approve = within(form).getByRole("button", { name: "Approve refund" });
+    const needPassword = within(form).getByText("Type your password to decide.");
+    expect(needPassword.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(form).getByText("Rejecting also needs a reason.")).toBeTruthy();
+
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    expect(within(form).queryByText("Type your password to decide.")).toBeNull();
+    expect(within(form).getByText("Rejecting also needs a reason.")).toBeTruthy();
+
+    fireEvent.change(within(form).getByLabelText("Reason for rejecting"), { target: { value: "Polished out" } });
+    expect(within(form).queryByText("Rejecting also needs a reason.")).toBeNull();
+  });
+
   it("rejects with the password and a reason, and says the Points are no longer frozen", async () => {
     const rejected = refundBody({
       status: "rejected",
