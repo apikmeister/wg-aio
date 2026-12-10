@@ -14,6 +14,7 @@ import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName, REWARDS_KEY, VOUCHERS_KEY } from "@/lib/club";
 import type { ClubReward, ClubRewards } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 
 const redeemReward = (id: string) =>
@@ -97,10 +98,28 @@ function Spendable({ data }: { data: ClubRewards }) {
         {t("spendable")}
       </h2>
       <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(data.spendable, locale)}</p>
+      <SoonestExpiry />
       <Link href="/vouchers" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
         {t("wallet")}
       </Link>
     </section>
+  );
+}
+
+// the same line as on Home, from the same read
+function SoonestExpiry() {
+  const t = useTranslations("club.home");
+  const locale = useLocale();
+  const home = useQuery({ queryKey: ["club", "home"], queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
+  const expiry = home.data?.points.soonestExpiry;
+  if (!expiry) return null;
+  return (
+    <p className="text-sm font-semibold">
+      {t("expiring", {
+        points: formatCount(expiry.points, locale),
+        date: formatMyt(expiry.expiresAt, locale, "date"),
+      })}
+    </p>
   );
 }
 
