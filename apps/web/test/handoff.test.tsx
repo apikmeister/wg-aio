@@ -92,7 +92,7 @@ describe("the link the public site hands off with", () => {
   });
 
   it("asks for a Quotation on the Service the visitor wanted, with nothing else", () => {
-    expect(handoffHref(CLUB, { quote: "partial_ppf" })).toBe(
+    expect(handoffHref(CLUB, { quotation: "partial_ppf" })).toBe(
       "http://club.localhost:3000/quotes/new?service=partial_ppf",
     );
   });

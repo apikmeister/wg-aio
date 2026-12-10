@@ -23,7 +23,16 @@ import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
 import { FIXES, INSIDE, LADDER, extraOffered, listTotal, polishOf, priceOf, stepOffered } from "@/lib/public-site";
-import type { CatalogueService, Choice, Extra, Loaded, Polish, PublicCatalogue, Step } from "@/lib/public-site";
+import type {
+  CatalogueService,
+  Choice,
+  Extra,
+  Loaded,
+  Polish,
+  PublicCatalogue,
+  Step,
+  TilePick,
+} from "@/lib/public-site";
 
 type Props = {
   catalogue: Loaded<PublicCatalogue>;
@@ -32,9 +41,20 @@ type Props = {
   onSize: (size: SizeClass) => void;
   choice: Choice;
   onChoice: (choice: Choice) => void;
-  onQuote: (code: string) => void;
+  onQuotation: (code: string) => void;
   onClub: () => void;
 };
+
+// a picked tile by the name it has on the site, with its swirl level when it has one
+export function useTileName() {
+  const t = useTranslations("public.prices");
+  return (tile: TilePick) => {
+    if (tile.kind === "extra") return t(`extras.${tile.id}`);
+    const step = t(`steps.${tile.id}.name`);
+    if (!tile.polish) return step;
+    return t("withSwirls", { step, swirls: t(tile.polish === "fine_polish" ? "deep" : "light") });
+  };
+}
 
 // the second dark moment: the price "bay", dark in both modes
 export function PriceBay(props: Props) {
@@ -75,7 +95,7 @@ function Menu({
   onSize,
   choice,
   onChoice,
-  onQuote,
+  onQuotation,
   onClub,
 }: Props & { services: CatalogueService[] }) {
   const t = useTranslations("public.prices");
@@ -123,7 +143,7 @@ function Menu({
         />
       ))}
 
-      <FilmBlock services={services} onQuote={onQuote} />
+      <FilmBlock services={services} onQuotation={onQuotation} />
       <FullList services={services} size={size} picked={picked} />
 
       <div className="mt-10 grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
@@ -337,7 +357,7 @@ function ExtrasBlock({
   );
 }
 
-function FilmBlock({ services, onQuote }: { services: CatalogueService[]; onQuote: (code: string) => void }) {
+function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; onQuotation: (code: string) => void }) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const quoted = services.filter((s) => s.pricing === "quotation");
@@ -349,7 +369,7 @@ function FilmBlock({ services, onQuote }: { services: CatalogueService[]; onQuot
           <li key={s.id}>
             <button
               type="button"
-              onClick={() => onQuote(s.code)}
+              onClick={() => onQuotation(s.code)}
               className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-left text-sm transition-colors hover:bg-white/[0.03]"
             >
               <span className="min-w-0 flex-1 font-medium">{localName(s.name, locale)}</span>

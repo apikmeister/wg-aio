@@ -12,6 +12,9 @@ const CODE = /^[a-z0-9_]{1,64}$/;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const isSizeClass = (v: string | undefined): v is SizeClass => SIZE_CLASSES.some((s) => s === v);
 
+// the one Service a Quotation Request link names, by code
+export const handedService = (search: SearchParams) => readHandoff({ services: search.service }).services[0] ?? null;
+
 // anything else in the URL, a total or a price included, is never read
 export function readHandoff(search: SearchParams): Handoff {
   const vehicle = first(search.vehicle);

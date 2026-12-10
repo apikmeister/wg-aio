@@ -700,10 +700,10 @@
     "waiting": {
       "title": "Waiting for you",
       "size": "Size: {size}",
-      "book": "Sign in, and your Booking opens with these picked.",
-      "bookEmpty": "Sign in, and booking opens next.",
-      "quote": "Sign in, and your Quotation Request opens with this picked.",
-      "quoteEmpty": "Sign in, and your Quotation Request opens next."
+      "booking": "Sign in, and your Booking opens with these picked.",
+      "bookingEmpty": "Sign in, and booking opens next.",
+      "quotation": "Sign in, and your Quotation Request opens with this picked.",
+      "quotationEmpty": "Sign in, and your Quotation Request opens next."
     }
   },
   "installHint": {
@@ -2358,6 +2358,7 @@
       "light": "Light swirls",
       "deep": "Deep swirls",
       "notSure": "Not sure? We check at Inspect.",
+      "withSwirls": "{step} · {swirls}",
       "inside": "Inside",
       "fix": "Fix a problem",
       "extras": {
@@ -2394,7 +2395,6 @@
       "sizeNotPicked": "Size: not picked yet · prices shown for {size}",
       "change": "change",
       "changeSize": "Change size",
-      "withSwirls": "{step} · {swirls}",
       "remove": "Remove {name}"
     },
     "handoff": {
@@ -2404,8 +2404,8 @@
       "nextEmpty": "Next, sign in with your mobile number. One code also signs you up.",
       "carried": "Carried over · {size}",
       "carriedNoSize": "Carried over · size not picked yet",
-      "carriedQuote": "Carried over · Quotation Request",
-      "quoted": "The Branch prices it for your car from your photos, or asks to see it first.",
+      "carriedQuotation": "Carried over · Quotation Request",
+      "quotationPriced": "The Branch prices it for your car from your photos, or asks to see it first.",
       "estimate": "Estimate {total}",
       "continue": "Continue to WG Club",
       "notNow": "Not now"

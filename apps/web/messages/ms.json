@@ -701,10 +701,10 @@
     "waiting": {
       "title": "Menanti anda",
       "size": "Saiz: {size}",
-      "book": "Log masuk, dan Tempahan anda dibuka dengan pilihan ini.",
-      "bookEmpty": "Log masuk, dan tempahan dibuka seterusnya.",
-      "quote": "Log masuk, dan Permintaan Sebut Harga anda dibuka dengan pilihan ini.",
-      "quoteEmpty": "Log masuk, dan Permintaan Sebut Harga anda dibuka seterusnya."
+      "booking": "Log masuk, dan Tempahan anda dibuka dengan pilihan ini.",
+      "bookingEmpty": "Log masuk, dan tempahan dibuka seterusnya.",
+      "quotation": "Log masuk, dan Permintaan Sebut Harga anda dibuka dengan pilihan ini.",
+      "quotationEmpty": "Log masuk, dan Permintaan Sebut Harga anda dibuka seterusnya."
     }
   },
   "installHint": {
@@ -2359,6 +2359,7 @@
       "light": "Calar ringan",
       "deep": "Calar dalam",
       "notSure": "Tidak pasti? Kami semak semasa Periksa.",
+      "withSwirls": "{step} · {swirls}",
       "inside": "Dalam",
       "fix": "Baiki masalah",
       "extras": {
@@ -2395,7 +2396,6 @@
       "sizeNotPicked": "Saiz: belum dipilih · harga dipaparkan untuk {size}",
       "change": "tukar",
       "changeSize": "Tukar saiz",
-      "withSwirls": "{step} · {swirls}",
       "remove": "Buang {name}"
     },
     "handoff": {
@@ -2405,8 +2405,8 @@
       "nextEmpty": "Seterusnya, log masuk dengan nombor telefon bimbit anda. Satu kod juga mendaftarkan anda.",
       "carried": "Dibawa · {size}",
       "carriedNoSize": "Dibawa · saiz belum dipilih",
-      "carriedQuote": "Dibawa · Permintaan Sebut Harga",
-      "quoted": "Cawangan meletak harga untuk kereta anda daripada gambar anda, atau meminta untuk melihatnya dahulu.",
+      "carriedQuotation": "Dibawa · Permintaan Sebut Harga",
+      "quotationPriced": "Cawangan meletak harga untuk kereta anda daripada gambar anda, atau meminta untuk melihatnya dahulu.",
       "estimate": "Anggaran {total}",
       "continue": "Teruskan ke WG Club",
       "notNow": "Bukan sekarang"

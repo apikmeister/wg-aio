@@ -1,3 +1,4 @@
+import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import type { SizeClass } from "@/lib/handoff";
 
@@ -51,37 +52,44 @@ export const stepOffered = (services: CatalogueService[], step: Step, size: Size
 export const extraOffered = (services: CatalogueService[], code: Extra, size: SizeClass) =>
   priced(services, [code], size);
 
-export type Pick =
+// a tile the visitor picked, and the Service codes it stands for
+export type TilePick =
   { kind: "step"; id: StepId; polish: Polish | null; codes: string[] } | { kind: "extra"; id: Extra; codes: string[] };
 
 // what a choice stands for, leaving out anything this size can't be priced for
-export function chosenPicks(services: CatalogueService[], choice: Choice, size: SizeClass): Pick[] {
+export function pickedTiles(services: CatalogueService[], choice: Choice, size: SizeClass): TilePick[] {
   const step = LADDER.find((s) => s.id === choice.step);
-  const picks: Pick[] = [];
+  const tiles: TilePick[] = [];
   if (step && stepOffered(services, step, size)) {
     const polish = polishOf(choice, step.id);
-    picks.push({ kind: "step", id: step.id, polish: step.swirls ? polish : null, codes: step.codes(polish) });
+    tiles.push({ kind: "step", id: step.id, polish: step.swirls ? polish : null, codes: step.codes(polish) });
   }
   for (const code of choice.extras) {
-    if (extraOffered(services, code, size)) picks.push({ kind: "extra", id: code, codes: [code] });
+    if (extraOffered(services, code, size)) tiles.push({ kind: "extra", id: code, codes: [code] });
   }
-  return picks;
+  return tiles;
 }
 
-export const withoutPick = (choice: Choice, pick: Pick): Choice =>
-  pick.kind === "step" ? { ...choice, step: null } : { ...choice, extras: choice.extras.filter((e) => e !== pick.id) };
+export const withoutTile = (choice: Choice, tile: TilePick): Choice =>
+  tile.kind === "step" ? { ...choice, step: null } : { ...choice, extras: choice.extras.filter((e) => e !== tile.id) };
 
 // display only: the server prices the Booking again in WG Club
 export const listTotal = (services: CatalogueService[], codes: string[], size: SizeClass) =>
   codes.reduce((sum, code) => sum + (priceOf(services, code, size) ?? 0), 0);
 
-export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quote: string };
+// a Service's name in this language by its code, if the catalogue has it
+export const serviceName = (services: CatalogueService[] | undefined, code: string, locale: string) => {
+  const found = services?.find((s) => s.code === code);
+  return found && localName(found.name, locale);
+};
+
+export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string };
 
 // what WG Club needs to preselect; no price ever goes in the link, and an untouched size isn't sent
 export function handoffHref(clubOrigin: string, to: HandoffTo) {
-  if ("quote" in to) {
+  if ("quotation" in to) {
     const url = new URL("/quotes/new", clubOrigin);
-    url.searchParams.set("service", to.quote);
+    url.searchParams.set("service", to.quotation);
     return url.toString();
   }
   const url = new URL("/book", clubOrigin);

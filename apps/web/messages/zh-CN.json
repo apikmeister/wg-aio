@@ -697,10 +697,10 @@
     "waiting": {
       "title": "等着您",
       "size": "车型：{size}",
-      "book": "登录后，预约会带着这些选择打开。",
-      "bookEmpty": "登录后，接着就是预约。",
-      "quote": "登录后，报价申请会带着这项选择打开。",
-      "quoteEmpty": "登录后，接着就是报价申请。"
+      "booking": "登录后，预约会带着这些选择打开。",
+      "bookingEmpty": "登录后，接着就是预约。",
+      "quotation": "登录后，报价申请会带着这项选择打开。",
+      "quotationEmpty": "登录后，接着就是报价申请。"
     }
   },
   "installHint": {
@@ -2355,6 +2355,7 @@
       "light": "轻微漩涡纹",
       "deep": "严重漩涡纹",
       "notSure": "不确定？我们到店检查时会看。",
+      "withSwirls": "{step} · {swirls}",
       "inside": "车内",
       "fix": "解决问题",
       "extras": {
@@ -2391,7 +2392,6 @@
       "sizeNotPicked": "车型：尚未选择 · 显示的是{size}的价格",
       "change": "更改",
       "changeSize": "更改车型",
-      "withSwirls": "{step} · {swirls}",
       "remove": "移除{name}"
     },
     "handoff": {
@@ -2401,8 +2401,8 @@
       "nextEmpty": "下一步：用手机号码登录。一个验证码同时完成注册。",
       "carried": "已带入 · {size}",
       "carriedNoSize": "已带入 · 尚未选择车型",
-      "carriedQuote": "已带入 · 报价申请",
-      "quoted": "分行会根据您的照片为您的车报价，或先请您带车来看。",
+      "carriedQuotation": "已带入 · 报价申请",
+      "quotationPriced": "分行会根据您的照片为您的车报价，或先请您带车来看。",
       "estimate": "估价 {total}",
       "continue": "前往 WG Club",
       "notNow": "暂不"

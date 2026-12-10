@@ -15,7 +15,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, VehiclePicker } from "@/components/club/booking/pickers";
@@ -25,7 +25,8 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { isOwned, localName } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
-import { readHandoff } from "@/lib/handoff";
+import { handedService } from "@/lib/handoff";
+import { usePublicCatalogue } from "@/lib/catalogue";
 import type { SearchParams } from "@/lib/handoff";
 import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/photos";
 import { QUOTATIONS_KEY } from "@/lib/quotations";
@@ -50,7 +51,7 @@ export function NewQuotationRequest({ search = {} }: { search?: SearchParams }) 
       <RequestForm
         vehicles={vehicles.data.vehicles}
         branches={branches.data.branches.filter((b) => b.doesFilm)}
-        handed={readHandoff({ services: search.service }).services[0] ?? null}
+        serviceFromLink={handedService(search)}
       />
     );
   }
@@ -90,11 +91,11 @@ const firstOf = <T extends { id: string }>(list: T[]) => (list.length === 1 ? li
 function RequestForm({
   vehicles,
   branches,
-  handed,
+  serviceFromLink,
 }: {
   vehicles: GarageVehicle[];
   branches: ClubBranch[];
-  handed: string | null;
+  serviceFromLink: string | null;
 }) {
   const t = useTranslations("club.quotations");
   const locale = useLocale();
@@ -102,25 +103,22 @@ function RequestForm({
   const queryClient = useQueryClient();
   const [vehicleId, setVehicleId] = useState(() => firstOf(vehicles.filter(isOwned)));
   const [branchId, setBranchId] = useState(() => firstOf(branches));
-  const [serviceCode, setServiceCode] = useState(handed);
+  const [serviceCode, setServiceCode] = useState(serviceFromLink);
   const [coverage, setCoverage] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
 
-  const catalogue = useQuery({
-    queryKey: ["public", "catalogue"],
-    queryFn: () => dataOrThrow(api.GET("/api/public/catalogue")),
-  });
+  const catalogue = usePublicCatalogue();
   const quoted = catalogue.data?.services.filter((s) => s.pricing === "quotation") ?? [];
   const service = quoted.find((s) => s.code === serviceCode);
   // the request has no Service of its own, so the Branch reads it at the front of the coverage
-  const lead = service ? t("coverageFor", { service: localName(service.name, locale), coverage: "" }) : "";
+  const servicePrefix = service ? t("coverageFor", { service: localName(service.name, locale), coverage: "" }) : "";
 
   const send = useMutation({
     mutationFn: async () => {
       const request = await dataOrThrow(
         api.POST("/api/club/quotation-requests", {
-          body: { branchId: branchId!, vehicleId: vehicleId!, coverage: lead + coverage.trim() },
+          body: { branchId: branchId!, vehicleId: vehicleId!, coverage: servicePrefix + coverage.trim() },
         }),
       );
       const failed: string[] = [];
@@ -192,7 +190,12 @@ function RequestForm({
         </Section>
       )}
 
-      <TextField value={coverage} onChange={setCoverage} maxLength={500 - lead.length} className="flex flex-col gap-1">
+      <TextField
+        value={coverage}
+        onChange={setCoverage}
+        maxLength={500 - servicePrefix.length}
+        className="flex flex-col gap-1"
+      >
         <Label className="wg-display text-lg font-semibold">{t("coverage")}</Label>
         <TextArea rows={3} />
         <Description>{t("coverageHint")}</Description>

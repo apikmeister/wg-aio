@@ -8,22 +8,13 @@ import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
 import type { EstimateLine } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
-import { PriceBay } from "@/components/public/price-bay";
+import { PriceBay, useTileName } from "@/components/public/price-bay";
 import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
-import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { NO_CHOICE, chosenPicks, handoffHref, listTotal, withoutPick } from "@/lib/public-site";
-import type {
-  Choice,
-  ClockNow,
-  Loaded,
-  Pick,
-  PublicBranches,
-  PublicCatalogue,
-  PublicListings,
-} from "@/lib/public-site";
+import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
+import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
 export function PublicHome({
   clubOrigin,
@@ -39,44 +30,40 @@ export function PublicHome({
   clock: Loaded<ClockNow>;
 }) {
   const t = useTranslations("public.prices");
-  const tTray = useTranslations("public.tray");
+  const tileName = useTileName();
   const locale = useLocale();
   // prices show for Medium until the visitor picks a size, but only a picked size goes to WG Club
   const [picked, setPicked] = useState<SizeClass | null>(null);
   const size = picked ?? "M";
   const shownSize = { name: t(`sizes.${size}.name`), picked: picked !== null };
   const [choice, setChoice] = useState<Choice>(NO_CHOICE);
-  const [handoff, setHandoff] = useState(false);
-  const [quote, setQuote] = useState<string | null>(null);
-  const handOff = (to: string | null) => {
-    setQuote(to);
-    setHandoff(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // set when a film Service's "Get a quote" opened the dialog, rather than Book
+  const [quotationFor, setQuotationFor] = useState<string | null>(null);
+  const openHandoff = (quotation: string | null) => {
+    setQuotationFor(quotation);
+    setDialogOpen(true);
   };
 
   const services = catalogue.data?.services ?? [];
-  const quoted = services.find((s) => s.code === quote);
-  const picks = chosenPicks(services, choice, size);
-  const codes = picks.flatMap((p) => p.codes);
-  const tileName = (p: Pick) => {
-    if (p.kind === "extra") return t(`extras.${p.id}`);
-    const step = t(`steps.${p.id}.name`);
-    return p.polish ? tTray("withSwirls", { step, swirls: t(p.polish === "fine_polish" ? "deep" : "light") }) : step;
-  };
-  const lines: EstimateLine[] = picks.map((p) => ({
-    key: p.id,
-    name: tileName(p),
-    services: p.codes.map((code) => localName(services.find((s) => s.code === code)!.name, locale)).join(" + "),
-    priceSen: listTotal(services, p.codes, size),
+  const quotationName = quotationFor && serviceName(services, quotationFor, locale);
+  const tiles = pickedTiles(services, choice, size);
+  const codes = tiles.flatMap((tile) => tile.codes);
+  const lines: EstimateLine[] = tiles.map((tile) => ({
+    key: tile.id,
+    name: tileName(tile),
+    services: tile.codes.map((code) => serviceName(services, code, locale) ?? code).join(" + "),
+    priceSen: listTotal(services, tile.codes, size),
   }));
   const totalSen = listTotal(services, codes, size);
   const remove = (key: string) => {
-    const pick = picks.find((p) => p.id === key);
-    if (pick) setChoice(withoutPick(choice, pick));
+    const tile = tiles.find((p) => p.id === key);
+    if (tile) setChoice(withoutTile(choice, tile));
   };
 
   return (
     <div id="top" className="flex flex-1 flex-col">
-      <SiteHeader onClub={() => handOff(null)} />
+      <SiteHeader onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
         <Hero />
         <PriceBay
@@ -86,8 +73,8 @@ export function PublicHome({
           onSize={setPicked}
           choice={choice}
           onChoice={setChoice}
-          onQuote={handOff}
-          onClub={() => handOff(null)}
+          onQuotation={openHandoff}
+          onClub={() => openHandoff(null)}
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
@@ -99,16 +86,19 @@ export function PublicHome({
           lines={lines}
           totalSen={totalSen}
           onRemove={remove}
-          onBook={() => handOff(null)}
+          onBook={() => openHandoff(null)}
         />
       )}
       <HandoffDialog
-        isOpen={handoff}
-        onClose={() => setHandoff(false)}
-        href={handoffHref(clubOrigin, quoted ? { quote: quoted.code } : { size: picked, codes })}
+        isOpen={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        href={handoffHref(
+          clubOrigin,
+          quotationFor && quotationName ? { quotation: quotationFor } : { size: picked, codes },
+        )}
         carried={
-          quoted
-            ? { kind: "quote", service: localName(quoted.name, locale) }
+          quotationFor && quotationName
+            ? { kind: "quotation", service: quotationName }
             : codes.length > 0
               ? { kind: "booking", size: shownSize, lines, estimate: formatPrice(totalSen, locale) }
               : null

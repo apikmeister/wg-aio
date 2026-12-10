@@ -6,8 +6,9 @@ import { useTranslations } from "next-intl";
 import { SizeLine } from "@/components/public/estimate-tray";
 import type { EstimateLine, ShownSize } from "@/components/public/estimate-tray";
 
-export type Carried =
-  { kind: "booking"; size: ShownSize; lines: EstimateLine[]; estimate: string } | { kind: "quote"; service: string };
+export type CarriedOver =
+  | { kind: "booking"; size: ShownSize; lines: EstimateLine[]; estimate: string }
+  | { kind: "quotation"; service: string };
 
 export function HandoffDialog({
   isOpen,
@@ -18,7 +19,7 @@ export function HandoffDialog({
   isOpen: boolean;
   onClose: () => void;
   href: string;
-  carried: Carried | null;
+  carried: CarriedOver | null;
 }) {
   const t = useTranslations("public.handoff");
   const tTray = useTranslations("public.tray");
@@ -32,11 +33,11 @@ export function HandoffDialog({
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-sm text-pretty text-muted">{t("body")}</p>
             <p className="text-sm text-pretty">{t(carried ? "next" : "nextEmpty")}</p>
-            {carried?.kind === "quote" && (
-              <div role="group" aria-label={t("carriedQuote")} className="rounded-xl bg-default p-4 text-sm">
-                <p className="text-muted">{t("carriedQuote")}</p>
+            {carried?.kind === "quotation" && (
+              <div role="group" aria-label={t("carriedQuotation")} className="rounded-xl bg-default p-4 text-sm">
+                <p className="text-muted">{t("carriedQuotation")}</p>
                 <p className="mt-2">{carried.service}</p>
-                <p className="mt-2 text-xs text-muted">{t("quoted")}</p>
+                <p className="mt-2 text-xs text-muted">{t("quotationPriced")}</p>
               </div>
             )}
             {carried?.kind === "booking" && (

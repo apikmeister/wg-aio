@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { CodeStep } from "@/components/code-step";
 import { PersonaList } from "@/components/demo/personas";
@@ -13,10 +13,11 @@ import { linkStyle } from "@/components/links";
 import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { localName } from "@/lib/club";
-import { readHandoff } from "@/lib/handoff";
+import { usePublicCatalogue } from "@/lib/catalogue";
+import { handedService, readHandoff } from "@/lib/handoff";
 import type { SizeClass } from "@/lib/handoff";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
+import { serviceName } from "@/lib/public-site";
 import { isLocale } from "@/lib/prefs";
 import { useCountdown } from "@/lib/countdown";
 import { useProblem, useSignedIn } from "./shared";
@@ -32,11 +33,11 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
   const [method, setMethod] = useState<Method>("phone");
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
-  const carried = handedOff(returnTo);
+  const waiting = waitingFor(returnTo);
 
   return (
     <div className="flex flex-col gap-5">
-      {carried && <Waiting carried={carried} />}
+      {waiting && <WaitingCard waiting={waiting} />}
       <ToggleButtonGroup
         aria-label={t("method")}
         selectionMode="single"
@@ -69,34 +70,30 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
   );
 }
 
-type Carried = { to: "book" | "quote"; size?: SizeClass; services: string[] };
+type WaitingFor = { to: "booking" | "quotation"; size?: SizeClass; services: string[] };
 
 // a Booking or Quotation Request the public site handed over, waiting behind sign-in
-function handedOff(returnTo: string | null): Carried | null {
+function waitingFor(returnTo: string | null): WaitingFor | null {
   if (!returnTo) return null;
   const url = new URL(returnTo, "http://club.invalid");
   const search = Object.fromEntries(url.searchParams);
-  if (url.pathname === "/book") return { to: "book", ...readHandoff(search) };
-  if (url.pathname === "/quotes/new")
-    return { to: "quote", services: readHandoff({ services: search.service }).services };
+  if (url.pathname === "/book") return { to: "booking", ...readHandoff(search) };
+  if (url.pathname === "/quotes/new") {
+    const service = handedService(search);
+    return { to: "quotation", services: service ? [service] : [] };
+  }
   return null;
 }
 
 // named from the public catalogue, since nothing else can be read before sign-in
-function Waiting({ carried }: { carried: Carried }) {
+function WaitingCard({ waiting }: { waiting: WaitingFor }) {
   const t = useTranslations("signIn.waiting");
   const tSizes = useTranslations("public.prices.sizes");
   const locale = useLocale();
   const id = useId();
-  const catalogue = useQuery({
-    queryKey: ["public", "catalogue"],
-    queryFn: () => dataOrThrow(api.GET("/api/public/catalogue")),
-  });
-  const names = carried.services.flatMap((code) => {
-    const found = catalogue.data?.services.find((s) => s.code === code);
-    return found ? [localName(found.name, locale)] : [];
-  });
-  const some = carried.services.length > 0 || !!carried.size;
+  const catalogue = usePublicCatalogue();
+  const names = waiting.services.flatMap((code) => serviceName(catalogue.data?.services, code, locale) ?? []);
+  const carriesAnything = waiting.services.length > 0 || !!waiting.size;
   return (
     <section aria-labelledby={id} className="rounded-xl bg-default p-4 text-sm">
       <h2 id={id} className="font-semibold">
@@ -109,8 +106,8 @@ function Waiting({ carried }: { carried: Carried }) {
           ))}
         </ul>
       )}
-      {carried.size && <p className="mt-1 text-muted">{t("size", { size: tSizes(`${carried.size}.name`) })}</p>}
-      <p className="mt-2 text-xs text-muted">{t(`${carried.to}${some ? "" : "Empty"}`)}</p>
+      {waiting.size && <p className="mt-1 text-muted">{t("size", { size: tSizes(`${waiting.size}.name`) })}</p>}
+      <p className="mt-2 text-xs text-muted">{t(`${waiting.to}${carriesAnything ? "" : "Empty"}`)}</p>
     </section>
   );
 }
