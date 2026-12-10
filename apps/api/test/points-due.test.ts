@@ -155,7 +155,7 @@ const walletBill = async () => {
 describe("WG Club on the Demo Clock", () => {
   it("sets a Care Reminder 3 months after a coating is Collected", async () => {
     await collectOnVehicle(SERVICE.coating, 43000);
-    expect(await careDue()).toEqual({ dueOn: "2027-03-12", paused: false });
+    expect(await careDue()).toEqual({ dueOn: "2027-03-12", paused: false, overdue: false });
   });
 
   it("reminds about expiring Points 30 days before, at 10:00, once per Lot", async () => {
@@ -297,7 +297,7 @@ describe("WG Club on the Demo Clock", () => {
     ]);
 
     await collectOnVehicle(SERVICE.wash, 3000);
-    expect(await careDue()).toEqual({ dueOn: "2027-06-12", paused: false });
+    expect(await careDue()).toEqual({ dueOn: "2027-06-12", paused: false, overdue: false });
   });
 
   it("checks the invited Black like anyone else once its 12 months are up", async () => {

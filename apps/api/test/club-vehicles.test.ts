@@ -45,6 +45,7 @@ describe("POST /api/club/vehicles", () => {
       sizeClass: "S",
       ownership: "owned",
       warranties: [],
+      careReminder: null,
     });
     expect(await garageOf(member.cookie)).toContainEqual(body);
 
