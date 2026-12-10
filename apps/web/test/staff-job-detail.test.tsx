@@ -202,6 +202,26 @@ describe("Job detail", { timeout: 20_000 }, () => {
     expect(within(work).getByText("v1 · Proposed")).toBeTruthy();
   });
 
+  it("sends whoever checks cars in back to finish a Job still at check-in", async () => {
+    job({ step: "checked_in", detailer: null, steps: [staffJobBody().steps[0]], agreedWork: [agreedWorkBody()] });
+    const { unmount } = renderInApp(<JobDetailScreen id={JOB} canCheckIn />);
+    expect(await screen.findByText("Still at check-in")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Finish check-in" }).getAttribute("href")).toBe(`/check-in?job=${JOB}`);
+    unmount();
+
+    renderInApp(<JobDetailScreen id={JOB} canCheckIn={false} />);
+    expect(await screen.findByText("Still at check-in")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Finish check-in" })).toBeNull();
+  });
+
+  it("says no approval was needed when the price didn't go up", async () => {
+    job();
+    await open();
+    const work = screen.getByRole("region", { name: "Agreed Work" });
+    expect(within(work).getByText("No approval needed")).toBeTruthy();
+    expect(within(work).queryByText("Price went down")).toBeNull();
+  });
+
   it("assigns another Detailer while the work is in progress", async () => {
     job({ step: "in_progress" });
     backend.on("POST /api/admin/jobs/{id}/assign", () => {

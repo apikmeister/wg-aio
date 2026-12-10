@@ -1638,7 +1638,7 @@
     "workApproval": {
       "in_app": "在应用内确认",
       "in_person": "当面确认",
-      "price_down": "价格降低"
+      "price_down": "无需批准"
     },
     "total": "合计",
     "payments": "付款",
@@ -1696,6 +1696,7 @@
     "awaitingApproval": "等待 {name} 确认确认工作 v{version}。",
     "atCheckIn": "仍在登记中",
     "atCheckInBody": "前台完成登记后才开始施工。",
+    "finishCheckIn": "完成登记",
     "waitingForQc": "等待分店经理质检。",
     "collectedDone": "已取车。车已开走。",
     "sentBack": "已退回给 {name}",

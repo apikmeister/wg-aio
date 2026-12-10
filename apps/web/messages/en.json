@@ -1637,7 +1637,7 @@
     "workApproval": {
       "in_app": "Approved in the app",
       "in_person": "Approved in person",
-      "price_down": "Price went down"
+      "price_down": "No approval needed"
     },
     "total": "Total",
     "payments": "Payments",
@@ -1695,6 +1695,7 @@
     "awaitingApproval": "Waiting for {name} to approve Agreed Work v{version}.",
     "atCheckIn": "Still at check-in",
     "atCheckInBody": "Front Desk finishes the check-in before the work starts.",
+    "finishCheckIn": "Finish check-in",
     "waitingForQc": "Waiting for the Branch Manager's QC.",
     "collectedDone": "Collected. The car has gone home.",
     "sentBack": "Sent back to {name}",

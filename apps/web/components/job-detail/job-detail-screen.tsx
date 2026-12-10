@@ -26,7 +26,7 @@ export function useStaffJob(id: string) {
   });
 }
 
-export function JobDetailScreen({ id }: { id: string }) {
+export function JobDetailScreen({ id, canCheckIn = false }: { id: string; canCheckIn?: boolean }) {
   const t = useTranslations("jobDetail");
   const job = useStaffJob(id);
 
@@ -40,7 +40,7 @@ export function JobDetailScreen({ id }: { id: string }) {
       <Header job={job.data} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <JobActions job={job.data} />
+          <JobActions job={job.data} canCheckIn={canCheckIn} />
           <JobRefund job={job.data} />
           <JobPhotos job={job.data} />
           <AgreedWorkVersions job={job.data} />

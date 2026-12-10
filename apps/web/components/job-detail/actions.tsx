@@ -28,7 +28,7 @@ function useJobChange<V, R>(job: StaffJob, call: (vars: V) => Promise<R>) {
   });
 }
 
-export function JobActions({ job }: { job: StaffJob }) {
+export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
   const t = useTranslations("jobDetail");
   const latest = job.agreedWork[0];
   switch (job.step) {
@@ -39,7 +39,16 @@ export function JobActions({ job }: { job: StaffJob }) {
         );
       }
       if (latest?.status === "agreed" && job.can.assign) return <AssignDetailer job={job} />;
-      return <Panel title={t("atCheckIn")} body={t("atCheckInBody")} />;
+      return (
+        <Panel title={t("atCheckIn")} body={t("atCheckInBody")}>
+          {canCheckIn && (
+            // a full page load, as every way into Check-in is
+            <a href={`/check-in?job=${job.id}`} className={`${buttonVariants({ variant: "primary" })} self-start`}>
+              {t("finishCheckIn")}
+            </a>
+          )}
+        </Panel>
+      );
     case "in_progress":
       return (
         <>
