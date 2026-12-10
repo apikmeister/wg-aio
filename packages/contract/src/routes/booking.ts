@@ -106,12 +106,19 @@ export const BookingAvailability = z
       .strictObject({ opensAt: z.iso.datetime(), closesAt: z.iso.datetime() })
       .nullable()
       .openapi({ description: "The Branch's opening hours that day, null when it's shut" }),
-    starts: z.array(BookingStart),
+    starts: z.array(
+      BookingStart.extend({
+        // booked now, it'd already be inside the cut-off: any change after booking goes through the Branch
+        changeViaBranch: z.boolean(),
+      }),
+    ),
     totalSen: z.number().int(),
     tierDiscountPct: z.number(),
     estimatedTotalSen: z.number().int(),
     depositSen: z.number().int(),
     holdMinutes: z.number().int(),
+    // how long before the start a Member can still change or cancel online, from the Booking Terms in force
+    cutoffHours: z.number().int(),
   })
   .openapi("BookingAvailability");
 

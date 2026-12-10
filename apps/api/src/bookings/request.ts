@@ -13,7 +13,7 @@ import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 import type { BranchSchedule, FreeBayOptions } from "./schedule.js";
 import type { Db } from "../db/client.js";
 import type { BayType } from "../catalogue.js";
-import { currentTerms } from "./terms.js";
+import { bookingTerms, currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
 // some work at a Branch, timed by its calendar
@@ -79,9 +79,15 @@ export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
     };
   }
 
-  // the starts with their prices, as the booking screens show them
+  // the starts with their prices, and which would already be past the change cut-off
   async function availability(resolved: Priced, date: string) {
-    return { ...(await freeStarts(db, resolved, date)), ...resolved.price, holdMinutes: HOLD_MINUTES };
+    const free = await freeStarts(db, resolved, date);
+    const terms = await bookingTerms(db, null, resolved.now);
+    const starts = free.starts.map((s) => ({
+      ...s,
+      changeViaBranch: resolved.now >= terms.cutoffAt(new Date(s.start)),
+    }));
+    return { ...free, starts, ...resolved.price, holdMinutes: HOLD_MINUTES, cutoffHours: terms.cutoffHours };
   }
 
   return { menuContext, resolve, options, availability };

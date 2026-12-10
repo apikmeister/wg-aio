@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type {
+  BookingAvailability,
   BookingOptions,
   ClubBranches,
   ClubHome,
@@ -158,6 +159,40 @@ describe("the booking options", () => {
     const res = await t.get("club", `/api/club/booking/options?vehicleId=${car.id}`, { cookie: fresh.cookie });
     expect(res.status).toBe(400);
     expect(((await res.json()) as z.infer<typeof Problem>).type).toBe("/problems/validation");
+  });
+});
+
+describe("the change cut-off on availability", () => {
+  // the Booking Terms let a Member change online up to 24 hours before the start
+  const startsAt = async (date: string) => {
+    const myvi = await firstCar(rajesh);
+    const { services, branchId } = await options(rajesh, `vehicleId=${myvi.id}`);
+    const wash = services.find((sv) => sv.code === "premium_car_wash")!;
+    const body = await read<z.infer<typeof BookingAvailability>>(
+      rajesh,
+      `/api/club/booking/availability?branchId=${branchId}&vehicleId=${myvi.id}&serviceIds=${wash.id}&date=${date}`,
+    );
+    expect(body.cutoffHours).toBe(24);
+    return new Map(body.starts.map((st) => [st.start, st.changeViaBranch]));
+  };
+
+  it("says a start inside 24 hours can only be changed through the Branch", async () => {
+    const today = await startsAt("2026-12-12");
+    expect(today.size).toBeGreaterThan(0);
+    expect([...today.values()].every(Boolean)).toBe(true);
+    const later = await startsAt("2026-12-14");
+    expect(later.size).toBeGreaterThan(0);
+    expect([...later.values()].some(Boolean)).toBe(false);
+  });
+
+  it("draws the line 24 hours from the Demo Clock's now", async () => {
+    await atDemoTime(new Date("2026-12-12T04:00:00Z"), async () => {
+      const tomorrow = await startsAt("2026-12-13");
+      expect(tomorrow.get("2026-12-13T02:00:00.000Z")).toBe(true);
+      expect(tomorrow.get("2026-12-13T04:00:00.000Z")).toBe(true);
+      expect(tomorrow.get("2026-12-13T04:30:00.000Z")).toBe(false);
+      expect(tomorrow.get("2026-12-13T10:00:00.000Z")).toBe(false);
+    });
   });
 });
 
