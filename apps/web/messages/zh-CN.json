@@ -1181,7 +1181,6 @@
     "matches": "找到的预约",
     "arriving": "今天到店",
     "noArrivals": "今天没有更多已确认的预约。",
-    "noPlate": "没有车牌，请扫描二维码或按电话搜索。",
     "stepsLabel": "登记步骤",
     "stepOf": "第 {n} 步，共 {total} 步",
     "stepNames": {

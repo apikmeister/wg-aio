@@ -33,6 +33,11 @@ import { QrScanner } from "./qr-scanner";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
 type Lookup = { qrToken: string } | { phone: string } | { plate: string };
+type Pick = Lookup | { booking: string };
+
+// a car with no plate is found by its Customer's phone, read off the Booking
+const customerPhone = async (id: string) =>
+  (await dataOrThrow(api.GET("/api/admin/bookings/{id}", { params: { path: { id } } }))).customer.phone;
 type Note = "qrUnknown" | "noneToday" | "otherBranch" | "ownCustomer";
 
 export function CheckInScreen({ job }: { job?: string | undefined }) {
@@ -105,8 +110,10 @@ function Finder({ branch }: { branch: AdminBranch }) {
   const wanted = useRef<string | null>(null);
 
   const lookup = useMutation({
-    mutationFn: (by: Lookup) =>
-      dataOrThrow(api.POST("/api/admin/checkin/lookup", { body: { branchId: branch.id, ...by } })),
+    mutationFn: async (by: Pick) => {
+      const body = "booking" in by ? { phone: await customerPhone(by.booking) } : by;
+      return dataOrThrow(api.POST("/api/admin/checkin/lookup", { body: { branchId: branch.id, ...body } }));
+    },
     onMutate: () => setNote(null),
     onSuccess: ({ bookings }, by) => {
       setMatches(bookings);
@@ -191,7 +198,7 @@ function Finder({ branch }: { branch: AdminBranch }) {
           branchId={branch.id}
           onPick={(id, plate) => {
             wanted.current = id;
-            lookup.mutate({ plate });
+            lookup.mutate(plate ? { plate } : { booking: id });
           }}
         />
       </section>
@@ -208,7 +215,7 @@ const arrivalsOn = (board: Board): Arrival[] =>
     .filter((i): i is Arrival => i.kind === "booking" && i.status === "confirmed")
     .sort(byStart);
 
-function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: string, plate: string) => void }) {
+function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: string, plate: string | null) => void }) {
   const t = useTranslations("checkIn");
   const locale = useLocale();
   const headingId = useId();
@@ -244,21 +251,14 @@ function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: st
               .join(" · ");
             return (
               <li key={a.id}>
-                {plate ? (
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    className="h-auto min-h-10 justify-start py-2 text-start whitespace-normal"
-                    onPress={() => onPick(a.id, plate)}
-                  >
-                    {line}
-                  </Button>
-                ) : (
-                  <p className="flex flex-col rounded-[var(--radius)] border border-border px-4 py-2 text-sm">
-                    <span>{line}</span>
-                    <span className="text-muted">{t("noPlate")}</span>
-                  </p>
-                )}
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  className="h-auto min-h-10 justify-start py-2 text-start whitespace-normal"
+                  onPress={() => onPick(a.id, plate)}
+                >
+                  {line}
+                </Button>
               </li>
             );
           })}

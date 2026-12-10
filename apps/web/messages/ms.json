@@ -1181,7 +1181,6 @@
     "matches": "Tempahan ditemui",
     "arriving": "Tiba hari ini",
     "noArrivals": "Tiada lagi Tempahan yang disahkan hari ini.",
-    "noPlate": "Tiada nombor plat, jadi imbas QR atau cari mengikut telefon.",
     "stepsLabel": "Langkah daftar masuk",
     "stepOf": "Langkah {n} daripada {total}",
     "stepNames": {

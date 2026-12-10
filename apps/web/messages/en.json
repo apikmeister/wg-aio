@@ -1180,7 +1180,6 @@
     "matches": "Bookings found",
     "arriving": "Arriving today",
     "noArrivals": "No more confirmed Bookings today.",
-    "noPlate": "No plate, so scan their QR or search by phone.",
     "stepsLabel": "Check-in steps",
     "stepOf": "Step {n} of {total}",
     "stepNames": {

@@ -7,6 +7,7 @@ import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { BRANCHES, CHERAS, CLOCK, SERVICE, myt } from "./support/club";
 import {
+  AHMAD,
   AMIR,
   BOOKED_LINES,
   BOOKING_ID,
@@ -20,6 +21,7 @@ import {
   matchBody,
   photoBody,
 } from "./support/jobs";
+import { adminDetailBody } from "./support/bookings";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -256,13 +258,41 @@ describe("arriving today", () => {
     ).toEqual([
       "10:00 · WXY 8812 · Honda Civic FE · Ahmad Rizal",
       "11:30 · VBN 2201 · Perodua Myvi · Lim Wei",
-      "15:00 · Toyota Vios · Tan Mei LingNo plate, so scan their QR or search by phone.",
+      "15:00 · Toyota Vios · Tan Mei Ling",
     ]);
     expect(backend.callsTo("GET /api/admin/board")[0]?.query.toString()).toBe(`branchId=${CHERAS}&date=2026-12-12`);
 
     fireEvent.click(within(arriving).getByRole("button", { name: /WXY 8812/ }));
     await screen.findByRole("region", { name: "Booking found" });
     expect(lookups()).toEqual([{ branchId: CHERAS, plate: "WXY 8812" }]);
+  });
+
+  it("looks up a car with no plate by its Customer's phone, from the Booking", async () => {
+    const VIOS = ARRIVALS.bays[0]!.items[2]!.id;
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    backend.on("GET /api/admin/board", { status: 200, body: ARRIVALS });
+    backend.on("GET /api/admin/bookings/{id}", {
+      status: 200,
+      body: adminDetailBody({ id: VIOS, customer: { id: AHMAD, name: "Tan Mei Ling", phone: "+601100001007" } }),
+    });
+    found([
+      matchBody({ id: BOOKING_ID, code: "BK1111" }),
+      matchBody({
+        id: VIOS,
+        code: "BK7V10",
+        customer: { id: AHMAD, name: "Tan Mei Ling", phone: "+601100001007" },
+        vehicle: { id: AHMAD, plate: null, make: "Toyota", model: "Vios", sizeClass: "M" },
+      }),
+    ]);
+    renderInApp(<CheckInScreen />);
+
+    const arriving = await screen.findByRole("list", { name: "Arriving today" });
+    fireEvent.click(within(arriving).getByRole("button", { name: /Toyota Vios/ }));
+    const booking = await screen.findByRole("region", { name: "Booking found" });
+    expect(within(booking).getByText("Tan Mei Ling")).toBeTruthy();
+    expect(within(booking).getByText(/BK7V10/)).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/bookings/{id}")[0]?.path).toBe(`/api/admin/bookings/${VIOS}`);
+    expect(lookups()).toEqual([{ branchId: CHERAS, phone: "+601100001007" }]);
   });
 });
 
