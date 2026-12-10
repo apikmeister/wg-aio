@@ -414,6 +414,12 @@
       "removePhoto": "移除 {name}",
       "badType": "{name} 不是 JPEG、PNG 或 WebP 照片。",
       "send": "发送申请",
+      "finish": "发送您的申请",
+      "next": {
+        "car": "下一步：选择车辆",
+        "branch": "下一步：选择分店",
+        "coverage": "下一步：说明想要的贴膜范围"
+      },
       "photosFailed": "您的申请已发送，但以下照片未能上传：{names}",
       "seeRequest": "查看您的申请",
       "emptyTitle": "还没有报价",
@@ -511,6 +517,8 @@
         "XL": "Vellfire、Alphard、Hilux"
       },
       "save": "加入车库",
+      "finish": "添加您的车辆",
+      "next": "下一步：选择车型尺寸",
       "toGarage": "前往车库",
       "addAnother": "再添加一辆",
       "fieldErrors": {

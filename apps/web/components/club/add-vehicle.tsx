@@ -159,7 +159,7 @@ function AddVehicleForm() {
         />
       )}
 
-      <BottomBar>
+      <BottomBar label={t("finish")} next={size ? null : t("next")}>
         <Button type="submit" variant="primary" fullWidth size="lg" isDisabled={!size} isPending={add.isPending}>
           {t("save")}
         </Button>

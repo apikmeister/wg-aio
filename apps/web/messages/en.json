@@ -413,6 +413,12 @@
       "removePhoto": "Remove {name}",
       "badType": "{name} isn't a JPEG, PNG or WebP photo.",
       "send": "Send request",
+      "finish": "Send your request",
+      "next": {
+        "car": "Next: pick a car",
+        "branch": "Next: pick a Branch",
+        "coverage": "Next: say what you'd like covered"
+      },
       "photosFailed": "Your request was sent, but these photos didn't upload: {names}",
       "seeRequest": "See your request",
       "emptyTitle": "No Quotations yet",
@@ -510,6 +516,8 @@
         "XL": "Vellfire, Alphard, Hilux"
       },
       "save": "Add to Garage",
+      "finish": "Add your Vehicle",
+      "next": "Next: pick a Size Class",
       "toGarage": "Go to Garage",
       "addAnother": "Add another",
       "fieldErrors": {

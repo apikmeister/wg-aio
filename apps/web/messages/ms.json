@@ -414,6 +414,12 @@
       "removePhoto": "Buang {name}",
       "badType": "{name} bukan gambar JPEG, PNG atau WebP.",
       "send": "Hantar permintaan",
+      "finish": "Hantar permintaan anda",
+      "next": {
+        "car": "Seterusnya: pilih kereta",
+        "branch": "Seterusnya: pilih Cawangan",
+        "coverage": "Seterusnya: nyatakan liputan yang anda mahu"
+      },
       "photosFailed": "Permintaan anda telah dihantar, tetapi gambar ini tidak dimuat naik: {names}",
       "seeRequest": "Lihat permintaan anda",
       "emptyTitle": "Belum ada Sebut Harga",
@@ -511,6 +517,8 @@
         "XL": "Vellfire, Alphard, Hilux"
       },
       "save": "Tambah ke Garaj",
+      "finish": "Tambah Kenderaan anda",
+      "next": "Seterusnya: pilih Kelas Saiz",
       "toGarage": "Pergi ke Garaj",
       "addAnother": "Tambah lagi",
       "fieldErrors": {

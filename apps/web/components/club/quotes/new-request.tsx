@@ -117,6 +117,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
   }
 
   const ready = !!vehicleId && !!branchId && coverage.trim().length > 0 && !send.isPending;
+  const next = !vehicleId ? t("next.car") : !branchId ? t("next.branch") : !coverage.trim() ? t("next.coverage") : null;
 
   return (
     <>
@@ -147,7 +148,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
 
       {send.isError && <ScreenProblem messages="club.quotations" error={send.error} />}
 
-      <BottomBar>
+      <BottomBar label={t("finish")} next={next}>
         <Button
           variant="primary"
           fullWidth

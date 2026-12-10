@@ -140,6 +140,19 @@ describe("Quotation Request", () => {
     expect(screen.getByRole("radio", { name: /BKT 4410/ }).hasAttribute("disabled")).toBe(true);
   });
 
+  it("names what's still missing beside Send request", async () => {
+    renderInApp(<NewQuotationRequest />);
+    const bar = await screen.findByRole("group", { name: "Send your request" });
+    expect(within(bar).getByText("Next: pick a car")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
+    expect(within(bar).getByText("Next: pick a Branch")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    expect(within(bar).getByText("Next: say what you'd like covered")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Coverage wanted" }), { target: { value: "Full front PPF" } });
+    expect(within(bar).queryByText(/^Next:/)).toBeNull();
+    expect(within(bar).getByRole("button", { name: "Send request" }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("refuses a photo type the bucket won't take", async () => {
     renderInApp(<NewQuotationRequest />);
     await fillRequest();
