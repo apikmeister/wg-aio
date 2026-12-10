@@ -120,6 +120,80 @@ async function handedOff() {
   return new URL(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")!);
 }
 
+async function closeHandoff() {
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Not now" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+const tray = () => screen.getByRole("region", { name: "Estimate" });
+const openTray = () => fireEvent.click(within(tray()).getByRole("button", { name: /^Estimate · / }));
+
+describe("the estimate tray", () => {
+  it("doesn't send a size the visitor never touched, and says which size it priced", async () => {
+    await renderHome();
+    pick("Clean");
+    expect(within(tray()).getByText("Medium")).toBeTruthy();
+    expect(within(tray()).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
+    const untouched = await handedOff();
+    expect([...untouched.searchParams.keys()]).toEqual(["services"]);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Size: Medium")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
+    await closeHandoff();
+
+    // pressing the size already lit still counts as choosing it
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Medium/ }));
+    expect((await handedOff()).searchParams.get("size")).toBe("M");
+  });
+
+  it("names each line by the tile picked, with the catalogue's Services in small text under it", async () => {
+    await renderHome();
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    // 1,052 + 581
+    expect(within(tray()).getByText("RM 1,633")).toBeTruthy();
+    const toggle = within(tray()).getByRole("button", { name: "Estimate · 2 picks" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(tray()).queryByRole("list")).toBeNull();
+
+    openTray();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const [lasting, leather, ...rest] = within(tray()).getAllByRole("listitem");
+    expect(rest).toEqual([]);
+    expect(within(lasting!).getByText("Gloss that lasts · Deep swirls")).toBeTruthy();
+    expect(within(lasting!).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
+    expect(within(lasting!).getByText("RM 1,052")).toBeTruthy();
+    expect(within(leather!).getByText("Leather seats")).toBeTruthy();
+    expect(within(leather!).getByText("Leather Cleaning & Treatment")).toBeTruthy();
+    expect(within(leather!).getByText("RM 581")).toBeTruthy();
+  });
+
+  it("takes a line off and unpicks its tile with the line's remove button", async () => {
+    await renderHome();
+    pick("Clean + beading");
+    const leather = within(prices()).getByRole("checkbox", { name: /Leather seats/ });
+    fireEvent.click(leather);
+    openTray();
+
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Clean + beading" }));
+    expect(within(step("Clean + beading")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
+    expect(
+      within(tray())
+        .getAllByRole("listitem")
+        .map((l) => within(l).getByText(/^RM/).textContent),
+    ).toEqual(["RM 581"]);
+    expect((await handedOff()).searchParams.get("services")).toBe("leather_cleaning");
+    await closeHandoff();
+
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Leather seats" }));
+    expect(leather).toHaveProperty("checked", false);
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+});
+
 describe("the prices", () => {
   it("asks for the car's size first, as plate tiles the arrow keys move through", async () => {
     await renderHome();
@@ -145,13 +219,37 @@ describe("the prices", () => {
     expect(priced("Gloss that lasts", "RM 792")).toBeTruthy();
     expect(within(step("Gloss that lasts")).getByRole("img", { name: "Shine 4 of 4" })).toBeTruthy();
 
-    fireEvent.click(within(step("Gloss back")).getByRole("radio", { name: "Deep swirls" }));
-    expect(priced("Gloss back", "RM 521")).toBeTruthy();
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
     expect(priced("Gloss that lasts", "RM 1,052")).toBeTruthy();
 
     fireEvent.click(within(prices()).getByRole("radio", { name: /^XL/ }));
     expect(priced("Clean", "RM 41")).toBeTruthy();
     expect(priced("Gloss that lasts", "RM 1,512")).toBeTruthy();
+  });
+
+  it("picks a card by its swirl level or anywhere on it, and keeps each card's own level", async () => {
+    await renderHome();
+    const chosen = (name: string) =>
+      within(step(name))
+        .getByRole("button", { name: /^Choose$|^Chosen$/ })
+        .getAttribute("aria-pressed");
+    expect(within(step("Gloss back")).getByText("Not sure? We check at Inspect.")).toBeTruthy();
+
+    fireEvent.click(within(step("Gloss back")).getByRole("radio", { name: "Deep swirls" }));
+    expect(chosen("Gloss back")).toBe("true");
+    expect(priced("Gloss back", "RM 521")).toBeTruthy();
+    expect(priced("Gloss that lasts", "RM 792")).toBeTruthy();
+
+    // the level already lit picks the card too
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Light swirls" }));
+    expect(chosen("Gloss that lasts")).toBe("true");
+    expect(chosen("Gloss back")).toBe("false");
+    expect(priced("Gloss back", "RM 521")).toBeTruthy();
+
+    fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
+    expect(chosen("Clean")).toBe("true");
+    fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
+    expect(chosen("Clean")).toBe("true");
   });
 
   it.each([
@@ -163,12 +261,13 @@ describe("the prices", () => {
     ["Gloss that lasts", "Deep swirls", "fine_polish,ceramic_coating"],
   ])("hands %s (%s) over to WG Club as its Services and the size, never a price", async (name, swirls, services) => {
     await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
     if (swirls) fireEvent.click(within(step(name)).getByRole("radio", { name: swirls }));
-    pick(name);
+    else pick(name);
     const link = await handedOff();
     expect(link.origin + link.pathname).toBe("http://club.localhost:3000/book");
     expect([...link.searchParams.keys()]).toEqual(["size", "services"]);
-    expect(link.searchParams.get("size")).toBe("M");
+    expect(link.searchParams.get("size")).toBe("L");
     expect(link.searchParams.get("services")).toBe(services);
   });
 
@@ -192,11 +291,10 @@ describe("the prices", () => {
     expect(within(fix).getAllByRole("checkbox")).toHaveLength(2);
     fireEvent.click(within(fix).getByRole("checkbox", { name: /Cloudy headlights/ }));
 
-    const tray = screen.getByRole("region", { name: "Estimate" });
-    expect(within(tray).getByText("Estimate · 4 services")).toBeTruthy();
+    expect(within(tray()).getByText("Estimate · 3 picks")).toBeTruthy();
     // 261 + 531 + 581 + 241, shown and never sent
-    expect(within(tray).getByText("RM 1,614")).toBeTruthy();
-    expect(within(tray).getByText("Confirmed at check-in")).toBeTruthy();
+    expect(within(tray()).getByText("RM 1,614")).toBeTruthy();
+    expect(within(tray()).getByText("Confirmed at check-in")).toBeTruthy();
     expect((await handedOff()).searchParams.get("services")).toBe(
       "basic_polish,ceramic_coating,leather_cleaning,headlight_restoration",
     );
@@ -206,12 +304,11 @@ describe("the prices", () => {
     await renderHome();
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
     pick("Clean");
-    const tray = screen.getByRole("region", { name: "Estimate" });
     expect(
-      within(tray)
+      within(tray())
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Estimate · 1 service", "Book in WG Club"]);
+    ).toEqual(["Estimate · 1 pick", "Book in WG Club"]);
     pick("Clean");
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
   });
@@ -230,17 +327,30 @@ describe("the prices", () => {
     }
   });
 
-  it("links PPF and window film to a Quotation, with the catalogue's from price", async () => {
+  it("hands PPF and window film over as a Quotation Request for that Service, with the catalogue's from price", async () => {
     await renderHome();
+    pick("Clean");
     const film = within(prices()).getByRole("group", { name: "PPF and window film" });
-    const links = within(film).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual([
+    const quotes = within(film).getAllByRole("button");
+    expect(quotes.map((l) => l.textContent)).toEqual([
       "Partial PPFfrom RM 1,599Get a quote",
       "Full Car PPFfrom RM 2,999Get a quote",
       "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
       "Window FilmGet a quote",
     ]);
-    for (const link of links) expect(link.getAttribute("href")).toBe("http://club.localhost:3000/quotes/new");
+
+    fireEvent.click(within(film).getByRole("button", { name: /^Window Film/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    const carried = within(dialog).getByRole("group", { name: "Carried over · Quotation Request" });
+    expect(within(carried).getByText("Window Film")).toBeTruthy();
+    expect(within(carried).queryByText(/Clean|Estimate/)).toBeNull();
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/quotes/new?service=window_film",
+    );
+    await closeHandoff();
+
+    // the tray's own button still books what's picked
+    expect((await handedOff()).pathname).toBe("/book");
   });
 
   it("keeps the full price list behind a disclosure, with the chosen size lit", async () => {
@@ -484,11 +594,8 @@ describe("the hand-off and the rest of the page", () => {
   it("explains WG Club and shows what it carries over, priced again there", async () => {
     await renderHome();
     fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
-    pick("Gloss that lasts");
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "Estimate" })).getByRole("button", { name: "Book in WG Club" }),
-    );
+    fireEvent.click(within(tray()).getByRole("button", { name: "Book in WG Club" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(
@@ -496,8 +603,16 @@ describe("the hand-off and the rest of the page", () => {
         "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
       ),
     ).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "Next, sign in with your mobile number. One code also signs you up, and your picks come with you.",
+      ),
+    ).toBeTruthy();
     const carried = within(dialog).getByRole("group", { name: "Carried over · Medium" });
-    expect(within(carried).getByText("Fine Polish + Ceramic Coating + Leather Cleaning & Treatment")).toBeTruthy();
+    expect(within(carried).getByText("Gloss that lasts · Deep swirls")).toBeTruthy();
+    expect(within(carried).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
+    expect(within(carried).getByText("Leather seats")).toBeTruthy();
+    expect(within(carried).getByText("Leather Cleaning & Treatment")).toBeTruthy();
     expect(within(carried).getByText("Estimate RM 1,633")).toBeTruthy();
     expect(within(carried).getByText("Confirmed at check-in")).toBeTruthy();
 
@@ -511,6 +626,7 @@ describe("the hand-off and the rest of the page", () => {
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Book" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(within(dialog).queryByRole("group")).toBeNull();
+    expect(within(dialog).getByText("Next, sign in with your mobile number. One code also signs you up.")).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
       "http://club.localhost:3000/book?size=L",
     );

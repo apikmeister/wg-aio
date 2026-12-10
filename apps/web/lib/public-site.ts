@@ -32,8 +32,10 @@ export const INSIDE = ["sanitising", "dashboard_trim_carpet", "leather_cleaning"
 export const FIXES = ["headlight_restoration", "glass_watermark"] as const;
 export type Extra = (typeof INSIDE)[number] | (typeof FIXES)[number];
 
-export type Choice = { step: StepId | null; polish: Polish; extras: Extra[] };
-export const NO_CHOICE: Choice = { step: null, polish: "basic_polish", extras: [] };
+// each card keeps its own swirl level
+export type Choice = { step: StepId | null; polish: Partial<Record<StepId, Polish>>; extras: Extra[] };
+export const NO_CHOICE: Choice = { step: null, polish: {}, extras: [] };
+export const polishOf = (choice: Choice, step: StepId): Polish => choice.polish[step] ?? "basic_polish";
 
 // a Service's list price for one size, as the catalogue gives it
 export const priceOf = (services: CatalogueService[], code: string, size: SizeClass) =>
@@ -49,21 +51,41 @@ export const stepOffered = (services: CatalogueService[], step: Step, size: Size
 export const extraOffered = (services: CatalogueService[], code: Extra, size: SizeClass) =>
   priced(services, [code], size);
 
-// the Service codes a choice stands for, leaving out anything this size can't be priced for
-export function chosenCodes(services: CatalogueService[], choice: Choice, size: SizeClass) {
+export type Pick =
+  { kind: "step"; id: StepId; polish: Polish | null; codes: string[] } | { kind: "extra"; id: Extra; codes: string[] };
+
+// what a choice stands for, leaving out anything this size can't be priced for
+export function chosenPicks(services: CatalogueService[], choice: Choice, size: SizeClass): Pick[] {
   const step = LADDER.find((s) => s.id === choice.step);
-  const fromStep = step && stepOffered(services, step, size) ? step.codes(choice.polish) : [];
-  return [...fromStep, ...choice.extras.filter((code) => extraOffered(services, code, size))];
+  const picks: Pick[] = [];
+  if (step && stepOffered(services, step, size)) {
+    const polish = polishOf(choice, step.id);
+    picks.push({ kind: "step", id: step.id, polish: step.swirls ? polish : null, codes: step.codes(polish) });
+  }
+  for (const code of choice.extras) {
+    if (extraOffered(services, code, size)) picks.push({ kind: "extra", id: code, codes: [code] });
+  }
+  return picks;
 }
+
+export const withoutPick = (choice: Choice, pick: Pick): Choice =>
+  pick.kind === "step" ? { ...choice, step: null } : { ...choice, extras: choice.extras.filter((e) => e !== pick.id) };
 
 // display only: the server prices the Booking again in WG Club
 export const listTotal = (services: CatalogueService[], codes: string[], size: SizeClass) =>
   codes.reduce((sum, code) => sum + (priceOf(services, code, size) ?? 0), 0);
 
-// what WG Club needs to preselect the Booking; no price ever goes in the link
-export function handoffHref(clubOrigin: string, size: SizeClass, codes: string[]) {
+export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quote: string };
+
+// what WG Club needs to preselect; no price ever goes in the link, and an untouched size isn't sent
+export function handoffHref(clubOrigin: string, to: HandoffTo) {
+  if ("quote" in to) {
+    const url = new URL("/quotes/new", clubOrigin);
+    url.searchParams.set("service", to.quote);
+    return url.toString();
+  }
   const url = new URL("/book", clubOrigin);
-  url.searchParams.set("size", size);
-  if (codes.length > 0) url.searchParams.set("services", codes.join(","));
+  if (to.size) url.searchParams.set("size", to.size);
+  if (to.codes.length > 0) url.searchParams.set("services", to.codes.join(","));
   return url.toString();
 }

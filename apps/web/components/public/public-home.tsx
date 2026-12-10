@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { BranchesSection } from "@/components/public/branches";
 import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
+import type { EstimateLine } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay } from "@/components/public/price-bay";
 import { Showroom } from "@/components/public/showroom";
@@ -13,8 +14,16 @@ import { SiteHeader } from "@/components/public/site-header";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { NO_CHOICE, chosenCodes, handoffHref, listTotal, priceOf } from "@/lib/public-site";
-import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
+import { NO_CHOICE, chosenPicks, handoffHref, listTotal, withoutPick } from "@/lib/public-site";
+import type {
+  Choice,
+  ClockNow,
+  Loaded,
+  Pick,
+  PublicBranches,
+  PublicCatalogue,
+  PublicListings,
+} from "@/lib/public-site";
 
 export function PublicHome({
   clubOrigin,
@@ -30,53 +39,78 @@ export function PublicHome({
   clock: Loaded<ClockNow>;
 }) {
   const t = useTranslations("public.prices");
+  const tTray = useTranslations("public.tray");
   const locale = useLocale();
-  const [size, setSize] = useState<SizeClass>("M");
+  // prices show for Medium until the visitor picks a size, but only a picked size goes to WG Club
+  const [picked, setPicked] = useState<SizeClass | null>(null);
+  const size = picked ?? "M";
+  const sizeName = t(`sizes.${size}.name`);
   const [choice, setChoice] = useState<Choice>(NO_CHOICE);
   const [handoff, setHandoff] = useState(false);
+  const [quote, setQuote] = useState<string | null>(null);
+  const handOff = (to: string | null) => {
+    setQuote(to);
+    setHandoff(true);
+  };
 
   const services = catalogue.data?.services ?? [];
-  const codes = chosenCodes(services, choice, size);
-  const lines = codes.map((code) => ({
-    code,
-    name: localName(services.find((s) => s.code === code)!.name, locale),
-    priceSen: priceOf(services, code, size)!,
+  const quoted = services.find((s) => s.code === quote);
+  const picks = chosenPicks(services, choice, size);
+  const codes = picks.flatMap((p) => p.codes);
+  const tileName = (p: Pick) => {
+    if (p.kind === "extra") return t(`extras.${p.id}`);
+    const step = t(`steps.${p.id}.name`);
+    return p.polish ? tTray("withSwirls", { step, swirls: t(p.polish === "fine_polish" ? "deep" : "light") }) : step;
+  };
+  const lines: EstimateLine[] = picks.map((p) => ({
+    key: p.id,
+    name: tileName(p),
+    services: p.codes.map((code) => localName(services.find((s) => s.code === code)!.name, locale)).join(" + "),
+    priceSen: listTotal(services, p.codes, size),
   }));
   const totalSen = listTotal(services, codes, size);
+  const remove = (key: string) => {
+    const pick = picks.find((p) => p.id === key);
+    if (pick) setChoice(withoutPick(choice, pick));
+  };
 
   return (
-    <div id="top" className={`flex flex-1 flex-col ${codes.length > 0 ? "pb-32" : ""}`}>
-      <SiteHeader onClub={() => setHandoff(true)} />
+    <div id="top" className="flex flex-1 flex-col">
+      <SiteHeader onClub={() => handOff(null)} />
       <main className="flex flex-1 flex-col">
         <Hero />
         <PriceBay
           catalogue={catalogue}
           size={size}
-          onSize={setSize}
+          onSize={setPicked}
           choice={choice}
           onChoice={setChoice}
-          quoteHref={new URL("/quotes/new", clubOrigin).toString()}
-          onClub={() => setHandoff(true)}
+          onQuote={handOff}
+          onClub={() => handOff(null)}
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
         <Contact branches={branches} />
       </main>
       {codes.length > 0 && (
-        <EstimateTray size={size} lines={lines} totalSen={totalSen} onBook={() => setHandoff(true)} />
+        <EstimateTray
+          sizeName={sizeName}
+          lines={lines}
+          totalSen={totalSen}
+          onRemove={remove}
+          onBook={() => handOff(null)}
+        />
       )}
       <HandoffDialog
         isOpen={handoff}
         onClose={() => setHandoff(false)}
-        href={handoffHref(clubOrigin, size, codes)}
+        href={handoffHref(clubOrigin, quoted ? { quote: quoted.code } : { size: picked, codes })}
         carried={
-          codes.length > 0
-            ? {
-                size: t(`sizes.${size}.name`),
-                services: lines.map((l) => l.name),
-                estimate: formatPrice(totalSen, locale),
-              }
-            : null
+          quoted
+            ? { kind: "quote", service: localName(quoted.name, locale) }
+            : codes.length > 0
+              ? { kind: "booking", size: sizeName, lines, estimate: formatPrice(totalSen, locale) }
+              : null
         }
       />
     </div>

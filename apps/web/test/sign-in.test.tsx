@@ -1,15 +1,72 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
+import { screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ClubSignIn } from "@/components/sign-in/club-sign-in";
 import { useSignedIn } from "@/components/sign-in/shared";
 import { ThemeProvider } from "@/components/theme";
+import { sendBrowserCallsTo } from "./support/browser-setup";
+import { startFakeBackend } from "./support/fake-backend";
+import type { FakeBackend } from "./support/fake-backend";
+import { catalogueBody } from "./support/public-site";
+import { renderInApp } from "./support/render";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+let backend: FakeBackend;
+beforeAll(async () => {
+  backend = await startFakeBackend();
+  sendBrowserCallsTo(backend.url);
+}, 60_000);
+afterAll(async () => {
+  sendBrowserCallsTo(null);
+  await backend.close();
+});
+beforeEach(() => {
+  backend.reset();
+  backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+const waiting = () => screen.findByRole("region", { name: "Waiting for you" });
+
+describe("what's waiting behind sign-in", () => {
+  it("names the Services and size a Booking hand-off carries, from the public catalogue", async () => {
+    renderInApp(<ClubSignIn returnTo="/book?size=L&services=fine_polish,ceramic_coating&total=1" />);
+    const card = await waiting();
+    expect(await within(card).findByText("Fine Polish")).toBeTruthy();
+    expect(within(card).getByText("Ceramic Coating")).toBeTruthy();
+    expect(within(card).getByText("Size: Large")).toBeTruthy();
+    expect(within(card).getByText("Sign in, and your Booking opens with these picked.")).toBeTruthy();
+    expect(within(card).queryByText(/RM/)).toBeNull();
+  });
+
+  it("names the Service a Quotation Request hand-off carries", async () => {
+    renderInApp(<ClubSignIn returnTo="/quotes/new?service=partial_ppf" />, "ms");
+    const card = await screen.findByRole("region", { name: "Menanti anda" });
+    expect(await within(card).findByText("PPF Separa")).toBeTruthy();
+  });
+
+  it("still says what's next when the hand-off carries nothing", async () => {
+    renderInApp(<ClubSignIn returnTo="/book" />);
+    expect(within(await waiting()).getByText("Sign in, and booking opens next.")).toBeTruthy();
+  });
+
+  it("shows nothing for any other page", async () => {
+    for (const returnTo of ["/garage", "/bookings?services=fine_polish", null]) {
+      const { unmount } = renderInApp(<ClubSignIn returnTo={returnTo} />);
+      expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
+      expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+      unmount();
+    }
+    expect(backend.callsTo("GET /api/public/catalogue")).toHaveLength(0);
+  });
 });
 
 function signedInHandler(returnTo: string | null = null) {

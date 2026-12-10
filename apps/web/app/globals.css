@@ -114,6 +114,14 @@ html[data-demo] .wg-bottom-bar {
   bottom: 3.5rem;
 }
 
+/* the public site's estimate tray floats over the foot of the page, so the page leaves room under the footer */
+body:has(.wg-estimate-tray) {
+  padding-bottom: var(--wg-tray, 8rem);
+}
+html[data-demo] body:has(.wg-estimate-tray) {
+  padding-bottom: calc(var(--wg-tray, 8rem) + 3.5rem);
+}
+
 .wg-demo-banner {
   background: #ffc800;
   color: #16181d;

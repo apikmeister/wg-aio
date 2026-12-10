@@ -47,21 +47,21 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
 
   // a medium car, Gloss that lasts with deep swirls: Fine Polish and Ceramic Coating
   const prices = page.getByRole("region", { name: "What does your car need?" });
-  await expect(
-    prices.getByRole("radiogroup", { name: "Car size" }).getByRole("radio", { name: /Medium/ }),
-  ).toBeChecked();
+  const sizes = prices.getByRole("radiogroup", { name: "Car size" });
+  await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
+  // pressing the size already lit is what sends it along to WG Club
+  await sizes.getByText("Medium", { exact: true }).click();
   const lasting = prices.getByRole("group", { name: "Gloss that lasts" });
+  // the swirl level picks the card
   await lasting.getByRole("radio", { name: "Deep swirls" }).click();
   const { body: catalogue } = await readFromPage<Catalogue>(page, root("/api/public/catalogue"));
   const listed = (code: string) =>
     catalogue.services.find((s) => s.code === code)!.rates.find((r) => r.sizeClass === "M")!.priceSen;
   const sen = listed("fine_polish") + listed("ceramic_coating");
   const rm = (sen / 100).toLocaleString("en-GB");
-  const choose = lasting.getByRole("button", { name: "Choose" });
-  await expect(choose).toHaveAccessibleDescription(`RM ${rm}`);
-  await choose.click();
+  await expect(lasting.getByRole("button", { name: "Chosen" })).toHaveAccessibleDescription(`RM ${rm}`);
   const tray = page.getByRole("region", { name: "Estimate" });
-  await expect(tray).toContainText("Estimate · 2 services");
+  await expect(tray).toContainText("Estimate · 1 pick");
   await expect(tray).toContainText(`RM ${rm}`);
 
   // a car in the Showroom
@@ -82,9 +82,9 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   // the hand-off carries the size and the Services, and no price
   await tray.getByRole("button", { name: "Book in WG Club" }).click();
   const dialog = page.getByRole("dialog", { name: "Continue in WG Club" });
-  await expect(dialog.getByRole("group", { name: "Carried over · Medium" })).toContainText(
-    "Fine Polish + Ceramic Coating",
-  );
+  const carried = dialog.getByRole("group", { name: "Carried over · Medium" });
+  await expect(carried).toContainText("Gloss that lasts · Deep swirls");
+  await expect(carried).toContainText("Fine Polish + Ceramic Coating");
   const link = new URL((await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href"))!);
   expect(link.origin + link.pathname).toBe(club("/book"));
   expect(Object.fromEntries(link.searchParams)).toEqual({ size: "M", services: "fine_polish,ceramic_coating" });
@@ -92,6 +92,10 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   // signed out in WG Club, so sign-in first, then back to the same Booking
   await dialog.getByRole("link", { name: "Continue to WG Club" }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/sign-in" && url.searchParams.has("next"));
+  const waiting = page.getByRole("region", { name: "Waiting for you" });
+  await expect(waiting).toContainText("Fine Polish");
+  await expect(waiting).toContainText("Ceramic Coating");
+  await expect(waiting).toContainText("Size: Medium");
   await page.getByRole("button", { name: "Use Farah Aziz" }).click();
   await expect(page.getByLabel("6-digit code")).toHaveValue(/^\d{6}$/);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -139,7 +143,16 @@ test("the public site fits a phone in dark mode and in Bahasa Melayu", async ({ 
 
   const prices = page.getByRole("region", { name: "Apa yang kereta anda perlukan?" });
   await prices.getByRole("group", { name: "Bersih", exact: true }).getByRole("button", { name: "Pilih" }).click();
-  await expect(page.getByRole("region", { name: "Anggaran" })).toBeVisible();
+  const tray = page.getByRole("region", { name: "Anggaran" });
+  await expect(tray).toBeVisible();
   await fitsThePhone(page);
+
+  // at the very bottom the whole footer, language menu and all, sits clear of the tray
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(async () => {
+    const footer = (await page.getByRole("contentinfo").boundingBox())!;
+    const above = (await tray.boundingBox())!;
+    expect(footer.y + footer.height).toBeLessThanOrEqual(above.y + 1);
+  }).toPass();
   await page.context().close();
 });

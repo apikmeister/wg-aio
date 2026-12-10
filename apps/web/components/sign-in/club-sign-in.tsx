@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { CodeStep } from "@/components/code-step";
 import { PersonaList } from "@/components/demo/personas";
@@ -13,6 +13,9 @@ import { linkStyle } from "@/components/links";
 import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
+import { readHandoff } from "@/lib/handoff";
+import type { SizeClass } from "@/lib/handoff";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { isLocale } from "@/lib/prefs";
 import { useCountdown } from "@/lib/countdown";
@@ -29,8 +32,11 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
   const [method, setMethod] = useState<Method>("phone");
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
+  const carried = handedOff(returnTo);
+
   return (
     <div className="flex flex-col gap-5">
+      {carried && <Waiting carried={carried} />}
       <ToggleButtonGroup
         aria-label={t("method")}
         selectionMode="single"
@@ -60,6 +66,52 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
         />
       )}
     </div>
+  );
+}
+
+type Carried = { to: "book" | "quote"; size?: SizeClass; services: string[] };
+
+// a Booking or Quotation Request the public site handed over, waiting behind sign-in
+function handedOff(returnTo: string | null): Carried | null {
+  if (!returnTo) return null;
+  const url = new URL(returnTo, "http://club.invalid");
+  const search = Object.fromEntries(url.searchParams);
+  if (url.pathname === "/book") return { to: "book", ...readHandoff(search) };
+  if (url.pathname === "/quotes/new")
+    return { to: "quote", services: readHandoff({ services: search.service }).services };
+  return null;
+}
+
+// named from the public catalogue, since nothing else can be read before sign-in
+function Waiting({ carried }: { carried: Carried }) {
+  const t = useTranslations("signIn.waiting");
+  const tSizes = useTranslations("public.prices.sizes");
+  const locale = useLocale();
+  const id = useId();
+  const catalogue = useQuery({
+    queryKey: ["public", "catalogue"],
+    queryFn: () => dataOrThrow(api.GET("/api/public/catalogue")),
+  });
+  const names = carried.services.flatMap((code) => {
+    const found = catalogue.data?.services.find((s) => s.code === code);
+    return found ? [localName(found.name, locale)] : [];
+  });
+  const some = carried.services.length > 0 || !!carried.size;
+  return (
+    <section aria-labelledby={id} className="rounded-xl bg-default p-4 text-sm">
+      <h2 id={id} className="font-semibold">
+        {t("title")}
+      </h2>
+      {names.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1">
+          {names.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      )}
+      {carried.size && <p className="mt-1 text-muted">{t("size", { size: tSizes(`${carried.size}.name`) })}</p>}
+      <p className="mt-2 text-xs text-muted">{t(`${carried.to}${some ? "" : "Empty"}`)}</p>
+    </section>
   );
 }
 
