@@ -2063,6 +2063,7 @@
     "decideOn": "处理 {name} 的申请",
     "qualifying": "计入等级",
     "password": "您的密码",
+    "needPassword": "请输入您的密码再做决定。",
     "approve": "批准",
     "reject": "拒绝",
     "problems": {
@@ -2104,6 +2105,8 @@
     "password": "您的密码",
     "rejectReason": "拒绝原因",
     "rejectHint": "拒绝时必填，会记入审计日志。",
+    "needPassword": "请输入您的密码再做决定。",
+    "needReason": "拒绝还需要填写原因。",
     "approve": "批准退款",
     "reject": "拒绝",
     "approvedTitle": "退款已批准",

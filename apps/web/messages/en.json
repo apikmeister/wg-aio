@@ -2062,6 +2062,7 @@
     "decideOn": "Decide on {name}'s request",
     "qualifying": "Counts toward Tier",
     "password": "Your password",
+    "needPassword": "Type your password to decide.",
     "approve": "Approve",
     "reject": "Reject",
     "problems": {
@@ -2103,6 +2104,8 @@
     "password": "Your password",
     "rejectReason": "Reason for rejecting",
     "rejectHint": "Needed to reject. It goes in the audit log.",
+    "needPassword": "Type your password to decide.",
+    "needReason": "Rejecting also needs a reason.",
     "approve": "Approve refund",
     "reject": "Reject",
     "approvedTitle": "Refund approved",

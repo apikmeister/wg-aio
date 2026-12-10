@@ -172,6 +172,7 @@ function DecideForm({ adjustment: a, onDecided }: { adjustment: Adjustment; onDe
         <Input type="password" autoComplete="current-password" />
       </TextField>
       <ScreenProblem error={decide.error} messages="adjustments" />
+      {!password && <p className="text-sm font-medium">{t("needPassword")}</p>}
       <div className="flex flex-wrap gap-2">
         {a.canApprove && (
           <Button

@@ -2063,6 +2063,7 @@
     "decideOn": "Putuskan permohonan untuk {name}",
     "qualifying": "Dikira untuk Tahap",
     "password": "Kata laluan anda",
+    "needPassword": "Taip kata laluan anda untuk membuat keputusan.",
     "approve": "Luluskan",
     "reject": "Tolak",
     "problems": {
@@ -2104,6 +2105,8 @@
     "password": "Kata laluan anda",
     "rejectReason": "Sebab menolak",
     "rejectHint": "Diperlukan untuk menolak. Ia dicatat dalam log audit.",
+    "needPassword": "Taip kata laluan anda untuk membuat keputusan.",
+    "needReason": "Menolak juga memerlukan sebab.",
     "approve": "Luluskan bayaran balik",
     "reject": "Tolak",
     "approvedTitle": "Bayaran balik diluluskan",

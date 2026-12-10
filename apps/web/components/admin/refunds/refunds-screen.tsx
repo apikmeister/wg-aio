@@ -196,6 +196,8 @@ function DecideForm({ refund: r, onDecided }: { refund: Refund; onDecided: (r: R
         </TextField>
       )}
       <ScreenProblem error={decide.error} messages="refunds" />
+      {!password && <p className="text-sm font-medium">{t("needPassword")}</p>}
+      {r.canReject && reason.trim() === "" && <p className="text-sm text-muted">{t("needReason")}</p>}
       <div className="flex flex-wrap gap-2">
         {r.canApprove && (
           <Button
