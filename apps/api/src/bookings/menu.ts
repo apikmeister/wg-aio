@@ -44,16 +44,16 @@ export async function menuFor(
 }
 
 // a menu item as the screens that pick Services see it
-export const bookable = (item: MenuItem) => ({
-  id: item.id,
-  code: item.code,
-  name: item.name,
-  bayType: item.bayType,
-  isAddOn: item.isAddOn,
-  priceSen: item.priceSen,
-  durationMin: item.durationMin,
-  group: item.group,
-  goesWith: item.requiresAnyOf ?? [],
+export const bookable = (m: MenuItem) => ({
+  id: m.id,
+  code: m.code,
+  name: m.name,
+  bayType: m.bayType,
+  isAddOn: m.isAddOn,
+  priceSen: m.priceSen,
+  durationMin: m.durationMin,
+  group: m.group,
+  goesWith: m.requiresAnyOf ?? [],
 });
 
 export type ServicePick =
