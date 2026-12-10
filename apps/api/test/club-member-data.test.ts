@@ -9,6 +9,7 @@ import type {
   ClubQuotationRequestList,
   ClubRewards,
   Garage,
+  NotificationPage,
   OwnedVehicleDetail,
   Problem,
   Quotation,
@@ -211,6 +212,41 @@ describe("an accepted Quotation", () => {
     );
     expect(rows).toHaveLength(1);
     expect(quote).toMatchObject({ status: "accepted", bookingId: rows[0]!.id });
+  });
+});
+
+describe("claiming a Customer", () => {
+  const NURUL = "+601100001003";
+  type Bell = z.infer<typeof NotificationPage>;
+
+  it("tells Nurul her 350 Points are hers on her first sign-in, and Home flags it until it's read", async () => {
+    const nurul = (await signInByOtp(t, pg.db, NURUL)).cookie;
+    const bell = await read<Bell>(nurul, "/api/club/notifications");
+    expect(bell.notifications).toHaveLength(1);
+    const [note] = bell.notifications;
+    expect(note).toMatchObject({ event: "points.claimed", target: { type: "points", id: null }, readAt: null });
+    // her messages are in Bahasa Melayu
+    expect(note!.text).toBe("Selamat datang ke WG Club! 350 Mata daripada lawatan lepas anda kini milik anda.");
+    expect((await home(nurul)).claim).toEqual({ points: 350, notificationId: note!.id });
+
+    const res = await t.post("club", `/api/club/notifications/${note!.id}/read`, { cookie: nurul });
+    expect(res.status).toBe(204);
+    expect((await home(nurul)).claim).toBeNull();
+  });
+
+  it("happens once: signing in again adds nothing", async () => {
+    // past the resend wait for a new code
+    t.advance(2 * 60_000);
+    const nurul = (await signInByOtp(t, pg.db, NURUL)).cookie;
+    expect((await read<Bell>(nurul, "/api/club/notifications")).notifications).toHaveLength(1);
+    expect((await home(nurul)).claim).toBeNull();
+  });
+
+  it("says nothing to a new Member with no Points to claim, or to one who'd claimed already", async () => {
+    const fresh = (await signInByOtp(t, pg.db, fakePhone(9102))).cookie;
+    expect((await read<Bell>(fresh, "/api/club/notifications")).notifications).toEqual([]);
+    expect((await home(fresh)).claim).toBeNull();
+    expect((await home(rajesh)).claim).toBeNull();
   });
 });
 

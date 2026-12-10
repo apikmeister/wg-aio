@@ -16268,6 +16268,11 @@ export interface components {
             points: components["schemas"]["PointsSummary"];
             nextVisit: components["schemas"]["NextVisit"];
             vehicles: components["schemas"]["VehicleSummary"][];
+            claim: {
+                points: number;
+                /** Format: uuid */
+                notificationId: string;
+            } | null;
         };
         PointsSummary: {
             spendable: number;

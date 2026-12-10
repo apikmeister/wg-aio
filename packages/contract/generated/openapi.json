@@ -5308,13 +5308,34 @@
             "items": {
               "$ref": "#/components/schemas/VehicleSummary"
             }
+          },
+          "claim": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "points": {
+                "type": "integer"
+              },
+              "notificationId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "points",
+              "notificationId"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "tier",
           "points",
           "nextVisit",
-          "vehicles"
+          "vehicles",
+          "claim"
         ],
         "additionalProperties": false
       },

@@ -90,6 +90,8 @@ export const ClubHome = z
     points: PointsSummary,
     nextVisit: NextVisit.nullable(),
     vehicles: z.array(VehicleSummary),
+    // the Points this Member found waiting at their first sign-in, until that notification is read
+    claim: z.strictObject({ points: z.number().int(), notificationId: z.uuid() }).nullable(),
   })
   .openapi("ClubHome");
 

@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { customer, login } from "../db/schema/index.js";
+import { noteClaim } from "../club/claim.js";
 import { customerByPhone, newCustomerRow } from "../customers.js";
 
 export type LoginRow = typeof login.$inferSelect;
@@ -34,6 +35,7 @@ async function keptLogin(tx: Pick<Db, "select" | "insert">, phone: string, langu
     .values({ phone: kept.phone, customerId: kept.id, uiLanguage: language ?? kept.messageLanguage })
     .onConflictDoNothing()
     .returning();
+  if (created) await noteClaim(tx, kept);
   return created && { row: created, joined: true };
 }
 
@@ -51,7 +53,9 @@ export async function loginForPhone(
     let [record] = await tx.select().from(customer).where(eq(customer.phone, phone)).for("update");
     if (record?.mergedIntoId) return keptLogin(tx, phone, language);
     if (existing?.disabledAt) return undefined;
-    if (!record) {
+    if (record) {
+      await noteClaim(tx, record);
+    } else {
       [record] = await tx
         .insert(customer)
         .values(newCustomerRow({ phone, name: "", messageLanguage: language ?? "en" }, now))

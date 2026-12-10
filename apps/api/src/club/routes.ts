@@ -19,6 +19,7 @@ import { customer } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { addVehicle } from "./add-vehicle.js";
 import { checkInQr } from "./check-in-qr.js";
+import { unreadClaim } from "./claim.js";
 import { memberCustomerId } from "./member.js";
 import { listGarage, vehicleDetail } from "./garage.js";
 import { nextVisit } from "./next-visit.js";
@@ -37,6 +38,7 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
         points: await pointsSummary(db, customerId, me!, now),
         nextVisit: await nextVisit(db, customerId, now),
         vehicles: await listGarage(db, customerId, now),
+        claim: await unreadClaim(db, customerId),
       },
       200,
     );
