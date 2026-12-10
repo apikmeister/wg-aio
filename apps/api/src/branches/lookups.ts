@@ -16,8 +16,8 @@ export async function branchesByName<T extends typeof branchName>(db: Db, fields
 
 const memberBranch = { ...branchName, appointmentRecommended: branch.appointmentRecommended, phone: branch.phone };
 
-// a Branch's line takes WhatsApp too, as on the public site
-const withContact = <T extends { phone: string; name: unknown }>(b: T) => ({
+// WhatsApp goes to the Branch's phone for now, until Branches store a number of their own
+export const withContact = <T extends { phone: string; name: unknown }>(b: T) => ({
   ...b,
   name: b.name as z.infer<typeof Translated>,
   whatsapp: b.phone,
@@ -30,18 +30,24 @@ export async function memberBranchById(db: Pick<Db, "select">, id: string) {
   return row && withContact(row);
 }
 
-// where the Customer last went, or is booked to go next
-export async function lastBranchId(db: Pick<Db, "select">, customerId: string) {
+// where the Customer last went, as of the Demo Clock's now
+export async function lastBranchId(db: Pick<Db, "select">, customerId: string, now: Date) {
   const [booked] = await db
     .select({ branchId: booking.branchId, at: sql<string>`lower(${booking.timeRange})` })
     .from(booking)
-    .where(and(eq(booking.customerId, customerId), inArray(booking.status, ["confirmed", "checked_in", "no_show"])))
+    .where(
+      and(
+        eq(booking.customerId, customerId),
+        inArray(booking.status, ["confirmed", "checked_in"]),
+        sql`lower(${booking.timeRange}) <= ${now}`,
+      ),
+    )
     .orderBy(desc(sql`lower(${booking.timeRange})`))
     .limit(1);
   const [worked] = await db
     .select({ branchId: job.branchId, at: sql<string>`lower(${job.occupiedRange})` })
     .from(job)
-    .where(and(eq(job.customerId, customerId), ne(job.step, "cancelled")))
+    .where(and(eq(job.customerId, customerId), ne(job.step, "cancelled"), sql`lower(${job.occupiedRange}) <= ${now}`))
     .orderBy(desc(sql`lower(${job.occupiedRange})`))
     .limit(1);
   const latest = [booked, worked]
