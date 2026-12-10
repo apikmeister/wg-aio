@@ -166,6 +166,20 @@ describe("Quotation Request", () => {
     ]);
   });
 
+  it("still wants coverage typed or tapped when a Service is picked", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    renderInApp(<NewQuotationRequest search={{ service: "partial_ppf" }} />);
+    await screen.findByRole("radiogroup", { name: "Service" });
+    fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    const send = screen.getByRole("button", { name: "Send request" });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Coverage wanted" }), { target: { value: "   " } });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(send);
+    expect(backend.callsTo("POST /api/club/quotation-requests")).toHaveLength(0);
+  });
+
   it("picks no Service from a code that isn't a quoted one", async () => {
     backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
     renderInApp(<NewQuotationRequest search={{ service: "fine_polish" }} />);
