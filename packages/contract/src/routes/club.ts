@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BOOKING_STATUSES, JOB_STEPS, LANGUAGES, SIZE_CLASSES, THEMES, TIERS } from "../enums.js";
+import { BOOKING_STATUSES, HELD_POINTS_REASONS, JOB_STEPS, LANGUAGES, SIZE_CLASSES, THEMES, TIERS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { Me } from "./auth.js";
@@ -18,6 +18,11 @@ export const Warranty = z
   .strictObject({ product: z.string(), coverage: z.string(), startsOn: z.iso.date(), endsOn: z.iso.date() })
   .openapi("Warranty");
 
+// overdue is decided on the server, against the Demo Clock: past its due day and not paused
+export const CareReminder = z
+  .strictObject({ dueOn: z.iso.date(), paused: z.boolean(), overdue: z.boolean() })
+  .openapi("CareReminder");
+
 export const OwnedVehicle = z
   .strictObject({
     id: z.uuid(),
@@ -29,6 +34,7 @@ export const OwnedVehicle = z
     sizeClass: z.enum(SIZE_CLASSES),
     ownership: z.literal("owned"),
     warranties: z.array(Warranty),
+    careReminder: CareReminder.nullable(),
   })
   .openapi("OwnedVehicle");
 
@@ -39,6 +45,15 @@ export const HeldVehicle = z
 
 export const VehicleSummary = z.discriminatedUnion("ownership", [OwnedVehicle, HeldVehicle]).openapi("VehicleSummary");
 
+export const HeldPoints = z
+  .strictObject({
+    points: z.number().int(),
+    reason: z.enum(HELD_POINTS_REASONS),
+    // when a payment's hold lets go; null while a Refund Request is open
+    until: z.iso.datetime().nullable(),
+  })
+  .openapi("HeldPoints");
+
 export const PointsSummary = z
   .strictObject({
     spendable: z.number().int(),
@@ -47,6 +62,8 @@ export const PointsSummary = z
     soonestExpiry: z.strictObject({ points: z.number().int(), expiresAt: z.iso.datetime() }).nullable(),
     soonestAvailable: z.strictObject({ points: z.number().int(), availableAt: z.iso.datetime() }).nullable(),
     nextTier: z.strictObject({ tier: z.enum(TIERS), qualifying: z.number().int() }).nullable(),
+    // Points that can't be spent for now, and why, so a low balance can be explained
+    held: z.array(HeldPoints),
   })
   .openapi("PointsSummary");
 
@@ -90,7 +107,6 @@ export const GarageJob = z
 
 export const OwnedVehicleDetail = OwnedVehicle.extend({
   jobs: z.array(GarageJob),
-  careReminder: z.strictObject({ dueOn: z.iso.date(), paused: z.boolean() }).nullable(),
 }).openapi("OwnedVehicleDetail");
 
 export const VehicleDetail = z

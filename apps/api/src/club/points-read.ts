@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, desc, eq, gt, isNull, lt, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, min, sql, sum } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { clubPointsRoute, clubTierRoute, clubTierSeenRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
@@ -34,6 +34,25 @@ export async function heldPoints(db: Reader, customerId: string, now: Date) {
     .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
     .where(and(eq(pointsHold.customerId, customerId), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
   return held!.points;
+}
+
+// what can't be spent for now and why: a payment in progress, or a Lot frozen by a Refund Request
+export async function heldBack(db: Reader, customerId: string, now: Date) {
+  const [paying] = await db
+    .select({ points: sql<number>`coalesce(sum(${pointsHoldLot.points}), 0)::int`, until: min(pointsHold.expiresAt) })
+    .from(pointsHoldLot)
+    .innerJoin(pointsHold, eq(pointsHold.id, pointsHoldLot.holdId))
+    .where(and(eq(pointsHold.customerId, customerId), eq(pointsHold.status, "held"), gt(pointsHold.expiresAt, now)));
+  const [frozen] = await db
+    .select({ points: sql<number>`coalesce(sum(${pointsLot.remaining}), 0)::int` })
+    .from(pointsLot)
+    .where(and(eq(pointsLot.customerId, customerId), eq(pointsLot.status, "frozen")));
+  return [
+    ...(paying!.points > 0
+      ? [{ points: paying!.points, reason: "payment" as const, until: paying!.until?.toISOString() ?? null }]
+      : []),
+    ...(frozen!.points > 0 ? [{ points: frozen!.points, reason: "refund_request" as const, until: null }] : []),
+  ];
 }
 
 export const recentMovements = (db: Reader, customerId: string) =>

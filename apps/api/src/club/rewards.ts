@@ -14,6 +14,7 @@ import { numberSettings } from "../settings.js";
 import { addMonths } from "../time.js";
 import { pickLots, spendablePoints, spendFromLots } from "./ledger.js";
 import { memberCustomerId } from "./member.js";
+import { heldBack } from "./points-read.js";
 import { VOUCHER_NOTICE } from "./messages.js";
 import { companyRef, coversView, selectVouchers, voucherTokenHash, voucherView } from "./vouchers.js";
 import type { Text } from "./vouchers.js";
@@ -41,6 +42,7 @@ async function rewardsView(db: Reader, customerId: string, now: Date) {
   return {
     spendable,
     debt,
+    held: await heldBack(db, customerId, now),
     voucherMonths,
     notice: VOUCHER_NOTICE,
     rewards: rows.map(({ r, company: c, serviceName }) => {

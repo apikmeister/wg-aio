@@ -5275,6 +5275,12 @@
               "qualifying"
             ],
             "additionalProperties": false
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeldPoints"
+            }
           }
         },
         "required": [
@@ -5283,7 +5289,36 @@
           "qualifying",
           "soonestExpiry",
           "soonestAvailable",
-          "nextTier"
+          "nextTier",
+          "held"
+        ],
+        "additionalProperties": false
+      },
+      "HeldPoints": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "payment",
+              "refund_request"
+            ]
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "points",
+          "reason",
+          "until"
         ],
         "additionalProperties": false
       },
@@ -5443,6 +5478,9 @@
             "items": {
               "$ref": "#/components/schemas/Warranty"
             }
+          },
+          "careReminder": {
+            "$ref": "#/components/schemas/CareReminder"
           }
         },
         "required": [
@@ -5454,7 +5492,8 @@
           "year",
           "sizeClass",
           "ownership",
-          "warranties"
+          "warranties",
+          "careReminder"
         ],
         "additionalProperties": false
       },
@@ -5481,6 +5520,30 @@
           "coverage",
           "startsOn",
           "endsOn"
+        ],
+        "additionalProperties": false
+      },
+      "CareReminder": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dueOn",
+          "paused",
+          "overdue"
         ],
         "additionalProperties": false
       },
@@ -6692,6 +6755,12 @@
           "debt": {
             "type": "integer"
           },
+          "held": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeldPoints"
+            }
+          },
           "voucherMonths": {
             "type": "integer"
           },
@@ -6708,6 +6777,7 @@
         "required": [
           "spendable",
           "debt",
+          "held",
           "voucherMonths",
           "notice",
           "rewards"
@@ -7193,31 +7263,10 @@
                 "items": {
                   "$ref": "#/components/schemas/GarageJob"
                 }
-              },
-              "careReminder": {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "properties": {
-                  "dueOn": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "paused": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "dueOn",
-                  "paused"
-                ],
-                "additionalProperties": false
               }
             },
             "required": [
-              "jobs",
-              "careReminder"
+              "jobs"
             ],
             "additionalProperties": false
           },

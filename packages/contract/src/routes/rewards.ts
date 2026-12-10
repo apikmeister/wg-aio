@@ -4,6 +4,7 @@ import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, customerRefusals, IdParams } from "../shared.js";
 import { ManagerApprovalBody } from "./auth.js";
+import { HeldPoints } from "./club.js";
 import { Translated } from "./public.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -43,6 +44,8 @@ export const ClubRewards = z
     spendable: points,
     // Points Debt blocks every Reward
     debt: points,
+    // on hold or frozen, and why
+    held: z.array(HeldPoints),
     // how long a Voucher lasts
     voucherMonths: z.number().int(),
     // shown before redeeming

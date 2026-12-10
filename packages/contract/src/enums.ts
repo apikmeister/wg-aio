@@ -138,6 +138,8 @@ export const MOVEMENT_CATEGORIES = [
   "debt_repayment",
 ] as const;
 export const HOLD_STATUSES = ["held", "spent", "released"] as const;
+// why Points can't be spent for now: a payment in progress, or an open Refund Request
+export const HELD_POINTS_REASONS = ["payment", "refund_request"] as const;
 export const ADJUSTMENT_CATEGORIES = ["goodwill", "correction", "compensation", "data_migration"] as const;
 export const ADJUSTMENT_STATUSES = ["applied", "pending", "rejected"] as const;
 // a Branch Manager's adjustment up to this many Points either way applies at once

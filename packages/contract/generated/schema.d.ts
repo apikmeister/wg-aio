@@ -16262,6 +16262,14 @@ export interface components {
                 tier: "silver" | "gold" | "platinum" | "black";
                 qualifying: number;
             } | null;
+            held: components["schemas"]["HeldPoints"][];
+        };
+        HeldPoints: {
+            points: number;
+            /** @enum {string} */
+            reason: "payment" | "refund_request";
+            /** Format: date-time */
+            until: string | null;
         };
         NextVisit: {
             /** Format: uuid */
@@ -16299,6 +16307,7 @@ export interface components {
              */
             ownership: "owned";
             warranties: components["schemas"]["Warranty"][];
+            careReminder: components["schemas"]["CareReminder"];
         };
         Warranty: {
             product: string;
@@ -16308,6 +16317,12 @@ export interface components {
             /** Format: date */
             endsOn: string;
         };
+        CareReminder: {
+            /** Format: date */
+            dueOn: string;
+            paused: boolean;
+            overdue: boolean;
+        } | null;
         HeldVehicle: {
             /** Format: uuid */
             id: string;
@@ -16631,6 +16646,7 @@ export interface components {
         ClubRewards: {
             spendable: number;
             debt: number;
+            held: components["schemas"]["HeldPoints"][];
             voucherMonths: number;
             notice: components["schemas"]["Translated"];
             rewards: components["schemas"]["ClubReward"][];
@@ -16733,11 +16749,6 @@ export interface components {
         VehicleDetail: components["schemas"]["OwnedVehicleDetail"] | components["schemas"]["HeldVehicle"];
         OwnedVehicleDetail: components["schemas"]["OwnedVehicle"] & {
             jobs: components["schemas"]["GarageJob"][];
-            careReminder: {
-                /** Format: date */
-                dueOn: string;
-                paused: boolean;
-            } | null;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
