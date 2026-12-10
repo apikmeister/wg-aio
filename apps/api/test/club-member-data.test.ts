@@ -237,6 +237,50 @@ describe("the change cut-off on availability", () => {
   });
 });
 
+describe("the Staff reads that changed", () => {
+  const branchOf = async (code: string) =>
+    (await pg.db.select({ id: s.branch.id }).from(s.branch).where(eq(s.branch.code, code)))[0]!.id;
+  const staffAt = async (role: "front_desk" | "detailer" | "sales", code: string | null) =>
+    signInStaff(t, (await makeStaff(pg.db, role, code ? await branchOf(code) : null)).email!);
+
+  it("give Staff the cut-off on availability at their own Branch, and refuse other Branches and roles", async () => {
+    const myvi = await firstCar(rajesh);
+    const chr = await branchOf("chr");
+    const wash = (await options(rajesh, `branchId=${chr}&vehicleId=${myvi.id}`)).services.find(
+      (sv) => sv.code === "premium_car_wash",
+    )!;
+    const path = `/api/admin/booking/availability?branchId=${chr}&sizeClass=S&serviceIds=${wash.id}&date=2026-12-14`;
+
+    const desk = await t.get("admin", path, { cookie: await staffAt("front_desk", "chr") });
+    expect(desk.status).toBe(200);
+    expect(await desk.json()).toMatchObject({ cutoffHours: 24, changeViaBranchBefore: "2026-12-13T00:00:00.000Z" });
+
+    expect((await t.get("admin", path, { cookie: await staffAt("front_desk", "kd") })).status).toBe(403);
+    expect((await t.get("admin", path, { cookie: await staffAt("detailer", "chr") })).status).toBe(403);
+    expect((await t.get("admin", path, { cookie: await staffAt("sales", null) })).status).toBe(403);
+    // a club session means nothing on the admin site
+    expect((await t.get("admin", path, { cookie: rajesh })).status).toBe(401);
+  });
+
+  it("give the Quotation's Booking to its own Branch's Staff, and refuse other Branches and roles", async () => {
+    const { requests } = await read<z.infer<typeof ClubQuotationRequestList>>(lim, "/api/club/quotation-requests");
+    const quoteId = requests.find((r) => r.quotation?.status === "accepted")!.quotation!.id;
+    const path = `/api/admin/quotations/${quoteId}`;
+    const mine = await read<z.infer<typeof Quotation>>(lim, `/api/club/quotations/${quoteId}`);
+
+    const desk = await t.get("admin", path, { cookie: await staffAt("front_desk", "kd") });
+    expect(desk.status).toBe(200);
+    expect(await desk.json()).toMatchObject({ bookingId: mine.bookingId });
+    expect(mine.bookingId).not.toBeNull();
+
+    // another Branch's Quotation looks like a missing one
+    expect((await t.get("admin", path, { cookie: await staffAt("front_desk", "chr") })).status).toBe(404);
+    expect((await t.get("admin", path, { cookie: await staffAt("detailer", "kd") })).status).toBe(403);
+    expect((await t.get("admin", path, { cookie: await staffAt("sales", null) })).status).toBe(403);
+    expect((await t.get("admin", path, { cookie: lim })).status).toBe(401);
+  });
+});
+
 describe("an accepted Quotation", () => {
   it("leads to its Booking: Lim's Model 3 PPF on 15 Aug at Kota Damansara", async () => {
     const { requests } = await read<z.infer<typeof ClubQuotationRequestList>>(lim, "/api/club/quotation-requests");
@@ -389,6 +433,14 @@ describe("who is refused", () => {
     for (const { path, owner } of theirs) {
       expect((await t.get("club", path, { cookie: owner() })).status, path).toBe(200);
       expect((await t.get("club", path, { cookie: farah })).status, path).toBe(404);
+    }
+  });
+
+  it("answers a Branch that doesn't exist with a 404, on options and availability alike", async () => {
+    const nowhere = "0190a000-0000-7000-8000-000000000000";
+    for (const { path } of theirs.filter((x) => x.path.includes("branchId="))) {
+      const elsewhere = path.replace(/branchId=[^&]+/, `branchId=${nowhere}`);
+      expect((await t.get("club", elsewhere, { cookie: rajesh })).status, elsewhere).toBe(404);
     }
   });
 
