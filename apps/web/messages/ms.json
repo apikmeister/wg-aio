@@ -343,13 +343,20 @@
       "noDeposit": "Tiada Deposit diperlukan",
       "atCheckIn": "Disahkan semasa daftar masuk.",
       "hold": "Kami simpan masa ini selama {minutes} minit sementara anda membayar Deposit.",
+      "vouchersHeld": "{count, plural, other {Anda ada # Baucar ({values}) untuk digunakan di kaunter}}",
       "terms": "Saya menerima Terma Tempahan (versi {version})",
       "termsAccepted": "Anda telah menerima Terma Tempahan semasa.",
       "pay": "Bayar Deposit {amount}",
       "confirm": "Sahkan Tempahan",
-      "confirmedTitle": "Sudah ditempah",
-      "confirmedBody": "Hantar {start} di {branch}. Siap sekitar {ready}.",
-      "goHome": "Pergi ke Utama",
+      "finish": "Lengkapkan Tempahan anda",
+      "next": {
+        "car": "Seterusnya: pilih kereta",
+        "branch": "Seterusnya: pilih Cawangan",
+        "service": "Seterusnya: pilih Servis",
+        "addOn": "Seterusnya: tambah Servis yang diperlukan oleh {service}",
+        "time": "Seterusnya: pilih masa",
+        "terms": "Seterusnya: terima Terma Tempahan"
+      },
       "problems": {
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "service-not-offered": "Cawangan ini tidak menawarkan salah satu Servis itu dalam talian.",
@@ -804,6 +811,8 @@
       "released": "Dilepaskan"
     },
     "qrHint": "Tunjukkan QR ini di kaunter semasa anda menghantar kenderaan.",
+    "booked": "Sudah ditempah",
+    "bookedBody": "Ia juga ada di Utama, bersama QR daftar masuknya.",
     "reschedule": "Tukar masa",
     "cancel": "Batalkan Tempahan",
     "cancelled": "Tempahan ini telah dibatalkan.",

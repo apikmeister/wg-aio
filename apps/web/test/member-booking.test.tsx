@@ -62,6 +62,19 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     expect(button("Cancel Booking")).toBeTruthy();
   });
 
+  it("says Booked when the Member lands here from booking it", async () => {
+    renderInApp(<BookingDetailScreen site="club" id={BOOKING} booked />);
+    const booked = await screen.findByRole("region", { name: "Booked" });
+    expect(within(booked).getByText("It's on Home too, with its check-in QR.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Booking BK7Q2M", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Check-in QR for BK7Q2M" })).toBeTruthy();
+  });
+
+  it("doesn't say Booked when opened any other way", async () => {
+    await open();
+    expect(screen.queryByRole("region", { name: "Booked" })).toBeNull();
+  });
+
   it("moves the Booking to one of the server's starts", async () => {
     backend.on("POST /api/club/bookings/{id}/reschedule", {
       status: 200,

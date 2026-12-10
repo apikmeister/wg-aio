@@ -38,7 +38,8 @@ const STATUS_COLOR: Record<Status, "accent" | "danger" | "default" | "success" |
   released: "default",
 };
 
-export function BookingDetailScreen({ site, id }: { site: BookingSite; id: string }) {
+// `booked` is set when the Member arrives straight from booking it
+export function BookingDetailScreen({ site, id, booked = false }: { site: BookingSite; id: string; booked?: boolean }) {
   const t = useTranslations("bookingDetail");
   const tStates = useTranslations("states");
   const read = useQuery({ queryKey: bookingKey(site, id), queryFn: () => BOOKING_CALLS[site].detail(id) });
@@ -52,7 +53,7 @@ export function BookingDetailScreen({ site, id }: { site: BookingSite; id: strin
   } else if (!read.data) {
     body = <PageSkeleton label={tStates("loading")} rows={4} />;
   } else {
-    body = <BookingView site={site} booking={read.data} />;
+    body = <BookingView site={site} booking={read.data} booked={booked} />;
   }
 
   return (
@@ -63,7 +64,7 @@ export function BookingDetailScreen({ site, id }: { site: BookingSite; id: strin
   );
 }
 
-function BookingView({ site, booking }: { site: BookingSite; booking: AnyBookingDetail }) {
+function BookingView({ site, booking, booked }: { site: BookingSite; booking: AnyBookingDetail; booked: boolean }) {
   const t = useTranslations("bookingDetail");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -107,6 +108,10 @@ function BookingView({ site, booking }: { site: BookingSite; booking: AnyBooking
         >
           {notice}
         </p>
+      )}
+
+      {booked && !notice && booking.status === "confirmed" && (
+        <Panel title={t("booked")} body={t("bookedBody")} tone="good" />
       )}
 
       <StateNotice site={site} booking={booking} onDone={changed} />

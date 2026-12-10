@@ -342,13 +342,20 @@
       "noDeposit": "No Deposit needed",
       "atCheckIn": "Confirmed at check-in.",
       "hold": "We hold the time for {minutes} minutes while you pay the Deposit.",
+      "vouchersHeld": "{count, plural, one {You have # Voucher ({values}) to use at the counter} other {You have # Vouchers ({values}) to use at the counter}}",
       "terms": "I accept the Booking Terms (version {version})",
       "termsAccepted": "You've accepted the current Booking Terms.",
       "pay": "Pay {amount} Deposit",
       "confirm": "Confirm Booking",
-      "confirmedTitle": "Booked",
-      "confirmedBody": "Drop off {start} at {branch}. Ready around {ready}.",
-      "goHome": "Go to Home",
+      "finish": "Finish your Booking",
+      "next": {
+        "car": "Next: pick a car",
+        "branch": "Next: pick a Branch",
+        "service": "Next: pick a Service",
+        "addOn": "Next: add the Service {service} needs",
+        "time": "Next: pick a time",
+        "terms": "Next: accept the Booking Terms"
+      },
       "problems": {
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "service-not-offered": "This Branch doesn't offer one of those Services online.",
@@ -803,6 +810,8 @@
       "released": "Released"
     },
     "qrHint": "Show this QR at the counter when you drop off.",
+    "booked": "Booked",
+    "bookedBody": "It's on Home too, with its check-in QR.",
     "reschedule": "Reschedule",
     "cancel": "Cancel Booking",
     "cancelled": "This Booking is cancelled.",

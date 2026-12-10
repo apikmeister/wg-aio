@@ -343,13 +343,20 @@
       "noDeposit": "无需订金",
       "atCheckIn": "在登记时确认。",
       "hold": "您支付订金期间，我们会为您保留该时间 {minutes} 分钟。",
+      "vouchersHeld": "{count, plural, other {您有 # 张优惠券（{values}），可在柜台使用}}",
       "terms": "我接受预约条款（第 {version} 版）",
       "termsAccepted": "您已接受当前的预约条款。",
       "pay": "支付订金 {amount}",
       "confirm": "确认预约",
-      "confirmedTitle": "预约成功",
-      "confirmedBody": "{start} 在 {branch} 送车，约 {ready} 完成。",
-      "goHome": "返回首页",
+      "finish": "完成预约",
+      "next": {
+        "car": "下一步：选择车辆",
+        "branch": "下一步：选择分店",
+        "service": "下一步：选择服务",
+        "addOn": "下一步：添加{service}所需的服务",
+        "time": "下一步：选择时间",
+        "terms": "下一步：接受预约条款"
+      },
       "problems": {
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "service-not-offered": "该分店不提供其中某项服务的在线预约。",
@@ -804,6 +811,8 @@
       "released": "已释放"
     },
     "qrHint": "送车时在柜台出示此二维码。",
+    "booked": "预约成功",
+    "bookedBody": "首页上也能看到这项预约及其签到二维码。",
     "reschedule": "改期",
     "cancel": "取消预约",
     "cancelled": "此预约已取消。",

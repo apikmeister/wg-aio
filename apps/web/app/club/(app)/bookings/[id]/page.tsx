@@ -8,8 +8,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("bookingDetail"))("pageTitle") };
 }
 
-export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function BookingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  return <BookingDetailScreen site="club" id={id} />;
+  const { booked } = await searchParams;
+  return <BookingDetailScreen site="club" id={id} booked={booked === "1"} />;
 }
