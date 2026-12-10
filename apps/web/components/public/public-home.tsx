@@ -44,7 +44,7 @@ export function PublicHome({
   // prices show for Medium until the visitor picks a size, but only a picked size goes to WG Club
   const [picked, setPicked] = useState<SizeClass | null>(null);
   const size = picked ?? "M";
-  const sizeName = t(`sizes.${size}.name`);
+  const shownSize = { name: t(`sizes.${size}.name`), picked: picked !== null };
   const [choice, setChoice] = useState<Choice>(NO_CHOICE);
   const [handoff, setHandoff] = useState(false);
   const [quote, setQuote] = useState<string | null>(null);
@@ -82,6 +82,7 @@ export function PublicHome({
         <PriceBay
           catalogue={catalogue}
           size={size}
+          picked={picked}
           onSize={setPicked}
           choice={choice}
           onChoice={setChoice}
@@ -94,7 +95,7 @@ export function PublicHome({
       </main>
       {codes.length > 0 && (
         <EstimateTray
-          sizeName={sizeName}
+          size={shownSize}
           lines={lines}
           totalSen={totalSen}
           onRemove={remove}
@@ -109,7 +110,7 @@ export function PublicHome({
           quoted
             ? { kind: "quote", service: localName(quoted.name, locale) }
             : codes.length > 0
-              ? { kind: "booking", size: sizeName, lines, estimate: formatPrice(totalSen, locale) }
+              ? { kind: "booking", size: shownSize, lines, estimate: formatPrice(totalSen, locale) }
               : null
         }
       />

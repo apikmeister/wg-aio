@@ -48,9 +48,10 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   // a medium car, Gloss that lasts with deep swirls: Fine Polish and Ceramic Coating
   const prices = page.getByRole("region", { name: "What does your car need?" });
   const sizes = prices.getByRole("radiogroup", { name: "Car size" });
-  await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
-  // pressing the size already lit is what sends it along to WG Club
+  // no size looks picked until she picks one
+  await expect(sizes.getByRole("radio", { name: /Medium/ })).not.toBeChecked();
   await sizes.getByText("Medium", { exact: true }).click();
+  await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
   const lasting = prices.getByRole("group", { name: "Gloss that lasts" });
   // the swirl level picks the card
   await lasting.getByRole("radio", { name: "Deep swirls" }).click();

@@ -11,13 +11,13 @@ export type EstimateLine = { key: string; name: string; services: string; priceS
 
 // what's ticked so far; the total is a display sum and WG Club prices it again
 export function EstimateTray({
-  sizeName,
+  size,
   lines,
   totalSen,
   onRemove,
   onBook,
 }: {
-  sizeName: string;
+  size: ShownSize;
   lines: EstimateLine[];
   totalSen: number;
   onRemove: (key: string) => void;
@@ -64,11 +64,8 @@ export function EstimateTray({
             ))}
           </ul>
         )}
+        <SizeLine size={size} />
         <div className="flex items-center gap-3 sm:gap-4">
-          <div className="flex shrink-0 flex-col items-start gap-1">
-            <Plate>{sizeName}</Plate>
-            <ChangeSize />
-          </div>
           <div className="min-w-0 flex-1" aria-live="polite">
             <button
               type="button"
@@ -92,17 +89,28 @@ export function EstimateTray({
   );
 }
 
-export function ChangeSize({ onPress }: { onPress?: () => void }) {
+// the size the prices are for, and whether the visitor picked it; the tray and the hand-off both show it
+export type ShownSize = { name: string; picked: boolean };
+
+export function SizeLine({ size, onChange }: { size: ShownSize; onChange?: () => void }) {
   const t = useTranslations("public.tray");
   return (
-    <a
-      href="#size"
-      aria-label={t("changeSize")}
-      onClick={onPress}
-      className="text-xs text-muted underline underline-offset-4 hover:text-foreground"
-    >
-      {t("change")}
-    </a>
+    <p className="text-xs text-muted">
+      <span>
+        {size.picked
+          ? t.rich("size", { size: size.name, plate: (chunks) => <Plate>{chunks}</Plate> })
+          : t("sizeNotPicked", { size: size.name })}
+      </span>
+      {" · "}
+      <a
+        href="#size"
+        aria-label={t("changeSize")}
+        onClick={onChange}
+        className="underline underline-offset-4 hover:text-foreground"
+      >
+        {t("change")}
+      </a>
+    </p>
   );
 }
 

@@ -127,23 +127,47 @@ async function closeHandoff() {
 
 const tray = () => screen.getByRole("region", { name: "Estimate" });
 const openTray = () => fireEvent.click(within(tray()).getByRole("button", { name: /^Estimate · / }));
+// the picked size sits on a plate inside its line
+const sizeLine = (text: string) => (_: string, el: Element | null) =>
+  el?.tagName === "SPAN" && !!el.querySelector("span") && el.textContent === text;
 
 describe("the estimate tray", () => {
-  it("doesn't send a size the visitor never touched, and says which size it priced", async () => {
+  it("shows no size as picked until the visitor picks one, and doesn't send one", async () => {
+    await renderHome();
+    const sizes = within(prices()).getByRole("radiogroup", { name: "Car size" });
+    expect(
+      within(sizes)
+        .getAllByRole("radio")
+        .filter((r) => (r as HTMLInputElement).checked),
+    ).toEqual([]);
+    pick("Clean");
+    // still priced at Medium, and saying so
+    expect(within(tray()).getByText("RM 31")).toBeTruthy();
+    expect(within(tray()).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
+    expect(within(tray()).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
+
+    const link = await handedOff();
+    expect([...link.searchParams.keys()]).toEqual(["services"]);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("group", { name: "Carried over · size not picked yet" })).toBeTruthy();
+    expect(within(dialog).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
+  });
+
+  it("names the size once it's picked, and sends it", async () => {
     await renderHome();
     pick("Clean");
-    expect(within(tray()).getByText("Medium")).toBeTruthy();
-    expect(within(tray()).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
-    const untouched = await handedOff();
-    expect([...untouched.searchParams.keys()]).toEqual(["services"]);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Size: Medium")).toBeTruthy();
-    expect(within(dialog).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("#size");
-    await closeHandoff();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    expect(within(prices()).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
+    expect(within(tray()).getByText(sizeLine("Size: Large"))).toBeTruthy();
+    expect(within(tray()).getByRole("link", { name: "Change size" })).toBeTruthy();
+    expect(within(tray()).queryByText(/not picked/)).toBeNull();
 
-    // pressing the size already lit still counts as choosing it
-    fireEvent.click(within(prices()).getByRole("radio", { name: /Medium/ }));
-    expect((await handedOff()).searchParams.get("size")).toBe("M");
+    const link = await handedOff();
+    expect(link.searchParams.get("size")).toBe("L");
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(sizeLine("Size: Large"))).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Change size" })).toBeTruthy();
   });
 
   it("names each line by the tile picked, with the catalogue's Services in small text under it", async () => {
@@ -200,9 +224,10 @@ describe("the prices", () => {
     const sizes = within(prices()).getByRole("radiogroup", { name: "Car size" });
     const tiles = within(sizes).getAllByRole("radio");
     expect(tiles.map((t) => t.getAttribute("value"))).toEqual(["S", "M", "L", "XL"]);
-    expect(within(sizes).getByRole("radio", { name: /Medium/ })).toHaveProperty("checked", true);
     expect(within(sizes).getByText("Civic, Vios")).toBeTruthy();
 
+    fireEvent.click(within(sizes).getByRole("radio", { name: /Medium/ }));
+    expect(within(sizes).getByRole("radio", { name: /Medium/ })).toHaveProperty("checked", true);
     fireEvent.keyDown(within(sizes).getByRole("radio", { name: /Medium/ }), { key: "ArrowRight" });
     expect(within(sizes).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
     fireEvent.keyDown(within(sizes).getByRole("radio", { name: /Large/ }), { key: "ArrowLeft" });
@@ -361,7 +386,8 @@ describe("the prices", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((h) => h.textContent);
-    expect(headers()).toEqual(["Service", "S", "M your size", "L", "XL"]);
+    // lit for the prices shown, but not called the visitor's size until they pick it
+    expect(headers()).toEqual(["Service", "S", "M", "L", "XL"]);
     const wash = within(table).getByRole("row", { name: /Premium Car Wash/ });
     expect(
       within(wash)
@@ -593,6 +619,7 @@ describe("the Showroom", () => {
 describe("the hand-off and the rest of the page", () => {
   it("explains WG Club and shows what it carries over, priced again there", async () => {
     await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Medium/ }));
     fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     fireEvent.click(within(tray()).getByRole("button", { name: "Book in WG Club" }));
@@ -654,9 +681,13 @@ describe("the hand-off and the rest of the page", () => {
     await renderHome("zh-CN");
     expect(screen.getByRole("heading", { level: 1, name: "日常用车的高端护理" })).toBeTruthy();
     const bay = screen.getByRole("region", { name: "您的车需要什么？" });
-    expect(within(bay).getByRole("radio", { name: /中型/ })).toHaveProperty("checked", true);
+    expect(within(bay).getByRole("radio", { name: /中型/ })).toHaveProperty("checked", false);
     const lasting = within(bay).getByRole("group", { name: "持久光泽" });
     expect(within(lasting).queryByRole("button", { description: "RM 792" })).toBeTruthy();
+    fireEvent.click(within(lasting).getByRole("button", { name: "选择" }));
+    expect(
+      within(screen.getByRole("region", { name: "估价" })).getByText("车型：尚未选择 · 显示的是中型的价格"),
+    ).toBeTruthy();
     expect(within(bay).getByRole("checkbox", { name: /真皮座椅/ })).toBeTruthy();
     const cheras = within(screen.getByRole("region", { name: "分行" })).getByRole("article", { name: "蕉赖" });
     expect(within(cheras).getByText("营业中")).toBeTruthy();

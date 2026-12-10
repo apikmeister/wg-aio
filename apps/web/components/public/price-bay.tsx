@@ -28,6 +28,7 @@ import type { CatalogueService, Choice, Extra, Loaded, Polish, PublicCatalogue, 
 type Props = {
   catalogue: Loaded<PublicCatalogue>;
   size: SizeClass;
+  picked: SizeClass | null;
   onSize: (size: SizeClass) => void;
   choice: Choice;
   onChoice: (choice: Choice) => void;
@@ -67,20 +68,29 @@ export function PriceBay(props: Props) {
   );
 }
 
-function Menu({ services, size, onSize, choice, onChoice, onQuote, onClub }: Props & { services: CatalogueService[] }) {
+function Menu({
+  services,
+  size,
+  picked,
+  onSize,
+  choice,
+  onChoice,
+  onQuote,
+  onClub,
+}: Props & { services: CatalogueService[] }) {
   const t = useTranslations("public.prices");
   const toggleStep = (step: Step) => onChoice({ ...choice, step: choice.step === step.id ? null : step.id });
   const pickStep = (step: Step, polish = polishOf(choice, step.id)) =>
     onChoice({ ...choice, step: step.id, polish: { ...choice.polish, [step.id]: polish } });
-  const setExtras = (group: readonly Extra[], picked: string[]) =>
+  const setExtras = (group: readonly Extra[], ticked: string[]) =>
     onChoice({
       ...choice,
-      extras: [...choice.extras.filter((e) => !group.includes(e)), ...group.filter((e) => picked.includes(e))],
+      extras: [...choice.extras.filter((e) => !group.includes(e)), ...group.filter((e) => ticked.includes(e))],
     });
 
   return (
     <>
-      <SizeTiles size={size} onSize={onSize} />
+      <SizeTiles picked={picked} onSize={onSize} />
 
       <Block title={t("outside")} hint={t("pickOne")}>
         <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0">
@@ -109,12 +119,12 @@ function Menu({ services, size, onSize, choice, onChoice, onQuote, onClub }: Pro
           services={services}
           size={size}
           value={choice.extras}
-          onChange={(picked) => setExtras(group as readonly Extra[], picked)}
+          onChange={(ticked) => setExtras(group as readonly Extra[], ticked)}
         />
       ))}
 
       <FilmBlock services={services} onQuote={onQuote} />
-      <FullList services={services} size={size} />
+      <FullList services={services} size={size} picked={picked} />
 
       <div className="mt-10 grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {(["inspect", "recommend", "detail"] as const).map((key) => (
@@ -163,14 +173,14 @@ function Block({
   );
 }
 
-function SizeTiles({ size, onSize }: { size: SizeClass; onSize: (size: SizeClass) => void }) {
+function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size: SizeClass) => void }) {
   const t = useTranslations("public.prices");
   return (
     <RadioGroup
       id="size"
       aria-label={t("size")}
       orientation="horizontal"
-      value={size}
+      value={picked}
       onChange={(value) => onSize(value as SizeClass)}
       className="grid scroll-mt-24 grid-cols-2 gap-3 md:grid-cols-4"
     >
@@ -358,7 +368,15 @@ function FilmBlock({ services, onQuote }: { services: CatalogueService[]; onQuot
 }
 
 // for comparers: every Service at every size, the chosen size lit
-function FullList({ services, size }: { services: CatalogueService[]; size: SizeClass }) {
+function FullList({
+  services,
+  size,
+  picked,
+}: {
+  services: CatalogueService[];
+  size: SizeClass;
+  picked: SizeClass | null;
+}) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const listed = services.filter((s) => s.pricing === "size_class");
@@ -386,7 +404,7 @@ function FullList({ services, size }: { services: CatalogueService[]; size: Size
                     className={`w-24 border-t-2 pt-3 pr-3 pb-3 text-right font-normal ${s === size ? "border-accent" : "border-transparent"} ${lit(s)}`}
                   >
                     <Plate>{s}</Plate>
-                    {s === size && <span className="sr-only"> {t("yourSize")}</span>}
+                    {s === picked && <span className="sr-only"> {t("yourSize")}</span>}
                   </th>
                 ))}
               </tr>

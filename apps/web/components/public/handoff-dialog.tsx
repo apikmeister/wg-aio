@@ -3,11 +3,11 @@
 import { Button, Modal } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
-import { ChangeSize } from "@/components/public/estimate-tray";
-import type { EstimateLine } from "@/components/public/estimate-tray";
+import { SizeLine } from "@/components/public/estimate-tray";
+import type { EstimateLine, ShownSize } from "@/components/public/estimate-tray";
 
 export type Carried =
-  { kind: "booking"; size: string; lines: EstimateLine[]; estimate: string } | { kind: "quote"; service: string };
+  { kind: "booking"; size: ShownSize; lines: EstimateLine[]; estimate: string } | { kind: "quote"; service: string };
 
 export function HandoffDialog({
   isOpen,
@@ -42,12 +42,10 @@ export function HandoffDialog({
             {carried?.kind === "booking" && (
               <div
                 role="group"
-                aria-label={t("carried", { size: carried.size })}
+                aria-label={carried.size.picked ? t("carried", { size: carried.size.name }) : t("carriedNoSize")}
                 className="rounded-xl bg-default p-4 text-sm"
               >
-                <p className="text-muted">
-                  <span>{tTray("size", { size: carried.size })}</span> · <ChangeSize onPress={onClose} />
-                </p>
+                <SizeLine size={carried.size} onChange={onClose} />
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {carried.lines.map((line) => (
                     <li key={line.key}>
