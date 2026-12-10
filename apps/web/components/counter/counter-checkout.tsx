@@ -8,12 +8,12 @@ import { BackLink } from "@/components/back-link";
 import { CollectButton } from "@/components/job-detail/actions";
 import { useStaffJob } from "@/components/job-detail/job-detail-screen";
 import { BillTable } from "@/components/jobs/bill-table";
+import { HandedBack } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { problemInfo } from "@/lib/api/browser";
 import { vehicleName } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import type { CounterPaid, JobBill, StaffJob } from "@/lib/jobs";
 import { PayForm, useCounterBill } from "./pay-form";
@@ -112,30 +112,6 @@ function Receipt({ paid, bill, job }: { paid: CounterPaid; bill: JobBill; job: S
       )}
       <CollectButton job={job} />
       <BackToJob jobId={job.id} />
-    </Panel>
-  );
-}
-
-function HandedBack({ job }: { job: StaffJob }) {
-  const t = useTranslations("counter");
-  const tCheckIn = useTranslations("checkIn");
-  const locale = useLocale();
-  const at = job.steps.find((s) => s.step === "collected")?.at;
-  return (
-    <Panel
-      title={t("handedBackTitle")}
-      body={at ? t("handedBack", { name: job.customer.name, time: formatMyt(at, locale, "time") }) : undefined}
-      tone="good"
-    >
-      <div className="flex flex-wrap gap-3">
-        <Link href="/board" className={buttonVariants({ variant: "primary" })}>
-          {t("backToBoard")}
-        </Link>
-        {/* a full page load, so the scanner gets its camera */}
-        <a href="/check-in" className={buttonVariants({ variant: "secondary" })}>
-          {tCheckIn("next")}
-        </a>
-      </div>
     </Panel>
   );
 }

@@ -1711,7 +1711,6 @@
     "atCheckInBody": "前台完成登记后才开始施工。",
     "finishCheckIn": "完成登记",
     "waitingForQc": "等待分店经理质检。",
-    "collectedDone": "已取车。车已开走。",
     "sentBack": "已退回给 {name}",
     "noDetailers": "这家分店没有美容技师。",
     "assigned": "现在由 {name} 负责。",

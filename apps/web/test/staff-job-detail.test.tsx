@@ -272,11 +272,22 @@ describe("Job detail", { timeout: 20_000 }, () => {
     expect(await screen.findByText("The bill isn't fully paid yet. Take payment first.")).toBeTruthy();
 
     backend.on("POST /api/admin/jobs/{id}/collect", () => {
-      job({ ...ready, step: "collected", amountDueSen: 0, can: FRONT_DESK_CAN });
+      job({
+        ...ready,
+        step: "collected",
+        steps: [...ready.steps, { step: "collected", at: myt("2026-12-12", "20:45") }],
+        amountDueSen: 0,
+        can: FRONT_DESK_CAN,
+      });
       return { status: 200, body: adminJobBody({ step: "collected" }) };
     });
     fireEvent.click(button("Collect"));
-    expect(await screen.findByText("Collected. The car has gone home.")).toBeTruthy();
+    const handedBack = await screen.findByRole("region", { name: "Car handed back" });
+    expect(within(handedBack).getByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
+    expect(within(handedBack).getByRole("link", { name: "Back to the Board" }).getAttribute("href")).toBe("/board");
+    expect(within(handedBack).getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe(
+      "/check-in",
+    );
     expect(screen.queryByRole("button", { name: "Collect" })).toBeNull();
   });
 

@@ -1710,7 +1710,6 @@
     "atCheckInBody": "Front Desk finishes the check-in before the work starts.",
     "finishCheckIn": "Finish check-in",
     "waitingForQc": "Waiting for the Branch Manager's QC.",
-    "collectedDone": "Collected. The car has gone home.",
     "sentBack": "Sent back to {name}",
     "noDetailers": "No Detailers at this Branch.",
     "assigned": "{name} has it now.",

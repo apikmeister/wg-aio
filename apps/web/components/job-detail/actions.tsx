@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ExtendSteps } from "@/components/board/extend-steps";
 import { RadioOption } from "@/components/customer-fields";
+import { HandedBack } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -62,7 +63,7 @@ export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boo
     case "ready":
       return <ReadyToCollect job={job} />;
     case "collected":
-      return <Panel title={t("collectedDone")} tone="good" />;
+      return <HandedBack job={job} />;
     default:
       return <Panel title={t("cancelled")} />;
   }

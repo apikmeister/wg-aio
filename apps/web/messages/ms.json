@@ -1711,7 +1711,6 @@
     "atCheckInBody": "Kaunter Hadapan menyelesaikan daftar masuk sebelum kerja bermula.",
     "finishCheckIn": "Selesaikan daftar masuk",
     "waitingForQc": "Menunggu QC Pengurus Cawangan.",
-    "collectedDone": "Sudah diambil. Kereta sudah pulang.",
     "sentBack": "Dihantar semula kepada {name}",
     "noDetailers": "Tiada Detailer di Cawangan ini.",
     "assigned": "{name} yang mengendalikannya sekarang.",
