@@ -40,7 +40,10 @@ const customerPhone = async (id: string) =>
   (await dataOrThrow(api.GET("/api/admin/bookings/{id}", { params: { path: { id } } }))).customer.phone;
 type Note = "qrUnknown" | "noneToday" | "otherBranch" | "ownCustomer";
 
-export function CheckInScreen({ job }: { job?: string | undefined }) {
+type Opened = { plate?: string | undefined; phone?: string | undefined; branch?: string | undefined };
+
+// a plate or phone in the address, as the board's Check in sends, is looked up as the page opens
+export function CheckInScreen({ job, ...opened }: { job?: string | undefined } & Opened) {
   const t = useTranslations("checkIn");
   return (
     <>
@@ -49,7 +52,7 @@ export function CheckInScreen({ job }: { job?: string | undefined }) {
         {!job && <p className="text-muted">{t("lead")}</p>}
       </div>
       {!job && <CheckInSteps at="carIn" />}
-      {job ? <CheckedInJob id={job} /> : <FindBooking />}
+      {job ? <CheckedInJob id={job} /> : <FindBooking {...opened} />}
     </>
   );
 }
@@ -57,7 +60,7 @@ export function CheckInScreen({ job }: { job?: string | undefined }) {
 // a phone is digits with maybe a +, spaces and dashes; anything else is a plate
 const looksLikePhone = (v: string) => /^\+?[\d\s-]+$/.test(v) && v.replace(/\D/g, "").length >= 9;
 
-function FindBooking() {
+function FindBooking({ plate, phone, branch: asked }: Opened) {
   const t = useTranslations("checkIn");
   const tStates = useTranslations("states");
   const locale = useLocale();
@@ -65,7 +68,12 @@ function FindBooking() {
     queryKey: ["admin", "branches"],
     queryFn: () => dataOrThrow(api.GET("/api/admin/branches")),
   });
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(asked ?? null);
+  const first: First | null = phone?.trim()
+    ? { text: phone.trim(), by: { phone: toIdentifier(phone.trim()) } }
+    : plate?.trim()
+      ? { text: plate.trim(), by: { plate: plate.trim() } }
+      : null;
 
   if (branches.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
   if (branches.isError) {
@@ -75,6 +83,7 @@ function FindBooking() {
   const list = branches.data.branches;
   const branch = list.find((b) => b.id === picked) ?? list[0];
   if (!branch) return <EmptyState title={t("refused")} />;
+  const opensAt = list.find((b) => b.id === asked) ?? list[0];
 
   return (
     <>
@@ -95,17 +104,19 @@ function FindBooking() {
           </div>
         </RadioGroup>
       )}
-      <Finder key={branch.id} branch={branch} />
+      <Finder key={branch.id} branch={branch} first={branch.id === opensAt?.id ? first : null} />
     </>
   );
 }
 
-function Finder({ branch }: { branch: AdminBranch }) {
+type First = { text: string; by: Lookup };
+
+function Finder({ branch, first }: { branch: AdminBranch; first: First | null }) {
   const t = useTranslations("checkIn");
   const [matches, setMatches] = useState<CheckInMatch[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<Note | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(first?.text ?? "");
   // the arrival picked from today's list, so a plate on two Bookings still opens the right one
   const wanted = useRef<string | null>(null);
 
@@ -127,6 +138,14 @@ function Finder({ branch }: { branch: AdminBranch }) {
       if (refusal === "own-customer") setNote("ownCustomer");
     },
   });
+
+  const lookedUp = useRef(false);
+  const { mutate } = lookup;
+  useEffect(() => {
+    if (!first || lookedUp.current) return;
+    lookedUp.current = true;
+    mutate(first.by);
+  }, [first, mutate]);
 
   const find = (e: FormEvent) => {
     e.preventDefault();
