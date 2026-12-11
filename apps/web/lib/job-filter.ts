@@ -1,4 +1,3 @@
-import { STEPS } from "@/lib/jobs";
 import type { JobStep } from "@/lib/jobs";
 
 // what the Jobs list is narrowed to; it lives in the address so Back comes back to it
@@ -9,7 +8,15 @@ export type JobFilter = {
   to?: string | undefined;
 };
 
-export const FILTER_STEPS: readonly JobStep[] = [...STEPS, "cancelled"];
+// spelled out here, not taken from lib/jobs, so the server page can read them
+export const FILTER_STEPS = [
+  "checked_in",
+  "in_progress",
+  "qc",
+  "ready",
+  "collected",
+  "cancelled",
+] as const satisfies readonly JobStep[];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KEYS = ["branch", "step", "from", "to"] as const;
