@@ -3,12 +3,13 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Chip, Disclosure, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Chip, Disclosure } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
+import { StatusTabs } from "@/components/status-tabs";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -116,29 +117,23 @@ function actionsFor(r: InboxRequest): Exclude<Mode, null>[] {
 const groupOf = (r: InboxRequest) =>
   r.quotation?.status === "issued" ? "customer" : actionsFor(r).length > 0 ? "reply" : "done";
 
-const STATUS_ORDER: InboxStatus[] = [
+// the inbox shows each request's latest Quotation, so never a replaced one or a bare quoted request
+const STATUSES = [
   "open",
   "inspection_booked",
   "issued",
   "expired",
   "accepted",
   "declined",
-  "replaced",
-  "quoted",
   "closed",
-];
-const ALL = "all";
+] as const satisfies readonly InboxStatus[];
 
 type Notes = Record<string, string | null>;
 
 function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }) {
   const t = useTranslations("quotations");
-  const [status, setStatus] = useState<InboxStatus | typeof ALL>(ALL);
   // each card's last word, kept here so it survives the card moving to another group
   const [notes, setNotes] = useState<Notes>({});
-  const count = (s: InboxStatus) => requests.filter((r) => inboxStatus(r) === s).length;
-  const present = STATUS_ORDER.filter((s) => count(s) > 0);
-  const picked = status !== ALL && present.includes(status) ? status : ALL;
 
   const list = (rs: InboxRequest[], label: string) => (
     <ul aria-label={label} className="flex flex-col gap-3">
@@ -158,62 +153,46 @@ function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }
   const [reply, customer, done] = [inGroup("reply"), inGroup("customer"), inGroup("done")];
 
   return (
-    <>
-      <ToggleButtonGroup
-        aria-label={t("status")}
-        selectionMode="single"
-        disallowEmptySelection
-        size="sm"
-        className="flex-wrap"
-        selectedKeys={[picked]}
-        onSelectionChange={(keys) => {
-          const [next] = keys;
-          if (next === ALL || present.includes(next as InboxStatus)) setStatus(next as InboxStatus);
-        }}
-      >
-        <ToggleButton id={ALL}>
-          {t("all")} <span className="tabular-nums opacity-70">{requests.length}</span>
-        </ToggleButton>
-        {present.map((s) => (
-          <ToggleButton key={s} id={s}>
-            {t(`states.${s}`)} <span className="tabular-nums opacity-70">{count(s)}</span>
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-
-      {picked !== ALL ? (
-        list(
-          requests.filter((r) => inboxStatus(r) === picked),
-          t(`states.${picked}`),
-        )
-      ) : (
-        <>
-          <Group title={t("needsReply")}>
-            {reply.length > 0 ? (
-              list(reply, t("needsReply"))
-            ) : (
-              <p className="text-sm text-muted">{t("nothingNeedsReply")}</p>
+    <StatusTabs
+      label={t("status")}
+      allLabel={t("all")}
+      statuses={STATUSES}
+      labelOf={(s) => t(`states.${s}`)}
+      items={requests}
+      statusOf={inboxStatus}
+    >
+      {(shown, picked) =>
+        picked ? (
+          list(shown, t(`states.${picked}`))
+        ) : (
+          <>
+            <Group title={t("needsReply")}>
+              {reply.length > 0 ? (
+                list(reply, t("needsReply"))
+              ) : (
+                <p className="text-sm text-muted">{t("nothingNeedsReply")}</p>
+              )}
+            </Group>
+            {customer.length > 0 && (
+              <Group title={t("waitingForCustomer")}>{list(customer, t("waitingForCustomer"))}</Group>
             )}
-          </Group>
-          {customer.length > 0 && (
-            <Group title={t("waitingForCustomer")}>{list(customer, t("waitingForCustomer"))}</Group>
-          )}
-          {done.length > 0 && (
-            <Disclosure>
-              <Disclosure.Heading>
-                <Disclosure.Trigger className="flex items-center gap-2 wg-display text-lg font-semibold">
-                  {t("done")} <span className="tabular-nums text-muted">{done.length}</span>
-                  <Disclosure.Indicator />
-                </Disclosure.Trigger>
-              </Disclosure.Heading>
-              <Disclosure.Content>
-                <Disclosure.Body className="pt-3">{list(done, t("done"))}</Disclosure.Body>
-              </Disclosure.Content>
-            </Disclosure>
-          )}
-        </>
-      )}
-    </>
+            {done.length > 0 && (
+              <Disclosure>
+                <Disclosure.Heading>
+                  <Disclosure.Trigger className="flex items-center gap-2 wg-display text-lg font-semibold">
+                    {t("done")} <span className="tabular-nums text-muted">{done.length}</span>
+                    <Disclosure.Indicator />
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
+                  <Disclosure.Body className="pt-3">{list(done, t("done"))}</Disclosure.Body>
+                </Disclosure.Content>
+              </Disclosure>
+            )}
+          </>
+        )
+      }
+    </StatusTabs>
   );
 }
 

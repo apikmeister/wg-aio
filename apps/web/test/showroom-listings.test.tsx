@@ -206,6 +206,18 @@ describe("the Listings page", () => {
     expect(await moreFor(draft)).toEqual(["Reserve"]);
   });
 
+  it("keeps every status tab, counting 0 where there are no cars", async () => {
+    renderInApp(<ListingsScreen />);
+    const tabs = await screen.findByRole("radiogroup", { name: "Status" });
+    expect(
+      within(tabs)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All 2", "Available 1", "Reserved 0", "Draft 0", "Sold 1"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Reserved/ }));
+    expect(screen.queryAllByRole("article")).toEqual([]);
+  });
+
   it("has a tab for each status, with Sold last in the list and the tabs", async () => {
     listings([
       accordListing(),

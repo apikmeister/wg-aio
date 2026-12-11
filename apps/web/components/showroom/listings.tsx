@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Chip, Dropdown, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Chip, Dropdown } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PhotoUpload } from "@/components/photo-upload";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { StatusTabs } from "@/components/status-tabs";
 import { Done, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatCount, formatRm } from "@/lib/format";
@@ -86,49 +87,28 @@ export function ListingsScreen() {
 
 // cars for sale first, sold ones last
 const STATUS_ORDER: ListingStatus[] = ["available", "reserved", "draft", "sold"];
-const ALL = "all";
 
 function ByStatus({ listings }: { listings: AdminListing[] }) {
   const t = useTranslations("showroom.listings");
-  const [status, setStatus] = useState<ListingStatus | typeof ALL>(ALL);
-  const count = (s: ListingStatus) => listings.filter((l) => l.status === s).length;
-  const present = STATUS_ORDER.filter((s) => count(s) > 0);
-  const picked = status !== ALL && present.includes(status) ? status : ALL;
-  const shown = STATUS_ORDER.filter((s) => picked === ALL || s === picked).flatMap((s) =>
-    listings.filter((l) => l.status === s),
-  );
-
   return (
-    <>
-      <ToggleButtonGroup
-        aria-label={t("status")}
-        selectionMode="single"
-        disallowEmptySelection
-        size="sm"
-        className="flex-wrap"
-        selectedKeys={[picked]}
-        onSelectionChange={(keys) => {
-          const [next] = keys;
-          if (next === ALL || present.includes(next as ListingStatus)) setStatus(next as ListingStatus);
-        }}
-      >
-        <ToggleButton id={ALL}>
-          {t("all")} <span className="tabular-nums opacity-70">{listings.length}</span>
-        </ToggleButton>
-        {present.map((s) => (
-          <ToggleButton key={s} id={s}>
-            {t(`statuses.${s}`)} <span className="tabular-nums opacity-70">{count(s)}</span>
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-      <ul aria-label={t("title")} className="flex flex-col gap-3">
-        {shown.map((l) => (
-          <li key={l.id}>
-            <ListingCard listing={l} />
-          </li>
-        ))}
-      </ul>
-    </>
+    <StatusTabs
+      label={t("status")}
+      allLabel={t("all")}
+      statuses={STATUS_ORDER}
+      labelOf={(s) => t(`statuses.${s}`)}
+      items={listings}
+      statusOf={(l) => l.status}
+    >
+      {(shown) => (
+        <ul aria-label={t("title")} className="flex flex-col gap-3">
+          {STATUS_ORDER.flatMap((s) => shown.filter((l) => l.status === s)).map((l) => (
+            <li key={l.id}>
+              <ListingCard listing={l} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </StatusTabs>
   );
 }
 

@@ -387,7 +387,7 @@ describe("sorting the inbox", () => {
     expect(within(reply).getByText("Nothing needs a reply.")).toBeTruthy();
   });
 
-  it("shows one status at a time from the tabs, with how many each has", async () => {
+  it("shows one status at a time from the tabs, with how many each has, empty ones too", async () => {
     inbox(MIXED);
     renderInApp(<QuotationsScreen />);
     const tabs = await screen.findByRole("radiogroup", { name: "Status" });
@@ -395,7 +395,18 @@ describe("sorting the inbox", () => {
       within(tabs)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["All 6", "New 1", "Inspection Visit booked 1", "Sent 1", "Expired 1", "Accepted 1", "Declined 1"]);
+    ).toEqual([
+      "All 6",
+      "New 1",
+      "Inspection Visit booked 1",
+      "Sent 1",
+      "Expired 1",
+      "Accepted 1",
+      "Declined 1",
+      "Closed 0",
+    ]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Closed/ }));
+    expect(screen.queryAllByRole("article")).toEqual([]);
     fireEvent.click(within(tabs).getByRole("radio", { name: /^Accepted/ }));
     expect(screen.getAllByRole("article").map((a) => within(a).getByRole("heading").textContent)).toEqual([
       "Accepted Ali",
