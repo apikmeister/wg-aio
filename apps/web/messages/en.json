@@ -200,6 +200,12 @@
     "deactivated": "{name} no longer has WG Admin access.",
     "cancel": "Cancel"
   },
+  "waiting": {
+    "title": "Waiting for you",
+    "refunds": "Refund Requests",
+    "adjustments": "Adjustment Requests",
+    "qc": "Jobs at QC · {branch}"
+  },
   "states": {
     "loading": "Loading",
     "errorTitle": "Something went wrong",

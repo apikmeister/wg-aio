@@ -2,10 +2,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { OwnerDashboard } from "@/components/admin/dashboard/owner-dashboard";
+import { WaitingForYou } from "@/components/admin/waiting";
+import { adjustmentBody } from "./support/accountability";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { CATALOGUE, dashboardBody, emptyDashboardBody } from "./support/dashboard";
+import { BRANCH, CATALOGUE, dashboardBody, emptyDashboardBody } from "./support/dashboard";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { refundBody } from "./support/refunds";
 import { renderInApp } from "./support/render";
 
 let backend: FakeBackend;
@@ -29,6 +32,103 @@ const cells = (table: HTMLElement) =>
   within(table)
     .getAllByRole("row")
     .map((r) => [...r.querySelectorAll("th, td")].map(text));
+
+const branch = (id: string, en: string) => ({
+  id,
+  code: en.slice(0, 3),
+  name: { en, ms: en, "zh-CN": en },
+  doesFilm: true,
+});
+const BRANCHES = [
+  branch(BRANCH.chr, "Cheras"),
+  branch(BRANCH.kd, "Kota Damansara"),
+  branch(BRANCH.okr, "Old Klang Road"),
+];
+const qcJob = (n: number) => ({ id: `0193b6c0-0000-7000-8000-${String(9100 + n).padStart(12, "0")}`, step: "qc" });
+
+// what waits: open requests and each Branch's Jobs at QC, as the list endpoints give them
+function waiting({
+  refunds = [] as object[],
+  adjustments = [] as object[],
+  qc = {} as Record<string, number>,
+  branches = BRANCHES,
+}) {
+  backend.on("GET /api/admin/branches", { status: 200, body: { branches } });
+  backend.on("GET /api/admin/refund-requests", { status: 200, body: { refunds, nextCursor: null } });
+  backend.on("GET /api/admin/adjustments", { status: 200, body: { adjustments, nextCursor: null } });
+  backend.on("GET /api/admin/jobs", (call) => ({
+    status: 200,
+    body: {
+      jobs: Array.from({ length: qc[call.query.get("branchId") ?? ""] ?? 0 }, (_, i) => qcJob(i)),
+      nextCursor: null,
+    },
+  }));
+}
+
+const waitedFor = () =>
+  waitFor(() => {
+    for (const route of ["GET /api/admin/refund-requests", "GET /api/admin/adjustments", "GET /api/admin/jobs"]) {
+      expect(backend.callsTo(route).length).toBeGreaterThan(0);
+    }
+  });
+
+const linksIn = (region: HTMLElement) =>
+  within(region)
+    .getAllByRole("link")
+    .map((a) => [text(a), a.getAttribute("href")]);
+
+describe("Waiting for you", () => {
+  it("opens the Dashboard with what waits on the Owner, each with a count and a link", async () => {
+    waiting({
+      refunds: [refundBody()],
+      adjustments: [adjustmentBody(), adjustmentBody({ id: "0193b6c0-0000-7000-8000-000000009002" })],
+      qc: { [BRANCH.chr]: 2 },
+    });
+    renderInApp(<OwnerDashboard />);
+    const region = await block("Waiting for you");
+    await waitFor(() => expect(within(region).getAllByRole("link")).toHaveLength(3));
+    expect(linksIn(region)).toEqual([
+      ["Refund Requests 1", "/refunds"],
+      ["Adjustment Requests 2", "/adjustments"],
+      ["Jobs at QC · Cheras 2", `/jobs?branch=${BRANCH.chr}&step=qc`],
+    ]);
+    const qcAsked = backend.callsTo("GET /api/admin/jobs").map((c) => c.query);
+    expect(qcAsked.map((q) => q.get("step"))).toEqual(["qc", "qc", "qc"]);
+    expect(qcAsked.map((q) => q.get("branchId")).sort()).toEqual([BRANCH.chr, BRANCH.kd, BRANCH.okr].sort());
+    // it comes before the figures
+    const today = await block("Today");
+    expect(region.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows nothing when nothing waits", async () => {
+    waiting({ refunds: [refundBody({ canApprove: false, canReject: false })] });
+    renderInApp(<OwnerDashboard />);
+    await block("Today");
+    await waitedFor();
+    expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+  });
+
+  it("gives a Branch Manager the Jobs at QC on their Branch, not the requests only the Owner decides", async () => {
+    waiting({
+      refunds: [refundBody({ canApprove: false, canReject: false })],
+      adjustments: [adjustmentBody({ canApprove: false, canReject: false })],
+      qc: { [BRANCH.chr]: 1 },
+      branches: [BRANCHES[0]!],
+    });
+    renderInApp(<WaitingForYou />);
+    const region = await block("Waiting for you");
+    expect(linksIn(region)).toEqual([["Jobs at QC · Cheras 1", `/jobs?branch=${BRANCH.chr}&step=qc`]]);
+  });
+
+  it("reads in Malay and Chinese", async () => {
+    waiting({ refunds: [refundBody()] });
+    const { unmount } = renderInApp(<WaitingForYou />, "ms");
+    expect(linksIn(await block("Menunggu anda"))).toEqual([["Permohonan bayaran balik 1", "/refunds"]]);
+    unmount();
+    renderInApp(<WaitingForYou />, "zh-CN");
+    expect(linksIn(await block("等你处理"))).toEqual([["退款申请 1", "/refunds"]]);
+  });
+});
 
 describe("the Owner dashboard", () => {
   it("shows today's Bookings and Bay use for every Branch", async () => {

@@ -5,6 +5,7 @@ import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES as ALL, BranchPicker } from "@/components/admin/branch-picker";
+import { WaitingForYou } from "@/components/admin/waiting";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -18,6 +19,15 @@ import { TakingsTable } from "./takings-table";
 import type { Dashboard, DashboardView, ViewProps } from "./types";
 
 export function OwnerDashboard() {
+  return (
+    <div className="flex flex-col gap-8">
+      <WaitingForYou />
+      <Figures />
+    </div>
+  );
+}
+
+function Figures() {
   const t = useTranslations("dashboard");
   const dashboard = useQuery({
     queryKey: ["admin", "dashboard"],

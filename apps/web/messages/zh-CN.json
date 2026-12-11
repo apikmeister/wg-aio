@@ -201,6 +201,12 @@
     "deactivated": "{name} 已无法访问 WG Admin。",
     "cancel": "取消"
   },
+  "waiting": {
+    "title": "等你处理",
+    "refunds": "退款申请",
+    "adjustments": "调整申请",
+    "qc": "待质检工单 · {branch}"
+  },
   "states": {
     "loading": "加载中",
     "errorTitle": "出了点问题",

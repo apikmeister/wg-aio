@@ -201,6 +201,12 @@
     "deactivated": "{name} tiada lagi akses WG Admin.",
     "cancel": "Batal"
   },
+  "waiting": {
+    "title": "Menunggu anda",
+    "refunds": "Permohonan bayaran balik",
+    "adjustments": "Permohonan pelarasan",
+    "qc": "Kerja menunggu QC · {branch}"
+  },
   "states": {
     "loading": "Memuatkan",
     "errorTitle": "Ada sesuatu yang tidak kena",
