@@ -7,7 +7,7 @@ import { MemberHome } from "@/components/club/home";
 import { ClubBackLink } from "@/components/club/nav";
 import { VehicleDetailScreen } from "@/components/club/vehicle-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { HELD, HELD_VEHICLE, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
+import { HELD, HELD_VEHICLE, JOB, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -62,6 +62,20 @@ describe("a Vehicle's page", () => {
     expect(within(jobs[1]!).getByText("Full PPF, Ceramic Coating")).toBeTruthy();
     expect(within(jobs[1]!).getByText("Collected")).toBeTruthy();
     expect(within(jobs[1]!).getByText("JX5A1B")).toBeTruthy();
+  });
+
+  it("opens each Job in the history, the whole row being the link", async () => {
+    detail(vehicleDetailBody());
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const history = await screen.findByRole("region", { name: "Job history" });
+    const [now, past] = within(history).getAllByRole("listitem");
+    const open = within(past!).getByRole("link", { name: "Full PPF, Ceramic Coating" });
+    expect(open.getAttribute("href")).toBe(`/jobs/${JOB.collected}`);
+    expect(open.className).toMatch(/after:inset-0/);
+    expect(past!.className).toMatch(/\brelative\b/);
+    expect(within(now!).getByRole("link", { name: "Premium Car Wash" }).getAttribute("href")).toBe(
+      `/jobs/${JOB.inProgress}`,
+    );
   });
 
   it("says when Care Reminders are paused", async () => {
