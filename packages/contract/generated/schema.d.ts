@@ -8423,7 +8423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited. */
+        /** A Customer's profile with the full phone. Bookings and Jobs at other Branches are read-only. Every opening is audited. */
         get: {
             parameters: {
                 query?: never;
@@ -16929,6 +16929,8 @@ export interface components {
                 /** @enum {string} */
                 sizeClass: "S" | "M" | "L" | "XL";
             }[];
+            /** @description Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out. */
+            bookings: components["schemas"]["CustomerBooking"][];
             /** @description Every Branch's, latest first */
             jobs: components["schemas"]["CustomerJob"][];
             points: {
@@ -16981,6 +16983,33 @@ export interface components {
                 /** @description May mark an adjustment as counting toward Tier */
                 qualifyingAdjustment: boolean;
             };
+        };
+        CustomerBooking: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            kind: "service" | "inspection_visit" | "quotation_work";
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            end: string;
+            /** @description True at a Branch the actor can't act on */
+            readOnly: boolean;
         };
         CustomerJob: {
             /** Format: uuid */

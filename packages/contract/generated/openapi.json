@@ -7985,6 +7985,13 @@
               "additionalProperties": false
             }
           },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerBooking"
+            },
+            "description": "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out."
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -8178,12 +8185,102 @@
           "mergedInto",
           "login",
           "garage",
+          "bookings",
           "jobs",
           "points",
           "tier",
           "vouchers",
           "approvers",
           "can"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "service",
+              "inspection_visit",
+              "quotation_work"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "confirmed",
+              "checked_in",
+              "cancelled",
+              "no_show",
+              "released"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "True at a Branch the actor can't act on"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "status",
+          "branch",
+          "vehicle",
+          "start",
+          "end",
+          "readOnly"
         ],
         "additionalProperties": false
       },
@@ -23784,7 +23881,7 @@
     },
     "/api/admin/customers/{id}": {
       "get": {
-        "summary": "A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited.",
+        "summary": "A Customer's profile with the full phone. Bookings and Jobs at other Branches are read-only. Every opening is audited.",
         "security": [
           {
             "apiKey": []

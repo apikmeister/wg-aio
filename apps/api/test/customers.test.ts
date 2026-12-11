@@ -12,7 +12,7 @@ import { makeCustomer, makeVehicle } from "./fixtures.js";
 
 const pg = useDb();
 const t = gatedApp(pg);
-const { ids, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher, setManagerPins } = billingWorld(
+const { ids, bays, staff, ownManager, makeClubCustomer, makeJob, giveLots, giveVoucher, setManagerPins } = billingWorld(
   pg,
   t,
 );
@@ -177,6 +177,77 @@ describe("a Customer's profile", () => {
       cancelVoucher: true,
       qualifyingAdjustment: false,
     });
+  });
+
+  it("lists the Bookings from today on at every Branch, soonest first, read-only outside the actor's own", async () => {
+    const m = await makeClubCustomer();
+    const car = await makeVehicle(pg.db, m.customerId, { plate: "VBN 2207", make: "Perodua", model: "Myvi" });
+    const [otherBay] = await pg.db.select().from(s.bay).where(eq(s.bay.branchId, ids.otherBranch));
+    let made = 0;
+    const book = async (
+      branchId: string,
+      day: string,
+      [from, to]: [string, string],
+      status: (typeof s.booking.$inferInsert)["status"],
+    ) => {
+      const [row] = await pg.db
+        .insert(s.booking)
+        .values({
+          code: `BK${m.customerId.slice(-4)}${++made}`,
+          branchId,
+          bayId: branchId === ids.branch ? bays[0]! : otherBay!.id,
+          timeRange: `[${myt(`${day} ${from}`)},${myt(`${day} ${to}`)})`,
+          customerId: m.customerId,
+          vehicleId: car.id,
+          kind: "service",
+          status,
+          holdExpiresAt: status === "tentative" ? new Date(myt("2026-12-12 08:15")) : null,
+          sizeClass: "S",
+          depositRequiredSen: 0,
+          source: "online",
+          createdByLoginId: staff.desk.id,
+          qrTokenHash: Buffer.from(`${m.customerId}:${made}`),
+        })
+        .returning();
+      return row!;
+    };
+    await book(ids.branch, "2026-12-11", ["10:00", "11:00"], "confirmed");
+    const late = await book(ids.branch, "2026-12-12", ["07:00", "08:00"], "confirmed");
+    const later = await book(ids.otherBranch, "2026-12-12", ["14:00", "15:30"], "confirmed");
+    await book(ids.branch, "2026-12-14", ["10:00", "11:00"], "cancelled");
+    const held = await book(ids.branch, "2026-12-15", ["09:00", "10:00"], "tentative");
+
+    const p = await opened(m.customerId);
+    expect(p.bookings).toEqual([
+      {
+        id: late.id,
+        code: late.code,
+        kind: "service",
+        status: "confirmed",
+        branch: { id: ids.branch, code: expect.any(String), name: expect.any(Object) },
+        vehicle: { plate: "VBN 2207", make: "Perodua", model: "Myvi" },
+        start: "2026-12-12T07:00:00+08:00",
+        end: "2026-12-12T08:00:00+08:00",
+        readOnly: false,
+      },
+      expect.objectContaining({
+        id: later.id,
+        branch: expect.objectContaining({ id: ids.otherBranch }),
+        start: "2026-12-12T14:00:00+08:00",
+        end: "2026-12-12T15:30:00+08:00",
+        readOnly: true,
+      }),
+      expect.objectContaining({ id: held.id, status: "tentative", readOnly: false }),
+    ]);
+
+    const elsewhere = await opened(m.customerId, staff.otherManager);
+    expect(elsewhere.bookings.map((b) => [b.id, b.readOnly])).toEqual([
+      [late.id, true],
+      [later.id, false],
+      [held.id, true],
+    ]);
+    expect((await opened(m.customerId, staff.owner)).bookings.every((b) => !b.readOnly)).toBe(true);
+    expect((await opened((await makeCustomer(pg.db)).id)).bookings).toEqual([]);
   });
 
   it("audits every opening: who looked at whom", async () => {

@@ -1,5 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  BOOKING_KINDS,
+  BOOKING_STATUSES,
   JOB_STEPS,
   LANGUAGES,
   LOT_CATEGORIES,
@@ -137,6 +139,24 @@ export const CustomerJob = z
   })
   .openapi("CustomerJob");
 
+export const CustomerBooking = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    kind: z.enum(BOOKING_KINDS),
+    status: z.enum(BOOKING_STATUSES),
+    branch: BranchRef,
+    vehicle: z.strictObject({
+      plate: z.string().nullable(),
+      make: z.string().nullable(),
+      model: z.string().nullable(),
+    }),
+    start: Myt,
+    end: Myt,
+    readOnly: z.boolean().openapi({ description: "True at a Branch the actor can't act on" }),
+  })
+  .openapi("CustomerBooking");
+
 export const CustomerVoucher = z
   .strictObject({
     id: z.uuid(),
@@ -169,6 +189,10 @@ export const CustomerProfile = z
         sizeClass: z.enum(SIZE_CLASSES),
       }),
     ),
+    bookings: z.array(CustomerBooking).openapi({
+      description:
+        "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out.",
+    }),
     jobs: z.array(CustomerJob).openapi({ description: "Every Branch's, latest first" }),
     points: z.strictObject({
       balance: z.number().int(),
@@ -210,7 +234,8 @@ export const CustomerProfile = z
 export const customerProfileRoute = createRoute({
   method: "get",
   path: "/api/admin/customers/{id}",
-  summary: "A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited.",
+  summary:
+    "A Customer's profile with the full phone. Bookings and Jobs at other Branches are read-only. Every opening is audited.",
   security: [{ apiKey: [] }],
   request: { params: IdParams },
   responses: {

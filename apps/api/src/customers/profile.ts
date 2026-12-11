@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CustomerProfile, Translated } from "@wg/contract";
 import { can, holdsPermission } from "../auth/permissions.js";
@@ -10,8 +10,19 @@ import { qualifyingAt } from "../club/tiers.js";
 import { counterTarget, shownStatus } from "../club/vouchers.js";
 import { garageOf } from "../customers.js";
 import type { Db } from "../db/client.js";
-import { branch, company, customer, job, login, pointsLot, reward, vehicle, voucher } from "../db/schema/index.js";
-import { mytIso } from "../time.js";
+import {
+  booking,
+  branch,
+  company,
+  customer,
+  job,
+  login,
+  pointsLot,
+  reward,
+  vehicle,
+  voucher,
+} from "../db/schema/index.js";
+import { mytAt, mytDay, mytIso } from "../time.js";
 import type { CustomerRow } from "./merge.js";
 
 type Reader = Pick<Db, "select">;
@@ -41,6 +52,41 @@ async function jobsOf(db: Reader, actor: Actor, customerId: string) {
     start: mytIso(r.start),
     collectedAt: r.job.collectedAt ? mytIso(r.job.collectedAt) : null,
     readOnly: !can(actor, "job.view", { branchId: r.job.branchId, customerId }).ok,
+  }));
+}
+
+// today's count too, so a late arrival or this morning's no-show still shows
+async function bookingsOf(db: Reader, actor: Actor, customerId: string, now: Date) {
+  const start = sql<string>`lower(${booking.timeRange})`;
+  const rows = await db
+    .select({
+      b: booking,
+      start,
+      end: sql<string>`upper(${booking.timeRange})`,
+      branch,
+      vehicle: { plate: vehicle.plate, make: vehicle.make, model: vehicle.model },
+    })
+    .from(booking)
+    .innerJoin(branch, eq(branch.id, booking.branchId))
+    .innerJoin(vehicle, eq(vehicle.id, booking.vehicleId))
+    .where(
+      and(
+        eq(booking.customerId, customerId),
+        notInArray(booking.status, ["cancelled", "released"]),
+        sql`${start} >= ${mytAt(mytDay(now)).toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(asc(start), asc(booking.id));
+  return rows.map((r) => ({
+    id: r.b.id,
+    code: r.b.code,
+    kind: r.b.kind,
+    status: r.b.status,
+    branch: branchRef(r.branch),
+    vehicle: r.vehicle,
+    start: mytIso(new Date(r.start)),
+    end: mytIso(new Date(r.end)),
+    readOnly: !can(actor, "checkin.perform", { branchId: r.b.branchId, customerId }).ok,
   }));
 }
 
@@ -128,6 +174,7 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     mergedInto: kept ?? null,
     login: await loginStatus(db, me.id),
     garage: await garageOf(db, me.id),
+    bookings: await bookingsOf(db, actor, me.id, now),
     jobs: await jobsOf(db, actor, me.id),
     points: await pointsOf(db, me, now),
     tier: await tierOf(db, me, now),
