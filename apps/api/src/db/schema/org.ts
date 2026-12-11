@@ -18,13 +18,21 @@ import {
 import { created, e164, id, notNegative, positive, timestamps } from "./columns.js";
 import { bayType, closedDateKind, servicePricing, sizeClass } from "./enums.js";
 
-export const company = pgTable("company", {
-  id: id(),
-  code: text().$type<CompanyCode>().notNull().unique(),
-  legalName: text().notNull(),
-  displayName: text().notNull(),
-  ...timestamps,
-});
+export const company = pgTable(
+  "company",
+  {
+    id: id(),
+    code: text().$type<CompanyCode>().notNull().unique(),
+    legalName: text().notNull(),
+    displayName: text().notNull(),
+    // where buyers reach a Company that sells to the public itself, like the showroom
+    phone: text(),
+    address: jsonb(),
+    mapUrl: text(),
+    ...timestamps,
+  },
+  (t) => [e164("company_phone_e164", t.phone)],
+);
 
 export const branch = pgTable(
   "branch",

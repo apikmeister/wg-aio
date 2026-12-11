@@ -75,6 +75,8 @@ export const quotationRequest = pgTable(
       .notNull()
       .references(() => vehicle.id),
     coverage: text().notNull(),
+    // null on requests made before the Customer picked one
+    serviceId: uuid().references(() => service.id),
     status: quotationRequestStatus().notNull(),
     // the latest Inspection Visit; another can be booked if it was missed or cancelled
     inspectionBookingId: uuid().references((): AnyPgColumn => booking.id),
@@ -84,6 +86,7 @@ export const quotationRequest = pgTable(
     index().on(t.branchId),
     index().on(t.customerId),
     index().on(t.vehicleId),
+    index().on(t.serviceId),
     index().on(t.status),
     index().on(t.inspectionBookingId),
   ],

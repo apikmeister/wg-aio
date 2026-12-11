@@ -780,6 +780,7 @@ export function createBuilder(opts: { now: Date; passwordHash: string; authSecre
       customerId: plan.customer.id,
       vehicleId: plan.vehicle.id,
       coverage: q.coverage,
+      serviceId: serviceId(q.lines[0]!.service),
       status: "closed",
     });
     rows.quotation.push({

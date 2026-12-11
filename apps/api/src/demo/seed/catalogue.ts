@@ -325,6 +325,8 @@ export const REWARD = {
   car1000: seedId("reward:car-rm1000"),
 } as const;
 
+const KD_ADDRESS = "No. 2, Jalan PJU 3/43, Sunway Damansara Technology Park, 47810 Petaling Jaya";
+
 export function addCatalogue(rows: Rows) {
   rows.company.push(
     {
@@ -338,12 +340,16 @@ export function addCatalogue(rows: Rows) {
       code: "wg_automotives",
       legalName: "Wheelersgate Automotives (M) Sdn Bhd",
       displayName: "Wheelersgate Automotives",
+      // the showroom shares the Kota Damansara Branch's address
+      phone: "+601100000404",
+      address: tr(KD_ADDRESS),
+      mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KD_ADDRESS)}`,
     },
   );
 
   const branchRows = {
     kd: {
-      address: "No. 2, Jalan PJU 3/43, Sunway Damansara Technology Park, 47810 Petaling Jaya",
+      address: KD_ADDRESS,
       phone: "+601100000101",
       appointmentRecommended: true,
     },
