@@ -39,10 +39,11 @@ export const QuotationRequestCreateBody = z
   })
   .openapi("QuotationRequestCreateBody");
 
-const RequestedService = z
-  .strictObject({ id: z.uuid(), code: z.string(), name: LocalText })
-  .nullable()
-  .openapi({ description: "The Service it's for; null on requests made before one was picked" });
+export const RequestedService = z.strictObject({ id: z.uuid(), code: z.string(), name: LocalText });
+
+const requestedService = RequestedService.nullable().openapi({
+  description: "The Service it's for; null on requests made before one was picked",
+});
 
 export const ClubQuotationRequest = z
   .strictObject({
@@ -51,7 +52,7 @@ export const ClubQuotationRequest = z
     branchId: z.uuid(),
     vehicleId: z.uuid(),
     coverage: z.string(),
-    service: RequestedService,
+    service: requestedService,
     createdAt: z.iso.datetime(),
     quotation: QuotationSummary.nullable(),
   })
@@ -152,7 +153,7 @@ export const AdminQuotationRequest = z
     status: z.enum(QUOTATION_REQUEST_STATUSES),
     branchId: z.uuid(),
     coverage: z.string(),
-    service: RequestedService,
+    service: requestedService,
     createdAt: z.iso.datetime(),
     // in full, for Call and WhatsApp
     customer: z.strictObject({ id: z.uuid(), name: z.string().nullable(), phone: z.string() }),

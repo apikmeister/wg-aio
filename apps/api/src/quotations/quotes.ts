@@ -1,5 +1,7 @@
 import type { Context } from "hono";
-import { and, asc, desc, eq, gt, inArray, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, notInArray, or, sql } from "drizzle-orm";
+import type { z } from "zod";
+import type { RequestedService as RequestedServiceSchema } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
@@ -63,28 +65,29 @@ export async function depositFor(db: Reader, totalSen: number) {
   return quotationDepositSen(totalSen, pct);
 }
 
-export type ServiceRef = { id: string; code: string; name: LineText };
+export type RequestedService = z.infer<typeof RequestedServiceSchema>;
+
+const requestedColumns = {
+  id: service.id,
+  code: service.code,
+  name: sql<RequestedService["name"]>`${service.name}`,
+};
 
 // a Quotation-priced Service the Branch offers, or nothing
 export async function requestableService(db: Reader, serviceId: string, branchId: string) {
   const [found] = await db
-    .select({ id: service.id, code: service.code, name: service.name })
+    .select(requestedColumns)
     .from(service)
     .innerJoin(branchService, and(eq(branchService.serviceId, service.id), eq(branchService.branchId, branchId)))
     .where(and(eq(service.id, serviceId), eq(service.pricing, "quotation")));
-  return found as ServiceRef | undefined;
+  return found ?? null;
 }
 
 // looks up the Service each request is for
 export async function requestedServices(db: Reader, ids: (string | null)[]) {
   const wanted = [...new Set(ids.filter((id): id is string => !!id))];
-  const rows = wanted.length
-    ? await db
-        .select({ id: service.id, code: service.code, name: service.name })
-        .from(service)
-        .where(inArray(service.id, wanted))
-    : [];
-  const byId = new Map(rows.map((r) => [r.id, r as ServiceRef]));
+  const rows = wanted.length ? await db.select(requestedColumns).from(service).where(inArray(service.id, wanted)) : [];
+  const byId = new Map(rows.map((r) => [r.id, r]));
   return (id: string | null) => (id && byId.get(id)) || null;
 }
 

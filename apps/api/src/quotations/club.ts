@@ -40,7 +40,7 @@ import {
   statusAt,
   takenUp,
 } from "./quotes.js";
-import type { QuotationSummary, ServiceRef } from "./quotes.js";
+import type { QuotationSummary, RequestedService } from "./quotes.js";
 
 type Ctx = Context<AppEnv>;
 type Found = { q: typeof quotation.$inferSelect; request: typeof quotationRequest.$inferSelect };
@@ -53,7 +53,7 @@ const shareOut = (total: number, parts: number) =>
 
 const requestView = (
   r: typeof quotationRequest.$inferSelect,
-  service: ServiceRef | null,
+  service: RequestedService | null,
   latest: QuotationSummary | null,
 ) => ({
   id: r.id,
@@ -101,14 +101,14 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [place] = await db.select({ doesFilm: branch.doesFilm }).from(branch).where(eq(branch.id, branchId));
     if (!place) return problem(c, 404, "not-found");
     if (!place.doesFilm) return problem(c, 422, "no-film-here");
-    const wanted = serviceId ? await requestableService(db, serviceId, branchId) : undefined;
+    const wanted = serviceId ? await requestableService(db, serviceId, branchId) : null;
     if (serviceId && !wanted) return problem(c, 422, "service-not-offered");
 
     const [row] = await db
       .insert(quotationRequest)
       .values({ branchId, customerId, vehicleId, serviceId: wanted?.id ?? null, coverage, status: "open" })
       .returning();
-    return c.json(requestView(row!, wanted ?? null, null), 201);
+    return c.json(requestView(row!, wanted, null), 201);
   });
 
   app.openapi(clubQuotationRequestsRoute, async (c) => {
