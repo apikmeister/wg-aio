@@ -10,18 +10,16 @@ import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
+import { ADJUSTMENTS_KEY } from "@/lib/adjustments";
+import type { Adjustment } from "@/lib/adjustments";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatSignedCount } from "@/lib/format";
 
-type Adjustment = Json<"/api/admin/adjustments", "get">["adjustments"][number];
 type Decision = "approve" | "reject";
 // what the confirmation needs from the decided request
 type Decided = Pick<Adjustment, "status" | "points" | "customer">;
-
-export const ADJUSTMENTS_KEY = ["admin", "adjustments"] as const;
 
 const STATUS_COLOR = { pending: "warning", applied: "success", rejected: "danger" } as const;
 

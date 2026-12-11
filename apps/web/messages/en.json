@@ -117,6 +117,7 @@
     "approvals": "Approvals",
     "money": "Money",
     "admin": "Admin",
+    "waiting": "{count} waiting",
     "profile": "Profile",
     "home": "Home",
     "demoHub": "Demo Hub",

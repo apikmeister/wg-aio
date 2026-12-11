@@ -118,6 +118,7 @@
     "approvals": "审批",
     "money": "收支",
     "admin": "管理",
+    "waiting": "{count} 项待处理",
     "profile": "个人资料",
     "home": "首页",
     "demoHub": "演示中心",
