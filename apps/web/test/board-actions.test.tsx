@@ -210,6 +210,27 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     await waitFor(() => expect(backend.callsTo("GET /api/admin/board").length).toBeGreaterThan(1));
   });
 
+  it("undoes a move by sending the Booking back to the Bay and time it came from", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "14:00", "17:30"));
+    renderBoard();
+
+    await drag("VCX 5520", "F1 14:00");
+    const done = await notice();
+    expect(done.textContent).toContain("to F1, 14:00–17:30");
+
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.g1.id, "G1", "13:00", "16:30"));
+    fireEvent.click(within(done).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")).toHaveLength(2));
+    const back = backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[1]!;
+    expect(back.path).toBe(`/api/admin/bookings/${s.cx5.id}/bay-time`);
+    expect(back.body).toEqual({ bayId: s.g1.id, start: s.cx5.start });
+
+    await waitFor(async () => expect((await notice()).textContent).toContain("to G1, 13:00–16:30"));
+    expect(within(await notice()).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
   it("offers the server's next free times on that Bay when someone just took it, one click each", async () => {
     const s = story();
     show(boardOf(s.bays, s.queue));

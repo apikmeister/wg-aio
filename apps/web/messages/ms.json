@@ -775,6 +775,7 @@
       "noticeLabel": "Apa yang baru berlaku",
       "dismiss": "Tutup",
       "moved": "{vehicle} dialihkan ke {bay}, {time}.",
+      "undoMove": "Buat asal",
       "nextStarts": "Masa mula kosong seterusnya di {bay}:",
       "moveTo": "Alih ke {bay} pada {time}",
       "extended": "{vehicle} kini berjalan hingga {time}.",

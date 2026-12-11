@@ -15,9 +15,9 @@ const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
 
 type Retry = { bookingId: string; label: string; bayId: string; bayCode: string; starts: string[] };
 
-type Notice = { tone: "done"; lines: string[] } | { tone: "problem"; error: unknown; retry: Retry | null };
-
 type Move = { bookingId: string; label: string; bayId: string; start: string };
+
+type Notice = { tone: "done"; lines: string[]; undo?: Move } | { tone: "problem"; error: unknown; retry: Retry | null };
 type Extend = { jobId: string; label: string; steps: number };
 type Pull = { entryId: string; label: string; bayId?: string };
 
@@ -33,18 +33,31 @@ function useActions(board: Board) {
   const range = (r: { start: string; end: string }) => `${clock(r.start, locale)}–${clock(r.end, locale)}`;
   const common = { onMutate: () => setNotice(null), onSettled: () => void refresh() };
 
+  // where the Booking sits on the board now, so the move can be undone
+  const placeOf = (m: Move): Move | null => {
+    for (const b of board.bays) {
+      const item = b.items.find((i) => i.id === m.bookingId);
+      if (item) return { ...m, bayId: b.id, start: item.start };
+    }
+    return null;
+  };
+
   const move = useMutation({
     ...common,
-    mutationFn: (m: Move) =>
+    mutationFn: ({ to }: { to: Move; from: Move | null }) =>
       dataOrThrow(
         api.PATCH("/api/admin/bookings/{id}/bay-time", {
-          params: { path: { id: m.bookingId } },
-          body: { bayId: m.bayId, start: m.start },
+          params: { path: { id: to.bookingId } },
+          body: { bayId: to.bayId, start: to.start },
         }),
       ),
-    onSuccess: (r, m) =>
-      setNotice({ tone: "done", lines: [t("moved", { vehicle: m.label, bay: r.bayCode, time: range(r) })] }),
-    onError: (error, m) => {
+    onSuccess: (r, { to: m, from }) =>
+      setNotice({
+        tone: "done",
+        lines: [t("moved", { vehicle: m.label, bay: r.bayCode, time: range(r) })],
+        ...(from ? { undo: from } : {}),
+      }),
+    onError: (error, { to: m }) => {
       // the server's next starts are for the Bay it was dropped on
       const { slug, nextStarts = [] } = problemInfo(error);
       const bayCode = board.bays.find((b) => b.id === m.bayId)?.code ?? "";
@@ -106,7 +119,8 @@ function useActions(board: Board) {
     busy,
     notice,
     dismiss: () => setNotice(null),
-    move: (m: Move) => move.mutate(m),
+    move: (m: Move) => move.mutate({ to: m, from: placeOf(m) }),
+    moveBack: (m: Move) => move.mutate({ to: m, from: null }),
     extend: (e: Extend) => extend.mutate(e),
     undo: (u: { bookingId: string; label: string }) => undo.mutate(u),
     pull: (p: Pull) => pull.mutate(p),
@@ -132,21 +146,29 @@ export function ActionNotice() {
   const locale = useLocale();
   const problemText = useProblemText();
   if (!actions?.notice) return null;
-  const { notice, dismiss, move, busy } = actions;
+  const { notice, dismiss, move, moveBack, busy } = actions;
 
   if (notice.tone === "done") {
+    const { undo } = notice;
     return (
       <div
         role="status"
         aria-label={t("noticeLabel")}
         className="flex items-start justify-between gap-3 rounded-md border border-success/40 bg-success-soft px-3 py-2 text-sm text-success-soft-foreground"
       >
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           {notice.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
-        <CloseButton aria-label={t("dismiss")} onPress={dismiss} />
+        <div className="flex shrink-0 items-center gap-2">
+          {undo && (
+            <Button size="sm" variant="secondary" isDisabled={busy} onPress={() => moveBack(undo)}>
+              {t("undoMove")}
+            </Button>
+          )}
+          <CloseButton aria-label={t("dismiss")} onPress={dismiss} />
+        </div>
       </div>
     );
   }

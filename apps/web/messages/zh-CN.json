@@ -771,6 +771,7 @@
       "noticeLabel": "刚刚发生的操作",
       "dismiss": "关闭",
       "moved": "已将 {vehicle} 移至 {bay}，{time}。",
+      "undoMove": "撤销",
       "nextStarts": "{bay} 接下来的空闲开始时间：",
       "moveTo": "移至 {bay}，{time} 开始",
       "extended": "{vehicle} 现在延长至 {time}。",

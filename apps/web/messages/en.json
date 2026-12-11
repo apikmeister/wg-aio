@@ -774,6 +774,7 @@
       "noticeLabel": "What just happened",
       "dismiss": "Dismiss",
       "moved": "Moved {vehicle} to {bay}, {time}.",
+      "undoMove": "Undo",
       "nextStarts": "The next free starts on {bay}:",
       "moveTo": "Move to {bay} at {time}",
       "extended": "{vehicle} now runs to {time}.",
