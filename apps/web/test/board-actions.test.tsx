@@ -240,6 +240,12 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     renderBoard();
 
     const sheet = await openSheet("VCX 5520");
+    // folded away until asked for
+    expect(within(sheet).queryByRole("form", { name: "Move" })).toBeNull();
+    const toggle = within(sheet).getByRole("button", { name: "Move…" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const form = within(sheet).getByRole("form", { name: "Move" });
     const bays = within(form).getByRole("radiogroup", { name: "Bay" });
     expect(within(bays).getByRole("radio", { name: "G1, General Bay" })).toHaveProperty("checked", true);
@@ -415,6 +421,19 @@ describe("a clash", { timeout: 20_000 }, () => {
     });
   });
 
+  it("keeps the suggested move in the sheet while the Move form is folded away", async () => {
+    const s = story();
+    const cx5 = { ...s.cx5, clash: true, suggestedMove: { bayId: s.f1.id, start: at("13:00") } };
+    show(boardOf([s.w2, { ...s.g1, items: [s.axia, cx5] }, s.g2, s.f1], s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:00", "16:30"));
+    renderBoard();
+
+    const sheet = await openSheet("VCX 5520");
+    expect(within(sheet).queryByRole("form", { name: "Move" })).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Move to F1 at 13:00" }));
+    expect((await notice()).textContent).toContain("Moved Mazda CX-5 VCX 5520 to F1, 13:00–16:30.");
+  });
+
   it("says there's nowhere to go yet when the server has no suggestion", async () => {
     const s = story();
     const cx5 = { ...s.cx5, clash: true };
@@ -538,6 +557,83 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     renderBoard();
     await screen.findByRole("grid");
     expect(screen.queryByRole("region", { name: "Walk-in Queue" })).toBeNull();
+  });
+});
+
+// the sheet's one primary button, and where it goes
+const primary = (sheet: HTMLElement) => {
+  const found = [...sheet.querySelectorAll<HTMLElement>(".button--primary")];
+  expect(found).toHaveLength(1);
+  return { name: found[0]!.textContent, href: found[0]!.getAttribute("href") };
+};
+
+async function closeSheet(sheet: HTMLElement) {
+  fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+describe("the sheet's next step", { timeout: 20_000 }, () => {
+  it("checks in a confirmed Booking due today, with its plate already searched", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+
+    const sheet = await openSheet("VCX 5520");
+    expect(primary(sheet)).toEqual({
+      name: "Check in",
+      href: `/check-in?plate=VCX+5520&branch=${BRANCH}`,
+    });
+    expect(within(sheet).getByRole("link", { name: "Open Booking" }).className).not.toMatch(/button--primary/);
+  });
+
+  it("opens the Booking instead when it isn't due today or isn't confirmed", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue, { date: "2026-12-13" }));
+    renderInApp(<BoardScreen date="2026-12-13" />);
+    let sheet = await openSheet("VCX 5520");
+    expect(primary(sheet)).toEqual({ name: "Open Booking", href: `/bookings/${s.cx5.id}` });
+    expect(within(sheet).queryByRole("link", { name: "Check in" })).toBeNull();
+    await closeSheet(sheet);
+
+    sheet = await openSheet("WTV 1818");
+    expect(primary(sheet)).toEqual({ name: "Open Booking", href: `/bookings/${s.vios.id}` });
+  });
+
+  it("leads each Job with what its step needs next", async () => {
+    const s = story();
+    const at = (plate: string, status: string) => job("10:00", "10:30", vehicle("Perodua", "Myvi", plate), { status });
+    const jobs = [at("CI 1", "checked_in"), at("QC 1", "qc"), at("RD 1", "ready"), at("CL 1", "collected"), s.axia];
+    show(boardOf([...s.bays, ...jobs.slice(0, 4).map((j, i) => bay(`W${i + 3}`, "wash", [j]))], s.queue));
+    renderBoard();
+
+    const expected = [
+      { name: "Finish check-in", href: `/check-in?job=${jobs[0]!.id}` },
+      { name: "Open Job", href: `/jobs/${jobs[1]!.id}` },
+      { name: "Checkout", href: `/jobs/${jobs[2]!.id}/checkout` },
+      { name: "Open Job", href: `/jobs/${jobs[3]!.id}` },
+      { name: "Open Job", href: `/jobs/${s.axia.id}` },
+    ];
+    for (const [i, j] of jobs.entries()) {
+      const sheet = await openSheet(j.vehicle.plate);
+      expect(primary(sheet)).toEqual(expected[i]);
+      await closeSheet(sheet);
+    }
+  });
+
+  it("gives a Detailer only Open, on their own Job", async () => {
+    const s = story();
+    const mine = s.axia.detailer.id;
+    show(boardOf(s.bays, s.queue, { view: "limited", pickDay: false }));
+    renderInApp(<BoardScreen viewer={mine} />);
+
+    const sheet = await openSheet("BPP 7350");
+    const links = within(sheet).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["Open", `/my-jobs/${s.axia.id}`]]);
+    expect(sheet.querySelector(".button--primary")).toBeNull();
+    await closeSheet(sheet);
+
+    const booking = await openSheet("VCX 5520");
+    expect(within(booking).queryByRole("link")).toBeNull();
   });
 });
 

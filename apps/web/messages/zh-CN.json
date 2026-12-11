@@ -779,6 +779,7 @@
       "undone": "{vehicle} 已回到 {bay}，{time}。",
       "pulled": "{vehicle} 已进入 {bay}，{time}。已通知其客户轮到他们了。",
       "move": "移动",
+      "moveToggle": "移动…",
       "bay": "车位",
       "start": "开始时间",
       "moveHint": "在看板上拖动卡片，或在此选择。不适合该工作或整个时段不空闲的车位会被拒绝。",
@@ -793,7 +794,12 @@
       "clashesTitle": "冲突",
       "clashWith": "{vehicle} 与 {bay} 上的超时工作冲突。",
       "nowhereYet": "暂时没有车位在其整个时段空闲。",
-      "openBooking": "打开预约"
+      "openBooking": "打开预约",
+      "open": "打开",
+      "openJob": "打开工单",
+      "checkIn": "登记",
+      "finishCheckIn": "完成登记",
+      "checkout": "结账"
     },
     "queue": {
       "title": "临时到店排队",

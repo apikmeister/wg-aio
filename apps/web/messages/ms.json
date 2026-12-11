@@ -783,6 +783,7 @@
       "undone": "{vehicle} kembali di {bay}, {time}.",
       "pulled": "{vehicle} kini di {bay}, {time}. Pelanggannya telah dimaklumkan gilirannya sudah tiba.",
       "move": "Alih",
+      "moveToggle": "Alih…",
       "bay": "Bay",
       "start": "Mula",
       "moveHint": "Seret kad di papan, atau pilih di sini. Bay yang tidak sesuai dengan kerja, atau tidak kosong untuk sepanjang masanya, ditolak.",
@@ -797,7 +798,12 @@
       "clashesTitle": "Pertembungan",
       "clashWith": "{vehicle} bertembung dengan kerja yang terlebih masa di {bay}.",
       "nowhereYet": "Belum ada Bay kosong untuk sepanjang masanya.",
-      "openBooking": "Buka Tempahan"
+      "openBooking": "Buka Tempahan",
+      "open": "Buka",
+      "openJob": "Buka Kerja",
+      "checkIn": "Daftar masuk",
+      "finishCheckIn": "Selesaikan daftar masuk",
+      "checkout": "Bayar di kaunter"
     },
     "queue": {
       "title": "Giliran Walk-in",

@@ -14,9 +14,10 @@ import { formatMyt } from "@/lib/demo-time";
 
 const POLL_MS = 3000;
 
-type Asked = { branch?: string | undefined; date?: string | undefined };
+// viewer: the signed-in Staff, so a Detailer can open their own Jobs
+type Asked = { branch?: string | undefined; date?: string | undefined; viewer?: string | undefined };
 
-export function BoardScreen({ branch, date }: Asked) {
+export function BoardScreen({ branch, date, viewer }: Asked) {
   const t = useTranslations("board");
   const branches = useQuery({
     queryKey: ["admin", "branches"],
@@ -33,12 +34,20 @@ export function BoardScreen({ branch, date }: Asked) {
   const chosen = list.find((b) => b.id === branch) ?? list[0];
   if (!chosen) return <EmptyState title={t("noBranch")} />;
   const today = mytDay(clock.data.now);
-  return <BranchDay branches={list} branch={chosen} today={today} asked={isDay(date) ? date : today} />;
+  return (
+    <BranchDay
+      branches={list}
+      branch={chosen}
+      today={today}
+      asked={isDay(date) ? date : today}
+      viewer={viewer ?? null}
+    />
+  );
 }
 
-type DayProps = { branches: AdminBranch[]; branch: AdminBranch; today: string; asked: string };
+type DayProps = { branches: AdminBranch[]; branch: AdminBranch; today: string; asked: string; viewer: string | null };
 
-function BranchDay({ branches, branch, today, asked }: DayProps) {
+function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
   const t = useTranslations("board");
   const tBooking = useTranslations("staffBooking");
   const locale = useLocale();
@@ -120,7 +129,7 @@ function BranchDay({ branches, branch, today, asked }: DayProps) {
       </div>
 
       {shown.data ? (
-        <BayBoard board={shown.data} stale={shown.isError} />
+        <BayBoard board={shown.data} stale={shown.isError} branchId={branch.id} viewer={viewer} />
       ) : shown.isError ? (
         <Failure error={shown.error} onRetry={() => void shown.refetch()} />
       ) : (

@@ -8,7 +8,7 @@ import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/component
 import { Clashes } from "@/components/board/clashes";
 import { DragProvider, DropSlots, useBookingDrag } from "@/components/board/drag";
 import { QueueCard } from "@/components/board/queue-card";
-import { SheetActions } from "@/components/board/sheet-actions";
+import { SheetActions, SheetContext } from "@/components/board/sheet-actions";
 import { EmptyState } from "@/components/states";
 import {
   focusRows,
@@ -52,7 +52,9 @@ const INACTIVE_HATCH =
   "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)";
 
 // stale: the last poll failed, so this is the answer from before
-export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
+type BayBoardProps = { board: Board; stale: boolean; branchId: string; viewer: string | null };
+
+export function BayBoard({ board, stale, branchId, viewer }: BayBoardProps) {
   const t = useTranslations("board");
   const empty = board.bays.every((b) => b.items.length === 0);
 
@@ -60,13 +62,15 @@ export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
   if (!board.hours && empty) return <EmptyState title={t("closed")} body={t("closedBody")} />;
 
   return (
-    <BoardActionsProvider board={board}>
-      <DragProvider>
-        <div className="flex min-w-0 flex-col gap-3">
-          <BoardBody board={board} stale={stale} empty={empty} />
-        </div>
-      </DragProvider>
-    </BoardActionsProvider>
+    <SheetContext value={{ branchId, viewer }}>
+      <BoardActionsProvider board={board}>
+        <DragProvider>
+          <div className="flex min-w-0 flex-col gap-3">
+            <BoardBody board={board} stale={stale} empty={empty} />
+          </div>
+        </DragProvider>
+      </BoardActionsProvider>
+    </SheetContext>
   );
 }
 

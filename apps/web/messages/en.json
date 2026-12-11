@@ -782,6 +782,7 @@
       "undone": "{vehicle} is back on {bay}, {time}.",
       "pulled": "{vehicle} is in {bay}, {time}. Its Customer was told it's their turn.",
       "move": "Move",
+      "moveToggle": "Move…",
       "bay": "Bay",
       "start": "Start",
       "moveHint": "Drag the card on the board, or pick here. A Bay that doesn't suit the work, or isn't free for all of it, is refused.",
@@ -796,7 +797,12 @@
       "clashesTitle": "Clashes",
       "clashWith": "{vehicle} clashes with an overrun on {bay}.",
       "nowhereYet": "No Bay is free for its whole time yet.",
-      "openBooking": "Open Booking"
+      "openBooking": "Open Booking",
+      "open": "Open",
+      "openJob": "Open Job",
+      "checkIn": "Check in",
+      "finishCheckIn": "Finish check-in",
+      "checkout": "Checkout"
     },
     "queue": {
       "title": "Walk-in Queue",
