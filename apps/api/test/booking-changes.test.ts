@@ -90,6 +90,7 @@ type Detail = {
   cutoff: { at: string; hours: number; passed: boolean };
   canReschedule: boolean;
   canCancel: boolean;
+  canCheckIn?: boolean;
   bay?: { code: string };
   customer?: { id: string; phone: string };
   payments?: { kind: string; channel: string; method: string; amountSen: number }[];
@@ -812,6 +813,39 @@ describe("staff reschedules, cancels and reads Bookings", () => {
     });
     expect(starts.status).toBe(200);
     expect(((await starts.json()) as { starts: { start: string }[] }).starts[0]!.start).toBe(at("10:00"));
+  });
+
+  it("says a confirmed Booking due today can be checked in, and nothing else", async () => {
+    const b = await makeBranch();
+    const desk = await signedIn("front_desk", b.id);
+    const m = await member();
+    const today = await clubBooking(m, b, at("12:00"));
+    const later = await clubBooking(m, b, at("10:00", LATER));
+    const canCheckIn = async (id: string, cookie = desk.cookie) => {
+      const res = await t.get("admin", `/api/admin/bookings/${id}`, { cookie });
+      expect(res.status).toBe(200);
+      return ((await res.json()) as Detail).canCheckIn;
+    };
+    expect(await canCheckIn(today)).toBe(true);
+    expect(await canCheckIn(today, owner.cookie)).toBe(true);
+    expect(await canCheckIn(later)).toBe(false);
+
+    await pg.owner.query("UPDATE booking SET status = 'no_show' WHERE id = $1", [today]);
+    expect(await canCheckIn(today)).toBe(false);
+    await pg.owner.query("UPDATE booking SET status = 'tentative', hold_expires_at = $2 WHERE id = $1", [
+      today,
+      at("09:00"),
+    ]);
+    expect(await canCheckIn(today)).toBe(false);
+  });
+
+  it("never offers check-in on the Member App's own Booking detail", async () => {
+    const b = await makeBranch();
+    const m = await member();
+    const id = await clubBooking(m, b, at("12:00"));
+    const res = await t.get("club", `/api/club/bookings/${id}`, { cookie: m.cookie });
+    expect(res.status).toBe(200);
+    expect(await res.json()).not.toHaveProperty("canCheckIn");
   });
 
   it("are refused to a Detailer, Sales, another Branch, the actor's own Customer and other sites", async () => {

@@ -21,6 +21,7 @@ import {
   walkInEntry,
 } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { mayCheckIn } from "../bookings/checks-in.js";
 import { maskPhone } from "../phone.js";
 import { DAY, hhmm, mytAt, mytDay, mytIso } from "../time.js";
 import { estimateStarts } from "../walk-ins/queue.js";
@@ -151,6 +152,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           bayId: booking.bayId,
           status: booking.status,
           clashJobId: booking.clashJobId,
+          customerId: booking.customerId,
           start: epochMs("lower", booking.timeRange),
           end: epochMs("upper", booking.timeRange),
           ...vehicleAndCustomer,
@@ -224,6 +226,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           clash: r.clashJobId !== null,
           status: BoardBookingStatus.parse(r.status),
           suggestedMove: moves.get(r.id) ?? null,
+          canCheckIn: mayCheckIn(actor, { ...r, branchId }, new Date(r.start), now),
         },
       })),
       ...jobs.map((r) => ({

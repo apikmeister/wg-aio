@@ -15202,6 +15202,8 @@ export interface components {
                 /** Format: date-time */
                 paidAt: string;
             }[];
+            /** @description Confirmed, due today on the Demo Clock, and the viewer may check in at its Branch */
+            canCheckIn: boolean;
         };
         BookingDetailLine: {
             /** Format: uuid */
@@ -15917,6 +15919,8 @@ export interface components {
                  */
                 start: string;
             } | null;
+            /** @description Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch */
+            canCheckIn: boolean;
         } | {
             /** @enum {string} */
             kind: "job";

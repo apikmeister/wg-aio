@@ -47,6 +47,7 @@ import { bookingWork } from "../scheduling/work.js";
 import { numberSettings } from "../settings.js";
 import { MINUTE } from "../time.js";
 import { loadBooking, moveBayTime } from "./bay-time.js";
+import { mayCheckIn } from "./checks-in.js";
 import type { FoundBooking } from "./bay-time.js";
 import { sendBookingConfirmed, sendDepositLink } from "./confirmed.js";
 import { paidDeposits, refundDeposits, takeCounterDeposit } from "./deposits.js";
@@ -195,7 +196,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
   }
 
   // staff also see the Bay, the Customer's phone and the payments
-  async function staffView(found: FoundBooking, now: Date) {
+  async function staffView(c: Ctx, found: FoundBooking, now: Date) {
     const { row } = found;
     const [base, [onBay], [booker], payments] = await Promise.all([
       memberView(found, true, now),
@@ -219,6 +220,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       bay: onBay!,
       customer: booker!,
       payments: payments.map((p) => ({ ...p, paidAt: p.paidAt.toISOString() })),
+      canCheckIn: mayCheckIn(c.get("auth").actor, found.row, found.start, now),
     };
   }
 
@@ -425,7 +427,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
   app.openapi(adminBookingRoute, async (c) => {
     const acting = await asStaff(c, c.req.valid("param").id, STAFF_BOOKINGS);
     if ("refused" in acting) return acting.refused;
-    return c.json(await staffView(acting, await clock.now()), 200);
+    return c.json(await staffView(c, acting, await clock.now()), 200);
   });
 
   app.openapi(adminCancelPreviewRoute, async (c) => {
@@ -445,7 +447,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     if ("refused" in acting) return acting.refused;
     const done = await reschedule(c, acting, c.req.valid("json").start);
     if ("refused" in done) return done.refused;
-    return c.json(await staffView(done.moved, done.now), 200);
+    return c.json(await staffView(c, done.moved, done.now), 200);
   });
 
   app.openapi(adminBookingDepositRoute, async (c) => {
@@ -453,7 +455,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     if ("refused" in acting) return acting.refused;
     const done = await settleHeld(c, acting, c.req.valid("json"));
     if ("refused" in done) return done.refused;
-    return c.json(await staffView(done.settled, done.now), 200);
+    return c.json(await staffView(c, done.settled, done.now), 200);
   });
 
   app.openapi(adminBookingCancelRoute, async (c) => {
@@ -461,6 +463,6 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
     if ("refused" in acting) return acting.refused;
     const done = await cancel(c, acting);
     if ("refused" in done) return done.refused;
-    return c.json(await staffView(done.cancelled, done.now), 200);
+    return c.json(await staffView(c, done.cancelled, done.now), 200);
   });
 }

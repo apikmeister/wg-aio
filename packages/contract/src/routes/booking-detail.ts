@@ -86,6 +86,9 @@ export const AdminBookingDetail = BookingDetail.extend({
       paidAt: z.iso.datetime(),
     }),
   ),
+  canCheckIn: z.boolean().openapi({
+    description: "Confirmed, due today on the Demo Clock, and the viewer may check in at its Branch",
+  }),
 }).openapi("AdminBookingDetail");
 
 export const BookingRescheduleBody = z
