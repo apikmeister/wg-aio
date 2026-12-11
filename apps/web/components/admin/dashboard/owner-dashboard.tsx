@@ -106,7 +106,12 @@ function Today({ view }: ViewProps) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           {rows.map((b) => (
-            <Panel key={b.branchId} name={view.branchName(b.branchId)} aside={b.closed ? <ClosedChip /> : undefined}>
+            <Panel
+              key={b.branchId}
+              name={view.branchName(b.branchId)}
+              aside={b.closed ? <ClosedChip /> : undefined}
+              href={`/board?${new URLSearchParams({ branch: b.branchId })}`}
+            >
               <dl className="flex flex-wrap gap-x-6 gap-y-3">
                 <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />

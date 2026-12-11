@@ -1086,6 +1086,8 @@
       "pickHint": "Pilih bulan untuk menandanya dalam jadual Servis",
       "month": "Bulan",
       "byService": "Mengikut Servis, bulan ke bulan",
+      "showByService": "Tunjuk mengikut Servis",
+      "hideByService": "Sembunyi mengikut Servis",
       "branch": "Cawangan",
       "service": "Servis",
       "noServices": "Tiada hasil Servis dalam bulan-bulan ini."

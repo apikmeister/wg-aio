@@ -1082,6 +1082,8 @@
       "pickHint": "选择月份，在服务表中标出",
       "month": "月份",
       "byService": "按服务逐月",
+      "showByService": "按服务查看",
+      "hideByService": "收起按服务明细",
       "branch": "分店",
       "service": "服务",
       "noServices": "这些月份没有服务营业额。"

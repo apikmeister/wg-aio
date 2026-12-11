@@ -1085,6 +1085,8 @@
       "pickHint": "Pick a month to mark it in the Service table",
       "month": "Month",
       "byService": "By Service, month on month",
+      "showByService": "Show by Service",
+      "hideByService": "Hide by Service",
       "branch": "Branch",
       "service": "Service",
       "noServices": "No Service revenue in these months."

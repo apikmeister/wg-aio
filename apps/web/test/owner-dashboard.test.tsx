@@ -141,6 +141,20 @@ describe("the Owner dashboard", () => {
     expect(within(today).getByRole("group", { name: "Old Klang Road" })).toBeTruthy();
   });
 
+  it("links each of today's Branches to its Board", async () => {
+    renderInApp(<OwnerDashboard />);
+    const today = await block("Today");
+    expect(
+      within(today)
+        .getAllByRole("link")
+        .map((a) => [text(a), a.getAttribute("href")]),
+    ).toEqual([
+      ["Cheras", `/board?branch=${BRANCH.chr}`],
+      ["Kota Damansara", `/board?branch=${BRANCH.kd}`],
+      ["Old Klang Road", `/board?branch=${BRANCH.okr}`],
+    ]);
+  });
+
   it("shows the Bay use the server worked out, and a dash for a Branch that's closed today", async () => {
     const body = dashboardBody();
     const [cheras, , okr] = body.today.branches;
@@ -244,6 +258,7 @@ describe("revenue", () => {
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
     const revenue = await block("Revenue");
+    fireEvent.click(within(revenue).getByRole("button", { name: "Show by Service" }));
     const services = within(revenue).getByRole("grid", { name: "By Service, month on month" });
     await waitFor(() => expect(text(services)).toContain("Full Car PPF"));
     const rows = cells(services);
@@ -280,6 +295,19 @@ describe("revenue", () => {
         .slice(1)
         .map((r) => r.slice(0, 2)),
     ).toEqual([["Kota Damansara", "Full Car PPF"]]);
+  });
+
+  it("keeps the By Service table folded until asked", async () => {
+    renderInApp(<OwnerDashboard />);
+    const revenue = await block("Revenue");
+    const toggle = within(revenue).getByRole("button", { name: "Show by Service" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(revenue).queryByRole("grid", { name: "By Service, month on month" })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(within(revenue).getByRole("grid", { name: "By Service, month on month" })).toBeTruthy();
+    fireEvent.click(within(revenue).getByRole("button", { name: "Hide by Service" }));
+    expect(within(revenue).queryByRole("grid", { name: "By Service, month on month" })).toBeNull();
   });
 
   it("has a table view of the same months", async () => {
