@@ -12479,6 +12479,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/showroom-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The showroom's sales number, address and map link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Contact */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShowroomContactSetting"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets the showroom's sales number, address and map link that public Listings show */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ShowroomContactBody"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShowroomContactSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a Malaysian mobile, a blank address or a map link that isn't https (validation, naming each field), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/refund-requests/{id}/approve": {
         parameters: {
             query?: never;
@@ -18164,6 +18278,28 @@ export interface components {
              * @description Null for a new Reward
              */
             id?: string | null;
+        };
+        /** @description Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address */
+        ShowroomContactSetting: {
+            /** @description Sales, for Call and WhatsApp */
+            phone: string | null;
+            address: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            } | null;
+            mapUrl: string | null;
+        };
+        ShowroomContactBody: {
+            /** @description A Malaysian mobile in any usual spelling, saved as +60… */
+            phone: string;
+            address: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
+            /** @description An https link, or null for none */
+            mapUrl: string | null;
         };
         RefundRequestView: {
             /** Format: uuid */

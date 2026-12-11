@@ -12853,6 +12853,100 @@
           }
         ]
       },
+      "ShowroomContactSetting": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sales, for Call and WhatsApp"
+          },
+          "address": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ms": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "zh-CN": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "mapUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "phone",
+          "address",
+          "mapUrl"
+        ],
+        "additionalProperties": false,
+        "description": "Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address"
+      },
+      "ShowroomContactBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "A Malaysian mobile in any usual spelling, saved as +60…"
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ms": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "zh-CN": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "mapUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "An https link, or null for none"
+          }
+        },
+        "required": [
+          "phone",
+          "address",
+          "mapUrl"
+        ],
+        "additionalProperties": false
+      },
       "RefundRequestView": {
         "type": "object",
         "properties": {
@@ -28066,6 +28160,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RewardsSettingView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/showroom-contact": {
+      "put": {
+        "summary": "Sets the showroom's sales number, address and map link that public Listings show",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowroomContactBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowroomContactSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a Malaysian mobile, a blank address or a map link that isn't https (validation, naming each field), or another save got in first (conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "The showroom's sales number, address and map link",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowroomContactSetting"
                 }
               }
             }
