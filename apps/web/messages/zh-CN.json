@@ -1581,6 +1581,7 @@
       "lead": "以您的身份登录 WG Admin 的每个浏览器。",
       "this": "当前会话",
       "unknownDevice": "未知设备",
+      "device": "{os} 上的 {browser}",
       "signedInAt": "登录于 {time}",
       "lastActive": "最后活跃 {time}",
       "end": "结束会话",

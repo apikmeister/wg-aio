@@ -1584,6 +1584,7 @@
       "lead": "Every browser signed in to WG Admin as you.",
       "this": "This session",
       "unknownDevice": "Unknown device",
+      "device": "{browser} on {os}",
       "signedInAt": "Signed in {time}",
       "lastActive": "Last active {time}",
       "end": "End session",

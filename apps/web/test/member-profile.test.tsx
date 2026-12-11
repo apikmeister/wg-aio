@@ -135,6 +135,7 @@ describe("the Member Profile", () => {
     renderInApp(<MemberProfileScreen />, "zh-CN");
     expect(await screen.findByRole("list", { name: "活跃会话" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "个人资料" })).toBeTruthy();
+    expect(screen.getByText("Android 上的 Chrome")).toBeTruthy();
   });
 });
 
@@ -418,7 +419,7 @@ describe("sessions", () => {
     const rows = within(await loaded()).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByText("This session")).toBeTruthy();
-    expect(within(rows[0]!).getByText(PHONE_UA)).toBeTruthy();
+    expect(within(rows[0]!).getByText("Chrome on Android")).toBeTruthy();
     expect(within(rows[1]!).getByText("Unknown device")).toBeTruthy();
     expect(screen.getByText("Every browser signed in to WG Club as you.")).toBeTruthy();
   });

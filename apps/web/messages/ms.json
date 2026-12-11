@@ -1585,6 +1585,7 @@
       "lead": "Setiap pelayar yang log masuk ke WG Admin sebagai anda.",
       "this": "Sesi ini",
       "unknownDevice": "Peranti tidak diketahui",
+      "device": "{browser} di {os}",
       "signedInAt": "Log masuk {time}",
       "lastActive": "Aktif terakhir {time}",
       "end": "Tamatkan sesi",

@@ -9,6 +9,7 @@ import { ScreenProblem } from "@/components/problem-state";
 import { useSignedOut } from "@/components/sign-out-button";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { deviceName } from "@/lib/device-name";
 import type { SignedInSite } from "@/lib/site";
 import type { LoginSession } from "./queries";
 
@@ -63,7 +64,9 @@ export function Sessions({
           >
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium break-all">{s.device ?? t("unknownDevice")}</span>
+                <span className="text-sm font-medium break-words">
+                  {deviceName(s.device, (browser, os) => t("device", { browser, os })) ?? t("unknownDevice")}
+                </span>
                 {s.current && (
                   <Chip size="sm" variant="soft" color="accent">
                     {t("this")}
