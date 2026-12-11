@@ -6563,7 +6563,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Branch does no PPF or window film */
+                /** @description The Branch does no PPF or window film, or the Service isn't priced by Quotation or offered there */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -15516,6 +15516,13 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             coverage: string;
+            /** @description The Service it's for; null on requests made before one was picked */
+            service: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: components["schemas"]["LocalText"];
+            } | null;
             /** Format: date-time */
             createdAt: string;
             customer: {
@@ -16600,6 +16607,13 @@ export interface components {
             /** Format: uuid */
             vehicleId: string;
             coverage: string;
+            /** @description The Service it's for; null on requests made before one was picked */
+            service: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: components["schemas"]["LocalText"];
+            } | null;
             /** Format: date-time */
             createdAt: string;
             quotation: components["schemas"]["QuotationSummary"];
@@ -16609,6 +16623,11 @@ export interface components {
             branchId: string;
             /** Format: uuid */
             vehicleId: string;
+            /**
+             * Format: uuid
+             * @description The PPF or window film Service it's for, priced by Quotation and offered at the Branch
+             */
+            serviceId?: string;
             coverage: string;
         };
         ClubQuotationRequestList: {

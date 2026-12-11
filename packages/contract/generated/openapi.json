@@ -2414,6 +2414,31 @@
           "coverage": {
             "type": "string"
           },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/LocalText"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The Service it's for; null on requests made before one was picked"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2502,6 +2527,7 @@
           "status",
           "branchId",
           "coverage",
+          "service",
           "createdAt",
           "customer",
           "vehicle",
@@ -6595,6 +6621,31 @@
           "coverage": {
             "type": "string"
           },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/LocalText"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The Service it's for; null on requests made before one was picked"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6609,6 +6660,7 @@
           "branchId",
           "vehicleId",
           "coverage",
+          "service",
           "createdAt",
           "quotation"
         ],
@@ -6624,6 +6676,11 @@
           "vehicleId": {
             "type": "string",
             "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The PPF or window film Service it's for, priced by Quotation and offered at the Branch"
           },
           "coverage": {
             "type": "string",
@@ -22098,7 +22155,7 @@
             }
           },
           "422": {
-            "description": "The Branch does no PPF or window film",
+            "description": "The Branch does no PPF or window film, or the Service isn't priced by Quotation or offered there",
             "content": {
               "application/problem+json": {
                 "schema": {
