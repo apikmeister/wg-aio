@@ -212,9 +212,8 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     ).toBeTruthy();
   });
 
-  it("leads a confirmed Booking due today with Check in, and keeps Cancel quiet", async () => {
-    const today = { ...insideCutoff, start: myt("2026-12-12", "10:00"), readyAt: myt("2026-12-12", "20:30") };
-    detail(today);
+  it("leads with Check in when the server says it can be checked in, and keeps Cancel quiet", async () => {
+    detail({ ...insideCutoff, canCheckIn: true });
     await open();
 
     const checkIn = await screen.findByRole("link", { name: "Check in" });
@@ -229,7 +228,7 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
   it("finds a car with no plate at Check-in by the Customer's phone", async () => {
     detail({
       ...insideCutoff,
-      start: myt("2026-12-12", "10:00"),
+      canCheckIn: true,
       vehicle: { id: CIVIC, plate: null, make: "Honda", model: "Civic FE", sizeClass: "M" },
     });
     await open();
@@ -238,7 +237,8 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     );
   });
 
-  it("offers no Check in for another day, or once it isn't confirmed", async () => {
+  it("offers no Check in when the server says no, even for a confirmed Booking today", async () => {
+    detail({ ...insideCutoff, start: myt("2026-12-12", "10:00"), canCheckIn: false });
     await open();
     expect(screen.queryByRole("link", { name: "Check in" })).toBeNull();
   });

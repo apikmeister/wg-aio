@@ -123,12 +123,17 @@ export function moveFocus(rows: FocusRow[], from: string, key: string): string |
 
 export const isToday = (board: Board) => mytDay(board.now) === board.date;
 
-// Check-in opened on one car: by its plate, or by its Customer's phone when it has none
-export function checkInPath(branchId: string, car: { plate: string | null; phone?: string | null }) {
+type CheckInFor = { job: string } | { branchId: string; plate: string | null; phone?: string | null };
+
+// Check-in opened on one car: its Job to finish, or its Booking found by plate, or by phone when it has none
+export function checkInPath(car: CheckInFor) {
   const q = new URLSearchParams();
-  if (car.plate) q.set("plate", car.plate);
-  else if (car.phone) q.set("phone", car.phone);
-  q.set("branch", branchId);
+  if ("job" in car) q.set("job", car.job);
+  else {
+    if (car.plate) q.set("plate", car.plate);
+    else if (car.phone) q.set("phone", car.phone);
+    q.set("branch", car.branchId);
+  }
   return `/check-in?${q}`;
 }
 

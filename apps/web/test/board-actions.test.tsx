@@ -27,6 +27,7 @@ const booking = (from: string, to: string, v: ReturnType<typeof vehicle>, over: 
   clash: false,
   status: "confirmed",
   suggestedMove: null as { bayId: string; start: string } | null,
+  canCheckIn: false,
   ...over,
 });
 
@@ -248,6 +249,7 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.f1.id, "F1", "13:30", "17:00"));
     fireEvent.click(within(alert).getByRole("button", { name: "Move to F1 at 13:30" }));
     expect((await notice()).textContent).toContain("to F1, 13:30–17:00");
+    expect(within(await notice()).queryByRole("button", { name: "Undo" })).toBeNull();
     expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[1]!.body).toEqual({
       bayId: s.f1.id,
       start: offered[0],
@@ -277,6 +279,7 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
     fireEvent.click(within(form).getByRole("button", { name: "Move" }));
 
     expect((await notice()).textContent).toContain("to G2, 14:00–17:30");
+    expect(within(await notice()).getByRole("button", { name: "Undo" })).toBeTruthy();
     expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[0]!.body).toEqual({
       bayId: s.g2.id,
       start: at("14:00"),
@@ -436,13 +439,15 @@ describe("a clash", { timeout: 20_000 }, () => {
     fireEvent.click(within(clashes).getByRole("button", { name: "Move to F1 at 13:00" }));
 
     expect((await notice()).textContent).toContain("Moved Mazda CX-5 VCX 5520 to F1, 13:00–16:30.");
+    // undoing the fix would put it back on the clash
+    expect(within(await notice()).queryByRole("button", { name: "Undo" })).toBeNull();
     expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[0]!.body).toEqual({
       bayId: s.f1.id,
       start: at("13:00"),
     });
   });
 
-  it("keeps the suggested move in the sheet while the Move form is folded away", async () => {
+  it("keeps the suggested move in the sheet while the Move form is folded away, with no Undo", async () => {
     const s = story();
     const cx5 = { ...s.cx5, clash: true, suggestedMove: { bayId: s.f1.id, start: at("13:00") } };
     show(boardOf([s.w2, { ...s.g1, items: [s.axia, cx5] }, s.g2, s.f1], s.queue));
@@ -453,6 +458,7 @@ describe("a clash", { timeout: 20_000 }, () => {
     expect(within(sheet).queryByRole("form", { name: "Move" })).toBeNull();
     fireEvent.click(within(sheet).getByRole("button", { name: "Move to F1 at 13:00" }));
     expect((await notice()).textContent).toContain("Moved Mazda CX-5 VCX 5520 to F1, 13:00–16:30.");
+    expect(within(await notice()).queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("says there's nowhere to go yet when the server has no suggestion", async () => {
@@ -594,9 +600,10 @@ async function closeSheet(sheet: HTMLElement) {
 }
 
 describe("the sheet's next step", { timeout: 20_000 }, () => {
-  it("checks in a confirmed Booking due today, with its plate already searched", async () => {
+  it("checks in a Booking the server says can be checked in, with its plate already searched", async () => {
     const s = story();
-    show(boardOf(s.bays, s.queue));
+    const cx5 = { ...s.cx5, canCheckIn: true };
+    show(boardOf([s.w2, { ...s.g1, items: [s.axia, cx5] }, s.g2, s.f1], s.queue));
     renderBoard();
 
     const sheet = await openSheet("VCX 5520");
@@ -607,10 +614,10 @@ describe("the sheet's next step", { timeout: 20_000 }, () => {
     expect(within(sheet).getByRole("link", { name: "Open Booking" }).className).not.toMatch(/button--primary/);
   });
 
-  it("opens the Booking instead when it isn't due today or isn't confirmed", async () => {
+  it("opens the Booking instead when the server says it can't be checked in, even confirmed and today", async () => {
     const s = story();
-    show(boardOf(s.bays, s.queue, { date: "2026-12-13" }));
-    renderInApp(<BoardScreen date="2026-12-13" />);
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
     let sheet = await openSheet("VCX 5520");
     expect(primary(sheet)).toEqual({ name: "Open Booking", href: `/bookings/${s.cx5.id}` });
     expect(within(sheet).queryByRole("link", { name: "Check in" })).toBeNull();

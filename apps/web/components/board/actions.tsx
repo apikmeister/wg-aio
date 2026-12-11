@@ -33,7 +33,7 @@ function useActions(board: Board) {
   const range = (r: { start: string; end: string }) => `${clock(r.start, locale)}–${clock(r.end, locale)}`;
   const common = { onMutate: () => setNotice(null), onSettled: () => void refresh() };
 
-  // where the Booking sits on the board now, so the move can be undone
+  // where the Booking sits now, for Undo; never after a clash fix, which would bring the clash back
   const placeOf = (m: Move): Move | null => {
     for (const b of board.bays) {
       const item = b.items.find((i) => i.id === m.bookingId);
@@ -119,7 +119,7 @@ function useActions(board: Board) {
     busy,
     notice,
     dismiss: () => setNotice(null),
-    move: (m: Move) => move.mutate({ to: m, from: placeOf(m) }),
+    move: (m: Move, { undoable = false } = {}) => move.mutate({ to: m, from: undoable ? placeOf(m) : null }),
     moveBack: (m: Move) => move.mutate({ to: m, from: null }),
     extend: (e: Extend) => extend.mutate(e),
     undo: (u: { bookingId: string; label: string }) => undo.mutate(u),

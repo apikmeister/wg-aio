@@ -78,7 +78,7 @@ function DropSlot({ board, bay, minutes, left, width }: SlotProps) {
       const bookingId = await item.getText(BOOKING_TYPE);
       const label = dragging?.bookingId === bookingId ? dragging.label : "";
       setDragging(null);
-      actions.move({ bookingId, label, bayId: bay.id, start: startAt(board.date, minutes) });
+      actions.move({ bookingId, label, bayId: bay.id, start: startAt(board.date, minutes) }, { undoable: true });
     },
   });
   const time = formatMyt(isoAt(board.date, minutes), locale, "time");

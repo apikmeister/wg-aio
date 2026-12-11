@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
 import { BayRadios } from "@/components/board/bay-radios";
 import { ExtendSteps } from "@/components/board/extend-steps";
-import { checkInPath, isToday, openStarts } from "@/lib/board";
+import { checkInPath, openStarts } from "@/lib/board";
 import type { Board, BoardBay, BoardItem } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { STEP_MIN } from "@/lib/jobs";
@@ -79,18 +79,18 @@ type Step = {
 };
 
 // the first is what the item needs next; reschedule, cancel and the payments live on its own page
-function NextSteps({ board, item }: Props) {
+function NextSteps({ item }: Props) {
   const { branchId } = useContext(SheetContext);
   const steps: Step[] = [];
   if (item.kind === "booking") {
-    if (item.status === "confirmed" && isToday(board)) {
+    if (item.canCheckIn) {
       // the board's phones are masked, so a car with no plate is found from Check-in's own list
-      steps.push({ label: "checkIn", href: checkInPath(branchId, item.vehicle), page: true });
+      steps.push({ label: "checkIn", href: checkInPath({ branchId, plate: item.vehicle.plate }), page: true });
     }
     steps.push({ label: "openBooking", href: `/bookings/${item.id}` });
   } else {
     if (item.status === "checked_in")
-      steps.push({ label: "finishCheckIn", href: `/check-in?job=${item.id}`, page: true });
+      steps.push({ label: "finishCheckIn", href: checkInPath({ job: item.id }), page: true });
     if (item.status === "ready") steps.push({ label: "checkout", href: `/jobs/${item.id}/checkout` });
     steps.push({ label: "openJob", href: `/jobs/${item.id}` });
   }
@@ -180,7 +180,7 @@ function MoveForm({ board, bay, item, onDone, id }: Props & { id: string }) {
       label={t("move")}
       onSubmit={() => {
         if (!start) return;
-        actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start });
+        actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start }, { undoable: true });
         onDone();
       }}
     >
