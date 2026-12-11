@@ -12325,6 +12325,39 @@
               "url"
             ],
             "additionalProperties": false
+          },
+          "showroom": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The selling Company, Wheelersgate Automotives"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Sales, for Call and WhatsApp"
+              },
+              "address": {
+                "$ref": "#/components/schemas/Translated"
+              },
+              "mapUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "address",
+              "mapUrl"
+            ],
+            "additionalProperties": false,
+            "description": "Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address"
           }
         },
         "required": [
@@ -12336,7 +12369,8 @@
           "body",
           "colour",
           "transmission",
-          "photo"
+          "photo",
+          "showroom"
         ],
         "additionalProperties": false
       },

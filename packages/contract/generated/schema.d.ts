@@ -18044,6 +18044,15 @@ export interface components {
                 id: string;
                 url: string;
             } | null;
+            /** @description Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address */
+            showroom: {
+                /** @description The selling Company, Wheelersgate Automotives */
+                name: string;
+                /** @description Sales, for Call and WhatsApp */
+                phone: string;
+                address: components["schemas"]["Translated"];
+                mapUrl: string | null;
+            } | null;
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];

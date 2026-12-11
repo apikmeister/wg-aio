@@ -114,9 +114,41 @@ type PublicListing = {
   colour: string | null;
   transmission: string;
   photo: { id: string; url: string } | null;
+  showroom: { name: string; phone: string; address: { en: string }; mapUrl: string | null } | null;
 };
 
 const publicListings = async () => (await read<{ listings: PublicListing[] }>("/api/public/listings")).listings;
+
+// the Kota Damansara Branch's address, which the showroom shares
+const KD_ADDRESS = "No. 2, Jalan PJU 3/43, Sunway Damansara Technology Park, 47810 Petaling Jaya";
+const SHOWROOM = {
+  name: "Wheelersgate Automotives",
+  phone: "+601100000404",
+  address: { en: KD_ADDRESS, ms: KD_ADDRESS, "zh-CN": KD_ADDRESS },
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KD_ADDRESS)}`,
+};
+
+describe("the showroom on a public Listing", () => {
+  it("gives every car the sales number and the showroom's address and map from the Wheelersgate record", async () => {
+    const listings = await publicListings();
+    expect(listings.length).toBeGreaterThan(0);
+    expect(listings.every((l) => JSON.stringify(l.showroom) === JSON.stringify(SHOWROOM))).toBe(true);
+    expect((await read<PublicListing>(`/api/public/listings/${listings[0]!.id}`)).showroom).toEqual(SHOWROOM);
+
+    await pg.owner.query("UPDATE company SET phone = '+601100000405', map_url = NULL WHERE code = 'wg_automotives'");
+    try {
+      expect((await publicListings())[0]!.showroom).toEqual({ ...SHOWROOM, phone: "+601100000405", mapUrl: null });
+      // half a contact is no contact
+      await pg.owner.query("UPDATE company SET phone = NULL WHERE code = 'wg_automotives'");
+      expect((await publicListings())[0]!.showroom).toBeNull();
+    } finally {
+      await pg.owner.query("UPDATE company SET phone = $1, map_url = $2 WHERE code = 'wg_automotives'", [
+        SHOWROOM.phone,
+        SHOWROOM.mapUrl,
+      ]);
+    }
+  });
+});
 
 describe("GET /api/public/listings", () => {
   it("shows the cars for sale, Available first, with what the drawer needs and no draft", async () => {
@@ -152,6 +184,7 @@ describe("GET /api/public/listings", () => {
       colour: "Polar White",
       transmission: "Automatic",
       photo: null,
+      showroom: SHOWROOM,
     });
 
     expect((await t.get("root", `/api/public/listings/${draft.id}`, { cookie: access.root })).status).toBe(404);
