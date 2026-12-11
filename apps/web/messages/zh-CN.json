@@ -1978,6 +1978,9 @@
       "descriptionMs": "描述（马来文，可选）",
       "descriptionZh": "描述（中文，可选）",
       "edit": "编辑",
+      "more": "更多",
+      "status": "状态",
+      "all": "全部",
       "moves": {
         "available": "上架出售",
         "reserved": "预订",

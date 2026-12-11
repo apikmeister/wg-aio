@@ -1982,6 +1982,9 @@
       "descriptionMs": "Keterangan (BM, pilihan)",
       "descriptionZh": "Keterangan (中文, pilihan)",
       "edit": "Sunting",
+      "more": "Lagi",
+      "status": "Status",
+      "all": "Semua",
       "moves": {
         "available": "Letak untuk dijual",
         "reserved": "Tempah",

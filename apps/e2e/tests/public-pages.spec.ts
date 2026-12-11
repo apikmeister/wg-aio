@@ -74,7 +74,8 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
 
   // Sales takes the Camry off the site, and its page goes with it
   const sales = await signInStaff(browser, "Marcus", "/showroom/listings");
-  await listing(sales, CAMRY).getByRole("button", { name: "Take off the site" }).click();
+  await listing(sales, CAMRY).getByRole("button", { name: "More" }).click();
+  await sales.getByRole("menuitem", { name: "Take off the site" }).click();
   await expect(listing(sales, CAMRY)).toContainText("Draft");
   await sales.context().close();
 

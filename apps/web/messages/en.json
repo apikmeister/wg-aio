@@ -1981,6 +1981,9 @@
       "descriptionMs": "Description (BM, optional)",
       "descriptionZh": "Description (中文, optional)",
       "edit": "Edit",
+      "more": "More",
+      "status": "Status",
+      "all": "All",
       "moves": {
         "available": "Put on sale",
         "reserved": "Reserve",
