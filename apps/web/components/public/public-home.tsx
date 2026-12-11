@@ -6,14 +6,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { BranchesSection } from "@/components/public/branches";
 import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
+import type { EstimateLine } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
-import { PriceBay } from "@/components/public/price-bay";
+import { PriceBay, useTileName } from "@/components/public/price-bay";
 import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
-import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { NO_CHOICE, chosenCodes, handoffHref, listTotal, priceOf } from "@/lib/public-site";
+import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
 export function PublicHome({
@@ -30,53 +30,78 @@ export function PublicHome({
   clock: Loaded<ClockNow>;
 }) {
   const t = useTranslations("public.prices");
+  const tileName = useTileName();
   const locale = useLocale();
-  const [size, setSize] = useState<SizeClass>("M");
+  // prices show for Medium until the visitor picks a size, but only a picked size goes to WG Club
+  const [picked, setPicked] = useState<SizeClass | null>(null);
+  const size = picked ?? "M";
+  const shownSize = { name: t(`sizes.${size}.name`), picked: picked !== null };
   const [choice, setChoice] = useState<Choice>(NO_CHOICE);
-  const [handoff, setHandoff] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // set when a film Service's "Get a quote" opened the dialog, rather than Book
+  const [quotationFor, setQuotationFor] = useState<string | null>(null);
+  const openHandoff = (quotation: string | null) => {
+    setQuotationFor(quotation);
+    setDialogOpen(true);
+  };
 
   const services = catalogue.data?.services ?? [];
-  const codes = chosenCodes(services, choice, size);
-  const lines = codes.map((code) => ({
-    code,
-    name: localName(services.find((s) => s.code === code)!.name, locale),
-    priceSen: priceOf(services, code, size)!,
+  const quotationName = quotationFor && serviceName(services, quotationFor, locale);
+  const tiles = pickedTiles(services, choice, size);
+  const codes = tiles.flatMap((tile) => tile.codes);
+  const lines: EstimateLine[] = tiles.map((tile) => ({
+    key: tile.id,
+    name: tileName(tile),
+    services: tile.codes.map((code) => serviceName(services, code, locale) ?? code).join(" + "),
+    priceSen: listTotal(services, tile.codes, size),
   }));
   const totalSen = listTotal(services, codes, size);
+  const remove = (key: string) => {
+    const tile = tiles.find((p) => p.id === key);
+    if (tile) setChoice(withoutTile(choice, tile));
+  };
 
   return (
-    <div id="top" className={`flex flex-1 flex-col ${codes.length > 0 ? "pb-32" : ""}`}>
-      <SiteHeader onClub={() => setHandoff(true)} />
+    <div id="top" className="flex flex-1 flex-col">
+      <SiteHeader onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
         <Hero />
         <PriceBay
           catalogue={catalogue}
           size={size}
-          onSize={setSize}
+          picked={picked}
+          onSize={setPicked}
           choice={choice}
           onChoice={setChoice}
-          quoteHref={new URL("/quotes/new", clubOrigin).toString()}
-          onClub={() => setHandoff(true)}
+          onQuotation={openHandoff}
+          onClub={() => openHandoff(null)}
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
         <Contact branches={branches} />
       </main>
       {codes.length > 0 && (
-        <EstimateTray size={size} lines={lines} totalSen={totalSen} onBook={() => setHandoff(true)} />
+        <EstimateTray
+          size={shownSize}
+          lines={lines}
+          totalSen={totalSen}
+          onRemove={remove}
+          onBook={() => openHandoff(null)}
+        />
       )}
       <HandoffDialog
-        isOpen={handoff}
-        onClose={() => setHandoff(false)}
-        href={handoffHref(clubOrigin, size, codes)}
+        isOpen={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        href={handoffHref(
+          clubOrigin,
+          quotationFor && quotationName ? { quotation: quotationFor } : { size: picked, codes },
+        )}
         carried={
-          codes.length > 0
-            ? {
-                size: t(`sizes.${size}.name`),
-                services: lines.map((l) => l.name),
-                estimate: formatPrice(totalSen, locale),
-              }
-            : null
+          quotationFor && quotationName
+            ? { kind: "quotation", service: quotationName }
+            : codes.length > 0
+              ? { kind: "booking", size: shownSize, lines, estimate: formatPrice(totalSen, locale) }
+              : null
         }
       />
     </div>

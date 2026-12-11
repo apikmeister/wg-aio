@@ -22,18 +22,39 @@ import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { FIXES, INSIDE, LADDER, extraOffered, listTotal, priceOf, stepOffered } from "@/lib/public-site";
-import type { CatalogueService, Choice, Extra, Loaded, Polish, PublicCatalogue, Step } from "@/lib/public-site";
+import { FIXES, INSIDE, LADDER, extraOffered, listTotal, polishOf, priceOf, stepOffered } from "@/lib/public-site";
+import type {
+  CatalogueService,
+  Choice,
+  Extra,
+  Loaded,
+  Polish,
+  PublicCatalogue,
+  Step,
+  TilePick,
+} from "@/lib/public-site";
 
 type Props = {
   catalogue: Loaded<PublicCatalogue>;
   size: SizeClass;
+  picked: SizeClass | null;
   onSize: (size: SizeClass) => void;
   choice: Choice;
   onChoice: (choice: Choice) => void;
-  quoteHref: string;
+  onQuotation: (code: string) => void;
   onClub: () => void;
 };
+
+// a picked tile by the name it has on the site, with its swirl level when it has one
+export function useTileName() {
+  const t = useTranslations("public.prices");
+  return (tile: TilePick) => {
+    if (tile.kind === "extra") return t(`extras.${tile.id}`);
+    const step = t(`steps.${tile.id}.name`);
+    if (!tile.polish) return step;
+    return t("withSwirls", { step, swirls: t(tile.polish === "fine_polish" ? "deep" : "light") });
+  };
+}
 
 // the second dark moment: the price "bay", dark in both modes
 export function PriceBay(props: Props) {
@@ -70,23 +91,26 @@ export function PriceBay(props: Props) {
 function Menu({
   services,
   size,
+  picked,
   onSize,
   choice,
   onChoice,
-  quoteHref,
+  onQuotation,
   onClub,
 }: Props & { services: CatalogueService[] }) {
   const t = useTranslations("public.prices");
   const toggleStep = (step: Step) => onChoice({ ...choice, step: choice.step === step.id ? null : step.id });
-  const setExtras = (group: readonly Extra[], picked: string[]) =>
+  const pickStep = (step: Step, polish = polishOf(choice, step.id)) =>
+    onChoice({ ...choice, step: step.id, polish: { ...choice.polish, [step.id]: polish } });
+  const setExtras = (group: readonly Extra[], ticked: string[]) =>
     onChoice({
       ...choice,
-      extras: [...choice.extras.filter((e) => !group.includes(e)), ...group.filter((e) => picked.includes(e))],
+      extras: [...choice.extras.filter((e) => !group.includes(e)), ...group.filter((e) => ticked.includes(e))],
     });
 
   return (
     <>
-      <SizeTiles size={size} onSize={onSize} />
+      <SizeTiles picked={picked} onSize={onSize} />
 
       <Block title={t("outside")} hint={t("pickOne")}>
         <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0">
@@ -94,11 +118,11 @@ function Menu({
             <LadderStep
               key={step.id}
               step={step}
-              amount={listTotal(services, step.codes(choice.polish), size)}
-              polish={choice.polish}
+              amount={listTotal(services, step.codes(polishOf(choice, step.id)), size)}
+              polish={polishOf(choice, step.id)}
               chosen={choice.step === step.id}
-              onPick={() => toggleStep(step)}
-              onPolish={(polish) => onChoice({ ...choice, polish })}
+              onToggle={() => toggleStep(step)}
+              onPick={(polish) => pickStep(step, polish)}
             />
           ))}
         </div>
@@ -115,12 +139,12 @@ function Menu({
           services={services}
           size={size}
           value={choice.extras}
-          onChange={(picked) => setExtras(group as readonly Extra[], picked)}
+          onChange={(ticked) => setExtras(group as readonly Extra[], ticked)}
         />
       ))}
 
-      <FilmBlock services={services} href={quoteHref} />
-      <FullList services={services} size={size} />
+      <FilmBlock services={services} onQuotation={onQuotation} />
+      <FullList services={services} size={size} picked={picked} />
 
       <div className="mt-10 grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {(["inspect", "recommend", "detail"] as const).map((key) => (
@@ -169,20 +193,22 @@ function Block({
   );
 }
 
-function SizeTiles({ size, onSize }: { size: SizeClass; onSize: (size: SizeClass) => void }) {
+function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size: SizeClass) => void }) {
   const t = useTranslations("public.prices");
   return (
     <RadioGroup
+      id="size"
       aria-label={t("size")}
       orientation="horizontal"
-      value={size}
+      value={picked}
       onChange={(value) => onSize(value as SizeClass)}
-      className="grid grid-cols-2 gap-3 md:grid-cols-4"
+      className="grid scroll-mt-24 grid-cols-2 gap-3 md:grid-cols-4"
     >
       {SIZE_CLASSES.map((s) => (
         <Radio
           key={s}
           value={s}
+          onPress={() => onSize(s)}
           className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border p-3 transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07] md:p-4"
         >
           <Plate size="lg" decorative>
@@ -203,15 +229,15 @@ function LadderStep({
   amount,
   polish,
   chosen,
+  onToggle,
   onPick,
-  onPolish,
 }: {
   step: Step;
   amount: number;
   polish: Polish;
   chosen: boolean;
-  onPick: () => void;
-  onPolish: (polish: Polish) => void;
+  onToggle: () => void;
+  onPick: (polish?: Polish) => void;
 }) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
@@ -219,11 +245,15 @@ function LadderStep({
   const priceId = useId();
   const name = t(`steps.${step.id}.name`);
   return (
+    // the whole card is the target; Choose is there for the keyboard
     <div
       role="group"
       aria-labelledby={id}
-      className={`flex w-[78%] shrink-0 snap-start flex-col rounded-2xl border p-5 transition-colors sm:w-[46%] md:w-auto ${
-        chosen ? "border-accent bg-white/[0.07]" : "border-border"
+      onClick={(e) => {
+        if (!(e.target as Element).closest("button")) onPick();
+      }}
+      className={`flex w-[78%] shrink-0 cursor-pointer snap-start flex-col rounded-2xl border p-5 transition-colors sm:w-[46%] md:w-auto ${
+        chosen ? "border-accent bg-white/[0.07]" : "border-border hover:bg-white/[0.04]"
       }`}
     >
       <h4 id={id} className="text-sm font-medium">
@@ -249,26 +279,32 @@ function LadderStep({
         ))}
       </ul>
       {step.swirls && (
-        <ToggleButtonGroup
-          aria-label={t("swirls", { step: name })}
-          selectionMode="single"
-          disallowEmptySelection
-          fullWidth
-          size="sm"
-          className="mb-5"
-          selectedKeys={[polish]}
-          onSelectionChange={(keys) => {
-            const [picked] = keys;
-            if (picked === "basic_polish" || picked === "fine_polish") onPolish(picked);
-          }}
-        >
-          <ToggleButton id="basic_polish">{t("light")}</ToggleButton>
-          <ToggleButton id="fine_polish">{t("deep")}</ToggleButton>
-        </ToggleButtonGroup>
+        <div className="mb-5 flex flex-col gap-2">
+          <ToggleButtonGroup
+            aria-label={t("swirls", { step: name })}
+            selectionMode="single"
+            disallowEmptySelection
+            fullWidth
+            size="sm"
+            selectedKeys={[polish]}
+            onSelectionChange={(keys) => {
+              const [picked] = keys;
+              if (picked === "basic_polish" || picked === "fine_polish") onPick(picked);
+            }}
+          >
+            <ToggleButton id="basic_polish" onPress={() => onPick("basic_polish")}>
+              {t("light")}
+            </ToggleButton>
+            <ToggleButton id="fine_polish" onPress={() => onPick("fine_polish")}>
+              {t("deep")}
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <p className="text-xs text-muted">{t("notSure")}</p>
+        </div>
       )}
       <ToggleButton
         isSelected={chosen}
-        onChange={onPick}
+        onChange={onToggle}
         aria-describedby={priceId}
         className="mt-auto h-11 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
       >
@@ -321,7 +357,7 @@ function ExtrasBlock({
   );
 }
 
-function FilmBlock({ services, href }: { services: CatalogueService[]; href: string }) {
+function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; onQuotation: (code: string) => void }) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const quoted = services.filter((s) => s.pricing === "quotation");
@@ -331,9 +367,10 @@ function FilmBlock({ services, href }: { services: CatalogueService[]; href: str
       <ul className="border-t border-border">
         {quoted.map((s) => (
           <li key={s.id}>
-            <a
-              href={href}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-sm transition-colors hover:bg-white/[0.03]"
+            <button
+              type="button"
+              onClick={() => onQuotation(s.code)}
+              className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-left text-sm transition-colors hover:bg-white/[0.03]"
             >
               <span className="min-w-0 flex-1 font-medium">{localName(s.name, locale)}</span>
               {typeof s.fromSen === "number" && (
@@ -342,7 +379,7 @@ function FilmBlock({ services, href }: { services: CatalogueService[]; href: str
                 </span>
               )}
               <span className="font-medium underline underline-offset-4">{t("getQuote")}</span>
-            </a>
+            </button>
           </li>
         ))}
       </ul>
@@ -351,7 +388,15 @@ function FilmBlock({ services, href }: { services: CatalogueService[]; href: str
 }
 
 // for comparers: every Service at every size, the chosen size lit
-function FullList({ services, size }: { services: CatalogueService[]; size: SizeClass }) {
+function FullList({
+  services,
+  size,
+  picked,
+}: {
+  services: CatalogueService[];
+  size: SizeClass;
+  picked: SizeClass | null;
+}) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const listed = services.filter((s) => s.pricing === "size_class");
@@ -379,7 +424,7 @@ function FullList({ services, size }: { services: CatalogueService[]; size: Size
                     className={`w-24 border-t-2 pt-3 pr-3 pb-3 text-right font-normal ${s === size ? "border-accent" : "border-transparent"} ${lit(s)}`}
                   >
                     <Plate>{s}</Plate>
-                    {s === size && <span className="sr-only"> {t("yourSize")}</span>}
+                    {s === picked && <span className="sr-only"> {t("yourSize")}</span>}
                   </th>
                 ))}
               </tr>

@@ -21,11 +21,13 @@ import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
+import { usePublicCatalogue } from "@/lib/catalogue";
 import { DETAILING_COMPANY, HOME_KEY, isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
 import type { Handoff, SearchParams } from "@/lib/handoff";
+import { serviceName } from "@/lib/public-site";
 
 export function NewBooking({ search }: { search: SearchParams }) {
   const t = useTranslations("club");
@@ -371,14 +373,8 @@ function AddOnNeeds({
 function NotOffered({ codes, branch }: { codes: string[]; branch: ClubBranch }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
-  const catalogue = useQuery({
-    queryKey: ["public", "catalogue"],
-    queryFn: () => dataOrThrow(api.GET("/api/public/catalogue")),
-  });
-  const names = codes.map((code) => {
-    const found = catalogue.data?.services.find((s) => s.code === code);
-    return found ? localName(found.name, locale) : code;
-  });
+  const catalogue = usePublicCatalogue();
+  const names = codes.map((code) => serviceName(catalogue.data?.services, code, locale) ?? code);
   return (
     <Alert status="warning">
       <Alert.Indicator />

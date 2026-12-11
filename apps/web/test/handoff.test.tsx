@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NewBooking } from "@/components/club/booking/new-booking";
+import { handoffHref } from "@/lib/public-site";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import {
   BRANCHES,
@@ -73,6 +74,29 @@ const TAMPERED = {
   deposit: "0",
   depositSen: "0",
 };
+
+const CLUB = "http://club.localhost:3000";
+
+describe("the link the public site hands off with", () => {
+  it("leaves the size out until the visitor has touched the size tiles", () => {
+    expect(handoffHref(CLUB, { size: null, codes: ["premium_car_wash", "hydro_sealant"] })).toBe(
+      "http://club.localhost:3000/book?services=premium_car_wash%2Chydro_sealant",
+    );
+    expect(handoffHref(CLUB, { size: null, codes: [] })).toBe("http://club.localhost:3000/book");
+  });
+
+  it("carries a size the visitor picked", () => {
+    expect(handoffHref(CLUB, { size: "L", codes: ["fine_polish"] })).toBe(
+      "http://club.localhost:3000/book?size=L&services=fine_polish",
+    );
+  });
+
+  it("asks for a Quotation on the Service the visitor wanted, with nothing else", () => {
+    expect(handoffHref(CLUB, { quotation: "partial_ppf" })).toBe(
+      "http://club.localhost:3000/quotes/new?service=partial_ppf",
+    );
+  });
+});
 
 describe("the hand-off from the public site", () => {
   it("preselects the car by size, the Branch by code and the Services by code", async () => {

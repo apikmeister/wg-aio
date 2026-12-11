@@ -408,6 +408,15 @@
       "filmOnly": "只有设有贴膜车位的分店提供 PPF 和车窗膜。",
       "coverage": "想要的贴膜范围",
       "coverageHint": "例如：全车 PPF，或全车车窗膜。",
+      "service": "服务",
+      "fill": "点选填写",
+      "coverageFor": "{service} · {coverage}",
+      "options": {
+        "partial_ppf": ["引擎盖和前保险杠", "整个车头，含叶子板和后视镜", "门边和门把手凹位"],
+        "full_ppf": ["全车漆面，亮面", "全车漆面，哑光"],
+        "headlight_mirror_ppf": ["大灯和后视镜", "仅大灯", "仅后视镜"],
+        "window_film": ["全部车窗和前挡风玻璃", "侧窗和后窗", "仅前挡风玻璃"]
+      },
       "photos": "照片",
       "addPhotos": "添加照片",
       "photosHint": "JPEG、PNG 或 WebP，每张不超过 8 MB。引擎盖、车身侧面和任何划痕的照片都有帮助。",
@@ -684,7 +693,15 @@
     "password": "密码",
     "identifier": "邮箱或手机号码",
     "submit": "登录",
-    "working": "正在登录…"
+    "working": "正在登录…",
+    "waiting": {
+      "title": "等着您",
+      "size": "车型：{size}",
+      "booking": "登录后，预约会带着这些选择打开。",
+      "bookingEmpty": "登录后，接着就是预约。",
+      "quotation": "登录后，报价申请会带着这项选择打开。",
+      "quotationEmpty": "登录后，接着就是报价申请。"
+    }
   },
   "installHint": {
     "title": "将 {app} 添加到主屏幕",
@@ -2337,6 +2354,8 @@
       "swirls": "{step}的漩涡纹程度",
       "light": "轻微漩涡纹",
       "deep": "严重漩涡纹",
+      "notSure": "不确定？我们到店检查时会看。",
+      "withSwirls": "{step} · {swirls}",
       "inside": "车内",
       "fix": "解决问题",
       "extras": {
@@ -2366,14 +2385,24 @@
     },
     "tray": {
       "label": "估价",
-      "count": "估价 · {count} 项服务",
+      "count": "估价 · {count} 项",
       "confirmed": "到店检查时确认",
-      "book": "在 WG Club 预约"
+      "book": "在 WG Club 预约",
+      "size": "车型：<plate>{size}</plate>",
+      "sizeNotPicked": "车型：尚未选择 · 显示的是{size}的价格",
+      "change": "更改",
+      "changeSize": "更改车型",
+      "remove": "移除{name}"
     },
     "handoff": {
       "title": "在 WG Club 继续",
       "body": "WG Club 是 WG Detailing 的免费会员应用，在这里选择分行和时间，每次到店都能赚积分。",
+      "next": "下一步：用手机号码登录。一个验证码同时完成注册，您的选择会一起带过去。",
+      "nextEmpty": "下一步：用手机号码登录。一个验证码同时完成注册。",
       "carried": "已带入 · {size}",
+      "carriedNoSize": "已带入 · 尚未选择车型",
+      "carriedQuotation": "已带入 · 报价申请",
+      "quotationPriced": "分行会根据您的照片为您的车报价，或先请您带车来看。",
       "estimate": "估价 {total}",
       "continue": "前往 WG Club",
       "notNow": "暂不"

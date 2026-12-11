@@ -8,6 +8,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { BRANCHES, CLOCK, VEHICLES, optionsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { catalogueBody } from "./support/public-site";
 import {
   CHERAS,
   CIVIC,
@@ -129,6 +130,67 @@ describe("Quotation Request", () => {
     expect(posted).toHaveLength(2);
     expect(String(posted[0]!.body)).toContain("quarantine/1");
     expect(backend.callsTo("POST /api/club/uploads/{uploadId}/complete")).toHaveLength(2);
+  });
+
+  it("picks the Service the public site handed over, and fills the coverage from its options", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    backend.on("POST /api/club/quotation-requests", {
+      status: 201,
+      body: requestBody({ status: "open", quotation: null }),
+    });
+    renderInApp(<NewQuotationRequest search={{ service: "partial_ppf" }} />);
+
+    const services = await screen.findByRole("radiogroup", { name: "Service" });
+    expect(
+      within(services)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["Partial PPF", "Full Car PPF", "Headlights & Side Mirrors PPF", "Window Film"]);
+    expect(within(services).getByRole("radio", { name: "Partial PPF" })).toHaveProperty("checked", true);
+
+    const coverage = screen.getByRole("textbox", { name: "Coverage wanted" });
+    const options = screen.getByRole("group", { name: "Tap to fill" });
+    fireEvent.click(within(options).getByRole("button", { name: "Full front, with fenders and mirrors" }));
+    expect(coverage).toHaveProperty("value", "Full front, with fenders and mirrors");
+
+    fireEvent.click(within(services).getByRole("radio", { name: "Window Film" }));
+    fireEvent.click(within(options).getByRole("button", { name: "Windscreen only" }));
+    expect(coverage).toHaveProperty("value", "Windscreen only");
+
+    fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/quotes/${REQUEST}`));
+    expect(backend.callsTo("POST /api/club/quotation-requests").map((c) => c.body)).toEqual([
+      { branchId: CHERAS, vehicleId: CIVIC, coverage: "Window Film · Windscreen only" },
+    ]);
+  });
+
+  it("still wants coverage typed or tapped when a Service is picked", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    renderInApp(<NewQuotationRequest search={{ service: "partial_ppf" }} />);
+    await screen.findByRole("radiogroup", { name: "Service" });
+    fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    const send = screen.getByRole("button", { name: "Send request" });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Coverage wanted" }), { target: { value: "   " } });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(send);
+    expect(backend.callsTo("POST /api/club/quotation-requests")).toHaveLength(0);
+  });
+
+  it("picks no Service from a code that isn't a quoted one", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    renderInApp(<NewQuotationRequest search={{ service: "fine_polish" }} />);
+    const services = await screen.findByRole("radiogroup", { name: "Service" });
+    expect(
+      within(services)
+        .getAllByRole("radio")
+        .filter((r) => (r as HTMLInputElement).checked),
+    ).toEqual([]);
+    expect(within(services).queryByRole("radio", { name: "Fine Polish" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Tap to fill" })).toBeNull();
   });
 
   it("needs a car, a Branch and the coverage before it sends", async () => {

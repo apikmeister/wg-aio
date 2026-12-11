@@ -408,6 +408,19 @@
       "filmOnly": "Hanya Cawangan yang ada Petak Filem membuat PPF dan filem tingkap.",
       "coverage": "Liputan yang dikehendaki",
       "coverageHint": "Contohnya: PPF Seluruh Kereta, atau filem tingkap keseluruhan.",
+      "service": "Servis",
+      "fill": "Ketik untuk isi",
+      "coverageFor": "{service} · {coverage}",
+      "options": {
+        "partial_ppf": [
+          "Bonet dan bampar depan",
+          "Seluruh depan, dengan fender dan cermin",
+          "Tepi pintu dan lekuk pemegang"
+        ],
+        "full_ppf": ["Setiap panel bercat, kemasan berkilat", "Setiap panel bercat, kemasan matte"],
+        "headlight_mirror_ppf": ["Lampu depan dan cermin sisi", "Lampu depan sahaja", "Cermin sisi sahaja"],
+        "window_film": ["Semua tingkap dan cermin depan", "Tingkap sisi dan belakang", "Cermin depan sahaja"]
+      },
       "photos": "Gambar",
       "addPhotos": "Tambah gambar",
       "photosHint": "JPEG, PNG atau WebP, sehingga 8 MB setiap satu. Bonet, sisi dan sebarang calar membantu.",
@@ -684,7 +697,15 @@
     "password": "Kata laluan",
     "identifier": "E-mel atau telefon",
     "submit": "Log masuk",
-    "working": "Sedang log masuk…"
+    "working": "Sedang log masuk…",
+    "waiting": {
+      "title": "Menanti anda",
+      "size": "Saiz: {size}",
+      "booking": "Log masuk, dan Tempahan anda dibuka dengan pilihan ini.",
+      "bookingEmpty": "Log masuk, dan tempahan dibuka seterusnya.",
+      "quotation": "Log masuk, dan Permintaan Sebut Harga anda dibuka dengan pilihan ini.",
+      "quotationEmpty": "Log masuk, dan Permintaan Sebut Harga anda dibuka seterusnya."
+    }
   },
   "installHint": {
     "title": "Tambah {app} ke Skrin Utama",
@@ -2337,6 +2358,8 @@
       "swirls": "Calar untuk {step}",
       "light": "Calar ringan",
       "deep": "Calar dalam",
+      "notSure": "Tidak pasti? Kami semak semasa Periksa.",
+      "withSwirls": "{step} · {swirls}",
       "inside": "Dalam",
       "fix": "Baiki masalah",
       "extras": {
@@ -2366,14 +2389,24 @@
     },
     "tray": {
       "label": "Anggaran",
-      "count": "Anggaran · {count} servis",
+      "count": "Anggaran · {count} pilihan",
       "confirmed": "Disahkan semasa daftar masuk",
-      "book": "Tempah dalam WG Club"
+      "book": "Tempah dalam WG Club",
+      "size": "Saiz: <plate>{size}</plate>",
+      "sizeNotPicked": "Saiz: belum dipilih · harga dipaparkan untuk {size}",
+      "change": "tukar",
+      "changeSize": "Tukar saiz",
+      "remove": "Buang {name}"
     },
     "handoff": {
       "title": "Teruskan dalam WG Club",
       "body": "WG Club ialah aplikasi ahli percuma WG Detailing, tempat anda memilih cawangan dan masa, dan setiap lawatan memberi Mata.",
+      "next": "Seterusnya, log masuk dengan nombor telefon bimbit anda. Satu kod juga mendaftarkan anda, dan pilihan anda dibawa bersama.",
+      "nextEmpty": "Seterusnya, log masuk dengan nombor telefon bimbit anda. Satu kod juga mendaftarkan anda.",
       "carried": "Dibawa · {size}",
+      "carriedNoSize": "Dibawa · saiz belum dipilih",
+      "carriedQuotation": "Dibawa · Permintaan Sebut Harga",
+      "quotationPriced": "Cawangan meletak harga untuk kereta anda daripada gambar anda, atau meminta untuk melihatnya dahulu.",
       "estimate": "Anggaran {total}",
       "continue": "Teruskan ke WG Club",
       "notNow": "Bukan sekarang"

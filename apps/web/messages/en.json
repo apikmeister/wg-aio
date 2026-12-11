@@ -407,6 +407,19 @@
       "filmOnly": "Only Branches with a Film Bay do PPF and window film.",
       "coverage": "Coverage wanted",
       "coverageHint": "For example: Full Car PPF, or window film all round.",
+      "service": "Service",
+      "fill": "Tap to fill",
+      "coverageFor": "{service} · {coverage}",
+      "options": {
+        "partial_ppf": [
+          "Bonnet and front bumper",
+          "Full front, with fenders and mirrors",
+          "Door edges and handle cups"
+        ],
+        "full_ppf": ["Every painted panel, gloss finish", "Every painted panel, matte finish"],
+        "headlight_mirror_ppf": ["Headlights and side mirrors", "Headlights only", "Side mirrors only"],
+        "window_film": ["All windows and the windscreen", "Side and rear windows", "Windscreen only"]
+      },
       "photos": "Photos",
       "addPhotos": "Add photos",
       "photosHint": "JPEG, PNG or WebP, up to 8 MB each. The bonnet, the sides and any chips help.",
@@ -683,7 +696,15 @@
     "password": "Password",
     "identifier": "Email or phone",
     "submit": "Sign in",
-    "working": "Signing in…"
+    "working": "Signing in…",
+    "waiting": {
+      "title": "Waiting for you",
+      "size": "Size: {size}",
+      "booking": "Sign in, and your Booking opens with these picked.",
+      "bookingEmpty": "Sign in, and booking opens next.",
+      "quotation": "Sign in, and your Quotation Request opens with this picked.",
+      "quotationEmpty": "Sign in, and your Quotation Request opens next."
+    }
   },
   "installHint": {
     "title": "Add {app} to your Home Screen",
@@ -2336,6 +2357,8 @@
       "swirls": "Swirls for {step}",
       "light": "Light swirls",
       "deep": "Deep swirls",
+      "notSure": "Not sure? We check at Inspect.",
+      "withSwirls": "{step} · {swirls}",
       "inside": "Inside",
       "fix": "Fix a problem",
       "extras": {
@@ -2365,14 +2388,24 @@
     },
     "tray": {
       "label": "Estimate",
-      "count": "Estimate · {count, plural, one {# service} other {# services}}",
+      "count": "Estimate · {count, plural, one {# pick} other {# picks}}",
       "confirmed": "Confirmed at check-in",
-      "book": "Book in WG Club"
+      "book": "Book in WG Club",
+      "size": "Size: <plate>{size}</plate>",
+      "sizeNotPicked": "Size: not picked yet · prices shown for {size}",
+      "change": "change",
+      "changeSize": "Change size",
+      "remove": "Remove {name}"
     },
     "handoff": {
       "title": "Continue in WG Club",
       "body": "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
+      "next": "Next, sign in with your mobile number. One code also signs you up, and your picks come with you.",
+      "nextEmpty": "Next, sign in with your mobile number. One code also signs you up.",
       "carried": "Carried over · {size}",
+      "carriedNoSize": "Carried over · size not picked yet",
+      "carriedQuotation": "Carried over · Quotation Request",
+      "quotationPriced": "The Branch prices it for your car from your photos, or asks to see it first.",
       "estimate": "Estimate {total}",
       "continue": "Continue to WG Club",
       "notNow": "Not now"

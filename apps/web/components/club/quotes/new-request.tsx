@@ -2,23 +2,37 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { Alert, Button, CloseButton, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Alert,
+  Button,
+  CloseButton,
+  Description,
+  FieldError,
+  Label,
+  Radio,
+  RadioGroup,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, VehiclePicker } from "@/components/club/booking/pickers";
-import { BottomBar, Section, firstMissing } from "@/components/club/parts";
+import { BottomBar, Section, choiceCard, firstMissing } from "@/components/club/parts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { isOwned } from "@/lib/club";
+import { isOwned, localName } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
+import { handedService } from "@/lib/handoff";
+import { usePublicCatalogue } from "@/lib/catalogue";
+import type { SearchParams } from "@/lib/handoff";
 import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/photos";
 import { QUOTATIONS_KEY } from "@/lib/quotations";
 import { useQuotationNames } from "./shared";
 
-export function NewQuotationRequest() {
+export function NewQuotationRequest({ search = {} }: { search?: SearchParams }) {
   const t = useTranslations("club");
   const tStates = useTranslations("states");
   const { vehicles, branches } = useQuotationNames();
@@ -34,7 +48,11 @@ export function NewQuotationRequest() {
     body = <EmptyState title={t("garage.emptyTitle")} body={t("garage.emptyBody")} />;
   } else {
     body = (
-      <RequestForm vehicles={vehicles.data.vehicles} branches={branches.data.branches.filter((b) => b.doesFilm)} />
+      <RequestForm
+        vehicles={vehicles.data.vehicles}
+        branches={branches.data.branches.filter((b) => b.doesFilm)}
+        serviceFromLink={handedService(search)}
+      />
     );
   }
 
@@ -70,21 +88,37 @@ async function uploadPhoto(requestId: string, file: File) {
 
 const firstOf = <T extends { id: string }>(list: T[]) => (list.length === 1 ? list[0]!.id : null);
 
-function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branches: ClubBranch[] }) {
+function RequestForm({
+  vehicles,
+  branches,
+  serviceFromLink,
+}: {
+  vehicles: GarageVehicle[];
+  branches: ClubBranch[];
+  serviceFromLink: string | null;
+}) {
   const t = useTranslations("club.quotations");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [vehicleId, setVehicleId] = useState(() => firstOf(vehicles.filter(isOwned)));
   const [branchId, setBranchId] = useState(() => firstOf(branches));
+  const [serviceCode, setServiceCode] = useState(serviceFromLink);
   const [coverage, setCoverage] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
+
+  const catalogue = usePublicCatalogue();
+  const quoted = catalogue.data?.services.filter((s) => s.pricing === "quotation") ?? [];
+  const service = quoted.find((s) => s.code === serviceCode);
+  // the request has no Service of its own, so the Branch reads it at the front of the coverage
+  const servicePrefix = service ? t("coverageFor", { service: localName(service.name, locale), coverage: "" }) : "";
 
   const send = useMutation({
     mutationFn: async () => {
       const request = await dataOrThrow(
         api.POST("/api/club/quotation-requests", {
-          body: { branchId: branchId!, vehicleId: vehicleId!, coverage: coverage.trim() },
+          body: { branchId: branchId!, vehicleId: vehicleId!, coverage: servicePrefix + coverage.trim() },
         }),
       );
       const failed: string[] = [];
@@ -134,12 +168,48 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
         <BranchPicker branches={branches} value={branchId} onChange={setBranchId} />
       </Section>
 
-      <TextField value={coverage} onChange={setCoverage} maxLength={500} className="flex flex-col gap-1">
+      {quoted.length > 0 && (
+        <Section title={t("service")}>
+          <RadioGroup
+            aria-label={t("service")}
+            value={service?.code ?? null}
+            onChange={setServiceCode}
+            className="flex flex-col gap-2"
+          >
+            {quoted.map((s) => (
+              <Radio key={s.code} value={s.code} className={choiceCard}>
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <Label className="font-semibold">{localName(s.name, locale)}</Label>
+                </Radio.Content>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </Section>
+      )}
+
+      <TextField
+        value={coverage}
+        onChange={setCoverage}
+        maxLength={500 - servicePrefix.length}
+        className="flex flex-col gap-1"
+      >
         <Label className="wg-display text-lg font-semibold">{t("coverage")}</Label>
         <TextArea rows={3} />
         <Description>{t("coverageHint")}</Description>
         <FieldError />
       </TextField>
+      {service && t.has(`options.${service.code}`) && (
+        <div role="group" aria-label={t("fill")} className="-mt-2 flex flex-wrap gap-2">
+          {(t.raw(`options.${service.code}`) as string[]).map((option) => (
+            <Button key={option} size="sm" variant="secondary" onPress={() => setCoverage(option)}>
+              {option}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <Section title={t("photos")}>
         <PhotoPicker photos={photos} onAdd={addPhotos} onRemove={(i) => setPhotos(photos.filter((_, j) => j !== i))} />

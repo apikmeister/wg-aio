@@ -3,8 +3,12 @@
 import { Button, Modal } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
+import { SizeLine } from "@/components/public/estimate-tray";
+import type { EstimateLine, ShownSize } from "@/components/public/estimate-tray";
 
-export type Carried = { size: string; services: string[]; estimate: string };
+export type CarriedOver =
+  | { kind: "booking"; size: ShownSize; lines: EstimateLine[]; estimate: string }
+  | { kind: "quotation"; service: string };
 
 export function HandoffDialog({
   isOpen,
@@ -15,7 +19,7 @@ export function HandoffDialog({
   isOpen: boolean;
   onClose: () => void;
   href: string;
-  carried: Carried | null;
+  carried: CarriedOver | null;
 }) {
   const t = useTranslations("public.handoff");
   const tTray = useTranslations("public.tray");
@@ -28,14 +32,29 @@ export function HandoffDialog({
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-sm text-pretty text-muted">{t("body")}</p>
-            {carried && (
+            <p className="text-sm text-pretty">{t(carried ? "next" : "nextEmpty")}</p>
+            {carried?.kind === "quotation" && (
+              <div role="group" aria-label={t("carriedQuotation")} className="rounded-xl bg-default p-4 text-sm">
+                <p className="text-muted">{t("carriedQuotation")}</p>
+                <p className="mt-2">{carried.service}</p>
+                <p className="mt-2 text-xs text-muted">{t("quotationPriced")}</p>
+              </div>
+            )}
+            {carried?.kind === "booking" && (
               <div
                 role="group"
-                aria-label={t("carried", { size: carried.size })}
+                aria-label={carried.size.picked ? t("carried", { size: carried.size.name }) : t("carriedNoSize")}
                 className="rounded-xl bg-default p-4 text-sm"
               >
-                <p className="text-muted">{t("carried", { size: carried.size })}</p>
-                <p className="mt-1">{carried.services.join(" + ")}</p>
+                <SizeLine size={carried.size} onChange={onClose} />
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {carried.lines.map((line) => (
+                    <li key={line.key}>
+                      <p>{line.name}</p>
+                      <p className="text-xs text-muted">{line.services}</p>
+                    </li>
+                  ))}
+                </ul>
                 <p className="wg-display mt-2 text-lg font-semibold tabular-nums">
                   {t("estimate", { total: carried.estimate })}
                 </p>

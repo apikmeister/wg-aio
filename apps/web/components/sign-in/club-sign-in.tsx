@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
@@ -13,7 +13,11 @@ import { linkStyle } from "@/components/links";
 import { PhoneField } from "@/components/phone-field";
 import { ProblemAlert } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { usePublicCatalogue } from "@/lib/catalogue";
+import { handedService, readHandoff } from "@/lib/handoff";
+import type { SizeClass } from "@/lib/handoff";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
+import { serviceName } from "@/lib/public-site";
 import { isLocale } from "@/lib/prefs";
 import { useCountdown } from "@/lib/countdown";
 import { useProblem, useSignedIn } from "./shared";
@@ -29,8 +33,11 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
   const [method, setMethod] = useState<Method>("phone");
   const [prefill, setPrefill] = useState<Prefill | null>(null);
 
+  const waiting = waitingFor(returnTo);
+
   return (
     <div className="flex flex-col gap-5">
+      {waiting && <WaitingCard waiting={waiting} />}
       <ToggleButtonGroup
         aria-label={t("method")}
         selectionMode="single"
@@ -60,6 +67,49 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
         />
       )}
     </div>
+  );
+}
+
+type WaitingFor = { to: "booking" | "quotation"; size?: SizeClass; services: string[] };
+
+// a Booking or Quotation Request the public site handed over, waiting behind sign-in
+function waitingFor(returnTo: string | null): WaitingFor | null {
+  if (!returnTo) return null;
+  const url = new URL(returnTo, "http://club.invalid");
+  const search = Object.fromEntries(url.searchParams);
+  if (url.pathname === "/book") return { to: "booking", ...readHandoff(search) };
+  if (url.pathname === "/quotes/new") {
+    const service = handedService(search);
+    return { to: "quotation", services: service ? [service] : [] };
+  }
+  return null;
+}
+
+// named from the public catalogue, since nothing else can be read before sign-in
+function WaitingCard({ waiting }: { waiting: WaitingFor }) {
+  const t = useTranslations("signIn.waiting");
+  const tSizes = useTranslations("public.prices.sizes");
+  const locale = useLocale();
+  const id = useId();
+  const catalogue = usePublicCatalogue();
+  const names = waiting.services.flatMap((code) => serviceName(catalogue.data?.services, code, locale) ?? []);
+  // only claim picks the card can actually show
+  const listsAnything = names.length > 0 || !!waiting.size;
+  return (
+    <section aria-labelledby={id} className="rounded-xl bg-default p-4 text-sm">
+      <h2 id={id} className="font-semibold">
+        {t("title")}
+      </h2>
+      {names.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1">
+          {names.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      )}
+      {waiting.size && <p className="mt-1 text-muted">{t("size", { size: tSizes(`${waiting.size}.name`) })}</p>}
+      <p className="mt-2 text-xs text-muted">{t(`${waiting.to}${listsAnything ? "" : "Empty"}`)}</p>
+    </section>
   );
 }
 
