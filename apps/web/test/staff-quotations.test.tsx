@@ -270,6 +270,7 @@ describe("the Quotations inbox", () => {
   ])("shows a %s Quotation with only what can still be done", async (status, label, buttons) => {
     inbox([inboxRequest({ status: status === "expired" ? "quoted" : "closed", quotation: summaryBody({ status }) })]);
     renderInApp(<QuotationsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Done/ }));
     const request = await card();
     expect(within(request).getByText(label)).toBeTruthy();
     expect(
@@ -330,5 +331,90 @@ describe("the Quotations inbox", () => {
     renderInApp(<QuotationsScreen />, "zh-CN");
     expect(await screen.findByRole("heading", { level: 1, name: "报价" })).toBeTruthy();
     expect(within(await card()).getByRole("button", { name: "填写报价" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "待回复" })).toBeTruthy();
+  });
+
+  it("reads in Malay too", async () => {
+    renderInApp(<QuotationsScreen />, "ms");
+    expect(await screen.findByRole("region", { name: "Perlu dibalas" })).toBeTruthy();
+  });
+});
+
+describe("sorting the inbox", () => {
+  const rid = (n: number) => `0193b6c0-0000-7000-8000-${String(9300 + n).padStart(12, "0")}`;
+  const named = (n: number, name: string, over: Record<string, unknown>) =>
+    inboxRequest({ id: rid(n), customer: { id: rid(50 + n), name, phone: "+601100001001" }, ...over });
+  const quoted = (status: string) => summaryBody({ status });
+  const MIXED = [
+    named(1, "Accepted Ali", { status: "closed", quotation: quoted("accepted") }),
+    named(2, "New Nadia", { status: "open" }),
+    named(3, "Sent Siti", { status: "quoted", quotation: quoted("issued") }),
+    named(4, "Visit Vijay", { status: "inspection_booked" }),
+    named(5, "Declined Daniel", { status: "closed", quotation: quoted("declined") }),
+  ];
+  const names = (scope: HTMLElement) =>
+    within(scope)
+      .queryAllByRole("article")
+      .map((a) => within(a).getByRole("heading").textContent);
+
+  it("puts what needs a reply first, then what waits for the Customer, with Done folded away", async () => {
+    inbox(MIXED);
+    renderInApp(<QuotationsScreen />);
+    const reply = await screen.findByRole("region", { name: "Needs a reply" });
+    expect(names(reply)).toEqual(["New Nadia", "Visit Vijay"]);
+    const customer = screen.getByRole("region", { name: "Waiting for the Customer" });
+    expect(names(customer)).toEqual(["Sent Siti"]);
+    expect(reply.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const done = screen.getByRole("button", { name: "Done 2" });
+    expect(done.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("heading", { name: "Accepted Ali" })).toBeNull();
+    fireEvent.click(done);
+    expect(screen.getByRole("heading", { name: "Accepted Ali" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Declined Daniel" })).toBeTruthy();
+  });
+
+  it("says when nothing needs a reply", async () => {
+    inbox([MIXED[0]!, MIXED[2]!]);
+    renderInApp(<QuotationsScreen />);
+    const reply = await screen.findByRole("region", { name: "Needs a reply" });
+    expect(within(reply).getByText("Nothing needs a reply.")).toBeTruthy();
+  });
+
+  it("shows one status at a time from the tabs, with how many each has", async () => {
+    inbox(MIXED);
+    renderInApp(<QuotationsScreen />);
+    const tabs = await screen.findByRole("radiogroup", { name: "Status" });
+    expect(
+      within(tabs)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All 5", "New 1", "Inspection Visit booked 1", "Sent 1", "Accepted 1", "Declined 1"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Accepted/ }));
+    expect(screen.getAllByRole("article").map((a) => within(a).getByRole("heading").textContent)).toEqual([
+      "Accepted Ali",
+    ]);
+    expect(screen.queryByRole("region", { name: "Needs a reply" })).toBeNull();
+
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^All/ }));
+    expect(await screen.findByRole("region", { name: "Needs a reply" })).toBeTruthy();
+  });
+
+  it("keeps the word on a card when writing its Quotation moves it on", async () => {
+    inbox([MIXED[1]!]);
+    backend.on("POST /api/admin/quotations", () => {
+      inbox([named(2, "New Nadia", { status: "quoted", quotation: quoted("issued") })]);
+      return { status: 201, body: quotationBody({ requestId: rid(2) }) };
+    });
+    renderInApp(<QuotationsScreen />);
+    fireEvent.click(within(await card()).getByRole("button", { name: "Write Quotation" }));
+    const form = screen.getByRole("form", { name: "Quotation for New Nadia" });
+    fireEvent.change(field(form, "Line 1: Item"), { target: { value: "Window film" } });
+    fireEvent.change(field(form, "Line 1: Price (RM)"), { target: { value: "800" } });
+    fireEvent.change(field(form, "Days needed"), { target: { value: "1" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Send Quotation" }));
+
+    const customer = await screen.findByRole("region", { name: "Waiting for the Customer" });
+    expect(await within(customer).findByText(/^Revision 1 sent/)).toBeTruthy();
   });
 });
