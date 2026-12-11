@@ -10122,7 +10122,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One Branch's Jobs, latest start first, a page at a time. A Detailer gets only their own. */
+        /** One Branch's Jobs, latest start first, a page at a time, optionally searched. A Detailer gets only their own and can't search. */
         get: {
             parameters: {
                 query: {
@@ -10132,6 +10132,8 @@ export interface paths {
                     from?: string;
                     /** @description Last MYT day the Job starts on */
                     to?: string;
+                    /** @description Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers. */
+                    q?: string;
                     cursor?: string;
                     /** @description Defaults to 25 */
                     limit?: number;
@@ -10169,7 +10171,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, a role that never sees Jobs, or another Branch */
+                /** @description Not the admin site, a role that never sees Jobs, another Branch, or a Detailer searching */
                 403: {
                     headers: {
                         [name: string]: unknown;

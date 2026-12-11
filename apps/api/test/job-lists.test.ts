@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
@@ -317,6 +318,80 @@ describe("GET /api/admin/jobs", () => {
       `branchId=${branchId}&customerId=${uuid()}`,
     ]) {
       expect((await list(staff.desk, query)).status, query).toBe(400);
+    }
+  });
+});
+
+// after the plain list's tests, so these Jobs stay out of theirs
+describe("searching GET /api/admin/jobs", () => {
+  const found = {} as Record<"civic" | "myvi" | "vios", typeof s.job.$inferSelect>;
+  let kelvinPhone: string;
+
+  beforeAll(async () => {
+    const kelvin = await makeCustomer(pg.db, { name: "Kelvin Tan Qj" });
+    const mei = await makeCustomer(pg.db, { name: "Mei Ling Qj" });
+    kelvinPhone = kelvin.phone;
+    const at = async (customerId: string, plate: string, day: string, step: Step) => {
+      const row = await jobAt({ branch: branchId, day, hours: ["10:00", "11:00"], step, customerId });
+      await pg.db.update(s.vehicle).set({ plate }).where(eq(s.vehicle.id, row.vehicleId));
+      return row;
+    };
+    found.civic = await at(kelvin.id, "VKT 3301", "2026-12-01", "collected");
+    found.myvi = await at(kelvin.id, "BNM 4402", "2026-12-03", "checked_in");
+    found.vios = await at(mei.id, "VKT 9900", "2026-12-02", "collected");
+  });
+
+  const search = (q: string, extra = "", who: Who = staff.desk) =>
+    listOf(who, `branchId=${branchId}&q=${encodeURIComponent(q)}${extra}`).then((p) => ids(p.jobs));
+
+  it("finds Jobs by part of the Customer's name, their phone, or the start of the plate", async () => {
+    expect(await search("kelvin tan")).toEqual([found.myvi.id, found.civic.id]);
+    expect(await search(kelvinPhone)).toEqual([found.myvi.id, found.civic.id]);
+    expect(await search(`011-0000 ${kelvinPhone.slice(-4)}`)).toEqual([found.myvi.id, found.civic.id]);
+    expect(await search("vkt")).toEqual([found.vios.id, found.civic.id]);
+    expect(await search("vkt3301")).toEqual([found.civic.id]);
+    expect(await search("Nobody Qzzzz")).toEqual([]);
+  });
+
+  it("keeps the step and date filters, and pages through the matches", async () => {
+    expect(await search("kelvin", "&step=collected")).toEqual([found.civic.id]);
+    expect(await search("vkt", "&from=2026-12-02&to=2026-12-02")).toEqual([found.vios.id]);
+    const first = await listOf(staff.desk, `branchId=${branchId}&q=vkt&limit=1`);
+    expect(ids(first.jobs)).toEqual([found.vios.id]);
+    const next = await listOf(
+      staff.desk,
+      `branchId=${branchId}&q=vkt&limit=1&cursor=${encodeURIComponent(first.nextCursor!)}`,
+    );
+    expect(ids(next.jobs)).toEqual([found.civic.id]);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it("lets the Owner search any Branch, and never finds another Branch's Jobs", async () => {
+    expect(await search("kelvin", "", staff.owner)).toEqual([found.myvi.id, found.civic.id]);
+    expect((await listOf(staff.owner, `branchId=${otherBranchId}&q=kelvin`)).jobs).toEqual([]);
+  });
+
+  it("never finds the actor's own linked Customer", async () => {
+    expect(await search("nurul own")).toEqual([j.j8.id]);
+    expect(await search("nurul own", "", staff.ownDesk)).toEqual([]);
+  });
+
+  it("is refused to Detailers, Sales and another Branch's staff", async () => {
+    for (const who of [staff.detailer, staff.sales, staff.otherDesk]) {
+      expect((await list(who, `branchId=${branchId}&q=kelvin`)).status).toBe(403);
+    }
+  });
+
+  it("is refused with no session, a club session, and on the club site", async () => {
+    const member = await signInByOtp(t, pg.db);
+    expect((await list({}, `branchId=${branchId}&q=kelvin`)).status).toBe(401);
+    expect((await list(member, `branchId=${branchId}&q=kelvin`)).status).toBe(401);
+    expect((await list(staff.desk, `branchId=${branchId}&q=kelvin`, "club")).status).toBe(403);
+  });
+
+  it("rejects a search too short or too long", async () => {
+    for (const q of ["", "a", "  a  ", "x".repeat(101)]) {
+      expect((await list(staff.desk, `branchId=${branchId}&q=${encodeURIComponent(q)}`)).status, q).toBe(400);
     }
   });
 });

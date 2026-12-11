@@ -25559,7 +25559,7 @@
     },
     "/api/admin/jobs": {
       "get": {
-        "summary": "One Branch's Jobs, latest start first, a page at a time. A Detailer gets only their own.",
+        "summary": "One Branch's Jobs, latest start first, a page at a time, optionally searched. A Detailer gets only their own and can't search.",
         "security": [
           {
             "apiKey": []
@@ -25616,6 +25616,18 @@
           {
             "schema": {
               "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "description": "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers."
+            },
+            "required": false,
+            "description": "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 200
             },
             "required": false,
@@ -25667,7 +25679,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, a role that never sees Jobs, or another Branch",
+            "description": "Not the admin site, a role that never sees Jobs, another Branch, or a Detailer searching",
             "content": {
               "application/problem+json": {
                 "schema": {
