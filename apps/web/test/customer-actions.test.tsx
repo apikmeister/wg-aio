@@ -42,10 +42,13 @@ const PASSWORD = "owner-pass-owner-pass";
 
 const profile = (over: Record<string, unknown> = {}) =>
   backend.on("GET /api/admin/customers/{id}", { status: 200, body: profileBody(over) });
+// opens the profile with the folded actions showing
 const open = async (over: Record<string, unknown> = { can: OWNER_CAN }) => {
   profile(over);
   renderInApp(<CustomerProfileScreen id={RAJESH} />);
   await screen.findByRole("heading", { level: 1, name: "Rajesh Kumar" });
+  const more = screen.queryByRole("button", { name: "More actions" });
+  if (more) fireEvent.click(more);
 };
 const region = (name: string) => screen.getByRole("region", { name });
 
@@ -55,7 +58,22 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
     for (const name of ["Adjustment Request", "Customer Merge", "Black Tier invite"]) {
       expect(screen.queryByRole("region", { name })).toBeNull();
     }
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel RM20 off a wash" })).toBeNull();
+  });
+
+  it("folds Adjustment, Black invite and Merge under More actions", async () => {
+    profile({ can: OWNER_CAN });
+    renderInApp(<CustomerProfileScreen id={RAJESH} />);
+    const more = await screen.findByRole("button", { name: "More actions" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    for (const name of ["Adjustment Request", "Customer Merge", "Black Tier invite"]) {
+      expect(screen.queryByRole("region", { name })).toBeNull();
+    }
+    fireEvent.click(more);
+    for (const name of ["Adjustment Request", "Customer Merge", "Black Tier invite"]) {
+      expect(region(name)).toBeTruthy();
+    }
   });
 
   it("offers every action when the server allows them, and cancelling only an active Voucher", async () => {

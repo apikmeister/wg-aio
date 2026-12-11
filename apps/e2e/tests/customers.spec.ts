@@ -35,6 +35,7 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
   await expect(owner.getByRole("list", { name: "Points Lots" })).toContainText("expires Sun, 20 Dec 2026");
 
   // Nurul's Walk-in record merged into Rajesh's, after the preview and the warning
+  await owner.getByRole("button", { name: "More actions" }).click();
   const merge = owner.getByRole("region", { name: "Customer Merge" });
   await merge.getByRole("searchbox", { name: "Find the other record" }).fill("011-0000 1003");
   await merge.getByRole("button", { name: "Search", exact: true }).click();

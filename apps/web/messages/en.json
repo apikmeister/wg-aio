@@ -2545,6 +2545,8 @@
     "mergedTitle": "This record was merged",
     "mergedBody": "Everything on it moved to <link>{name}</link>. Open that record to act on it.",
     "contact": "Contact",
+    "newBooking": "New Booking",
+    "moreActions": "More actions",
     "phone": "Phone",
     "messageLanguage": "Messages in",
     "login": "Login",

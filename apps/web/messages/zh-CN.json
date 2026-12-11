@@ -2542,6 +2542,8 @@
     "mergedTitle": "此记录已被合并",
     "mergedBody": "其所有内容已转移到<link>{name}</link>。请打开该记录进行操作。",
     "contact": "联系方式",
+    "newBooking": "新预约",
+    "moreActions": "更多操作",
     "phone": "电话",
     "messageLanguage": "消息语言",
     "login": "登录账户",
