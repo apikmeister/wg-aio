@@ -246,7 +246,7 @@ describe("the Garage", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as z.infer<typeof OwnedVehicleDetail>;
     expect(body).toMatchObject({ id: myvi.id, make: "Perodua", sizeClass: "S", ownership: "owned" });
-    expect(body.careReminder).toEqual({ dueOn: "2026-09-02", paused: false });
+    expect(body.careReminder).toEqual({ dueOn: "2026-09-02", paused: false, overdue: true });
     expect(body.jobs).toEqual([
       expect.objectContaining({
         step: "collected",

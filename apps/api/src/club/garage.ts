@@ -14,7 +14,7 @@ import {
   vehicle,
   warranty,
 } from "../db/schema/index.js";
-import { iso } from "../time.js";
+import { iso, mytDay } from "../time.js";
 import { branchRef } from "./branch-ref.js";
 
 type LocalText = z.infer<typeof LocalTextSchema>;
@@ -44,7 +44,17 @@ async function garageRows(db: Db, customerId: string, vehicleId?: string) {
   ];
 }
 
-const owned = (v: VehicleRow, warranties: (typeof warranty.$inferSelect)[]): z.infer<typeof OwnedVehicle> => ({
+type Reminder = Pick<typeof careReminder.$inferSelect, "vehicleId" | "dueOn" | "paused">;
+
+const reminderOf = (r: Reminder | undefined, now: Date) =>
+  r ? { dueOn: r.dueOn, paused: r.paused, overdue: !r.paused && r.dueOn < mytDay(now) } : null;
+
+const owned = (
+  v: VehicleRow,
+  warranties: (typeof warranty.$inferSelect)[],
+  reminders: Reminder[],
+  now: Date,
+): z.infer<typeof OwnedVehicle> => ({
   id: v.id,
   plate: v.plate,
   make: v.make,
@@ -56,9 +66,13 @@ const owned = (v: VehicleRow, warranties: (typeof warranty.$inferSelect)[]): z.i
   warranties: warranties
     .filter((w) => w.vehicleId === v.id)
     .map(({ product, coverage, startsOn, endsOn }) => ({ product, coverage, startsOn, endsOn })),
+  careReminder: reminderOf(
+    reminders.find((r) => r.vehicleId === v.id),
+    now,
+  ),
 });
 
-export async function listGarage(db: Db, customerId: string, vehicleId?: string) {
+export async function listGarage(db: Db, customerId: string, now: Date, vehicleId?: string) {
   const rows = await garageRows(db, customerId, vehicleId);
   const ownedIds = rows.filter((r) => r.ownership === "owned").map((r) => r.v.id);
   const warranties = ownedIds.length
@@ -68,8 +82,14 @@ export async function listGarage(db: Db, customerId: string, vehicleId?: string)
         .where(inArray(warranty.vehicleId, ownedIds))
         .orderBy(asc(warranty.endsOn), asc(warranty.id))
     : [];
+  const reminders = ownedIds.length
+    ? await db
+        .select({ vehicleId: careReminder.vehicleId, dueOn: careReminder.dueOn, paused: careReminder.paused })
+        .from(careReminder)
+        .where(inArray(careReminder.vehicleId, ownedIds))
+    : [];
   return rows.map(({ v, ownership }): z.infer<typeof VehicleSummary> =>
-    ownership === "owned" ? owned(v, warranties) : { id: v.id, plate: v.plate, ownership },
+    ownership === "owned" ? owned(v, warranties, reminders, now) : { id: v.id, plate: v.plate, ownership },
   );
 }
 
@@ -95,8 +115,8 @@ async function agreedServices(db: Db, jobIds: string[]) {
     lines.filter((l) => l.jobId === jobId && l.version === latest.get(jobId)).map((l) => l.name);
 }
 
-export async function vehicleDetail(db: Db, customerId: string, vehicleId: string) {
-  const [found] = await listGarage(db, customerId, vehicleId);
+export async function vehicleDetail(db: Db, customerId: string, vehicleId: string, now: Date) {
+  const [found] = await listGarage(db, customerId, now, vehicleId);
   if (!found || found.ownership === "held") return found;
 
   // a Vehicle keeps its Jobs through an Ownership Transfer, so these go by Vehicle, not Customer
@@ -114,10 +134,6 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
     db,
     jobs.map((r) => r.j.id),
   );
-  const [reminder] = await db
-    .select({ dueOn: careReminder.dueOn, paused: careReminder.paused })
-    .from(careReminder)
-    .where(eq(careReminder.vehicleId, vehicleId));
 
   return {
     ...found,
@@ -130,6 +146,5 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
       collectedAt: j.collectedAt?.toISOString() ?? null,
       services: servicesOf(j.id),
     })),
-    careReminder: reminder ?? null,
   };
 }

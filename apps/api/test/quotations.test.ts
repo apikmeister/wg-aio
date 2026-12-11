@@ -335,6 +335,7 @@ describe("POST /api/admin/quotations", () => {
       daysNeeded: 2,
       expiresAt: new Date(t.now().getTime() + 14 * DAY).toISOString(),
       issuedBy: { displayName: desk.cheras.name },
+      bookingId: null,
     });
 
     const [row] = await pg.db.select().from(s.quotation).where(eq(s.quotation.id, quote.id));

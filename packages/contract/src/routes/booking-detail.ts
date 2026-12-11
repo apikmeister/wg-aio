@@ -44,7 +44,8 @@ export const BookingDetail = z
     kind: z.enum(BOOKING_KINDS),
     status: z.enum(BOOKING_STATUSES),
     source: z.enum(BOOKING_SOURCES),
-    branch: BranchRef,
+    // with its contact, for Call and WhatsApp
+    branch: BranchRef.extend({ phone: z.string(), whatsapp: z.string() }),
     vehicle: z.strictObject({
       id: z.uuid(),
       plate: z.string().nullable(),
@@ -265,9 +266,9 @@ export const StaffBookingOptionsQuery = z
   .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)
   .openapi("StaffBookingOptionsQuery");
 
-export const StaffBookingOptions = BookingOptions.extend({
-  vehicleId: z.uuid().nullable(),
-}).openapi("StaffBookingOptions");
+export const StaffBookingOptions = BookingOptions.omit({ branch: true, lastBranchId: true })
+  .extend({ vehicleId: z.uuid().nullable() })
+  .openapi("StaffBookingOptions");
 
 export const StaffBookingAvailabilityQuery = BookingAvailabilityQuery.extend(bookedFor)
   .refine(oneOf("vehicleId", "sizeClass"), oneVehicle)

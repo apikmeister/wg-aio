@@ -4,7 +4,9 @@ import { eq } from "drizzle-orm";
 import { bookingAvailabilityRoute, bookingCreateRoute, bookingOptionsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
+import { lastBranchId, memberBranchById } from "../branches/lookups.js";
 import { termsAcceptance, vehicle } from "../db/schema/index.js";
+import { memberCustomerId } from "../club/member.js";
 import { problem } from "../http/problem.js";
 import { MINUTE } from "../time.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -17,12 +19,12 @@ type Ctx = Context<AppEnv>;
 type BookingRequest = { branchId: string; vehicleId: string; serviceIds: string[] };
 
 export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, audit, outbox } = deps;
+  const { db, clock, audit, outbox } = deps;
 
   const requests = bookingRequests(deps);
 
   // someone else's Vehicle, or no Vehicle at all, looks the same from outside
-  async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {
+  async function ownVehicle(c: Ctx, vehicleId: string) {
     const member = c.get("member");
     const [booked] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
     const ownerCustomerId = booked?.ownerCustomerId;
@@ -32,7 +34,13 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       }
       return { refused: problem(c, 404, "not-found") };
     }
-    return requests.menuContext(c, branchId, { ...booked, ownerCustomerId });
+    return { vehicle: { ...booked, ownerCustomerId } };
+  }
+
+  async function bookingContext(c: Ctx, { branchId, vehicleId }: Omit<BookingRequest, "serviceIds">) {
+    const own = await ownVehicle(c, vehicleId);
+    if ("refused" in own) return { refused: own.refused };
+    return requests.menuContext(c, branchId, own.vehicle);
   }
 
   async function resolveBookingRequest(c: Ctx, request: BookingRequest) {
@@ -131,10 +139,21 @@ export function bookingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
   });
 
+  // with no Branch asked for, the one the Member last used
   app.openapi(bookingOptionsRoute, async (c) => {
-    const context = await bookingContext(c, c.req.valid("query"));
+    const { vehicleId, branchId: asked } = c.req.valid("query");
+    const own = await ownVehicle(c, vehicleId);
+    if ("refused" in own) return own.refused;
+    const lastBranch = await lastBranchId(db, memberCustomerId(c), await clock.now());
+    const branchId = asked ?? lastBranch;
+    if (!branchId) {
+      return problem(c, 400, "validation", { errors: [{ path: "branchId", message: "Pick a Branch" }] });
+    }
+    const branch = await memberBranchById(db, branchId);
+    if (!branch) return problem(c, 404, "not-found");
+    const context = await requests.menuContext(c, branchId, own.vehicle);
     if ("refused" in context) return context.refused;
-    return c.json(await requests.options(context), 200);
+    return c.json({ ...(await requests.options(context)), branch, lastBranchId: lastBranch }, 200);
   });
 
   app.openapi(bookingAvailabilityRoute, async (c) => {

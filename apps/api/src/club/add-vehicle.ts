@@ -103,6 +103,7 @@ export async function addVehicle(db: Db, audit: AuditWriter, actor: Actor, body:
         sizeClass: v.sizeClass,
         ownership: "owned",
         warranties: [],
+        careReminder: null,
       },
     };
   });

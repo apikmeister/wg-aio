@@ -50,6 +50,11 @@ const BELL: Record<string, Lines> = {
     ms: "Anda memperoleh {points} Mata, boleh digunakan mulai {date}.",
     "zh-CN": "您获得 {points} 积分，可于 {date} 起使用。",
   },
+  "points.claimed": {
+    en: "Welcome to WG Club! The {points} Points from your past visits are now yours.",
+    ms: "Selamat datang ke WG Club! {points} Mata daripada lawatan lepas anda kini milik anda.",
+    "zh-CN": "欢迎加入 WG Club！您以往到店累积的 {points} 积分现已归您所有。",
+  },
   "points.expiring": {
     en: "{points} of your Points expire on {date}.",
     ms: "{points} Mata anda akan luput pada {date}.",

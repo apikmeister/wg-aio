@@ -6,14 +6,14 @@ import { branch, customer, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { discountPctFor } from "../tier-discount.js";
-import { addDays, MINUTE, mytDay } from "../time.js";
+import { addDays, HOUR, MINUTE, mytDay } from "../time.js";
 import { addOnRules, bookable, menuFor, pickServices } from "./menu.js";
 import { depositRule, totals } from "./pricing.js";
 import { heaviest, loadBranch, roundToGrid, WINDOW } from "./schedule.js";
 import type { BranchSchedule, FreeBayOptions } from "./schedule.js";
 import type { Db } from "../db/client.js";
 import type { BayType } from "../catalogue.js";
-import { currentTerms } from "./terms.js";
+import { bookingTerms, currentTerms } from "./terms.js";
 
 type Ctx = Context<AppEnv>;
 // some work at a Branch, timed by its calendar
@@ -79,9 +79,16 @@ export function bookingRequests({ db, clock }: Pick<Deps, "db" | "clock">) {
     };
   }
 
-  // the starts with their prices, as the booking screens show them
+  // the starts with their prices, and where the change cut-off falls for a Booking made now
   async function availability(resolved: Priced, date: string) {
-    return { ...(await freeStarts(db, resolved, date)), ...resolved.price, holdMinutes: HOLD_MINUTES };
+    const { cutoffHours } = await bookingTerms(db, null, resolved.now);
+    return {
+      ...(await freeStarts(db, resolved, date)),
+      ...resolved.price,
+      holdMinutes: HOLD_MINUTES,
+      cutoffHours,
+      changeViaBranchBefore: new Date(resolved.now.getTime() + cutoffHours * HOUR).toISOString(),
+    };
   }
 
   return { menuContext, resolve, options, availability };
