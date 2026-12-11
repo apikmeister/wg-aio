@@ -57,11 +57,31 @@ describe("the Member home", () => {
     expect(within(card).getByText(/1,121 Points pending, available Sat, 19 Dec 2026/)).toBeTruthy();
   });
 
-  it("leads from the Points card to the Points and Tier pages", async () => {
+  it("has one main action on the Points card, with the balance opening Points and the Tier opening Tier", async () => {
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });
-    expect(within(card).getByRole("link", { name: "See your Points" }).getAttribute("href")).toBe("/points");
-    expect(within(card).getByRole("link", { name: "Tier and benefits" }).getAttribute("href")).toBe("/tier");
+    const links = within(card).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/tier", "/points", "/rewards"]);
+    expect(within(card).getByRole("link", { name: /2,350/ }).getAttribute("href")).toBe("/points");
+    expect(within(card).getByRole("link", { name: /Gold/ }).getAttribute("href")).toBe("/tier");
+    expect(within(card).getByRole("link", { name: "Spend on Rewards" }).getAttribute("href")).toBe("/rewards");
+    expect(within(card).queryByRole("link", { name: "Your Vouchers" })).toBeNull();
+  });
+
+  it("says when the soonest Points expire, leading to Rewards to spend them", async () => {
+    home({
+      points: { ...homeBody().points, soonestExpiry: { points: 400, expiresAt: "2026-12-20T15:59:59.000Z" } },
+    });
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    const expiry = within(card).getByRole("link", { name: "400 Points expire on Sun, 20 Dec 2026" });
+    expect(expiry.getAttribute("href")).toBe("/rewards");
+  });
+
+  it("says nothing about expiry when no Points are due to expire", async () => {
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).queryByText(/expire/)).toBeNull();
   });
 
   it("shows a move up to a new Tier as soon as it happens, leading into the Tier page", async () => {

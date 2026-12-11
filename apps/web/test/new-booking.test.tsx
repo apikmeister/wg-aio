@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { NewBooking } from "@/components/club/booking/new-booking";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import {
+  BOOKING,
   BRANCHES,
   CHECKOUT,
   CHERAS,
@@ -15,6 +16,7 @@ import {
   bookingBody,
   myt,
   optionsBody,
+  redeemedBody,
 } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -44,11 +46,17 @@ beforeEach(() => {
   backend.on("GET /api/club/vehicles", { status: 200, body: { vehicles: VEHICLES } });
   backend.on("GET /api/club/branches", { status: 200, body: BRANCHES });
   backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+  backend.on("GET /api/club/vouchers", { status: 200, body: { vouchers: [] } });
   options();
   availability();
 });
 
 const civicAtCheras = { vehicle: CIVIC, branch: "chr" };
+const CAR_COMPANY = {
+  id: "0193b6c0-0000-7000-8000-000000000952",
+  code: "wg_automotives",
+  name: "Wheelersgate Automotives",
+};
 // the amount is spaced with a no-break space
 const PAY = /^Pay RM\s100\.00 Deposit$/;
 const service = (name: string) => screen.getByRole("checkbox", { name });
@@ -206,10 +214,77 @@ describe("New Booking", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm Booking" }));
 
-    expect(await screen.findByRole("heading", { name: "Booked" })).toBeTruthy();
-    expect(screen.getByText(/Drop off Sat, 12 Dec 2026, 10:00 at Cheras/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
-    expect(router.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/bookings/${BOOKING}?booked=1`));
+  });
+
+  it("keeps the Terms with Confirm and names the next missing step until it can be pressed", async () => {
+    renderInApp(<NewBooking search={{}} />);
+    const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    const confirm = within(bar).getByRole("button", { name: "Confirm Booking" });
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(within(bar).getByText("Next: pick a car")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
+    expect(within(bar).getByText("Next: pick a Branch")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    expect(await within(bar).findByText("Next: pick a Service")).toBeTruthy();
+
+    await tick("Ceramic Coating");
+    expect(within(bar).getByText("Next: add the Service Ceramic Coating needs")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add Fine Polish" }));
+    expect(await within(bar).findByText("Next: pick a time")).toBeTruthy();
+
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    expect(within(bar).getByText("Next: accept the Booking Terms")).toBeTruthy();
+    const pay = within(bar).getByRole("button", { name: PAY });
+    expect(pay.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(within(bar).getByRole("checkbox", { name: "I accept the Booking Terms (version 3)" }));
+    expect(pay.hasAttribute("disabled")).toBe(false);
+    expect(within(bar).queryByText(/^Next:/)).toBeNull();
+  });
+
+  it("mentions the Vouchers the Member holds by the total, without taking them off it", async () => {
+    const held = redeemedBody().voucher;
+    backend.on("GET /api/club/vouchers", {
+      status: 200,
+      body: {
+        vouchers: [
+          { ...held, name: { en: "RM20 off detailing" }, covers: { valueSen: 2000 } },
+          { ...held, id: CHECKOUT, status: "used", qrSvg: null },
+          { ...held, id: BOOKING, company: CAR_COMPANY, covers: { valueSen: 50000 } },
+        ],
+      },
+    });
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    const total = await screen.findByRole("region", { name: "Total" });
+    expect(await within(total).findByText("You have 1 Voucher (RM 20) to use at the counter")).toBeTruthy();
+    expect(within(total).getByText("RM 997.50")).toBeTruthy();
+  });
+
+  it("keeps Confirm disabled and names the next step while the Services load", async () => {
+    let release = () => {};
+    backend.on(
+      "GET /api/club/booking/options",
+      () => new Promise((resolve) => (release = () => resolve({ status: 200, body: optionsBody() }))),
+    );
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/booking/options")).toHaveLength(1));
+    expect(within(bar).getByText("Next: pick a Service")).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Confirm Booking" }).hasAttribute("disabled")).toBe(true);
+    release();
+    expect(await screen.findByRole("group", { name: "Services" })).toBeTruthy();
+    expect(within(bar).getByText("Next: pick a Service")).toBeTruthy();
+  });
+
+  it("says nothing about Vouchers when the Member holds none", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    const total = await screen.findByRole("region", { name: "Total" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/vouchers")).toHaveLength(1));
+    expect(within(total).queryByText(/Voucher/)).toBeNull();
   });
 
   it("says when the time was just taken and offers the next free ones", async () => {

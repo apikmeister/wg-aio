@@ -226,13 +226,16 @@ describe("adding a Vehicle", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("can't be sent until a Size Class is picked", () => {
+  it("can't be sent until a Size Class is picked, and says so beside the button", () => {
     renderInApp(<AddVehicle />);
     fillIn({ size: "" });
-    const button = screen.getByRole("button", { name: "Add to Garage" });
+    const bar = screen.getByRole("group", { name: "Add your Vehicle" });
+    const button = within(bar).getByRole("button", { name: "Add to Garage" });
     expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(within(bar).getByText("Next: pick a Size Class")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Large" }));
     expect(button.hasAttribute("disabled") || button.getAttribute("aria-disabled") === "true").toBe(false);
+    expect(within(bar).queryByText(/^Next:/)).toBeNull();
   });
 
   it("shows the server's validation errors on the fields it names", async () => {

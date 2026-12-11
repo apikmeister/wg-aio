@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RewardsScreen } from "@/components/club/rewards";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { REWARD, redeemedBody, rewardsBody } from "./support/club";
+import { REWARD, homeBody, redeemedBody, rewardsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -31,6 +31,26 @@ beforeEach(() => {
 const rewardCard = (name: string) => screen.getByRole("article", { name });
 
 describe("the Rewards page", () => {
+  it("says under the balance when the soonest Points expire", async () => {
+    backend.on("GET /api/club/home", {
+      status: 200,
+      body: homeBody({
+        points: { ...homeBody().points, soonestExpiry: { points: 400, expiresAt: "2026-12-20T15:59:59.000Z" } },
+      }),
+    });
+    renderInApp(<RewardsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(await within(balance).findByText("400 Points expire on Sun, 20 Dec 2026")).toBeTruthy();
+  });
+
+  it("leaves the expiry out when no Points are due to expire", async () => {
+    backend.on("GET /api/club/home", { status: 200, body: homeBody() });
+    renderInApp(<RewardsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/home")).toHaveLength(1));
+    expect(within(balance).queryByText(/expire/)).toBeNull();
+  });
+
   it("lists each Company's Rewards with their Points cost and how many more Points each still needs", async () => {
     renderInApp(<RewardsScreen />);
     const detailing = await screen.findByRole("region", { name: "WG Detailing" });
@@ -71,6 +91,7 @@ describe("the Rewards page", () => {
       `/api/club/rewards/${REWARD.wash}/redeem`,
     ]);
     expect(within(done).getByRole("img", { name: "QR for Free Premium Car Wash" })).toBeTruthy();
+    expect(within(done).getByText("Show this at the counter when you pay")).toBeTruthy();
     expect(within(done).getByText("Use at WG Detailing")).toBeTruthy();
     expect(within(done).getByText("Expires Sat, 12 Jun 2027")).toBeTruthy();
     expect(within(done).getByText("150 Points left to spend")).toBeTruthy();

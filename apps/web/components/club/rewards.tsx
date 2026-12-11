@@ -6,13 +6,13 @@ import { Button } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section, heroCard, panelCard } from "@/components/club/parts";
+import { ExpiryLine, Section, heroCard, panelCard } from "@/components/club/parts";
 import { VoucherCard } from "@/components/club/voucher-card";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { localName, REWARDS_KEY, VOUCHERS_KEY } from "@/lib/club";
+import { localName, REWARDS_KEY, useClubHome, VOUCHERS_KEY } from "@/lib/club";
 import type { ClubReward, ClubRewards } from "@/lib/club";
 import { formatCount } from "@/lib/format";
 
@@ -90,6 +90,7 @@ function byCompany(rewards: ClubReward[]) {
 function Spendable({ data }: { data: ClubRewards }) {
   const t = useTranslations("club.rewards");
   const locale = useLocale();
+  const expiry = useClubHome().data?.points.soonestExpiry;
   const id = useId();
   return (
     <section aria-labelledby={id} className={`${heroCard} border border-border`}>
@@ -97,6 +98,7 @@ function Spendable({ data }: { data: ClubRewards }) {
         {t("spendable")}
       </h2>
       <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(data.spendable, locale)}</p>
+      {expiry && <ExpiryLine expiry={expiry} />}
       <Link href="/vouchers" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
         {t("wallet")}
       </Link>

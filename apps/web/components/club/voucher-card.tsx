@@ -12,23 +12,28 @@ import { formatPrice } from "@/lib/format";
 
 const STATUS_COLOR = { active: "accent", used: "default", expired: "default", cancelled: "default" } as const;
 
+// an amount off, or the one Service it covers
+export function useVoucherValue() {
+  const locale = useLocale();
+  return (c: ClubVoucher["covers"]) =>
+    "valueSen" in c ? formatPrice(c.valueSen, locale) : localName(c.service.name, locale);
+}
+
 // one Voucher as the server describes it; the QR only comes while it can still be used
 export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
   const t = useTranslations("club.vouchers");
   const locale = useLocale();
   const id = useId();
   const c = voucher.covers;
-  const covers =
-    "valueSen" in c
-      ? t("worth", { amount: formatPrice(c.valueSen, locale) })
-      : t("coversService", { service: localName(c.service.name, locale) });
+  const value = useVoucherValue()(c);
+  const covers = "valueSen" in c ? t("worth", { amount: value }) : t("coversService", { service: value });
   const name =
     voucher.kind === "welcome_ceramic"
       ? t("welcome")
       : voucher.name
         ? localName(voucher.name, locale)
         : "service" in c
-          ? localName(c.service.name, locale)
+          ? value
           : covers;
   const usable = voucher.status === "active";
 
@@ -54,7 +59,10 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
         <p className="text-sm text-muted">{t("expired", { date: formatMyt(voucher.expiresAt, locale, "date") })}</p>
       )}
       {voucher.qrSvg && (
-        <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
+        <>
+          <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
+          <p className="text-sm text-muted">{t("howToUse")}</p>
+        </>
       )}
     </article>
   );

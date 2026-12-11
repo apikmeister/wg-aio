@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section, dividedList, heroCard, panelCard } from "@/components/club/parts";
@@ -113,13 +115,18 @@ function Expiring({ points }: { points: ClubPoints }) {
   if (points.expiringSoon.length === 0) return null;
   return (
     <Section title={t("expiringTitle")}>
-      <ul className={`${panelCard} border border-warning/50`}>
-        {points.expiringSoon.map((p) => (
-          <li key={p.expiresAt}>
-            {t("expiring", { points: formatCount(p.points, locale), date: formatMyt(p.expiresAt, locale, "date") })}
-          </li>
-        ))}
-      </ul>
+      <div className={`${panelCard} border border-warning/50`}>
+        <ul className="flex flex-col gap-1">
+          {points.expiringSoon.map((p) => (
+            <li key={p.expiresAt}>
+              {t("expiring", { points: formatCount(p.points, locale), date: formatMyt(p.expiresAt, locale, "date") })}
+            </li>
+          ))}
+        </ul>
+        <Link href="/rewards" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
+          {t("spendThem")}
+        </Link>
+      </div>
     </Section>
   );
 }

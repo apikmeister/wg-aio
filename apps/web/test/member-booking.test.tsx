@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BookingDetailScreen } from "@/components/bookings/booking-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { DAY, detailBody, previewBody, startsBody } from "./support/bookings";
@@ -8,6 +8,9 @@ import { BOOKING, CHECKOUT, CLOCK, myt } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
+
+const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => `/bookings/${BOOKING}` }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -24,6 +27,7 @@ const detail = (over: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
   backend.reset();
+  vi.clearAllMocks();
   backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   backend.on("GET /api/club/bookings/{bookingId}/qr", {
     status: 200,
@@ -60,6 +64,29 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     expect(screen.getByText(/Cheras/)).toBeTruthy();
     expect(button("Reschedule")).toBeTruthy();
     expect(button("Cancel Booking")).toBeTruthy();
+  });
+
+  it("says Booked when the Member lands here from booking it", async () => {
+    renderInApp(<BookingDetailScreen site="club" id={BOOKING} booked />);
+    const booked = await screen.findByRole("region", { name: "Booked" });
+    expect(within(booked).getByText("It's on Home too, with its check-in QR.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Booking BK7Q2M", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Check-in QR for BK7Q2M" })).toBeTruthy();
+  });
+
+  it("drops the Booked flag from the address once read, so a reload doesn't say it again", async () => {
+    const { rerender } = renderInApp(<BookingDetailScreen site="club" id={BOOKING} booked />);
+    await screen.findByRole("region", { name: "Booked" });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/bookings/${BOOKING}`));
+    // the page renders again without the flag; the Member still sees it this time
+    rerender(<BookingDetailScreen site="club" id={BOOKING} booked={false} />);
+    expect(screen.getByRole("region", { name: "Booked" })).toBeTruthy();
+  });
+
+  it("doesn't say Booked when opened any other way", async () => {
+    await open();
+    expect(screen.queryByRole("region", { name: "Booked" })).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("moves the Booking to one of the server's starts", async () => {

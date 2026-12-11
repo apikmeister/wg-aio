@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BranchPicker, VehiclePicker } from "@/components/club/booking/pickers";
-import { BottomBar, Section } from "@/components/club/parts";
+import { BottomBar, Section, firstMissing } from "@/components/club/parts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -116,7 +116,12 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
     );
   }
 
-  const ready = !!vehicleId && !!branchId && coverage.trim().length > 0 && !send.isPending;
+  const next = firstMissing([
+    [!vehicleId, t("next.car")],
+    [!branchId, t("next.branch")],
+    [!coverage.trim(), t("next.coverage")],
+  ]);
+  const ready = next === null && !send.isPending;
 
   return (
     <>
@@ -147,7 +152,7 @@ function RequestForm({ vehicles, branches }: { vehicles: GarageVehicle[]; branch
 
       {send.isError && <ScreenProblem messages="club.quotations" error={send.error} />}
 
-      <BottomBar>
+      <BottomBar label={t("finish")} next={next}>
         <Button
           variant="primary"
           fullWidth

@@ -1,8 +1,11 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Chip, ProgressBar } from "@heroui/react";
-import { useTranslations } from "next-intl";
-import type { ClubTier, OwnedVehicle } from "@/lib/club";
+import { useLocale, useTranslations } from "next-intl";
+import type { ClubHome, ClubTier, OwnedVehicle } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
+import { formatCount } from "@/lib/format";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
@@ -54,14 +57,45 @@ export function TierProgress({
   );
 }
 
+// the soonest Points to expire, linked where they can be spent
+export function ExpiryLine({
+  expiry,
+  href,
+}: {
+  expiry: NonNullable<ClubHome["points"]["soonestExpiry"]>;
+  href?: string;
+}) {
+  const t = useTranslations("club.points");
+  const locale = useLocale();
+  const text = t("expiring", {
+    points: formatCount(expiry.points, locale),
+    date: formatMyt(expiry.expiresAt, locale, "date"),
+  });
+  if (!href) return <p className="text-sm font-semibold">{text}</p>;
+  return (
+    <Link href={href} className="self-start text-sm font-semibold underline-offset-4 hover:underline">
+      {text}
+    </Link>
+  );
+}
+
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
   "w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
 
-// the flow's main action, kept above the thumb while the form scrolls
-export function BottomBar({ children }: { children: ReactNode }) {
+// the hint for the first step still missing, or null once the form can be sent
+export const firstMissing = (steps: [missing: boolean, hint: string][]) =>
+  steps.find(([missing]) => missing)?.[1] ?? null;
+
+// the flow's main action, kept above the thumb while the form scrolls; `next` says why it can't be pressed yet
+export function BottomBar({ label, next, children }: { label?: string; next?: string | null; children: ReactNode }) {
   return (
-    <div className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background/95 px-4 py-3 backdrop-blur">
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background/95 px-4 py-3 backdrop-blur"
+    >
+      {next && <p className="text-sm font-semibold text-muted">{next}</p>}
       {children}
     </div>
   );

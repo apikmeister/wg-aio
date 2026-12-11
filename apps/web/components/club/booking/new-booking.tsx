@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Alert, Button, Checkbox, Label, Skeleton } from "@heroui/react";
-import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -17,14 +15,14 @@ import {
   useDayNav,
   useStartChoice,
 } from "@/components/start-times";
-import { BottomBar, Section } from "@/components/club/parts";
+import { BottomBar, Section, firstMissing } from "@/components/club/parts";
+import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
-import { isOwned, localName, vehicleName } from "@/lib/club";
+import { DETAILING_COMPANY, HOME_KEY, isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
 import { formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
 import type { Handoff, SearchParams } from "@/lib/handoff";
@@ -151,8 +149,8 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         }),
       ),
     onSuccess: (booking) => {
-      void queryClient.invalidateQueries({ queryKey: ["club", "home"] });
-      if (booking.checkoutId) router.push(`/pay/${booking.checkoutId}`);
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
+      router.push(booking.checkoutId ? `/pay/${booking.checkoutId}` : `/bookings/${booking.id}?booked=1`);
     },
     onError: onRefused,
   });
@@ -177,29 +175,20 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
     setStart(null);
   };
 
-  if (book.data && !book.data.checkoutId) {
-    const branch = branches.find((b) => b.id === book.data.branchId);
-    return (
-      <section className="flex flex-col items-start gap-3 rounded-[var(--radius)] border border-border bg-surface p-5">
-        <h2 className="wg-display text-xl font-bold">{t("confirmedTitle")}</h2>
-        <p>
-          {t("confirmedBody", {
-            start: formatMyt(book.data.start, locale),
-            branch: branch ? localName(branch.name, locale) : "",
-            ready: formatMyt(book.data.readyAt, locale, "time"),
-          })}
-        </p>
-        <Link href="/" className={buttonVariants({ variant: "primary" })}>
-          {t("goHome")}
-        </Link>
-      </section>
-    );
-  }
-
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   const branch = branches.find((b) => b.id === branchId);
-  const canSubmit = !!chosen && (!needsTerms || termsOk) && !book.isPending;
   const deposit = availability.data?.depositSen ?? 0;
+  const addOn = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
+  const next = firstMissing([
+    [!vehicleId, t("next.car")],
+    [!branchId, t("next.branch")],
+    [pickedIds.length === 0, t("next.service")],
+    [unmet.length > 0, t("next.addOn", { service: addOn ? localName(addOn.name, locale) : "" })],
+    [!chosen, t("next.time")],
+    [needsTerms && !termsOk, t("next.terms")],
+  ]);
+  const busy = book.isPending || book.isSuccess;
+  const canSubmit = next === null && !busy;
 
   return (
     <>
@@ -279,24 +268,13 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
           {availability.data && (
             <Section title={t("total")}>
               <Totals availability={availability.data} />
+              <HeldVouchers />
             </Section>
           )}
         </>
       )}
 
-      {options?.terms &&
-        (needsTerms ? (
-          <Checkbox isSelected={termsOk} onChange={setTermsOk}>
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>{t("terms", { version: options.terms.version })}</Label>
-            </Checkbox.Content>
-          </Checkbox>
-        ) : (
-          <p className="text-sm text-muted">{t("termsAccepted")}</p>
-        ))}
+      {options?.terms && !needsTerms && <p className="text-sm text-muted">{t("termsAccepted")}</p>}
 
       {book.isError && (
         <StartProblem
@@ -310,19 +288,47 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         />
       )}
 
-      <BottomBar>
+      <BottomBar label={t("finish")} next={next}>
+        {needsTerms && (
+          <Checkbox isSelected={termsOk} onChange={setTermsOk}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{t("terms", { version: options.terms!.version })}</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        )}
         <Button
           variant="primary"
           fullWidth
           size="lg"
           isDisabled={!canSubmit}
-          isPending={book.isPending}
+          isPending={busy}
           onPress={() => book.mutate()}
         >
           {deposit > 0 ? t("pay", { amount: formatRm(deposit, locale) }) : t("confirm")}
         </Button>
       </BottomBar>
     </>
+  );
+}
+
+// a reminder of what's held, not a discount: the total stays the server's
+function HeldVouchers() {
+  const t = useTranslations("club.booking");
+  const locale = useLocale();
+  const valueOf = useVoucherValue();
+  const vouchers = useQuery({ queryKey: VOUCHERS_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/vouchers")) });
+  const held = (vouchers.data?.vouchers ?? []).filter(
+    (v) => v.status === "active" && v.company.code === DETAILING_COMPANY,
+  );
+  if (held.length === 0) return null;
+  const values = held.map((v) => valueOf(v.covers));
+  return (
+    <p className="text-sm font-semibold">
+      {t("vouchersHeld", { count: held.length, values: new Intl.ListFormat(intlLocale(locale)).format(values) })}
+    </p>
   );
 }
 

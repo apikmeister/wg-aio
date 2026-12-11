@@ -11,11 +11,13 @@ const MESSAGES = { en, ms, "zh-CN": zhCN };
 
 export function renderInApp(ui: ReactNode, locale: keyof typeof MESSAGES = "en") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  // a wrapper, so a rerender keeps the providers
+  const wrapper = ({ children }: { children: ReactNode }) => (
     <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} timeZone="Asia/Kuala_Lumpur">
       <ThemeProvider initial="light">
-        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
       </ThemeProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  return render(ui, { wrapper });
 }

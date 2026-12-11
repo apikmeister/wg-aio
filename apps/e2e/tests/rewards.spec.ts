@@ -83,11 +83,13 @@ test("a Member gets a Reward with their Points and finds the Voucher with its QR
   await expect(lim.locator("html")).toHaveClass(/\bdark\b/);
   await fitsThePhone(lim);
 
-  // home leads to both
+  // home leads to Rewards, and Rewards to the wallet
   await lim.getByRole("navigation", { name: "WG Club" }).getByRole("link", { name: "Utama" }).click();
   const points = lim.getByRole("region", { name: "Mata" });
-  await expect(points.getByRole("link", { name: "Tebus Ganjaran" })).toHaveAttribute("href", "/rewards");
-  await points.getByRole("link", { name: "Baucar anda" }).click();
+  await expect(points.getByRole("link", { name: "Baucar anda" })).toHaveCount(0);
+  await points.getByRole("link", { name: "Tebus Ganjaran" }).click();
+  await expect(lim).toHaveURL(club("/rewards"));
+  await lim.getByRole("link", { name: "Baucar anda", exact: true }).click();
   await expect(lim).toHaveURL(club("/vouchers"));
   await fitsThePhone(lim);
 

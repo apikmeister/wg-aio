@@ -8,13 +8,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import { Bell } from "@/components/club/notifications";
-import { Section, TierProgress, heroCard } from "@/components/club/parts";
+import { ExpiryLine, Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, localName, vehicleName } from "@/lib/club";
+import { TIER_KEY, localName, useClubHome, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
@@ -22,7 +22,7 @@ import { formatCount } from "@/lib/format";
 export function MemberHome() {
   const t = useTranslations("club.home");
   const tStates = useTranslations("states");
-  const home = useQuery({ queryKey: ["club", "home"], queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
+  const home = useClubHome();
 
   if (home.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
   if (home.isError) return <ProblemState error={home.error} onRetry={() => void home.refetch()} />;
@@ -114,11 +114,20 @@ function PointsCard({ home }: { home: ClubHome }) {
         <h2 id={id} className="text-sm font-semibold text-muted">
           {t("points")}
         </h2>
-        <Chip size="sm" color="accent">
-          {tTiers(home.tier)}
-        </Chip>
+        <Link href="/tier" className="shrink-0">
+          <Chip size="sm" color="accent">
+            {tTiers(home.tier)}
+          </Chip>
+          <span className="sr-only">, {t("seeTier")}</span>
+        </Link>
       </div>
-      <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(points.spendable, locale)}</p>
+      <Link
+        href="/points"
+        className="wg-display self-start text-4xl font-bold tabular-nums underline-offset-4 hover:underline"
+      >
+        {formatCount(points.spendable, locale)}
+        <span className="sr-only"> {t("seePoints")}</span>
+      </Link>
       {points.pending > 0 && (
         <p className="text-sm text-muted">
           {points.soonestAvailable
@@ -129,6 +138,7 @@ function PointsCard({ home }: { home: ClubHome }) {
             : t("pending", { points: formatCount(points.pending, locale) })}
         </p>
       )}
+      {points.soonestExpiry && <ExpiryLine expiry={points.soonestExpiry} href="/rewards" />}
       {next ? (
         <TierProgress value={points.qualifying} max={next.qualifying} tier={next.tier}>
           {t("qualifying", {
@@ -140,20 +150,9 @@ function PointsCard({ home }: { home: ClubHome }) {
       ) : (
         <p className="text-xs text-muted">{t("topTier")}</p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          {t("seePoints")}
-        </Link>
-        <Link href="/rewards" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          {t("getRewards")}
-        </Link>
-        <Link href="/vouchers" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          {t("vouchers")}
-        </Link>
-        <Link href="/tier" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          {t("seeTier")}
-        </Link>
-      </div>
+      <Link href="/rewards" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
+        {t("getRewards")}
+      </Link>
     </section>
   );
 }
