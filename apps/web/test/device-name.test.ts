@@ -5,6 +5,7 @@ const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko)";
+const on = (browser: string, os: string) => `${browser} on ${os}`;
 
 describe("naming a device from its browser's user-agent", () => {
   it.each([
@@ -43,7 +44,7 @@ describe("naming a device from its browser's user-agent", () => {
     ],
     [`${WINDOWS} AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36`, "Chrome on Windows"],
   ])("%s", (userAgent, name) => {
-    expect(deviceName(userAgent)).toBe(name);
+    expect(deviceName(userAgent, on)).toBe(name);
   });
 
   it("puts the two names together in the reader's words", () => {
@@ -52,13 +53,13 @@ describe("naming a device from its browser's user-agent", () => {
   });
 
   it("names what it can when it knows only one of the two", () => {
-    expect(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("Windows");
-    expect(deviceName("Mozilla/5.0 Firefox/133.0")).toBe("Firefox");
+    expect(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", on)).toBe("Windows");
+    expect(deviceName("Mozilla/5.0 Firefox/133.0", on)).toBe("Firefox");
   });
 
   it("gives nothing when the string says nothing it knows", () => {
-    expect(deviceName("curl/8.7.1")).toBeNull();
-    expect(deviceName("")).toBeNull();
-    expect(deviceName(null)).toBeNull();
+    expect(deviceName("curl/8.7.1", on)).toBeNull();
+    expect(deviceName("", on)).toBeNull();
+    expect(deviceName(null, on)).toBeNull();
   });
 });

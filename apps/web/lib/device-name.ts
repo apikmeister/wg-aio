@@ -21,10 +21,7 @@ const SYSTEMS: [RegExp, string][] = [
 
 const find = (list: [RegExp, string][], text: string) => list.find(([pattern]) => pattern.test(text))?.[1];
 
-export function deviceName(
-  userAgent: string | null,
-  on: (browser: string, os: string) => string = (browser, os) => `${browser} on ${os}`,
-): string | null {
+export function deviceName(userAgent: string | null, on: (browser: string, os: string) => string): string | null {
   if (!userAgent) return null;
   const browser = find(BROWSERS, userAgent);
   const os = find(SYSTEMS, userAgent);
