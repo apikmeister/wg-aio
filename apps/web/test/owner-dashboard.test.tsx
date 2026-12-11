@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import BoardPage from "@/app/admin/(shell)/board/page";
 import { OwnerDashboard } from "@/components/admin/dashboard/owner-dashboard";
 import { WaitingForYou } from "@/components/admin/waiting";
 import { adjustmentBody } from "./support/accountability";
@@ -10,6 +11,11 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { refundBody } from "./support/refunds";
 import { renderInApp } from "./support/render";
+
+const signedIn = vi.hoisted(() => ({ role: "owner" }));
+vi.mock("@/lib/server/backend", () => ({ requireMe: async () => ({ staff: { role: signedIn.role } }) }));
+// the Board isn't under test here; it only marks where it sits
+vi.mock("@/components/board/board-screen", () => ({ BoardScreen: () => <p>the Board</p> }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -108,16 +114,29 @@ describe("Waiting for you", () => {
     expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
   });
 
-  it("gives a Branch Manager the Jobs at QC on their Branch, not the requests only the Owner decides", async () => {
+  it("opens a Branch Manager's Board with the Jobs at QC on their Branch, not the requests only the Owner decides", async () => {
+    signedIn.role = "branch_manager";
     waiting({
       refunds: [refundBody({ canApprove: false, canReject: false })],
       adjustments: [adjustmentBody({ canApprove: false, canReject: false })],
       qc: { [BRANCH.chr]: 1 },
       branches: [BRANCHES[0]!],
     });
-    renderInApp(<WaitingForYou />);
+    renderInApp(await BoardPage({ searchParams: Promise.resolve({}) }));
     const region = await block("Waiting for you");
     expect(linksIn(region)).toEqual([["Jobs at QC · Cheras 1", `/jobs?branch=${BRANCH.chr}&step=qc`]]);
+    // it comes before the Board
+    const board = screen.getByText("the Board");
+    expect(region.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leaves the Board as it is for the other roles", async () => {
+    signedIn.role = "front_desk";
+    waiting({ refunds: [refundBody()], qc: { [BRANCH.chr]: 1 } });
+    renderInApp(await BoardPage({ searchParams: Promise.resolve({}) }));
+    screen.getByText("the Board");
+    expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+    expect(backend.callsTo("GET /api/admin/jobs")).toHaveLength(0);
   });
 
   it("reads in Malay and Chinese", async () => {
