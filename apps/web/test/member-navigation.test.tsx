@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClubHeader } from "@/components/club/nav";
+import { ClubBackLink, ClubHeader } from "@/components/club/nav";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { notificationsBody } from "./support/club";
+import { X5, notificationsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -81,5 +81,48 @@ describe("the WG Club header", () => {
     renderInApp(<ClubHeader />, "ms");
     expect(await screen.findByRole("link", { name: "Pemberitahuan" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Profil" })).toBeTruthy();
+  });
+});
+
+describe("the Back link", () => {
+  const back = (path: string, search = "", locale: "en" | "ms" | "zh-CN" = "en") => {
+    cleanup();
+    at.path = path;
+    at.search = search;
+    renderInApp(<ClubBackLink />, locale);
+    return screen.getByRole("link", { name: /←/ });
+  };
+
+  it("is a tap target at least 44 px tall", () => {
+    expect(back("/points").className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("goes up to the Quotations from asking for one", () => {
+    const link = back("/quotes/new");
+    expect(link.textContent).toBe("← Back to Quotations");
+    expect(link.getAttribute("href")).toBe("/quotes");
+  });
+
+  it("goes up to the Garage from adding a Vehicle", () => {
+    const link = back("/garage/new");
+    expect(link.textContent).toBe("← Back to Garage");
+    expect(link.getAttribute("href")).toBe("/garage");
+  });
+
+  it("goes back to the Vehicle a Booking was started from", () => {
+    const link = back("/book", `vehicle=${X5}`);
+    expect(link.textContent).toBe("← Back to your Vehicle");
+    expect(link.getAttribute("href")).toBe(`/garage/${X5}`);
+  });
+
+  it("goes Home from a Booking started anywhere else, or for a Vehicle it can't read", () => {
+    expect(back("/book").getAttribute("href")).toBe("/");
+    expect(back("/book", "size=M&branch=chr").getAttribute("href")).toBe("/");
+    expect(back("/book", "vehicle=not-a-car").getAttribute("href")).toBe("/");
+  });
+
+  it("speaks the reader's language", () => {
+    expect(back("/quotes/new", "", "ms").textContent).toBe("← Kembali ke Sebut Harga");
+    expect(back("/book", `vehicle=${X5}`, "zh-CN").textContent).toBe("← 返回您的车辆");
   });
 });

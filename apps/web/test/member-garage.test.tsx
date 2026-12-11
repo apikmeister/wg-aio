@@ -14,7 +14,11 @@ import { renderInApp } from "./support/render";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 const at = { path: "/garage" };
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => at.path }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => at.path,
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 let backend: FakeBackend;
 beforeAll(async () => {

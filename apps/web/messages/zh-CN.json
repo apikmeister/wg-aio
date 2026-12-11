@@ -231,6 +231,8 @@
       "backToGarage": "返回车库",
       "rewards": "奖励",
       "backToRewards": "返回奖励",
+      "backToQuotations": "返回报价",
+      "backToVehicle": "返回您的车辆",
       "profile": "个人资料"
     },
     "tiers": {

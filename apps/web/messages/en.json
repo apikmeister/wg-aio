@@ -230,6 +230,8 @@
       "backToGarage": "Back to Garage",
       "rewards": "Rewards",
       "backToRewards": "Back to Rewards",
+      "backToQuotations": "Back to Quotations",
+      "backToVehicle": "Back to your Vehicle",
       "profile": "Profile"
     },
     "tiers": {
