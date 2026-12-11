@@ -2,7 +2,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, asc, eq, gte, inArray, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { PublicListingStatus, PublicShowroom, Translated } from "@wg/contract";
+import type { PublicListingStatus, Translated } from "@wg/contract";
 import {
   publicBookingTermsRoute,
   publicBranchesRoute,
@@ -16,19 +16,9 @@ import type { AppEnv, Deps } from "../app.js";
 import { termsInForce } from "../bookings/terms.js";
 import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
-import {
-  branch,
-  branchHours,
-  closedDate,
-  company,
-  listing,
-  photo,
-  service,
-  serviceRate,
-  vehicle,
-} from "../db/schema/index.js";
+import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { carTitle, onPublicSite } from "../showroom/lookups.js";
+import { carTitle, onPublicSite, showroomContact } from "../showroom/lookups.js";
 import { hhmm, mytDay } from "../time.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
@@ -60,20 +50,9 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
   });
 
-  async function showroom(): Promise<z.infer<typeof PublicShowroom> | null> {
-    const [seller] = await db.select().from(company).where(eq(company.code, "wg_automotives"));
-    if (!seller?.phone || !seller.address) return null;
-    return {
-      name: seller.displayName,
-      phone: seller.phone,
-      address: seller.address as z.infer<typeof Translated>,
-      mapUrl: seller.mapUrl,
-    };
-  }
-
   // no Stock or vehicle ids on the public site
   async function publicListings(where?: SQL) {
-    const contact = await showroom();
+    const contact = await showroomContact(db);
     const rows = await db
       .select({ listing, vehicle })
       .from(listing)
