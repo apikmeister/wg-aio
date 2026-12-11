@@ -270,7 +270,11 @@ describe("the Quotations inbox", () => {
   ])("shows a %s Quotation with only what can still be done", async (status, label, buttons) => {
     inbox([inboxRequest({ status: status === "expired" ? "quoted" : "closed", quotation: summaryBody({ status }) })]);
     renderInApp(<QuotationsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: /^Done/ }));
+    await screen.findByRole("radiogroup", { name: "Status" });
+    // only the finished ones are folded away
+    const fold = screen.queryByRole("button", { name: /^Done/ });
+    expect(fold === null).toBe(status === "expired");
+    if (fold) fireEvent.click(fold);
     const request = await card();
     expect(within(request).getByText(label)).toBeTruthy();
     expect(
@@ -351,17 +355,19 @@ describe("sorting the inbox", () => {
     named(3, "Sent Siti", { status: "quoted", quotation: quoted("issued") }),
     named(4, "Visit Vijay", { status: "inspection_booked" }),
     named(5, "Declined Daniel", { status: "closed", quotation: quoted("declined") }),
+    named(6, "Expired Esther", { status: "quoted", quotation: quoted("expired") }),
   ];
   const names = (scope: HTMLElement) =>
     within(scope)
       .queryAllByRole("article")
       .map((a) => within(a).getByRole("heading").textContent);
 
-  it("puts what needs a reply first, then what waits for the Customer, with Done folded away", async () => {
+  it("puts what staff can act on first, then what waits for the Customer, with Done folded away", async () => {
     inbox(MIXED);
     renderInApp(<QuotationsScreen />);
     const reply = await screen.findByRole("region", { name: "Needs a reply" });
-    expect(names(reply)).toEqual(["New Nadia", "Visit Vijay"]);
+    // an expired Quotation can still be revised, so it's staff's move
+    expect(names(reply)).toEqual(["New Nadia", "Visit Vijay", "Expired Esther"]);
     const customer = screen.getByRole("region", { name: "Waiting for the Customer" });
     expect(names(customer)).toEqual(["Sent Siti"]);
     expect(reply.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -389,7 +395,7 @@ describe("sorting the inbox", () => {
       within(tabs)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["All 5", "New 1", "Inspection Visit booked 1", "Sent 1", "Accepted 1", "Declined 1"]);
+    ).toEqual(["All 6", "New 1", "Inspection Visit booked 1", "Sent 1", "Expired 1", "Accepted 1", "Declined 1"]);
     fireEvent.click(within(tabs).getByRole("radio", { name: /^Accepted/ }));
     expect(screen.getAllByRole("article").map((a) => within(a).getByRole("heading").textContent)).toEqual([
       "Accepted Ali",

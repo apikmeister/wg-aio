@@ -112,9 +112,9 @@ function actionsFor(r: InboxRequest): Exclude<Mode, null>[] {
   return r.status === "inspection_booked" ? ["write"] : [];
 }
 
-// a request still owed a Quotation needs a reply; a sent one waits on the Customer
+// a sent Quotation waits on the Customer; anything else staff can still act on needs a reply
 const groupOf = (r: InboxRequest) =>
-  actionsFor(r).includes("write") ? "reply" : r.quotation?.status === "issued" ? "customer" : "done";
+  r.quotation?.status === "issued" ? "customer" : actionsFor(r).length > 0 ? "reply" : "done";
 
 const STATUS_ORDER: InboxStatus[] = [
   "open",
