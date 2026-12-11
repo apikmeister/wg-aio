@@ -90,7 +90,6 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
     queryFn: () => dataOrThrow(api.GET("/api/public/clock")),
     enabled: staff !== null,
   });
-  // a confirmed Booking due today is next checked in
   const checkIn =
     staff && staff.status === "confirmed" && clock.data && mytDay(clock.data.now) === mytDay(staff.start)
       ? checkInPath(staff.branch.id, { plate: staff.vehicle.plate, phone: staff.customer.phone })

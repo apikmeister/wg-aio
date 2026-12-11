@@ -143,7 +143,6 @@ function SuggestedMove({ board, item, onDone }: Props) {
   );
 }
 
-// folded away behind a toggle, so the sheet leads with the next step
 function MoveToggle(props: Props) {
   const t = useTranslations("board.actions");
   const [open, setOpen] = useState(false);

@@ -45,7 +45,6 @@ const ITEM_STYLE: Record<BoardItem["status"], string> = {
   collected: "border-border bg-surface-tertiary text-muted",
 };
 
-// the statuses that need a word on the card as well as a colour
 const WORDED = ["checked_in", "qc", "ready", "collected", "no_show"] as const;
 const isWorded = (s: BoardItem["status"]): s is (typeof WORDED)[number] => (WORDED as readonly string[]).includes(s);
 
@@ -232,7 +231,6 @@ const LEGEND_ORDER: BoardItem["status"][] = [
   "no_show",
 ];
 
-// what each card colour means
 function Legend() {
   const t = useTranslations("board");
   return (

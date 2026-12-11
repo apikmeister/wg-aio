@@ -42,7 +42,7 @@ type Note = "qrUnknown" | "noneToday" | "otherBranch" | "ownCustomer";
 
 type Opened = { plate?: string | undefined; phone?: string | undefined; branch?: string | undefined };
 
-// a plate or phone in the address, as the board's Check in sends, is looked up as the page opens
+// a plate or phone in the address is looked up as the page opens
 export function CheckInScreen({ job, ...opened }: { job?: string | undefined } & Opened) {
   const t = useTranslations("checkIn");
   return (
