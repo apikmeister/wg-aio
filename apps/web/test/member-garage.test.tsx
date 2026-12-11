@@ -156,6 +156,23 @@ describe("getting to adding a Vehicle", () => {
     expect(within(list).getByRole("link", { name: "BKT 4410" }).getAttribute("href")).toBe(`/garage/${HELD_VEHICLE}`);
   });
 
+  it("opens a Vehicle from anywhere on its card, with the Book button still on top", async () => {
+    backend.on("GET /api/club/vehicles", { status: 200, body: { vehicles: VEHICLES } });
+    renderInApp(<GarageScreen />);
+    const [x5, held] = within(await screen.findByRole("list"))
+      .getAllByRole("listitem")
+      .slice(1);
+
+    expect(x5!.className).toMatch(/\brelative\b/);
+    expect(within(x5!).getByRole("link", { name: "BMW X5" }).className).toMatch(/after:inset-0/);
+    const book = within(x5!).getByRole("link", { name: "Book BMW X5" });
+    expect(book.getAttribute("href")).toBe(`/book?vehicle=${X5}`);
+    expect(book.className).toMatch(/\brelative\b/);
+
+    expect(held!.className).toMatch(/\brelative\b/);
+    expect(within(held!).getByRole("link", { name: "BKT 4410" }).className).toMatch(/after:inset-0/);
+  });
+
   it("is offered on the home page when the Garage is empty", async () => {
     backend.on("GET /api/club/home", { status: 200, body: homeBody({ vehicles: [] }) });
     renderInApp(<MemberHome />);
