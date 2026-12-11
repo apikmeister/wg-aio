@@ -1179,6 +1179,20 @@
     "phoneOrPlateHint": "011-0000 1001 atau WXY 8812",
     "searchButton": "Cari",
     "matches": "Tempahan ditemui",
+    "arriving": "Tiba hari ini",
+    "noArrivals": "Tiada lagi Tempahan yang disahkan hari ini.",
+    "stepsLabel": "Langkah daftar masuk",
+    "stepOf": "Langkah {n} daripada {total}",
+    "stepNames": {
+      "carIn": "Kereta masuk",
+      "photos": "Foto",
+      "agreedWork": "Kerja Dipersetujui",
+      "detailer": "Detailer"
+    },
+    "needMileage": "Isi perbatuan untuk daftar masuk.",
+    "needTerms": "Tandakan Terma Tempahan untuk daftar masuk.",
+    "assignTitle": "Tugaskan Detailer",
+    "pickDetailer": "Pilih Detailer untuk ditugaskan.",
     "notes": {
       "qrUnknown": "QR tidak dikenali. Ia bukan Tempahan yang disahkan hari ini di sini. Minta Pelanggan membukanya semula dalam WG Club, atau cari.",
       "noneToday": "Tiada Tempahan yang disahkan hari ini untuk telefon atau nombor plat itu.",
@@ -1432,7 +1446,20 @@
     "another": "Daftar yang lain",
     "stale": "Tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
     "noTerms": "Walk-in boleh didaftarkan setelah Terma Tempahan diterbitkan.",
-    "bookInstead": "Buat Tempahan sebagai ganti"
+    "bookInstead": "Buat Tempahan sebagai ganti",
+    "newNumber": "Belum ada Pelanggan dengan nombor ini, jadi mereka akan ditambah.",
+    "theirCars": "Kereta mereka",
+    "anotherCar": "Kereta lain",
+    "stillNeeded": "Masih diperlukan: {list}.",
+    "needs": {
+      "phone": "nombor telefon bimbit",
+      "plate": "nombor plat",
+      "mileage": "perbatuan",
+      "service": "satu Servis",
+      "terms": "tanda Terma Tempahan",
+      "placement": "ke mana Kenderaan pergi",
+      "bay": "satu Bay"
+    }
   },
   "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",
@@ -1623,7 +1650,7 @@
     "workApproval": {
       "in_app": "Diluluskan dalam aplikasi",
       "in_person": "Diluluskan secara bersemuka",
-      "price_down": "Harga turun"
+      "price_down": "Tiada kelulusan diperlukan"
     },
     "total": "Jumlah",
     "payments": "Bayaran",
@@ -1681,8 +1708,8 @@
     "awaitingApproval": "Menunggu {name} meluluskan Kerja Dipersetujui v{version}.",
     "atCheckIn": "Masih di daftar masuk",
     "atCheckInBody": "Kaunter Hadapan menyelesaikan daftar masuk sebelum kerja bermula.",
+    "finishCheckIn": "Selesaikan daftar masuk",
     "waitingForQc": "Menunggu QC Pengurus Cawangan.",
-    "collectedDone": "Sudah diambil. Kereta sudah pulang.",
     "sentBack": "Dihantar semula kepada {name}",
     "noDetailers": "Tiada Detailer di Cawangan ini.",
     "assigned": "{name} yang mengendalikannya sekarang.",
@@ -1723,9 +1750,12 @@
     "backToJob": "Kembali ke Kerja",
     "notReady": "Kerja ini belum Siap, jadi tiada bil untuk dibayar.",
     "paidInFull": "Dibayar sepenuhnya",
-    "paidInFullBody": "Tiada baki untuk dibayar. Serahkan kereta dari halaman Kerja.",
+    "paidInFullBody": "Tiada baki untuk dibayar. Tekan Serahkan semasa memulangkan kereta.",
     "receiptTitle": "Dibayar",
-    "receiptBody": "Baru sahaja diterima. Serahkan kereta dari halaman Kerja.",
+    "receiptBody": "Baru sahaja diterima. Tekan Serahkan semasa memulangkan kereta.",
+    "handedBackTitle": "Kereta diserahkan",
+    "handedBack": "{name} sudah menerima keretanya. Diserahkan pada {time}.",
+    "backToBoard": "Kembali ke Papan",
     "discounts": "Baucar dan Mata",
     "payment": "Bayaran",
     "paymentN": "Bayaran {n}",
@@ -2031,6 +2061,7 @@
     "decideOn": "Putuskan permohonan untuk {name}",
     "qualifying": "Dikira untuk Tahap",
     "password": "Kata laluan anda",
+    "needPassword": "Taip kata laluan anda untuk membuat keputusan.",
     "approve": "Luluskan",
     "reject": "Tolak",
     "problems": {
@@ -2072,6 +2103,8 @@
     "password": "Kata laluan anda",
     "rejectReason": "Sebab menolak",
     "rejectHint": "Diperlukan untuk menolak. Ia dicatat dalam log audit.",
+    "needPassword": "Taip kata laluan anda untuk membuat keputusan.",
+    "needReason": "Menolak juga memerlukan sebab.",
     "approve": "Luluskan bayaran balik",
     "reject": "Tolak",
     "approvedTitle": "Bayaran balik diluluskan",

@@ -8,6 +8,7 @@ import { BackLink } from "@/components/back-link";
 import { CollectButton } from "@/components/job-detail/actions";
 import { useStaffJob } from "@/components/job-detail/job-detail-screen";
 import { BillTable } from "@/components/jobs/bill-table";
+import { HandedBack } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
@@ -54,7 +55,9 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          {receipt ? (
+          {job.data.step === "collected" ? (
+            <HandedBack job={job.data} />
+          ) : receipt ? (
             <Receipt paid={receipt} bill={current} job={job.data} />
           ) : current.amountDueSen === 0 ? (
             <PaidInFull bill={current} job={job.data} />

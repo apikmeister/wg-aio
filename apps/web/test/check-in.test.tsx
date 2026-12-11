@@ -5,8 +5,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Sidebar } from "@/components/admin/sidebar";
 import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { BRANCHES, CHERAS, SERVICE } from "./support/club";
+import { BRANCHES, CHERAS, CLOCK, SERVICE, myt } from "./support/club";
 import {
+  AHMAD,
   AMIR,
   BOOKED_LINES,
   BOOKING_ID,
@@ -20,6 +21,7 @@ import {
   matchBody,
   photoBody,
 } from "./support/jobs";
+import { adminDetailBody } from "./support/bookings";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -64,6 +66,10 @@ afterEach(() => {
 const lookups = () => backend.callsTo("POST /api/admin/checkin/lookup").map((c) => c.body);
 const found = (bookings: unknown[]) =>
   backend.on("POST /api/admin/checkin/lookup", { status: 200, body: { bookings } });
+const currentStep = () =>
+  within(screen.getByRole("list", { name: "Check-in steps" }))
+    .getAllByRole("listitem")
+    .find((li) => li.getAttribute("aria-current") === "step")?.textContent;
 
 describe("getting to Check-in", () => {
   // the page keeps the camera policy it first loaded with, so the link can't be a client-side visit
@@ -182,6 +188,114 @@ describe("finding the Booking", () => {
   });
 });
 
+// Cheras on the morning of the 12th: two cars still to come, one paying its Deposit, one gone, one already in
+const item = (n: number, start: string, plate: string | null, make: string, model: string, name: string) => ({
+  id: `0193b6c0-0000-7000-8000-00000000${2000 + n}`,
+  start: myt("2026-12-12", start),
+  end: myt("2026-12-12", "20:30"),
+  vehicle: { make, model, plate },
+  customer: { name, phone: "+60 11-•••• 1001" },
+  clash: false,
+});
+const booking = (status: string, ...rest: Parameters<typeof item>) => ({
+  kind: "booking",
+  ...item(...rest),
+  status,
+  suggestedMove: null,
+});
+const ARRIVALS = {
+  view: "full",
+  pickDay: true,
+  date: "2026-12-12",
+  now: myt("2026-12-12", "08:00"),
+  hours: { opensAt: "10:00", closesAt: "21:00" },
+  bays: [
+    {
+      id: "0193b6c0-0000-7000-8000-000000002101",
+      code: "W1",
+      type: "wash",
+      active: true,
+      items: [
+        booking("confirmed", 1, "11:30", "VBN 2201", "Perodua", "Myvi", "Lim Wei"),
+        booking("tentative", 2, "13:00", "WKN 4410", "Honda", "HR-V", "Siti Walk-in"),
+        booking("confirmed", 3, "15:00", null, "Toyota", "Vios", "Tan Mei Ling"),
+      ],
+    },
+    {
+      id: "0193b6c0-0000-7000-8000-000000002102",
+      code: "G2",
+      type: "general",
+      active: true,
+      items: [
+        booking("confirmed", 4, "10:00", "WXY 8812", "Honda", "Civic FE", "Ahmad Rizal"),
+        booking("no_show", 5, "08:30", "BMB 3307", "Perodua", "Bezza", "Kumar"),
+        {
+          kind: "job",
+          ...item(6, "09:00", "VHR 5061", "Honda", "HR-V", "Wong"),
+          status: "checked_in",
+          booking: null,
+          agreedWork: "proposed",
+          detailer: null,
+        },
+      ],
+    },
+  ],
+  queue: [],
+};
+
+describe("arriving today", () => {
+  it("lists today's confirmed Bookings not yet checked in, and picking one looks it up", async () => {
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    backend.on("GET /api/admin/board", { status: 200, body: ARRIVALS });
+    found([matchBody()]);
+    renderInApp(<CheckInScreen />);
+
+    const arriving = await screen.findByRole("list", { name: "Arriving today" });
+    expect(
+      within(arriving)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([
+      "10:00 · WXY 8812 · Honda Civic FE · Ahmad Rizal",
+      "11:30 · VBN 2201 · Perodua Myvi · Lim Wei",
+      "15:00 · Toyota Vios · Tan Mei Ling",
+    ]);
+    expect(backend.callsTo("GET /api/admin/board")[0]?.query.toString()).toBe(`branchId=${CHERAS}&date=2026-12-12`);
+
+    fireEvent.click(within(arriving).getByRole("button", { name: /WXY 8812/ }));
+    await screen.findByRole("region", { name: "Booking found" });
+    expect(lookups()).toEqual([{ branchId: CHERAS, plate: "WXY 8812" }]);
+  });
+
+  it("looks up a car with no plate by its Customer's phone, from the Booking", async () => {
+    const VIOS = ARRIVALS.bays[0]!.items[2]!.id;
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    backend.on("GET /api/admin/board", { status: 200, body: ARRIVALS });
+    backend.on("GET /api/admin/bookings/{id}", {
+      status: 200,
+      body: adminDetailBody({ id: VIOS, customer: { id: AHMAD, name: "Tan Mei Ling", phone: "+601100001007" } }),
+    });
+    found([
+      matchBody({ id: BOOKING_ID, code: "BK1111" }),
+      matchBody({
+        id: VIOS,
+        code: "BK7V10",
+        customer: { id: AHMAD, name: "Tan Mei Ling", phone: "+601100001007" },
+        vehicle: { id: AHMAD, plate: null, make: "Toyota", model: "Vios", sizeClass: "M" },
+      }),
+    ]);
+    renderInApp(<CheckInScreen />);
+
+    const arriving = await screen.findByRole("list", { name: "Arriving today" });
+    fireEvent.click(within(arriving).getByRole("button", { name: /Toyota Vios/ }));
+    const booking = await screen.findByRole("region", { name: "Booking found" });
+    expect(within(booking).getByText("Tan Mei Ling")).toBeTruthy();
+    expect(within(booking).getByText(/BK7V10/)).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/bookings/{id}")[0]?.path).toBe(`/api/admin/bookings/${VIOS}`);
+    expect(lookups()).toEqual([{ branchId: CHERAS, phone: "+601100001007" }]);
+  });
+});
+
 describe("checking the car in", () => {
   it("records mileage, damage notes, a Size Class correction, the held transfer and the Terms tick", async () => {
     found([
@@ -199,7 +313,10 @@ describe("checking the car in", () => {
 
     const submit = screen.getByRole("button", { name: "Check in" });
     expect(submit.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Type the mileage to check in.")).toBeTruthy();
+    expect(screen.getByText("Tick the Booking Terms to check in.")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "Mileage (km)" }), { target: { value: "42000" } });
+    expect(screen.queryByText("Type the mileage to check in.")).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "Damage notes" }), {
       target: { value: "Scratch on the rear bumper" },
     });
@@ -229,6 +346,7 @@ describe("checking the car in", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "Phone or plate" }), { target: { value: "WXY 8812" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     const mileage = await screen.findByRole("textbox", { name: "Mileage (km)" });
+    await waitFor(() => expect(document.activeElement).toBe(mileage));
     const submit = screen.getByRole("button", { name: "Check in" });
     fireEvent.change(mileage, { target: { value: "48210.5" } });
     expect(await screen.findByText("Whole kilometres only, in digits, like 48210.")).toBeTruthy();
@@ -408,12 +526,60 @@ describe("the checked-in Job", () => {
       body: adminJobBody({}, { status: "agreed", approval: "in_person" }),
     });
     renderInApp(<CheckInScreen job={JOB} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Confirmed in person" }));
+    const confirm = await screen.findByRole("button", { name: "Confirmed in person" });
+    expect(currentStep()).toBe("Agreed Work");
+    expect(screen.getByText("Step 3 of 4")).toBeTruthy();
+    jobRead({ photos: [photoBody(0)] }, adminJobBody({}, { status: "agreed", approval: "in_person" }));
+    fireEvent.click(confirm);
     await waitFor(() =>
       expect(backend.callsTo("POST /api/admin/jobs/{id}/agreed-work/send")[0]?.body).toEqual({
         mode: "confirmed_in_person",
       }),
     );
+
+    // the next card takes focus, so it scrolls into view
+    const detailer = await screen.findByRole("heading", { name: "Assign a Detailer" });
+    await waitFor(() => expect(document.activeElement).toBe(detailer));
+    // the browser's own focus ring shows where it went
+    expect(detailer.className).not.toContain("outline-none");
+    expect(currentStep()).toBe("Detailer");
+    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
+  });
+
+  it("titles the Detailer card, and says why nothing needed approving under it", async () => {
+    jobRead({ photos: [photoBody(0)] }, adminJobBody({}, { status: "agreed", approval: null }));
+    renderInApp(<CheckInScreen job={JOB} />);
+    const card = await screen.findByRole("region", { name: "Assign a Detailer" });
+    expect(within(card).getByText("The total didn't go up, so there was nothing to approve.")).toBeTruthy();
+    // coming back to a Job leaves focus where it was
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves focus alone when a Job is opened", async () => {
+    jobRead();
+    renderInApp(<CheckInScreen job={JOB} />);
+    await screen.findByRole("region", { name: "Before photos" });
+    await screen.findByRole("region", { name: "Agreed Work" });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("shows how far check-in has got", async () => {
+    const { unmount } = renderInApp(<CheckInScreen />);
+    await screen.findByRole("textbox", { name: "Phone or plate" });
+    expect(
+      within(screen.getByRole("list", { name: "Check-in steps" }))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Car in", "Photos", "Agreed Work", "Detailer"]);
+    expect(currentStep()).toBe("Car in");
+    expect(screen.getByText("Step 1 of 4")).toBeTruthy();
+    unmount();
+
+    jobRead();
+    renderInApp(<CheckInScreen job={JOB} />);
+    await screen.findByRole("region", { name: "Before photos" });
+    expect(currentStep()).toBe("Photos");
+    expect(screen.getByText("Step 2 of 4")).toBeTruthy();
   });
 
   it("after a decline, offers the booked work or a cancel with the Deposit refunded", async () => {

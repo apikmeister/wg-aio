@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 const TONE = { plain: "border-border", good: "border-accent", warning: "border-warning", danger: "border-danger" };
 
@@ -9,12 +9,14 @@ export function Panel({
   body,
   tone = "plain",
   live = true,
+  headingRef,
   children,
 }: {
   title: string;
   body?: string | undefined;
   tone?: keyof typeof TONE;
   live?: boolean;
+  headingRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -24,7 +26,7 @@ export function Panel({
       aria-live={live ? "polite" : undefined}
       className={`flex flex-col gap-3 rounded-[var(--radius)] border bg-surface p-5 ${TONE[tone]}`}
     >
-      <h2 id={id} className="wg-display text-lg font-bold">
+      <h2 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="wg-display text-lg font-bold">
         {title}
       </h2>
       {body && <p className="text-sm text-muted">{body}</p>}

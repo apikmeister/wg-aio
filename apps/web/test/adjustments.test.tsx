@@ -83,6 +83,18 @@ describe("Adjustment Requests", () => {
     ).toBeTruthy();
   });
 
+  it("says above the buttons that deciding needs the password, until it's typed", async () => {
+    renderInApp(<AdjustmentsScreen />);
+    const [request] = within(await waiting()).getAllByRole("article");
+    const form = within(request!).getByRole("form", { name: "Decide on Wong Kar Mun's request" });
+    const approve = within(form).getByRole("button", { name: "Approve" });
+    const needPassword = within(form).getByText("Type your password to decide.");
+    expect(needPassword.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
+    expect(within(form).queryByText("Type your password to decide.")).toBeNull();
+  });
+
   it("keeps the request waiting when the password is wrong", async () => {
     backend.on("POST /api/admin/adjustments/{id}/decide", problemReply("wrong-password", 403));
     renderInApp(<AdjustmentsScreen />);

@@ -240,20 +240,119 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     }
   });
 
-  it("waits for everything it needs before it can be sent", async () => {
+  it("waits for everything it needs before it can be sent, and says what that still is", async () => {
     renderInApp(<WalkInScreen />);
     await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
     expect(registerButton()).toHaveProperty("disabled", true);
+    expect(
+      screen.getByText(
+        "Still needed: the mobile number, the plate, the mileage, a Service, the Booking Terms tick and where the Vehicle goes.",
+      ),
+    ).toBeTruthy();
     type("Mobile number", "011-0000 3001");
     type("Plate", "WKN 4410");
     type("Mileage (km)", "61000");
     tick(/Headlight Restoration/);
+    choose("Put in a Bay now");
+    expect(screen.getByText("Still needed: the Booking Terms tick and a Bay.")).toBeTruthy();
     choose("Add to the Walk-in Queue");
     expect(registerButton()).toHaveProperty("disabled", true);
+    expect(screen.getByText("Still needed: the Booking Terms tick.")).toBeTruthy();
     tick(/Booking Terms/);
     expect(registerButton()).toHaveProperty("disabled", false);
+    expect(screen.queryByText(/^Still needed/)).toBeNull();
     type("Mileage (km)", "61,000 km");
     expect(registerButton()).toHaveProperty("disabled", true);
+  });
+
+  it("knows a returning Customer by their phone, offers their cars and prices for the one picked", async () => {
+    const MYVI = { id: uuid(), plate: "VBN 2201", make: "Perodua", model: "Myvi", sizeClass: "S" };
+    const HRV = { id: uuid(), plate: "VHR 5061", make: "Honda", model: "HR-V", sizeClass: "M" };
+    backend.on("POST /api/admin/booking/customer-lookup", {
+      status: 200,
+      body: { customer: { id: uuid(), name: "Lim Wei", phone: "+601100001005" }, vehicles: [MYVI, HRV] },
+    });
+    // a Small car's wash is list-priced lower than a Medium one's
+    backend.on("GET /api/admin/walk-ins/options", (call) => {
+      const size = call.query.get("sizeClass") ?? "M";
+      const body = options(size);
+      return { status: 200, body: size === "S" ? { ...body, services: [{ ...WASH, priceSen: 2300 }] } : body };
+    });
+    backend.on("POST /api/admin/walk-ins", { status: 201, body: walkIn() });
+    renderInApp(<WalkInScreen />);
+    await screen.findByRole("checkbox", { name: /Premium Car Wash/ });
+    expect(screen.getByText("RM 30.00")).toBeTruthy();
+
+    const phone = screen.getByRole("textbox", { name: "Mobile number" });
+    fireEvent.change(phone, { target: { value: "011-0000 1005" } });
+    fireEvent.blur(phone);
+    const cars = await screen.findByRole("radiogroup", { name: "Their cars" });
+    expect(backend.callsTo("POST /api/admin/booking/customer-lookup")[0]?.body).toEqual({
+      branchId: BRANCH,
+      phone: "+601100001005",
+    });
+    expect(screen.getByText("Existing Customer: Lim Wei")).toBeTruthy();
+    expect(
+      within(cars)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent ?? r.getAttribute("aria-label")),
+    ).toEqual([expect.stringContaining("VBN 2201"), expect.stringContaining("VHR 5061"), "Another car"]);
+
+    fireEvent.click(within(cars).getByRole("radio", { name: /Perodua Myvi/ }));
+    expect((screen.getByRole("textbox", { name: "Plate" }) as HTMLInputElement).value).toBe("VBN 2201");
+    expect((screen.getByRole("textbox", { name: "Make" }) as HTMLInputElement).value).toBe("Perodua");
+    expect((screen.getByRole("textbox", { name: "Model" }) as HTMLInputElement).value).toBe("Myvi");
+    expect((screen.getByRole("radio", { name: "Small" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("RM 23.00")).toBeTruthy();
+
+    type("Mileage (km)", "88000");
+    tick(/Premium Car Wash/);
+    tick(/Booking Terms/);
+    choose("Add to the Walk-in Queue");
+    await waitFor(() => expect(registerButton()).toHaveProperty("disabled", false));
+    fireEvent.click(registerButton());
+    await screen.findByRole("status", { name: "Walk-in registered" });
+    expect(registered()[0]!.body).toMatchObject({
+      phone: "+601100001005",
+      vehicle: { plate: "VBN 2201", make: "Perodua", model: "Myvi", sizeClass: "S" },
+      serviceIds: [WASH.id],
+    });
+  });
+
+  it("drops the car a lookup filled in once the phone changes, or when another car is picked", async () => {
+    const MYVI = { id: uuid(), plate: "VBN 2201", make: "Perodua", model: "Myvi", sizeClass: "S" };
+    backend.on("POST /api/admin/booking/customer-lookup", {
+      status: 200,
+      body: { customer: { id: uuid(), name: "Lim Wei", phone: "+601100001005" }, vehicles: [MYVI] },
+    });
+    backend.on("GET /api/admin/walk-ins/options", (call) => {
+      const size = call.query.get("sizeClass") ?? "M";
+      const body = options(size);
+      return { status: 200, body: size === "S" ? { ...body, services: [{ ...WASH, priceSen: 2300 }] } : body };
+    });
+    renderInApp(<WalkInScreen />);
+    await screen.findByRole("checkbox", { name: /Premium Car Wash/ });
+    const phone = screen.getByRole("textbox", { name: "Mobile number" });
+    const plate = () => (screen.getByRole("textbox", { name: "Plate" }) as HTMLInputElement).value;
+
+    fireEvent.change(phone, { target: { value: "011-0000 1005" } });
+    fireEvent.blur(phone);
+    await waitFor(() => expect(plate()).toBe("VBN 2201"));
+    expect(await screen.findByText("RM 23.00")).toBeTruthy();
+
+    fireEvent.change(phone, { target: { value: "011-0000 1006" } });
+    expect(plate()).toBe("");
+    expect((screen.getByRole("textbox", { name: "Make" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("RM 30.00")).toBeTruthy();
+
+    fireEvent.change(phone, { target: { value: "011-0000 1005" } });
+    fireEvent.blur(phone);
+    await waitFor(() => expect(plate()).toBe("VBN 2201"));
+    fireEvent.click(screen.getByRole("radio", { name: "Another car" }));
+    expect(plate()).toBe("");
+    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("RM 30.00")).toBeTruthy();
   });
 
   it("can't be sent with the old Size Class's prices while the new ones load", async () => {

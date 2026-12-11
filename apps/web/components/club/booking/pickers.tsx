@@ -37,12 +37,14 @@ export function VehiclePicker({
   value,
   onChange,
   showSize = false,
+  other,
 }: {
   label: string;
   vehicles: PickableVehicle[];
   value: string | null;
   onChange: (id: string) => void;
   showSize?: boolean;
+  other?: { value: string; label: string };
 }) {
   const t = useTranslations("club");
   return (
@@ -60,6 +62,16 @@ export function VehiclePicker({
           {v.ownership === "held" && <Description className="ps-7">{t("garage.held")}</Description>}
         </Radio>
       ))}
+      {other && (
+        <Radio value={other.value} className={choiceCard}>
+          <Radio.Content>
+            <Radio.Control>
+              <Radio.Indicator />
+            </Radio.Control>
+            <Label className="min-w-0 font-semibold">{other.label}</Label>
+          </Radio.Content>
+        </Radio>
+      )}
     </RadioGroup>
   );
 }

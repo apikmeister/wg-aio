@@ -100,7 +100,14 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
         },
       };
     });
-    backend.on("POST /api/admin/jobs/{id}/collect", { status: 200, body: {} });
+    backend.on("POST /api/admin/jobs/{id}/collect", () => {
+      job({
+        step: "collected",
+        steps: [...READY.steps, { step: "collected", at: myt("2026-12-12", "20:45") }],
+        amountDueSen: 0,
+      });
+      return { status: 200, body: {} };
+    });
     await open();
     expect(screen.getByRole("heading", { level: 1, name: "Counter checkout" })).toBeTruthy();
     expect(screen.getByText(/Honda Civic FE · Ahmad Rizal/)).toBeTruthy();
@@ -112,10 +119,13 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
       "Deposit paid −RM 100.00",
       "To pay RM 897.50",
     ]);
-    await left("897.50");
-    expect(take("897.50").hasAttribute("disabled")).toBe(true);
+    // the first payment starts as what's left to pay, ready to take
+    expect(within(payment(1)).getByRole<HTMLInputElement>("textbox", { name: "Amount (RM)" }).value).toBe("897.50");
+    await left("0.00");
+    await waitFor(() => expect(take("897.50").hasAttribute("disabled")).toBe(false));
 
     fireEvent.click(screen.getByRole("button", { name: "Split the payment" }));
+    expect(take("897.50").hasAttribute("disabled")).toBe(true);
     amount(1, "1000");
     expect(await screen.findByText("The payments come to more than what's due. Lower one of them.")).toBeTruthy();
     amount(1, "500");
@@ -156,8 +166,18 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
 
     const collect = await within(receipt).findByRole("button", { name: "Collect" });
     await waitFor(() => expect(collect.hasAttribute("disabled")).toBe(false));
+    const backToJob = within(receipt).getByRole("link", { name: "Back to the Job" });
+    expect(collect.compareDocumentPosition(backToJob) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(collect);
     await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/collect")).toHaveLength(1));
+
+    const handedBack = await screen.findByRole("region", { name: "Car handed back" });
+    expect(within(handedBack).getByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
+    expect(within(handedBack).getByRole("link", { name: "Back to the Board" }).getAttribute("href")).toBe("/board");
+    expect(within(handedBack).getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe(
+      "/check-in",
+    );
+    expect(screen.queryByRole("region", { name: "Paid" })).toBeNull();
   });
 
   it("takes a scanned or typed Voucher and Points, priced by the server", async () => {
@@ -201,7 +221,10 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     fireEvent.change(slider, { target: { value: "2000" } });
     await waitFor(() => expect(rows()).toContain("Points (2,000) −RM 100.00"));
     expect(rows()).toContain("To pay RM 777.50");
-    fireEvent.click(await screen.findByRole("button", { name: /^Use RM\s777\.50$/ }));
+    // an untouched first payment keeps up with what's left
+    await waitFor(() =>
+      expect(within(payment(1)).getByRole<HTMLInputElement>("textbox", { name: "Amount (RM)" }).value).toBe("777.50"),
+    );
     await waitFor(() => expect(take("777.50").hasAttribute("disabled")).toBe(false));
     fireEvent.click(take("777.50"));
     await waitFor(() =>
@@ -244,7 +267,6 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     bill();
     backend.on("POST /api/admin/jobs/{id}/counter-checkout", problemReply("payments-mismatch", 422));
     await open();
-    fireEvent.click(await screen.findByRole("button", { name: /^Use RM\s897\.50$/ }));
     await waitFor(() => expect(take("897.50").hasAttribute("disabled")).toBe(false));
     fireEvent.click(take("897.50"));
     expect(
@@ -261,6 +283,8 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     expect(within(paid).getByRole("button", { name: "Collect" })).toBeTruthy();
     const payments = screen.getByRole("region", { name: "Payments" });
     expect(within(payments).getAllByRole("button", { name: "Void" })).toHaveLength(1);
+    // a quiet button, so it never looks like the next thing to press
+    expect(within(payments).getByRole("button", { name: "Void" }).className).not.toMatch(/button--(danger|primary)/);
     fireEvent.click(within(payments).getByRole("button", { name: "Void" }));
 
     const form = screen.getByRole("form", { name: "Void this payment" });

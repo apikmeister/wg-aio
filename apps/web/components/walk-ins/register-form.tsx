@@ -9,7 +9,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { BayRadios } from "@/components/board/bay-radios";
-import { ServicePicker } from "@/components/club/booking/pickers";
+import { useCustomerLookup } from "@/components/bookings/customer-lookup";
+import type { FoundCustomer } from "@/components/bookings/customer-lookup";
+import { ServicePicker, VehiclePicker } from "@/components/club/booking/pickers";
 import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
 import type { SizeClass } from "@/components/customer-fields";
 import { ProblemAlert } from "@/components/problem-state";
@@ -18,6 +20,7 @@ import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { Board } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
+import { intlLocale } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
 import { toIdentifier } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
@@ -26,7 +29,14 @@ type Options = paths["/api/admin/walk-ins/options"]["get"]["responses"][200]["co
 type Registered = paths["/api/admin/walk-ins"]["post"]["responses"][201]["content"]["application/json"];
 type Placement = "bay" | "queue";
 
+// the Size Class the form starts at, and goes back to when a found car is dropped
+export const WALK_IN_SIZE: SizeClass = "M";
+
+// the choice for a car the Customer doesn't have with us yet
+const ANOTHER_CAR = "another";
+
 const EMPTY = {
+  car: null as string | null,
   phone: "",
   name: "",
   language: "en" as Locale,
@@ -61,10 +71,36 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 export function RegisterForm({ branchId, options, loading, board, sizeClass, onSizeClass }: Props) {
   const t = useTranslations("walkIns");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState<Registered | null>(null);
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
+
+  // one of their cars fills the Vehicle in, and its Size Class prices the Services
+  const takeCar = (car: FoundCustomer["vehicles"][number]) => {
+    set({ car: car.id, plate: car.plate ?? "", make: car.make ?? "", model: car.model ?? "" });
+    onSizeClass(car.sizeClass);
+  };
+  const dropCar = (car: string | null) => {
+    set({ car, plate: "", make: "", model: "" });
+    onSizeClass(WALK_IN_SIZE);
+  };
+  const lookup = useCustomerLookup(branchId, ({ vehicles }) => {
+    if (vehicles.length === 1) takeCar(vehicles[0]!);
+  });
+  // a different number forgets what the last one found
+  const typePhone = (typed: string) => {
+    set({ phone: typed });
+    lookup.reset();
+    if (form.car && form.car !== ANOTHER_CAR) dropCar(null);
+  };
+  const longEnough = /\d{7,}/.test(form.phone.replace(/\D/g, ""));
+  const lookUp = () => {
+    if (longEnough && lookup.isIdle) lookup.mutate(toIdentifier(form.phone));
+  };
+  const known = lookup.data;
+  const isNew = lookup.isError && problemInfo(lookup.error).slug === "not-found";
   // a Size Class change keeps the Services this Branch still offers
   const picked = options.services.filter((s) => form.serviceCodes.includes(s.code));
   const { termsVersion } = options;
@@ -103,20 +139,24 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
           setDone(null);
           setForm(EMPTY);
           register.reset();
+          lookup.reset();
         }}
       />
     );
   }
 
-  const ready =
-    !loading &&
-    termsVersion !== null &&
-    form.terms &&
-    /\d{7,}/.test(form.phone.replace(/\D/g, "")) &&
-    form.plate.trim().length >= 2 &&
-    /^\d{1,7}$/.test(form.mileage.trim()) &&
-    picked.length > 0 &&
-    (form.placement === "queue" || (form.placement === "bay" && !!form.bayId));
+  const missing = (
+    [
+      ["phone", !longEnough],
+      ["plate", form.plate.trim().length < 2],
+      ["mileage", !/^\d{1,7}$/.test(form.mileage.trim())],
+      ["service", picked.length === 0],
+      ["terms", !form.terms],
+      ["placement", form.placement === null],
+      ["bay", form.placement === "bay" && !form.bayId],
+    ] as const
+  ).flatMap(([need, short]) => (short ? [t(`needs.${need}`)] : []));
+  const ready = !loading && termsVersion !== null && missing.length === 0;
 
   const problem = register.isError ? problemInfo(register.error) : null;
 
@@ -131,9 +171,15 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
     >
       <Part title={t("customer")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField value={form.phone} onChange={(phone) => set({ phone })}>
+          <TextField value={form.phone} onChange={typePhone} onBlur={lookUp}>
             <Label>{t("phone")}</Label>
             <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
+            {known && (
+              <Description className="font-medium text-foreground">
+                {t("knownCustomer", { name: known.customer.name || t("noName") })}
+              </Description>
+            )}
+            {isNew && <Description>{t("newNumber")}</Description>}
           </TextField>
           <TextField value={form.name} onChange={(name) => set({ name })} maxLength={100}>
             <Label>{t("name")}</Label>
@@ -150,6 +196,20 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
       </Part>
 
       <Part title={t("vehicle")}>
+        {known && known.vehicles.length > 0 && (
+          <VehiclePicker
+            label={t("theirCars")}
+            vehicles={known.vehicles}
+            value={form.car}
+            showSize
+            other={{ value: ANOTHER_CAR, label: t("anotherCar") }}
+            onChange={(id) => {
+              const car = known.vehicles.find((v) => v.id === id);
+              if (car) takeCar(car);
+              else dropCar(ANOTHER_CAR);
+            }}
+          />
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField value={form.plate} onChange={(plate) => set({ plate })} maxLength={20}>
             <Label>{t("plate")}</Label>
@@ -254,6 +314,11 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         )
       )}
 
+      {!loading && termsVersion !== null && missing.length > 0 && (
+        <p className="text-sm font-medium">
+          {t("stillNeeded", { list: new Intl.ListFormat(intlLocale(locale)).format(missing) })}
+        </p>
+      )}
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={register.isPending}>
         {t("register")}
       </Button>

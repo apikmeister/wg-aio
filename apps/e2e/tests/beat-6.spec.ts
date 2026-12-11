@@ -70,7 +70,9 @@ test("beat 6: QC with after photos, Ahmad pays with Points and online, and the C
   await desk.goto(`${origin("ORIGIN_ADMIN")}/jobs/${jobId}`);
   await expect(desk.getByRole("region", { name: "Payments" })).toContainText(/Balance · DuitNow QR/);
   await desk.getByRole("button", { name: "Collect" }).click();
-  await expect(desk.getByText("Collected. The car has gone home.")).toBeVisible();
+  await expect(desk.getByRole("region", { name: "Car handed back" })).toContainText(
+    /Ahmad Rizal has the car back\. Handed over at \d{2}:\d{2}\./,
+  );
 
   await ahmad.reload();
   await expect(ahmad.getByText("Collected. Thanks for coming in!")).toBeVisible();

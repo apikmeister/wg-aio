@@ -20,7 +20,8 @@ import type { AdminJobBill, BillVoucher, CounterPaid, StaffJob } from "@/lib/job
 
 const METHODS = ["duitnow_qr", "debit_card", "credit_card"] as const;
 type Method = (typeof METHODS)[number];
-type Line = { method: Method; amount: string };
+// a following line shows what's due until someone types in it
+type Line = { method: Method; amount: string; follows?: boolean };
 const NEW_LINE: Line = { method: "duitnow_qr", amount: "" };
 const MOST_LINES = 5;
 
@@ -50,7 +51,10 @@ export function PayForm({
   const queryClient = useQueryClient();
   const choice = useBillChoice();
   const [voucher, setVoucher] = useState<{ token: string; found: BillVoucher } | null>(null);
-  const [lines, setLines] = useState<Line[]>([NEW_LINE]);
+  const [entered, setLines] = useState<Line[]>([{ ...NEW_LINE, follows: true }]);
+  // what the server says is due for the Voucher and Points chosen, before any payment
+  const owed = useCounterBill(job.id, choice.query).data ?? unpriced;
+  const lines = entered.map((l) => (l.follows ? { ...l, amount: rmInput(owed.bill.chosen.amountDueSen) } : l));
 
   const typed = lines.map((l) => toSen(l.amount));
   const paying = typed.filter((sen): sen is number => sen !== null && sen > 0);
@@ -81,7 +85,7 @@ export function PayForm({
   });
 
   const setLine = (i: number, change: Partial<Line>) =>
-    setLines(lines.map((l, j) => (j === i ? { ...l, ...change } : l)));
+    setLines(lines.map((l, j) => (j === i ? { ...l, ...change, follows: !!l.follows && !("amount" in change) } : l)));
 
   return (
     <>

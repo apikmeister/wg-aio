@@ -1179,6 +1179,20 @@
     "phoneOrPlateHint": "011-0000 1001 或 WXY 8812",
     "searchButton": "搜索",
     "matches": "找到的预约",
+    "arriving": "今天到店",
+    "noArrivals": "今天没有更多已确认的预约。",
+    "stepsLabel": "登记步骤",
+    "stepOf": "第 {n} 步，共 {total} 步",
+    "stepNames": {
+      "carIn": "车辆入店",
+      "photos": "照片",
+      "agreedWork": "确认工作",
+      "detailer": "美容技师"
+    },
+    "needMileage": "请填写里程以完成登记。",
+    "needTerms": "请勾选预约条款以完成登记。",
+    "assignTitle": "指派美容技师",
+    "pickDetailer": "请选择要指派的美容技师。",
     "notes": {
       "qrUnknown": "无法识别二维码。它不是本店今天已确认的预约。请顾客在 WG Club 里重新打开，或改用搜索。",
       "noneToday": "该电话或车牌今天没有已确认的预约。",
@@ -1432,7 +1446,20 @@
     "another": "再登记一辆",
     "stale": "刷新失败，正在显示上次的数据并重试。",
     "noTerms": "预约条款发布后才能登记临时到店。",
-    "bookInstead": "改为预约"
+    "bookInstead": "改为预约",
+    "newNumber": "还没有客户使用这个号码，登记时会新增客户。",
+    "theirCars": "客户的车辆",
+    "anotherCar": "其他车辆",
+    "stillNeeded": "还需要：{list}。",
+    "needs": {
+      "phone": "手机号码",
+      "plate": "车牌",
+      "mileage": "里程",
+      "service": "一项服务",
+      "terms": "勾选预约条款",
+      "placement": "车辆安排",
+      "bay": "一个车位"
+    }
   },
   "signInHelp": {
     "inviteTitle": "设置密码",
@@ -1623,7 +1650,7 @@
     "workApproval": {
       "in_app": "在应用内确认",
       "in_person": "当面确认",
-      "price_down": "价格降低"
+      "price_down": "无需批准"
     },
     "total": "合计",
     "payments": "付款",
@@ -1681,8 +1708,8 @@
     "awaitingApproval": "等待 {name} 确认确认工作 v{version}。",
     "atCheckIn": "仍在登记中",
     "atCheckInBody": "前台完成登记后才开始施工。",
+    "finishCheckIn": "完成登记",
     "waitingForQc": "等待分店经理质检。",
-    "collectedDone": "已取车。车已开走。",
     "sentBack": "已退回给 {name}",
     "noDetailers": "这家分店没有美容技师。",
     "assigned": "现在由 {name} 负责。",
@@ -1723,9 +1750,12 @@
     "backToJob": "返回工单",
     "notReady": "这张工单还没有完成，所以还没有账单可收。",
     "paidInFull": "已全部付清",
-    "paidInFullBody": "没有待付金额。请在工单页面交车。",
+    "paidInFullBody": "没有待付金额。把车交还顾客时请按“交车”。",
     "receiptTitle": "已付款",
-    "receiptBody": "刚刚收款。请在工单页面交车。",
+    "receiptBody": "刚刚收款。把车交还顾客时请按“交车”。",
+    "handedBackTitle": "车辆已交还",
+    "handedBack": "{name} 已取回车辆，交车时间 {time}。",
+    "backToBoard": "返回工位看板",
     "discounts": "优惠券和积分",
     "payment": "付款",
     "paymentN": "第 {n} 笔付款",
@@ -2031,6 +2061,7 @@
     "decideOn": "处理 {name} 的申请",
     "qualifying": "计入等级",
     "password": "您的密码",
+    "needPassword": "请输入您的密码再做决定。",
     "approve": "批准",
     "reject": "拒绝",
     "problems": {
@@ -2072,6 +2103,8 @@
     "password": "您的密码",
     "rejectReason": "拒绝原因",
     "rejectHint": "拒绝时必填，会记入审计日志。",
+    "needPassword": "请输入您的密码再做决定。",
+    "needReason": "拒绝还需要填写原因。",
     "approve": "批准退款",
     "reject": "拒绝",
     "approvedTitle": "退款已批准",

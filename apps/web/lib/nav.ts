@@ -82,6 +82,9 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
 
 export const sidebarFor = (role: StaffRole): NavEntry[] => [...ROLE_NAV[role], PROFILE];
 
+// the roles the backend lets check a car in; the screens only use it to offer the way there
+export const checksIn = (role: StaffRole) => role === "owner" || role === "branch_manager" || role === "front_desk";
+
 export const homeFor = (role: StaffRole): string => {
   const first = ROLE_NAV[role][0]!;
   return isGroup(first) ? first.items[0]!.href : first.href;

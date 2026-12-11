@@ -8,6 +8,7 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
+import { useCustomerLookup } from "@/components/bookings/customer-lookup";
 import { CounterMethods } from "@/components/bookings/deposit-due";
 import { useDropOff } from "@/components/bookings/drop-off";
 import { DayPicker, ServicePicker, Totals, VehiclePicker } from "@/components/club/booking/pickers";
@@ -107,11 +108,7 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
   const [method, setMethod] = useState<CounterMethod | null>(null);
   const [made, setMade] = useState<Made | null>(null);
 
-  // a POST, so the phone stays out of URLs; the server records each find
-  const lookup = useMutation({
-    mutationFn: (phone: string) =>
-      dataOrThrow(api.POST("/api/admin/booking/customer-lookup", { body: { branchId, phone } })),
-  });
+  const lookup = useCustomerLookup(branchId);
   const { mutate: find } = lookup;
   const asked = useRef(false);
   useEffect(() => {

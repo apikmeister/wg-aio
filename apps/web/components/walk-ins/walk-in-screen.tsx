@@ -9,7 +9,7 @@ import { ActionNotice, BoardActionsProvider } from "@/components/board/actions";
 import { QueueCard } from "@/components/board/queue-card";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
-import { RegisterForm } from "@/components/walk-ins/register-form";
+import { RegisterForm, WALK_IN_SIZE } from "@/components/walk-ins/register-form";
 import type { SizeClass } from "@/components/customer-fields";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
@@ -57,7 +57,7 @@ type Props = { branches: AdminBranch[]; branch: AdminBranch; today: string };
 function BranchWalkIns({ branches, branch, today }: Props) {
   const t = useTranslations("walkIns");
   const locale = useLocale();
-  const [sizeClass, setSizeClass] = useState<SizeClass>("M");
+  const [sizeClass, setSizeClass] = useState<SizeClass>(WALK_IN_SIZE);
   // the Bays to choose from and the Walk-in Queue, polled like the board
   const board = useQuery({
     queryKey: ["board", branch.id, today],

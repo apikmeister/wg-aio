@@ -9,6 +9,7 @@ import { localName } from "@/lib/club";
 import { formatRm } from "@/lib/format";
 import { lineName } from "@/lib/jobs";
 import type { AdminJob, CheckInJob, WorkLine } from "@/lib/jobs";
+import { useFocusWhen } from "@/lib/focus";
 import { ScreenProblem } from "@/components/problem-state";
 import { checkInKey } from "./queries";
 
@@ -32,11 +33,20 @@ const amount = (v: string) => v.replace(/[^\d.]/g, "");
 // staff type the price in ringgit; it goes to the server in sen like every amount
 const toSen = (rm: string) => Math.round(Number(amount(rm)) * 100);
 
-export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty: (dirty: boolean) => void }) {
+export function AgreedWorkEditor({
+  data,
+  onDirty,
+  current,
+}: {
+  data: CheckInJob;
+  onDirty: (dirty: boolean) => void;
+  current: boolean;
+}) {
   const t = useTranslations("checkIn");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const headingId = useId();
+  const heading = useFocusWhen(current);
   const work = data.job.agreedWork;
   const [draft, setDraftState] = useState<Draft>(() => draftOf(work.lines));
   const [dirty, setDirtyState] = useState(false);
@@ -113,7 +123,7 @@ export function AgreedWorkEditor({ data, onDirty }: { data: CheckInJob; onDirty:
       className="flex flex-col gap-4 rounded-[var(--radius)] border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="wg-display text-lg font-bold">
+        <h2 id={headingId} ref={heading} tabIndex={-1} className="wg-display text-lg font-bold">
           {t("agreedWork")}
         </h2>
         <span className="text-sm text-muted">{t("version", { version: work.version })}</span>

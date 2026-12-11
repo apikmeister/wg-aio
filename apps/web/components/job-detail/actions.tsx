@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ExtendSteps } from "@/components/board/extend-steps";
 import { RadioOption } from "@/components/customer-fields";
+import { HandedBack } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -28,7 +29,7 @@ function useJobChange<V, R>(job: StaffJob, call: (vars: V) => Promise<R>) {
   });
 }
 
-export function JobActions({ job }: { job: StaffJob }) {
+export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
   const t = useTranslations("jobDetail");
   const latest = job.agreedWork[0];
   switch (job.step) {
@@ -39,7 +40,16 @@ export function JobActions({ job }: { job: StaffJob }) {
         );
       }
       if (latest?.status === "agreed" && job.can.assign) return <AssignDetailer job={job} />;
-      return <Panel title={t("atCheckIn")} body={t("atCheckInBody")} />;
+      return (
+        <Panel title={t("atCheckIn")} body={t("atCheckInBody")}>
+          {canCheckIn && (
+            // a full page load, as every way into Check-in is
+            <a href={`/check-in?job=${job.id}`} className={`${buttonVariants({ variant: "primary" })} self-start`}>
+              {t("finishCheckIn")}
+            </a>
+          )}
+        </Panel>
+      );
     case "in_progress":
       return (
         <>
@@ -53,7 +63,7 @@ export function JobActions({ job }: { job: StaffJob }) {
     case "ready":
       return <ReadyToCollect job={job} />;
     case "collected":
-      return <Panel title={t("collectedDone")} tone="good" />;
+      return <HandedBack job={job} />;
     default:
       return <Panel title={t("cancelled")} />;
   }
@@ -209,11 +219,15 @@ function QualityCheck({ job }: { job: StaffJob }) {
 
 function ReadyToCollect({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
+  const paid = job.can.collect && job.amountDueSen === 0;
   return (
     <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good">
       <div className="flex flex-wrap items-start gap-3">
         {job.can.checkout && (
-          <Link href={`/jobs/${job.id}/checkout`} className={buttonVariants({ variant: "primary" })}>
+          <Link
+            href={`/jobs/${job.id}/checkout`}
+            className={buttonVariants({ variant: paid ? "secondary" : "primary" })}
+          >
             {t("counterCheckout")}
           </Link>
         )}
@@ -236,7 +250,7 @@ export function CollectButton({ job }: { job: StaffJob }) {
       {due > 0 && <p className="text-sm text-muted">{t("collectBlocked", { amount: formatRm(due, locale) })}</p>}
       <ScreenProblem messages="jobDetail" error={collect.error} />
       <Button
-        variant="secondary"
+        variant={due > 0 ? "secondary" : "primary"}
         isDisabled={due > 0}
         isPending={collect.isPending}
         onPress={() => collect.mutate(undefined)}
