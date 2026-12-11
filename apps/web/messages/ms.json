@@ -2808,6 +2808,10 @@
       "rewards": {
         "title": "Katalog Ganjaran",
         "lead": "Apa yang Pelanggan boleh dapat dengan Mata mereka. Ganjaran tidak pernah dipadam, hanya dinyahaktifkan."
+      },
+      "showroomContact": {
+        "title": "Hubungi bilik pameran",
+        "lead": "Nombor jualan, alamat dan pautan peta yang pembeli lihat pada setiap kereta untuk dijual. Kereta untuk dijual menunjukkannya sebaik sahaja ada nombor dan alamat."
       }
     },
     "rates": {
@@ -2876,6 +2880,13 @@
     },
     "careReminder": {
       "months": "Bulan selepas diambil"
+    },
+    "showroomContact": {
+      "phone": "Nombor telefon bimbit jualan",
+      "address": "Alamat",
+      "addressIn": "Alamat dalam {language}",
+      "mapUrl": "Pautan peta",
+      "mapUrlHint": "Pautan https, seperti yang disalin daripada Google Maps atau Waze."
     },
     "rewards": {
       "list": "Ganjaran",
