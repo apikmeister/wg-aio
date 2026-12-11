@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
 import { BayRadios } from "@/components/board/bay-radios";
 import { ExtendSteps } from "@/components/board/extend-steps";
-import { isToday, openStarts } from "@/lib/board";
+import { checkInPath, isToday, openStarts } from "@/lib/board";
 import type { Board, BoardBay, BoardItem } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { STEP_MIN } from "@/lib/jobs";
@@ -84,9 +84,8 @@ function NextSteps({ board, item }: Props) {
   const steps: Step[] = [];
   if (item.kind === "booking") {
     if (item.status === "confirmed" && isToday(board)) {
-      const q = new URLSearchParams(item.vehicle.plate ? { plate: item.vehicle.plate } : {});
-      q.set("branch", branchId);
-      steps.push({ label: "checkIn", href: `/check-in?${q}`, page: true });
+      // the board's phones are masked, so a car with no plate is found from Check-in's own list
+      steps.push({ label: "checkIn", href: checkInPath(branchId, item.vehicle), page: true });
     }
     steps.push({ label: "openBooking", href: `/bookings/${item.id}` });
   } else {

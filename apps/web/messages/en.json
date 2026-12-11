@@ -858,6 +858,7 @@
     "bookedBody": "It's on Home too, with its check-in QR.",
     "reschedule": "Reschedule",
     "cancel": "Cancel Booking",
+    "checkIn": "Check in",
     "cancelled": "This Booking is cancelled.",
     "outcome": {
       "kept": "The Deposit was kept.",

@@ -855,6 +855,7 @@
     "bookedBody": "首页上也能看到这项预约及其签到二维码。",
     "reschedule": "改期",
     "cancel": "取消预约",
+    "checkIn": "登记",
     "cancelled": "此预约已取消。",
     "outcome": {
       "kept": "订金不予退还。",

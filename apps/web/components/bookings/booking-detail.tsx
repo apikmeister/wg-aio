@@ -19,7 +19,8 @@ import { Panel } from "@/components/jobs/panel";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { NamePhone, VehicleLine } from "@/components/vehicle-line";
-import { problemInfo } from "@/lib/api/browser";
+import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { checkInPath, mytDay } from "@/lib/board";
 import { BOOKING_CALLS, bookingKey, isStaffView } from "@/lib/bookings";
 import type { AdminBookingDetail, AnyBookingDetail, BookingSite } from "@/lib/bookings";
 import { HOME_KEY, localName } from "@/lib/club";
@@ -84,6 +85,16 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
   const [panel, setPanel] = useState<"reschedule" | "cancel" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const staff = isStaffView(booking) ? booking : null;
+  const clock = useQuery({
+    queryKey: ["clock"],
+    queryFn: () => dataOrThrow(api.GET("/api/public/clock")),
+    enabled: staff !== null,
+  });
+  // a confirmed Booking due today is next checked in
+  const checkIn =
+    staff && staff.status === "confirmed" && clock.data && mytDay(clock.data.now) === mytDay(staff.start)
+      ? checkInPath(staff.branch.id, { plate: staff.vehicle.plate, phone: staff.customer.phone })
+      : null;
 
   const changed: Changed = (next, message) => {
     queryClient.setQueryData(bookingKey(site, booking.id), next);
@@ -135,15 +146,21 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
         </div>
       )}
 
-      {(booking.canReschedule || booking.canCancel) && (
+      {(checkIn || booking.canReschedule || booking.canCancel) && (
         <div className="flex flex-wrap gap-2">
+          {checkIn && (
+            // a full page load, as every way into Check-in is
+            <a href={checkIn} className={buttonVariants({ variant: "primary" })}>
+              {t("checkIn")}
+            </a>
+          )}
           {booking.canReschedule && (
             <Button variant={panel === "reschedule" ? "primary" : "secondary"} onPress={() => toggle("reschedule")}>
               {t("reschedule")}
             </Button>
           )}
           {booking.canCancel && (
-            <Button variant="danger-soft" onPress={() => toggle("cancel")}>
+            <Button variant="ghost" className="text-danger" onPress={() => toggle("cancel")}>
               {t("cancel")}
             </Button>
           )}
