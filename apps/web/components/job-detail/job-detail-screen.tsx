@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
@@ -11,10 +12,13 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMytRange } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
+import { lastJobsList } from "@/lib/job-filter";
 import { POLL_MS, staffJobKey } from "@/lib/jobs";
 import type { StaffJob } from "@/lib/jobs";
 import { JobActions, JobRefund } from "./actions";
 import { AgreedWorkVersions, Extensions, JobPhotos, Payments, Steps, Timeline } from "./history";
+
+const noSubscription = () => () => {};
 
 // polled while the work goes on
 export function useStaffJob(id: string) {
@@ -29,6 +33,7 @@ export function useStaffJob(id: string) {
 export function JobDetailScreen({ id, canCheckIn = false }: { id: string; canCheckIn?: boolean }) {
   const t = useTranslations("jobDetail");
   const job = useStaffJob(id);
+  const allJobs = useSyncExternalStore(noSubscription, lastJobsList, () => "/jobs");
 
   if (!job.data) {
     if (problemInfo(job.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
@@ -36,7 +41,7 @@ export function JobDetailScreen({ id, canCheckIn = false }: { id: string; canChe
   }
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <BackLink href="/jobs">{t("backToJobs")}</BackLink>
+      <BackLink href={allJobs}>{t("backToJobs")}</BackLink>
       <Header job={job.data} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">

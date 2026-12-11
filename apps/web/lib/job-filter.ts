@@ -35,3 +35,25 @@ export function jobsHref(filter: JobFilter): string {
   const s = query.toString();
   return s ? `/jobs?${s}` : "/jobs";
 }
+
+// the list a Job was opened from, for its "All Jobs" link; per tab, like Back
+const LAST_LIST = "wg.jobs-list";
+
+export function rememberJobsList(filter: JobFilter) {
+  try {
+    sessionStorage.setItem(LAST_LIST, jobsHref(filter));
+  } catch {
+    // storage turned off: the link just goes to every Job
+  }
+}
+
+export function lastJobsList(): string {
+  let stored = "";
+  try {
+    stored = sessionStorage.getItem(LAST_LIST) ?? "";
+  } catch {
+    // as above
+  }
+  const query = stored.startsWith("/jobs?") ? stored.slice("/jobs?".length) : "";
+  return jobsHref(jobFilterFrom(Object.fromEntries(new URLSearchParams(query))));
+}

@@ -26,7 +26,7 @@ export function useBranchChoice(asked: string | undefined) {
   return { query, choice };
 }
 
-export function BranchPicker({ choice, path }: { choice: BranchChoice; path: string }) {
+export function BranchPicker({ choice, href }: { choice: BranchChoice; href: (branchId: string) => string }) {
   const t = useTranslations("jobLists");
   const locale = useLocale();
   if (choice.branches.length < 2) return null;
@@ -36,7 +36,7 @@ export function BranchPicker({ choice, path }: { choice: BranchChoice; path: str
       {choice.branches.map((b) => (
         <Link
           key={b.id}
-          href={`${path}?branch=${b.id}`}
+          href={href(b.id)}
           aria-current={b.id === choice.branch.id ? "page" : undefined}
           className={`${link} aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground`}
         >

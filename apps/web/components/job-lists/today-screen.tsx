@@ -52,7 +52,7 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
         lead={open ? lead : null}
         link={open ? { href: "/jobs", label: t("allJobs") } : null}
       />
-      {open && <BranchPicker choice={choice} path="/today" />}
+      {open && <BranchPicker choice={choice} href={(id) => `/today?branch=${id}`} />}
       {!today.data || refused ? (
         <QueryState query={today} rows={3} />
       ) : today.isPlaceholderData ? (
