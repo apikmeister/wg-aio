@@ -77,6 +77,7 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
   await fitsThePhone(owner);
 
   await owner.goto(rajeshUrl);
+  await owner.getByRole("button", { name: "Tindakan lain" }).click();
   await expect(owner.getByRole("region", { name: "Gabungan Pelanggan" })).toBeVisible();
   await expect(owner.getByRole("region", { name: "Garaj" })).toContainText("Honda City");
   await fitsThePhone(owner);
