@@ -4,7 +4,7 @@ import { and, asc, desc, eq, like, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { BoardJobStep, jobListRoute, todayJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { can, holdsPermission, jobsVisibleAt } from "../auth/permissions.js";
+import { can, jobsVisibleAt } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
 import { customerMatching } from "../customers/matching.js";
 import { bay, branch, customer, job, login, vehicle } from "../db/schema/index.js";
@@ -33,6 +33,12 @@ const columns = {
 };
 
 type Ctx = Context<AppEnv>;
+
+// Owner, Branch Manager and Front Desk; a Detailer gets a first name only
+const seesFullCustomer = (actor: Actor) => {
+  const view = can(actor, "customer.view", {});
+  return view.ok && view.view === "full";
+};
 
 export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock } = deps;
@@ -64,7 +70,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .where(and(...where));
 
   const shownAs = (actor: Actor) => {
-    const fullName = holdsPermission(actor, "customer.view");
+    const fullName = seesFullCustomer(actor);
     return (r: Awaited<ReturnType<typeof selectJobs>>[number]) => ({
       id: r.id,
       code: r.code,
@@ -107,9 +113,8 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (cursor !== undefined && !after) return badCursor(c);
     const scope = await scopeFor(c, branchId);
     if ("refused" in scope) return scope.refused;
-    // a search by phone or full name is for roles that see the Customer in full
-    const view = can(scope.actor, "customer.view", {});
-    if (q && !(view.ok && view.view === "full")) return problem(c, 403, "forbidden");
+    // a search by phone or full name gives away as much as the full name does
+    if (q && !seesFullCustomer(scope.actor)) return problem(c, 403, "forbidden");
 
     const rows = await selectJobs([
       ...scope.where,
