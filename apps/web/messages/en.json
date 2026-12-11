@@ -731,6 +731,13 @@
       "ready": "Ready",
       "collected": "Collected"
     },
+    "short": {
+      "checked_in": "In",
+      "qc": "QC",
+      "ready": "Ready",
+      "collected": "Collected",
+      "no_show": "No-show"
+    },
     "bayName": "{code}, {type} Bay",
     "bayNameInactive": "{code}, {type} Bay, inactive",
     "inactive": "Inactive",
@@ -759,6 +766,7 @@
     },
     "now": "Now {time}",
     "keyboardHint": "Use the arrow keys to move between Bays and their Bookings and Jobs. Press Enter to open one.",
+    "legend": "Key",
     "title": "Bay board",
     "todayTitle": "Today’s board",
     "branches": "Branches",

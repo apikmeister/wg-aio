@@ -732,6 +732,13 @@
       "ready": "Siap",
       "collected": "Sudah diambil"
     },
+    "short": {
+      "checked_in": "Masuk",
+      "qc": "QC",
+      "ready": "Siap",
+      "collected": "Diambil",
+      "no_show": "Tak hadir"
+    },
     "bayName": "{code}, Bay {type}",
     "bayNameInactive": "{code}, Bay {type}, tidak aktif",
     "inactive": "Tidak aktif",
@@ -760,6 +767,7 @@
     },
     "now": "Sekarang {time}",
     "keyboardHint": "Gunakan kekunci anak panah untuk bergerak antara Bay serta Tempahan dan Kerjanya. Tekan Enter untuk membukanya.",
+    "legend": "Petunjuk",
     "title": "Papan Bay",
     "todayTitle": "Papan hari ini",
     "branches": "Cawangan",

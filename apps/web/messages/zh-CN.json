@@ -728,6 +728,13 @@
       "ready": "已完成",
       "collected": "已取车"
     },
+    "short": {
+      "checked_in": "已到",
+      "qc": "质检",
+      "ready": "完成",
+      "collected": "已取",
+      "no_show": "未到"
+    },
     "bayName": "{code}，{type}车位",
     "bayNameInactive": "{code}，{type}车位，已停用",
     "inactive": "已停用",
@@ -756,6 +763,7 @@
     },
     "now": "现在 {time}",
     "keyboardHint": "使用方向键在车位及其预约和工单之间移动，按 Enter 打开。",
+    "legend": "图例",
     "title": "车位看板",
     "todayTitle": "今日看板",
     "branches": "分店",
