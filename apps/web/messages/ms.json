@@ -230,10 +230,8 @@
       "quotations": "Sebut Harga",
       "backToGarage": "Kembali ke Garaj",
       "rewards": "Ganjaran",
-      "backToRewards": "Kembali ke Ganjaran"
-    },
-    "prefs": {
-      "failed": "Tetapan itu tidak disimpan. Cuba lagi."
+      "backToRewards": "Kembali ke Ganjaran",
+      "profile": "Profil"
     },
     "tiers": {
       "silver": "Silver",
@@ -267,7 +265,6 @@
       "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}.",
       "momentLink": "Lihat faedah baharu anda",
       "getRewards": "Tebus Ganjaran",
-      "profile": "Profil",
       "referralTitle": "Rujukan",
       "referralBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
       "referralLink": "Kongsi kod anda"

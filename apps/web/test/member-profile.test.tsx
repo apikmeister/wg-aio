@@ -109,6 +109,28 @@ describe("the Member Profile", () => {
     expect(await loaded()).toBeTruthy();
   });
 
+  it("holds the theme and language switches", async () => {
+    renderInApp(<MemberProfileScreen />);
+    await loaded();
+    const prefs = region("Theme and language");
+    expect(within(prefs).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(within(prefs).getByRole("radiogroup", { name: "Interface language" })).toBeTruthy();
+  });
+
+  it("signs out from the end of the page", async () => {
+    backend.on("POST /api/club/auth/sign-out", { status: 204 });
+    renderInApp(<MemberProfileScreen />);
+    await loaded();
+    const buttons = screen.getAllByRole("button");
+    const signOut = buttons.at(-1)!;
+    expect(signOut.textContent).toBe("Sign out");
+
+    fireEvent.click(signOut);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
+    expect(nonGets().map((c) => `${c.method} ${c.path}`)).toEqual(["POST /api/club/auth/sign-out"]);
+  });
+
   it("speaks the reader's language", async () => {
     renderInApp(<MemberProfileScreen />, "zh-CN");
     expect(await screen.findByRole("list", { name: "活跃会话" })).toBeTruthy();

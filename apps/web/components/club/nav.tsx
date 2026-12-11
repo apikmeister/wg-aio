@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { Bell } from "@/components/club/notifications";
+import { Wordmark } from "@/components/wordmark";
 
 const LINKS = [
   { href: "/", label: "home" },
@@ -34,6 +37,40 @@ const backFrom = (path: string) =>
       (inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
         ? ({ href: "/", label: "back" } as const)
         : null));
+
+// the same on every page; theme and language live on the Profile
+export function ClubHeader() {
+  const t = useTranslations();
+  const path = usePathname();
+  return (
+    <header className="flex flex-col gap-2 px-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <Wordmark name={t("app.club")} />
+        <div className="flex shrink-0 items-center gap-1">
+          <Bell />
+          <Link
+            href="/profile"
+            aria-label={t("club.nav.profile")}
+            aria-current={path === "/profile" ? "page" : undefined}
+            className={buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })}
+          >
+            <PersonIcon />
+          </Link>
+        </div>
+      </div>
+      <ClubBackLink />
+    </header>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
+  );
+}
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");

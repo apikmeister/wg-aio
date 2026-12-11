@@ -230,10 +230,8 @@
       "quotations": "报价",
       "backToGarage": "返回车库",
       "rewards": "奖励",
-      "backToRewards": "返回奖励"
-    },
-    "prefs": {
-      "failed": "设置未能保存，请重试。"
+      "backToRewards": "返回奖励",
+      "profile": "个人资料"
     },
     "tiers": {
       "silver": "银卡",
@@ -267,7 +265,6 @@
       "momentBody": "您的定级积分让您从{from}升级至{to}。",
       "momentLink": "查看新权益",
       "getRewards": "兑换奖励",
-      "profile": "个人资料",
       "referralTitle": "推荐",
       "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
       "referralLink": "分享你的推荐码"

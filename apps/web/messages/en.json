@@ -229,10 +229,8 @@
       "quotations": "Quotations",
       "backToGarage": "Back to Garage",
       "rewards": "Rewards",
-      "backToRewards": "Back to Rewards"
-    },
-    "prefs": {
-      "failed": "That setting didn't save. Try again."
+      "backToRewards": "Back to Rewards",
+      "profile": "Profile"
     },
     "tiers": {
       "silver": "Silver",
@@ -266,7 +264,6 @@
       "momentBody": "Your Qualifying Points took you from {from} to {to}.",
       "momentLink": "See your new benefits",
       "getRewards": "Spend on Rewards",
-      "profile": "Profile",
       "referralTitle": "Referrals",
       "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
       "referralLink": "Share your code"
