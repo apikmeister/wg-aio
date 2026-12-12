@@ -6563,7 +6563,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description The Branch does no PPF or window film */
+                /** @description The Branch does no PPF or window film, or the Service isn't priced by Quotation or offered there */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -8423,7 +8423,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited. */
+        /** A Customer's profile with the full phone. Bookings and Jobs at other Branches are read-only. Every opening is audited. */
         get: {
             parameters: {
                 query?: never;
@@ -10122,7 +10122,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One Branch's Jobs, latest start first, a page at a time. A Detailer gets only their own. */
+        /** One Branch's Jobs, latest start first, a page at a time, optionally searched. A Detailer gets only their own and can't search. */
         get: {
             parameters: {
                 query: {
@@ -10132,6 +10132,8 @@ export interface paths {
                     from?: string;
                     /** @description Last MYT day the Job starts on */
                     to?: string;
+                    /** @description Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers. */
+                    q?: string;
                     cursor?: string;
                     /** @description Defaults to 25 */
                     limit?: number;
@@ -10169,7 +10171,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
-                /** @description Not the admin site, a role that never sees Jobs, or another Branch */
+                /** @description Not the admin site, a role that never sees Jobs, another Branch, or a Detailer searching */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -12460,6 +12462,120 @@ export interface paths {
                     };
                 };
                 /** @description No such Reward (unknown-reward), Service (unknown-service) or Company (unknown-company), a Voucher has been got from a Reward whose name, cover or company changes (reward-issued), or another save got in first (conflict) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/showroom-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The showroom's sales number, address and map link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Contact */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShowroomContactSetting"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Sets the showroom's sales number, address and map link that public Listings show */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ShowroomContactBody"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShowroomContactSetting"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, or not the Owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a Malaysian mobile, a blank address or a map link that isn't https (validation, naming each field), or another save got in first (conflict) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -15514,6 +15630,13 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             coverage: string;
+            /** @description The Service it's for; null on requests made before one was picked */
+            service: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: components["schemas"]["LocalText"];
+            } | null;
             /** Format: date-time */
             createdAt: string;
             customer: {
@@ -16598,6 +16721,13 @@ export interface components {
             /** Format: uuid */
             vehicleId: string;
             coverage: string;
+            /** @description The Service it's for; null on requests made before one was picked */
+            service: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: components["schemas"]["LocalText"];
+            } | null;
             /** Format: date-time */
             createdAt: string;
             quotation: components["schemas"]["QuotationSummary"];
@@ -16607,6 +16737,11 @@ export interface components {
             branchId: string;
             /** Format: uuid */
             vehicleId: string;
+            /**
+             * Format: uuid
+             * @description The PPF or window film Service it's for, priced by Quotation and offered at the Branch
+             */
+            serviceId?: string;
             coverage: string;
         };
         ClubQuotationRequestList: {
@@ -16929,6 +17064,8 @@ export interface components {
                 /** @enum {string} */
                 sizeClass: "S" | "M" | "L" | "XL";
             }[];
+            /** @description Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out. */
+            bookings: components["schemas"]["CustomerBooking"][];
             /** @description Every Branch's, latest first */
             jobs: components["schemas"]["CustomerJob"][];
             points: {
@@ -16981,6 +17118,33 @@ export interface components {
                 /** @description May mark an adjustment as counting toward Tier */
                 qualifyingAdjustment: boolean;
             };
+        };
+        CustomerBooking: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            kind: "service" | "inspection_visit" | "quotation_work";
+            /** @enum {string} */
+            status: "tentative" | "confirmed" | "checked_in" | "cancelled" | "no_show" | "released";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            end: string;
+            /** @description True at a Branch the actor can't act on */
+            readOnly: boolean;
         };
         CustomerJob: {
             /** Format: uuid */
@@ -18013,6 +18177,15 @@ export interface components {
                 id: string;
                 url: string;
             } | null;
+            /** @description Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address */
+            showroom: {
+                /** @description The selling Company, Wheelersgate Automotives */
+                name: string;
+                /** @description Sales, for Call and WhatsApp */
+                phone: string;
+                address: components["schemas"]["Translated"];
+                mapUrl: string | null;
+            } | null;
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];
@@ -18105,6 +18278,28 @@ export interface components {
              * @description Null for a new Reward
              */
             id?: string | null;
+        };
+        /** @description Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address */
+        ShowroomContactSetting: {
+            /** @description Sales, for Call and WhatsApp */
+            phone: string | null;
+            address: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            } | null;
+            mapUrl: string | null;
+        };
+        ShowroomContactBody: {
+            /** @description A Malaysian mobile in any usual spelling, saved as +60… */
+            phone: string;
+            address: {
+                en: string;
+                ms?: string;
+                "zh-CN"?: string;
+            };
+            /** @description An https link, or null for none */
+            mapUrl: string | null;
         };
         RefundRequestView: {
             /** Format: uuid */

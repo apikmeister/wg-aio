@@ -18,7 +18,7 @@ import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
 import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { carTitle, onPublicSite } from "../showroom/lookups.js";
+import { carTitle, onPublicSite, showroomContact } from "../showroom/lookups.js";
 import { hhmm, mytDay } from "../time.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
@@ -52,6 +52,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   // no Stock or vehicle ids on the public site
   async function publicListings(where?: SQL) {
+    const contact = await showroomContact(db);
     const rows = await db
       .select({ listing, vehicle })
       .from(listing)
@@ -78,6 +79,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         colour: v.colour,
         transmission: l.transmission,
         photo: first ? { id: first.id, url: `/api/public/listings/${l.id}/photos/${first.id}` } : null,
+        showroom: contact,
       };
     });
   }

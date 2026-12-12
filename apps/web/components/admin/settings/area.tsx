@@ -23,6 +23,7 @@ export const AREAS = [
   { key: "branchServices", href: "/settings/branch-services" },
   { key: "careReminder", href: "/settings/care-reminder" },
   { key: "rewards", href: "/settings/rewards" },
+  { key: "showroomContact", href: "/settings/showroom-contact" },
 ] as const;
 
 export type AreaKey = (typeof AREAS)[number]["key"];

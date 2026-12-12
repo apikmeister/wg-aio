@@ -58,6 +58,29 @@ test("the Owner changes one Branch's hours", async ({ browser }) => {
   await owner.context().close();
 });
 
+test("the Owner changes the showroom's sales number", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const owner = await signInStaff(browser, "Owner (demo)", "/");
+  await owner.goto(admin("/settings"));
+  await owner
+    .getByRole("navigation", { name: "More settings" })
+    .getByRole("link", { name: /^Showroom contact/ })
+    .click();
+  await expect(owner).toHaveURL(admin("/settings/showroom-contact"));
+
+  const form = owner.getByRole("form", { name: "Showroom contact" });
+  const phone = form.getByRole("textbox", { name: "Sales mobile number" });
+  await expect(phone).toHaveValue("+601100000404");
+  await phone.fill("011-0000 0505");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByRole("status", { name: "Changes saved" })).toBeVisible();
+  await expect(phone).toHaveValue("+601100000505");
+
+  const saved = await readFromPage<{ phone: string }>(owner, admin("/api/admin/settings/showroom-contact"));
+  expect(saved.body.phone).toBe("+601100000505");
+  await owner.context().close();
+});
+
 test("a Branch Manager closes a future day for their own Branch", async ({ browser }) => {
   test.setTimeout(180_000);
   const manager = await signInStaff(browser, "Siew Ling", "/board");

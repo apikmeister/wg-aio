@@ -744,3 +744,117 @@ describe("Rewards catalogue", () => {
     );
   });
 });
+
+type Contact = { phone: string | null; address: Record<string, string> | null; mapUrl: string | null };
+
+const showroomContact = async () => read<Contact>("admin", "/api/admin/settings/showroom-contact", staff.owner);
+const putContact = (who: Cookie, body: unknown, site: Site = "admin") =>
+  t.put(site, "/api/admin/settings/showroom-contact", { cookie: who.cookie, body });
+
+const SHOWROOM = {
+  phone: "011-0000 0505",
+  address: { en: "Lot 5, Jalan Kereta, 47810 Petaling Jaya", ms: "Lot 5, Jalan Kereta, 47810 Petaling Jaya" },
+  mapUrl: "https://maps.example.com/?q=Lot+5",
+};
+
+describe("Showroom contact", () => {
+  beforeAll(async () => {
+    const [car] = await pg.db
+      .insert(s.vehicle)
+      .values({ make: "Toyota", model: "Vios 1.5 G", year: 2022, sizeClass: "S", isStock: true })
+      .returning();
+    await pg.db.insert(s.listing).values({
+      vehicleId: car!.id,
+      priceSen: 6_880_000,
+      description: { en: "2022 Toyota Vios." },
+      body: "Sedan",
+      transmission: "CVT",
+      mileageKm: 20_000,
+      status: "available",
+      published: true,
+    });
+  });
+
+  const publicShowroom = async () =>
+    (await read<{ listings: { showroom: unknown }[] }>("root", "/api/public/listings")).listings[0]!.showroom;
+
+  it("lets the Owner set the sales number, address and map, shown on every public Listing", async () => {
+    expect(await showroomContact()).toEqual({ phone: null, address: null, mapUrl: null });
+    expect(await publicShowroom()).toBeNull();
+
+    const { result: res, refreshed } = await refreshedDuring(() => putContact(staff.owner, SHOWROOM));
+    expect(res.status).toBe(200);
+    const saved = { ...SHOWROOM, phone: "+601100000505" };
+    expect(await json(res)).toEqual(saved);
+    expect(await showroomContact()).toEqual(saved);
+    expect(refreshed).toEqual(tags("listings"));
+    expect(await publicShowroom()).toEqual({ name: "Wheelersgate Automotives", ...saved });
+    expect((await auditOf("settings.showroom_contact"))[0]).toMatchObject({
+      actor: { id: staff.owner.id },
+      before: { phone: null, address: null, mapUrl: null },
+      after: saved,
+    });
+  });
+
+  it("needs no password re-entry, and audits and refreshes nothing when nothing changed", async () => {
+    const audited = (await auditOf("settings.showroom_contact")).length;
+    const { result: res, refreshed } = await refreshedDuring(() =>
+      putContact(staff.owner, { ...SHOWROOM, phone: "+60 11-0000 0505" }),
+    );
+    expect(res.status).toBe(200);
+    expect(refreshed).toEqual([]);
+    expect(await auditOf("settings.showroom_contact")).toHaveLength(audited);
+
+    const cleared = await putContact(staff.owner, { ...SHOWROOM, mapUrl: null });
+    expect(await json(cleared)).toMatchObject({ mapUrl: null });
+    expect((await auditOf("settings.showroom_contact"))[0]).toMatchObject({
+      before: { mapUrl: SHOWROOM.mapUrl },
+      after: { mapUrl: null },
+    });
+  });
+
+  it("refuses a number that isn't a Malaysian mobile, a blank address and a map link that isn't https", async () => {
+    const was = await showroomContact();
+    for (const [body, path] of [
+      [{ ...SHOWROOM, phone: "03-1234 5678" }, "phone"],
+      [{ ...SHOWROOM, phone: "call us" }, "phone"],
+      [{ ...SHOWROOM, address: { en: "   " } }, "address.en"],
+      [{ ...SHOWROOM, address: { ...SHOWROOM.address, "zh-CN": " " } }, "address.zh-CN"],
+      [{ ...SHOWROOM, mapUrl: "http://maps.example.com/" }, "mapUrl"],
+      [{ ...SHOWROOM, mapUrl: "javascript:alert(1)" }, "mapUrl"],
+      [{ ...SHOWROOM, mapUrl: "not a link" }, "mapUrl"],
+    ] as const) {
+      const res = await putContact(staff.owner, body);
+      expect(res.status, path).toBe(422);
+      const problem = await json<{ type: string; errors: { path: string }[] }>(res);
+      expect(problem.type).toBe("/problems/validation");
+      expect(problem.errors.map((e) => e.path)).toEqual([path]);
+    }
+    expect(await showroomContact()).toEqual(was);
+  });
+
+  it("is the Owner's alone, on the admin site", { timeout: 30_000 }, async () => {
+    const was = await showroomContact();
+    await refusedToAllButOwner((who, site) => putContact(who, { ...SHOWROOM, phone: "011-0000 0606" }, site));
+    await refusedToAllButOwner((who, site) =>
+      t.get(site, "/api/admin/settings/showroom-contact", { cookie: who.cookie }),
+    );
+    expect(await showroomContact()).toEqual(was);
+  });
+
+  it("rejects a contact outside the contract", async () => {
+    await rejectsAll(
+      (body) => putContact(staff.owner, body),
+      [
+        {},
+        { ...SHOWROOM, phone: undefined },
+        { ...SHOWROOM, phone: "0".repeat(31) },
+        { ...SHOWROOM, address: { ms: "Lot 5" } },
+        { ...SHOWROOM, address: { en: "x".repeat(201) } },
+        { ...SHOWROOM, address: { ...SHOWROOM.address, ta: "x" } },
+        { ...SHOWROOM, mapUrl: `https://maps.example.com/${"x".repeat(500)}` },
+        { ...SHOWROOM, name: "Wheelersgate" },
+      ],
+    );
+  });
+});

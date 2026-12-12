@@ -2414,6 +2414,31 @@
           "coverage": {
             "type": "string"
           },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/LocalText"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The Service it's for; null on requests made before one was picked"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -2502,6 +2527,7 @@
           "status",
           "branchId",
           "coverage",
+          "service",
           "createdAt",
           "customer",
           "vehicle",
@@ -6595,6 +6621,31 @@
           "coverage": {
             "type": "string"
           },
+          "service": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/LocalText"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "additionalProperties": false,
+            "description": "The Service it's for; null on requests made before one was picked"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6609,6 +6660,7 @@
           "branchId",
           "vehicleId",
           "coverage",
+          "service",
           "createdAt",
           "quotation"
         ],
@@ -6624,6 +6676,11 @@
           "vehicleId": {
             "type": "string",
             "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The PPF or window film Service it's for, priced by Quotation and offered at the Branch"
           },
           "coverage": {
             "type": "string",
@@ -7985,6 +8042,13 @@
               "additionalProperties": false
             }
           },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerBooking"
+            },
+            "description": "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out."
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -8178,12 +8242,102 @@
           "mergedInto",
           "login",
           "garage",
+          "bookings",
           "jobs",
           "points",
           "tier",
           "vouchers",
           "approvers",
           "can"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "service",
+              "inspection_visit",
+              "quotation_work"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "tentative",
+              "confirmed",
+              "checked_in",
+              "cancelled",
+              "no_show",
+              "released"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "True at a Branch the actor can't act on"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "status",
+          "branch",
+          "vehicle",
+          "start",
+          "end",
+          "readOnly"
         ],
         "additionalProperties": false
       },
@@ -12228,6 +12382,39 @@
               "url"
             ],
             "additionalProperties": false
+          },
+          "showroom": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The selling Company, Wheelersgate Automotives"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Sales, for Call and WhatsApp"
+              },
+              "address": {
+                "$ref": "#/components/schemas/Translated"
+              },
+              "mapUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "phone",
+              "address",
+              "mapUrl"
+            ],
+            "additionalProperties": false,
+            "description": "Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address"
           }
         },
         "required": [
@@ -12239,7 +12426,8 @@
           "body",
           "colour",
           "transmission",
-          "photo"
+          "photo",
+          "showroom"
         ],
         "additionalProperties": false
       },
@@ -12664,6 +12852,100 @@
             "additionalProperties": false
           }
         ]
+      },
+      "ShowroomContactSetting": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sales, for Call and WhatsApp"
+          },
+          "address": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ms": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "zh-CN": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "mapUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "phone",
+          "address",
+          "mapUrl"
+        ],
+        "additionalProperties": false,
+        "description": "Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address"
+      },
+      "ShowroomContactBody": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "A Malaysian mobile in any usual spelling, saved as +60…"
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ms": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "zh-CN": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "mapUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "An https link, or null for none"
+          }
+        },
+        "required": [
+          "phone",
+          "address",
+          "mapUrl"
+        ],
+        "additionalProperties": false
       },
       "RefundRequestView": {
         "type": "object",
@@ -21967,7 +22249,7 @@
             }
           },
           "422": {
-            "description": "The Branch does no PPF or window film",
+            "description": "The Branch does no PPF or window film, or the Service isn't priced by Quotation or offered there",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -23784,7 +24066,7 @@
     },
     "/api/admin/customers/{id}": {
       "get": {
-        "summary": "A Customer's profile with the full phone. Jobs at other Branches are read-only. Every opening is audited.",
+        "summary": "A Customer's profile with the full phone. Bookings and Jobs at other Branches are read-only. Every opening is audited.",
         "security": [
           {
             "apiKey": []
@@ -25462,7 +25744,7 @@
     },
     "/api/admin/jobs": {
       "get": {
-        "summary": "One Branch's Jobs, latest start first, a page at a time. A Detailer gets only their own.",
+        "summary": "One Branch's Jobs, latest start first, a page at a time, optionally searched. A Detailer gets only their own and can't search.",
         "security": [
           {
             "apiKey": []
@@ -25519,6 +25801,18 @@
           {
             "schema": {
               "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "description": "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers."
+            },
+            "required": false,
+            "description": "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers.",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 200
             },
             "required": false,
@@ -25570,7 +25864,7 @@
             }
           },
           "403": {
-            "description": "Not the admin site, a role that never sees Jobs, or another Branch",
+            "description": "Not the admin site, a role that never sees Jobs, another Branch, or a Detailer searching",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -27866,6 +28160,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RewardsSettingView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings/showroom-contact": {
+      "put": {
+        "summary": "Sets the showroom's sales number, address and map link that public Listings show",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowroomContactBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowroomContactSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, or not the Owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a Malaysian mobile, a blank address or a map link that isn't https (validation, naming each field), or another save got in first (conflict)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "The showroom's sales number, address and map link",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowroomContactSetting"
                 }
               }
             }

@@ -30,8 +30,17 @@ import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { MINUTE, mytDay } from "../time.js";
 import { acceptQuotation } from "./accepted.js";
-import { depositFor, isOpen, latestQuotations, quotationView, statusAt, takenUp } from "./quotes.js";
-import type { QuotationSummary } from "./quotes.js";
+import {
+  depositFor,
+  isOpen,
+  latestQuotations,
+  quotationView,
+  requestableService,
+  requestedServices,
+  statusAt,
+  takenUp,
+} from "./quotes.js";
+import type { QuotationSummary, RequestedService } from "./quotes.js";
 
 type Ctx = Context<AppEnv>;
 type Found = { q: typeof quotation.$inferSelect; request: typeof quotationRequest.$inferSelect };
@@ -42,12 +51,17 @@ class Closed extends Error {}
 const shareOut = (total: number, parts: number) =>
   Array.from({ length: parts }, (_, i) => Math.floor((total * (i + 1)) / parts) - Math.floor((total * i) / parts));
 
-const requestView = (r: typeof quotationRequest.$inferSelect, latest: QuotationSummary | null) => ({
+const requestView = (
+  r: typeof quotationRequest.$inferSelect,
+  service: RequestedService | null,
+  latest: QuotationSummary | null,
+) => ({
   id: r.id,
   status: r.status,
   branchId: r.branchId,
   vehicleId: r.vehicleId,
   coverage: r.coverage,
+  service,
   createdAt: r.createdAt.toISOString(),
   quotation: latest,
 });
@@ -77,7 +91,7 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   }
 
   app.openapi(clubQuotationRequestCreateRoute, async (c) => {
-    const { branchId, vehicleId, coverage } = c.req.valid("json");
+    const { branchId, vehicleId, serviceId, coverage } = c.req.valid("json");
     const [car] = await db.select().from(vehicle).where(eq(vehicle.id, vehicleId));
     const customerId = car?.ownerCustomerId;
     if (!customerId || !can(c.get("member"), "quotation.act", { customerId }).ok) {
@@ -87,12 +101,14 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [place] = await db.select({ doesFilm: branch.doesFilm }).from(branch).where(eq(branch.id, branchId));
     if (!place) return problem(c, 404, "not-found");
     if (!place.doesFilm) return problem(c, 422, "no-film-here");
+    const wanted = serviceId ? await requestableService(db, serviceId, branchId) : null;
+    if (serviceId && !wanted) return problem(c, 422, "service-not-offered");
 
     const [row] = await db
       .insert(quotationRequest)
-      .values({ branchId, customerId, vehicleId, coverage, status: "open" })
+      .values({ branchId, customerId, vehicleId, serviceId: wanted?.id ?? null, coverage, status: "open" })
       .returning();
-    return c.json(requestView(row!, null), 201);
+    return c.json(requestView(row!, wanted, null), 201);
   });
 
   app.openapi(clubQuotationRequestsRoute, async (c) => {
@@ -109,7 +125,11 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       rows.map((r) => r.id),
       await clock.now(),
     );
-    return c.json({ requests: rows.map((r) => requestView(r, latest.get(r.id) ?? null)) }, 200);
+    const serviceOf = await requestedServices(
+      db,
+      rows.map((r) => r.serviceId),
+    );
+    return c.json({ requests: rows.map((r) => requestView(r, serviceOf(r.serviceId), latest.get(r.id) ?? null)) }, 200);
   });
 
   app.openapi(clubQuotationRoute, async (c) => {

@@ -2804,6 +2804,10 @@
       "rewards": {
         "title": "奖励目录",
         "lead": "客户可用积分兑换的奖励。奖励不会被删除，只能停用。"
+      },
+      "showroomContact": {
+        "title": "展厅联系方式",
+        "lead": "买家在每辆待售车辆上看到的销售电话、地址和地图链接。填好电话和地址后，待售车辆才会显示。"
       }
     },
     "rates": {
@@ -2872,6 +2876,13 @@
     },
     "careReminder": {
       "months": "取车后月数"
+    },
+    "showroomContact": {
+      "phone": "销售手机号码",
+      "address": "地址",
+      "addressIn": "{language}地址",
+      "mapUrl": "地图链接",
+      "mapUrlHint": "https 链接，例如从 Google Maps 或 Waze 复制的链接。"
     },
     "rewards": {
       "list": "奖励",

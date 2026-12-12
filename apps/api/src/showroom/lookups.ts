@@ -1,4 +1,4 @@
-import type { Translated } from "@wg/contract";
+import type { PublicShowroom, Translated } from "@wg/contract";
 import { and, asc, eq, gt, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -14,6 +14,18 @@ export const carTitle = (v: Pick<typeof vehicle.$inferSelect, "year" | "make" | 
 export async function companyIdByCode(db: Reader, code: "wg_automotives" | "wg_detailing") {
   const [row] = await db.select({ id: company.id }).from(company).where(eq(company.code, code));
   return row!.id;
+}
+
+// where buyers call, WhatsApp or visit; nothing until there's both a phone and an address
+export async function showroomContact(db: Reader): Promise<z.infer<typeof PublicShowroom> | null> {
+  const [seller] = await db.select().from(company).where(eq(company.code, "wg_automotives"));
+  if (!seller?.phone || !seller.address) return null;
+  return {
+    name: seller.displayName,
+    phone: seller.phone,
+    address: seller.address as z.infer<typeof Translated>,
+    mapUrl: seller.mapUrl,
+  };
 }
 
 // a value Voucher of this Customer's that Wheelersgate Automotives takes off a car, with what it's worth

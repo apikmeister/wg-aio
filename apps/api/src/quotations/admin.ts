@@ -18,6 +18,7 @@ import {
   manageRefusal,
   mayManage,
   quotationView,
+  requestedServices,
   takenUp,
 } from "./quotes.js";
 
@@ -59,11 +60,16 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           .orderBy(asc(photo.id))
       : [];
     const latest = await latestQuotations(db, ids, await clock.now());
+    const serviceOf = await requestedServices(
+      db,
+      rows.map(({ r }) => r.serviceId),
+    );
     const requests = rows.map(({ r, customer, vehicle }) => ({
       id: r.id,
       status: r.status,
       branchId: r.branchId,
       coverage: r.coverage,
+      service: serviceOf(r.serviceId),
       createdAt: r.createdAt.toISOString(),
       customer,
       vehicle,

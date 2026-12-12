@@ -1,11 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { BoardJobStep, jobListRoute, todayJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { holdsPermission, jobsVisibleAt } from "../auth/permissions.js";
+import { can, jobsVisibleAt } from "../auth/permissions.js";
 import type { Login as Actor } from "../auth/permissions.js";
+import { customerMatching } from "../customers/matching.js";
 import { bay, branch, customer, job, login, vehicle } from "../db/schema/index.js";
 import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
@@ -32,6 +33,12 @@ const columns = {
 };
 
 type Ctx = Context<AppEnv>;
+
+// Owner, Branch Manager and Front Desk; a Detailer gets a first name only
+const seesFullCustomer = (actor: Actor) => {
+  const view = can(actor, "customer.view", {});
+  return view.ok && view.view === "full";
+};
 
 export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock } = deps;
@@ -63,7 +70,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .where(and(...where));
 
   const shownAs = (actor: Actor) => {
-    const fullName = holdsPermission(actor, "customer.view");
+    const fullName = seesFullCustomer(actor);
     return (r: Awaited<ReturnType<typeof selectJobs>>[number]) => ({
       id: r.id,
       code: r.code,
@@ -101,15 +108,24 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(jobListRoute, async (c) => {
-    const { branchId, step, from, to, cursor, limit = PAGE } = c.req.valid("query");
+    const { branchId, step, from, to, q, cursor, limit = PAGE } = c.req.valid("query");
     const after = cursor === undefined ? undefined : decodeCursor(cursor, UUID);
     if (cursor !== undefined && !after) return badCursor(c);
     const scope = await scopeFor(c, branchId);
     if ("refused" in scope) return scope.refused;
+    // a search by phone or full name gives away as much as the full name does
+    if (q && !seesFullCustomer(scope.actor)) return problem(c, 403, "forbidden");
 
     const rows = await selectJobs([
       ...scope.where,
       step ? eq(job.step, step) : undefined,
+      q
+        ? customerMatching(q, {
+            name: customer.name,
+            phone: customer.phone,
+            plateStartsWith: (plate) => like(vehicle.plateNormalised, `${plate}%`),
+          })
+        : undefined,
       from ? sql`lower(${job.occupiedRange}) >= ${mytAt(from).toISOString()}::timestamptz` : undefined,
       to ? sql`lower(${job.occupiedRange}) < ${mytAt(addDays(to, 1)).toISOString()}::timestamptz` : undefined,
       after ? sql`(${startMicros}::bigint, ${job.id}) < (${after.micros}::bigint, ${after.id}::uuid)` : undefined,

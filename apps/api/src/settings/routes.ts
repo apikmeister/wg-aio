@@ -9,6 +9,7 @@ import { closedDatesRoutes } from "./closed-dates.js";
 import { clubSettingsRoutes } from "./club.js";
 import { rateSettingsRoutes } from "./rates.js";
 import { rewardSettingsRoutes } from "./rewards.js";
+import { showroomContactRoutes } from "./showroom-contact.js";
 
 export function settingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   bookingTermsRoutes(app, deps);
@@ -20,4 +21,5 @@ export function settingsRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   branchServicesRoutes(app, deps);
   careReminderRoutes(app, deps);
   rewardSettingsRoutes(app, deps);
+  showroomContactRoutes(app, deps);
 }

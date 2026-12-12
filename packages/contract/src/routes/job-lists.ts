@@ -63,6 +63,9 @@ export const JobListQuery = z
     step: z.enum(JOB_STEPS).optional(),
     from: z.iso.date().optional().openapi({ description: "First MYT day the Job starts on" }),
     to: z.iso.date().optional().openapi({ description: "Last MYT day the Job starts on" }),
+    q: z.string().trim().min(2).max(100).optional().openapi({
+      description: "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers.",
+    }),
     cursor: z.string().max(200).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional().openapi({ description: "Defaults to 25" }),
   })
@@ -76,8 +79,13 @@ export const JobListPage = z
 export const jobListRoute = createRoute({
   method: "get",
   path: "/api/admin/jobs",
-  summary: "One Branch's Jobs, latest start first, a page at a time. A Detailer gets only their own.",
+  summary:
+    "One Branch's Jobs, latest start first, a page at a time, optionally searched. A Detailer gets only their own and can't search.",
   security: [{ apiKey: [] }],
   request: { query: JobListQuery },
-  responses: { 200: { description: "A page of Jobs", ...json(JobListPage) }, ...refusals },
+  responses: {
+    200: { description: "A page of Jobs", ...json(JobListPage) },
+    ...refusals,
+    403: problemResponse("Not the admin site, a role that never sees Jobs, another Branch, or a Detailer searching"),
+  },
 });

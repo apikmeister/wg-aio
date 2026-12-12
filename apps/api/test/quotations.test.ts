@@ -164,6 +164,9 @@ beforeAll(async () => {
   await pg.db
     .insert(s.bay)
     .values(["F2", "F3"].map((code) => ({ branchId: branch.race, code, type: "film" as const, active: true })));
+  await pg.db
+    .insert(s.branchService)
+    .values([branch.cheras, branch.kd, branch.race].map((branchId) => ({ branchId, serviceId: PPF })));
   boss = await staffAt("owner", null);
 });
 
@@ -184,12 +187,45 @@ describe("POST /api/club/quotation-requests", () => {
       branchId: branch.cheras,
       vehicleId: m.vehicleId,
       coverage: "Full front PPF",
+      service: null,
       createdAt: expect.any(String),
       quotation: null,
     });
     const [row] = await pg.db.select().from(s.quotationRequest).where(eq(s.quotationRequest.id, body.id));
-    expect(row).toMatchObject({ customerId: m.customerId, status: "open" });
+    expect(row).toMatchObject({ customerId: m.customerId, status: "open", serviceId: null });
     expect((await requestQuote(m, { branchId: branch.kd })).status).toBe(201);
+  });
+
+  it("names the quotation-priced Service it's for, and Staff see it on the request", async () => {
+    const m = await makeMember();
+    const res = await requestQuote(m, { serviceId: PPF, coverage: "Bonnet and bumper" });
+    expect(res.status).toBe(201);
+    const made = (await res.json()) as { id: string; coverage: string; service: unknown };
+    const ppf = { id: PPF, code: "partial_ppf", name: { en: "partial_ppf" } };
+    expect(made).toMatchObject({ coverage: "Bonnet and bumper", service: ppf });
+
+    const mine = await t.get("club", "/api/club/quotation-requests", { cookie: m.cookie });
+    const { requests } = (await mine.json()) as { requests: { id: string; service: unknown }[] };
+    expect(requests.find((r) => r.id === made.id)?.service).toEqual(ppf);
+    const staffSee = (await (await inboxOf(desk.cheras, branch.cheras)).json()) as Inbox;
+    expect(staffSee.requests.find((r) => r.id === made.id)).toMatchObject({
+      coverage: "Bonnet and bumper",
+      service: ppf,
+    });
+  });
+
+  it("refuses a Service that isn't priced by Quotation, isn't there, or isn't offered at the Branch", async () => {
+    const m = await makeMember();
+    const quiet = await makeBranch("No PPF", true);
+    for (const body of [{ serviceId: WASH }, { serviceId: crypto.randomUUID() }, { serviceId: PPF, branchId: quiet }]) {
+      const res = await requestQuote(m, body);
+      expect(res.status, JSON.stringify(body)).toBe(422);
+      expect(await typeOf(res)).toBe("/problems/service-not-offered");
+    }
+    expect((await requestQuote(m, { serviceId: "ppf" })).status).toBe(400);
+    expect(
+      await pg.db.select().from(s.quotationRequest).where(eq(s.quotationRequest.customerId, m.customerId)),
+    ).toEqual([]);
   });
 
   it("refuses Old Klang Road, which has no Film Bay", async () => {
@@ -784,6 +820,7 @@ describe("GET /api/admin/quotation-requests", () => {
       status: "quoted",
       branchId: branch.cheras,
       coverage: "Full front PPF",
+      service: null,
       createdAt: expect.any(String),
       customer: { id: m.customerId, name: expect.any(String), phone: m.phone },
       vehicle: { id: m.vehicleId, plate: "WXY 1234", make: null, model: null, sizeClass: "M" },
@@ -921,7 +958,7 @@ describe("refusals", () => {
       (site: "club" | "admin", cookie?: string) => t.post(site, `/api/club/quotations/${quote.id}/decline`, { cookie }),
       (site: "club" | "admin", cookie?: string) =>
         t.post(site, "/api/club/quotation-requests", {
-          body: { branchId: branch.cheras, vehicleId: m.vehicleId, coverage: "x" },
+          body: { branchId: branch.cheras, vehicleId: m.vehicleId, serviceId: PPF, coverage: "x" },
           cookie,
         }),
     ];

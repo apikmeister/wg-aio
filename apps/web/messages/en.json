@@ -2807,6 +2807,10 @@
       "rewards": {
         "title": "Rewards catalogue",
         "lead": "What Customers can get with their Points. A Reward is never deleted, only deactivated."
+      },
+      "showroomContact": {
+        "title": "Showroom contact",
+        "lead": "The sales number, address and map link buyers see on every car for sale. Cars for sale show them once there's a number and an address."
       }
     },
     "rates": {
@@ -2875,6 +2879,13 @@
     },
     "careReminder": {
       "months": "Months after collection"
+    },
+    "showroomContact": {
+      "phone": "Sales mobile number",
+      "address": "Address",
+      "addressIn": "Address in {language}",
+      "mapUrl": "Map link",
+      "mapUrlHint": "An https link, such as one copied from Google Maps or Waze."
     },
     "rewards": {
       "list": "Rewards",

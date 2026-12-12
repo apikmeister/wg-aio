@@ -32,9 +32,18 @@ export const QuotationRequestCreateBody = z
   .strictObject({
     branchId: z.uuid(),
     vehicleId: z.uuid(),
+    serviceId: z.uuid().optional().openapi({
+      description: "The PPF or window film Service it's for, priced by Quotation and offered at the Branch",
+    }),
     coverage: z.string().trim().min(1).max(500),
   })
   .openapi("QuotationRequestCreateBody");
+
+export const RequestedService = z.strictObject({ id: z.uuid(), code: z.string(), name: LocalText });
+
+const requestedService = RequestedService.nullable().openapi({
+  description: "The Service it's for; null on requests made before one was picked",
+});
 
 export const ClubQuotationRequest = z
   .strictObject({
@@ -43,6 +52,7 @@ export const ClubQuotationRequest = z
     branchId: z.uuid(),
     vehicleId: z.uuid(),
     coverage: z.string(),
+    service: requestedService,
     createdAt: z.iso.datetime(),
     quotation: QuotationSummary.nullable(),
   })
@@ -143,6 +153,7 @@ export const AdminQuotationRequest = z
     status: z.enum(QUOTATION_REQUEST_STATUSES),
     branchId: z.uuid(),
     coverage: z.string(),
+    service: requestedService,
     createdAt: z.iso.datetime(),
     // in full, for Call and WhatsApp
     customer: z.strictObject({ id: z.uuid(), name: z.string().nullable(), phone: z.string() }),
@@ -224,7 +235,9 @@ export const clubQuotationRequestCreateRoute = createRoute({
     403: problemResponse("Not the club site, or no Origin"),
     404: problemResponse("No such Branch, or not this Customer's Vehicle"),
     409: problemResponse("The Customer's own claim on this Vehicle is still held"),
-    422: problemResponse("The Branch does no PPF or window film"),
+    422: problemResponse(
+      "The Branch does no PPF or window film, or the Service isn't priced by Quotation or offered there",
+    ),
   },
 });
 

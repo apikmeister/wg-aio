@@ -111,6 +111,13 @@ export const publicBranchesRoute = createRoute({
 
 export const PublicListingStatus = z.enum(LISTING_STATUSES).exclude(["draft"]);
 
+export const PublicShowroom = z.strictObject({
+  name: z.string().openapi({ description: "The selling Company, Wheelersgate Automotives" }),
+  phone: z.string().openapi({ description: "Sales, for Call and WhatsApp" }),
+  address: Translated,
+  mapUrl: z.string().nullable(),
+});
+
 export const PublicListing = z
   .strictObject({
     id: z.uuid(),
@@ -123,6 +130,9 @@ export const PublicListing = z
     transmission: z.string(),
     // a lasting path on this site that redirects to a short-lived link
     photo: z.strictObject({ id: z.uuid(), url: z.string() }).nullable(),
+    showroom: PublicShowroom.nullable().openapi({
+      description: "Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address",
+    }),
   })
   .openapi("PublicListing");
 

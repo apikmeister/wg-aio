@@ -444,3 +444,52 @@ export const putRewardsSettingRoute = createRoute({
     ),
   },
 });
+
+// only the size is checked here; the server names a field that's blank or malformed
+const ContactAddress = z.strictObject({
+  en: z.string().max(200),
+  ms: z.string().max(200).optional(),
+  "zh-CN": z.string().max(200).optional(),
+});
+
+export const ShowroomContactSetting = z
+  .strictObject({
+    phone: z.string().nullable().openapi({ description: "Sales, for Call and WhatsApp" }),
+    address: ContactAddress.nullable(),
+    mapUrl: z.string().nullable(),
+  })
+  .openapi("ShowroomContactSetting", {
+    description:
+      "Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address",
+  });
+
+export const ShowroomContactBody = z
+  .strictObject({
+    phone: z.string().max(30).openapi({ description: "A Malaysian mobile in any usual spelling, saved as +60…" }),
+    address: ContactAddress,
+    mapUrl: z.string().max(500).nullable().openapi({ description: "An https link, or null for none" }),
+  })
+  .openapi("ShowroomContactBody");
+
+export const showroomContactSettingRoute = createRoute({
+  method: "get",
+  path: "/api/admin/settings/showroom-contact",
+  summary: "The showroom's sales number, address and map link",
+  security: [{ apiKey: [] }],
+  responses: { 200: { description: "Contact", ...json(ShowroomContactSetting) }, ...ownerReads },
+});
+
+export const putShowroomContactSettingRoute = createRoute({
+  method: "put",
+  path: "/api/admin/settings/showroom-contact",
+  summary: "Sets the showroom's sales number, address and map link that public Listings show",
+  security: [{ apiKey: [] }],
+  request: { body: jsonBody(ShowroomContactBody) },
+  responses: {
+    200: { description: "Saved", ...json(ShowroomContactSetting) },
+    ...ownerSaves,
+    422: problemResponse(
+      "Not a Malaysian mobile, a blank address or a map link that isn't https (validation, naming each field), or another save got in first (conflict)",
+    ),
+  },
+});

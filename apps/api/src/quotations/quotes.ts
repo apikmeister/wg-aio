@@ -1,9 +1,19 @@
 import type { Context } from "hono";
-import { and, asc, desc, eq, gt, inArray, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, notInArray, or, sql } from "drizzle-orm";
+import type { z } from "zod";
+import type { RequestedService as RequestedServiceSchema } from "@wg/contract";
 import type { AppEnv } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { booking, login, quotation, quotationLine, quotationRequest, service } from "../db/schema/index.js";
+import {
+  booking,
+  branchService,
+  login,
+  quotation,
+  quotationLine,
+  quotationRequest,
+  service,
+} from "../db/schema/index.js";
 import { quotationDepositSen } from "../bookings/pricing.js";
 import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
@@ -53,6 +63,32 @@ export const isOpen = (q: Pick<Row, "status" | "expiresAt">, now: Date) => statu
 export async function depositFor(db: Reader, totalSen: number) {
   const { "deposit.quotation_pct": pct } = await numberSettings(db, ["deposit.quotation_pct"]);
   return quotationDepositSen(totalSen, pct);
+}
+
+export type RequestedService = z.infer<typeof RequestedServiceSchema>;
+
+const requestedColumns = {
+  id: service.id,
+  code: service.code,
+  name: sql<RequestedService["name"]>`${service.name}`,
+};
+
+// a Quotation-priced Service the Branch offers, or nothing
+export async function requestableService(db: Reader, serviceId: string, branchId: string) {
+  const [found] = await db
+    .select(requestedColumns)
+    .from(service)
+    .innerJoin(branchService, and(eq(branchService.serviceId, service.id), eq(branchService.branchId, branchId)))
+    .where(and(eq(service.id, serviceId), eq(service.pricing, "quotation")));
+  return found ?? null;
+}
+
+// looks up the Service each request is for
+export async function requestedServices(db: Reader, ids: (string | null)[]) {
+  const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+  const rows = wanted.length ? await db.select(requestedColumns).from(service).where(inArray(service.id, wanted)) : [];
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return (id: string | null) => (id && byId.get(id)) || null;
 }
 
 // a line may name a Service, but only one priced by Quotation

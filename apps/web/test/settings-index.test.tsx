@@ -41,6 +41,7 @@ describe("the Settings page", () => {
       ["Services each Branch offers", "/settings/branch-services"],
       ["Care Reminder interval", "/settings/care-reminder"],
       ["Rewards catalogue", "/settings/rewards"],
+      ["Showroom contact", "/settings/showroom-contact"],
     ]);
     expect(screen.getByRole("region", { name: "Booking Terms" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "WG Club numbers" })).toBeTruthy();

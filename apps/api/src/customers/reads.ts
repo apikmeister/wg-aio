@@ -1,6 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { and, asc, eq, ilike, isNotNull, like, ne, or, sql } from "drizzle-orm";
-import type { SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { customerProfileRoute, customerSearchRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
@@ -8,31 +7,22 @@ import { customer, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
-import { malaysianMobile, maskPhone } from "../phone.js";
-import { normalisePlate } from "../plate.js";
+import { maskPhone } from "../phone.js";
+import { customerMatching } from "./matching.js";
 import { customerProfile } from "./profile.js";
 
 const SEARCH_LIMIT = 20;
 const survivor = alias(customer, "survivor");
 
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-
-// a name anywhere in it, a phone in full or by its digits, or the start of a plate
-function matching(q: string) {
-  const ways: SQL[] = [ilike(customer.name, `%${escapeLike(q)}%`)];
-  const phone = malaysianMobile(q);
-  const digits = q.replace(/[\s\-().+]/g, "");
-  if (phone) ways.push(eq(customer.phone, phone));
-  else if (/^\d{4,}$/.test(digits)) ways.push(like(customer.phone, `%${digits}%`));
-  const plate = normalisePlate(q);
-  if (plate.length >= 2) {
-    ways.push(
+// any plate in their Garage counts
+const matching = (q: string) =>
+  customerMatching(q, {
+    name: customer.name,
+    phone: customer.phone,
+    plateStartsWith: (plate) =>
       sql`EXISTS (SELECT 1 FROM ${vehicle} WHERE ${vehicle.ownerCustomerId} = ${customer.id}
         AND ${vehicle.plateNormalised} LIKE ${`${plate}%`})`,
-    );
-  }
-  return or(...ways);
-}
+  });
 
 export function customerReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, audit } = deps;
