@@ -82,9 +82,13 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
   // the backend refreshes the cached car once the change commits
   await expect(async () => {
     await page.goto(camryPage);
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByRole("heading", { name: "This car is no longer listed" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: "All cars for sale" })).toHaveAttribute(
+    "href",
+    "/#showroom",
+  );
   const camryId = camryPage.split("/").pop()!;
   // a soft 404: the page answers 200 with the not-found page, so the 404 is checked on the API
   expect((await readFromPage(page, root(`/api/public/listings/${camryId}`))).status).toBe(404);

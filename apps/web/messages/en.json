@@ -2502,7 +2502,10 @@
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
       "cars": "Cars",
-      "link": "Link to this car"
+      "link": "Link to this car",
+      "allCars": "All cars for sale",
+      "goneTitle": "This car is no longer listed",
+      "goneBody": "It may have been sold or taken off the site. The cars for sale now are all on the home page."
     },
     "footer": {
       "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",

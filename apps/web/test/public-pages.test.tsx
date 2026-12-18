@@ -270,7 +270,15 @@ describe("the Listing page", () => {
     expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
     expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Link to this car" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("/#showroom");
+  });
+
+  it("leads back to all the cars for sale with a full tap target, under the site header", async () => {
+    await renderListing(LISTING.civic);
+    const back = within(screen.getByRole("main")).getByRole("link", { name: "All cars for sale" });
+    expect(back.getAttribute("href")).toBe("/#showroom");
+    expect(back.textContent).toMatch(/^←\sAll cars for sale$/);
+    expect(back.className).toMatch(/\bmin-h-11\b/);
+    expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
   });
 
   it("sends an Enquiry from the page, leaving the checks to the server", async () => {
@@ -323,14 +331,21 @@ describe("the Listing page", () => {
   });
 
   it.each([
-    ["ms", "Ada", "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.", "Tanya tentang kereta ini"],
-    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "咨询这辆车"],
-  ] as const)("reads in %s", async (locale, status, buyers, ask) => {
+    [
+      "ms",
+      "Ada",
+      "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.",
+      "Tanya tentang kereta ini",
+      "Semua kereta untuk dijual",
+    ],
+    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "咨询这辆车", "全部在售车辆"],
+  ] as const)("reads in %s", async (locale, status, buyers, ask, back) => {
     await renderListing(LISTING.civic, locale);
     expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
     expect(screen.getByText(status)).toBeTruthy();
     expect(screen.getByText(buyers)).toBeTruthy();
     expect(screen.getByRole("form", { name: ask })).toBeTruthy();
+    expect(screen.getByRole("link", { name: back }).getAttribute("href")).toBe("/#showroom");
   });
 
   it("carries the Demo banner and the credit line", async () => {
@@ -344,5 +359,31 @@ describe("the Listing page", () => {
     const { default: Loading } = await import("@/app/root/(site)/(pages)/cars/[id]/loading");
     renderInApp(<Loading />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});
+
+async function renderCarGone(locale: Locale = "en") {
+  request.locale = locale;
+  const { default: CarNotFound } = await import("@/app/root/(site)/(pages)/cars/[id]/not-found");
+  return renderInPages(await CarNotFound(), locale);
+}
+
+describe("a car that's no longer listed", () => {
+  it("says so under the site header and leads to the cars for sale", async () => {
+    await renderCarGone();
+    expect(screen.getByRole("heading", { level: 1, name: "This car is no longer listed" })).toBeTruthy();
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("link", { name: "All cars for sale" }).getAttribute("href")).toBe("/#showroom");
+    expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it.each([
+    ["ms", "Kereta ini tidak lagi disenaraikan", "Semua kereta untuk dijual"],
+    ["zh-CN", "这辆车已下架", "全部在售车辆"],
+  ] as const)("reads in %s", async (locale, title, cars) => {
+    await renderCarGone(locale);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: cars })).toBeTruthy();
   });
 });
