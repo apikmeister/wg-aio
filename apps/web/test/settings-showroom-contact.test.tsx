@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsScreen } from "@/components/admin/settings/settings-screen";
 import { ShowroomContactSettings } from "@/components/admin/settings/showroom-contact";
-import { sidebarFor } from "@/lib/nav";
+import { isGroup, sidebarFor } from "@/lib/nav";
 import type { StaffRole } from "@/lib/nav";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -127,7 +127,10 @@ describe("the way to the Showroom contact", () => {
   });
 
   it("only the Owner has the Settings page", () => {
-    const reaches = (role: StaffRole) => sidebarFor(role).some((e) => "href" in e && e.href === "/settings");
+    const reaches = (role: StaffRole) =>
+      sidebarFor(role)
+        .flatMap((e) => (isGroup(e) ? e.items : [e]))
+        .some((l) => l.href === "/settings");
     expect(reaches("owner")).toBe(true);
     for (const role of ["branch_manager", "front_desk", "detailer", "sales"] as const) {
       expect(reaches(role)).toBe(false);

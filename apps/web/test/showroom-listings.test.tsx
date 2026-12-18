@@ -42,6 +42,15 @@ const card = async (name: RegExp) => {
   return heading.closest("article")!;
 };
 
+// opens a card's More menu and lists what's in it
+const moreFor = async (article: HTMLElement) => {
+  fireEvent.click(within(article).getByRole("button", { name: "More" }));
+  const menu = await screen.findByRole("menu");
+  return within(menu)
+    .getAllByRole("menuitem")
+    .map((i) => i.textContent);
+};
+
 describe("the Listings page", () => {
   it("leads on to the Enquiries and to recording a sale", async () => {
     renderInApp(<ListingsScreen />);
@@ -162,9 +171,10 @@ describe("the Listings page", () => {
       within(c200)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Edit", "Reserve", "Take off the site"]);
+    ).toEqual(["Edit", "More"]);
 
-    fireEvent.click(within(c200).getByRole("button", { name: "Reserve" }));
+    expect(await moreFor(c200)).toEqual(["Reserve", "Take off the site"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reserve" }));
     expect(await within(c200).findByText("Now Reserved.")).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/showroom/listings/{id}/status").map((c) => c.body)).toEqual([
       { status: "reserved" },
@@ -173,8 +183,63 @@ describe("the Listings page", () => {
       `/api/admin/showroom/listings/${C200}/status`,
     );
 
-    fireEvent.click(within(c200).getByRole("button", { name: "Take off the site" }));
+    await moreFor(c200);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Take off the site" }));
     expect(await within(c200).findByText("This car is sold, so it can't change any more.")).toBeTruthy();
+  });
+
+  it("leads each card with one action, and keeps the rest in More", async () => {
+    listings([civicListing({ status: "reserved" }), listingBody({ status: "draft", published: false })]);
+    renderInApp(<ListingsScreen />);
+    const civic = await card(/Civic/);
+    const primary = (article: HTMLElement) =>
+      within(article)
+        .getAllByRole("button")
+        .filter((b) => b.className.includes("primary"))
+        .map((b) => b.textContent);
+    expect(primary(civic)).toEqual(["Put on sale"]);
+    expect(await moreFor(civic)).toEqual(["Take off the site"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    const draft = await card(/C200/);
+    expect(primary(draft)).toEqual(["Put on sale"]);
+    expect(await moreFor(draft)).toEqual(["Reserve"]);
+  });
+
+  it("keeps every status tab, counting 0 where there are no cars", async () => {
+    renderInApp(<ListingsScreen />);
+    const tabs = await screen.findByRole("radiogroup", { name: "Status" });
+    expect(
+      within(tabs)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All 2", "Available 1", "Reserved 0", "Draft 0", "Sold 1"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Reserved/ }));
+    expect(screen.queryAllByRole("article")).toEqual([]);
+  });
+
+  it("has a tab for each status, with Sold last in the list and the tabs", async () => {
+    listings([
+      accordListing(),
+      civicListing({ status: "draft", published: false }),
+      listingBody(),
+      civicListing({ id: "0193b6c0-0000-7000-8000-000000005009", status: "reserved" }),
+    ]);
+    renderInApp(<ListingsScreen />);
+    const tabs = await screen.findByRole("radiogroup", { name: "Status" });
+    expect(
+      within(tabs)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All 4", "Available 1", "Reserved 1", "Draft 1", "Sold 1"]);
+    const statuses = () =>
+      screen.getAllByRole("article").map((a) => within(a).getByText(/^(Available|Reserved|Draft|Sold)$/).textContent);
+    expect(statuses()).toEqual(["Available", "Reserved", "Draft", "Sold"]);
+
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Sold/ }));
+    expect(statuses()).toEqual(["Sold"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: /^Draft/ }));
+    expect(statuses()).toEqual(["Draft"]);
   });
 
   it("adds photos to a Listing through the uploads, then shows what the server kept", async () => {

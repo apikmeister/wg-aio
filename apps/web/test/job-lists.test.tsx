@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { JobDetailScreen } from "@/components/job-detail/job-detail-screen";
 import { JobsScreen } from "@/components/job-lists/jobs-screen";
 import { TodayScreen } from "@/components/job-lists/today-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { JOB, staffJobBody } from "./support/jobs";
 import { renderInApp } from "./support/render";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/jobs" }));
+const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/jobs" }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -74,6 +77,8 @@ const lastQuery = (route: string) => backend.callsTo(route).at(-1)?.query;
 
 beforeEach(() => {
   backend.reset();
+  vi.clearAllMocks();
+  sessionStorage.clear();
   branches();
 });
 
@@ -294,13 +299,61 @@ describe("the Jobs list", () => {
   it("lets the Owner pick a Branch, kept in the address", async () => {
     branches(BRANCHES);
     backend.on("GET /api/admin/jobs", page([]));
-    renderInApp(<JobsScreen branch={KOTA_DAMANSARA} />);
+    renderInApp(<JobsScreen filter={{ branch: KOTA_DAMANSARA }} />);
     await screen.findByText("No Jobs match");
     expect(lastQuery("GET /api/admin/jobs")?.get("branchId")).toBe(KOTA_DAMANSARA);
 
     const nav = screen.getByRole("navigation", { name: "Branches" });
     expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(`/jobs?branch=${CHERAS}`);
     expect(within(nav).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("starts from the step and dates in the address", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen filter={{ step: "qc", from: "2026-12-01", to: "2026-12-07" }} />);
+    await screen.findByText("No Jobs match");
+    const asked = lastQuery("GET /api/admin/jobs")!;
+    expect([asked.get("step"), asked.get("from"), asked.get("to")]).toEqual(["qc", "2026-12-01", "2026-12-07"]);
+    const steps = screen.getByRole("radiogroup", { name: "Step" });
+    expect(within(steps).getByRole("radio", { name: "QC" }).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("2026-12-01");
+    expect((screen.getByLabelText("To") as HTMLInputElement).value).toBe("2026-12-07");
+  });
+
+  it("keeps the step and dates in the address, so Back comes back to the same list", async () => {
+    branches(BRANCHES);
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen filter={{ branch: KOTA_DAMANSARA }} />);
+    await screen.findByText("No Jobs match");
+
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Step" })).getByRole("radio", { name: "QC" }));
+    expect(router.replace).toHaveBeenLastCalledWith(`/jobs?branch=${KOTA_DAMANSARA}&step=qc`, { scroll: false });
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+    expect(router.replace).toHaveBeenLastCalledWith(`/jobs?branch=${KOTA_DAMANSARA}&step=qc&from=2026-12-01`, {
+      scroll: false,
+    });
+    // switching Branch keeps the rest
+    const nav = screen.getByRole("navigation", { name: "Branches" });
+    expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(
+      `/jobs?branch=${CHERAS}&step=qc&from=2026-12-01`,
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("sends a Job's All Jobs link back to the list as it was left", async () => {
+    backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
+    const list = renderInApp(<JobsScreen filter={{ step: "qc" }} />);
+    await screen.findByRole("list", { name: "Jobs" });
+    list.unmount();
+
+    backend.on("GET /api/admin/jobs/{id}", { status: 200, body: staffJobBody() });
+    renderInApp(<JobDetailScreen id={JOB} />);
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe(
+        `/jobs?branch=${CHERAS}&step=qc`,
+      ),
+    );
   });
 
   it("shows a skeleton while loading", async () => {

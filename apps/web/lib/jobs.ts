@@ -23,8 +23,7 @@ export type CounterPaid =
 export type StaffJob = Json<"/api/admin/jobs/{id}", "get">;
 export type StaffJobEvent = StaffJob["timeline"][number];
 
-// the steps a Job moves through, as the Customer sees them
-export const STEPS = ["checked_in", "in_progress", "qc", "ready", "collected"] as const satisfies JobStep[];
+export { STEPS } from "@/lib/job-steps";
 
 export const POLL_MS = 3000;
 

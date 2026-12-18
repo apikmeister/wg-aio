@@ -10,9 +10,11 @@ export type NavEntry = NavLink | NavGroup;
 export const isGroup = (e: NavEntry): e is NavGroup => "items" in e;
 
 const link = (label: string, href: string): NavLink => ({ label, href });
+const group = (label: string, ...items: NavLink[]): NavGroup => ({ label, items });
 
 const dashboard = link("dashboard", "/");
 const board = link("board", "/board");
+const today = link("today", "/today");
 const checkIn = link("checkIn", "/check-in");
 const walkIns = link("walkIns", "/walk-ins");
 const jobs = link("jobs", "/jobs");
@@ -20,7 +22,7 @@ const quotations = link("quotations", "/quotations");
 const customers = link("customers", "/customers");
 const adjustments = link("adjustmentRequests", "/adjustments");
 const refunds = link("refundRequests", "/refunds");
-const showroom = link("showroom", "/showroom/listings");
+const listings = link("listings", "/showroom/listings");
 const reports = link("reports", "/reports");
 const audit = link("auditLog", "/audit");
 const security = link("signInSecurity", "/security");
@@ -30,53 +32,39 @@ const closedDates = link("closedDates", "/settings/closed-dates");
 const takings = link("takings", "/takings");
 const myJobs = link("myJobs", "/my-jobs");
 const todaysBoard = link("todaysBoard", "/board");
-const mySales = link("mySales", "/showroom/my-sales");
 const PROFILE = link("profile", "/profile");
+
+const theDay = group("today", board, today, checkIn, walkIns, jobs);
+const theCustomers = group("customers", customers, quotations);
+const approvals = group("approvals", adjustments, refunds);
 
 const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
   owner: [
     dashboard,
-    board,
-    checkIn,
-    jobs,
-    quotations,
-    customers,
-    adjustments,
-    refunds,
-    showroom,
-    reports,
-    takings,
-    audit,
-    security,
-    staff,
-    settings,
+    theDay,
+    theCustomers,
+    approvals,
+    group("money", takings, reports),
+    group("showroom", listings),
+    group("admin", staff, settings, audit, security),
   ],
   branch_manager: [
-    board,
-    checkIn,
-    jobs,
-    quotations,
-    customers,
-    adjustments,
-    refunds,
-    reports,
-    takings,
-    audit,
-    staff,
-    closedDates,
+    theDay,
+    theCustomers,
+    approvals,
+    group("money", takings, reports),
+    group("admin", staff, closedDates, audit),
   ],
-  front_desk: [board, checkIn, walkIns, jobs, quotations, customers, takings],
-  detailer: [myJobs, todaysBoard],
+  front_desk: [theDay, theCustomers, group("money", takings)],
+  detailer: [group("today", myJobs, todaysBoard)],
   sales: [
-    {
-      label: "showroom",
-      items: [
-        link("listings", "/showroom/listings"),
-        link("enquiries", "/showroom/enquiries"),
-        link("recordSale", "/showroom/sell"),
-      ],
-    },
-    mySales,
+    group(
+      "showroom",
+      listings,
+      link("enquiries", "/showroom/enquiries"),
+      link("recordSale", "/showroom/sell"),
+      link("mySales", "/showroom/my-sales"),
+    ),
   ],
 };
 

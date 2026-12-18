@@ -1,25 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import { STEPS } from "@/lib/jobs";
+import { FILTER_STEPS, jobsHref, rememberJobsList } from "@/lib/job-filter";
+import type { JobFilter } from "@/lib/job-filter";
 import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
 import type { BranchChoice, JobListItem } from "./parts";
 
 type Step = JobListItem["step"];
+type Narrowing = Omit<JobFilter, "branch">;
 const ALL = "all";
-const FILTER_STEPS: readonly Step[] = [...STEPS, "cancelled"];
 
-export function JobsScreen({ branch, detailer = false }: { branch?: string | undefined; detailer?: boolean }) {
+export function JobsScreen({ filter = {}, detailer = false }: { filter?: JobFilter; detailer?: boolean }) {
   const t = useTranslations("jobLists");
-  const { query, choice } = useBranchChoice(branch);
-  if (query.data && choice) return <BranchJobs choice={choice} detailer={detailer} />;
+  const { query, choice } = useBranchChoice(filter.branch);
+  if (query.data && choice) return <BranchJobs choice={choice} asked={filter} detailer={detailer} />;
   return (
     <ListPage wide>
       <ListHeader title={t("jobsTitle")} />
@@ -28,15 +30,39 @@ export function JobsScreen({ branch, detailer = false }: { branch?: string | und
   );
 }
 
-function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
+const narrowingOf = ({ step, from, to }: JobFilter): Narrowing => ({ step, from, to });
+
+// the address holds the filter; this keeps the screen quick and follows the address when it changes elsewhere
+function useAddressFilter(branchId: string, asked: JobFilter) {
+  const router = useRouter();
+  const askedHref = jobsHref(asked);
+  const [seen, setSeen] = useState(askedHref);
+  const [narrowing, setNarrowing] = useState(() => narrowingOf(asked));
+  if (askedHref !== seen) {
+    setSeen(askedHref);
+    setNarrowing(narrowingOf(asked));
+  }
+  const filter: JobFilter = { ...narrowing, branch: branchId };
+
+  useEffect(() => rememberJobsList({ ...narrowing, branch: branchId }), [branchId, narrowing]);
+
+  const change = (next: JobFilter) => {
+    setNarrowing(narrowingOf(next));
+    router.replace(jobsHref({ ...next, branch: branchId }), { scroll: false });
+  };
+  return { filter, change };
+}
+
+function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: JobFilter; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
   const { branch } = choice;
-  const [step, setStep] = useState<Step | typeof ALL>(ALL);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const { filter, change } = useAddressFilter(branch.id, asked);
+  const step = filter.step ?? ALL;
+  const from = filter.from ?? "";
+  const to = filter.to ?? "";
 
   const { query: jobs, items: rows } = useCursorPages(
     ["admin", "jobs", branch.id, step, from, to],
@@ -72,7 +98,7 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
       />
       {open && (
         <div className="flex flex-col gap-3">
-          <BranchPicker choice={choice} path="/jobs" />
+          <BranchPicker choice={choice} href={(id) => jobsHref({ ...filter, branch: id })} />
           <ToggleButtonGroup
             aria-label={t("step")}
             selectionMode="single"
@@ -82,7 +108,8 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
             selectedKeys={[step]}
             onSelectionChange={(keys) => {
               const [picked] = keys;
-              if (picked === ALL || FILTER_STEPS.includes(picked as Step)) setStep(picked as Step);
+              if (picked === ALL) change({ ...filter, step: undefined });
+              else if (FILTER_STEPS.includes(picked as Step)) change({ ...filter, step: picked as Step });
             }}
           >
             <ToggleButton id={ALL}>{t("allSteps")}</ToggleButton>
@@ -93,11 +120,19 @@ function BranchJobs({ choice, detailer }: { choice: BranchChoice; detailer: bool
             ))}
           </ToggleButtonGroup>
           <div className="grid grid-cols-2 gap-3 sm:flex">
-            <TextField value={from} onChange={setFrom} className="min-w-0 sm:w-44">
+            <TextField
+              value={from}
+              onChange={(v) => change({ ...filter, from: v || undefined })}
+              className="min-w-0 sm:w-44"
+            >
               <Label>{t("from")}</Label>
               <Input type="date" />
             </TextField>
-            <TextField value={to} onChange={setTo} className="min-w-0 sm:w-44">
+            <TextField
+              value={to}
+              onChange={(v) => change({ ...filter, to: v || undefined })}
+              className="min-w-0 sm:w-44"
+            >
               <Label>{t("to")}</Label>
               <Input type="date" />
             </TextField>

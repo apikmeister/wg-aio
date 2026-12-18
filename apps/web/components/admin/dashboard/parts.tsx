@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Card } from "@heroui/react";
 
 export const NUM_CELL = "text-end tabular-nums whitespace-nowrap";
@@ -31,13 +32,33 @@ export function Block({
 }
 
 // one Branch's (or one Company's) figures, named for screen readers
-export function Panel({ name, children, aside }: { name: string; children: ReactNode; aside?: ReactNode }) {
+export function Panel({
+  name,
+  children,
+  aside,
+  href,
+}: {
+  name: string;
+  children: ReactNode;
+  aside?: ReactNode;
+  href?: string;
+}) {
   const id = useId();
   return (
-    <Card role="group" aria-labelledby={id} className="min-w-0 gap-3 p-4">
+    <Card
+      role="group"
+      aria-labelledby={id}
+      className="relative min-w-0 gap-3 p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
+    >
       <div className="flex items-start justify-between gap-2">
         <h3 id={id} className="min-w-0 truncate text-sm font-semibold">
-          {name}
+          {href ? (
+            <Link href={href} className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
         </h3>
         {aside}
       </div>

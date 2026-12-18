@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CustomerProfileScreen } from "@/components/admin/customers/profile-screen";
 import { CustomersScreen } from "@/components/admin/customers/customers-screen";
+import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { JOB_HERE, NURUL, RAJESH, ROSNAH, ROSNAH_KEPT, profileBody, myt, searchItem } from "./support/customers";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -113,6 +114,17 @@ const items = (list: HTMLElement) =>
     .map((i) => i.textContent?.replace(/\s+/g, " ").trim());
 
 describe("Customer profile", () => {
+  it("starts a New Booking with the Customer's phone handed over, not put in the address", async () => {
+    profile();
+    await openProfile();
+    const book = screen.getByRole("link", { name: "New Booking" });
+    expect(book.getAttribute("href")).toBe("/bookings/new");
+    expect(handedPhone()).toBeUndefined();
+    fireEvent.click(book);
+    expect(handedPhone()).toBe("+601100001004");
+    dropHandedPhone();
+  });
+
   it("shows the full phone with Call and WhatsApp, the Login, Garage and Jobs at every Branch", async () => {
     profile();
     expect((await openProfile()).textContent).toBe("Rajesh Kumar");

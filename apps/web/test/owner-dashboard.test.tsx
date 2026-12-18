@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import BoardPage from "@/app/admin/(shell)/board/page";
 import { OwnerDashboard } from "@/components/admin/dashboard/owner-dashboard";
+import { WaitingForYou } from "@/components/admin/waiting";
+import { adjustmentBody } from "./support/accountability";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { CATALOGUE, dashboardBody, emptyDashboardBody } from "./support/dashboard";
+import { BRANCH, CATALOGUE, dashboardBody, emptyDashboardBody } from "./support/dashboard";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
+import { refundBody } from "./support/refunds";
 import { renderInApp } from "./support/render";
+
+const signedIn = vi.hoisted(() => ({ role: "owner" }));
+vi.mock("@/lib/server/backend", () => ({ requireMe: async () => ({ staff: { role: signedIn.role } }) }));
+// the Board isn't under test here; it only marks where it sits
+vi.mock("@/components/board/board-screen", () => ({ BoardScreen: () => <p>the Board</p> }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -30,6 +39,116 @@ const cells = (table: HTMLElement) =>
     .getAllByRole("row")
     .map((r) => [...r.querySelectorAll("th, td")].map(text));
 
+const branch = (id: string, en: string) => ({
+  id,
+  code: en.slice(0, 3),
+  name: { en, ms: en, "zh-CN": en },
+  doesFilm: true,
+});
+const BRANCHES = [
+  branch(BRANCH.chr, "Cheras"),
+  branch(BRANCH.kd, "Kota Damansara"),
+  branch(BRANCH.okr, "Old Klang Road"),
+];
+const qcJob = (n: number) => ({ id: `0193b6c0-0000-7000-8000-${String(9100 + n).padStart(12, "0")}`, step: "qc" });
+
+// what waits: open requests and each Branch's Jobs at QC, as the list endpoints give them
+function waiting({
+  refunds = [] as object[],
+  adjustments = [] as object[],
+  qc = {} as Record<string, number>,
+  branches = BRANCHES,
+}) {
+  backend.on("GET /api/admin/branches", { status: 200, body: { branches } });
+  backend.on("GET /api/admin/refund-requests", { status: 200, body: { refunds, nextCursor: null } });
+  backend.on("GET /api/admin/adjustments", { status: 200, body: { adjustments, nextCursor: null } });
+  backend.on("GET /api/admin/jobs", (call) => ({
+    status: 200,
+    body: {
+      jobs: Array.from({ length: qc[call.query.get("branchId") ?? ""] ?? 0 }, (_, i) => qcJob(i)),
+      nextCursor: null,
+    },
+  }));
+}
+
+const waitedFor = () =>
+  waitFor(() => {
+    for (const route of ["GET /api/admin/refund-requests", "GET /api/admin/adjustments", "GET /api/admin/jobs"]) {
+      expect(backend.callsTo(route).length).toBeGreaterThan(0);
+    }
+  });
+
+const linksIn = (region: HTMLElement) =>
+  within(region)
+    .getAllByRole("link")
+    .map((a) => [text(a), a.getAttribute("href")]);
+
+describe("Waiting for you", () => {
+  it("opens the Dashboard with what waits on the Owner, each with a count and a link", async () => {
+    waiting({
+      refunds: [refundBody()],
+      adjustments: [adjustmentBody(), adjustmentBody({ id: "0193b6c0-0000-7000-8000-000000009002" })],
+      qc: { [BRANCH.chr]: 2 },
+    });
+    renderInApp(<OwnerDashboard />);
+    const region = await block("Waiting for you");
+    await waitFor(() => expect(within(region).getAllByRole("link")).toHaveLength(3));
+    expect(linksIn(region)).toEqual([
+      ["Refund Requests 1", "/refunds"],
+      ["Adjustment Requests 2", "/adjustments"],
+      ["Jobs at QC · Cheras 2", `/jobs?branch=${BRANCH.chr}&step=qc`],
+    ]);
+    const qcAsked = backend.callsTo("GET /api/admin/jobs").map((c) => c.query);
+    expect(qcAsked.map((q) => q.get("step"))).toEqual(["qc", "qc", "qc"]);
+    expect(qcAsked.map((q) => q.get("branchId")).sort()).toEqual([BRANCH.chr, BRANCH.kd, BRANCH.okr].sort());
+    // it comes before the figures
+    const today = await block("Today");
+    expect(region.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows nothing when nothing waits", async () => {
+    waiting({ refunds: [refundBody({ canApprove: false, canReject: false })] });
+    renderInApp(<OwnerDashboard />);
+    await block("Today");
+    await waitedFor();
+    expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+  });
+
+  it("opens a Branch Manager's Board with the Jobs at QC on their Branch, not the requests only the Owner decides", async () => {
+    signedIn.role = "branch_manager";
+    waiting({
+      refunds: [refundBody({ canApprove: false, canReject: false })],
+      adjustments: [adjustmentBody({ canApprove: false, canReject: false })],
+      qc: { [BRANCH.chr]: 1 },
+      branches: [BRANCHES[0]!],
+    });
+    renderInApp(await BoardPage({ searchParams: Promise.resolve({}) }));
+    const region = await block("Waiting for you");
+    expect(linksIn(region)).toEqual([["Jobs at QC · Cheras 1", `/jobs?branch=${BRANCH.chr}&step=qc`]]);
+    // it comes before the Board
+    const board = screen.getByText("the Board");
+    expect(region.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leaves the Board as it is for the other roles", async () => {
+    signedIn.role = "front_desk";
+    waiting({ refunds: [refundBody()], qc: { [BRANCH.chr]: 1 } });
+    renderInApp(await BoardPage({ searchParams: Promise.resolve({}) }));
+    screen.getByText("the Board");
+    expect(screen.queryByRole("region", { name: "Waiting for you" })).toBeNull();
+    expect(backend.callsTo("GET /api/admin/jobs")).toHaveLength(0);
+  });
+
+  it("reads in Malay and Chinese", async () => {
+    waiting({ refunds: [refundBody()] });
+    const { unmount } = renderInApp(<WaitingForYou />, "ms");
+    expect(linksIn(await block("Menunggu anda"))).toEqual([["Permohonan bayaran balik 1", "/refunds"]]);
+    unmount();
+    renderInApp(<WaitingForYou />, "zh-CN");
+    expect(linksIn(await block("等你处理"))).toEqual([["退款申请 1", "/refunds"]]);
+  });
+});
+
 describe("the Owner dashboard", () => {
   it("shows today's Bookings and Bay use for every Branch", async () => {
     renderInApp(<OwnerDashboard />);
@@ -39,6 +158,20 @@ describe("the Owner dashboard", () => {
     expect(within(cheras).getByText("24%")).toBeTruthy();
     expect(within(today).getByRole("group", { name: "Kota Damansara" })).toBeTruthy();
     expect(within(today).getByRole("group", { name: "Old Klang Road" })).toBeTruthy();
+  });
+
+  it("links each of today's Branches to its Board", async () => {
+    renderInApp(<OwnerDashboard />);
+    const today = await block("Today");
+    expect(
+      within(today)
+        .getAllByRole("link")
+        .map((a) => [text(a), a.getAttribute("href")]),
+    ).toEqual([
+      ["Cheras", `/board?branch=${BRANCH.chr}`],
+      ["Kota Damansara", `/board?branch=${BRANCH.kd}`],
+      ["Old Klang Road", `/board?branch=${BRANCH.okr}`],
+    ]);
   });
 
   it("shows the Bay use the server worked out, and a dash for a Branch that's closed today", async () => {
@@ -144,6 +277,7 @@ describe("revenue", () => {
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
     const revenue = await block("Revenue");
+    fireEvent.click(within(revenue).getByRole("button", { name: "Show by Service" }));
     const services = within(revenue).getByRole("grid", { name: "By Service, month on month" });
     await waitFor(() => expect(text(services)).toContain("Full Car PPF"));
     const rows = cells(services);
@@ -180,6 +314,19 @@ describe("revenue", () => {
         .slice(1)
         .map((r) => r.slice(0, 2)),
     ).toEqual([["Kota Damansara", "Full Car PPF"]]);
+  });
+
+  it("keeps the By Service table folded until asked", async () => {
+    renderInApp(<OwnerDashboard />);
+    const revenue = await block("Revenue");
+    const toggle = within(revenue).getByRole("button", { name: "Show by Service" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(revenue).queryByRole("grid", { name: "By Service, month on month" })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(within(revenue).getByRole("grid", { name: "By Service, month on month" })).toBeTruthy();
+    fireEvent.click(within(revenue).getByRole("button", { name: "Hide by Service" }));
+    expect(within(revenue).queryByRole("grid", { name: "By Service, month on month" })).toBeNull();
   });
 
   it("has a table view of the same months", async () => {

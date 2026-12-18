@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Chip } from "@heroui/react";
+import { Button, Chip, Disclosure } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
+import { StatusTabs } from "@/components/status-tabs";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -77,15 +79,7 @@ function Inbox({ branches, branch, today }: { branches: AdminBranch[]; branch: A
   } else if (inbox.data.requests.length === 0) {
     body = <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
   } else {
-    body = (
-      <ul aria-label={t("inbox")} className="flex flex-col gap-3">
-        {inbox.data.requests.map((r) => (
-          <li key={r.id}>
-            <RequestCard request={r} today={today} />
-          </li>
-        ))}
-      </ul>
-    );
+    body = <Sorted requests={inbox.data.requests} today={today} />;
   }
 
   return (
@@ -119,6 +113,101 @@ function actionsFor(r: InboxRequest): Exclude<Mode, null>[] {
   return r.status === "inspection_booked" ? ["write"] : [];
 }
 
+// a sent Quotation waits on the Customer; anything else staff can still act on needs a reply
+const groupOf = (r: InboxRequest) =>
+  r.quotation?.status === "issued" ? "customer" : actionsFor(r).length > 0 ? "reply" : "done";
+
+// the inbox shows each request's latest Quotation, so never a replaced one or a bare quoted request
+const STATUSES = [
+  "open",
+  "inspection_booked",
+  "issued",
+  "expired",
+  "accepted",
+  "declined",
+  "closed",
+] as const satisfies readonly InboxStatus[];
+
+type Notes = Record<string, string | null>;
+
+function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }) {
+  const t = useTranslations("quotations");
+  // each card's last word, kept here so it survives the card moving to another group
+  const [notes, setNotes] = useState<Notes>({});
+
+  const list = (rs: InboxRequest[], label: string) => (
+    <ul aria-label={label} className="flex flex-col gap-3">
+      {rs.map((r) => (
+        <li key={r.id}>
+          <RequestCard
+            request={r}
+            today={today}
+            note={notes[r.id] ?? null}
+            onNote={(note) => setNotes((n) => ({ ...n, [r.id]: note }))}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+  const inGroup = (g: ReturnType<typeof groupOf>) => requests.filter((r) => groupOf(r) === g);
+  const [reply, customer, done] = [inGroup("reply"), inGroup("customer"), inGroup("done")];
+
+  return (
+    <StatusTabs
+      label={t("status")}
+      allLabel={t("all")}
+      statuses={STATUSES}
+      labelOf={(s) => t(`states.${s}`)}
+      items={requests}
+      statusOf={inboxStatus}
+    >
+      {(shown, picked) =>
+        picked ? (
+          list(shown, t(`states.${picked}`))
+        ) : (
+          <>
+            <Group title={t("needsReply")}>
+              {reply.length > 0 ? (
+                list(reply, t("needsReply"))
+              ) : (
+                <p className="text-sm text-muted">{t("nothingNeedsReply")}</p>
+              )}
+            </Group>
+            {customer.length > 0 && (
+              <Group title={t("waitingForCustomer")}>{list(customer, t("waitingForCustomer"))}</Group>
+            )}
+            {done.length > 0 && (
+              <Disclosure>
+                <Disclosure.Heading>
+                  <Disclosure.Trigger className="flex items-center gap-2 wg-display text-lg font-semibold">
+                    {t("done")} <span className="tabular-nums text-muted">{done.length}</span>
+                    <Disclosure.Indicator />
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
+                  <Disclosure.Body className="pt-3">{list(done, t("done"))}</Disclosure.Body>
+                </Disclosure.Content>
+              </Disclosure>
+            )}
+          </>
+        )
+      }
+    </StatusTabs>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="wg-display text-lg font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 const TONE: Record<InboxStatus, "default" | "accent" | "success" | "warning" | "danger"> = {
   open: "accent",
   inspection_booked: "default",
@@ -131,12 +220,13 @@ const TONE: Record<InboxStatus, "default" | "accent" | "success" | "warning" | "
   replaced: "default",
 };
 
-function RequestCard({ request, today }: { request: InboxRequest; today: string }) {
+type CardProps = { request: InboxRequest; today: string; note: string | null; onNote: (note: string | null) => void };
+
+function RequestCard({ request, today, note: done, onNote: setDone }: CardProps) {
   const t = useTranslations("quotations");
   const tSizes = useTranslations("quotations.sizes");
   const locale = useLocale();
   const [mode, setMode] = useState<Mode>(null);
-  const [done, setDone] = useState<string | null>(null);
   const { customer, vehicle, quotation } = request;
   const name = customer.name ?? t("noName");
   const state = inboxStatus(request);

@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Chip } from "@heroui/react";
+import { Button, Chip, Dropdown } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { PhotoUpload } from "@/components/photo-upload";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { StatusTabs } from "@/components/status-tabs";
 import { Done, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatCount, formatRm } from "@/lib/format";
@@ -38,15 +39,7 @@ export function ListingsScreen() {
   } else if (listings.data.listings.length === 0) {
     body = <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />;
   } else {
-    body = (
-      <ul aria-label={t("title")} className="flex flex-col gap-3">
-        {listings.data.listings.map((l) => (
-          <li key={l.id}>
-            <ListingCard listing={l} />
-          </li>
-        ))}
-      </ul>
-    );
+    body = <ByStatus listings={listings.data.listings} />;
   }
 
   return (
@@ -92,6 +85,33 @@ export function ListingsScreen() {
   );
 }
 
+// cars for sale first, sold ones last
+const STATUS_ORDER: ListingStatus[] = ["available", "reserved", "draft", "sold"];
+
+function ByStatus({ listings }: { listings: AdminListing[] }) {
+  const t = useTranslations("showroom.listings");
+  return (
+    <StatusTabs
+      label={t("status")}
+      allLabel={t("all")}
+      statuses={STATUS_ORDER}
+      labelOf={(s) => t(`statuses.${s}`)}
+      items={listings}
+      statusOf={(l) => l.status}
+    >
+      {(shown) => (
+        <ul aria-label={t("title")} className="flex flex-col gap-3">
+          {STATUS_ORDER.flatMap((s) => shown.filter((l) => l.status === s)).map((l) => (
+            <li key={l.id}>
+              <ListingCard listing={l} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </StatusTabs>
+  );
+}
+
 function ListingCard({ listing }: { listing: AdminListing }) {
   const t = useTranslations("showroom.listings");
   const locale = useLocale();
@@ -99,7 +119,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
   const [editing, setEditing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const move = useMutation({
-    mutationFn: (status: (typeof MOVES)[number]) =>
+    mutationFn: (status: Move) =>
       dataOrThrow(
         api.POST("/api/admin/showroom/listings/{id}/status", {
           params: { path: { id: listing.id } },
@@ -109,6 +129,12 @@ function ListingCard({ listing }: { listing: AdminListing }) {
     onSuccess: (moved) => setDone(t("moved", { status: t(`statuses.${moved.status}`) })),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: LISTINGS_KEY }),
   });
+  const moveTo = (status: Move) => {
+    setDone(null);
+    move.mutate(status);
+  };
+  // putting it on sale leads unless it's on sale already; the rest wait in More
+  const tucked = MOVES.filter((s) => s !== listing.status && s !== "available");
   const v = listing.vehicle;
   const details = [
     t("km", { km: formatCount(listing.mileageKm, locale) }),
@@ -181,13 +207,23 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       ) : (
         listing.status !== "sold" && (
           <div className="flex flex-wrap gap-2">
-            {listing.status === "available" && (
+            {listing.status === "available" ? (
               <Link
                 href={`/showroom/sell?listing=${listing.id}`}
                 className={buttonVariants({ variant: "primary", size: "sm" })}
               >
                 {t("sell")}
               </Link>
+            ) : (
+              <Button
+                size="sm"
+                variant="primary"
+                isPending={move.isPending && move.variables === "available"}
+                isDisabled={move.isPending}
+                onPress={() => moveTo("available")}
+              >
+                {t("moves.available")}
+              </Button>
             )}
             <Button
               size="sm"
@@ -200,21 +236,25 @@ function ListingCard({ listing }: { listing: AdminListing }) {
             >
               {t("edit")}
             </Button>
-            {MOVES.filter((s) => s !== listing.status).map((s) => (
+            <Dropdown>
               <Button
-                key={s}
                 size="sm"
                 variant="ghost"
-                isPending={move.isPending && move.variables === s}
+                isPending={move.isPending && move.variables !== "available"}
                 isDisabled={move.isPending}
-                onPress={() => {
-                  setDone(null);
-                  move.mutate(s);
-                }}
               >
-                {t(`moves.${s}`)}
+                {t("more")}
               </Button>
-            ))}
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu onAction={(key) => moveTo(key as Move)}>
+                  {tucked.map((s) => (
+                    <Dropdown.Item key={s} id={s} textValue={t(`moves.${s}`)}>
+                      {t(`moves.${s}`)}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
           </div>
         )
       )}
@@ -224,3 +264,4 @@ function ListingCard({ listing }: { listing: AdminListing }) {
 
 // Sold only comes from recording a sale
 const MOVES = ["available", "reserved", "draft"] as const;
+type Move = (typeof MOVES)[number];

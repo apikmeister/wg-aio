@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Chip } from "@heroui/react";
+import { Chip, Disclosure } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ADJUSTMENT_CATEGORIES } from "@wg/contract/client";
@@ -25,6 +26,7 @@ import { branchName } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
+import { handOverPhone } from "@/lib/hand-over";
 
 type Category =
   CustomerProfile["points"]["movements"][number]["category"] | CustomerProfile["points"]["lots"][number]["category"];
@@ -55,11 +57,21 @@ export function CustomerProfileScreen({ id }: { id: string }) {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="wg-display min-w-0 text-2xl font-bold break-words">{p.name}</h1>
-            <Chip size="sm" variant="soft">
-              {tTier(p.tier.tier)}
-            </Chip>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <h1 className="wg-display min-w-0 text-2xl font-bold break-words">{p.name}</h1>
+              <Chip size="sm" variant="soft">
+                {tTier(p.tier.tier)}
+              </Chip>
+            </div>
+            {/* the phone goes over in memory, never in the address */}
+            <Link
+              href="/bookings/new"
+              onClick={() => handOverPhone(p.phone)}
+              className={buttonVariants({ variant: "primary", size: "sm" })}
+            >
+              {t("newBooking")}
+            </Link>
           </div>
           {p.mergedInto && (
             <Panel title={t("mergedTitle")} tone="warning" live={false}>
@@ -74,12 +86,33 @@ export function CustomerProfileScreen({ id }: { id: string }) {
           <Vouchers profile={p} />
           <Garage profile={p} />
           <Jobs profile={p} />
-          {p.can.adjust && <AdjustPanel profile={p} />}
-          {p.can.inviteBlack && <BlackInvitePanel profile={p} />}
-          {p.can.merge && <MergePanel profile={p} />}
+          <MoreActions profile={p} />
         </>
       )}
     </div>
+  );
+}
+
+// the rarer actions, out of the way until asked for
+function MoreActions({ profile: p }: { profile: CustomerProfile }) {
+  const t = useTranslations("customers");
+  if (!p.can.adjust && !p.can.inviteBlack && !p.can.merge) return null;
+  return (
+    <Disclosure>
+      <Disclosure.Heading>
+        <Disclosure.Trigger className="flex items-center gap-2 font-semibold">
+          {t("moreActions")}
+          <Disclosure.Indicator />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="flex flex-col gap-5 pt-3">
+          {p.can.adjust && <AdjustPanel profile={p} />}
+          {p.can.inviteBlack && <BlackInvitePanel profile={p} />}
+          {p.can.merge && <MergePanel profile={p} />}
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }
 

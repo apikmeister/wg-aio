@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Table, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
+import { Disclosure, Table, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ToggleButton as AriaToggleButton } from "react-aria-components";
@@ -212,6 +212,7 @@ function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]
     branchIn(m, branchId)?.services.find((s) => s.code === code)?.sen ?? 0;
   const pickedAt = months.findIndex((m) => m.month === picked);
   const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
 
   // keep the picked month's column in sight
   useEffect(() => {
@@ -225,51 +226,62 @@ function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]
     const right = left + cell.offsetWidth;
     if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
     else if (left < scroller.scrollLeft) scroller.scrollLeft = left;
-  }, [pickedAt, rows.length]);
+  }, [pickedAt, rows.length, open]);
 
   const pickedCell = (i: number) => (i === pickedAt ? "bg-default/60" : "");
 
   return (
-    <div ref={box} className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t("byService")}</h3>
-      {rows.length === 0 ? (
-        <MutedText>{t("noServices")}</MutedText>
-      ) : (
-        <Table variant="secondary">
-          <Table.ScrollContainer>
-            <Table.Content aria-label={t("byService")} className="min-w-[24rem]">
-              <Table.Header>
-                <Table.Column isRowHeader>{t("branch")}</Table.Column>
-                <Table.Column isRowHeader>{t("service")}</Table.Column>
-                {months.map((m, i) => (
-                  <Table.Column key={m.month} className={`text-end whitespace-nowrap ${pickedCell(i)}`}>
-                    {formatMonth(m.month, locale)}
-                  </Table.Column>
-                ))}
-              </Table.Header>
-              <Table.Body>
-                {rows.map(({ branch, code }) => (
-                  <Table.Row key={`${branch.id}-${code}`} id={`${branch.id}-${code}`}>
-                    {[
-                      <Table.Cell key="branch" className="whitespace-nowrap">
-                        {branch.name}
-                      </Table.Cell>,
-                      <Table.Cell key="service" className="whitespace-nowrap">
-                        {serviceName(code)}
-                      </Table.Cell>,
-                      ...months.map((m, i) => (
-                        <Table.Cell key={m.month} className={`${NUM_CELL} ${pickedCell(i)}`}>
-                          {formatRmOrDash(senFor(m, branch.id, code), locale)}
-                        </Table.Cell>
-                      )),
-                    ]}
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
-      )}
-    </div>
+    <Disclosure isExpanded={open} onExpandedChange={setOpen} className="min-w-0">
+      <Disclosure.Heading>
+        <Disclosure.Trigger className="flex items-center gap-2 text-sm font-semibold">
+          {t(open ? "hideByService" : "showByService")}
+          <Disclosure.Indicator />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body>
+          <div ref={box} className="flex min-w-0 flex-col gap-2 pt-3">
+            {rows.length === 0 ? (
+              <MutedText>{t("noServices")}</MutedText>
+            ) : (
+              <Table variant="secondary">
+                <Table.ScrollContainer>
+                  <Table.Content aria-label={t("byService")} className="min-w-[24rem]">
+                    <Table.Header>
+                      <Table.Column isRowHeader>{t("branch")}</Table.Column>
+                      <Table.Column isRowHeader>{t("service")}</Table.Column>
+                      {months.map((m, i) => (
+                        <Table.Column key={m.month} className={`text-end whitespace-nowrap ${pickedCell(i)}`}>
+                          {formatMonth(m.month, locale)}
+                        </Table.Column>
+                      ))}
+                    </Table.Header>
+                    <Table.Body>
+                      {rows.map(({ branch, code }) => (
+                        <Table.Row key={`${branch.id}-${code}`} id={`${branch.id}-${code}`}>
+                          {[
+                            <Table.Cell key="branch" className="whitespace-nowrap">
+                              {branch.name}
+                            </Table.Cell>,
+                            <Table.Cell key="service" className="whitespace-nowrap">
+                              {serviceName(code)}
+                            </Table.Cell>,
+                            ...months.map((m, i) => (
+                              <Table.Cell key={m.month} className={`${NUM_CELL} ${pickedCell(i)}`}>
+                                {formatRmOrDash(senFor(m, branch.id, code), locale)}
+                              </Table.Cell>
+                            )),
+                          ]}
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Content>
+                </Table.ScrollContainer>
+              </Table>
+            )}
+          </div>
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }

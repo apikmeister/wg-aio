@@ -5,6 +5,7 @@ import { Chip } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES as ALL, BranchPicker } from "@/components/admin/branch-picker";
+import { WaitingForYou } from "@/components/admin/waiting";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -18,6 +19,15 @@ import { TakingsTable } from "./takings-table";
 import type { Dashboard, DashboardView, ViewProps } from "./types";
 
 export function OwnerDashboard() {
+  return (
+    <div className="flex flex-col gap-8">
+      <WaitingForYou />
+      <Figures />
+    </div>
+  );
+}
+
+function Figures() {
   const t = useTranslations("dashboard");
   const dashboard = useQuery({
     queryKey: ["admin", "dashboard"],
@@ -96,7 +106,12 @@ function Today({ view }: ViewProps) {
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           {rows.map((b) => (
-            <Panel key={b.branchId} name={view.branchName(b.branchId)} aside={b.closed ? <ClosedChip /> : undefined}>
+            <Panel
+              key={b.branchId}
+              name={view.branchName(b.branchId)}
+              aside={b.closed ? <ClosedChip /> : undefined}
+              href={`/board?${new URLSearchParams({ branch: b.branchId })}`}
+            >
               <dl className="flex flex-wrap gap-x-6 gap-y-3">
                 <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
