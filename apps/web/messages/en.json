@@ -2459,9 +2459,11 @@
       "walkIns": "Walk-ins welcome",
       "noFilm": "No film work",
       "whatsapp": "WhatsApp",
-      "map": "Map",
       "emptyTitle": "No branches to show",
-      "emptyBody": "Branch details are on their way."
+      "emptyBody": "Branch details are on their way.",
+      "directions": "Directions",
+      "call": "Call",
+      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car."
     },
     "showroom": {
       "title": "Cars for sale",

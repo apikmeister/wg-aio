@@ -2,9 +2,9 @@
 
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { linkStyle } from "@/components/links";
 import { whatsAppHref } from "@/components/phone-links";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
@@ -95,19 +95,26 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
   );
 }
 
-// WhatsApp and Map, on the card and again at the foot of the page
+const mapsSearch = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+// each one a full 44 px tap target
 export function BranchLinks({ branch, className = "" }: { branch: PublicBranch; className?: string }) {
   const t = useTranslations("public.branches");
+  const locale = useLocale();
+  const button = `${buttonVariants({ variant: "secondary" })} min-h-11 flex-1`;
+  const message = t("whatsappMessage", { branch: localName(branch.name, locale) });
   return (
-    <div className={`flex gap-4 ${className}`}>
-      <a href={whatsAppHref(branch.phone)} target="_blank" rel="noreferrer" className={linkStyle}>
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      <a href={branch.mapUrl ?? mapsSearch(branch.address.en)} target="_blank" rel="noreferrer" className={button}>
+        {t("directions")}
+      </a>
+      <a href={`tel:${branch.phone}`} className={button}>
+        {t("call")}
+      </a>
+      <a href={whatsAppHref(branch.phone, message)} target="_blank" rel="noreferrer" className={button}>
         {t("whatsapp")}
       </a>
-      {branch.mapUrl && (
-        <a href={branch.mapUrl} target="_blank" rel="noreferrer" className={linkStyle}>
-          {t("map")}
-        </a>
-      )}
     </div>
   );
 }

@@ -1,7 +1,11 @@
 import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
 
-export const whatsAppHref = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
+// text pre-fills the message box
+export function whatsAppHref(phone: string, text?: string) {
+  const href = `https://wa.me/${phone.replace(/\D/g, "")}`;
+  return text ? `${href}?text=${encodeURIComponent(text)}` : href;
+}
 
 // Call and WhatsApp for a full phone such as "+601100001077"
 export function PhoneLinks({ phone }: { phone: string }) {

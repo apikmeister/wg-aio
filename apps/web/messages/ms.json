@@ -2460,9 +2460,11 @@
       "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
       "noFilm": "Tiada kerja filem",
       "whatsapp": "WhatsApp",
-      "map": "Peta",
       "emptyTitle": "Tiada cawangan untuk ditunjukkan",
-      "emptyBody": "Butiran cawangan akan tiba."
+      "emptyBody": "Butiran cawangan akan tiba.",
+      "directions": "Arah",
+      "call": "Telefon",
+      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya."
     },
     "showroom": {
       "title": "Kereta untuk dijual",

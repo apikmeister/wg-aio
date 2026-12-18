@@ -2456,9 +2456,11 @@
       "walkIns": "欢迎直接到店",
       "noFilm": "不提供贴膜",
       "whatsapp": "WhatsApp",
-      "map": "地图",
       "emptyTitle": "暂无分行信息",
-      "emptyBody": "分行详情即将上线。"
+      "emptyBody": "分行详情即将上线。",
+      "directions": "导航",
+      "call": "致电",
+      "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。"
     },
     "showroom": {
       "title": "在售车辆",

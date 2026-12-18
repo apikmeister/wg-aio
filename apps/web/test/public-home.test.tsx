@@ -465,22 +465,59 @@ describe("the Branches", () => {
     expect(backend.callsTo("GET /api/public/branches")).toHaveLength(1);
   });
 
-  it("gives each Branch its address, hours, how to visit and the WhatsApp and Map links", async () => {
+  it("gives each Branch its address, hours and how to visit", async () => {
     await renderHome();
     const kd = branch("Kota Damansara");
     expect(within(kd).getByText("Jalan PJU 3/43, Kota Damansara")).toBeTruthy();
     expect(within(kd).getByText(/^Mon–Sat · 9:30\sam–6\spm$/)).toBeTruthy();
     expect(within(kd).getByText("Sun · Closed")).toBeTruthy();
     expect(within(kd).getByText("Appointment recommended")).toBeTruthy();
-    expect(within(kd).getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe("https://wa.me/601100000101");
-    expect(within(kd).getByRole("link", { name: "Map" }).getAttribute("href")).toBe("https://maps.example/kd");
 
     const okr = branch("Old Klang Road");
     expect(within(okr).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
     expect(within(okr).getByText("Walk-ins welcome")).toBeTruthy();
     expect(within(okr).getByText("No film work")).toBeTruthy();
-    expect(within(okr).queryByRole("link", { name: "Map" })).toBeNull();
     expect(within(branch("Cheras")).queryByText("No film work")).toBeNull();
+  });
+
+  it("gives each Branch Directions, Call and WhatsApp buttons, each a full tap target", async () => {
+    await renderHome();
+    const kd = branch("Kota Damansara");
+    const link = (name: string) => within(kd).getByRole("link", { name });
+    expect(link("Directions").getAttribute("href")).toBe("https://maps.example/kd");
+    expect(link("Call").getAttribute("href")).toBe("tel:+601100000101");
+    const whatsApp = new URL(link("WhatsApp").getAttribute("href")!);
+    expect(`${whatsApp.origin}${whatsApp.pathname}`).toBe("https://wa.me/601100000101");
+    expect(whatsApp.searchParams.get("text")).toBe(
+      "Hi WG Detailing Kota Damansara, I'd like to ask about detailing my car.",
+    );
+    for (const name of ["Directions", "Call", "WhatsApp"]) expect(link(name).className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("searches Maps for the address when a Branch has no map link", async () => {
+    await renderHome();
+    const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions" });
+    expect(directions.getAttribute("href")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Inside%20Shell%203rd%20Mile%2C%20Jalan%20Klang%20Lama",
+    );
+  });
+
+  it.each([
+    [
+      "ms",
+      "Cawangan",
+      "Arah",
+      "Telefon",
+      "Hai WG Detailing Cheras, saya ingin bertanya tentang detailing kereta saya.",
+    ],
+    ["zh-CN", "分行", "导航", "致电", "您好，WG Detailing 蕉赖，我想咨询汽车美容服务。"],
+  ] as const)("names the Branch buttons in %s", async (locale, title, directions, call, message) => {
+    await renderHome(locale);
+    const cheras = within(screen.getByRole("region", { name: title })).getAllByRole("article")[0]!;
+    expect(within(cheras).getByRole("link", { name: directions })).toBeTruthy();
+    expect(within(cheras).getByRole("link", { name: call })).toBeTruthy();
+    const whatsApp = new URL(within(cheras).getByRole("link", { name: "WhatsApp" }).getAttribute("href")!);
+    expect(whatsApp.searchParams.get("text")).toBe(message);
   });
 
   it("says so when there are no Branches, and offers a retry when they can't be read", async () => {
