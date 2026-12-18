@@ -4,6 +4,7 @@ import { Button, Skeleton } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
+import { PhoneLinks } from "@/components/phone-links";
 import { ScreenProblem } from "@/components/problem-state";
 import { BOOKING_CALLS, cancelPreviewKey, problemWords } from "@/lib/bookings";
 import type { AnyBookingDetail, BookingSite, CancelPreview } from "@/lib/bookings";
@@ -52,7 +53,10 @@ export function CancelPanel({ site, booking, onDone, onClose }: Props) {
         <p className="text-sm">
           {site === "club" ? t("pastCutoffBody", { hours: booking.cutoff.hours }) : t("staff.cantCancel")}
         </p>
-        <div>{keep}</div>
+        <div className="flex flex-wrap gap-2">
+          {site === "club" && <PhoneLinks phone={booking.branch.phone} whatsapp={booking.branch.whatsapp} />}
+          {keep}
+        </div>
       </>
     );
   } else {
