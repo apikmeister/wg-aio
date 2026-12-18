@@ -56,6 +56,21 @@ describe("the Member home", () => {
     expect(within(card).getByText(/1,121 Points pending, available Sat, 19 Dec 2026/)).toBeTruthy();
   });
 
+  it("explains Points on hold under the balance, as the server counts them", async () => {
+    home({
+      points: { ...homeBody().points, spendable: 0, held: [{ points: 1050, reason: "refund_request", until: null }] },
+    });
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).getByText("1,050 Points on hold while a refund is reviewed")).toBeTruthy();
+  });
+
+  it("says nothing about holds when nothing is held", async () => {
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).queryByText(/on hold/)).toBeNull();
+  });
+
   it("has one main action on the Points card, with the balance opening Points and the Tier opening Tier", async () => {
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });

@@ -6,7 +6,7 @@ import { Button } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ExpiryLine, Section, heroCard, panelCard } from "@/components/club/parts";
+import { ExpiryLine, HeldLines, Section, heroCard, panelCard } from "@/components/club/parts";
 import { VoucherCard } from "@/components/club/voucher-card";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
@@ -98,6 +98,7 @@ function Spendable({ data }: { data: ClubRewards }) {
         {t("spendable")}
       </h2>
       <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(data.spendable, locale)}</p>
+      <HeldLines held={data.held} />
       {expiry && <ExpiryLine expiry={expiry} />}
       <Link href="/vouchers" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
         {t("wallet")}
@@ -156,7 +157,9 @@ function RewardCard({ reward, data, flow }: { reward: ClubReward; data: ClubRewa
           {t("cost", { points: formatCount(reward.pointsCost, locale) })}
         </p>
         {reward.pointsShort > 0 ? (
-          <p className="text-sm text-muted">{t("short", { points: formatCount(reward.pointsShort, locale) })}</p>
+          <p className="text-sm text-muted">
+            {t(data.held.length > 0 ? "shortHeld" : "short", { points: formatCount(reward.pointsShort, locale) })}
+          </p>
         ) : (
           reward.canGet &&
           !confirming &&

@@ -578,7 +578,8 @@
         "not-enough-points": "您现在的可用积分不足以兑换此奖励。",
         "not-found": "此奖励已不再提供。"
       },
-      "left": "剩余可用积分：{points}"
+      "left": "剩余可用积分：{points}",
+      "shortHeld": "还需 {points} 积分（不含暂扣积分）"
     },
     "vouchers": {
       "title": "我的优惠券",

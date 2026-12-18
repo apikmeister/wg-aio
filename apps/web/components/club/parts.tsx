@@ -84,6 +84,17 @@ export function ExpiryLine({
   );
 }
 
+// why part of the balance can't be spent yet, one line per reason the server gives
+export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
+  const t = useTranslations("club.points");
+  const locale = useLocale();
+  return held.map((h) => (
+    <p key={h.reason} className="text-sm text-muted">
+      {t(h.reason === "refund_request" ? "frozen" : "onHold", { points: formatCount(h.points, locale) })}
+    </p>
+  ));
+}
+
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
   "w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";

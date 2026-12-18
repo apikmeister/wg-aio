@@ -7,7 +7,15 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { BookCareLink, ExpiryLine, Section, TierProgress, heroCard, panelCard } from "@/components/club/parts";
+import {
+  BookCareLink,
+  ExpiryLine,
+  HeldLines,
+  Section,
+  TierProgress,
+  heroCard,
+  panelCard,
+} from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
@@ -128,6 +136,7 @@ function PointsCard({ home }: { home: ClubHome }) {
         {formatCount(points.spendable, locale)}
         <span className="sr-only"> {t("seePoints")}</span>
       </Link>
+      <HeldLines held={points.held} />
       {points.pending > 0 && (
         <p className="text-sm text-muted">
           {points.soonestAvailable

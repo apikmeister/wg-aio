@@ -581,7 +581,8 @@
         "not-enough-points": "You don't have enough spendable Points for this Reward now.",
         "not-found": "This Reward isn't offered any more."
       },
-      "left": "{points} Points left to spend"
+      "left": "{points} Points left to spend",
+      "shortHeld": "{points} more Points needed, not counting Points on hold"
     },
     "vouchers": {
       "title": "Your Vouchers",

@@ -51,6 +51,37 @@ describe("the Rewards page", () => {
     expect(within(balance).queryByText(/expire/)).toBeNull();
   });
 
+  it("explains Points on hold under the balance, as the server counts them", async () => {
+    rewards({
+      held: [
+        { points: 1050, reason: "refund_request", until: null },
+        { points: 120, reason: "payment", until: "2026-12-12T00:15:00.000Z" },
+      ],
+    });
+    renderInApp(<RewardsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).getByText("950")).toBeTruthy();
+    expect(within(balance).getByText("1,050 Points on hold while a refund is reviewed")).toBeTruthy();
+    expect(within(balance).getByText("120 Points on hold for a payment in progress")).toBeTruthy();
+  });
+
+  it("says a Reward's shortfall leaves out the Points on hold, using the server's numbers", async () => {
+    rewards({ held: [{ points: 1050, reason: "refund_request", until: null }] });
+    renderInApp(<RewardsScreen />);
+    const car = await screen.findByRole("article", { name: "RM500 off your next car" });
+    expect(within(car).getByText("9,050 more Points needed, not counting Points on hold")).toBeTruthy();
+    expect(within(car).queryByRole("button")).toBeNull();
+    // the server's canGet still decides, whatever is held
+    expect(within(rewardCard("Free Premium Car Wash")).getByRole("button", { name: "Get this Reward" })).toBeTruthy();
+  });
+
+  it("says nothing about holds when nothing is held", async () => {
+    renderInApp(<RewardsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).queryByText(/on hold/)).toBeNull();
+    expect(within(rewardCard("RM500 off your next car")).getByText("9,050 more Points needed")).toBeTruthy();
+  });
+
   it("lists each Company's Rewards with their Points cost and how many more Points each still needs", async () => {
     renderInApp(<RewardsScreen />);
     const detailing = await screen.findByRole("region", { name: "WG Detailing" });

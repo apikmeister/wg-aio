@@ -310,6 +310,7 @@ export function rewardsBody(over: Record<string, unknown> = {}) {
   return {
     spendable: 950,
     debt: 0,
+    held: [] as { points: number; reason: string; until: string | null }[],
     voucherMonths: 6,
     notice: {
       en: "An unused Voucher returns nothing when it expires.",

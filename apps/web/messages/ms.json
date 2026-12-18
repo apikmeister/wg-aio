@@ -582,7 +582,8 @@
         "not-enough-points": "Mata anda yang boleh dibelanjakan tidak mencukupi untuk Ganjaran ini sekarang.",
         "not-found": "Ganjaran ini tidak ditawarkan lagi."
       },
-      "left": "{points} Mata lagi boleh dibelanjakan"
+      "left": "{points} Mata lagi boleh dibelanjakan",
+      "shortHeld": "Perlu {points} Mata lagi, tidak termasuk Mata yang ditahan"
     },
     "vouchers": {
       "title": "Baucar anda",
