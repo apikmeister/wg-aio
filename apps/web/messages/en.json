@@ -269,7 +269,11 @@
       "referralTitle": "Referrals",
       "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
       "referralLink": "Share your code",
-      "careDue": "{car} is due for care"
+      "careDue": "{car} is due for care",
+      "welcomeNew": "Welcome to WG Club",
+      "claimTitle": "Your {points} Points are here",
+      "claimBody": "They're from your visits before you joined. See what they can get you.",
+      "claimLink": "See Rewards"
     },
     "points": {
       "title": "Points",

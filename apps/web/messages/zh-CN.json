@@ -270,7 +270,11 @@
       "referralTitle": "推荐",
       "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
       "referralLink": "分享你的推荐码",
-      "careDue": "{car} 该保养了"
+      "careDue": "{car} 该保养了",
+      "welcomeNew": "欢迎加入 WG Club",
+      "claimTitle": "您的 {points} 积分已到账",
+      "claimBody": "这些积分来自您加入前的到店消费。看看能兑换什么吧。",
+      "claimLink": "查看奖励"
     },
     "points": {
       "title": "积分",

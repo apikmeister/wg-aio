@@ -4,7 +4,7 @@ import { useId } from "react";
 import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import {
@@ -20,7 +20,7 @@ import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, isOwned, localName, useClubHome, vehicleName } from "@/lib/club";
+import { HOME_KEY, NOTIFICATIONS_KEY, TIER_KEY, isOwned, localName, useClubHome, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDate } from "@/lib/format";
@@ -35,7 +35,8 @@ export function MemberHome() {
 
   return (
     <>
-      <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
+      <h1 className="wg-display text-2xl font-bold">{t(home.data.claim ? "welcomeNew" : "welcome")}</h1>
+      {home.data.claim && <ClaimMoment claim={home.data.claim} />}
       <TierMoment />
       <PointsCard home={home.data} />
       {home.data.vehicles
@@ -83,6 +84,37 @@ function TierMoment() {
       </p>
       <Link href="/tier" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
         {t("home.momentLink")}
+      </Link>
+    </section>
+  );
+}
+
+// Points waiting from before the first sign-in; reading its notification puts it away
+function ClaimMoment({ claim }: { claim: NonNullable<ClubHome["claim"]> }) {
+  const t = useTranslations("club.home");
+  const locale = useLocale();
+  const id = useId();
+  const queryClient = useQueryClient();
+  const read = useMutation({
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/club/notifications/{id}/read", { params: { path: { id: claim.notificationId } } })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    },
+  });
+  return (
+    <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>
+      <h2 id={id} className="wg-display text-2xl font-bold">
+        {t("claimTitle", { points: formatCount(claim.points, locale) })}
+      </h2>
+      <p className="text-sm">{t("claimBody")}</p>
+      <Link
+        href="/rewards"
+        onClick={() => read.mutate()}
+        className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}
+      >
+        {t("claimLink")}
       </Link>
     </section>
   );

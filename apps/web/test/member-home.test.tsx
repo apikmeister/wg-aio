@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { NEXT_VISIT, VEHICLES, X5, homeBody, overdueCare, tierBody } from "./support/club";
+import { NEXT_VISIT, NOTE, VEHICLES, X5, homeBody, overdueCare, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -114,6 +114,43 @@ describe("the Member home", () => {
     await waitFor(() => expect(backend.callsTo("GET /api/club/tier")).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole("region", { name: /^You're/ })).toBeNull();
+  });
+
+  it("celebrates a first claim with its Points, leading to Rewards", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to WG Club" })).toBeTruthy();
+    const claim = screen.getByRole("region", { name: "Your 350 Points are here" });
+    expect(
+      within(claim).getByText("They're from your visits before you joined. See what they can get you."),
+    ).toBeTruthy();
+    expect(within(claim).getByRole("link", { name: "See Rewards" }).getAttribute("href")).toBe("/rewards");
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(0);
+  });
+
+  it("marks the claim read on the way to Rewards, and it's gone once the server says so", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    backend.on("POST /api/club/notifications/{id}/read", () => {
+      home();
+      return { status: 204 };
+    });
+    renderInApp(<MemberHome />);
+    const claim = await screen.findByRole("region", { name: "Your 350 Points are here" });
+    fireEvent.click(within(claim).getByRole("link", { name: "See Rewards" }));
+
+    await waitFor(() => expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(1));
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")[0]?.path).toBe(
+      `/api/club/notifications/${NOTE.points}/read`,
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+  });
+
+  it("has no claim card without a claim", async () => {
+    renderInApp(<MemberHome />);
+    await screen.findByRole("region", { name: "Points" });
+    expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
   });
 
   it("says when there's no Booking yet and offers to book", async () => {
