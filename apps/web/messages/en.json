@@ -2514,7 +2514,9 @@
       "title": "Booking Terms",
       "version": "Version {version} · in force since {date}",
       "emptyTitle": "No Booking Terms published yet",
-      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking."
+      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking.",
+      "seePrices": "See prices",
+      "book": "Book in WG Club"
     },
     "credits": {
       "title": "Photo credits",

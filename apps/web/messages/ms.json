@@ -2515,7 +2515,9 @@
       "title": "Terma Tempahan",
       "version": "Versi {version} · berkuat kuasa sejak {date}",
       "emptyTitle": "Belum ada Terma Tempahan diterbitkan",
-      "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan."
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan.",
+      "seePrices": "Lihat harga",
+      "book": "Tempah dalam WG Club"
     },
     "credits": {
       "title": "Kredit foto",
