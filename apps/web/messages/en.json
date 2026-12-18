@@ -283,8 +283,6 @@
       "pendingLine": "{points} Points pending, available {date}",
       "pendingBody": "Points from a visit or a car can be spent once the sale can no longer be refunded. They already count toward your Tier.",
       "onHoldTitle": "On hold",
-      "onHold": "{points} Points on hold for a payment in progress",
-      "frozen": "{points} Points on hold while a refund is reviewed",
       "expiringTitle": "Expiring soon",
       "expiring": "{points} Points expire on {date}",
       "spendThem": "Spend them",
@@ -292,7 +290,11 @@
       "debt": "You owe {points} Points. Your next Points pay this off first, and you can spend Points again once it's cleared.",
       "historyTitle": "History",
       "emptyTitle": "No Points yet",
-      "emptyBody": "Points from your visits and car purchases show up here."
+      "emptyBody": "Points from your visits and car purchases show up here.",
+      "held": {
+        "payment": "{points} Points on hold for a payment in progress",
+        "refund_request": "{points} Points on hold while a refund is reviewed"
+      }
     },
     "tier": {
       "title": "Tier",

@@ -284,8 +284,6 @@
       "pendingLine": "{points} Mata belum tersedia, boleh digunakan {date}",
       "pendingBody": "Mata daripada lawatan atau kereta boleh dibelanjakan setelah jualan itu tidak lagi boleh dibayar balik. Mata ini sudah dikira untuk Tahap anda.",
       "onHoldTitle": "Ditahan",
-      "onHold": "{points} Mata ditahan untuk bayaran yang sedang diproses",
-      "frozen": "{points} Mata ditahan semasa bayaran balik disemak",
       "expiringTitle": "Akan luput",
       "expiring": "{points} Mata luput pada {date}",
       "spendThem": "Gunakannya",
@@ -293,7 +291,11 @@
       "debt": "Anda berhutang {points} Mata. Mata anda yang seterusnya melunaskannya dahulu, dan anda boleh membelanjakan Mata semula setelah ia selesai.",
       "historyTitle": "Sejarah",
       "emptyTitle": "Belum ada Mata",
-      "emptyBody": "Mata daripada lawatan dan pembelian kereta anda dipaparkan di sini."
+      "emptyBody": "Mata daripada lawatan dan pembelian kereta anda dipaparkan di sini.",
+      "held": {
+        "payment": "{points} Mata ditahan untuk bayaran yang sedang diproses",
+        "refund_request": "{points} Mata ditahan semasa bayaran balik disemak"
+      }
     },
     "tier": {
       "title": "Tahap",

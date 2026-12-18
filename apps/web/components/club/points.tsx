@@ -102,8 +102,8 @@ function OnHold({ points }: { points: ClubPoints }) {
   return (
     <Section title={t("onHoldTitle")}>
       <ul className={`${panelCard} border border-border`}>
-        {points.onHold > 0 && <li>{t("onHold", { points: formatCount(points.onHold, locale) })}</li>}
-        {points.frozen > 0 && <li>{t("frozen", { points: formatCount(points.frozen, locale) })}</li>}
+        {points.onHold > 0 && <li>{t("held.payment", { points: formatCount(points.onHold, locale) })}</li>}
+        {points.frozen > 0 && <li>{t("held.refund_request", { points: formatCount(points.frozen, locale) })}</li>}
       </ul>
     </Section>
   );

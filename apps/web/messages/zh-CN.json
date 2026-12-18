@@ -284,8 +284,6 @@
       "pendingLine": "{points} 积分待生效，{date} 起可用",
       "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",
       "onHoldTitle": "暂扣",
-      "onHold": "{points} 积分因付款处理中暂扣",
-      "frozen": "{points} 积分因退款审核中暂扣",
       "expiringTitle": "即将过期",
       "expiring": "{points} 积分将于 {date} 过期",
       "spendThem": "去使用",
@@ -293,7 +291,11 @@
       "debt": "您欠 {points} 积分。之后获得的积分会先用于抵扣，抵清后即可再次使用积分。",
       "historyTitle": "积分记录",
       "emptyTitle": "还没有积分",
-      "emptyBody": "到店消费和购车获得的积分会显示在这里。"
+      "emptyBody": "到店消费和购车获得的积分会显示在这里。",
+      "held": {
+        "payment": "{points} 积分因付款处理中暂扣",
+        "refund_request": "{points} 积分因退款审核中暂扣"
+      }
     },
     "tier": {
       "title": "等级",

@@ -90,7 +90,7 @@ export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
   const locale = useLocale();
   return held.map((h) => (
     <p key={h.reason} className="text-sm text-muted">
-      {t(h.reason === "refund_request" ? "frozen" : "onHold", { points: formatCount(h.points, locale) })}
+      {t(`held.${h.reason}`, { points: formatCount(h.points, locale) })}
     </p>
   ));
 }
