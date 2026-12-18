@@ -242,6 +242,15 @@ describe("Reset demo", () => {
     for (const { email } of emails) expect(email).toMatch(/@example\.test$/);
   });
 
+  it("gives every Branch a map link for its Directions button", async () => {
+    const branches = await q<{ code: string; map_url: string | null }>(
+      "SELECT code, map_url FROM branch ORDER BY code",
+    );
+    expect(branches.map((b) => b.code)).toEqual(["chr", "kd", "okr"]);
+    for (const b of branches)
+      expect(b.map_url, b.code).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=./);
+  });
+
   it("fills about 80 Dev Inbox messages from the last 5 days and 900 audit entries from the last 7", async () => {
     const inbox = await one<{ n: number; rajesh: number }>(
       `SELECT count(*)::int AS n,
