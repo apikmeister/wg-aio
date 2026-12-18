@@ -111,7 +111,6 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   // arrow keys pick as they move through a radio group, so a pick by keys leaves its section open
   const byKeys = useRef(false);
   const openPart = (part: Part) => setOpen((o) => ({ ...o, [part]: true }));
-  // the last part is the one just picked; any before it fold away with it
   const finish = (...parts: Part[]) => {
     const part = parts.at(-1)!;
     if (byKeys.current) return openPart(part);
@@ -239,7 +238,6 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
           vehicles={vehicles}
           value={vehicleId}
           onChange={(id) => {
-            // keep the Branch the server found while the car changes
             if (lastUsed) setChosenBranch(lastUsed);
             setVehicleId(id);
             setStart(null);
@@ -419,7 +417,7 @@ function Step({
 }: {
   title: string;
   done: ReactNode;
-  // folded by the Member's own pick, so focus moves to its Change rather than being lost
+  // folded by the Member's own pick, so focus isn't lost
   focusChange?: boolean;
   onChange: () => void;
   children?: ReactNode;
