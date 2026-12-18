@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { NEXT_VISIT, VEHICLES, X5, homeBody, tierBody } from "./support/club";
+import { NEXT_VISIT, VEHICLES, X5, homeBody, overdueCare, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -126,6 +126,39 @@ describe("the Member home", () => {
     expect(within(next).getByRole("link", { name: "View Booking" }).getAttribute("href")).toBe(
       `/bookings/${NEXT_VISIT.id}`,
     );
+  });
+
+  it("puts a car the server says is overdue for care above Next visit, with a way to book it", async () => {
+    const [civic, x5, held] = VEHICLES;
+    home({ vehicles: [civic, { ...x5, careReminder: overdueCare("2026-09-02") }, held] });
+    renderInApp(<MemberHome />);
+    const due = await screen.findByRole("region", { name: "BMW X5 is due for care" });
+    expect(within(due).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
+    expect(within(due).getByRole("link", { name: "Book a care visit" }).getAttribute("href")).toBe(
+      `/book?vehicle=${X5}`,
+    );
+    const next = screen.getByRole("region", { name: "Next visit" });
+    expect(due.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("goes by the server's overdue flag, not the due date", async () => {
+    const [civic, x5, held] = VEHICLES;
+    home({
+      vehicles: [
+        { ...civic, careReminder: { dueOn: "2020-01-01", paused: false, overdue: false } },
+        { ...x5, careReminder: { ...overdueCare(), dueOn: "2099-01-01" } },
+        held,
+      ],
+    });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("region", { name: "BMW X5 is due for care" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /Honda Civic FE is due/ })).toBeNull();
+  });
+
+  it("has no care card when nothing is overdue", async () => {
+    renderInApp(<MemberHome />);
+    await screen.findByRole("region", { name: "Next visit" });
+    expect(screen.queryByRole("region", { name: /is due for care/ })).toBeNull();
   });
 
   it("lists the Garage with Size Class, Warranty badges, a held plate, and a Book link per car", async () => {

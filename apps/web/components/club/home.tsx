@@ -7,15 +7,15 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { ExpiryLine, Section, TierProgress, heroCard } from "@/components/club/parts";
+import { BookCareLink, ExpiryLine, Section, TierProgress, heroCard, panelCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, localName, useClubHome, vehicleName } from "@/lib/club";
-import type { ClubHome, NextVisit } from "@/lib/club";
+import { TIER_KEY, isOwned, localName, useClubHome, vehicleName } from "@/lib/club";
+import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 
 export function MemberHome() {
   const t = useTranslations("club.home");
@@ -30,6 +30,12 @@ export function MemberHome() {
       <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
       <TierMoment />
       <PointsCard home={home.data} />
+      {home.data.vehicles
+        .filter(isOwned)
+        .filter((v) => v.careReminder?.overdue)
+        .map((v) => (
+          <CareDue key={v.id} vehicle={v} />
+        ))}
       <NextVisitCard visit={home.data.nextVisit} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
@@ -70,6 +76,26 @@ function TierMoment() {
       <Link href="/tier" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
         {t("home.momentLink")}
       </Link>
+    </section>
+  );
+}
+
+// the server decides what's overdue, against the Demo Clock
+function CareDue({ vehicle }: { vehicle: OwnedVehicle }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={`${panelCard} items-start border border-warning/50`}>
+      <h2 id={id} className="wg-display font-semibold break-words">
+        {t("home.careDue", { car: vehicleName(vehicle) })}
+      </h2>
+      {vehicle.careReminder && (
+        <p className="text-sm text-muted">
+          {t("vehicle.overdueSince", { date: formatDate(vehicle.careReminder.dueOn, locale) })}
+        </p>
+      )}
+      <BookCareLink vehicleId={vehicle.id} />
     </section>
   );
 }

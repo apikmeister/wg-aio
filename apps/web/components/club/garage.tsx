@@ -74,6 +74,11 @@ function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
           {name}
         </Link>
         <VehicleFacts vehicle={vehicle}>
+          {vehicle.careReminder?.overdue && (
+            <Chip size="sm" variant="soft" color="warning">
+              {t("overdue")}
+            </Chip>
+          )}
           {vehicle.warranties.map((w) => (
             <Chip key={`${w.product}-${w.endsOn}`} size="sm" variant="soft" color="success">
               {t("warranty", { product: w.product, date: formatDate(w.endsOn, locale) })}

@@ -269,7 +269,8 @@
       "getRewards": "兑换奖励",
       "referralTitle": "推荐",
       "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
-      "referralLink": "分享你的推荐码"
+      "referralLink": "分享你的推荐码",
+      "careDue": "{car} 该保养了"
     },
     "points": {
       "title": "积分",
@@ -324,7 +325,8 @@
       "bookCar": "预约 {car}",
       "held": "待确认：请到分店确认",
       "noPlate": "无车牌",
-      "add": "添加车辆"
+      "add": "添加车辆",
+      "overdue": "已逾期"
     },
     "booking": {
       "title": "新预约",
@@ -514,7 +516,9 @@
       "noJobs": "还没有工单",
       "noJobsBody": "每次到分店的工单完成后都会显示在这里。",
       "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
-      "notFound": "这辆车不在您的车库里。"
+      "notFound": "这辆车不在您的车库里。",
+      "overdueSince": "自 {date} 起已逾期",
+      "bookCare": "预约保养"
     },
     "addVehicle": {
       "title": "添加车辆",

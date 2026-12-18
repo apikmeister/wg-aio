@@ -42,7 +42,12 @@ const civic = {
   sizeClass: "M",
   ownership: "owned",
   warranties: [] as { product: string; coverage: string; startsOn: string; endsOn: string }[],
+  careReminder: null as CareReminder | null,
 };
+
+type CareReminder = { dueOn: string; paused: boolean; overdue: boolean };
+// overdue as the server decides it; the browser never compares the dates
+export const overdueCare = (dueOn = "2026-09-02"): CareReminder => ({ dueOn, paused: false, overdue: true });
 
 const x5 = {
   id: X5,
@@ -54,6 +59,7 @@ const x5 = {
   sizeClass: "L",
   ownership: "owned",
   warranties: [{ product: "SunTek PPF", coverage: "Full body", startsOn: "2025-01-10", endsOn: "2030-01-10" }],
+  careReminder: { dueOn: "2027-01-12", paused: false, overdue: false } as CareReminder | null,
 };
 
 const held = { id: HELD_VEHICLE, plate: "BKT 4410", ownership: "held" };
@@ -70,9 +76,12 @@ export function homeBody(over: Record<string, unknown> = {}) {
       soonestExpiry: null,
       soonestAvailable: null,
       nextTier: { tier: "platinum", qualifying: 5000 },
+      held: [] as { points: number; reason: string; until: string | null }[],
+      debt: 0,
     },
     nextVisit: null,
     vehicles: VEHICLES,
+    claim: null as { points: number; notificationId: string } | null,
     ...over,
   };
 }
@@ -208,7 +217,6 @@ export function vehicleDetailBody(over: Record<string, unknown> = {}) {
         "Ceramic Coating",
       ]),
     ],
-    careReminder: { dueOn: "2027-01-12", paused: false },
     ...over,
   };
 }

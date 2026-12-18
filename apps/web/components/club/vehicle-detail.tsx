@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { HeldNotice, Section, VehicleFacts, coverLink } from "@/components/club/parts";
+import { BookCareLink, HeldNotice, Section, VehicleFacts, coverLink } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -77,10 +77,17 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
 
       {care && (
         <Section title={t("care")}>
-          <div className="rounded-[var(--radius)] border border-border bg-surface p-4">
-            <p className="font-semibold">{t("careDue", { date: formatDate(care.dueOn, locale) })}</p>
-            {care.paused && <p className="text-sm text-muted">{t("carePaused")}</p>}
-          </div>
+          {care.overdue ? (
+            <div className="flex flex-col items-start gap-3 rounded-[var(--radius)] border border-warning/50 bg-surface p-4">
+              <p className="font-semibold">{t("overdueSince", { date: formatDate(care.dueOn, locale) })}</p>
+              <BookCareLink vehicleId={vehicle.id} />
+            </div>
+          ) : (
+            <div className="rounded-[var(--radius)] border border-border bg-surface p-4">
+              <p className="font-semibold">{t("careDue", { date: formatDate(care.dueOn, locale) })}</p>
+              {care.paused && <p className="text-sm text-muted">{t("carePaused")}</p>}
+            </div>
+          )}
         </Section>
       )}
 

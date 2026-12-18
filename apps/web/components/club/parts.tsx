@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip, ProgressBar } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import type { ClubHome, ClubTier, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -128,6 +129,15 @@ export function VehicleFacts({
         {children}
       </div>
     </>
+  );
+}
+
+export function BookCareLink({ vehicleId }: { vehicleId: string }) {
+  const t = useTranslations("club.vehicle");
+  return (
+    <Link href={`/book?vehicle=${vehicleId}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+      {t("bookCare")}
+    </Link>
   );
 }
 
