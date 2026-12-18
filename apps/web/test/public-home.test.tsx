@@ -62,12 +62,49 @@ describe("the header and hero", () => {
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
-  it("leads with WG's tagline, the three Branches and the two ways in", async () => {
+  it("leads with WG's tagline and the two ways in", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
-    expect(screen.getByText("Kota Damansara, Cheras and Old Klang Road.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See prices for my car" }).getAttribute("href")).toBe("#prices");
     expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("#showroom");
+  });
+
+  // Saturday: Kota Damansara opens at 9:30, the other two at 10
+  it("says how many Branches there are and when the first opens today, linking to them", async () => {
+    await renderHome();
+    const places = screen.getByRole("link", { name: /^3 branches · open today from 9:30\sam$/ });
+    expect(places.getAttribute("href")).toBe("#branches");
+  });
+
+  it("says so when every Branch is closed today", async () => {
+    const closed = { date: "2026-12-12", reason: { en: "Branch closed" } };
+    backend.on("GET /api/public/branches", {
+      status: 200,
+      body: { branches: BRANCHES_BODY.branches.map((b) => ({ ...b, closedDates: [closed] })) },
+    });
+    await renderHome();
+    expect(screen.getByRole("link", { name: "3 branches · closed today" }).getAttribute("href")).toBe("#branches");
+  });
+
+  it("counts only the Branches open today when it says when they open", async () => {
+    // Sunday, when Kota Damansara is shut
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-13", "08:00") });
+    await renderHome();
+    expect(screen.getByRole("link", { name: /^3 branches · open today from 10\sam$/ })).toBeTruthy();
+  });
+
+  it("still names the Branches when the clock can't be read", async () => {
+    backend.on("GET /api/public/clock", problemReply("internal", 500));
+    await renderHome();
+    expect(screen.getByRole("link", { name: "3 branches" }).getAttribute("href")).toBe("#branches");
+  });
+
+  it.each([
+    ["ms", /^3 cawangan · buka hari ini dari 9:30\sPG$/],
+    ["zh-CN", /^3 家分行 · 今天上午9:30起营业$/],
+  ] as const)("says where and when in %s", async (locale, places) => {
+    await renderHome(locale);
+    expect(screen.getByRole("link", { name: places }).getAttribute("href")).toBe("#branches");
   });
 
   it("links the page's sections, and offers the language, the theme and Book", async () => {

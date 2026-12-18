@@ -2344,7 +2344,10 @@
       "photo": "Kereta yang baru disalut di bawah lampu bay WG Detailing",
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "seePrices": "Lihat harga untuk kereta saya",
-      "carsForSale": "Kereta untuk dijual"
+      "carsForSale": "Kereta untuk dijual",
+      "branchCount": "{count} cawangan",
+      "openToday": "{count} · buka hari ini dari {time}",
+      "closedToday": "{count} · tutup hari ini"
     },
     "prices": {
       "title": "Apa yang kereta anda perlukan?",

@@ -13,6 +13,7 @@ import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
+import { firstOpeningToday, formatClockTime } from "@/lib/opening";
 import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
@@ -65,7 +66,7 @@ export function PublicHome({
     <div id="top" className="flex flex-1 flex-col">
       <SiteHeader onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
-        <Hero />
+        <Hero branches={branches} clock={clock} />
         <PriceBay
           catalogue={catalogue}
           size={size}
@@ -108,8 +109,31 @@ export function PublicHome({
   );
 }
 
+// "3 branches · open today from 9:30 am", from the Branches and clock the page already has
+function Places({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
+  const t = useTranslations("public.hero");
+  const locale = useLocale();
+  const all = branches.data?.branches ?? [];
+  let text = t("places");
+  if (all.length > 0) {
+    const count = t("branchCount", { count: all.length });
+    const first = clock.data && firstOpeningToday(all, clock.data.now);
+    if (!clock.data) text = count;
+    else if (first) text = t("openToday", { count, time: formatClockTime(first, locale) });
+    else text = t("closedToday", { count });
+  }
+  return (
+    <a
+      href="#branches"
+      className="mt-2 inline-flex min-h-11 max-w-xl items-center text-base text-pretty text-white/85 underline-offset-4 hover:underline"
+    >
+      {text}
+    </a>
+  );
+}
+
 // the first of the two dark moments: a real, credited WG photo goes in the slot
-function Hero() {
+function Hero({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
   const t = useTranslations("public.hero");
   const tApp = useTranslations("app");
   return (
@@ -124,8 +148,8 @@ function Hero() {
           <h1 className="wg-display max-w-3xl text-4xl leading-[1.04] font-semibold text-balance md:text-6xl">
             {tApp("rootTagline")}
           </h1>
-          <p className="mt-4 max-w-xl text-base text-pretty text-white/85">{t("places")}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <Places branches={branches} clock={clock} />
+          <div className="mt-6 flex flex-wrap gap-3">
             <a href="#prices" className={buttonVariants({ variant: "primary", size: "lg" })}>
               {t("seePrices")}
             </a>
