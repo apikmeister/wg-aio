@@ -731,6 +731,13 @@
       "ready": "Ready",
       "collected": "Collected"
     },
+    "short": {
+      "checked_in": "In",
+      "qc": "QC",
+      "ready": "Ready",
+      "collected": "Collected",
+      "no_show": "No-show"
+    },
     "bayName": "{code}, {type} Bay",
     "bayNameInactive": "{code}, {type} Bay, inactive",
     "inactive": "Inactive",
@@ -759,6 +766,7 @@
     },
     "now": "Now {time}",
     "keyboardHint": "Use the arrow keys to move between Bays and their Bookings and Jobs. Press Enter to open one.",
+    "legend": "Key",
     "title": "Bay board",
     "todayTitle": "Today’s board",
     "branches": "Branches",
@@ -774,6 +782,7 @@
       "noticeLabel": "What just happened",
       "dismiss": "Dismiss",
       "moved": "Moved {vehicle} to {bay}, {time}.",
+      "undoMove": "Undo",
       "nextStarts": "The next free starts on {bay}:",
       "moveTo": "Move to {bay} at {time}",
       "extended": "{vehicle} now runs to {time}.",
@@ -782,6 +791,7 @@
       "undone": "{vehicle} is back on {bay}, {time}.",
       "pulled": "{vehicle} is in {bay}, {time}. Its Customer was told it's their turn.",
       "move": "Move",
+      "moveToggle": "Move…",
       "bay": "Bay",
       "start": "Start",
       "moveHint": "Drag the card on the board, or pick here. A Bay that doesn't suit the work, or isn't free for all of it, is refused.",
@@ -796,7 +806,12 @@
       "clashesTitle": "Clashes",
       "clashWith": "{vehicle} clashes with an overrun on {bay}.",
       "nowhereYet": "No Bay is free for its whole time yet.",
-      "openBooking": "Open Booking"
+      "openBooking": "Open Booking",
+      "open": "Open",
+      "openJob": "Open Job",
+      "checkIn": "Check in",
+      "finishCheckIn": "Finish check-in",
+      "checkout": "Checkout"
     },
     "queue": {
       "title": "Walk-in Queue",
@@ -843,6 +858,7 @@
     "bookedBody": "It's on Home too, with its check-in QR.",
     "reschedule": "Reschedule",
     "cancel": "Cancel Booking",
+    "checkIn": "Check in",
     "cancelled": "This Booking is cancelled.",
     "outcome": {
       "kept": "The Deposit was kept.",

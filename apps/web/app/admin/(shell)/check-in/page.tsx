@@ -18,6 +18,14 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
   if (!me.staff || !checksIn(me.staff.role)) {
     return <EmptyState title={(await getTranslations("checkIn"))("refused")} />;
   }
-  const { job } = await searchParams;
-  return <CheckInScreen job={typeof job === "string" && isUuid(job) ? job : undefined} />;
+  const { job, plate, phone, branch } = await searchParams;
+  const text = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  return (
+    <CheckInScreen
+      job={typeof job === "string" && isUuid(job) ? job : undefined}
+      plate={text(plate)}
+      phone={text(phone)}
+      branch={typeof branch === "string" && isUuid(branch) ? branch : undefined}
+    />
+  );
 }

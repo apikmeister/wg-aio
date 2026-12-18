@@ -82,6 +82,7 @@ beforeEach(() => {
   backend.on("GET /api/public/clock", { status: 200, body: { now: "2026-12-12T02:40:00.000Z" } });
   branches(KD);
 });
+afterEach(() => vi.unstubAllGlobals());
 
 const show = (body: unknown) => backend.on("GET /api/admin/board", { status: 200, body });
 const renderBoard = (asked: { branch?: string; date?: string } = {}) => renderInApp(<BoardScreen {...asked} />);
@@ -166,6 +167,59 @@ describe("the Bay board", () => {
     const inactive = screen.getByRole("rowheader", { name: "F2, Film Bay, inactive" });
     expect(inactive.textContent).toContain("Inactive");
     expect(screen.getByRole("button", { name: /WF 9753 G/ })).toBeTruthy();
+  });
+
+  it("says each card's status in a short word, with a key to the colours", async () => {
+    show(
+      board([
+        bay("G1", "general", [
+          booking("09:00", "10:00", "WA 1001 A"),
+          job("10:00", "11:00", "WA 1002 A", null, "checked_in"),
+          job("11:00", "12:00", "WA 1003 A", null, "in_progress"),
+          job("12:00", "13:00", "WA 1004 A", null, "qc"),
+          job("13:00", "14:00", "WA 1005 A", null, "ready"),
+          job("14:00", "15:00", "WA 1006 A", null, "collected"),
+          booking("15:00", "16:00", "WA 1007 A", LIM, "no_show"),
+        ]),
+      ]),
+    );
+    renderBoard();
+
+    const word = async (plate: string) =>
+      (await screen.findByRole("button", { name: new RegExp(plate) })).textContent!.split(plate)[0];
+    expect(await word("WA 1001 A")).toBe("");
+    expect(await word("WA 1002 A")).toBe("In · ");
+    expect(await word("WA 1003 A")).toBe("");
+    expect(await word("WA 1004 A")).toBe("QC · ");
+    expect(await word("WA 1005 A")).toBe("Ready · ");
+    expect(await word("WA 1006 A")).toBe("Collected · ");
+    expect(await word("WA 1007 A")).toBe("No-show · ");
+
+    const key = screen.getByRole("list", { name: "Key" });
+    expect(
+      within(key)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Tentative", "Confirmed", "Checked in", "In progress", "QC", "Ready", "Collected", "No-show"]);
+  });
+
+  it("shows only the plate on a card too narrow for more", async () => {
+    show(
+      board([
+        bay("W1", "wash", [
+          booking("10:00", "10:30", "VDK 2231"),
+          job("10:30", "11:00", "WA 1002 A", null, "qc"),
+          booking("11:00", "12:00", "WA 1003 A"),
+        ]),
+      ]),
+    );
+    renderBoard();
+
+    expect((await screen.findByRole("button", { name: /VDK 2231/ })).textContent).toBe("VDK 2231");
+    expect(screen.getByRole("button", { name: /WA 1002 A/ }).textContent).toBe("WA 1002 A");
+    // still named in full for a screen reader
+    expect(screen.getByRole("button", { name: /WA 1002 A/ }).getAttribute("aria-label")).toMatch(/Lim Wei.*QC/);
+    expect(screen.getByRole("button", { name: /WA 1003 A/ }).textContent).toContain("Lim Wei");
   });
 
   describe("the detail sheet", () => {
@@ -402,6 +456,20 @@ describe("the Bay board", () => {
       expect(within(rows[0]!).getByRole("rowheader", { name: "G1, General Bay" })).toBeTruthy();
       const cells = within(rows[0]!).getAllByRole("gridcell");
       expect(within(cells[0]!).getByRole("button", { name: /^Booking: Perodua Axia WA 1234 B, Lim Wei/ })).toBeTruthy();
+    });
+
+    it("leaves the arrow-key hint off a touch screen", async () => {
+      // a phone: no mouse or trackpad anywhere
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      renderBoard();
+      const grid = await screen.findByRole("grid", { name: "Bay board" });
+      expect(grid.getAttribute("aria-describedby")).toBeNull();
+      expect(screen.queryByText(/arrow keys/i)).toBeNull();
     });
 
     it("gives the board a single Tab stop that follows the arrow keys", async () => {

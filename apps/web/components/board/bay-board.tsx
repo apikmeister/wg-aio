@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import { Chip, Drawer, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,7 +8,7 @@ import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/component
 import { Clashes } from "@/components/board/clashes";
 import { DragProvider, DropSlots, useBookingDrag } from "@/components/board/drag";
 import { QueueCard } from "@/components/board/queue-card";
-import { SheetActions } from "@/components/board/sheet-actions";
+import { SheetActions, SheetContext } from "@/components/board/sheet-actions";
 import { EmptyState } from "@/components/states";
 import {
   focusRows,
@@ -45,6 +45,11 @@ const ITEM_STYLE: Record<BoardItem["status"], string> = {
   collected: "border-border bg-surface-tertiary text-muted",
 };
 
+const WORDED = ["checked_in", "qc", "ready", "collected", "no_show"] as const;
+const isWorded = (s: BoardItem["status"]): s is (typeof WORDED)[number] => (WORDED as readonly string[]).includes(s);
+
+const NARROW_MS = 30 * 60_000;
+
 const HATCH =
   "repeating-linear-gradient(135deg, color-mix(in oklab, var(--danger) 60%, transparent) 0 4px, transparent 4px 8px)";
 
@@ -52,7 +57,9 @@ const INACTIVE_HATCH =
   "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)";
 
 // stale: the last poll failed, so this is the answer from before
-export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
+type BayBoardProps = { board: Board; stale: boolean; branchId: string; viewer: string | null };
+
+export function BayBoard({ board, stale, branchId, viewer }: BayBoardProps) {
   const t = useTranslations("board");
   const empty = board.bays.every((b) => b.items.length === 0);
 
@@ -60,13 +67,15 @@ export function BayBoard({ board, stale }: { board: Board; stale: boolean }) {
   if (!board.hours && empty) return <EmptyState title={t("closed")} body={t("closedBody")} />;
 
   return (
-    <BoardActionsProvider board={board}>
-      <DragProvider>
-        <div className="flex min-w-0 flex-col gap-3">
-          <BoardBody board={board} stale={stale} empty={empty} />
-        </div>
-      </DragProvider>
-    </BoardActionsProvider>
+    <SheetContext value={{ branchId, viewer }}>
+      <BoardActionsProvider board={board}>
+        <DragProvider>
+          <div className="flex min-w-0 flex-col gap-3">
+            <BoardBody board={board} stale={stale} empty={empty} />
+          </div>
+        </DragProvider>
+      </BoardActionsProvider>
+    </SheetContext>
   );
 }
 
@@ -102,6 +111,7 @@ function Timeline({ board }: { board: Board }) {
   const t = useTranslations("board");
   const locale = useLocale();
   const hintId = useId();
+  const keys = useFinePointer();
   const span = visibleSpan(board);
   const slots = slotsIn(span);
   const nowAt = minutesInto(board.date, board.now);
@@ -153,15 +163,17 @@ function Timeline({ board }: { board: Board }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        {nowShown && (
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
-            {t("now", { time: clock(board.now, locale) })}
-          </span>
-        )}
-        <span id={hintId}>{t("keyboardHint")}</span>
-      </div>
+      {(nowShown || keys) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          {nowShown && (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
+              {t("now", { time: clock(board.now, locale) })}
+            </span>
+          )}
+          {keys && <span id={hintId}>{t("keyboardHint")}</span>}
+        </div>
+      )}
       {/* the timeline scrolls sideways inside its own box, never the page */}
       <div
         ref={scroller}
@@ -170,7 +182,7 @@ function Timeline({ board }: { board: Board }) {
         <div
           role="grid"
           aria-label={t("gridLabel")}
-          aria-describedby={hintId}
+          {...(keys ? { "aria-describedby": hintId } : {})}
           aria-rowcount={board.bays.length}
           onKeyDown={onKeyDown}
           className="relative"
@@ -202,8 +214,50 @@ function Timeline({ board }: { board: Board }) {
           )}
         </div>
       </div>
+      <Legend />
       <DetailSheet board={board} opened={opened} onClose={() => setOpenId(null)} />
     </>
+  );
+}
+
+const LEGEND_ORDER: BoardItem["status"][] = [
+  "tentative",
+  "confirmed",
+  "checked_in",
+  "in_progress",
+  "qc",
+  "ready",
+  "collected",
+  "no_show",
+];
+
+function Legend() {
+  const t = useTranslations("board");
+  return (
+    <ul aria-label={t("legend")} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      {LEGEND_ORDER.map((s) => (
+        <li key={s} className="flex items-center gap-1.5">
+          <span aria-hidden className={`inline-block h-3 w-5 rounded-sm border ${ITEM_STYLE[s]}`} />
+          {t(`status.${s}`)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const FINE_POINTER = "(any-pointer: fine)";
+
+// no mouse or trackpad means a touch screen, where the arrow keys don't apply
+function useFinePointer() {
+  return useSyncExternalStore(
+    (changed) => {
+      if (typeof matchMedia !== "function") return () => {};
+      const query = matchMedia(FINE_POINTER);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => typeof matchMedia !== "function" || matchMedia(FINE_POINTER).matches,
+    () => true,
   );
 }
 
@@ -396,9 +450,12 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
   const text = useItemText();
   const { focusable, onOpen } = grid;
   const { item, overrun } = placed;
-  const { from, to, label, status, short, vehicle } = text(item);
+  const { from, to, label, short, vehicle } = text(item);
   const movable = !!useBoardActions() && item.kind === "booking" && item.status !== "no_show";
   const dragProps = useBookingDrag(item.id, vehicle, movable);
+  // half an hour is too thin for more than the plate; the colour and the label say the rest
+  const narrow = Date.parse(item.end) - Date.parse(item.start) <= NARROW_MS;
+  const word = isWorded(item.status) ? t(`short.${item.status}`) : null;
   return (
     <button
       type="button"
@@ -407,16 +464,22 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
       {...dragProps}
       {...focusable(keyOf.item(item.id))}
       onClick={() => onOpen(item.id)}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border px-2 py-1 text-left ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border py-1 text-left ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
-      <span className="wg-display truncate text-xs font-semibold">
-        {item.status === "no_show" && <span className="font-sans font-bold uppercase">{status} · </span>}
-        {item.clash && <span className="font-sans font-bold text-danger uppercase">{t("clash")} · </span>}
-        {short}
-      </span>
-      <span className="truncate text-[11px] opacity-80">
-        {item.customer.name} · {from}–{to}
-      </span>
+      {narrow ? (
+        <span className="wg-display text-xs leading-tight font-semibold break-words">{short}</span>
+      ) : (
+        <>
+          <span className="wg-display truncate text-xs font-semibold">
+            {word && <span className="font-sans font-bold uppercase">{word} · </span>}
+            {item.clash && <span className="font-sans font-bold text-danger uppercase">{t("clash")} · </span>}
+            {short}
+          </span>
+          <span className="truncate text-[11px] opacity-80">
+            {item.customer.name} · {from}–{to}
+          </span>
+        </>
+      )}
       {overrun !== null && (
         <span
           data-overrun

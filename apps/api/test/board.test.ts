@@ -23,6 +23,7 @@ type Item = {
   vehicle: { make: string | null; model: string | null; plate: string | null };
   customer: { name: string; phone: string | null };
   booking?: { id: string; end: string } | null;
+  canCheckIn?: boolean;
 };
 type Board = {
   view: "full" | "limited";
@@ -303,6 +304,46 @@ describe("GET /api/admin/board", () => {
     }
     const past = await read(await staff("nadia"), at(cheras, "2026-12-05"));
     expect([past.view, past.pickDay]).toEqual(["full", true]);
+  });
+
+  it("says which Bookings the viewer can check in now: confirmed, due today, and theirs to check in", async () => {
+    const bookingsOn = async (cookie: string, date = STORY_DAY) =>
+      (await read(cookie, at(cheras, date))).bays.flatMap((b) => b.items).filter((i) => i.kind === "booking");
+    const desk = await staff("nadia");
+    const today = await bookingsOn(desk);
+    expect(today.length).toBeGreaterThan(0);
+    expect(today.every((i) => i.status === "confirmed" && i.canCheckIn === true)).toBe(true);
+    expect((await bookingsOn(await staff("owner"))).every((i) => i.canCheckIn)).toBe(true);
+
+    // a Detailer sees them but doesn't check cars in
+    expect((await bookingsOn(await staff("weijie"))).map((i) => i.canCheckIn)).toEqual(today.map(() => false));
+
+    // not confirmed
+    const alphard = today.find((i) => car(i) === "Toyota Alphard")!;
+    await pg.owner.query(
+      "UPDATE booking SET status = 'tentative', hold_expires_at = '2026-12-12 09:00+08' WHERE id = $1",
+      [alphard.id],
+    );
+    try {
+      expect((await bookingsOn(desk)).find((i) => i.id === alphard.id)).toMatchObject({
+        status: "tentative",
+        canCheckIn: false,
+      });
+    } finally {
+      await pg.owner.query("UPDATE booking SET status = 'confirmed', hold_expires_at = NULL WHERE id = $1", [
+        alphard.id,
+      ]);
+    }
+
+    // not today: the same Bookings once the Demo Clock is a day on, before any no-show is marked
+    await pg.owner.query("UPDATE demo_state SET clock_offset_ms = clock_offset_ms + 86400000 WHERE id = 1");
+    try {
+      const yesterday = await bookingsOn(desk);
+      expect(yesterday.map((i) => i.id)).toEqual(today.map((i) => i.id));
+      expect(yesterday.some((i) => i.canCheckIn)).toBe(false);
+    } finally {
+      await pg.owner.query("UPDATE demo_state SET clock_offset_ms = clock_offset_ms - 86400000 WHERE id = 1");
+    }
   });
 
   it("is refused to Sales", async () => {

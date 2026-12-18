@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { BoardScreen } from "@/components/board/board-screen";
+import { requireMe } from "@/lib/server/backend";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -12,5 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BoardPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
-  return <BoardScreen branch={one(search.branch)} date={one(search.date)} />;
+  const me = await requireMe("admin");
+  return <BoardScreen branch={one(search.branch)} date={one(search.date)} viewer={me.id} />;
 }

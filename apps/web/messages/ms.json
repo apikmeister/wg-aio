@@ -732,6 +732,13 @@
       "ready": "Siap",
       "collected": "Sudah diambil"
     },
+    "short": {
+      "checked_in": "Masuk",
+      "qc": "QC",
+      "ready": "Siap",
+      "collected": "Diambil",
+      "no_show": "Tak hadir"
+    },
     "bayName": "{code}, Bay {type}",
     "bayNameInactive": "{code}, Bay {type}, tidak aktif",
     "inactive": "Tidak aktif",
@@ -760,6 +767,7 @@
     },
     "now": "Sekarang {time}",
     "keyboardHint": "Gunakan kekunci anak panah untuk bergerak antara Bay serta Tempahan dan Kerjanya. Tekan Enter untuk membukanya.",
+    "legend": "Petunjuk",
     "title": "Papan Bay",
     "todayTitle": "Papan hari ini",
     "branches": "Cawangan",
@@ -775,6 +783,7 @@
       "noticeLabel": "Apa yang baru berlaku",
       "dismiss": "Tutup",
       "moved": "{vehicle} dialihkan ke {bay}, {time}.",
+      "undoMove": "Buat asal",
       "nextStarts": "Masa mula kosong seterusnya di {bay}:",
       "moveTo": "Alih ke {bay} pada {time}",
       "extended": "{vehicle} kini berjalan hingga {time}.",
@@ -783,6 +792,7 @@
       "undone": "{vehicle} kembali di {bay}, {time}.",
       "pulled": "{vehicle} kini di {bay}, {time}. Pelanggannya telah dimaklumkan gilirannya sudah tiba.",
       "move": "Alih",
+      "moveToggle": "Alih…",
       "bay": "Bay",
       "start": "Mula",
       "moveHint": "Seret kad di papan, atau pilih di sini. Bay yang tidak sesuai dengan kerja, atau tidak kosong untuk sepanjang masanya, ditolak.",
@@ -797,7 +807,12 @@
       "clashesTitle": "Pertembungan",
       "clashWith": "{vehicle} bertembung dengan kerja yang terlebih masa di {bay}.",
       "nowhereYet": "Belum ada Bay kosong untuk sepanjang masanya.",
-      "openBooking": "Buka Tempahan"
+      "openBooking": "Buka Tempahan",
+      "open": "Buka",
+      "openJob": "Buka Kerja",
+      "checkIn": "Daftar masuk",
+      "finishCheckIn": "Selesaikan daftar masuk",
+      "checkout": "Bayar di kaunter"
     },
     "queue": {
       "title": "Giliran Walk-in",
@@ -844,6 +859,7 @@
     "bookedBody": "Ia juga ada di Utama, bersama QR daftar masuknya.",
     "reschedule": "Tukar masa",
     "cancel": "Batalkan Tempahan",
+    "checkIn": "Daftar masuk",
     "cancelled": "Tempahan ini telah dibatalkan.",
     "outcome": {
       "kept": "Deposit tidak dipulangkan.",

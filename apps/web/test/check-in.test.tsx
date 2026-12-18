@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Sidebar } from "@/components/admin/sidebar";
 import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { BRANCHES, CHERAS, CLOCK, SERVICE, myt } from "./support/club";
+import { BRANCHES, CHERAS, CLOCK, KOTA_DAMANSARA, SERVICE, myt } from "./support/club";
 import {
   AHMAD,
   AMIR,
@@ -293,6 +293,30 @@ describe("arriving today", () => {
     expect(within(booking).getByText(/BK7V10/)).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/bookings/{id}")[0]?.path).toBe(`/api/admin/bookings/${VIOS}`);
     expect(lookups()).toEqual([{ branchId: CHERAS, phone: "+601100001007" }]);
+  });
+});
+
+describe("arriving with the car already named", () => {
+  it("looks up the plate from the address as the page opens", async () => {
+    found([matchBody()]);
+    renderInApp(<CheckInScreen plate="WXY 8812" />);
+
+    const booking = await screen.findByRole("region", { name: "Booking found" });
+    expect(within(booking).getByText("Ahmad Rizal")).toBeTruthy();
+    expect(lookups()).toEqual([{ branchId: CHERAS, plate: "WXY 8812" }]);
+    // straight on to the mileage
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Mileage (km)" }));
+  });
+
+  it("looks up a phone the same way, at the Branch the board was showing", async () => {
+    backend.on("GET /api/admin/branches", { status: 200, body: BRANCHES });
+    found([]);
+    renderInApp(<CheckInScreen phone="011-0000 1001" branch={KOTA_DAMANSARA} />);
+
+    expect(await screen.findByText("No confirmed Booking today for that phone or plate.")).toBeTruthy();
+    expect(lookups()).toEqual([{ branchId: KOTA_DAMANSARA, phone: "+601100001001" }]);
+    expect(screen.getByRole("radio", { name: "Kota Damansara" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("textbox", { name: "Phone or plate" })).toHaveProperty("value", "011-0000 1001");
   });
 });
 

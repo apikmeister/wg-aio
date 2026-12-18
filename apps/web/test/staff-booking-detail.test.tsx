@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BookingDetailScreen } from "@/components/bookings/booking-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { DAY, adminDetailBody, previewBody, startsBody } from "./support/bookings";
-import { BOOKING, CHECKOUT, CLOCK, myt } from "./support/club";
+import { BOOKING, CHECKOUT, CHERAS, CIVIC, CLOCK, myt } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -210,6 +210,37 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     expect(
       await screen.findByText("The hold on this time has ended, so the Deposit can't be taken. Make a new Booking."),
     ).toBeTruthy();
+  });
+
+  it("leads with Check in when the server says it can be checked in, and keeps Cancel quiet", async () => {
+    detail({ ...insideCutoff, canCheckIn: true });
+    await open();
+
+    const checkIn = await screen.findByRole("link", { name: "Check in" });
+    expect(checkIn.getAttribute("href")).toBe(`/check-in?plate=WXY+8812&branch=${CHERAS}`);
+    expect(checkIn.className).toMatch(/button--primary/);
+    const cancel = button("Cancel Booking");
+    expect(cancel.className).not.toMatch(/button--(primary|danger)/);
+    expect(cancel.className).toMatch(/text-danger/);
+    expect(button("Reschedule").className).not.toMatch(/button--primary/);
+  });
+
+  it("finds a car with no plate at Check-in by the Customer's phone", async () => {
+    detail({
+      ...insideCutoff,
+      canCheckIn: true,
+      vehicle: { id: CIVIC, plate: null, make: "Honda", model: "Civic FE", sizeClass: "M" },
+    });
+    await open();
+    expect((await screen.findByRole("link", { name: "Check in" })).getAttribute("href")).toBe(
+      `/check-in?phone=%2B601100001001&branch=${CHERAS}`,
+    );
+  });
+
+  it("offers no Check in when the server says no, even for a confirmed Booking today", async () => {
+    detail({ ...insideCutoff, start: myt("2026-12-12", "10:00"), canCheckIn: false });
+    await open();
+    expect(screen.queryByRole("link", { name: "Check in" })).toBeNull();
   });
 
   it("says when the Booking is another Branch's", async () => {

@@ -615,12 +615,17 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "canCheckIn": {
+                "type": "boolean",
+                "description": "Confirmed, due today on the Demo Clock, and the viewer may check in at its Branch"
               }
             },
             "required": [
               "bay",
               "customer",
-              "payments"
+              "payments",
+              "canCheckIn"
             ],
             "additionalProperties": false
           }
@@ -3530,6 +3535,10 @@
                 ],
                 "additionalProperties": false,
                 "description": "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move"
+              },
+              "canCheckIn": {
+                "type": "boolean",
+                "description": "Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch"
               }
             },
             "required": [
@@ -3541,7 +3550,8 @@
               "customer",
               "clash",
               "status",
-              "suggestedMove"
+              "suggestedMove",
+              "canCheckIn"
             ],
             "additionalProperties": false
           },

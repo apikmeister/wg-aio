@@ -56,6 +56,7 @@ export function adminDetailBody(over: Record<string, unknown> = {}) {
         paidAt: myt("2026-12-12", "08:05"),
       },
     ],
+    canCheckIn: false,
     ...over,
   });
 }
