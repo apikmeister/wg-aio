@@ -476,7 +476,7 @@
       "daysNeeded": "需在分店 {days, plural, other {# 天}}",
       "validUntil": "有效期至 {date}",
       "expiredNote": "此报价已过期。请联系 {branch} 修改。",
-      "acceptedNote": "您已接受此报价。预约显示在首页。",
+      "acceptedNote": "您已接受此报价。",
       "declinedNote": "您已拒绝此报价。",
       "closedNote": "此申请已关闭。",
       "pickStart": "选择开始时间",
@@ -506,7 +506,8 @@
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "no-film-here": "该分店不提供 PPF 或车窗膜。",
         "not-found": "找不到该车辆或分店。"
-      }
+      },
+      "viewBooking": "查看预约"
     },
     "vehicle": {
       "title": "车辆",

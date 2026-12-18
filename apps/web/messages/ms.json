@@ -480,7 +480,7 @@
       "daysNeeded": "{days, plural, other {# hari}} di Cawangan",
       "validUntil": "Sah hingga {date}",
       "expiredNote": "Sebut Harga ini telah tamat tempoh. Minta {branch} menyemaknya semula.",
-      "acceptedNote": "Anda telah menerima Sebut Harga ini. Tempahan ada di Utama.",
+      "acceptedNote": "Anda telah menerima Sebut Harga ini.",
       "declinedNote": "Anda telah menolak Sebut Harga ini.",
       "closedNote": "Permintaan ini telah ditutup.",
       "pickStart": "Pilih masa mula",
@@ -510,7 +510,8 @@
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "no-film-here": "Cawangan itu tidak membuat PPF atau filem tingkap.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
-      }
+      },
+      "viewBooking": "Lihat Tempahan"
     },
     "vehicle": {
       "title": "Kenderaan",

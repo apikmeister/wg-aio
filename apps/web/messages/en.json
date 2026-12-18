@@ -479,7 +479,7 @@
       "daysNeeded": "{days, plural, one {# day} other {# days}} at the Branch",
       "validUntil": "Valid until {date}",
       "expiredNote": "This Quotation has expired. Ask {branch} to revise it.",
-      "acceptedNote": "You accepted this Quotation. The Booking is on Home.",
+      "acceptedNote": "You accepted this Quotation.",
       "declinedNote": "You declined this Quotation.",
       "closedNote": "This request is closed.",
       "pickStart": "Pick a start",
@@ -509,7 +509,8 @@
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "no-film-here": "That Branch doesn't do PPF or window film.",
         "not-found": "We couldn't find that car or Branch."
-      }
+      },
+      "viewBooking": "View Booking"
     },
     "vehicle": {
       "title": "Vehicle",
