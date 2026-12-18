@@ -62,12 +62,51 @@ describe("the header and hero", () => {
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
-  it("leads with WG's tagline, the three Branches and the two ways in", async () => {
+  it("leads with WG's tagline and the two ways in", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
-    expect(screen.getByText("Kota Damansara, Cheras and Old Klang Road.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See prices for my car" }).getAttribute("href")).toBe("#prices");
     expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("#showroom");
+  });
+
+  // Saturday: Kota Damansara opens 9:30–6 pm, the other two 10 am–9 pm; Kota Damansara is shut on Sundays
+  it.each([
+    ["before the first Branch opens", "08:00", /^Kota Damansara, Cheras and Old Klang Road · opens today at 9:30\sam$/],
+    ["while one is open", "19:30", /^Kota Damansara, Cheras and Old Klang Road · open now$/],
+    ["after they've all closed", "21:30", /^Kota Damansara, Cheras and Old Klang Road · opens tomorrow at 10\sam$/],
+  ])("names the Branches with when they're open, %s, linking to them", async (_, time, places) => {
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", time) });
+    await renderHome();
+    expect(screen.getByRole("link", { name: places }).getAttribute("href")).toBe("#branches");
+  });
+
+  it("names the day the Branches next open when they're all closed today and tomorrow", async () => {
+    const closed = ["2026-12-12", "2026-12-13"].map((date) => ({ date, reason: { en: "Branch closed" } }));
+    backend.on("GET /api/public/branches", {
+      status: 200,
+      body: { branches: BRANCHES_BODY.branches.map((b) => ({ ...b, closedDates: closed })) },
+    });
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "08:00") });
+    await renderHome();
+    expect(
+      screen.getByRole("link", { name: /^Kota Damansara, Cheras and Old Klang Road · opens Mon at 9:30\sam$/ }),
+    ).toBeTruthy();
+  });
+
+  it("still names the Branches when the clock can't be read", async () => {
+    backend.on("GET /api/public/clock", problemReply("internal", 500));
+    await renderHome();
+    const places = screen.getByRole("link", { name: "Kota Damansara, Cheras and Old Klang Road." });
+    expect(places.getAttribute("href")).toBe("#branches");
+  });
+
+  it.each([
+    ["ms", /^Kota Damansara, Cheras dan Old Klang Road · buka hari ini pada 9:30\sPG$/],
+    ["zh-CN", /^哥打白沙罗、蕉赖和旧巴生路 · 今天上午9:30开门$/],
+  ] as const)("says where and when in %s", async (locale, places) => {
+    backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "08:00") });
+    await renderHome(locale);
+    expect(screen.getByRole("link", { name: places }).getAttribute("href")).toBe("#branches");
   });
 
   it("links the page's sections, and offers the language, the theme and Book", async () => {
@@ -465,22 +504,59 @@ describe("the Branches", () => {
     expect(backend.callsTo("GET /api/public/branches")).toHaveLength(1);
   });
 
-  it("gives each Branch its address, hours, how to visit and the WhatsApp and Map links", async () => {
+  it("gives each Branch its address, hours and how to visit", async () => {
     await renderHome();
     const kd = branch("Kota Damansara");
     expect(within(kd).getByText("Jalan PJU 3/43, Kota Damansara")).toBeTruthy();
     expect(within(kd).getByText(/^Mon–Sat · 9:30\sam–6\spm$/)).toBeTruthy();
     expect(within(kd).getByText("Sun · Closed")).toBeTruthy();
     expect(within(kd).getByText("Appointment recommended")).toBeTruthy();
-    expect(within(kd).getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe("https://wa.me/601100000101");
-    expect(within(kd).getByRole("link", { name: "Map" }).getAttribute("href")).toBe("https://maps.example/kd");
 
     const okr = branch("Old Klang Road");
     expect(within(okr).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
     expect(within(okr).getByText("Walk-ins welcome")).toBeTruthy();
     expect(within(okr).getByText("No film work")).toBeTruthy();
-    expect(within(okr).queryByRole("link", { name: "Map" })).toBeNull();
     expect(within(branch("Cheras")).queryByText("No film work")).toBeNull();
+  });
+
+  it("gives each Branch Directions, Call and WhatsApp buttons, each a full tap target", async () => {
+    await renderHome();
+    const kd = branch("Kota Damansara");
+    const link = (name: string) => within(kd).getByRole("link", { name });
+    expect(link("Directions").getAttribute("href")).toBe("https://maps.example/kd");
+    expect(link("Call").getAttribute("href")).toBe("tel:+601100000101");
+    const whatsApp = new URL(link("WhatsApp").getAttribute("href")!);
+    expect(`${whatsApp.origin}${whatsApp.pathname}`).toBe("https://wa.me/601100000101");
+    expect(whatsApp.searchParams.get("text")).toBe(
+      "Hi WG Detailing Kota Damansara, I'd like to ask about detailing my car.",
+    );
+    for (const name of ["Directions", "Call", "WhatsApp"]) expect(link(name).className).toMatch(/\bmin-h-11\b/);
+  });
+
+  it("searches Maps for the address when a Branch has no map link", async () => {
+    await renderHome();
+    const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions" });
+    expect(directions.getAttribute("href")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Inside%20Shell%203rd%20Mile%2C%20Jalan%20Klang%20Lama",
+    );
+  });
+
+  it.each([
+    [
+      "ms",
+      "Cawangan",
+      "Arah",
+      "Telefon",
+      "Hai WG Detailing Cheras, saya ingin bertanya tentang detailing kereta saya.",
+    ],
+    ["zh-CN", "分行", "导航", "致电", "您好，WG Detailing 蕉赖，我想咨询汽车美容服务。"],
+  ] as const)("names the Branch buttons in %s", async (locale, title, directions, call, message) => {
+    await renderHome(locale);
+    const cheras = within(screen.getByRole("region", { name: title })).getAllByRole("article")[0]!;
+    expect(within(cheras).getByRole("link", { name: directions })).toBeTruthy();
+    expect(within(cheras).getByRole("link", { name: call })).toBeTruthy();
+    const whatsApp = new URL(within(cheras).getByRole("link", { name: "WhatsApp" }).getAttribute("href")!);
+    expect(whatsApp.searchParams.get("text")).toBe(message);
   });
 
   it("says so when there are no Branches, and offers a retry when they can't be read", async () => {
@@ -659,11 +735,12 @@ describe("the hand-off and the rest of the page", () => {
     );
   });
 
-  it("ends with each Branch's contacts, the Booking Terms and Photo credits, and the photo line", async () => {
+  it("ends with the Booking Terms, Photo credits and the photo line, without the Branches over again", async () => {
     await renderHome();
     const contact = screen.getByRole("region", { name: "Contact" });
-    expect(within(contact).getByText("Cheras")).toBeTruthy();
-    expect(within(contact).getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
+    expect(within(contact).queryByText("Cheras")).toBeNull();
+    expect(within(contact).queryByRole("link", { name: "WhatsApp" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
     expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
     expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
     expect(

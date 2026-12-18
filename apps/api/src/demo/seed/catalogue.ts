@@ -326,6 +326,8 @@ export const REWARD = {
 } as const;
 
 const KD_ADDRESS = "No. 2, Jalan PJU 3/43, Sunway Damansara Technology Park, 47810 Petaling Jaya";
+const mapsSearch = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
 export function addCatalogue(rows: Rows) {
   rows.company.push(
@@ -343,7 +345,7 @@ export function addCatalogue(rows: Rows) {
       // the showroom shares the Kota Damansara Branch's address
       phone: "+601100000404",
       address: tr(KD_ADDRESS),
-      mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KD_ADDRESS)}`,
+      mapUrl: mapsSearch(KD_ADDRESS),
     },
   );
 
@@ -375,6 +377,7 @@ export function addCatalogue(rows: Rows) {
       name: tr(b.name),
       address: tr(extra.address),
       phone: extra.phone,
+      mapUrl: mapsSearch(extra.address),
       appointmentRecommended: extra.appointmentRecommended,
       doesFilm: b.doesFilm,
     });

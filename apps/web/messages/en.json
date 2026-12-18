@@ -2343,7 +2343,12 @@
       "photo": "A freshly coated car under the bay lights at WG Detailing",
       "places": "Kota Damansara, Cheras and Old Klang Road.",
       "seePrices": "See prices for my car",
-      "carsForSale": "Cars for sale"
+      "carsForSale": "Cars for sale",
+      "placeNames": "Kota Damansara, Cheras and Old Klang Road",
+      "openNow": "{places} · open now",
+      "opensToday": "{places} · opens today at {time}",
+      "opensTomorrow": "{places} · opens tomorrow at {time}",
+      "opensOn": "{places} · opens {day} at {time}"
     },
     "prices": {
       "title": "What does your car need?",
@@ -2459,9 +2464,11 @@
       "walkIns": "Walk-ins welcome",
       "noFilm": "No film work",
       "whatsapp": "WhatsApp",
-      "map": "Map",
       "emptyTitle": "No branches to show",
-      "emptyBody": "Branch details are on their way."
+      "emptyBody": "Branch details are on their way.",
+      "directions": "Directions",
+      "call": "Call",
+      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car."
     },
     "showroom": {
       "title": "Cars for sale",
@@ -2497,7 +2504,10 @@
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
       "cars": "Cars",
-      "link": "Link to this car"
+      "link": "Link to this car",
+      "allCars": "All cars for sale",
+      "goneTitle": "This car is no longer listed",
+      "goneBody": "It may have been sold or taken off the site. The cars for sale now are all on the home page."
     },
     "footer": {
       "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
@@ -2509,7 +2519,9 @@
       "title": "Booking Terms",
       "version": "Version {version} · in force since {date}",
       "emptyTitle": "No Booking Terms published yet",
-      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking."
+      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking.",
+      "seePrices": "See prices",
+      "book": "Book in WG Club"
     },
     "credits": {
       "title": "Photo credits",

@@ -13,10 +13,11 @@ const SECTIONS = [
   ["#showroom", "cars"],
 ] as const;
 
-export function SiteHeader({ onClub }: { onClub: () => void }) {
+export function SiteHeader({ onClub, onHome = true }: { onClub: () => void; onHome?: boolean }) {
   const t = useTranslations("public.nav");
   const tApp = useTranslations("app");
   const [menu, setMenu] = useState(false);
+  const home = onHome ? "" : "/";
   const openClub = () => {
     setMenu(false);
     onClub();
@@ -25,12 +26,12 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
   return (
     <header className="sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-6">
-        <a href="#top" className="min-w-0">
+        <a href={onHome ? "#top" : "/"} className="min-w-0">
           <Wordmark name={tApp("root")} />
         </a>
         <nav aria-label={t("main")} className="hidden items-center gap-6 text-sm text-muted lg:flex">
           {SECTIONS.map(([href, key]) => (
-            <a key={href} href={href} className="transition-colors hover:text-foreground">
+            <a key={href} href={home + href} className="transition-colors hover:text-foreground">
               {t(key)}
             </a>
           ))}
@@ -65,7 +66,7 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
           {SECTIONS.map(([href, key]) => (
             <a
               key={href}
-              href={href}
+              href={home + href}
               onClick={() => setMenu(false)}
               className="flex h-11 items-center border-b border-separator text-sm"
             >

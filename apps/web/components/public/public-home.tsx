@@ -13,6 +13,7 @@ import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
+import { formatClockTime, formatWeekday, soonestOpening } from "@/lib/opening";
 import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
@@ -65,7 +66,7 @@ export function PublicHome({
     <div id="top" className="flex flex-1 flex-col">
       <SiteHeader onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
-        <Hero />
+        <Hero branches={branches} clock={clock} />
         <PriceBay
           catalogue={catalogue}
           size={size}
@@ -78,7 +79,7 @@ export function PublicHome({
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
-        <Contact branches={branches} />
+        <Contact />
       </main>
       {codes.length > 0 && (
         <EstimateTray
@@ -108,8 +109,35 @@ export function PublicHome({
   );
 }
 
+// the place names, then whether any Branch is open by the same rule as the cards
+function usePlacesLine(branches: Loaded<PublicBranches>, clock: Loaded<ClockNow>) {
+  const t = useTranslations("public.hero");
+  const locale = useLocale();
+  const places = t("placeNames");
+  const all = branches.data?.branches ?? [];
+  if (all.length === 0 || !clock.data) return t("places");
+  const next = soonestOpening(all, clock.data.now);
+  if (!next) return t("places");
+  if (next.open) return t("openNow", { places });
+  const time = formatClockTime(next.at, locale);
+  if (next.inDays === 0) return t("opensToday", { places, time });
+  if (next.inDays === 1) return t("opensTomorrow", { places, time });
+  return t("opensOn", { places, day: formatWeekday(next.day, locale), time });
+}
+
+function Places({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
+  return (
+    <a
+      href="#branches"
+      className="mt-2 inline-flex min-h-11 max-w-xl items-center text-base text-pretty text-white/85 underline-offset-4 hover:underline"
+    >
+      {usePlacesLine(branches, clock)}
+    </a>
+  );
+}
+
 // the first of the two dark moments: a real, credited WG photo goes in the slot
-function Hero() {
+function Hero({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
   const t = useTranslations("public.hero");
   const tApp = useTranslations("app");
   return (
@@ -124,8 +152,8 @@ function Hero() {
           <h1 className="wg-display max-w-3xl text-4xl leading-[1.04] font-semibold text-balance md:text-6xl">
             {tApp("rootTagline")}
           </h1>
-          <p className="mt-4 max-w-xl text-base text-pretty text-white/85">{t("places")}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <Places branches={branches} clock={clock} />
+          <div className="mt-6 flex flex-wrap gap-3">
             <a href="#prices" className={buttonVariants({ variant: "primary", size: "lg" })}>
               {t("seePrices")}
             </a>

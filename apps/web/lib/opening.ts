@@ -19,10 +19,22 @@ function hoursOn(branch: PublicBranch, day: string): { opensAt: string; closesAt
   return h?.opensAt && h.closesAt ? { opensAt: h.opensAt, closesAt: h.closesAt } : null;
 }
 
-export function openingAt(branch: PublicBranch, nowIso: string): Opening {
+function localNow(nowIso: string) {
   const local = new Date(Date.parse(nowIso) + MYT_OFFSET_MS);
-  const today = local.toISOString().slice(0, 10);
-  const now = local.getUTCHours() * 60 + local.getUTCMinutes();
+  return { today: local.toISOString().slice(0, 10), now: local.getUTCHours() * 60 + local.getUTCMinutes() };
+}
+
+// open if any of them is, else whichever opens first
+export function soonestOpening(branches: PublicBranch[], nowIso: string): Opening {
+  const openings = branches.map((b) => openingAt(b, nowIso));
+  if (openings.some((o) => o?.open)) return { open: true };
+  const shut = openings.flatMap((o) => (o && !o.open ? [o] : []));
+  const when = (o: (typeof shut)[number]) => o.inDays * 24 * 60 + minutes(o.at);
+  return shut.sort((a, b) => when(a) - when(b))[0] ?? null;
+}
+
+export function openingAt(branch: PublicBranch, nowIso: string): Opening {
+  const { today, now } = localNow(nowIso);
   for (let inDays = 0; inDays <= LOOK_AHEAD_DAYS; inDays++) {
     const day = new Date(Date.parse(`${today}T00:00:00Z`) + inDays * DAY_MS).toISOString().slice(0, 10);
     const hours = hoursOn(branch, day);

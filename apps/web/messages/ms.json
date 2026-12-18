@@ -2344,7 +2344,12 @@
       "photo": "Kereta yang baru disalut di bawah lampu bay WG Detailing",
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "seePrices": "Lihat harga untuk kereta saya",
-      "carsForSale": "Kereta untuk dijual"
+      "carsForSale": "Kereta untuk dijual",
+      "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
+      "openNow": "{places} · buka sekarang",
+      "opensToday": "{places} · buka hari ini pada {time}",
+      "opensTomorrow": "{places} · buka esok pada {time}",
+      "opensOn": "{places} · buka {day} pada {time}"
     },
     "prices": {
       "title": "Apa yang kereta anda perlukan?",
@@ -2460,9 +2465,11 @@
       "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
       "noFilm": "Tiada kerja filem",
       "whatsapp": "WhatsApp",
-      "map": "Peta",
       "emptyTitle": "Tiada cawangan untuk ditunjukkan",
-      "emptyBody": "Butiran cawangan akan tiba."
+      "emptyBody": "Butiran cawangan akan tiba.",
+      "directions": "Arah",
+      "call": "Telefon",
+      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya."
     },
     "showroom": {
       "title": "Kereta untuk dijual",
@@ -2498,7 +2505,10 @@
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
       },
       "cars": "Kereta",
-      "link": "Pautan ke kereta ini"
+      "link": "Pautan ke kereta ini",
+      "allCars": "Semua kereta untuk dijual",
+      "goneTitle": "Kereta ini tidak lagi disenaraikan",
+      "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Kereta yang dijual sekarang ada di laman utama."
     },
     "footer": {
       "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",
@@ -2510,7 +2520,9 @@
       "title": "Terma Tempahan",
       "version": "Versi {version} · berkuat kuasa sejak {date}",
       "emptyTitle": "Belum ada Terma Tempahan diterbitkan",
-      "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan."
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan.",
+      "seePrices": "Lihat harga",
+      "book": "Tempah dalam WG Club"
     },
     "credits": {
       "title": "Kredit foto",

@@ -1,9 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Button } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
+import { useOpenHandoff } from "@/components/public/pages-shell";
 import { EmptyState } from "@/components/states";
 import { problemInfo } from "@/lib/api/problem";
 import { mytDay } from "@/lib/board";
@@ -15,6 +19,7 @@ export function BookingTerms({ terms }: { terms: Loaded<PublicBookingTerms> }) {
   const t = useTranslations("public.terms");
   const locale = useLocale();
   const router = useRouter();
+  const openHandoff = useOpenHandoff();
 
   let body: ReactNode;
   if (terms.data) {
@@ -43,6 +48,14 @@ export function BookingTerms({ terms }: { terms: Loaded<PublicBookingTerms> }) {
     <div className="flex flex-col gap-6">
       <h1 className="wg-display text-3xl font-semibold text-balance">{t("title")}</h1>
       {body}
+      <div className="flex flex-wrap gap-3 border-t border-separator pt-6">
+        <Link href="/#prices" className={`${buttonVariants({ variant: "secondary" })} min-h-11`}>
+          {t("seePrices")}
+        </Link>
+        <Button className="min-h-11" onPress={openHandoff}>
+          {t("book")}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -1,22 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ListingDetails, StatusDot } from "@/components/public/listing";
+import { BackLink } from "@/components/back-link";
 import { ProblemState } from "@/components/problem-state";
+import { ListingDetails, StatusDot } from "@/components/public/listing";
 import type { Loaded, PublicListing } from "@/lib/public-site";
 
 // the Listing drawer's content on a page of its own, for direct links
 export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
-  const t = useTranslations("public.hero");
+  const t = useTranslations("public.showroom");
   const router = useRouter();
   const car = listing.data;
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <Link href="/#showroom" className="self-start text-sm text-muted underline-offset-4 hover:underline">
-        {t("carsForSale")}
-      </Link>
+      <BackLink href="/#showroom">{t("allCars")}</BackLink>
       {car ? (
         <>
           <div className="flex flex-col items-start gap-2">
