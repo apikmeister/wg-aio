@@ -21,13 +21,15 @@ const cheras = { id: CHERAS, code: "chr", name: { en: "Cheras", ms: "Cheras", "z
 
 export const BRANCHES = {
   branches: [
-    { ...cheras, appointmentRecommended: true, doesFilm: true },
+    { ...cheras, appointmentRecommended: true, doesFilm: true, phone: "+601100009901", whatsapp: "+601100009902" },
     {
       id: KOTA_DAMANSARA,
       code: "kd",
       name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
       appointmentRecommended: true,
       doesFilm: true,
+      phone: "+601100009903",
+      whatsapp: "+601100009904",
     },
   ],
 };
@@ -96,28 +98,37 @@ export const NEXT_VISIT = {
   vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
 };
 
+const GOES_WITH: Record<string, string[]> = {
+  hydro_sealant: [SERVICE.wash],
+  ceramic_coating: [SERVICE.basicPolish, SERVICE.finePolish],
+};
+
 const service = (sid: string, code: string, en: string, ms: string, zh: string, priceSen: number, mins: number) => ({
   id: sid,
   code,
   name: { en, ms, "zh-CN": zh },
   bayType: code.includes("wash") || code.includes("sealant") ? "wash" : "general",
-  isAddOn: code === "hydro_sealant" || code === "ceramic_coating",
+  isAddOn: code in GOES_WITH,
   priceSen,
   durationMin: mins,
+  group: code.includes("wash") || code.includes("sealant") ? "wash" : "polish_coating",
+  goesWith: GOES_WITH[code] ?? [],
 });
+
+export const SERVICES = {
+  wash: service(SERVICE.wash, "premium_car_wash", "Premium Car Wash", "Cucian Premium", "高级洗车", 3000, 30),
+  sealant: service(SERVICE.sealant, "hydro_sealant", "Hydro Sealant", "Hydro Sealant", "疏水封釉", 4000, 30),
+  basicPolish: service(SERVICE.basicPolish, "basic_polish", "Basic Polish", "Pengilatan Asas", "基础抛光", 26000, 210),
+  finePolish: service(SERVICE.finePolish, "fine_polish", "Fine Polish", "Pengilatan Halus", "精细抛光", 52000, 420),
+  ceramic: service(SERVICE.ceramic, "ceramic_coating", "Ceramic Coating", "Salutan Seramik", "陶瓷镀膜", 53000, 210),
+};
 
 export function optionsBody(over: Record<string, unknown> = {}) {
   return {
     branchId: CHERAS,
     vehicleId: CIVIC,
     sizeClass: "M",
-    services: [
-      service(SERVICE.wash, "premium_car_wash", "Premium Car Wash", "Cucian Premium", "高级洗车", 3000, 30),
-      service(SERVICE.sealant, "hydro_sealant", "Hydro Sealant", "Hydro Sealant", "疏水封釉", 4000, 30),
-      service(SERVICE.basicPolish, "basic_polish", "Basic Polish", "Pengilatan Asas", "基础抛光", 26000, 210),
-      service(SERVICE.finePolish, "fine_polish", "Fine Polish", "Pengilatan Halus", "精细抛光", 52000, 420),
-      service(SERVICE.ceramic, "ceramic_coating", "Ceramic Coating", "Salutan Seramik", "陶瓷镀膜", 53000, 210),
-    ],
+    services: [SERVICES.wash, SERVICES.sealant, SERVICES.basicPolish, SERVICES.finePolish, SERVICES.ceramic],
     addOnRules: {
       requires: [
         { serviceId: SERVICE.sealant, anyOf: [SERVICE.wash] },
@@ -127,6 +138,8 @@ export function optionsBody(over: Record<string, unknown> = {}) {
     },
     tierDiscountPct: 5,
     terms: { version: 3, acceptedAt: null },
+    branch: BRANCHES.branches[0],
+    lastBranchId: null as string | null,
     ...over,
   };
 }
@@ -149,6 +162,9 @@ export function availabilityBody(over: Record<string, unknown> = {}) {
     estimatedTotalSen: 99750,
     depositSen: 10000,
     holdMinutes: 15,
+    cutoffHours: 24,
+    // 24 hours after the clock's 08:00, so every start this day is inside the cut-off
+    changeViaBranchBefore: myt("2026-12-13", "08:00"),
     ...over,
   };
 }

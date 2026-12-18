@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, useId } from "react";
 import {
   Button,
   Checkbox,
@@ -104,7 +105,80 @@ export function BranchPicker({
   );
 }
 
+type PickerService = Pick<BookableService, "id" | "code" | "name" | "priceSen" | "durationMin" | "isAddOn">;
+
 export function ServicePicker({
+  services,
+  value,
+  onChange,
+}: {
+  services: PickerService[];
+  value: string[];
+  onChange: (codes: string[]) => void;
+}) {
+  const t = useTranslations("club.booking");
+  return (
+    <CheckboxGroup aria-label={t("services")} value={value} onChange={onChange} className="flex flex-col gap-2">
+      {services.map((s) => (
+        <ServiceChoice key={s.id} service={s} />
+      ))}
+    </CheckboxGroup>
+  );
+}
+
+function ServiceChoice({ service: s }: { service: PickerService }) {
+  const t = useTranslations("club.booking");
+  const locale = useLocale();
+  const duration = useDuration();
+  return (
+    <Checkbox value={s.code} className={choiceCard}>
+      <div className="flex w-full items-start justify-between gap-3">
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Label className="font-semibold break-words">{localName(s.name, locale)}</Label>
+        </Checkbox.Content>
+        <span className="wg-display shrink-0 font-semibold tabular-nums">{formatRm(s.priceSen, locale)}</span>
+      </div>
+      <Description className="flex items-center gap-2 ps-7">
+        {duration(s.durationMin)}
+        {s.isAddOn && (
+          <Chip size="sm" variant="soft">
+            {t("addOn")}
+          </Chip>
+        )}
+      </Description>
+    </Checkbox>
+  );
+}
+
+type AddOnSet = { goesWith: BookableService[]; addOns: BookableService[] };
+type ServiceGroup = { group: BookableService["group"]; rows: { service: BookableService; addOns: AddOnSet[] }[] };
+
+// the server's groups in the order it lists them; an Add-on sits after the last Service it goes with
+export function serviceGroups(services: BookableService[]): ServiceGroup[] {
+  const bases = services.filter((s) => !s.isAddOn || !s.goesWith.some((id) => isBase(services, id)));
+  const sets = new Map<string, AddOnSet>();
+  for (const addOn of services.filter((s) => !bases.includes(s))) {
+    const goesWith = bases.filter((b) => addOn.goesWith.includes(b.id));
+    const key = goesWith.map((b) => b.id).join();
+    const set = sets.get(key) ?? { goesWith, addOns: [] };
+    set.addOns.push(addOn);
+    sets.set(key, set);
+  }
+  const groups: ServiceGroup[] = [];
+  for (const service of bases) {
+    let group = groups.find((g) => g.group === service.group);
+    if (!group) groups.push((group = { group: service.group, rows: [] }));
+    group.rows.push({ service, addOns: [...sets.values()].filter((set) => set.goesWith.at(-1) === service) });
+  }
+  return groups;
+}
+
+const isBase = (services: BookableService[], id: string) => services.some((s) => s.id === id && !s.isAddOn);
+
+export function GroupedServicePicker({
   services,
   value,
   onChange,
@@ -115,29 +189,37 @@ export function ServicePicker({
 }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
-  const duration = useDuration();
+  const id = useId();
+  const either = (list: BookableService[]) =>
+    new Intl.ListFormat(intlLocale(locale), { type: "disjunction" }).format(list.map((s) => localName(s.name, locale)));
   return (
-    <CheckboxGroup aria-label={t("services")} value={value} onChange={onChange} className="flex flex-col gap-2">
-      {services.map((s) => (
-        <Checkbox key={s.id} value={s.code} className={choiceCard}>
-          <div className="flex w-full items-start justify-between gap-3">
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label className="font-semibold break-words">{localName(s.name, locale)}</Label>
-            </Checkbox.Content>
-            <span className="wg-display shrink-0 font-semibold tabular-nums">{formatRm(s.priceSen, locale)}</span>
-          </div>
-          <Description className="flex items-center gap-2 ps-7">
-            {duration(s.durationMin)}
-            {s.isAddOn && (
-              <Chip size="sm" variant="soft">
-                {t("addOn")}
-              </Chip>
-            )}
-          </Description>
-        </Checkbox>
+    <CheckboxGroup aria-label={t("services")} value={value} onChange={onChange} className="flex flex-col gap-5">
+      {serviceGroups(services).map(({ group, rows }) => (
+        <div key={group} role="group" aria-labelledby={`${id}-${group}`} className="flex flex-col gap-2">
+          <h3 id={`${id}-${group}`} className="text-sm font-semibold text-muted">
+            {t(`groups.${group}`)}
+          </h3>
+          {rows.map(({ service, addOns }) => (
+            <Fragment key={service.id}>
+              <ServiceChoice service={service} />
+              {addOns.map((set) => (
+                <div
+                  key={set.addOns[0]!.id}
+                  role="group"
+                  aria-labelledby={`${id}-${set.addOns[0]!.id}`}
+                  className="ms-3 flex flex-col gap-2 border-s-2 border-separator ps-3"
+                >
+                  <p id={`${id}-${set.addOns[0]!.id}`} className="text-xs text-muted">
+                    {t("addOnsFor", { services: either(set.goesWith) })}
+                  </p>
+                  {set.addOns.map((s) => (
+                    <ServiceChoice key={s.id} service={s} />
+                  ))}
+                </div>
+              ))}
+            </Fragment>
+          ))}
+        </div>
       ))}
     </CheckboxGroup>
   );

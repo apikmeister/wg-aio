@@ -378,7 +378,19 @@
         "add-on-rule": "这些服务不能这样搭配。",
         "terms-not-accepted": "请先接受当前的预约条款。",
         "not-found": "找不到该车辆或分店。"
-      }
+      },
+      "change": "更改",
+      "addOnsFor": "{services}的附加项目",
+      "insideCutoff": "距离到店不足 {hours} 小时。预约后如需更改，须通过分店办理。",
+      "groups": {
+        "wash": "洗车",
+        "polish_coating": "抛光与镀膜",
+        "glass_lights": "玻璃与车灯",
+        "interior": "内饰",
+        "film": "贴膜",
+        "other": "其他"
+      },
+      "changePart": "更改{part}"
     },
     "pay": {
       "deposit": "支付订金",

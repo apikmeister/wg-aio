@@ -377,7 +377,19 @@
         "add-on-rule": "That mix of Services doesn't work together.",
         "terms-not-accepted": "Accept the current Booking Terms to book.",
         "not-found": "We couldn't find that car or Branch."
-      }
+      },
+      "change": "Change",
+      "addOnsFor": "Add-ons for {services}",
+      "insideCutoff": "This visit is less than {hours} hours away. Once it's booked, any change goes through the Branch.",
+      "groups": {
+        "wash": "Wash",
+        "polish_coating": "Polish & coating",
+        "glass_lights": "Glass & lights",
+        "interior": "Interior",
+        "film": "Film",
+        "other": "Other"
+      },
+      "changePart": "Change {part}"
     },
     "pay": {
       "deposit": "Pay the Deposit",

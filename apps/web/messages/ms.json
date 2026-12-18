@@ -378,7 +378,19 @@
         "add-on-rule": "Gabungan Servis itu tidak boleh digunakan bersama.",
         "terms-not-accepted": "Terima Terma Tempahan semasa untuk menempah.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
-      }
+      },
+      "change": "Tukar",
+      "addOnsFor": "Tambahan untuk {services}",
+      "insideCutoff": "Lawatan ini kurang daripada {hours} jam lagi. Selepas ditempah, sebarang perubahan perlu melalui Cawangan.",
+      "groups": {
+        "wash": "Cucian",
+        "polish_coating": "Pengilatan & salutan",
+        "glass_lights": "Cermin & lampu",
+        "interior": "Dalaman",
+        "film": "Filem",
+        "other": "Lain-lain"
+      },
+      "changePart": "Tukar {part}"
     },
     "pay": {
       "deposit": "Bayar Deposit",

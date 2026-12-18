@@ -10,7 +10,9 @@ import {
   CHERAS,
   CIVIC,
   CLOCK,
+  KOTA_DAMANSARA,
   SERVICE,
+  SERVICES,
   VEHICLES,
   availabilityBody,
   bookingBody,
@@ -35,8 +37,14 @@ afterAll(async () => {
   await backend.close();
 });
 
-const options = (over: Record<string, unknown> = {}) =>
-  backend.on("GET /api/club/booking/options", { status: 200, body: optionsBody(over) });
+// asked without a Branch, the server answers for the last-used one, or a 400 before any visit
+const options = (over: Record<string, unknown> = {}, last: Record<string, unknown> | null = null) =>
+  backend.on("GET /api/club/booking/options", (call) => {
+    if (call.query.get("branchId")) return { status: 200, body: optionsBody(over) };
+    if (last) return { status: 200, body: optionsBody({ ...over, ...last }) };
+    return problemReply("validation", 400, { errors: [{ path: "branchId", message: "Pick a Branch" }] });
+  });
+const optionCalls = () => backend.callsTo("GET /api/club/booking/options").map((c) => c.query.get("branchId"));
 const availability = (over: Record<string, unknown> = {}) =>
   backend.on("GET /api/club/booking/availability", { status: 200, body: availabilityBody(over) });
 
@@ -80,15 +88,172 @@ describe("New Booking", () => {
     expect(backend.callsTo("GET /api/club/booking/options")).toHaveLength(0);
 
     fireEvent.click(await screen.findByRole("radio", { name: /Honda Civic FE/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /Cheras/ }));
 
     const services = await screen.findByRole("group", { name: "Services" });
     expect(within(services).getAllByRole("checkbox")).toHaveLength(5);
     expect(within(services).getByText("RM 520.00")).toBeTruthy();
     expect(screen.getByText("Your Honda Civic FE is Medium. Every price here is for that size.")).toBeTruthy();
-    const [call] = backend.callsTo("GET /api/club/booking/options");
+    const call = backend.callsTo("GET /api/club/booking/options").at(-1);
     expect(call?.query.get("branchId")).toBe(CHERAS);
     expect(call?.query.get("vehicleId")).toBe(CIVIC);
+  });
+
+  it("pre-selects the Branch the Member last used, from the server", async () => {
+    const kd = BRANCHES.branches[1]!;
+    options({}, { branchId: KOTA_DAMANSARA, branch: kd, lastBranchId: KOTA_DAMANSARA });
+    renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
+
+    // a placeholder while the server looks, then the Branch it found
+    await screen.findByRole("button", { name: "Change Branch" });
+    expect(within(screen.getByRole("region", { name: "Branch" })).getByText("Kota Damansara")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Branch" })).toBeNull();
+    expect(await screen.findByRole("group", { name: "Services" })).toBeTruthy();
+    // the one call that found the Branch also brought its Services
+    expect(optionCalls()).toEqual([null]);
+
+    await tick("Fine Polish");
+    await waitFor(() =>
+      expect(backend.callsTo("GET /api/club/booking/availability").at(-1)?.query.get("branchId")).toBe(KOTA_DAMANSARA),
+    );
+  });
+
+  it("lets the Member pick the Branch when there's no last one, without calling it a problem", async () => {
+    renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
+    await waitFor(() => expect(optionCalls()).toEqual([null]));
+    const branches = await screen.findByRole("radiogroup", { name: "Branch" });
+    expect(
+      within(branches)
+        .getAllByRole("radio")
+        .some((r) => (r as HTMLInputElement).checked),
+    ).toBe(false);
+    expect(screen.getByText("Pick a car and a Branch to see the Services and prices.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/Something went wrong|isn't valid|Check/)).toBeNull();
+
+    fireEvent.click(within(branches).getByRole("radio", { name: /Cheras/ }));
+    expect(await screen.findByRole("group", { name: "Services" })).toBeTruthy();
+    expect(optionCalls()).toEqual([null, CHERAS]);
+  });
+
+  it("follows the Branch the hand-off names over the last-used one", async () => {
+    options({}, { branchId: KOTA_DAMANSARA, lastBranchId: KOTA_DAMANSARA });
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    expect(await screen.findByRole("group", { name: "Services" })).toBeTruthy();
+    expect(optionCalls()).toEqual([CHERAS]);
+  });
+
+  it("groups the Services, with each Add-on tucked under the Services it goes with", async () => {
+    // the server's own order, Add-ons first
+    const { wash, sealant, basicPolish, finePolish, ceramic } = SERVICES;
+    options({ services: [sealant, ceramic, basicPolish, wash, finePolish] });
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    const services = await screen.findByRole("group", { name: "Services" });
+    const names = (el: HTMLElement) =>
+      within(el)
+        .getAllByRole("checkbox")
+        .map((c) => c.getAttribute("value"));
+
+    const polish = within(services).getByRole("group", { name: "Polish & coating" });
+    expect(names(polish)).toEqual(["basic_polish", "fine_polish", "ceramic_coating"]);
+    const polishAddOns = within(polish).getByRole("group", { name: "Add-ons for Basic Polish or Fine Polish" });
+    expect(names(polishAddOns)).toEqual(["ceramic_coating"]);
+
+    const washes = within(services).getByRole("group", { name: "Wash" });
+    expect(names(washes)).toEqual(["premium_car_wash", "hydro_sealant"]);
+    expect(names(within(washes).getByRole("group", { name: "Add-ons for Premium Car Wash" }))).toEqual([
+      "hydro_sealant",
+    ]);
+    // groups in the order the server first lists them
+    expect(polish.compareDocumentPosition(washes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("collapses each finished section to one line with Change", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+
+    // the car and Branch from the link are already done
+    const car = await screen.findByRole("region", { name: "Car" });
+    expect(within(car).getByText("Honda Civic FE")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Car" })).toBeNull();
+    const branch = screen.getByRole("region", { name: "Branch" });
+    expect(within(branch).getByText("Cheras")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Branch" })).toBeNull();
+
+    // Services stay open until a time is picked, then both fold away
+    await tick("Fine Polish");
+    await tick("Ceramic Coating");
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    const services = screen.getByRole("region", { name: "Services" });
+    expect(within(services).getByText("Fine Polish and Ceramic Coating")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "Fine Polish" })).toBeNull();
+    const time = screen.getByRole("region", { name: "Start time" });
+    expect(within(time).getByText("Sat 12 Dec")).toBeTruthy();
+    expect(within(time).getByText("Drop off 10:00 · Ready around 20:30")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Start time" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Day" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Total" })).toBeTruthy();
+
+    // Change opens one section again, keeping what was picked
+    fireEvent.click(within(services).getByRole("button", { name: /Change/ }));
+    expect((service("Fine Polish") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("region", { name: "Start time" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Start time" })).toBeNull();
+
+    fireEvent.click(within(screen.getByRole("region", { name: "Car" })).getByRole("button", { name: /Change/ }));
+    const cars = screen.getByRole("radiogroup", { name: "Car" });
+    expect((within(cars).getByRole("radio", { name: /Honda Civic FE/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(cars).getByRole("radio", { name: /BMW X5/ }));
+    expect(within(await screen.findByRole("region", { name: "Car" })).getByText("BMW X5")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Car" })).toBeNull();
+  });
+
+  it("moves focus to Change when a tap folds a section, so it isn't lost", async () => {
+    renderInApp(<NewBooking search={{}} />);
+    fireEvent.click(await screen.findByRole("radio", { name: /Honda Civic FE/ }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change Car" })));
+  });
+
+  it("leaves a section open while the Member picks with the keys, as arrows pick as they move", async () => {
+    renderInApp(<NewBooking search={{}} />);
+    const civic = await screen.findByRole("radio", { name: /Honda Civic FE/ });
+    fireEvent.keyDown(civic, { key: "ArrowDown" });
+    fireEvent.click(civic);
+    expect(screen.getByRole("radiogroup", { name: "Car" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change Car" })).toBeNull();
+  });
+
+  it("opens the time again from its Change, and closes it once another is picked", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    const time = screen.getByRole("region", { name: "Start time" });
+    fireEvent.click(within(time).getByRole("button", { name: /Change/ }));
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Start time" })).getByRole("radio", { name: "11:00" }),
+    );
+    expect(screen.getByText("Drop off 11:00 · Ready around 21:30")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Start time" })).toBeNull();
+  });
+
+  it("says a time inside the cut-off can only be changed through the Branch, as the server sets it", async () => {
+    availability({ changeViaBranchBefore: myt("2026-12-12", "10:30"), cutoffHours: 24 });
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    const inside = "This visit is less than 24 hours away. Once it's booked, any change goes through the Branch.";
+
+    fireEvent.click(await screen.findByRole("radio", { name: "11:00" }));
+    expect(screen.queryByText(inside)).toBeNull();
+
+    fireEvent.click(within(screen.getByRole("region", { name: "Start time" })).getByRole("button", { name: /Change/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "10:00" }));
+    expect(screen.getByText(inside)).toBeTruthy();
+  });
+
+  it("says nothing about the cut-off before a time is picked", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    await screen.findByRole("radio", { name: "10:00" });
+    expect(screen.queryByText(/goes through the Branch/)).toBeNull();
   });
 
   it("won't book a held car", async () => {
@@ -226,7 +391,7 @@ describe("New Booking", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: /Honda Civic FE/ }));
     expect(within(bar).getByText("Next: pick a Branch")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /Cheras/ }));
     expect(await within(bar).findByText("Next: pick a Service")).toBeTruthy();
 
     await tick("Ceramic Coating");
