@@ -733,11 +733,12 @@ describe("the hand-off and the rest of the page", () => {
     );
   });
 
-  it("ends with each Branch's contacts, the Booking Terms and Photo credits, and the photo line", async () => {
+  it("ends with the Booking Terms, Photo credits and the photo line, without the Branches over again", async () => {
     await renderHome();
     const contact = screen.getByRole("region", { name: "Contact" });
-    expect(within(contact).getByText("Cheras")).toBeTruthy();
-    expect(within(contact).getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
+    expect(within(contact).queryByText("Cheras")).toBeNull();
+    expect(within(contact).queryByRole("link", { name: "WhatsApp" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
     expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
     expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
     expect(

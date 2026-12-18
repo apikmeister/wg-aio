@@ -79,7 +79,7 @@ export function PublicHome({
         />
         <BranchesSection branches={branches} clock={clock} />
         <Showroom listings={listings} />
-        <Contact branches={branches} />
+        <Contact />
       </main>
       {codes.length > 0 && (
         <EstimateTray

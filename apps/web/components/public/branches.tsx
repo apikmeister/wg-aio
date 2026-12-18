@@ -99,7 +99,7 @@ const mapsSearch = (address: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
 // each one a full 44 px tap target
-export function BranchLinks({ branch, className = "" }: { branch: PublicBranch; className?: string }) {
+function BranchLinks({ branch, className = "" }: { branch: PublicBranch; className?: string }) {
   const t = useTranslations("public.branches");
   const locale = useLocale();
   const button = `${buttonVariants({ variant: "secondary" })} min-h-11 flex-1`;
