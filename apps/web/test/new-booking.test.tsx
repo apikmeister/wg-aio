@@ -246,6 +246,19 @@ describe("New Booking", () => {
     expect(screen.queryByRole("button", { name: "Change Car" })).toBeNull();
   });
 
+  it.each([" ", "Enter", "Tab"])(
+    "folds a section picked with %j like a tap, and moves focus to Change",
+    async (key) => {
+      renderInApp(<NewBooking search={{}} />);
+      const civic = await screen.findByRole("radio", { name: /Honda Civic FE/ });
+      fireEvent.keyDown(civic, { key });
+      fireEvent.click(civic);
+      const change = await screen.findByRole("button", { name: "Change Car" });
+      expect(screen.queryByRole("radiogroup", { name: "Car" })).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(change));
+    },
+  );
+
   it("opens the time again from its Change, and closes it once another is picked", async () => {
     renderInApp(<NewBooking search={civicAtCheras} />);
     await tick("Fine Polish");

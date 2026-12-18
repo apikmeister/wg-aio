@@ -108,7 +108,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   // a section stays open while it's being changed; a finished one folds to a line
   const [open, setOpen] = useState<Record<Part, boolean>>({ car: false, branch: false, services: true, time: false });
   const [justDone, setJustDone] = useState<Part | null>(null);
-  // arrow keys pick as they move through a radio group, so a pick by keys leaves its section open
+  // arrow keys pick as they move through a radio group, so a pick by arrows leaves its section open
   const byKeys = useRef(false);
   const openPart = (part: Part) => setOpen((o) => ({ ...o, [part]: true }));
   const finish = (...parts: Part[]) => {
@@ -229,7 +229,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   return (
     <div
       className="contents"
-      onKeyDownCapture={() => (byKeys.current = true)}
+      onKeyDownCapture={(e) => (byKeys.current = e.key.startsWith("Arrow"))}
       onPointerDownCapture={() => (byKeys.current = false)}
     >
       <Step
