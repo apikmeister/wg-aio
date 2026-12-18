@@ -136,6 +136,30 @@ describe("New Booking", () => {
     expect(optionCalls()).toEqual([null, CHERAS]);
   });
 
+  it("shows a failure while finding the last-used Branch as a problem, with Retry", async () => {
+    backend.on("GET /api/club/booking/options", (call) =>
+      call.query.get("branchId") ? { status: 200, body: optionsBody() } : problemReply("internal", 500),
+    );
+    renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
+    const services = await screen.findByRole("region", { name: "Services" });
+    const retry = await within(services).findByRole("button", { name: "Try again" });
+    expect(within(services).queryByText("Pick a car and a Branch to see the Services and prices.")).toBeNull();
+
+    const kd = BRANCHES.branches[1]!;
+    options({}, { branchId: KOTA_DAMANSARA, branch: kd, lastBranchId: KOTA_DAMANSARA });
+    fireEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "Change Branch" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Branch" })).getByText("Kota Damansara")).toBeTruthy();
+  });
+
+  it("reads a refusal about something other than the Branch as a problem, not as no Branch yet", async () => {
+    backend.on("GET /api/club/booking/options", problemReply("validation", 400, { errors: [{ path: "vehicleId" }] }));
+    renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
+    const services = await screen.findByRole("region", { name: "Services" });
+    expect(await within(services).findByText("Check the highlighted details.")).toBeTruthy();
+    expect(within(services).queryByText("Pick a car and a Branch to see the Services and prices.")).toBeNull();
+  });
+
   it("follows the Branch the hand-off names over the last-used one", async () => {
     options({}, { branchId: KOTA_DAMANSARA, lastBranchId: KOTA_DAMANSARA });
     renderInApp(<NewBooking search={civicAtCheras} />);

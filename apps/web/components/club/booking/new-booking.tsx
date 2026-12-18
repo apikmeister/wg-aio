@@ -22,7 +22,7 @@ import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { VehicleLine } from "@/components/vehicle-line";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
 import { usePublicCatalogue } from "@/lib/catalogue";
 import { DETAILING_COMPANY, HOME_KEY, isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
@@ -122,20 +122,25 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const optionsQuery = useQuery({
     queryKey: ["club", "booking-options", chosenBranch ?? "last-used", vehicleId],
     enabled: !!vehicleId,
-    ...(chosenBranch ? {} : { retry: false }),
-    queryFn: () =>
-      dataOrThrow(
-        api.GET("/api/club/booking/options", {
-          params: {
-            query: chosenBranch ? { branchId: chosenBranch, vehicleId: vehicleId! } : { vehicleId: vehicleId! },
-          },
-        }),
-      ),
+    queryFn: async () => {
+      try {
+        return await dataOrThrow(
+          api.GET("/api/club/booking/options", {
+            params: {
+              query: chosenBranch ? { branchId: chosenBranch, vehicleId: vehicleId! } : { vehicleId: vehicleId! },
+            },
+          }),
+        );
+      } catch (error) {
+        if (!chosenBranch && noBranchYet(error)) return null;
+        throw error;
+      }
+    },
   });
   const lastUsed = chosenBranch ? null : (optionsQuery.data?.lastBranchId ?? null);
   const branchId = chosenBranch ?? lastUsed;
-  const options = branchId ? optionsQuery.data : undefined;
-  const optionsError = branchId ? optionsQuery.error : null;
+  const options = (branchId && optionsQuery.data) || undefined;
+  const optionsError = optionsQuery.error;
   const picked = options ? options.services.filter((s) => codes.includes(s.code)) : [];
   const pickedIds = picked.map((s) => s.id);
   const notOffered = options ? codes.filter((c) => !options.services.some((s) => s.code === c)) : [];
@@ -276,14 +281,14 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         }
         onChange={() => openPart("services")}
       >
-        {!vehicleId || !branchId ? (
+        {optionsError ? (
+          <ScreenProblem messages="club.booking" error={optionsError} onRetry={() => void optionsQuery.refetch()} />
+        ) : !vehicleId || !branchId ? (
           findingLastUsed ? (
             <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
           ) : (
             <p className="text-sm text-muted">{t("pickCarAndBranch")}</p>
           )
-        ) : optionsError ? (
-          <ScreenProblem messages="club.booking" error={optionsError} onRetry={() => void optionsQuery.refetch()} />
         ) : !options ? (
           <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
         ) : (
@@ -406,6 +411,11 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 }
 
 type Part = "car" | "branch" | "services" | "time";
+
+// the server's answer while the Member has no Branch to fall back on
+function noBranchYet(error: unknown) {
+  return problemInfo(error).slug === "validation" && problemFields(error, ["branchId"]).length > 0;
+}
 
 // a section of the form, or once it's done, one line saying what was picked
 function Step({
