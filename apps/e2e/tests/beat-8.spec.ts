@@ -69,7 +69,9 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Pendi
   // her persona card works now; with no Tier multiplier on a car she stays Silver
   await hub.goto(`${origin("ORIGIN_ROOT")}/demo`);
   await signInMember(hub, "Tan Mei Ling");
-  await expect(hub.getByRole("region", { name: "Points" })).toContainText(
+  // her first sign-in claims the car's Points, and Home says so
+  await expect(hub.getByRole("region", { name: "Your 1,688 Points are here" })).toBeVisible();
+  await expect(hub.getByRole("region", { name: "Points", exact: true })).toContainText(
     /1,688 Points pending, available Sat,? 26 Dec 2026/,
   );
   await hub.goto(`${origin("ORIGIN_CLUB")}/tier`);
