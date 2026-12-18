@@ -4,7 +4,7 @@ import { useId } from "react";
 import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import {
@@ -20,7 +20,7 @@ import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { HOME_KEY, NOTIFICATIONS_KEY, TIER_KEY, isOwned, localName, useClubHome, vehicleName } from "@/lib/club";
+import { TIER_KEY, isOwned, localName, useClubHome, useReadNotification, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDate } from "@/lib/format";
@@ -94,15 +94,7 @@ function ClaimMoment({ claim }: { claim: NonNullable<ClubHome["claim"]> }) {
   const t = useTranslations("club.home");
   const locale = useLocale();
   const id = useId();
-  const queryClient = useQueryClient();
-  const read = useMutation({
-    mutationFn: () =>
-      dataOrThrow(api.POST("/api/club/notifications/{id}/read", { params: { path: { id: claim.notificationId } } })),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
-      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-    },
-  });
+  const read = useReadNotification();
   return (
     <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>
       <h2 id={id} className="wg-display text-2xl font-bold">
@@ -111,7 +103,7 @@ function ClaimMoment({ claim }: { claim: NonNullable<ClubHome["claim"]> }) {
       <p className="text-sm">{t("claimBody")}</p>
       <Link
         href="/rewards"
-        onClick={() => read.mutate()}
+        onClick={() => read.mutate(claim.notificationId)}
         className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}
       >
         {t("claimLink")}

@@ -10,7 +10,7 @@ import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { NOTIFICATIONS_KEY } from "@/lib/club";
+import { NOTIFICATIONS_KEY, useReadNotification } from "@/lib/club";
 import type { ClubNotification, NotificationPage } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
@@ -49,11 +49,7 @@ export function NotificationsScreen() {
   );
   const refresh = () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
 
-  const readOne = useMutation({
-    mutationFn: (id: string) =>
-      dataOrThrow(api.POST("/api/club/notifications/{id}/read", { params: { path: { id } } })),
-    onSuccess: refresh,
-  });
+  const readOne = useReadNotification();
   const readAll = useMutation({
     mutationFn: () => dataOrThrow(api.POST("/api/club/notifications/read-all")),
     onSuccess: refresh,

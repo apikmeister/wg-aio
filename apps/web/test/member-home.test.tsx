@@ -3,8 +3,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
+import { NotificationsScreen } from "@/components/club/notifications";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { NEXT_VISIT, NOTE, VEHICLES, X5, homeBody, overdueCare, tierBody } from "./support/club";
+import { NEXT_VISIT, NOTE, VEHICLES, X5, homeBody, notificationsBody, overdueCare, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -144,6 +145,29 @@ describe("the Member home", () => {
     );
     await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
     expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+  });
+
+  it("puts the claim away when its notification is read from the Notifications page", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody() });
+    backend.on("POST /api/club/notifications/{id}/read", () => {
+      home();
+      return { status: 204 };
+    });
+    renderInApp(
+      <>
+        <MemberHome />
+        <NotificationsScreen />
+      </>,
+    );
+    await screen.findByRole("region", { name: "Your 350 Points are here" });
+    const rows = within(await screen.findByRole("list", { name: "Notifications" })).getAllByRole("listitem");
+    fireEvent.click(within(rows[1]!).getByRole("button", { name: "Mark as read" }));
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")[0]?.path).toBe(
+      `/api/club/notifications/${NOTE.points}/read`,
+    );
   });
 
   it("has no claim card without a claim", async () => {
