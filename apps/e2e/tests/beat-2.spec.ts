@@ -45,12 +45,16 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   await expect(total).toContainText(/RM\s100\.00/);
   await expect(ahmad.getByText(/RM\s(1\.00|0\.01|0\.00)/)).toHaveCount(0);
 
-  // partway through he switches to Bahasa Melayu; it's saved to his Login and the cookie follows
+  // partway through he switches to Bahasa Melayu on his Profile; it's saved to his Login and the cookie follows
+  const booking = ahmad.url();
+  await ahmad.getByRole("banner").getByRole("link", { name: "Profile" }).click();
   const saved = ahmad.waitForResponse(
     (r) => r.url().endsWith("/api/club/profile/preferences") && r.request().method() === "PUT",
   );
-  await ahmad.getByRole("radio", { name: "Bahasa Melayu" }).click();
+  await ahmad.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
   expect((await saved).status()).toBe(200);
+  await expect(ahmad.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+  await ahmad.goto(booking);
   await expect(ahmad.getByRole("heading", { level: 1, name: "Tempahan Baharu" })).toBeVisible();
   const cookies = await ahmad.context().cookies(origin("ORIGIN_CLUB"));
   expect(cookies.find((c) => c.name === "__Host-wg_lang")?.value).toBe("ms");

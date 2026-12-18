@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { PasswordChange, Preferences } from "@/components/profile/forms";
 import { Sessions } from "@/components/profile/sessions";
+import { SignOutButton } from "@/components/sign-out-button";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { CLUB_PROFILE_KEY } from "@/lib/club";
@@ -45,6 +46,9 @@ function Loaded({ profile }: { profile: ClubProfile }) {
       <EmailChange profile={profile} />
       <PasswordChange site="club" hasPassword={profile.hasPassword} profileKey={CLUB_PROFILE_KEY} />
       <Sessions site="club" sessions={profile.sessions} profileKey={CLUB_PROFILE_KEY} />
+      <div className="self-start">
+        <SignOutButton site="club" />
+      </div>
     </>
   );
 }

@@ -360,6 +360,13 @@ describe("one Quotation", () => {
     expect(backend.callsTo("GET /api/club/quotations/{id}")[0]?.path).toBe(`/api/club/quotations/${QUOTATION}`);
   });
 
+  it("leads back to all Quotations with a tap target at least 44 px tall", async () => {
+    renderInApp(<QuotationDetail id={REQUEST} />);
+    const back = await screen.findByRole("link", { name: /All Quotations/ });
+    expect(back.getAttribute("href")).toBe("/quotes");
+    expect(back.className).toMatch(/\bmin-h-11\b/);
+  });
+
   it("accepts at a start the server offers, holds the Film Bay and goes to the payment page", async () => {
     backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quotationBookingBody() });
     renderInApp(<QuotationDetail id={REQUEST} />);

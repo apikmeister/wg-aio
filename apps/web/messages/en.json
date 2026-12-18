@@ -229,10 +229,10 @@
       "quotations": "Quotations",
       "backToGarage": "Back to Garage",
       "rewards": "Rewards",
-      "backToRewards": "Back to Rewards"
-    },
-    "prefs": {
-      "failed": "That setting didn't save. Try again."
+      "backToRewards": "Back to Rewards",
+      "backToQuotations": "Back to Quotations",
+      "backToVehicle": "Back to your Vehicle",
+      "profile": "Profile"
     },
     "tiers": {
       "silver": "Silver",
@@ -266,7 +266,6 @@
       "momentBody": "Your Qualifying Points took you from {from} to {to}.",
       "momentLink": "See your new benefits",
       "getRewards": "Spend on Rewards",
-      "profile": "Profile",
       "referralTitle": "Referrals",
       "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
       "referralLink": "Share your code"
@@ -1587,6 +1586,7 @@
       "lead": "Every browser signed in to WG Admin as you.",
       "this": "This session",
       "unknownDevice": "Unknown device",
+      "device": "{browser} on {os}",
       "signedInAt": "Signed in {time}",
       "lastActive": "Last active {time}",
       "end": "End session",

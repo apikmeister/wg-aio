@@ -165,7 +165,7 @@ function Row({
   );
 }
 
-// on Member Home: the count across every unread message, not just one page
+// in the header: the count across every unread message, not just one page
 export function Bell() {
   const t = useTranslations("club.notifications");
   const locale = useLocale();

@@ -7,14 +7,18 @@ import { MemberHome } from "@/components/club/home";
 import { ClubBackLink } from "@/components/club/nav";
 import { VehicleDetailScreen } from "@/components/club/vehicle-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { HELD, HELD_VEHICLE, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
+import { HELD, HELD_VEHICLE, JOB, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 const at = { path: "/garage" };
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => at.path }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => at.path,
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -62,6 +66,20 @@ describe("a Vehicle's page", () => {
     expect(within(jobs[1]!).getByText("Full PPF, Ceramic Coating")).toBeTruthy();
     expect(within(jobs[1]!).getByText("Collected")).toBeTruthy();
     expect(within(jobs[1]!).getByText("JX5A1B")).toBeTruthy();
+  });
+
+  it("opens each Job in the history, the whole row being the link", async () => {
+    detail(vehicleDetailBody());
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const history = await screen.findByRole("region", { name: "Job history" });
+    const [now, past] = within(history).getAllByRole("listitem");
+    const open = within(past!).getByRole("link", { name: "Full PPF, Ceramic Coating" });
+    expect(open.getAttribute("href")).toBe(`/jobs/${JOB.collected}`);
+    expect(open.className).toMatch(/after:inset-0/);
+    expect(past!.className).toMatch(/\brelative\b/);
+    expect(within(now!).getByRole("link", { name: "Premium Car Wash" }).getAttribute("href")).toBe(
+      `/jobs/${JOB.inProgress}`,
+    );
   });
 
   it("says when Care Reminders are paused", async () => {
@@ -140,6 +158,23 @@ describe("getting to adding a Vehicle", () => {
     const list = await screen.findByRole("list");
     expect(within(list).getByRole("link", { name: "BMW X5" }).getAttribute("href")).toBe(`/garage/${X5}`);
     expect(within(list).getByRole("link", { name: "BKT 4410" }).getAttribute("href")).toBe(`/garage/${HELD_VEHICLE}`);
+  });
+
+  it("opens a Vehicle from anywhere on its card, with the Book button still on top", async () => {
+    backend.on("GET /api/club/vehicles", { status: 200, body: { vehicles: VEHICLES } });
+    renderInApp(<GarageScreen />);
+    const [x5, held] = within(await screen.findByRole("list"))
+      .getAllByRole("listitem")
+      .slice(1);
+
+    expect(x5!.className).toMatch(/\brelative\b/);
+    expect(within(x5!).getByRole("link", { name: "BMW X5" }).className).toMatch(/after:inset-0/);
+    const book = within(x5!).getByRole("link", { name: "Book BMW X5" });
+    expect(book.getAttribute("href")).toBe(`/book?vehicle=${X5}`);
+    expect(book.className).toMatch(/\brelative\b/);
+
+    expect(held!.className).toMatch(/\brelative\b/);
+    expect(within(held!).getByRole("link", { name: "BKT 4410" }).className).toMatch(/after:inset-0/);
   });
 
   it("is offered on the home page when the Garage is empty", async () => {

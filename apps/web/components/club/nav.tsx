@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Bell } from "@/components/club/notifications";
+import { Wordmark } from "@/components/wordmark";
+import { isUuid } from "@/lib/uuid";
 
 const LINKS = [
   { href: "/", label: "home" },
@@ -26,21 +30,65 @@ const isCurrent = (path: string, href: string) =>
 
 const BACK_HOME = ["/points", "/tier", "/notifications", "/referral", "/profile"];
 
-// back to the Garage or the parent tab, else Home
-const backFrom = (path: string) =>
-  path.startsWith("/garage/")
-    ? ({ href: "/garage", label: "backToGarage" } as const)
-    : (PARENT_TAB[path] ??
-      (inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)
-        ? ({ href: "/", label: "back" } as const)
-        : null));
+type Back = {
+  href: string;
+  label: "back" | "backToGarage" | "backToRewards" | "backToQuotations" | "backToVehicle";
+};
+
+// up to the page above, else Home
+function backFrom(path: string, vehicle: string | null): Back | null {
+  if (path === "/book" && vehicle && isUuid(vehicle)) return { href: `/garage/${vehicle}`, label: "backToVehicle" };
+  if (path === "/quotes/new") return { href: "/quotes", label: "backToQuotations" };
+  if (path.startsWith("/garage/")) return { href: "/garage", label: "backToGarage" };
+  const tab = PARENT_TAB[path];
+  if (tab) return tab;
+  if (inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)) return { href: "/", label: "back" };
+  return null;
+}
+
+// the same on every page; theme and language live on the Profile
+export function ClubHeader() {
+  const t = useTranslations();
+  const path = usePathname();
+  return (
+    <header className="flex flex-col gap-2 px-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <Wordmark name={t("app.club")} />
+        <div className="flex shrink-0 items-center gap-1">
+          <Bell />
+          <Link
+            href="/profile"
+            aria-label={t("club.nav.profile")}
+            aria-current={path === "/profile" ? "page" : undefined}
+            className={buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })}
+          >
+            <PersonIcon />
+          </Link>
+        </div>
+      </div>
+      <ClubBackLink />
+    </header>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </svg>
+  );
+}
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
-  const back = backFrom(usePathname());
+  const back = backFrom(usePathname(), useSearchParams().get("vehicle"));
   if (!back) return null;
   return (
-    <Link href={back.href} className="text-sm font-semibold underline-offset-4 hover:underline">
+    <Link
+      href={back.href}
+      className="inline-flex min-h-11 items-center self-start text-sm font-semibold underline-offset-4 hover:underline"
+    >
       ← {t(back.label)}
     </Link>
   );

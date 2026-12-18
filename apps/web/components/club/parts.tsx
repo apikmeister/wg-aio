@@ -23,6 +23,10 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export const heroCard = "flex flex-col gap-3 rounded-[var(--radius)] bg-surface p-5 text-surface-foreground";
 export const panelCard = "flex flex-col gap-2 rounded-[var(--radius)] bg-surface p-4";
 
+// the link's tap area covers its card, so the card needs "relative"
+export const coverLink =
+  "underline-offset-4 outline-none hover:underline after:absolute after:inset-0 after:rounded-[var(--radius)] focus-visible:after:ring-2 focus-visible:after:ring-focus";
+
 export const dividedList =
   "flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface";
 

@@ -7,10 +7,8 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { Bell } from "@/components/club/notifications";
 import { ExpiryLine, Section, TierProgress, heroCard } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
-import { SignOutButton } from "@/components/sign-out-button";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -29,19 +27,7 @@ export function MemberHome() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="wg-display min-w-0 text-2xl font-bold">{t("welcome")}</h1>
-        <div className="flex shrink-0 items-center gap-1">
-          <Bell />
-          <Link
-            href="/profile"
-            aria-label={t("profile")}
-            className={buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })}
-          >
-            <PersonIcon />
-          </Link>
-        </div>
-      </div>
+      <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
       <TierMoment />
       <PointsCard home={home.data} />
       <NextVisitCard visit={home.data.nextVisit} />
@@ -49,9 +35,6 @@ export function MemberHome() {
         <GarageList vehicles={home.data.vehicles} />
       </Section>
       <ReferralCard />
-      <div className="self-start">
-        <SignOutButton site="club" />
-      </div>
     </>
   );
 }
@@ -66,15 +49,6 @@ function ReferralCard() {
         {t("referralLink")}
       </Link>
     </div>
-  );
-}
-
-function PersonIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0 1 16 0" />
-    </svg>
   );
 }
 

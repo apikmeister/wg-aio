@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
-import { MemberPrefs } from "@/components/club/prefs";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { ME, NEXT_VISIT, VEHICLES, X5, homeBody, notificationsBody, tierBody } from "./support/club";
+import { NEXT_VISIT, VEHICLES, X5, homeBody, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -169,42 +168,12 @@ describe("the Member home", () => {
     expect(await screen.findByRole("region", { name: "Points" })).toBeTruthy();
   });
 
-  it("has a bell with the server's unread count that opens the Notifications page", async () => {
-    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 7 }) });
+  it("leads to the Referral page, leaving the bell, Profile and Sign out to the header and Profile", async () => {
     renderInApp(<MemberHome />);
-    const bell = await screen.findByRole("link", { name: "Notifications, 7 unread" });
-    expect(bell.getAttribute("href")).toBe("/notifications");
-    expect(bell.textContent).toContain("7");
-    expect(backend.callsTo("GET /api/club/notifications")[0]?.query.get("limit")).toBe("1");
-  });
-
-  it("reads out a large unread count the way the reader writes numbers", async () => {
-    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 1234 }) });
-    renderInApp(<MemberHome />);
-    expect(await screen.findByRole("link", { name: "Notifications, 1,234 unread" })).toBeTruthy();
-  });
-
-  it("has a plain bell once everything is read, or if the count doesn't load", async () => {
-    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody({ unread: 0 }) });
-    renderInApp(<MemberHome />);
-    await waitFor(() => expect(backend.callsTo("GET /api/club/notifications")).toHaveLength(1));
-    const bell = await screen.findByRole("link", { name: "Notifications" });
-    expect(bell.getAttribute("href")).toBe("/notifications");
-
-    backend.on("GET /api/club/notifications", problemReply("internal", 500));
-    renderInApp(<MemberHome />, "ms");
-    expect(await screen.findByRole("link", { name: "Pemberitahuan" })).toBeTruthy();
-  });
-
-  it("leads to the Profile and the Referral page", async () => {
-    renderInApp(<MemberHome />);
-    expect((await screen.findByRole("link", { name: "Profile" })).getAttribute("href")).toBe("/profile");
-    expect(screen.getByRole("link", { name: "Share your code" }).getAttribute("href")).toBe("/referral");
-  });
-
-  it("has a sign-out button", async () => {
-    renderInApp(<MemberHome />);
-    expect(await screen.findByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Share your code" })).getAttribute("href")).toBe("/referral");
+    expect(screen.queryByRole("link", { name: /^Notifications/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Profile" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
   it("shows the problem in the Member's language with its trace id and a retry", async () => {
@@ -233,57 +202,5 @@ describe("the Garage page", () => {
     renderInApp(<GarageScreen />);
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-  });
-});
-
-describe("the language and theme switches", () => {
-  const cookieWrites = () => {
-    const spy = vi.spyOn(Document.prototype, "cookie", "set");
-    return () => spy.mock.calls.map(([c]) => String(c).split(";")[0]);
-  };
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.documentElement.className = "";
-  });
-
-  it("saves the language to the Login, then sets the cookie and repaints in it", async () => {
-    backend.on("PUT /api/club/profile/preferences", { status: 200, body: { ...ME, uiLanguage: "ms" } });
-    const writes = cookieWrites();
-    renderInApp(<MemberPrefs />);
-    const group = screen.getByRole("radiogroup", { name: "Language" });
-    expect(within(group).getByRole("radio", { name: "English" }).getAttribute("aria-checked")).toBe("true");
-
-    fireEvent.click(within(group).getByRole("radio", { name: "Bahasa Melayu" }));
-
-    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
-    expect(backend.callsTo("PUT /api/club/profile/preferences").map((c) => c.body)).toEqual([{ uiLanguage: "ms" }]);
-    expect(backend.callsTo("PUT /api/club/profile/preferences")[0]?.headers["x-requested-with"]).toBe("wg-web");
-    expect(writes()).toContain("__Host-wg_lang=ms");
-  });
-
-  it("saves the theme to the Login, then paints it and sets the cookie", async () => {
-    backend.on("PUT /api/club/profile/preferences", { status: 200, body: { ...ME, theme: "dark" } });
-    const writes = cookieWrites();
-    renderInApp(<MemberPrefs />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark mode" }));
-
-    await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
-    expect(backend.callsTo("PUT /api/club/profile/preferences").map((c) => c.body)).toEqual([{ theme: "dark" }]);
-    expect(writes()).toContain("__Host-wg_theme=dark");
-    expect(screen.getByRole("button", { name: "Switch to light mode" })).toBeTruthy();
-  });
-
-  it("leaves the cookies alone and says so when the save fails", async () => {
-    backend.on("PUT /api/club/profile/preferences", problemReply("internal", 500));
-    const writes = cookieWrites();
-    renderInApp(<MemberPrefs />);
-
-    fireEvent.click(screen.getByRole("radio", { name: "中文" }));
-
-    expect(await screen.findByText("That setting didn't save. Try again.")).toBeTruthy();
-    expect(writes()).toEqual([]);
-    expect(router.refresh).not.toHaveBeenCalled();
   });
 });

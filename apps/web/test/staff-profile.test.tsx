@@ -94,7 +94,7 @@ describe("the Staff Profile", () => {
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     expect(within(rows[0]!).getByText("This session")).toBeTruthy();
-    expect(within(rows[0]!).getByText(PHONE_UA)).toBeTruthy();
+    expect(within(rows[0]!).getByText("Safari on iPhone")).toBeTruthy();
     expect(within(rows[1]!).queryByText("This session")).toBeNull();
     expect(within(rows[1]!).getByText(/Last active .*6 Dec 2026.*17:45/)).toBeTruthy();
     expect(within(rows[2]!).getByText("Unknown device")).toBeTruthy();

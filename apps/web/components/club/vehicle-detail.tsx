@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { HeldNotice, Section, VehicleFacts } from "@/components/club/parts";
+import { HeldNotice, Section, VehicleFacts, coverLink } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -104,9 +104,11 @@ function JobRow({ job }: { job: GarageJob }) {
   const locale = useLocale();
   const services = job.services.map((s) => localName(s, locale)).join(", ");
   return (
-    <li className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <li className="relative flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-semibold break-words">{services || job.code}</p>
+        <Link href={`/jobs/${job.id}`} className={`min-w-0 font-semibold break-words ${coverLink}`}>
+          {services || job.code}
+        </Link>
         <Chip size="sm" variant="soft" color={job.step === "collected" ? "success" : "default"}>
           {tSteps(job.step)}
         </Chip>
