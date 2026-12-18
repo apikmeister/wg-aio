@@ -24,11 +24,13 @@ function localNow(nowIso: string) {
   return { today: local.toISOString().slice(0, 10), now: local.getUTCHours() * 60 + local.getUTCMinutes() };
 }
 
-// the earliest any of them opens today, or null when they're all closed
-export function firstOpeningToday(branches: PublicBranch[], nowIso: string): string | null {
-  const { today } = localNow(nowIso);
-  const opens = branches.flatMap((b) => hoursOn(b, today)?.opensAt ?? []);
-  return opens.length > 0 ? opens.reduce((a, b) => (minutes(b) < minutes(a) ? b : a)) : null;
+// open if any of them is, else whichever opens first
+export function soonestOpening(branches: PublicBranch[], nowIso: string): Opening {
+  const openings = branches.map((b) => openingAt(b, nowIso));
+  if (openings.some((o) => o?.open)) return { open: true };
+  const shut = openings.flatMap((o) => (o && !o.open ? [o] : []));
+  const when = (o: (typeof shut)[number]) => o.inDays * 24 * 60 + minutes(o.at);
+  return shut.sort((a, b) => when(a) - when(b))[0] ?? null;
 }
 
 export function openingAt(branch: PublicBranch, nowIso: string): Opening {

@@ -2345,9 +2345,11 @@
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "seePrices": "Lihat harga untuk kereta saya",
       "carsForSale": "Kereta untuk dijual",
-      "branchCount": "{count} cawangan",
-      "openToday": "{count} · buka hari ini dari {time}",
-      "closedToday": "{count} · tutup hari ini"
+      "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
+      "openNow": "{places} · buka sekarang",
+      "opensToday": "{places} · buka hari ini pada {time}",
+      "opensTomorrow": "{places} · buka esok pada {time}",
+      "opensOn": "{places} · buka {day} pada {time}"
     },
     "prices": {
       "title": "Apa yang kereta anda perlukan?",

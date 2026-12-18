@@ -13,7 +13,7 @@ import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { firstOpeningToday, formatClockTime } from "@/lib/opening";
+import { formatClockTime, formatWeekday, soonestOpening } from "@/lib/opening";
 import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
@@ -109,25 +109,29 @@ export function PublicHome({
   );
 }
 
-// "3 branches · open today from 9:30 am", from the Branches and clock the page already has
-function Places({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
+// the place names, then whether any Branch is open by the same rule as the cards
+function usePlacesLine(branches: Loaded<PublicBranches>, clock: Loaded<ClockNow>) {
   const t = useTranslations("public.hero");
   const locale = useLocale();
+  const places = t("placeNames");
   const all = branches.data?.branches ?? [];
-  let text = t("places");
-  if (all.length > 0) {
-    const count = t("branchCount", { count: all.length });
-    const first = clock.data && firstOpeningToday(all, clock.data.now);
-    if (!clock.data) text = count;
-    else if (first) text = t("openToday", { count, time: formatClockTime(first, locale) });
-    else text = t("closedToday", { count });
-  }
+  if (all.length === 0 || !clock.data) return t("places");
+  const next = soonestOpening(all, clock.data.now);
+  if (!next) return t("places");
+  if (next.open) return t("openNow", { places });
+  const time = formatClockTime(next.at, locale);
+  if (next.inDays === 0) return t("opensToday", { places, time });
+  if (next.inDays === 1) return t("opensTomorrow", { places, time });
+  return t("opensOn", { places, day: formatWeekday(next.day, locale), time });
+}
+
+function Places({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
   return (
     <a
       href="#branches"
       className="mt-2 inline-flex min-h-11 max-w-xl items-center text-base text-pretty text-white/85 underline-offset-4 hover:underline"
     >
-      {text}
+      {usePlacesLine(branches, clock)}
     </a>
   );
 }

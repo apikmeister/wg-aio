@@ -2341,9 +2341,11 @@
       "places": "哥打白沙罗、蕉赖和旧巴生路。",
       "seePrices": "查看我的车的价格",
       "carsForSale": "在售车辆",
-      "branchCount": "{count} 家分行",
-      "openToday": "{count} · 今天{time}起营业",
-      "closedToday": "{count} · 今天休息"
+      "placeNames": "哥打白沙罗、蕉赖和旧巴生路",
+      "openNow": "{places} · 营业中",
+      "opensToday": "{places} · 今天{time}开门",
+      "opensTomorrow": "{places} · 明天{time}开门",
+      "opensOn": "{places} · {day}{time}开门"
     },
     "prices": {
       "title": "您的车需要什么？",
