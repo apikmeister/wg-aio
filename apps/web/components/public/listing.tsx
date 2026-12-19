@@ -36,8 +36,8 @@ export function CarPhoto({ car, alt, blank }: { car: PublicListing; alt: string;
   );
 }
 
-// what the Listing drawer and the Listing page both show under the title; siteOrigin makes the car's link whole
-export function ListingDetails({ car, siteOrigin }: { car: PublicListing; siteOrigin: string }) {
+// what the Listing drawer and the Listing page both show under the title
+export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   return (
@@ -45,7 +45,7 @@ export function ListingDetails({ car, siteOrigin }: { car: PublicListing; siteOr
       <CarPhoto car={car} alt={car.title} blank="bg-default" />
       <p className="wg-display text-2xl font-semibold tabular-nums">{formatPrice(car.priceSen, locale)}</p>
       {car.showroom && car.status !== "sold" && (
-        <ShowroomContact car={car} showroom={car.showroom} link={`${siteOrigin}/cars/${car.id}`} />
+        <ShowroomContact car={car} showroom={car.showroom} link={`${rootOrigin}/cars/${car.id}`} />
       )}
       <Facts>
         <Fact label={t("mileage")}>{t("km", { km: formatCount(car.mileageKm, locale) })}</Fact>

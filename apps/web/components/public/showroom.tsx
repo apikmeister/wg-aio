@@ -17,7 +17,7 @@ const FILTERS: Filter[] = ["available", "reserved", "sold", "all"];
 const FIRST = 3;
 
 // the Showroom band, dark in both modes
-export function Showroom({ listings, siteOrigin }: { listings: Loaded<PublicListings>; siteOrigin: string }) {
+export function Showroom({ listings, rootOrigin }: { listings: Loaded<PublicListings>; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const router = useRouter();
   const id = useId();
@@ -89,7 +89,7 @@ export function Showroom({ listings, siteOrigin }: { listings: Loaded<PublicList
         </div>
         {body}
       </div>
-      {open && <CarDrawer car={open} siteOrigin={siteOrigin} onClose={() => setOpen(null)} />}
+      {open && <CarDrawer car={open} rootOrigin={rootOrigin} onClose={() => setOpen(null)} />}
     </section>
   );
 }
@@ -116,7 +116,7 @@ function CarCard({ car, onOpen }: { car: PublicListing; onOpen: () => void }) {
   );
 }
 
-function CarDrawer({ car, siteOrigin, onClose }: { car: PublicListing; siteOrigin: string; onClose: () => void }) {
+function CarDrawer({ car, rootOrigin, onClose }: { car: PublicListing; rootOrigin: string; onClose: () => void }) {
   const t = useTranslations("public.showroom");
   return (
     <Drawer.Backdrop isOpen onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -131,7 +131,7 @@ function CarDrawer({ car, siteOrigin, onClose }: { car: PublicListing; siteOrigi
             </Link>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-4 pb-6">
-            <ListingDetails car={car} siteOrigin={siteOrigin} />
+            <ListingDetails car={car} rootOrigin={rootOrigin} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>

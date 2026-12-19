@@ -80,7 +80,7 @@ export function PublicHome({
           onClub={() => openHandoff(null)}
         />
         <BranchesSection branches={branches} clock={clock} />
-        <Showroom listings={listings} siteOrigin={rootOrigin} />
+        <Showroom listings={listings} rootOrigin={rootOrigin} />
         <Contact />
       </main>
       {codes.length > 0 && (

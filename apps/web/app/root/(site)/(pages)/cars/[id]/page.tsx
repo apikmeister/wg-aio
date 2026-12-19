@@ -25,5 +25,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function ListingRoute(props: Props) {
-  return <ListingPage listing={await load(props)} siteOrigin={serverEnv().origins.root} />;
+  return <ListingPage listing={await load(props)} rootOrigin={serverEnv().origins.root} />;
 }
