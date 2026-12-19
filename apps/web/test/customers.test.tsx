@@ -5,7 +5,17 @@ import { CustomerProfileScreen } from "@/components/admin/customers/profile-scre
 import { CustomersScreen } from "@/components/admin/customers/customers-screen";
 import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { JOB_HERE, NURUL, RAJESH, ROSNAH, ROSNAH_KEPT, profileBody, myt, searchItem } from "./support/customers";
+import {
+  BOOKING_HERE,
+  JOB_HERE,
+  NURUL,
+  RAJESH,
+  ROSNAH,
+  ROSNAH_KEPT,
+  profileBody,
+  myt,
+  searchItem,
+} from "./support/customers";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -154,6 +164,26 @@ describe("Customer profile", () => {
     expect(there!.textContent).toContain("Kota Damansara");
   });
 
+  it("lists the upcoming Bookings first, each linking to its Booking, read-only at another Branch", async () => {
+    profile();
+    await openProfile();
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titles.slice(0, 2)).toEqual(["Contact", "Upcoming Bookings"]);
+
+    const [here, there] = within(region("Upcoming Bookings")).getAllByRole("listitem");
+    expect(within(here!).getByRole("link", { name: "Booking BK7M2Q4N" }).getAttribute("href")).toBe(
+      `/bookings/${BOOKING_HERE}`,
+    );
+    expect(here!.textContent).toContain("Confirmed");
+    expect(here!.textContent).toContain("Perodua Myvi");
+    expect(here!.textContent).toContain("Cheras · Sat, 12 Dec 2026, 10:00");
+    expect(within(there!).queryByRole("link")).toBeNull();
+    expect(within(there!).getByText("Booking BK3T8V6W")).toBeTruthy();
+    expect(within(there!).getByText("Read-only")).toBeTruthy();
+    expect(there!.textContent).toContain("Waiting for the Deposit");
+    expect(there!.textContent).toContain("Kota Damansara · Tue, 15 Dec 2026, 14:00");
+  });
+
   it("shows the Points with every Points Lot and movement, the Tier with its history, and the Vouchers", async () => {
     profile({
       points: { ...profileBody().points, pending: 120, onHold: 200, debt: 0 },
@@ -203,6 +233,7 @@ describe("Customer profile", () => {
     profile({
       login: { status: "unclaimed", email: null, emailVerified: false },
       garage: [],
+      bookings: [],
       jobs: [],
       points: { balance: 0, pending: 0, debt: 0, onHold: 0, lots: [], movements: [] },
       tier: { tier: "silver", qualifying: 0, heldUntil: null, history: [] },
@@ -212,6 +243,7 @@ describe("Customer profile", () => {
     expect(within(region("Contact")).getByText("Not claimed yet")).toBeTruthy();
     for (const empty of [
       "No Vehicles yet.",
+      "No upcoming Bookings.",
       "No Jobs yet.",
       "No Points Lots yet.",
       "No movements yet.",
@@ -246,6 +278,7 @@ describe("Customer profile", () => {
     expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp +601100001004" })).toBeTruthy();
     expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("工单");
     expect(within(region("工单")).getByText("只读")).toBeTruthy();
+    expect(within(region("即将到来的预约")).getByRole("link", { name: "预约 BK7M2Q4N" })).toBeTruthy();
     expect(within(region("优惠券")).getByText("洗车减RM20")).toBeTruthy();
   });
 });

@@ -81,6 +81,7 @@ export function CustomerProfileScreen({ id }: { id: string }) {
             </Panel>
           )}
           <Contact profile={p} />
+          <Bookings profile={p} />
           <Points profile={p} />
           <Tier profile={p} />
           <Vouchers profile={p} />
@@ -164,6 +165,32 @@ function Garage({ profile: p }: { profile: CustomerProfile }) {
   );
 }
 
+function Bookings({ profile: p }: { profile: CustomerProfile }) {
+  const t = useTranslations("customers");
+  const tStatus = useTranslations("bookingDetail.status");
+  const locale = useLocale();
+  return (
+    <Panel title={t("bookings")} live={false}>
+      {p.bookings.length === 0 ? (
+        <p className="text-sm text-muted">{t("noBookings")}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-separator">
+          {p.bookings.map((b) => (
+            <VisitRow
+              key={b.id}
+              visit={b}
+              href={`/bookings/${b.id}`}
+              title={t("bookingCode", { code: b.code })}
+              status={tStatus(b.status)}
+              when={formatMyt(b.start, locale)}
+            />
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
 function Jobs({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
   const tStep = useTranslations("dashboard.steps");
@@ -175,33 +202,59 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
       ) : (
         <ul className="flex flex-col divide-y divide-separator">
           {p.jobs.map((j) => (
-            <li key={j.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-2">
-                {j.readOnly ? (
-                  <span className="font-semibold">{t("jobCode", { code: j.code })}</span>
-                ) : (
-                  <Link href={`/jobs/${j.id}`} className="font-semibold underline-offset-4 hover:underline">
-                    {t("jobCode", { code: j.code })}
-                  </Link>
-                )}
-                <Chip size="sm" variant="soft">
-                  {tStep(j.step)}
-                </Chip>
-                {j.readOnly && (
-                  <Chip size="sm" variant="soft" color="default">
-                    {t("readOnly")}
-                  </Chip>
-                )}
-              </div>
-              <VehicleLine vehicle={j.vehicle} />
-              <p className="text-sm text-muted">
-                {t("jobLine", { branch: branchName(j.branch, locale), date: formatMyt(j.start, locale, "date") })}
-              </p>
-            </li>
+            <VisitRow
+              key={j.id}
+              visit={j}
+              href={`/jobs/${j.id}`}
+              title={t("jobCode", { code: j.code })}
+              status={tStep(j.step)}
+              when={formatMyt(j.start, locale, "date")}
+            />
           ))}
         </ul>
       )}
     </Panel>
+  );
+}
+
+// a Booking or Job line; at a Branch the actor can't act on it's plain text
+function VisitRow({
+  visit,
+  href,
+  title,
+  status,
+  when,
+}: {
+  visit: CustomerProfile["jobs"][number] | CustomerProfile["bookings"][number];
+  href: string;
+  title: string;
+  status: string;
+  when: string;
+}) {
+  const t = useTranslations("customers");
+  const locale = useLocale();
+  return (
+    <li className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-2">
+        {visit.readOnly ? (
+          <span className="font-semibold">{title}</span>
+        ) : (
+          <Link href={href} className="font-semibold underline-offset-4 hover:underline">
+            {title}
+          </Link>
+        )}
+        <Chip size="sm" variant="soft">
+          {status}
+        </Chip>
+        {visit.readOnly && (
+          <Chip size="sm" variant="soft" color="default">
+            {t("readOnly")}
+          </Chip>
+        )}
+      </div>
+      <VehicleLine vehicle={visit.vehicle} />
+      <p className="text-sm text-muted">{t("jobLine", { branch: branchName(visit.branch, locale), date: when })}</p>
+    </li>
   );
 }
 
