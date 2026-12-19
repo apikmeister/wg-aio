@@ -7,7 +7,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Fact, Facts } from "@/components/facts";
 import { ScreenProblem } from "@/components/problem-state";
+import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/place-links";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
 import { formatCount, formatPrice } from "@/lib/format";
 import type { PublicListing } from "@/lib/public-site";
 
@@ -34,14 +36,17 @@ export function CarPhoto({ car, alt, blank }: { car: PublicListing; alt: string;
   );
 }
 
-// what the Listing drawer and the Listing page both show under the title
-export function ListingDetails({ car }: { car: PublicListing }) {
+// what the Listing drawer and the Listing page both show under the title; siteOrigin makes the car's link whole
+export function ListingDetails({ car, siteOrigin }: { car: PublicListing; siteOrigin: string }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   return (
     <>
       <CarPhoto car={car} alt={car.title} blank="bg-default" />
       <p className="wg-display text-2xl font-semibold tabular-nums">{formatPrice(car.priceSen, locale)}</p>
+      {car.showroom && car.status !== "sold" && (
+        <ShowroomContact car={car} showroom={car.showroom} link={`${siteOrigin}/cars/${car.id}`} />
+      )}
       <Facts>
         <Fact label={t("mileage")}>{t("km", { km: formatCount(car.mileageKm, locale) })}</Fact>
         <Fact label={t("body")}>{car.body}</Fact>
@@ -51,6 +56,41 @@ export function ListingDetails({ car }: { car: PublicListing }) {
       <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
       {car.status !== "sold" && <EnquiryForm car={car} />}
     </>
+  );
+}
+
+function ShowroomContact({
+  car,
+  showroom,
+  link,
+}: {
+  car: PublicListing;
+  showroom: NonNullable<PublicListing["showroom"]>;
+  link: string;
+}) {
+  const t = useTranslations("public.showroom");
+  const locale = useLocale();
+  const message = t("whatsappMessage", { company: showroom.name, car: car.title, link });
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <WhatsAppLink phone={showroom.phone} text={message} variant="primary">
+          {t("whatsappAbout")}
+        </WhatsAppLink>
+        <CallLink phone={showroom.phone}>{t("call")}</CallLink>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-w-0 text-sm text-pretty">
+          <span className="font-semibold">{showroom.name}</span>
+          <span className="block text-muted">{localName(showroom.address, locale)}</span>
+        </p>
+        <div className="flex">
+          <DirectionsLink address={showroom.address.en} mapUrl={showroom.mapUrl}>
+            {t("directions")}
+          </DirectionsLink>
+        </div>
+      </div>
+    </div>
   );
 }
 

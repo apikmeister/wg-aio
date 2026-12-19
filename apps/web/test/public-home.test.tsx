@@ -13,6 +13,7 @@ import {
   LISTINGS_BODY,
   catalogueBody,
   clockAt,
+  inReadingOrder,
 } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
@@ -638,6 +639,51 @@ describe("the Showroom", () => {
     );
   });
 
+  it("puts WhatsApp, Call and the showroom's address with Directions right under the price", async () => {
+    await renderHome();
+    fireEvent.click(within(showroom()).getByRole("button", { name: /C200/ }));
+    const drawer = await screen.findByRole("dialog", { name: "2021 Mercedes-Benz C200 Avantgarde" });
+    const link = (name: string) => within(drawer).getByRole("link", { name });
+
+    const message = `Hi Wheelersgate Automotives, I'm interested in the 2021 Mercedes-Benz C200 Avantgarde: http://localhost:3000/cars/${LISTING.c200}`;
+    expect(link("WhatsApp about this car").getAttribute("href")).toBe(
+      `https://wa.me/601100009001?text=${encodeURIComponent(message)}`,
+    );
+    expect(link("Call").getAttribute("href")).toBe("tel:+601100009001");
+    expect(within(drawer).getByText("1, Jalan Contoh 7/1, Kota Damansara")).toBeTruthy();
+    // no map link saved, so a search for the address
+    expect(link("Directions").getAttribute("href")).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("1, Jalan Contoh 7/1, Kota Damansara")}`,
+    );
+    for (const name of ["WhatsApp about this car", "Call", "Directions"]) {
+      expect(link(name).className).toMatch(/\bmin-h-11\b/);
+    }
+    expect(
+      inReadingOrder([
+        within(drawer).getByText("RM 168,800"),
+        link("WhatsApp about this car"),
+        link("Call"),
+        link("Directions"),
+        within(drawer).getByText("Mileage"),
+        within(drawer).getByRole("form", { name: "Ask about this car" }),
+      ]),
+    ).toBe(true);
+  });
+
+  it("keeps only the Enquiry form when the showroom has no phone and address yet", async () => {
+    backend.on("GET /api/public/listings", {
+      status: 200,
+      body: { listings: LISTINGS_BODY.listings.map((l) => ({ ...l, showroom: null })) },
+    });
+    await renderHome();
+    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
+    const drawer = await screen.findByRole("dialog", { name: "2022 Honda Civic 1.5 RS" });
+    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
+    expect(within(drawer).queryByRole("link", { name: "Call" })).toBeNull();
+    expect(within(drawer).queryByRole("link", { name: "Directions" })).toBeNull();
+    expect(within(drawer).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+  });
+
   it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
     backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
     await renderHome();
@@ -682,6 +728,7 @@ describe("the Showroom", () => {
     const drawer = await screen.findByRole("dialog", { name: "2021 Toyota Alphard 2.5 SC" });
     expect(within(drawer).getByText("Sold")).toBeTruthy();
     expect(within(drawer).queryByRole("form")).toBeNull();
+    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
   });
 
   it("offers a retry when the cars can't be read", async () => {

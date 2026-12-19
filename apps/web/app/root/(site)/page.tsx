@@ -11,9 +11,11 @@ export default async function PublicHomePage() {
     loadListings(locale),
     loadClock(),
   ]);
+  const { origins } = serverEnv();
   return (
     <PublicHome
-      clubOrigin={serverEnv().origins.club}
+      rootOrigin={origins.root}
+      clubOrigin={origins.club}
       catalogue={catalogue}
       branches={branches}
       listings={listings}
