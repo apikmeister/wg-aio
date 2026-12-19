@@ -11,6 +11,7 @@ import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/plac
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatCount, formatPrice } from "@/lib/format";
+import { listingLink } from "@/lib/public-site";
 import type { PublicListing } from "@/lib/public-site";
 
 // a quick check before sending; the server checks the number again
@@ -45,7 +46,7 @@ export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOr
       <CarPhoto car={car} alt={car.title} blank="bg-default" />
       <p className="wg-display text-2xl font-semibold tabular-nums">{formatPrice(car.priceSen, locale)}</p>
       {car.showroom && car.status !== "sold" && (
-        <ShowroomContact car={car} showroom={car.showroom} link={`${rootOrigin}/cars/${car.id}`} />
+        <ShowroomContact car={car} showroom={car.showroom} link={listingLink(rootOrigin, car.id)} />
       )}
       <Facts>
         <Fact label={t("mileage")}>{t("km", { km: formatCount(car.mileageKm, locale) })}</Fact>

@@ -10,6 +10,7 @@ import { CarPhoto, ListingDetails, StatusDot } from "@/components/public/listing
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { formatCount, formatPrice } from "@/lib/format";
+import { listingHref } from "@/lib/public-site";
 import type { Loaded, PublicListing, PublicListings } from "@/lib/public-site";
 
 type Filter = PublicListing["status"] | "all";
@@ -126,7 +127,7 @@ function CarDrawer({ car, rootOrigin, onClose }: { car: PublicListing; rootOrigi
           <Drawer.Header className="flex flex-col items-start gap-2">
             <StatusDot status={car.status} />
             <Drawer.Heading className="wg-display text-2xl font-semibold text-balance">{car.title}</Drawer.Heading>
-            <Link href={`/cars/${car.id}`} className="text-sm text-muted underline underline-offset-4">
+            <Link href={listingHref(car.id)} className="text-sm text-muted underline underline-offset-4">
               {t("link")}
             </Link>
           </Drawer.Header>

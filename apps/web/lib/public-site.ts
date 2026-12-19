@@ -85,6 +85,10 @@ export const serviceName = (services: CatalogueService[] | undefined, code: stri
 
 export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string };
 
+// a car's own page on the public site; with the site's origin, the whole link to share
+export const listingHref = (id: string) => `/cars/${id}`;
+export const listingLink = (rootOrigin: string, id: string) => new URL(listingHref(id), rootOrigin).toString();
+
 // what WG Club needs to preselect; no price ever goes in the link, and an untouched size isn't sent
 export function handoffHref(clubOrigin: string, to: HandoffTo) {
   if ("quotation" in to) {
