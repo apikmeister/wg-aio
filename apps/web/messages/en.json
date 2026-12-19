@@ -1679,6 +1679,10 @@
     "noneTodayBody": "Jobs show up here once their Vehicles are checked in.",
     "noneMatch": "No Jobs match",
     "noneMatchBody": "Try another step or other dates.",
+    "noneMatchSearch": "Nothing matches “{q}”. Check the plate, phone or name, or try another step or dates.",
+    "search": "Plate, phone or name",
+    "searchButton": "Search",
+    "searchTooShort": "Type at least {min} characters.",
     "more": "Show more Jobs",
     "noBranch": "No Branch to show yet",
     "dates": {

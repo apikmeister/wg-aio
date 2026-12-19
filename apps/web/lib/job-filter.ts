@@ -7,12 +7,17 @@ export type JobFilter = {
   step?: JobStep | undefined;
   from?: string | undefined;
   to?: string | undefined;
+  q?: string | undefined;
 };
 
 export const FILTER_STEPS = [...STEPS, "cancelled"] as const satisfies readonly JobStep[];
 
+// the server's bounds on a search
+export const SEARCH_MIN = 2;
+export const SEARCH_MAX = 100;
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const KEYS = ["branch", "step", "from", "to"] as const;
+const KEYS = ["branch", "step", "from", "to", "q"] as const;
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v !== "" ? v : undefined);
@@ -21,11 +26,13 @@ export function jobFilterFrom(search: Search): JobFilter {
   const step = one(search.step);
   const from = one(search.from);
   const to = one(search.to);
+  const q = one(search.q)?.trim();
   return {
     branch: one(search.branch),
     step: FILTER_STEPS.find((s) => s === step),
     from: from && DAY.test(from) ? from : undefined,
     to: to && DAY.test(to) ? to : undefined,
+    q: q && q.length >= SEARCH_MIN && q.length <= SEARCH_MAX ? q : undefined,
   };
 }
 

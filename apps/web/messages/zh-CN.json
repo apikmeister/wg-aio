@@ -1676,6 +1676,10 @@
     "noneTodayBody": "车辆登记入店后，工单就会显示在这里。",
     "noneMatch": "没有符合的工单",
     "noneMatchBody": "试试其他步骤或日期。",
+    "noneMatchSearch": "没有与“{q}”匹配的工单。请检查车牌、电话或姓名，或换个步骤或日期。",
+    "search": "车牌、电话或姓名",
+    "searchButton": "搜索",
+    "searchTooShort": "请至少输入 {min} 个字符。",
     "more": "显示更多工单",
     "noBranch": "暂无可显示的分店",
     "dates": {

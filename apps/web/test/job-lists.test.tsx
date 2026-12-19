@@ -340,6 +340,94 @@ describe("the Jobs list", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("searches by plate, phone or name through the server, kept in the address with the other filters", async () => {
+    branches(BRANCHES);
+    backend.on("GET /api/admin/jobs", (call) =>
+      call.query.has("q") ? page([job(1001, "qc")]) : page([job(1001, "qc"), job(1002, "qc")]),
+    );
+    renderInApp(<JobsScreen filter={{ branch: KOTA_DAMANSARA, step: "qc" }} />);
+    await waitFor(() =>
+      expect(within(screen.getByRole("list", { name: "Jobs" })).getAllByRole("listitem")).toHaveLength(2),
+    );
+
+    const box = within(screen.getByRole("search")).getByRole("searchbox", { name: "Plate, phone or name" });
+    fireEvent.change(box, { target: { value: "  VBN 12 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() =>
+      expect(within(screen.getByRole("list", { name: "Jobs" })).getAllByRole("listitem")).toHaveLength(1),
+    );
+    const asked = lastQuery("GET /api/admin/jobs")!;
+    expect([asked.get("q"), asked.get("step"), asked.get("branchId")]).toEqual(["VBN 12", "qc", KOTA_DAMANSARA]);
+    expect(router.replace).toHaveBeenLastCalledWith(`/jobs?branch=${KOTA_DAMANSARA}&step=qc&q=VBN+12`, {
+      scroll: false,
+    });
+    // a step or Branch change keeps the search
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Step" })).getByRole("radio", { name: "Ready" }));
+    expect(router.replace).toHaveBeenLastCalledWith(`/jobs?branch=${KOTA_DAMANSARA}&step=ready&q=VBN+12`, {
+      scroll: false,
+    });
+    const nav = screen.getByRole("navigation", { name: "Branches" });
+    expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(
+      `/jobs?branch=${CHERAS}&step=ready&q=VBN+12`,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(router.replace).toHaveBeenLastCalledWith(`/jobs?branch=${KOTA_DAMANSARA}&step=ready`, { scroll: false });
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.has("q")).toBe(false));
+  });
+
+  it("asks for two characters before searching", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Plate, phone or name" }), { target: { value: "V" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Type at least 2 characters.")).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/jobs").some((c) => c.query.has("q"))).toBe(false);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("says what was searched for when nothing matches", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    renderInApp(<JobsScreen filter={{ q: "Zzz" }} />);
+    expect(
+      await screen.findByText("Nothing matches “Zzz”. Check the plate, phone or name, or try another step or dates."),
+    ).toBeTruthy();
+  });
+
+  it("starts from the search in the address and follows it on Back, and a Job's All Jobs link keeps it", async () => {
+    backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
+    const list = renderInApp(<JobsScreen filter={{ q: "011-0000 1004" }} />);
+    await screen.findByRole("list", { name: "Jobs" });
+    expect(lastQuery("GET /api/admin/jobs")?.get("q")).toBe("011-0000 1004");
+    const box = () => screen.getByRole("searchbox", { name: "Plate, phone or name" }) as HTMLInputElement;
+    expect(box().value).toBe("011-0000 1004");
+
+    // Back to an earlier address
+    list.rerender(<JobsScreen filter={{ q: "Rajesh" }} />);
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("q")).toBe("Rajesh"));
+    expect(box().value).toBe("Rajesh");
+    list.unmount();
+
+    backend.on("GET /api/admin/jobs/{id}", { status: 200, body: staffJobBody() });
+    renderInApp(<JobDetailScreen id={JOB} />);
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe(
+        `/jobs?branch=${CHERAS}&q=Rajesh`,
+      ),
+    );
+  });
+
+  it("offers a Detailer no search, and never sends one for them", async () => {
+    backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
+    renderInApp(<JobsScreen detailer filter={{ q: "VBN" }} />);
+    await screen.findByRole("list", { name: "Jobs" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("search")).toBeNull();
+    expect(backend.callsTo("GET /api/admin/jobs").some((c) => c.query.has("q"))).toBe(false);
+  });
+
   it("sends a Job's All Jobs link back to the list as it was left", async () => {
     backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
     const list = renderInApp(<JobsScreen filter={{ step: "qc" }} />);
@@ -393,6 +481,7 @@ describe("the Jobs list", () => {
     expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Step" })).toBeNull();
     expect(screen.queryByLabelText("From")).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
@@ -408,5 +497,6 @@ describe("the Jobs list", () => {
     renderInApp(<JobsScreen />, "zh-CN");
     const list = await screen.findByRole("list", { name: "工单" });
     expect(within(list).getByText(/2026/)).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "车牌、电话或姓名" })).toBeTruthy();
   });
 });
