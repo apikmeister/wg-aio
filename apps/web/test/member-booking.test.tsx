@@ -213,6 +213,40 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("button", { name: "Cancel Booking" })).toBeNull();
   });
 
+  it("past the cut-off, offers to call or WhatsApp the Branch", async () => {
+    detail({
+      cutoff: { at: myt("2026-12-15", "10:00"), hours: 24, passed: true },
+      canReschedule: false,
+      canCancel: false,
+    });
+    await open();
+    const panel = screen.getByRole("region", { name: "Too close to the visit to change here" });
+    expect(within(panel).getByRole("link", { name: "Call +601100009901" }).getAttribute("href")).toBe(
+      "tel:+601100009901",
+    );
+    expect(within(panel).getByRole("link", { name: "WhatsApp +601100009902" }).getAttribute("href")).toBe(
+      "https://wa.me/601100009902",
+    );
+  });
+
+  it("offers the Branch's numbers when the server refuses a cancel past the cut-off", async () => {
+    backend.on("GET /api/club/bookings/{id}/cancel-preview", {
+      status: 200,
+      body: previewBody({ insideCutoff: true, canCancel: false, depositOutcome: "kept", refundSen: 0 }),
+    });
+    await open();
+    fireEvent.click(button("Cancel Booking"));
+    const panel = await screen.findByRole("region", { name: "Cancel this Booking?" });
+    expect(await within(panel).findByRole("link", { name: "Call +601100009901" })).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "WhatsApp +601100009902" })).toBeTruthy();
+  });
+
+  it("has no Branch numbers while the Booking can still be changed here", async () => {
+    await open();
+    expect(screen.queryByRole("link", { name: /^Call / })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^WhatsApp / })).toBeNull();
+  });
+
   it("refuses a cancel that the server says is past the cut-off", async () => {
     backend.on("GET /api/club/bookings/{id}/cancel-preview", {
       status: 200,

@@ -21,13 +21,15 @@ const cheras = { id: CHERAS, code: "chr", name: { en: "Cheras", ms: "Cheras", "z
 
 export const BRANCHES = {
   branches: [
-    { ...cheras, appointmentRecommended: true, doesFilm: true },
+    { ...cheras, appointmentRecommended: true, doesFilm: true, phone: "+601100009901", whatsapp: "+601100009902" },
     {
       id: KOTA_DAMANSARA,
       code: "kd",
       name: { en: "Kota Damansara", ms: "Kota Damansara", "zh-CN": "哥打白沙罗" },
       appointmentRecommended: true,
       doesFilm: true,
+      phone: "+601100009903",
+      whatsapp: "+601100009904",
     },
   ],
 };
@@ -42,7 +44,12 @@ const civic = {
   sizeClass: "M",
   ownership: "owned",
   warranties: [] as { product: string; coverage: string; startsOn: string; endsOn: string }[],
+  careReminder: null as CareReminder | null,
 };
+
+type CareReminder = { dueOn: string; paused: boolean; overdue: boolean };
+// overdue as the server decides it; the browser never compares the dates
+export const overdueCare = (dueOn = "2026-09-02"): CareReminder => ({ dueOn, paused: false, overdue: true });
 
 const x5 = {
   id: X5,
@@ -54,6 +61,7 @@ const x5 = {
   sizeClass: "L",
   ownership: "owned",
   warranties: [{ product: "SunTek PPF", coverage: "Full body", startsOn: "2025-01-10", endsOn: "2030-01-10" }],
+  careReminder: { dueOn: "2027-01-12", paused: false, overdue: false } as CareReminder | null,
 };
 
 const held = { id: HELD_VEHICLE, plate: "BKT 4410", ownership: "held" };
@@ -70,9 +78,12 @@ export function homeBody(over: Record<string, unknown> = {}) {
       soonestExpiry: null,
       soonestAvailable: null,
       nextTier: { tier: "platinum", qualifying: 5000 },
+      held: [] as { points: number; reason: string; until: string | null }[],
+      debt: 0,
     },
     nextVisit: null,
     vehicles: VEHICLES,
+    claim: null as { points: number; notificationId: string } | null,
     ...over,
   };
 }
@@ -87,28 +98,37 @@ export const NEXT_VISIT = {
   vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
 };
 
+const GOES_WITH: Record<string, string[]> = {
+  hydro_sealant: [SERVICE.wash],
+  ceramic_coating: [SERVICE.basicPolish, SERVICE.finePolish],
+};
+
 const service = (sid: string, code: string, en: string, ms: string, zh: string, priceSen: number, mins: number) => ({
   id: sid,
   code,
   name: { en, ms, "zh-CN": zh },
   bayType: code.includes("wash") || code.includes("sealant") ? "wash" : "general",
-  isAddOn: code === "hydro_sealant" || code === "ceramic_coating",
+  isAddOn: code in GOES_WITH,
   priceSen,
   durationMin: mins,
+  group: code.includes("wash") || code.includes("sealant") ? "wash" : "polish_coating",
+  goesWith: GOES_WITH[code] ?? [],
 });
+
+export const SERVICES = {
+  wash: service(SERVICE.wash, "premium_car_wash", "Premium Car Wash", "Cucian Premium", "高级洗车", 3000, 30),
+  sealant: service(SERVICE.sealant, "hydro_sealant", "Hydro Sealant", "Hydro Sealant", "疏水封釉", 4000, 30),
+  basicPolish: service(SERVICE.basicPolish, "basic_polish", "Basic Polish", "Pengilatan Asas", "基础抛光", 26000, 210),
+  finePolish: service(SERVICE.finePolish, "fine_polish", "Fine Polish", "Pengilatan Halus", "精细抛光", 52000, 420),
+  ceramic: service(SERVICE.ceramic, "ceramic_coating", "Ceramic Coating", "Salutan Seramik", "陶瓷镀膜", 53000, 210),
+};
 
 export function optionsBody(over: Record<string, unknown> = {}) {
   return {
     branchId: CHERAS,
     vehicleId: CIVIC,
     sizeClass: "M",
-    services: [
-      service(SERVICE.wash, "premium_car_wash", "Premium Car Wash", "Cucian Premium", "高级洗车", 3000, 30),
-      service(SERVICE.sealant, "hydro_sealant", "Hydro Sealant", "Hydro Sealant", "疏水封釉", 4000, 30),
-      service(SERVICE.basicPolish, "basic_polish", "Basic Polish", "Pengilatan Asas", "基础抛光", 26000, 210),
-      service(SERVICE.finePolish, "fine_polish", "Fine Polish", "Pengilatan Halus", "精细抛光", 52000, 420),
-      service(SERVICE.ceramic, "ceramic_coating", "Ceramic Coating", "Salutan Seramik", "陶瓷镀膜", 53000, 210),
-    ],
+    services: [SERVICES.wash, SERVICES.sealant, SERVICES.basicPolish, SERVICES.finePolish, SERVICES.ceramic],
     addOnRules: {
       requires: [
         { serviceId: SERVICE.sealant, anyOf: [SERVICE.wash] },
@@ -118,6 +138,8 @@ export function optionsBody(over: Record<string, unknown> = {}) {
     },
     tierDiscountPct: 5,
     terms: { version: 3, acceptedAt: null },
+    branch: BRANCHES.branches[0],
+    lastBranchId: null as string | null,
     ...over,
   };
 }
@@ -140,6 +162,9 @@ export function availabilityBody(over: Record<string, unknown> = {}) {
     estimatedTotalSen: 99750,
     depositSen: 10000,
     holdMinutes: 15,
+    cutoffHours: 24,
+    // 24 hours after the clock's 08:00, so every start this day is inside the cut-off
+    changeViaBranchBefore: myt("2026-12-13", "08:00"),
     ...over,
   };
 }
@@ -208,7 +233,6 @@ export function vehicleDetailBody(over: Record<string, unknown> = {}) {
         "Ceramic Coating",
       ]),
     ],
-    careReminder: { dueOn: "2027-01-12", paused: false },
     ...over,
   };
 }
@@ -302,6 +326,7 @@ export function rewardsBody(over: Record<string, unknown> = {}) {
   return {
     spendable: 950,
     debt: 0,
+    held: [] as { points: number; reason: string; until: string | null }[],
     voucherMonths: 6,
     notice: {
       en: "An unused Voucher returns nothing when it expires.",

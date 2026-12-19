@@ -3,8 +3,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
+import { NotificationsScreen } from "@/components/club/notifications";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { NEXT_VISIT, VEHICLES, X5, homeBody, tierBody } from "./support/club";
+import { NEXT_VISIT, NOTE, VEHICLES, X5, homeBody, notificationsBody, overdueCare, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -56,6 +57,21 @@ describe("the Member home", () => {
     expect(within(card).getByText(/1,121 Points pending, available Sat, 19 Dec 2026/)).toBeTruthy();
   });
 
+  it("explains Points on hold under the balance, as the server counts them", async () => {
+    home({
+      points: { ...homeBody().points, spendable: 0, held: [{ points: 1050, reason: "refund_request", until: null }] },
+    });
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).getByText("1,050 Points on hold while a refund is reviewed")).toBeTruthy();
+  });
+
+  it("says nothing about holds when nothing is held", async () => {
+    renderInApp(<MemberHome />);
+    const card = await screen.findByRole("region", { name: "Points" });
+    expect(within(card).queryByText(/on hold/)).toBeNull();
+  });
+
   it("has one main action on the Points card, with the balance opening Points and the Tier opening Tier", async () => {
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });
@@ -101,6 +117,66 @@ describe("the Member home", () => {
     expect(screen.queryByRole("region", { name: /^You're/ })).toBeNull();
   });
 
+  it("celebrates a first claim with its Points, leading to Rewards", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to WG Club" })).toBeTruthy();
+    const claim = screen.getByRole("region", { name: "Your 350 Points are here" });
+    expect(
+      within(claim).getByText("They're from your visits before you joined. See what they can get you."),
+    ).toBeTruthy();
+    expect(within(claim).getByRole("link", { name: "See Rewards" }).getAttribute("href")).toBe("/rewards");
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(0);
+  });
+
+  it("marks the claim read on the way to Rewards, and it's gone once the server says so", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    backend.on("POST /api/club/notifications/{id}/read", () => {
+      home();
+      return { status: 204 };
+    });
+    renderInApp(<MemberHome />);
+    const claim = await screen.findByRole("region", { name: "Your 350 Points are here" });
+    fireEvent.click(within(claim).getByRole("link", { name: "See Rewards" }));
+
+    await waitFor(() => expect(backend.callsTo("POST /api/club/notifications/{id}/read")).toHaveLength(1));
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")[0]?.path).toBe(
+      `/api/club/notifications/${NOTE.points}/read`,
+    );
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+  });
+
+  it("puts the claim away when its notification is read from the Notifications page", async () => {
+    home({ claim: { points: 350, notificationId: NOTE.points } });
+    backend.on("GET /api/club/notifications", { status: 200, body: notificationsBody() });
+    backend.on("POST /api/club/notifications/{id}/read", () => {
+      home();
+      return { status: 204 };
+    });
+    renderInApp(
+      <>
+        <MemberHome />
+        <NotificationsScreen />
+      </>,
+    );
+    await screen.findByRole("region", { name: "Your 350 Points are here" });
+    const rows = within(await screen.findByRole("list", { name: "Notifications" })).getAllByRole("listitem");
+    fireEvent.click(within(rows[1]!).getByRole("button", { name: "Mark as read" }));
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
+    expect(backend.callsTo("POST /api/club/notifications/{id}/read")[0]?.path).toBe(
+      `/api/club/notifications/${NOTE.points}/read`,
+    );
+  });
+
+  it("has no claim card without a claim", async () => {
+    renderInApp(<MemberHome />);
+    await screen.findByRole("region", { name: "Points" });
+    expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+  });
+
   it("says when there's no Booking yet and offers to book", async () => {
     renderInApp(<MemberHome />);
     const next = await screen.findByRole("region", { name: "Next visit" });
@@ -126,6 +202,39 @@ describe("the Member home", () => {
     expect(within(next).getByRole("link", { name: "View Booking" }).getAttribute("href")).toBe(
       `/bookings/${NEXT_VISIT.id}`,
     );
+  });
+
+  it("puts a car the server says is overdue for care above Next visit, with a way to book it", async () => {
+    const [civic, x5, held] = VEHICLES;
+    home({ vehicles: [civic, { ...x5, careReminder: overdueCare("2026-09-02") }, held] });
+    renderInApp(<MemberHome />);
+    const due = await screen.findByRole("region", { name: "BMW X5 is due for care" });
+    expect(within(due).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
+    expect(within(due).getByRole("link", { name: "Book a care visit" }).getAttribute("href")).toBe(
+      `/book?vehicle=${X5}`,
+    );
+    const next = screen.getByRole("region", { name: "Next visit" });
+    expect(due.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("goes by the server's overdue flag, not the due date", async () => {
+    const [civic, x5, held] = VEHICLES;
+    home({
+      vehicles: [
+        { ...civic, careReminder: { dueOn: "2020-01-01", paused: false, overdue: false } },
+        { ...x5, careReminder: { ...overdueCare(), dueOn: "2099-01-01" } },
+        held,
+      ],
+    });
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("region", { name: "BMW X5 is due for care" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /Honda Civic FE is due/ })).toBeNull();
+  });
+
+  it("has no care card when nothing is overdue", async () => {
+    renderInApp(<MemberHome />);
+    await screen.findByRole("region", { name: "Next visit" });
+    expect(screen.queryByRole("region", { name: /is due for care/ })).toBeNull();
   });
 
   it("lists the Garage with Size Class, Warranty badges, a held plate, and a Book link per car", async () => {

@@ -7,15 +7,23 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
-import { ExpiryLine, Section, TierProgress, heroCard } from "@/components/club/parts";
+import {
+  BookCareLink,
+  ExpiryLine,
+  HeldLines,
+  Section,
+  TierProgress,
+  heroCard,
+  panelCard,
+} from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, localName, useClubHome, vehicleName } from "@/lib/club";
-import type { ClubHome, NextVisit } from "@/lib/club";
+import { TIER_KEY, isOwned, localName, useClubHome, useReadNotification, vehicleName } from "@/lib/club";
+import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 
 export function MemberHome() {
   const t = useTranslations("club.home");
@@ -27,9 +35,16 @@ export function MemberHome() {
 
   return (
     <>
-      <h1 className="wg-display text-2xl font-bold">{t("welcome")}</h1>
+      <h1 className="wg-display text-2xl font-bold">{t(home.data.claim ? "welcomeNew" : "welcome")}</h1>
+      {home.data.claim && <ClaimMoment claim={home.data.claim} />}
       <TierMoment />
       <PointsCard home={home.data} />
+      {home.data.vehicles
+        .filter(isOwned)
+        .filter((v) => v.careReminder?.overdue)
+        .map((v) => (
+          <CareDue key={v.id} vehicle={v} />
+        ))}
       <NextVisitCard visit={home.data.nextVisit} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
@@ -74,6 +89,49 @@ function TierMoment() {
   );
 }
 
+// Points waiting from before the first sign-in; reading its notification puts it away
+function ClaimMoment({ claim }: { claim: NonNullable<ClubHome["claim"]> }) {
+  const t = useTranslations("club.home");
+  const locale = useLocale();
+  const id = useId();
+  const read = useReadNotification();
+  return (
+    <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>
+      <h2 id={id} className="wg-display text-2xl font-bold">
+        {t("claimTitle", { points: formatCount(claim.points, locale) })}
+      </h2>
+      <p className="text-sm">{t("claimBody")}</p>
+      <Link
+        href="/rewards"
+        onClick={() => read.mutate(claim.notificationId)}
+        className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}
+      >
+        {t("claimLink")}
+      </Link>
+    </section>
+  );
+}
+
+// the server decides what's overdue, against the Demo Clock
+function CareDue({ vehicle }: { vehicle: OwnedVehicle }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={`${panelCard} items-start border border-warning/50`}>
+      <h2 id={id} className="wg-display font-semibold break-words">
+        {t("home.careDue", { car: vehicleName(vehicle) })}
+      </h2>
+      {vehicle.careReminder && (
+        <p className="text-sm text-muted">
+          {t("vehicle.overdueSince", { date: formatDate(vehicle.careReminder.dueOn, locale) })}
+        </p>
+      )}
+      <BookCareLink vehicleId={vehicle.id} />
+    </section>
+  );
+}
+
 function PointsCard({ home }: { home: ClubHome }) {
   const t = useTranslations("club.home");
   const tTiers = useTranslations("club.tiers");
@@ -102,6 +160,7 @@ function PointsCard({ home }: { home: ClubHome }) {
         {formatCount(points.spendable, locale)}
         <span className="sr-only"> {t("seePoints")}</span>
       </Link>
+      <HeldLines held={points.held} />
       {points.pending > 0 && (
         <p className="text-sm text-muted">
           {points.soonestAvailable

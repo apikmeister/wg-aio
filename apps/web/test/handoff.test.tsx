@@ -102,9 +102,9 @@ describe("the hand-off from the public site", () => {
   it("preselects the car by size, the Branch by code and the Services by code", async () => {
     renderInApp(<NewBooking search={TAMPERED} />);
     await screen.findByRole("group", { name: "Services" });
-    expect(checked("radio", /Honda Civic FE/)).toBe(true);
-    expect(checked("radio", /BMW X5/)).toBe(false);
-    expect(checked("radio", /Cheras/)).toBe(true);
+    // picked already, so each shows as one line with Change
+    expect(within(screen.getByRole("region", { name: "Car" })).getByText("Honda Civic FE")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Branch" })).getByText("Cheras")).toBeTruthy();
     expect(checked("checkbox", "Fine Polish")).toBe(true);
     expect(checked("checkbox", "Ceramic Coating")).toBe(true);
     expect(checked("checkbox", "Basic Polish")).toBe(false);

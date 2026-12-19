@@ -103,9 +103,15 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(page).toHaveURL((url) => url.origin === origin("ORIGIN_CLUB") && url.pathname === "/book");
 
   // her Mazda by its size and both Services, priced again by the server
-  await expect(page.getByRole("radio", { name: /Mazda 3/ })).toBeChecked();
-  await page.getByRole("radiogroup", { name: "Branch" }).getByText("Cheras", { exact: true }).click();
-  await expect(page.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await expect(page.getByRole("region", { name: "Car" })).toContainText("Mazda 3");
+  // her last visit was at Cheras, so it's picked and folded already
+  const branches = page.getByRole("radiogroup", { name: "Branch" });
+  await expect(page.getByRole("region", { name: "Branch" })).toContainText("Cheras");
+  await expect(branches).toBeHidden();
+  await page.getByRole("button", { name: "Change Branch" }).click();
+  await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await branches.getByText("Cheras", { exact: true }).click();
+  await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Fine Polish" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Ceramic Coating" })).toBeChecked();
   await expect(page.getByRole("region", { name: "Total" })).toContainText(new RegExp(`RM\\s${rm}\\.00`));

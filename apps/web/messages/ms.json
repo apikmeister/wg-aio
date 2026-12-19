@@ -269,7 +269,12 @@
       "getRewards": "Tebus Ganjaran",
       "referralTitle": "Rujukan",
       "referralBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
-      "referralLink": "Kongsi kod anda"
+      "referralLink": "Kongsi kod anda",
+      "careDue": "{car} sudah tiba masa untuk penjagaan",
+      "welcomeNew": "Selamat datang ke WG Club",
+      "claimTitle": "{points} Mata anda sudah tiba",
+      "claimBody": "Mata ini daripada lawatan anda sebelum menyertai. Lihat apa yang boleh anda dapat.",
+      "claimLink": "Lihat Ganjaran"
     },
     "points": {
       "title": "Mata",
@@ -279,8 +284,6 @@
       "pendingLine": "{points} Mata belum tersedia, boleh digunakan {date}",
       "pendingBody": "Mata daripada lawatan atau kereta boleh dibelanjakan setelah jualan itu tidak lagi boleh dibayar balik. Mata ini sudah dikira untuk Tahap anda.",
       "onHoldTitle": "Ditahan",
-      "onHold": "{points} Mata ditahan untuk bayaran yang sedang diproses",
-      "frozen": "{points} Mata ditahan semasa bayaran balik disemak",
       "expiringTitle": "Akan luput",
       "expiring": "{points} Mata luput pada {date}",
       "spendThem": "Gunakannya",
@@ -288,7 +291,11 @@
       "debt": "Anda berhutang {points} Mata. Mata anda yang seterusnya melunaskannya dahulu, dan anda boleh membelanjakan Mata semula setelah ia selesai.",
       "historyTitle": "Sejarah",
       "emptyTitle": "Belum ada Mata",
-      "emptyBody": "Mata daripada lawatan dan pembelian kereta anda dipaparkan di sini."
+      "emptyBody": "Mata daripada lawatan dan pembelian kereta anda dipaparkan di sini.",
+      "held": {
+        "payment": "{points} Mata ditahan untuk bayaran yang sedang diproses",
+        "refund_request": "{points} Mata ditahan semasa bayaran balik disemak"
+      }
     },
     "tier": {
       "title": "Tahap",
@@ -324,7 +331,8 @@
       "bookCar": "Tempah {car}",
       "held": "Ditahan: sahkan di Cawangan",
       "noPlate": "Tiada nombor plat",
-      "add": "Tambah Kenderaan"
+      "add": "Tambah Kenderaan",
+      "overdue": "Lewat"
     },
     "booking": {
       "title": "Tempahan Baharu",
@@ -372,7 +380,19 @@
         "add-on-rule": "Gabungan Servis itu tidak boleh digunakan bersama.",
         "terms-not-accepted": "Terima Terma Tempahan semasa untuk menempah.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
-      }
+      },
+      "change": "Tukar",
+      "addOnsFor": "Tambahan untuk {services}",
+      "insideCutoff": "Lawatan ini kurang daripada {hours} jam lagi. Selepas ditempah, sebarang perubahan perlu melalui Cawangan.",
+      "groups": {
+        "wash": "Cucian",
+        "polish_coating": "Pengilatan & salutan",
+        "glass_lights": "Cermin & lampu",
+        "interior": "Dalaman",
+        "film": "Filem",
+        "other": "Lain-lain"
+      },
+      "changePart": "Tukar {part}"
     },
     "pay": {
       "deposit": "Bayar Deposit",
@@ -474,7 +494,7 @@
       "daysNeeded": "{days, plural, other {# hari}} di Cawangan",
       "validUntil": "Sah hingga {date}",
       "expiredNote": "Sebut Harga ini telah tamat tempoh. Minta {branch} menyemaknya semula.",
-      "acceptedNote": "Anda telah menerima Sebut Harga ini. Tempahan ada di Utama.",
+      "acceptedNote": "Anda telah menerima Sebut Harga ini.",
       "declinedNote": "Anda telah menolak Sebut Harga ini.",
       "closedNote": "Permintaan ini telah ditutup.",
       "pickStart": "Pilih masa mula",
@@ -504,7 +524,8 @@
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "no-film-here": "Cawangan itu tidak membuat PPF atau filem tingkap.",
         "not-found": "Kami tidak menemui kereta atau Cawangan itu."
-      }
+      },
+      "viewBooking": "Lihat Tempahan"
     },
     "vehicle": {
       "title": "Kenderaan",
@@ -518,7 +539,9 @@
       "noJobs": "Belum ada Job",
       "noJobsBody": "Setiap lawatan ke Cawangan akan dipaparkan di sini selepas siap.",
       "heldBody": "{plate} berada dalam Garaj orang lain. Bawa kad pendaftaran ke mana-mana Cawangan dan kaunter akan memindahkannya ke Garaj anda.",
-      "notFound": "Kenderaan ini tiada dalam Garaj anda."
+      "notFound": "Kenderaan ini tiada dalam Garaj anda.",
+      "overdueSince": "Lewat sejak {date}",
+      "bookCare": "Tempah lawatan penjagaan"
     },
     "addVehicle": {
       "title": "Tambah Kenderaan",
@@ -578,7 +601,8 @@
         "not-enough-points": "Mata anda yang boleh dibelanjakan tidak mencukupi untuk Ganjaran ini sekarang.",
         "not-found": "Ganjaran ini tidak ditawarkan lagi."
       },
-      "left": "{points} Mata lagi boleh dibelanjakan"
+      "left": "{points} Mata lagi boleh dibelanjakan",
+      "shortHeld": "Perlu {points} Mata lagi, tidak termasuk Mata yang ditahan"
     },
     "vouchers": {
       "title": "Baucar anda",

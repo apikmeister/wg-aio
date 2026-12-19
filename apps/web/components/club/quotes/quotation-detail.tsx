@@ -116,8 +116,16 @@ function QuotationView({
       {note && (
         <Alert status={note.status}>
           <Alert.Indicator />
-          <Alert.Content>
+          <Alert.Content className="flex flex-col items-start gap-2">
             <Alert.Title>{t(note.key, { branch })}</Alert.Title>
+            {quotation.status === "accepted" && quotation.bookingId && (
+              <Link
+                href={`/bookings/${quotation.bookingId}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {t("viewBooking")}
+              </Link>
+            )}
           </Alert.Content>
         </Alert>
       )}

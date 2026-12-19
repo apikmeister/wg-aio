@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Chip, ProgressBar } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import type { ClubHome, ClubTier, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -83,6 +84,17 @@ export function ExpiryLine({
   );
 }
 
+// why part of the balance can't be spent yet, one line per reason the server gives
+export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
+  const t = useTranslations("club.points");
+  const locale = useLocale();
+  return held.map((h) => (
+    <p key={h.reason} className="text-sm text-muted">
+      {t(`held.${h.reason}`, { points: formatCount(h.points, locale) })}
+    </p>
+  ));
+}
+
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
   "w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
@@ -128,6 +140,15 @@ export function VehicleFacts({
         {children}
       </div>
     </>
+  );
+}
+
+export function BookCareLink({ vehicleId }: { vehicleId: string }) {
+  const t = useTranslations("club.vehicle");
+  return (
+    <Link href={`/book?vehicle=${vehicleId}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+      {t("bookCare")}
+    </Link>
   );
 }
 

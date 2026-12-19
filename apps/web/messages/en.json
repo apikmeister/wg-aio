@@ -268,7 +268,12 @@
       "getRewards": "Spend on Rewards",
       "referralTitle": "Referrals",
       "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
-      "referralLink": "Share your code"
+      "referralLink": "Share your code",
+      "careDue": "{car} is due for care",
+      "welcomeNew": "Welcome to WG Club",
+      "claimTitle": "Your {points} Points are here",
+      "claimBody": "They're from your visits before you joined. See what they can get you.",
+      "claimLink": "See Rewards"
     },
     "points": {
       "title": "Points",
@@ -278,8 +283,6 @@
       "pendingLine": "{points} Points pending, available {date}",
       "pendingBody": "Points from a visit or a car can be spent once the sale can no longer be refunded. They already count toward your Tier.",
       "onHoldTitle": "On hold",
-      "onHold": "{points} Points on hold for a payment in progress",
-      "frozen": "{points} Points on hold while a refund is reviewed",
       "expiringTitle": "Expiring soon",
       "expiring": "{points} Points expire on {date}",
       "spendThem": "Spend them",
@@ -287,7 +290,11 @@
       "debt": "You owe {points} Points. Your next Points pay this off first, and you can spend Points again once it's cleared.",
       "historyTitle": "History",
       "emptyTitle": "No Points yet",
-      "emptyBody": "Points from your visits and car purchases show up here."
+      "emptyBody": "Points from your visits and car purchases show up here.",
+      "held": {
+        "payment": "{points} Points on hold for a payment in progress",
+        "refund_request": "{points} Points on hold while a refund is reviewed"
+      }
     },
     "tier": {
       "title": "Tier",
@@ -323,7 +330,8 @@
       "bookCar": "Book {car}",
       "held": "Held: confirm it at a Branch",
       "noPlate": "No plate",
-      "add": "Add a Vehicle"
+      "add": "Add a Vehicle",
+      "overdue": "Overdue"
     },
     "booking": {
       "title": "New Booking",
@@ -371,7 +379,19 @@
         "add-on-rule": "That mix of Services doesn't work together.",
         "terms-not-accepted": "Accept the current Booking Terms to book.",
         "not-found": "We couldn't find that car or Branch."
-      }
+      },
+      "change": "Change",
+      "addOnsFor": "Add-ons for {services}",
+      "insideCutoff": "This visit is less than {hours} hours away. Once it's booked, any change goes through the Branch.",
+      "groups": {
+        "wash": "Wash",
+        "polish_coating": "Polish & coating",
+        "glass_lights": "Glass & lights",
+        "interior": "Interior",
+        "film": "Film",
+        "other": "Other"
+      },
+      "changePart": "Change {part}"
     },
     "pay": {
       "deposit": "Pay the Deposit",
@@ -473,7 +493,7 @@
       "daysNeeded": "{days, plural, one {# day} other {# days}} at the Branch",
       "validUntil": "Valid until {date}",
       "expiredNote": "This Quotation has expired. Ask {branch} to revise it.",
-      "acceptedNote": "You accepted this Quotation. The Booking is on Home.",
+      "acceptedNote": "You accepted this Quotation.",
       "declinedNote": "You declined this Quotation.",
       "closedNote": "This request is closed.",
       "pickStart": "Pick a start",
@@ -503,7 +523,8 @@
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "no-film-here": "That Branch doesn't do PPF or window film.",
         "not-found": "We couldn't find that car or Branch."
-      }
+      },
+      "viewBooking": "View Booking"
     },
     "vehicle": {
       "title": "Vehicle",
@@ -517,7 +538,9 @@
       "noJobs": "No Jobs yet",
       "noJobsBody": "Every visit to a Branch shows here once it's done.",
       "heldBody": "{plate} is in someone else's Garage. Bring the registration card to any Branch and the counter moves it to yours.",
-      "notFound": "This Vehicle isn't in your Garage."
+      "notFound": "This Vehicle isn't in your Garage.",
+      "overdueSince": "Overdue since {date}",
+      "bookCare": "Book a care visit"
     },
     "addVehicle": {
       "title": "Add a Vehicle",
@@ -577,7 +600,8 @@
         "not-enough-points": "You don't have enough spendable Points for this Reward now.",
         "not-found": "This Reward isn't offered any more."
       },
-      "left": "{points} Points left to spend"
+      "left": "{points} Points left to spend",
+      "shortHeld": "{points} more Points needed, not counting Points on hold"
     },
     "vouchers": {
       "title": "Your Vouchers",

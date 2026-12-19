@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Alert, Button, Checkbox, Label, Skeleton } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { BranchPicker, DayPicker, ServicePicker, Totals, VehiclePicker } from "./pickers";
+import { BranchPicker, DayPicker, GroupedServicePicker, Totals, VehiclePicker } from "./pickers";
+import { useDropOff } from "@/components/bookings/drop-off";
 import {
   NoTimes,
   PickedStart,
@@ -19,12 +21,13 @@ import { BottomBar, Section, firstMissing } from "@/components/club/parts";
 import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { VehicleLine } from "@/components/vehicle-line";
+import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
 import { usePublicCatalogue } from "@/lib/catalogue";
 import { DETAILING_COMPANY, HOME_KEY, isOwned, localName, vehicleName, VOUCHERS_KEY } from "@/lib/club";
 import type { BookingOptions, ClubBranch, GarageVehicle } from "@/lib/club";
-import { formatRm, intlLocale } from "@/lib/format";
+import { formatDay, formatRm, intlLocale } from "@/lib/format";
 import { readHandoff } from "@/lib/handoff";
 import type { Handoff, SearchParams } from "@/lib/handoff";
 import { serviceName } from "@/lib/public-site";
@@ -96,21 +99,48 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const dropOff = useDropOff();
   const [vehicleId, setVehicleId] = useState(() => firstVehicle(vehicles, handoff));
-  const [branchId, setBranchId] = useState(() => firstBranch(branches, handoff));
+  const [chosenBranch, setChosenBranch] = useState(() => firstBranch(branches, handoff));
   const [codes, setCodes] = useState(handoff.services);
   const { date, weekStart, setWeekStart, goTo } = useDayNav(today);
   const [termsOk, setTermsOk] = useState(false);
+  // a section stays open while it's being changed; a finished one folds to a line
+  const [open, setOpen] = useState<Record<Part, boolean>>({ car: false, branch: false, services: true, time: false });
+  const [justDone, setJustDone] = useState<Part | null>(null);
+  // arrow keys pick as they move through a radio group, so a pick by arrows leaves its section open
+  const byKeys = useRef(false);
+  const openPart = (part: Part) => setOpen((o) => ({ ...o, [part]: true }));
+  const finish = (...parts: Part[]) => {
+    const part = parts.at(-1)!;
+    if (byKeys.current) return openPart(part);
+    setOpen((o) => ({ ...o, ...Object.fromEntries(parts.map((p) => [p, false])) }));
+    setJustDone(part);
+  };
 
+  // with no Branch picked, the server answers for the last one the Member used, or a 400 before their first
   const optionsQuery = useQuery({
-    queryKey: ["club", "booking-options", branchId, vehicleId],
-    enabled: !!branchId && !!vehicleId,
-    queryFn: () =>
-      dataOrThrow(
-        api.GET("/api/club/booking/options", { params: { query: { branchId: branchId!, vehicleId: vehicleId! } } }),
-      ),
+    queryKey: ["club", "booking-options", chosenBranch ?? "last-used", vehicleId],
+    enabled: !!vehicleId,
+    queryFn: async () => {
+      try {
+        return await dataOrThrow(
+          api.GET("/api/club/booking/options", {
+            params: {
+              query: chosenBranch ? { branchId: chosenBranch, vehicleId: vehicleId! } : { vehicleId: vehicleId! },
+            },
+          }),
+        );
+      } catch (error) {
+        if (!chosenBranch && noBranchYet(error)) return null;
+        throw error;
+      }
+    },
   });
-  const options = optionsQuery.data;
+  const lastUsed = chosenBranch ? null : (optionsQuery.data?.lastBranchId ?? null);
+  const branchId = chosenBranch ?? lastUsed;
+  const options = (branchId && optionsQuery.data) || undefined;
+  const optionsError = optionsQuery.error;
   const picked = options ? options.services.filter((s) => codes.includes(s.code)) : [];
   const pickedIds = picked.map((s) => s.id);
   const notOffered = options ? codes.filter((c) => !options.services.some((s) => s.code === c)) : [];
@@ -178,7 +208,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   };
 
   const vehicle = vehicles.find((v) => v.id === vehicleId);
-  const branch = branches.find((b) => b.id === branchId);
+  const branch = branches.find((b) => b.id === branchId) ?? options?.branch;
   const deposit = availability.data?.depositSen ?? 0;
   const addOn = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
   const next = firstMissing([
@@ -191,41 +221,74 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   ]);
   const busy = book.isPending || book.isSuccess;
   const canSubmit = next === null && !busy;
+  const findingLastUsed = !chosenBranch && !!vehicleId && optionsQuery.isPending;
+  const servicesDone = !open.services && picked.length > 0 && unmet.length === 0;
+  const insideCutoff =
+    !!chosen && !!availability.data && Date.parse(chosen.start) <= Date.parse(availability.data.changeViaBranchBefore);
 
   return (
-    <>
-      <Section title={t("vehicle")}>
+    <div
+      className="contents"
+      onKeyDownCapture={(e) => (byKeys.current = e.key.startsWith("Arrow"))}
+      onPointerDownCapture={() => (byKeys.current = false)}
+    >
+      <Step
+        title={t("vehicle")}
+        done={!open.car && vehicle && <VehicleLine vehicle={{ ...vehicle, sizeClass: undefined }} />}
+        focusChange={justDone === "car"}
+        onChange={() => openPart("car")}
+      >
         <VehiclePicker
           label={t("vehicle")}
           vehicles={vehicles}
           value={vehicleId}
           onChange={(id) => {
+            if (lastUsed) setChosenBranch(lastUsed);
             setVehicleId(id);
             setStart(null);
+            finish("car");
           }}
         />
-      </Section>
+      </Step>
 
-      <Section title={t("branch")}>
-        <BranchPicker
-          branches={branches}
-          value={branchId}
-          onChange={(id) => {
-            setBranchId(id);
-            setStart(null);
-          }}
-        />
-      </Section>
-
-      <Section title={t("services")}>
-        {!vehicleId || !branchId ? (
-          <p className="text-sm text-muted">{t("pickCarAndBranch")}</p>
-        ) : optionsQuery.isError ? (
-          <ScreenProblem
-            messages="club.booking"
-            error={optionsQuery.error}
-            onRetry={() => void optionsQuery.refetch()}
+      <Step
+        title={t("branch")}
+        done={!open.branch && branch && localName(branch.name, locale)}
+        focusChange={justDone === "branch"}
+        onChange={() => openPart("branch")}
+      >
+        {findingLastUsed ? (
+          <Skeleton className="h-24 w-full rounded-[var(--radius)]" />
+        ) : (
+          <BranchPicker
+            branches={branches}
+            value={branchId}
+            onChange={(id) => {
+              setChosenBranch(id);
+              setStart(null);
+              finish("branch");
+            }}
           />
+        )}
+      </Step>
+
+      {notOffered.length > 0 && branch && <NotOffered codes={notOffered} branch={branch} />}
+
+      <Step
+        title={t("services")}
+        done={
+          servicesDone && new Intl.ListFormat(intlLocale(locale)).format(picked.map((s) => localName(s.name, locale)))
+        }
+        onChange={() => openPart("services")}
+      >
+        {optionsError ? (
+          <ScreenProblem messages="club.booking" error={optionsError} onRetry={() => void optionsQuery.refetch()} />
+        ) : !vehicleId || !branchId ? (
+          findingLastUsed ? (
+            <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
+          ) : (
+            <p className="text-sm text-muted">{t("pickCarAndBranch")}</p>
+          )
         ) : !options ? (
           <Skeleton className="h-40 w-full rounded-[var(--radius)]" />
         ) : (
@@ -235,38 +298,69 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
                 {t("sizeGuide", { car: vehicleName(vehicle), size: tSizes(options.sizeClass) })}
               </p>
             )}
-            {notOffered.length > 0 && branch && <NotOffered codes={notOffered} branch={branch} />}
-            <ServicePicker services={options.services} value={picked.map((s) => s.code)} onChange={pick} />
+            <GroupedServicePicker services={options.services} value={picked.map((s) => s.code)} onChange={pick} />
             {unmet.map((rule) => (
               <AddOnNeeds key={rule.serviceId} rule={rule} options={options} onAdd={(code) => pick([...codes, code])} />
             ))}
           </>
         )}
-      </Section>
+      </Step>
 
       {options && pickedIds.length === 0 && <p className="text-sm text-muted">{t("pickService")}</p>}
 
       {timesWanted && (
         <>
-          <Section title={t("day")}>
-            <DayPicker today={today} weekStart={weekStart} value={date} onChange={pickDay} onWeek={setWeekStart} />
-          </Section>
-          <Section title={tTimes("time")}>
-            {availability.isError ? (
-              <ScreenProblem
-                messages="club.booking"
-                error={availability.error}
-                onRetry={() => void availability.refetch()}
-              />
-            ) : !availability.data ? (
-              <TimesSkeleton />
-            ) : availability.data.starts.length === 0 ? (
-              <NoTimes date={date} onDay={pickDay} />
-            ) : (
-              <TimeGrid label={tTimes("time")} availability={availability.data} value={start} onChange={setStart} />
-            )}
-            <PickedStart chosen={chosen} gone={gone} />
-          </Section>
+          {chosen && !open.time ? (
+            <Step
+              title={tTimes("time")}
+              done={
+                <>
+                  <span>{formatDay(mytDay(chosen.start), locale)}</span> ·{" "}
+                  <span>{dropOff(chosen.start, chosen.readyAt, "time")}</span>
+                </>
+              }
+              focusChange={justDone === "time"}
+              onChange={() => openPart("time")}
+            />
+          ) : (
+            <>
+              <Section title={t("day")}>
+                <DayPicker today={today} weekStart={weekStart} value={date} onChange={pickDay} onWeek={setWeekStart} />
+              </Section>
+              <Section title={tTimes("time")}>
+                {availability.isError ? (
+                  <ScreenProblem
+                    messages="club.booking"
+                    error={availability.error}
+                    onRetry={() => void availability.refetch()}
+                  />
+                ) : !availability.data ? (
+                  <TimesSkeleton />
+                ) : availability.data.starts.length === 0 ? (
+                  <NoTimes date={date} onDay={pickDay} />
+                ) : (
+                  <TimeGrid
+                    label={tTimes("time")}
+                    availability={availability.data}
+                    value={start}
+                    onChange={(at) => {
+                      setStart(at);
+                      finish("services", "time");
+                    }}
+                  />
+                )}
+                <PickedStart chosen={chosen} gone={gone} />
+              </Section>
+            </>
+          )}
+          {insideCutoff && (
+            <Alert status="warning">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>{t("insideCutoff", { hours: availability.data!.cutoffHours })}</Alert.Title>
+              </Alert.Content>
+            </Alert>
+          )}
           {availability.data && (
             <Section title={t("total")}>
               <Totals availability={availability.data} />
@@ -312,7 +406,62 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
           {deposit > 0 ? t("pay", { amount: formatRm(deposit, locale) }) : t("confirm")}
         </Button>
       </BottomBar>
-    </>
+    </div>
+  );
+}
+
+type Part = "car" | "branch" | "services" | "time";
+
+// the server's answer while the Member has no Branch to fall back on
+function noBranchYet(error: unknown) {
+  return problemInfo(error).slug === "validation" && problemFields(error, ["branchId"]).length > 0;
+}
+
+// a section of the form, or once it's done, one line saying what was picked
+function Step({
+  title,
+  done,
+  focusChange = false,
+  onChange,
+  children,
+}: {
+  title: string;
+  done: ReactNode;
+  // folded by the Member's own pick, so focus isn't lost
+  focusChange?: boolean;
+  onChange: () => void;
+  children?: ReactNode;
+}) {
+  const t = useTranslations("club.booking");
+  const id = useId();
+  const change = useRef<HTMLButtonElement>(null);
+  const folded = !!done;
+  useEffect(() => {
+    if (folded && focusChange) change.current?.focus();
+  }, [folded, focusChange]);
+  if (!done) return <Section title={title}>{children}</Section>;
+  return (
+    <section
+      aria-labelledby={id}
+      className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-border bg-surface px-4 py-2"
+    >
+      <div className="min-w-0 break-words">
+        <h2 id={id} className="inline text-sm text-muted">
+          {title}
+        </h2>{" "}
+        <span className="font-semibold">{done}</span>
+      </div>
+      <Button
+        ref={change}
+        variant="ghost"
+        size="sm"
+        className="shrink-0"
+        aria-label={t("changePart", { part: title })}
+        onPress={onChange}
+      >
+        {t("change")}
+      </Button>
+    </section>
   );
 }
 

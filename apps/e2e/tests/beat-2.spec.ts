@@ -38,8 +38,8 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   const ahmad = await signInAhmadFrom(browser, HANDOFF);
 
   // the hand-off picks the car, Branch and Services; the doctored total changes nothing
-  await expect(ahmad.getByRole("radio", { name: /Honda Civic FE/ })).toBeChecked();
-  await expect(ahmad.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await expect(ahmad.getByRole("region", { name: "Car" })).toContainText("Honda Civic FE");
+  await expect(ahmad.getByRole("region", { name: "Branch" })).toContainText("Cheras");
   const total = ahmad.getByRole("region", { name: "Total" });
   await expect(total).toContainText(/RM\s997\.50/);
   await expect(total).toContainText(/RM\s100\.00/);

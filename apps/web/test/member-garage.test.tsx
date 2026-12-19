@@ -7,7 +7,7 @@ import { MemberHome } from "@/components/club/home";
 import { ClubBackLink } from "@/components/club/nav";
 import { VehicleDetailScreen } from "@/components/club/vehicle-detail";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { HELD, HELD_VEHICLE, JOB, VEHICLES, X5, homeBody, vehicleDetailBody } from "./support/club";
+import { HELD, HELD_VEHICLE, JOB, VEHICLES, X5, homeBody, overdueCare, vehicleDetailBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -83,10 +83,30 @@ describe("a Vehicle's page", () => {
   });
 
   it("says when Care Reminders are paused", async () => {
-    detail(vehicleDetailBody({ careReminder: { dueOn: "2027-01-12", paused: true } }));
+    detail(vehicleDetailBody({ careReminder: { dueOn: "2027-01-12", paused: true, overdue: false } }));
     renderInApp(<VehicleDetailScreen id={X5} />);
     const care = await screen.findByRole("region", { name: "Care Reminder" });
     expect(within(care).getByText(/paused/)).toBeTruthy();
+  });
+
+  it("warns when the server says care is overdue, with the date it was due and a way to book", async () => {
+    detail(vehicleDetailBody({ careReminder: overdueCare("2026-09-02") }));
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const care = await screen.findByRole("region", { name: "Care Reminder" });
+    expect(within(care).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
+    expect(within(care).queryByText(/Next care visit due/)).toBeNull();
+    expect(within(care).getByRole("link", { name: "Book a care visit" }).getAttribute("href")).toBe(
+      `/book?vehicle=${X5}`,
+    );
+  });
+
+  it("keeps a past due date plain while the server doesn't call it overdue", async () => {
+    detail(vehicleDetailBody({ careReminder: { dueOn: "2020-01-01", paused: false, overdue: false } }));
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const care = await screen.findByRole("region", { name: "Care Reminder" });
+    expect(within(care).getByText("Next care visit due 1 Jan 2020")).toBeTruthy();
+    expect(within(care).queryByText(/Overdue/)).toBeNull();
+    expect(within(care).queryByRole("link")).toBeNull();
   });
 
   it("says when there are no Jobs yet, and leaves out a Warranty and Care Reminder it doesn't have", async () => {
@@ -158,6 +178,19 @@ describe("getting to adding a Vehicle", () => {
     const list = await screen.findByRole("list");
     expect(within(list).getByRole("link", { name: "BMW X5" }).getAttribute("href")).toBe(`/garage/${X5}`);
     expect(within(list).getByRole("link", { name: "BKT 4410" }).getAttribute("href")).toBe(`/garage/${HELD_VEHICLE}`);
+  });
+
+  it("marks a car the server says is overdue for care, and only that one", async () => {
+    const [civic, x5, held] = VEHICLES;
+    backend.on("GET /api/club/vehicles", {
+      status: 200,
+      body: { vehicles: [{ ...civic, careReminder: { ...overdueCare(), dueOn: "2099-01-01" } }, x5, held] },
+    });
+    renderInApp(<GarageScreen />);
+    const cards = within(await screen.findByRole("list")).getAllByRole("listitem");
+    expect(within(cards[0]!).getByText("Overdue")).toBeTruthy();
+    expect(within(cards[1]!).queryByText("Overdue")).toBeNull();
+    expect(within(cards[2]!).queryByText("Overdue")).toBeNull();
   });
 
   it("opens a Vehicle from anywhere on its card, with the Book button still on top", async () => {

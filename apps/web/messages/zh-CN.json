@@ -269,7 +269,12 @@
       "getRewards": "兑换奖励",
       "referralTitle": "推荐",
       "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
-      "referralLink": "分享你的推荐码"
+      "referralLink": "分享你的推荐码",
+      "careDue": "{car} 该保养了",
+      "welcomeNew": "欢迎加入 WG Club",
+      "claimTitle": "您的 {points} 积分已到账",
+      "claimBody": "这些积分来自您加入前的到店消费。看看能兑换什么吧。",
+      "claimLink": "查看奖励"
     },
     "points": {
       "title": "积分",
@@ -279,8 +284,6 @@
       "pendingLine": "{points} 积分待生效，{date} 起可用",
       "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",
       "onHoldTitle": "暂扣",
-      "onHold": "{points} 积分因付款处理中暂扣",
-      "frozen": "{points} 积分因退款审核中暂扣",
       "expiringTitle": "即将过期",
       "expiring": "{points} 积分将于 {date} 过期",
       "spendThem": "去使用",
@@ -288,7 +291,11 @@
       "debt": "您欠 {points} 积分。之后获得的积分会先用于抵扣，抵清后即可再次使用积分。",
       "historyTitle": "积分记录",
       "emptyTitle": "还没有积分",
-      "emptyBody": "到店消费和购车获得的积分会显示在这里。"
+      "emptyBody": "到店消费和购车获得的积分会显示在这里。",
+      "held": {
+        "payment": "{points} 积分因付款处理中暂扣",
+        "refund_request": "{points} 积分因退款审核中暂扣"
+      }
     },
     "tier": {
       "title": "等级",
@@ -324,7 +331,8 @@
       "bookCar": "预约 {car}",
       "held": "待确认：请到分店确认",
       "noPlate": "无车牌",
-      "add": "添加车辆"
+      "add": "添加车辆",
+      "overdue": "已逾期"
     },
     "booking": {
       "title": "新预约",
@@ -372,7 +380,19 @@
         "add-on-rule": "这些服务不能这样搭配。",
         "terms-not-accepted": "请先接受当前的预约条款。",
         "not-found": "找不到该车辆或分店。"
-      }
+      },
+      "change": "更改",
+      "addOnsFor": "{services}的附加项目",
+      "insideCutoff": "距离到店不足 {hours} 小时。预约后如需更改，须通过分店办理。",
+      "groups": {
+        "wash": "洗车",
+        "polish_coating": "抛光与镀膜",
+        "glass_lights": "玻璃与车灯",
+        "interior": "内饰",
+        "film": "贴膜",
+        "other": "其他"
+      },
+      "changePart": "更改{part}"
     },
     "pay": {
       "deposit": "支付订金",
@@ -470,7 +490,7 @@
       "daysNeeded": "需在分店 {days, plural, other {# 天}}",
       "validUntil": "有效期至 {date}",
       "expiredNote": "此报价已过期。请联系 {branch} 修改。",
-      "acceptedNote": "您已接受此报价。预约显示在首页。",
+      "acceptedNote": "您已接受此报价。",
       "declinedNote": "您已拒绝此报价。",
       "closedNote": "此申请已关闭。",
       "pickStart": "选择开始时间",
@@ -500,7 +520,8 @@
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "no-film-here": "该分店不提供 PPF 或车窗膜。",
         "not-found": "找不到该车辆或分店。"
-      }
+      },
+      "viewBooking": "查看预约"
     },
     "vehicle": {
       "title": "车辆",
@@ -514,7 +535,9 @@
       "noJobs": "还没有工单",
       "noJobsBody": "每次到分店的工单完成后都会显示在这里。",
       "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
-      "notFound": "这辆车不在您的车库里。"
+      "notFound": "这辆车不在您的车库里。",
+      "overdueSince": "自 {date} 起已逾期",
+      "bookCare": "预约保养"
     },
     "addVehicle": {
       "title": "添加车辆",
@@ -574,7 +597,8 @@
         "not-enough-points": "您现在的可用积分不足以兑换此奖励。",
         "not-found": "此奖励已不再提供。"
       },
-      "left": "剩余可用积分：{points}"
+      "left": "剩余可用积分：{points}",
+      "shortHeld": "还需 {points} 积分（不含暂扣积分）"
     },
     "vouchers": {
       "title": "我的优惠券",

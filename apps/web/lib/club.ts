@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { isLocale } from "@/lib/prefs";
@@ -60,6 +60,20 @@ export const useClubHome = () =>
 // Bookings are WG Detailing's, and the booking reads don't name the Company
 export const DETAILING_COMPANY: ClubVoucher["company"]["code"] = "wg_detailing";
 export const NOTIFICATIONS_KEY = ["club", "notifications"] as const;
+
+// Home refreshes too, since reading a claim's notification puts its card away
+export function useReadNotification() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      dataOrThrow(api.POST("/api/club/notifications/{id}/read", { params: { path: { id } } })),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+        queryClient.invalidateQueries({ queryKey: HOME_KEY }),
+      ]),
+  });
+}
 export const REFERRAL_KEY = ["club", "referral"] as const;
 export const CLUB_PROFILE_KEY = ["club", "profile"] as const;
 

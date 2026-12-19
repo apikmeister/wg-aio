@@ -16,6 +16,7 @@ import {
   OTHER_REQUEST,
   PHOTO,
   QUOTATION,
+  QUOTATION_BOOKING,
   QUOTATION_CHECKOUT,
   REQUEST,
   X5,
@@ -443,11 +444,11 @@ describe("one Quotation", () => {
 
   it.each([
     ["expired", "This Quotation has expired. Ask Cheras to revise it."],
-    ["accepted", "You accepted this Quotation. The Booking is on Home."],
+    ["accepted", "You accepted this Quotation."],
     ["declined", "You declined this Quotation."],
   ])("says when it's %s and offers nothing to press", async (status, text) => {
     quoted({ status });
-    quotation({ status });
+    quotation({ status, bookingId: status === "accepted" ? QUOTATION_BOOKING : null });
     renderInApp(<QuotationDetail id={REQUEST} />);
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.getByText("RM 2,333.33")).toBeTruthy();
@@ -455,6 +456,17 @@ describe("one Quotation", () => {
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Start time" })).toBeNull();
     expect(startCalls()).toEqual([]);
+  });
+
+  it("leads an accepted Quotation to the Booking it became", async () => {
+    quoted({ status: "accepted" });
+    quotation({ status: "accepted", bookingId: QUOTATION_BOOKING });
+    renderInApp(<QuotationDetail id={REQUEST} />);
+    await screen.findByText("You accepted this Quotation.");
+    expect(screen.getByRole("link", { name: "View Booking" }).getAttribute("href")).toBe(
+      `/bookings/${QUOTATION_BOOKING}`,
+    );
+    expect(screen.queryByText(/on Home/)).toBeNull();
   });
 
   it.each([

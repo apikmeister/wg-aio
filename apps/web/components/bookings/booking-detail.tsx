@@ -16,6 +16,7 @@ import { row } from "@/components/club/booking/pickers";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { Section } from "@/components/club/parts";
 import { Panel } from "@/components/jobs/panel";
+import { PhoneLinks } from "@/components/phone-links";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { NamePhone, VehicleLine } from "@/components/vehicle-line";
@@ -207,7 +208,11 @@ function StateNotice({ site, booking, onDone }: { site: BookingSite; booking: An
   }
   if (site === "club" && booking.cutoff.passed && !booking.canReschedule && !booking.canCancel) {
     return (
-      <Panel title={t("pastCutoffTitle")} body={t("pastCutoffBody", { hours: booking.cutoff.hours })} tone="warning" />
+      <Panel title={t("pastCutoffTitle")} body={t("pastCutoffBody", { hours: booking.cutoff.hours })} tone="warning">
+        <div className="flex flex-wrap gap-2">
+          <PhoneLinks phone={booking.branch.phone} whatsapp={booking.branch.whatsapp} />
+        </div>
+      </Panel>
     );
   }
   return null;

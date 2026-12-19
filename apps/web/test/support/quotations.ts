@@ -54,6 +54,7 @@ export function quotationBody(over: Record<string, unknown> = {}) {
     daysNeeded: 2,
     expiresAt: myt("2026-12-26", "08:00"),
     issuedBy: { displayName: "Farid (demo)" },
+    bookingId: null as string | null,
     ...over,
   };
 }
