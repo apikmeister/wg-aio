@@ -440,7 +440,6 @@
       "coverageHint": "例如：全车 PPF，或全车车窗膜。",
       "service": "服务",
       "fill": "点选填写",
-      "coverageFor": "{service} · {coverage}",
       "options": {
         "partial_ppf": ["引擎盖和前保险杠", "整个车头，含叶子板和后视镜", "门边和门把手凹位"],
         "full_ppf": ["全车漆面，亮面", "全车漆面，哑光"],
@@ -519,7 +518,8 @@
         "terms-not-accepted": "请先接受当前的预约条款。",
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "no-film-here": "该分店不提供 PPF 或车窗膜。",
-        "not-found": "找不到该车辆或分店。"
+        "not-found": "找不到该车辆或分店。",
+        "service-not-offered": "该分店不提供此服务。请选择其他分店或服务。"
       },
       "viewBooking": "查看预约"
     },

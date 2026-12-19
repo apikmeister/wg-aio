@@ -17,6 +17,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { photoLinkQuery } from "@/lib/photo-links";
 import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
+import { coverageLine } from "@/lib/quotations";
 import type { InboxRequest, InboxStatus } from "@/lib/quotation-inbox";
 import { QuotationForm, VisitForm } from "./forms";
 
@@ -277,7 +278,7 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
 
       <div className="flex flex-col gap-1">
         <p className="font-semibold break-words">{vehicleText}</p>
-        <p className="text-sm break-words">{request.coverage}</p>
+        <p className="text-sm break-words">{coverageLine(request, locale)}</p>
         {quotation && (
           <p className="text-sm text-muted">
             {t("summary", {

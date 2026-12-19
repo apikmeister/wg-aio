@@ -440,7 +440,6 @@
       "coverageHint": "Contohnya: PPF Seluruh Kereta, atau filem tingkap keseluruhan.",
       "service": "Servis",
       "fill": "Ketik untuk isi",
-      "coverageFor": "{service} · {coverage}",
       "options": {
         "partial_ppf": [
           "Bonet dan bampar depan",
@@ -523,7 +522,8 @@
         "terms-not-accepted": "Terima Terma Tempahan semasa untuk menempah.",
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "no-film-here": "Cawangan itu tidak membuat PPF atau filem tingkap.",
-        "not-found": "Kami tidak menemui kereta atau Cawangan itu."
+        "not-found": "Kami tidak menemui kereta atau Cawangan itu.",
+        "service-not-offered": "Cawangan itu tidak menawarkan Servis ini. Pilih Cawangan atau Servis lain."
       },
       "viewBooking": "Lihat Tempahan"
     },

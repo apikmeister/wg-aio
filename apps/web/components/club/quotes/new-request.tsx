@@ -111,14 +111,17 @@ function RequestForm({
   const catalogue = usePublicCatalogue();
   const quoted = catalogue.data?.services.filter((s) => s.pricing === "quotation") ?? [];
   const service = quoted.find((s) => s.code === serviceCode);
-  // the request has no Service of its own, so the Branch reads it at the front of the coverage
-  const servicePrefix = service ? t("coverageFor", { service: localName(service.name, locale), coverage: "" }) : "";
 
   const send = useMutation({
     mutationFn: async () => {
       const request = await dataOrThrow(
         api.POST("/api/club/quotation-requests", {
-          body: { branchId: branchId!, vehicleId: vehicleId!, coverage: servicePrefix + coverage.trim() },
+          body: {
+            branchId: branchId!,
+            vehicleId: vehicleId!,
+            ...(service ? { serviceId: service.id } : {}),
+            coverage: coverage.trim(),
+          },
         }),
       );
       const failed: string[] = [];
@@ -190,12 +193,7 @@ function RequestForm({
         </Section>
       )}
 
-      <TextField
-        value={coverage}
-        onChange={setCoverage}
-        maxLength={500 - servicePrefix.length}
-        className="flex flex-col gap-1"
-      >
+      <TextField value={coverage} onChange={setCoverage} maxLength={500} className="flex flex-col gap-1">
         <Label className="wg-display text-lg font-semibold">{t("coverage")}</Label>
         <TextArea rows={3} />
         <Description>{t("coverageHint")}</Description>

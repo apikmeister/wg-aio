@@ -19,6 +19,7 @@ import {
   QUOTATION_BOOKING,
   QUOTATION_CHECKOUT,
   REQUEST,
+  WINDOW_FILM,
   X5,
   myt,
   quotationBody,
@@ -162,9 +163,28 @@ describe("Quotation Request", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Cheras/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/quotes/${REQUEST}`));
+    // the Service goes as its own field, the coverage as typed
     expect(backend.callsTo("POST /api/club/quotation-requests").map((c) => c.body)).toEqual([
-      { branchId: CHERAS, vehicleId: CIVIC, coverage: "Window Film · Windscreen only" },
+      { branchId: CHERAS, vehicleId: CIVIC, serviceId: WINDOW_FILM.id, coverage: "Windscreen only" },
     ]);
+  });
+
+  it("lets the whole 500 characters go to the coverage when a Service is picked", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    renderInApp(<NewQuotationRequest search={{ service: "window_film" }} />);
+    await screen.findByRole("radiogroup", { name: "Service" });
+    expect(screen.getByRole("textbox", { name: "Coverage wanted" }).getAttribute("maxlength")).toBe("500");
+  });
+
+  it("says when the Branch doesn't offer the Service picked", async () => {
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    backend.on("POST /api/club/quotation-requests", problemReply("service-not-offered", 422));
+    renderInApp(<NewQuotationRequest search={{ service: "window_film" }} />);
+    await fillRequest();
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(
+      await screen.findByText("That Branch doesn't offer this Service. Pick another Branch or Service."),
+    ).toBeTruthy();
   });
 
   it("still wants coverage typed or tapped when a Service is picked", async () => {
@@ -282,6 +302,13 @@ describe("my Quotations", () => {
     expect(within(ready!).getByText("RM 2,333.33")).toBeTruthy();
     expect(within(ready!).getByRole("link").getAttribute("href")).toBe(`/quotes/${REQUEST}`);
     expect(screen.getByRole("link", { name: "Request a Quotation" }).getAttribute("href")).toBe("/quotes/new");
+  });
+
+  it("names the Service a request is for ahead of its coverage", async () => {
+    requests([requestBody({ service: WINDOW_FILM, coverage: "Windscreen only" })]);
+    renderInApp(<MyQuotations />, "ms");
+    const list = await screen.findByRole("list");
+    expect(within(list).getByText("Filem Tingkap · Windscreen only")).toBeTruthy();
   });
 
   it("names every state the server can be in", async () => {

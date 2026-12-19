@@ -12,6 +12,7 @@ import {
   PHOTO,
   QUOTATION,
   REQUEST,
+  WINDOW_FILM,
   inboxRequest,
   myt,
   quotationBody,
@@ -90,6 +91,16 @@ describe("the Quotations inbox", () => {
     expect(first.getAttribute("src")).toBe(`https://bucket.example.test/clean/${PHOTO[0]}.webp`);
     expect(await within(request).findByRole("img", { name: "Photo 2 of 2" })).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/quotation-requests")[0]?.query.get("branchId")).toBe(CHERAS);
+  });
+
+  it("names the Service the Customer picked ahead of the coverage, in the reader's language", async () => {
+    inbox([inboxRequest({ service: WINDOW_FILM, coverage: "Windscreen only" })]);
+    const shown = renderInApp(<QuotationsScreen />);
+    expect(within(await card()).getByText("Window Film · Windscreen only")).toBeTruthy();
+    shown.unmount();
+
+    renderInApp(<QuotationsScreen />, "zh-CN");
+    expect(within(await card()).getByText("车窗隔热膜 · Windscreen only")).toBeTruthy();
   });
 
   it("asks for the Branch picked, and links to the others", async () => {

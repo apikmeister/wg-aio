@@ -439,7 +439,6 @@
       "coverageHint": "For example: Full Car PPF, or window film all round.",
       "service": "Service",
       "fill": "Tap to fill",
-      "coverageFor": "{service} · {coverage}",
       "options": {
         "partial_ppf": [
           "Bonnet and front bumper",
@@ -522,7 +521,8 @@
         "terms-not-accepted": "Accept the current Booking Terms to book.",
         "vehicle-held": "This car is held: confirm it at a Branch first.",
         "no-film-here": "That Branch doesn't do PPF or window film.",
-        "not-found": "We couldn't find that car or Branch."
+        "not-found": "We couldn't find that car or Branch.",
+        "service-not-offered": "That Branch doesn't offer this Service. Pick another Branch or Service."
       },
       "viewBooking": "View Booking"
     },

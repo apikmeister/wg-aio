@@ -7,7 +7,7 @@ import { api, dataOrThrow } from "@/lib/api/browser";
 import { isOwned, localName, vehicleName } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { QUOTATIONS_KEY } from "@/lib/quotations";
+import { QUOTATIONS_KEY, coverageLine } from "@/lib/quotations";
 import type { ClubQuotationRequest, MemberQuotationState } from "@/lib/quotations";
 
 type Tone = "default" | "accent" | "success" | "warning" | "danger";
@@ -105,7 +105,7 @@ export function QuotationRequestHeader({
       <p className="text-sm text-muted">
         {[branch, t("asked", { date: formatMyt(request.createdAt, locale, "date") })].filter(Boolean).join(" · ")}
       </p>
-      <p className="text-sm break-words">{request.coverage}</p>
+      <p className="text-sm break-words">{coverageLine(request, locale)}</p>
     </div>
   );
 }
