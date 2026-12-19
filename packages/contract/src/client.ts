@@ -5,7 +5,7 @@ import type { components, paths } from "../generated/schema.js";
 export type { components, paths };
 // plain lists, safe for browser bundles
 export { ADJUSTMENT_CATEGORIES, DETAILER_STAGES, SIZE_CLASSES } from "./enums.js";
-export { TERMS_TEXT_MAX } from "./limits.js";
+export { SEARCH_MAX, SEARCH_MIN, TERMS_TEXT_MAX } from "./limits.js";
 
 export function createApiClient(options: ClientOptions) {
   return createClient<paths>(options);

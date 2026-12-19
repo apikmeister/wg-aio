@@ -14,12 +14,13 @@ import {
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { SEARCH_MAX, SEARCH_MIN } from "@wg/contract/client";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import { FILTER_STEPS, SEARCH_MAX, SEARCH_MIN, jobsHref, rememberJobsList } from "@/lib/job-filter";
+import { FILTER_STEPS, jobsHref, rememberJobsList } from "@/lib/job-filter";
 import type { JobFilter } from "@/lib/job-filter";
 import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
 import type { BranchChoice, JobListItem } from "./parts";

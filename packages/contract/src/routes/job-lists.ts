@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { JOB_STEPS } from "../enums.js";
+import { SEARCH_MAX, SEARCH_MIN } from "../limits.js";
 import { problemResponse } from "../problem.js";
 import { Myt } from "../shared.js";
 import { BoardJobStep } from "./board.js";
@@ -63,7 +64,7 @@ export const JobListQuery = z
     step: z.enum(JOB_STEPS).optional(),
     from: z.iso.date().optional().openapi({ description: "First MYT day the Job starts on" }),
     to: z.iso.date().optional().openapi({ description: "Last MYT day the Job starts on" }),
-    q: z.string().trim().min(2).max(100).optional().openapi({
+    q: z.string().trim().min(SEARCH_MIN).max(SEARCH_MAX).optional().openapi({
       description: "Part of the Customer's name, their phone number, or the start of the plate. Not for Detailers.",
     }),
     cursor: z.string().max(200).optional(),
