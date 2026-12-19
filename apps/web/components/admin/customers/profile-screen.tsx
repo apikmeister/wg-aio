@@ -217,7 +217,7 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
   );
 }
 
-// a Booking or Job line; at a Branch the actor can't act on it's plain text
+// a Booking or Job line, plain text when its Branch is one the actor can't act on
 function VisitRow({
   visit,
   href,
@@ -253,7 +253,7 @@ function VisitRow({
         )}
       </div>
       <VehicleLine vehicle={visit.vehicle} />
-      <p className="text-sm text-muted">{t("jobLine", { branch: branchName(visit.branch, locale), date: when })}</p>
+      <p className="text-sm text-muted">{t("visitLine", { branch: branchName(visit.branch, locale), date: when })}</p>
     </li>
   );
 }

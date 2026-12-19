@@ -2612,7 +2612,7 @@
     "bookingCode": "Tempahan {code}",
     "jobs": "Kerja",
     "noJobs": "Belum ada Kerja.",
-    "jobLine": "{branch} · {date}",
+    "visitLine": "{branch} · {date}",
     "jobCode": "Kerja {code}",
     "readOnly": "Baca sahaja",
     "points": "Mata",

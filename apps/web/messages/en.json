@@ -2611,7 +2611,7 @@
     "bookingCode": "Booking {code}",
     "jobs": "Jobs",
     "noJobs": "No Jobs yet.",
-    "jobLine": "{branch} · {date}",
+    "visitLine": "{branch} · {date}",
     "jobCode": "Job {code}",
     "readOnly": "Read-only",
     "points": "Points",

@@ -2608,7 +2608,7 @@
     "bookingCode": "预约 {code}",
     "jobs": "工单",
     "noJobs": "还没有工单。",
-    "jobLine": "{branch} · {date}",
+    "visitLine": "{branch} · {date}",
     "jobCode": "工单 {code}",
     "readOnly": "只读",
     "points": "积分",
