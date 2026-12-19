@@ -74,7 +74,7 @@ function ShowroomContact({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <WhatsAppLink phone={showroom.phone} text={message} variant="primary">
+        <WhatsAppLink phone={showroom.phone} text={message} primary>
           {t("whatsappAbout")}
         </WhatsAppLink>
         <CallLink phone={showroom.phone}>{t("call")}</CallLink>
