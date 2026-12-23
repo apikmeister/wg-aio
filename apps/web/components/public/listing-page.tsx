@@ -8,7 +8,7 @@ import { ListingDetails, StatusDot } from "@/components/public/listing";
 import type { Loaded, PublicListing } from "@/lib/public-site";
 
 // the Listing drawer's content on a page of its own, for direct links
-export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
+export function ListingPage({ listing, rootOrigin }: { listing: Loaded<PublicListing>; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const router = useRouter();
   const car = listing.data;
@@ -21,7 +21,7 @@ export function ListingPage({ listing }: { listing: Loaded<PublicListing> }) {
             <StatusDot status={car.status} />
             <h1 className="wg-display text-3xl font-semibold text-balance">{car.title}</h1>
           </div>
-          <ListingDetails car={car} />
+          <ListingDetails car={car} rootOrigin={rootOrigin} />
         </>
       ) : (
         <ProblemState error={listing.problem} onRetry={() => router.refresh()} />

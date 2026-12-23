@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { SEARCH_MIN } from "@wg/contract/client";
 import { SEARCH_KEY } from "@/components/admin/customers/keys";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -15,14 +16,11 @@ import type { Json } from "@/lib/club";
 
 export type FoundCustomer = Json<"/api/admin/customers", "get">["customers"][number];
 
-// the server's shortest search
-const MIN_QUERY = 2;
-
 export function useCustomerSearch(q: string) {
   return useQuery({
     queryKey: [...SEARCH_KEY, q],
     queryFn: () => dataOrThrow(api.GET("/api/admin/customers", { params: { query: { q } } })),
-    enabled: q.length >= MIN_QUERY,
+    enabled: q.length >= SEARCH_MIN,
   });
 }
 
@@ -43,7 +41,7 @@ export function CustomersScreen({ initialQuery = "" }: { initialQuery?: string }
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
       <SearchForm label={t("query")} initial={initialQuery} onSearch={search} />
-      {q.length >= MIN_QUERY && <Results q={q} />}
+      {q.length >= SEARCH_MIN && <Results q={q} />}
     </div>
   );
 }
@@ -61,7 +59,7 @@ export function SearchForm({
   const [value, setValue] = useState(initial);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (value.trim().length >= MIN_QUERY) onSearch(value.trim());
+    if (value.trim().length >= SEARCH_MIN) onSearch(value.trim());
   };
   return (
     <form role="search" onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -69,7 +67,7 @@ export function SearchForm({
         <Label>{label}</Label>
         <Input type="search" variant="secondary" autoComplete="off" />
       </TextField>
-      <Button type="submit" variant="primary" isDisabled={value.trim().length < MIN_QUERY}>
+      <Button type="submit" variant="primary" isDisabled={value.trim().length < SEARCH_MIN}>
         {t("search")}
       </Button>
     </form>

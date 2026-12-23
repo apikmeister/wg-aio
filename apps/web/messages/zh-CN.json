@@ -440,7 +440,6 @@
       "coverageHint": "例如：全车 PPF，或全车车窗膜。",
       "service": "服务",
       "fill": "点选填写",
-      "coverageFor": "{service} · {coverage}",
       "options": {
         "partial_ppf": ["引擎盖和前保险杠", "整个车头，含叶子板和后视镜", "门边和门把手凹位"],
         "full_ppf": ["全车漆面，亮面", "全车漆面，哑光"],
@@ -519,7 +518,8 @@
         "terms-not-accepted": "请先接受当前的预约条款。",
         "vehicle-held": "此车辆待确认：请先到分店确认。",
         "no-film-here": "该分店不提供 PPF 或车窗膜。",
-        "not-found": "找不到该车辆或分店。"
+        "not-found": "找不到该车辆或分店。",
+        "service-not-offered": "该分店不提供此服务。请选择其他分店或服务。"
       },
       "viewBooking": "查看预约"
     },
@@ -1676,6 +1676,10 @@
     "noneTodayBody": "车辆登记入店后，工单就会显示在这里。",
     "noneMatch": "没有符合的工单",
     "noneMatchBody": "试试其他步骤或日期。",
+    "noneMatchSearch": "没有与“{q}”匹配的工单。请检查车牌、电话或姓名，或换个步骤或日期。",
+    "search": "车牌、电话或姓名",
+    "searchButton": "搜索",
+    "searchTooShort": "请至少输入 {min} 个字符。",
     "more": "显示更多工单",
     "noBranch": "暂无可显示的分店",
     "dates": {
@@ -2506,6 +2510,10 @@
       "emptyBody": "试试其他状态。",
       "km": "{km} 公里",
       "close": "关闭",
+      "whatsappAbout": "WhatsApp 咨询这辆车",
+      "call": "致电",
+      "directions": "导航",
+      "whatsappMessage": "您好，{company}，我对这辆 {car} 感兴趣：{link}",
       "mileage": "里程",
       "body": "车身",
       "colour": "颜色",
@@ -2595,9 +2603,12 @@
     "emailUnverified": "{email}（未验证）",
     "garage": "车库",
     "noVehicles": "还没有车辆。",
+    "bookings": "即将到来的预约",
+    "noBookings": "没有即将到来的预约。",
+    "bookingCode": "预约 {code}",
     "jobs": "工单",
     "noJobs": "还没有工单。",
-    "jobLine": "{branch} · {date}",
+    "visitLine": "{branch} · {date}",
     "jobCode": "工单 {code}",
     "readOnly": "只读",
     "points": "积分",

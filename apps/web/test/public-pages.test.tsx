@@ -9,7 +9,7 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { request, resetRequest, router } from "./support/public-request";
 import type { Locale } from "./support/public-request";
-import { LISTING, LISTINGS_BODY, termsBody } from "./support/public-site";
+import { LISTING, LISTINGS_BODY, SHOWROOM, inReadingOrder, termsBody } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
 const stubs = vi.hoisted(() => () => import("./support/public-request"));
@@ -270,6 +270,42 @@ describe("the Listing page", () => {
     expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
     expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Link to this car" })).toBeNull();
+  });
+
+  it("puts WhatsApp, Call and the showroom's address with Directions under the price, in the reader's language", async () => {
+    const c200 = LISTINGS_BODY.listings.find((l) => l.id === LISTING.c200)!;
+    const mapUrl = "https://maps.example.test/wg-automotives";
+    backend.on("GET /api/public/listings/{id}", { status: 200, body: { ...c200, showroom: { ...SHOWROOM, mapUrl } } });
+    await renderListing(LISTING.c200, "zh-CN");
+    const main = screen.getByRole("main");
+    const link = (name: string) => within(main).getByRole("link", { name });
+
+    const message = `您好，Wheelersgate Automotives，我对这辆 2021 Mercedes-Benz C200 Avantgarde 感兴趣：http://localhost:3000/cars/${LISTING.c200}`;
+    expect(link("WhatsApp 咨询这辆车").getAttribute("href")).toBe(
+      `https://wa.me/601100009001?text=${encodeURIComponent(message)}`,
+    );
+    expect(link("致电").getAttribute("href")).toBe("tel:+601100009001");
+    expect(within(main).getByText("哥打白沙罗 Jalan Contoh 7/1 第1号")).toBeTruthy();
+    expect(link("导航").getAttribute("href")).toBe(mapUrl);
+    expect(
+      inReadingOrder([
+        within(main).getByText(/^RM\s168,800$/),
+        link("WhatsApp 咨询这辆车"),
+        link("导航"),
+        within(main).getByRole("form"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("keeps only the Enquiry form on the page when the showroom has no phone and address yet", async () => {
+    const civic = LISTINGS_BODY.listings.find((l) => l.id === LISTING.civic)!;
+    backend.on("GET /api/public/listings/{id}", { status: 200, body: { ...civic, showroom: null } });
+    await renderListing(LISTING.civic);
+    const main = screen.getByRole("main");
+    expect(within(main).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
+    expect(within(main).queryByRole("link", { name: "Call" })).toBeNull();
+    expect(within(main).queryByRole("link", { name: "Directions" })).toBeNull();
+    expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
   });
 
   it("leads back to all the cars for sale with a full tap target, under the site header", async () => {

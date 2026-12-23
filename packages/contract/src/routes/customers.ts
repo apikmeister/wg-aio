@@ -14,6 +14,7 @@ import {
   VOUCHER_KINDS,
   VOUCHER_STATUSES,
 } from "../enums.js";
+import { SEARCH_MAX, SEARCH_MIN } from "../limits.js";
 import { MergeBlocker, problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
@@ -59,7 +60,12 @@ const Named = z.strictObject({ id: z.uuid(), name: z.string() });
 
 export const CustomerSearchQuery = z
   .strictObject({
-    q: z.string().trim().min(2).max(100).openapi({ description: "Part of a name, a phone number or a plate" }),
+    q: z
+      .string()
+      .trim()
+      .min(SEARCH_MIN)
+      .max(SEARCH_MAX)
+      .openapi({ description: "Part of a name, a phone number or a plate" }),
     limit: z.coerce.number().int().min(1).max(50).optional().openapi({ description: "Defaults to 20" }),
   })
   .openapi("CustomerSearchQuery");

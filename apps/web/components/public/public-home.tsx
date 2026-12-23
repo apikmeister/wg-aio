@@ -18,12 +18,14 @@ import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTil
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
 export function PublicHome({
+  rootOrigin,
   clubOrigin,
   catalogue,
   branches,
   listings,
   clock,
 }: {
+  rootOrigin: string;
   clubOrigin: string;
   catalogue: Loaded<PublicCatalogue>;
   branches: Loaded<PublicBranches>;
@@ -78,7 +80,7 @@ export function PublicHome({
           onClub={() => openHandoff(null)}
         />
         <BranchesSection branches={branches} clock={clock} />
-        <Showroom listings={listings} />
+        <Showroom listings={listings} rootOrigin={rootOrigin} />
         <Contact />
       </main>
       {codes.length > 0 && (

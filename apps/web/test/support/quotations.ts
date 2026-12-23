@@ -1,4 +1,5 @@
 import { CHERAS, CIVIC, KOTA_DAMANSARA, X5, myt } from "./club";
+import { CATALOGUE_SERVICES } from "./public-site";
 
 // made-up Quotation data shaped like the club and admin endpoints
 const id = (n: number) => `0193b6c0-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -11,6 +12,10 @@ export const QUOTATION_CHECKOUT = id(1302);
 export const PHOTO = [id(1401), id(1402)] as const;
 export const CUSTOMER = id(1501);
 export { CHERAS, CIVIC, KOTA_DAMANSARA, X5, myt };
+
+// the catalogue's window film, as a request names it
+const { id: filmId, code: filmCode, name: filmName } = CATALOGUE_SERVICES.find((s) => s.code === "window_film")!;
+export const WINDOW_FILM = { id: filmId, code: filmCode, name: filmName };
 
 export function summaryBody(over: Record<string, unknown> = {}) {
   return {
@@ -30,6 +35,7 @@ export function requestBody(over: Record<string, unknown> = {}) {
     branchId: CHERAS,
     vehicleId: CIVIC,
     coverage: "Full front PPF",
+    service: null,
     createdAt: myt("2026-12-11", "15:20"),
     quotation: summaryBody(),
     ...over,
@@ -100,6 +106,7 @@ export function inboxRequest(over: Record<string, unknown> = {}) {
     status: "open",
     branchId: CHERAS,
     coverage: "Full front PPF",
+    service: null,
     createdAt: myt("2026-12-11", "15:20"),
     customer: { id: CUSTOMER, name: "Ahmad (demo)", phone: "+601100001001" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },

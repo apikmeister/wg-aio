@@ -1,4 +1,6 @@
 import type { paths } from "@wg/contract/client";
+import { localName } from "@/lib/club";
+import type { Named } from "@/lib/club";
 
 // what a Member sees of their Quotation Requests and Quotations
 type Club = paths["/api/club/quotation-requests"]["get"]["responses"][200]["content"]["application/json"];
@@ -9,6 +11,10 @@ export type Quotation = paths["/api/club/quotations/{id}"]["get"]["responses"][2
 export const QUOTATIONS_KEY = ["club", "quotations"] as const;
 export const quotationKey = (id: string | undefined) => ["club", "quotation", id] as const;
 export const QUOTATION_STARTS_KEY = ["club", "quotation-starts"] as const;
+
+// "Window Film · Windscreen only"; older requests have no Service
+export const coverageLine = (r: { coverage: string; service: { name: Named } | null }, locale: string) =>
+  r.service ? `${localName(r.service.name, locale)} · ${r.coverage}` : r.coverage;
 
 export type MemberQuotationState =
   "waiting" | "inspection" | "issued" | "revised" | "accepted" | "declined" | "expired" | "closed";

@@ -12,6 +12,8 @@ export const ROSNAH_KEPT = id(3104);
 export const MYVI = id(3201);
 export const JOB_HERE = id(3301);
 export const JOB_THERE = id(3302);
+export const BOOKING_HERE = id(3303);
+export const BOOKING_THERE = id(3304);
 export const LOT_OPEN = id(3401);
 export const LOT_CLOSED = id(3402);
 export const MOVEMENT = id(3501);
@@ -46,6 +48,30 @@ export function profileBody(over: Record<string, unknown> = {}) {
     mergedInto: null,
     login: { status: "active", email: "rajesh@example.test", emailVerified: true },
     garage: [{ id: MYVI, plate: "VBN 1234", make: "Perodua", model: "Myvi", sizeClass: "S" }],
+    bookings: [
+      {
+        id: BOOKING_HERE,
+        code: "BK7M2Q4N",
+        kind: "service",
+        status: "confirmed",
+        branch: CHERAS_REF,
+        vehicle: { plate: "VBN 1234", make: "Perodua", model: "Myvi" },
+        start: myt("2026-12-12", "10:00"),
+        end: myt("2026-12-12", "11:30"),
+        readOnly: false,
+      },
+      {
+        id: BOOKING_THERE,
+        code: "BK3T8V6W",
+        kind: "service",
+        status: "tentative",
+        branch: KD_REF,
+        vehicle: { plate: "VBN 1234", make: "Perodua", model: "Myvi" },
+        start: myt("2026-12-15", "14:00"),
+        end: myt("2026-12-15", "15:00"),
+        readOnly: true,
+      },
+    ],
     jobs: [
       {
         id: JOB_HERE,

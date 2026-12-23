@@ -1,9 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import type { FormEvent } from "react";
+import {
+  Button,
+  FieldError,
+  Input,
+  Label,
+  SearchField,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { SEARCH_MAX, SEARCH_MIN } from "@wg/contract/client";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -21,7 +32,9 @@ const ALL = "all";
 export function JobsScreen({ filter = {}, detailer = false }: { filter?: JobFilter; detailer?: boolean }) {
   const t = useTranslations("jobLists");
   const { query, choice } = useBranchChoice(filter.branch);
-  if (query.data && choice) return <BranchJobs choice={choice} asked={filter} detailer={detailer} />;
+  // the server refuses a Detailer's search
+  const asked = detailer ? { ...filter, q: undefined } : filter;
+  if (query.data && choice) return <BranchJobs choice={choice} asked={asked} detailer={detailer} />;
   return (
     <ListPage wide>
       <ListHeader title={t("jobsTitle")} />
@@ -30,7 +43,7 @@ export function JobsScreen({ filter = {}, detailer = false }: { filter?: JobFilt
   );
 }
 
-const narrowingOf = ({ step, from, to }: JobFilter): Narrowing => ({ step, from, to });
+const narrowingOf = ({ step, from, to, q }: JobFilter): Narrowing => ({ step, from, to, q });
 
 // the address holds the filter; this keeps the screen quick and follows the address when it changes elsewhere
 function useAddressFilter(branchId: string, asked: JobFilter) {
@@ -63,9 +76,10 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
   const step = filter.step ?? ALL;
   const from = filter.from ?? "";
   const to = filter.to ?? "";
+  const q = filter.q ?? "";
 
   const { query: jobs, items: rows } = useCursorPages(
-    ["admin", "jobs", branch.id, step, from, to],
+    ["admin", "jobs", branch.id, step, from, to, q],
     (cursor) =>
       dataOrThrow(
         api.GET("/api/admin/jobs", {
@@ -75,6 +89,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
               ...(step === ALL ? {} : { step }),
               ...(from ? { from } : {}),
               ...(to ? { to } : {}),
+              ...(q ? { q } : {}),
               ...(cursor ? { cursor } : {}),
             },
           },
@@ -99,6 +114,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
       {open && (
         <div className="flex flex-col gap-3">
           <BranchPicker choice={choice} href={(id) => jobsHref({ ...filter, branch: id })} />
+          {!detailer && <JobSearch key={q} q={q} onSearch={(next) => change({ ...filter, q: next })} />}
           <ToggleButtonGroup
             aria-label={t("step")}
             selectionMode="single"
@@ -147,7 +163,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
       ) : jobs.isPlaceholderData ? (
         <PageSkeleton label={tStates("loading")} rows={3} />
       ) : rows.length === 0 ? (
-        <EmptyState title={t("noneMatch")} body={t("noneMatchBody")} />
+        <EmptyState title={t("noneMatch")} body={q ? t("noneMatchSearch", { q }) : t("noneMatchBody")} />
       ) : (
         <>
           <ul aria-label={t("jobsTitle")} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -159,5 +175,42 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
         </>
       )}
     </ListPage>
+  );
+}
+
+function JobSearch({ q, onSearch }: { q: string; onSearch: (q: string | undefined) => void }) {
+  const t = useTranslations("jobLists");
+  const [typed, setTyped] = useState(q);
+  const [tooShort, setTooShort] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const next = typed.trim();
+    if (next.length > 0 && next.length < SEARCH_MIN) setTooShort(true);
+    else onSearch(next || undefined);
+  };
+  return (
+    <form role="search" onSubmit={submit} className="flex items-start gap-2">
+      <SearchField
+        value={typed}
+        onChange={(v) => {
+          setTyped(v);
+          setTooShort(false);
+        }}
+        onClear={() => onSearch(undefined)}
+        isInvalid={tooShort}
+        className="min-w-0 flex-1 sm:max-w-sm"
+      >
+        <Label>{t("search")}</Label>
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input autoComplete="off" maxLength={SEARCH_MAX} />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+        <FieldError>{t("searchTooShort", { min: SEARCH_MIN })}</FieldError>
+      </SearchField>
+      <Button type="submit" variant="secondary" className="mt-6">
+        {t("searchButton")}
+      </Button>
+    </form>
   );
 }

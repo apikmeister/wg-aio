@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/public/listing-page";
 import { problemInfo } from "@/lib/api/problem";
+import { serverEnv } from "@/lib/server/env";
 import { loadListing } from "@/lib/server/public-data";
 import { requestLocale } from "@/lib/server/request";
 import { isUuid } from "@/lib/uuid";
@@ -24,5 +25,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function ListingRoute(props: Props) {
-  return <ListingPage listing={await load(props)} />;
+  return <ListingPage listing={await load(props)} rootOrigin={serverEnv().origins.root} />;
 }

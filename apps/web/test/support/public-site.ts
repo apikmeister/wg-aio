@@ -141,6 +141,17 @@ export const LISTING = {
   alphard: id(8005),
 };
 
+export const SHOWROOM = {
+  name: "Wheelersgate Automotives",
+  phone: "+601100009001",
+  address: {
+    en: "1, Jalan Contoh 7/1, Kota Damansara",
+    ms: "1, Jalan Contoh 7/1, Kota Damansara",
+    "zh-CN": "哥打白沙罗 Jalan Contoh 7/1 第1号",
+  },
+  mapUrl: null,
+};
+
 const car = (n: string, status: string, title: string, priceSen: number, over: Record<string, unknown> = {}) => ({
   id: n,
   status,
@@ -151,6 +162,7 @@ const car = (n: string, status: string, title: string, priceSen: number, over: R
   colour: "Obsidian Black",
   transmission: "Automatic",
   photo: null,
+  showroom: SHOWROOM,
   ...over,
 });
 
@@ -165,6 +177,12 @@ export const LISTINGS_BODY = {
     car(LISTING.alphard, "sold", "2021 Toyota Alphard 2.5 SC", 26800000, { body: "MPV" }),
   ],
 };
+
+// each element comes after the one before it on the page
+export const inReadingOrder = (elements: Element[]) =>
+  elements.every(
+    (el, i) => i === 0 || (elements[i - 1]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
+  );
 
 // Saturday on the story day; Cheras opens at 10, Kota Damansara at 9:30 and not on Sundays
 export const clockAt = (day: string, hhmm: string) => ({ now: myt(day, hhmm) });

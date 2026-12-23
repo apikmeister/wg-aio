@@ -440,7 +440,6 @@
       "coverageHint": "Contohnya: PPF Seluruh Kereta, atau filem tingkap keseluruhan.",
       "service": "Servis",
       "fill": "Ketik untuk isi",
-      "coverageFor": "{service} · {coverage}",
       "options": {
         "partial_ppf": [
           "Bonet dan bampar depan",
@@ -523,7 +522,8 @@
         "terms-not-accepted": "Terima Terma Tempahan semasa untuk menempah.",
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
         "no-film-here": "Cawangan itu tidak membuat PPF atau filem tingkap.",
-        "not-found": "Kami tidak menemui kereta atau Cawangan itu."
+        "not-found": "Kami tidak menemui kereta atau Cawangan itu.",
+        "service-not-offered": "Cawangan itu tidak menawarkan Servis ini. Pilih Cawangan atau Servis lain."
       },
       "viewBooking": "Lihat Tempahan"
     },
@@ -1680,6 +1680,10 @@
     "noneTodayBody": "Kerja muncul di sini sebaik sahaja Kenderaannya didaftar masuk.",
     "noneMatch": "Tiada Kerja yang sepadan",
     "noneMatchBody": "Cuba langkah atau tarikh yang lain.",
+    "noneMatchSearch": "Tiada yang sepadan dengan “{q}”. Semak nombor plat, telefon atau nama, atau cuba langkah atau tarikh lain.",
+    "search": "Nombor plat, telefon atau nama",
+    "searchButton": "Cari",
+    "searchTooShort": "Taip sekurang-kurangnya {min} aksara.",
     "more": "Tunjuk lebih banyak Kerja",
     "noBranch": "Belum ada Cawangan untuk dipaparkan",
     "dates": {
@@ -2510,6 +2514,10 @@
       "emptyBody": "Cuba status lain.",
       "km": "{km} km",
       "close": "Tutup",
+      "whatsappAbout": "WhatsApp tentang kereta ini",
+      "call": "Telefon",
+      "directions": "Arah",
+      "whatsappMessage": "Hai {company}, saya berminat dengan {car}: {link}",
       "mileage": "Perbatuan",
       "body": "Badan",
       "colour": "Warna",
@@ -2599,9 +2607,12 @@
     "emailUnverified": "{email}, belum disahkan",
     "garage": "Garaj",
     "noVehicles": "Belum ada Kenderaan.",
+    "bookings": "Tempahan akan datang",
+    "noBookings": "Tiada Tempahan akan datang.",
+    "bookingCode": "Tempahan {code}",
     "jobs": "Kerja",
     "noJobs": "Belum ada Kerja.",
-    "jobLine": "{branch} · {date}",
+    "visitLine": "{branch} · {date}",
     "jobCode": "Kerja {code}",
     "readOnly": "Baca sahaja",
     "points": "Mata",
