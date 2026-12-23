@@ -294,7 +294,7 @@
       "pendingChip": "{points} belum tersedia",
       "onHoldChip": "{points} ditahan",
       "frozenChip": "{points} ditahan untuk bayaran balik",
-      "debtLine": "Anda berhutang {points} Mata, akan dilunaskan dengan Mata anda yang seterusnya",
+      "debtLine": "Anda berhutang {points} Mata, akan dilunaskan dengan Mata anda yang seterusnya. Anda boleh membelanjakan Mata semula setelah hutang ini selesai.",
       "comingUp": "Akan datang",
       "today": "Hari ini",
       "how": {

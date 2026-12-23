@@ -272,7 +272,11 @@ describe("the Points page", () => {
     points({ balance: -137, spendable: 0, pendingTotal: 0, pending: [], debt: 137 });
     renderInApp(<PointsScreen />);
     const balance = await screen.findByRole("region", { name: "Ready to spend" });
-    expect(within(balance).getByText("You owe 137 Points, paid off from your next Points")).toBeTruthy();
+    expect(
+      within(balance).getByText(
+        "You owe 137 Points, paid off from your next Points. You can spend Points again once it's cleared.",
+      ),
+    ).toBeTruthy();
     expect(within(balance).getByText("0")).toBeTruthy();
     const chips = within(balance).getAllByRole("listitem");
     expect(chips.map((c) => c.textContent)).toEqual(["Balance: −137 Points"]);

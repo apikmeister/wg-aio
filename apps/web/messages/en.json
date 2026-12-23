@@ -293,7 +293,7 @@
       "pendingChip": "{points} pending",
       "onHoldChip": "{points} on hold",
       "frozenChip": "{points} held for a refund",
-      "debtLine": "You owe {points} Points, paid off from your next Points",
+      "debtLine": "You owe {points} Points, paid off from your next Points. You can spend Points again once it's cleared.",
       "comingUp": "Coming up",
       "today": "Today",
       "how": {
