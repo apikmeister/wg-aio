@@ -9,11 +9,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight, TierOutlook, coverLink, heroCard, panelCard } from "@/components/club/parts";
 import { PointsHistory, SpendThem } from "@/components/club/points-history";
-import { QueryState } from "@/components/problem-state";
+import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { useTier } from "@/lib/club";
-import type { ClubPoints, ClubTier } from "@/lib/club";
+import type { ClubPoints } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatBalance, formatCount } from "@/lib/format";
 
@@ -29,7 +29,7 @@ export function PointsScreen() {
       {points.data ? (
         <>
           <Balance points={points.data} />
-          <TierCard tier={tier.data} loading={tier.isPending} />
+          <TierCard query={tier} />
           <PointsHistory points={points.data} />
           <HowPointsWork />
         </>
@@ -117,7 +117,8 @@ function BalanceChips({ points }: { points: ClubPoints }) {
 }
 
 // the whole card opens the Tier page, also when the Tier itself can't be loaded
-function TierCard({ tier, loading }: { tier: ClubTier | undefined; loading: boolean }) {
+function TierCard({ query }: { query: ReturnType<typeof useTier> }) {
+  const tier = query.data;
   const t = useTranslations("club");
   const locale = useLocale();
   const id = useId();
@@ -143,8 +144,15 @@ function TierCard({ tier, loading }: { tier: ClubTier | undefined; loading: bool
           <ArrowUpRight />
         </Link>
       </div>
-      {loading && <Skeleton className="h-6 w-full rounded-[var(--radius)]" />}
-      {tier && <TierOutlook tier={tier} />}
+      {query.isPending && <Skeleton className="h-6 w-full rounded-[var(--radius)]" />}
+      {tier ? (
+        <TierOutlook tier={tier} />
+      ) : (
+        // above the card's link, so the retry can be pressed
+        <div className="relative z-1 empty:hidden">
+          <ScreenProblem error={query.error} messages="club.tier" onRetry={() => void query.refetch()} />
+        </div>
+      )}
     </section>
   );
 }

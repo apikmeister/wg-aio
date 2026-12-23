@@ -187,13 +187,20 @@ describe("the Points page", () => {
     expect(within(card).queryByRole("progressbar")).toBeNull();
   });
 
-  it("still opens /tier when the Tier can't be loaded", async () => {
+  it("says when the Tier can't be loaded, still opens /tier, and loads it on a retry", async () => {
     backend.on("GET /api/club/tier", problemReply("internal", 500));
     renderInApp(<PointsScreen />);
     const card = await screen.findByRole("region", { name: "Your Tier" });
-    await waitFor(() => expect(backend.callsTo("GET /api/club/tier")).toHaveLength(1));
+    expect(await within(card).findByText("Something went wrong on our side.")).toBeTruthy();
     expect(within(card).getByRole("link", { name: "Tier and benefits" }).getAttribute("href")).toBe("/tier");
     expect(within(card).queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("region", { name: "Ready to spend" })).toBeTruthy();
+
+    tier();
+    fireEvent.click(within(card).getByRole("button", { name: "Try again" }));
+    expect(await within(card).findByText("Platinum")).toBeTruthy();
+    expect(within(card).queryByText("Something went wrong on our side.")).toBeNull();
+    expect(backend.callsTo("GET /api/club/tier")).toHaveLength(2);
   });
 
   it("lists the movements newest first, signed, with the server's wording and the issuing Company, and no running balance", async () => {
