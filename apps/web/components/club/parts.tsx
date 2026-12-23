@@ -62,6 +62,29 @@ export function TierProgress({
   );
 }
 
+// how long the Tier is held, and what's left to the next one
+export function TierOutlook({ tier }: { tier: ClubTier }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  return (
+    <>
+      {tier.heldUntil && (
+        <p className="text-sm text-muted">{t("tier.heldUntil", { date: formatMyt(tier.heldUntil, locale, "date") })}</p>
+      )}
+      {tier.next ? (
+        <TierProgress value={tier.qualifying} max={tier.next.threshold} tier={tier.next.tier}>
+          {t("tier.needed", {
+            points: formatCount(tier.next.needed, locale),
+            tier: t(`tiers.${tier.next.tier}`),
+          })}
+        </TierProgress>
+      ) : (
+        <p className="text-sm text-muted">{t("tier.topTier")}</p>
+      )}
+    </>
+  );
+}
+
 // the soonest Points to expire, linked where they can be spent
 export function ExpiryLine({
   expiry,

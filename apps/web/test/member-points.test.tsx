@@ -154,6 +154,40 @@ describe("the Points page", () => {
     expect(within(expiring).getByRole("link", { name: "Spend them" }).getAttribute("href")).toBe("/rewards");
   });
 
+  it("shows the Tier and the progress to the next one as the server counts them, in a card that opens /tier", async () => {
+    renderInApp(<PointsScreen />);
+    const card = await screen.findByRole("region", { name: "Your Tier" });
+    expect(await within(card).findByText("Platinum")).toBeTruthy();
+    expect(within(card).getByText("10,261 Qualifying Points in the last 12 months")).toBeTruthy();
+    const progress = within(card).getByRole("progressbar", { name: "Progress to Black" });
+    expect(progress.getAttribute("aria-valuenow")).toBe("10261");
+    expect(progress.getAttribute("aria-valuemax")).toBe("25000");
+    expect(within(card).getByText("14,733 more Qualifying Points to Black")).toBeTruthy();
+    expect(within(card).queryByText(/Held by invitation/)).toBeNull();
+    const links = within(card).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/tier"]);
+    expect(links[0]!.getAttribute("aria-label")).toBe("Tier and benefits");
+  });
+
+  it("says when the Member is at the top Tier, and until when it's held", async () => {
+    tier({ tier: "black", qualifying: 24113, next: null, heldUntil: "2027-02-28T16:00:00.000Z" });
+    renderInApp(<PointsScreen />);
+    const card = await screen.findByRole("region", { name: "Your Tier" });
+    expect(await within(card).findByText("Black")).toBeTruthy();
+    expect(within(card).getByText("Held by invitation until Mon, 1 Mar 2027")).toBeTruthy();
+    expect(within(card).getByText("You're at the top Tier.")).toBeTruthy();
+    expect(within(card).queryByRole("progressbar")).toBeNull();
+  });
+
+  it("still opens /tier when the Tier can't be loaded", async () => {
+    backend.on("GET /api/club/tier", problemReply("internal", 500));
+    renderInApp(<PointsScreen />);
+    const card = await screen.findByRole("region", { name: "Your Tier" });
+    await waitFor(() => expect(backend.callsTo("GET /api/club/tier")).toHaveLength(1));
+    expect(within(card).getByRole("link", { name: "Tier and benefits" }).getAttribute("href")).toBe("/tier");
+    expect(within(card).queryByRole("progressbar")).toBeNull();
+  });
+
   it("lists the movements newest first, signed, with the server's wording and the issuing Company", async () => {
     renderInApp(<PointsScreen />);
     const history = await screen.findByRole("region", { name: "History" });

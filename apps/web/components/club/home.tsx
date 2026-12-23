@@ -4,7 +4,6 @@ import { useId } from "react";
 import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import {
@@ -19,8 +18,7 @@ import {
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
-import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY, isOwned, localName, useClubHome, useReadNotification, vehicleName } from "@/lib/club";
+import { isOwned, localName, useClubHome, useReadNotification, useTier, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDate } from "@/lib/format";
@@ -71,8 +69,7 @@ function ReferralCard() {
 function TierMoment() {
   const t = useTranslations("club");
   const id = useId();
-  const tier = useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
-  const moment = tier.data?.moment;
+  const moment = useTier().data?.moment;
   if (!moment) return null;
   return (
     <section aria-labelledby={id} className={`${heroCard} border-2 border-accent`}>

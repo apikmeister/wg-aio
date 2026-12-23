@@ -3,15 +3,24 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Chip } from "@heroui/react";
+import { Chip, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowUpRight, Section, dividedList, heroCard, panelCard } from "@/components/club/parts";
+import {
+  ArrowUpRight,
+  Section,
+  TierOutlook,
+  coverLink,
+  dividedList,
+  heroCard,
+  panelCard,
+} from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import type { ClubPoints } from "@/lib/club";
+import { useTier } from "@/lib/club";
+import type { ClubPoints, ClubTier } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
 
@@ -22,6 +31,7 @@ export function PointsScreen() {
   const t = useTranslations("club.points");
   const tStates = useTranslations("states");
   const points = useQuery({ queryKey: ["club", "points"], queryFn: () => dataOrThrow(api.GET("/api/club/points")) });
+  const tier = useTier();
 
   return (
     <>
@@ -29,6 +39,7 @@ export function PointsScreen() {
       {points.data ? (
         <>
           <Balance points={points.data} />
+          <TierCard tier={tier.data} loading={tier.isPending} />
           <Pending points={points.data} />
           <Expiring points={points.data} />
           <History points={points.data} />
@@ -124,6 +135,39 @@ function BalanceChips({ points }: { points: ClubPoints }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// the whole card opens the Tier page, also when the Tier itself can't be loaded
+function TierCard({ tier, loading }: { tier: ClubTier | undefined; loading: boolean }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={`${panelCard} relative border border-border`}>
+      <div className="flex items-center gap-3">
+        <h2 id={id} className={tier ? "sr-only" : "wg-display font-semibold"}>
+          {t("tier.current")}
+        </h2>
+        {tier && (
+          <>
+            <Chip color="accent">{t(`tiers.${tier.tier}`)}</Chip>
+            <p className="min-w-0 text-xs text-muted">
+              {t("tier.qualifying", { points: formatCount(tier.qualifying, locale) })}
+            </p>
+          </>
+        )}
+        <Link
+          href="/tier"
+          aria-label={t("home.seeTier")}
+          className={`${coverLink} ml-auto grid size-10 shrink-0 place-items-center rounded-full border border-field-border`}
+        >
+          <ArrowUpRight />
+        </Link>
+      </div>
+      {loading && <Skeleton className="h-6 w-full rounded-[var(--radius)]" />}
+      {tier && <TierOutlook tier={tier} />}
+    </section>
   );
 }
 
