@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { ClubBackLink } from "@/components/club/nav";
 import { PointsScreen } from "@/components/club/points";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { pointsBody } from "./support/club";
+import { pointsBody, tierBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -28,9 +28,13 @@ afterAll(async () => {
 const points = (over: Record<string, unknown> = {}) =>
   backend.on("GET /api/club/points", { status: 200, body: pointsBody(over) });
 
+const tier = (over: Record<string, unknown> = {}) =>
+  backend.on("GET /api/club/tier", { status: 200, body: tierBody({ moment: null, ...over }) });
+
 beforeEach(() => {
   backend.reset();
   points();
+  tier();
 });
 
 describe("the Points page", () => {
@@ -44,6 +48,36 @@ describe("the Points page", () => {
     const balance = await screen.findByRole("region", { name: "Ready to spend" });
     expect(within(balance).getByText("1,461")).toBeTruthy();
     expect(within(balance).getByText("Balance: 1,473 Points")).toBeTruthy();
+  });
+
+  it("says when the soonest Points expire, with a way to spend them", async () => {
+    points({
+      expiringSoon: [
+        { points: 400, expiresAt: "2026-12-20T15:59:59.000Z" },
+        { points: 75, expiresAt: "2027-01-03T15:59:59.000Z" },
+      ],
+    });
+    renderInApp(<PointsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).getByText(/400 Points expire on Sun, 20 Dec 2026/)).toBeTruthy();
+    expect(within(balance).queryByText(/75 Points/)).toBeNull();
+    expect(within(balance).getByRole("link", { name: "Spend them" }).getAttribute("href")).toBe("/rewards");
+  });
+
+  it("has no expiry line when nothing expires soon", async () => {
+    renderInApp(<PointsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).queryByText(/expire/)).toBeNull();
+    expect(within(balance).queryByRole("link", { name: "Spend them" })).toBeNull();
+  });
+
+  it("has one main action on the whole page: spending on Rewards", async () => {
+    points({ expiringSoon: [{ points: 400, expiresAt: "2026-12-20T15:59:59.000Z" }] });
+    const { container } = renderInApp(<PointsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    const main = within(balance).getByRole("link", { name: "Spend on Rewards" });
+    expect(main.getAttribute("href")).toBe("/rewards");
+    expect([...container.querySelectorAll(".button--primary")]).toEqual([main]);
   });
 
   it("says when each batch of Pending Points becomes available, soonest first", async () => {
@@ -70,18 +104,37 @@ describe("the Points page", () => {
     expect(screen.queryByRole("region", { name: "Pending" })).toBeNull();
   });
 
-  it("shows Points held for a payment and Points frozen by a refund as on hold", async () => {
-    points({ onHold: 400, frozen: 1050 });
+  it("shows the full balance only when it differs from what can be spent", async () => {
+    points({ balance: 1240, spendable: 1240, pendingTotal: 0, pending: [] });
     renderInApp(<PointsScreen />);
-    const held = await screen.findByRole("region", { name: "On hold" });
-    expect(within(held).getByText("400 Points on hold for a payment in progress")).toBeTruthy();
-    expect(within(held).getByText("1,050 Points on hold while a refund is reviewed")).toBeTruthy();
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).getByText("1,240")).toBeTruthy();
+    expect(within(balance).queryByText(/^Balance/)).toBeNull();
+    expect(within(balance).queryByRole("list")).toBeNull();
   });
 
-  it("leaves on hold out when nothing is held or frozen", async () => {
+  it("shows the Pending total the server sends, on its own", async () => {
+    points({ balance: 1461, spendable: 1461, pendingTotal: 1809 });
     renderInApp(<PointsScreen />);
-    await screen.findByRole("region", { name: "Ready to spend" });
-    expect(screen.queryByRole("region", { name: "On hold" })).toBeNull();
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    const chips = within(balance).getAllByRole("listitem");
+    expect(chips.map((c) => c.textContent)).toEqual(["1,809 pending"]);
+  });
+
+  it("shows Points held for a payment apart from Points held for a refund", async () => {
+    points({ balance: 1461, spendable: 1461, pendingTotal: 0, pending: [], onHold: 400, frozen: 1050 });
+    renderInApp(<PointsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    const chips = within(balance).getAllByRole("listitem");
+    expect(chips.map((c) => c.textContent)).toEqual(["400 on hold", "1,050 held for a refund"]);
+  });
+
+  it("shows only the kind of hold that applies", async () => {
+    points({ balance: 1461, spendable: 1461, pendingTotal: 0, pending: [], onHold: 0, frozen: 1050 });
+    renderInApp(<PointsScreen />);
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    const chips = within(balance).getAllByRole("listitem");
+    expect(chips.map((c) => c.textContent)).toEqual(["1,050 held for a refund"]);
   });
 
   it("warns about Points expiring soon, soonest first", async () => {
@@ -122,20 +175,20 @@ describe("the Points page", () => {
     expect(label.getAttribute("lang")).toBe("ms");
   });
 
-  it("explains Points Debt and shows the balance below zero", async () => {
-    points({ balance: -137, spendable: 0, debt: 137 });
+  it("says what is owed on a line of its own, and shows the balance below zero", async () => {
+    points({ balance: -137, spendable: 0, pendingTotal: 0, pending: [], debt: 137 });
     renderInApp(<PointsScreen />);
-    const debt = await screen.findByRole("region", { name: "Points Debt" });
-    expect(within(debt).getByText(/^You owe 137 Points\./)).toBeTruthy();
-    const balance = screen.getByRole("region", { name: "Ready to spend" });
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).getByText("You owe 137 Points, paid off from your next Points")).toBeTruthy();
     expect(within(balance).getByText("0")).toBeTruthy();
-    expect(within(balance).getByText("Balance: −137 Points")).toBeTruthy();
+    const chips = within(balance).getAllByRole("listitem");
+    expect(chips.map((c) => c.textContent)).toEqual(["Balance: −137 Points"]);
   });
 
   it("leaves Points Debt out when there is none", async () => {
     renderInApp(<PointsScreen />);
     await screen.findByRole("region", { name: "Ready to spend" });
-    expect(screen.queryByRole("region", { name: "Points Debt" })).toBeNull();
+    expect(screen.queryByText(/You owe/)).toBeNull();
   });
 
   it("says when there are no Points yet", async () => {

@@ -1,17 +1,22 @@
 "use client";
 
 import { useId } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section, dividedList, heroCard, panelCard } from "@/components/club/parts";
+import { ArrowUpRight, Section, dividedList, heroCard, panelCard } from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import type { ClubPoints } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
+
+// a balance can be below zero, shown with a real minus sign
+const formatBalance = (n: number, locale: string) => (n < 0 ? formatSignedCount(n, locale) : formatCount(n, locale));
 
 export function PointsScreen() {
   const t = useTranslations("club.points");
@@ -24,9 +29,7 @@ export function PointsScreen() {
       {points.data ? (
         <>
           <Balance points={points.data} />
-          <Debt points={points.data} />
           <Pending points={points.data} />
-          <OnHold points={points.data} />
           <Expiring points={points.data} />
           <History points={points.data} />
         </>
@@ -40,34 +43,87 @@ export function PointsScreen() {
   );
 }
 
+// a yellow marker behind the word in light, yellow text in dark, so it stays readable in both
+const marker = {
+  hi: (chunks: ReactNode) => (
+    <span className="rounded-md bg-accent px-1 text-accent-foreground dark:bg-transparent dark:px-0 dark:text-accent">
+      {chunks}
+    </span>
+  ),
+};
+
 function Balance({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");
+  const tHome = useTranslations("club.home");
   const locale = useLocale();
   const id = useId();
-  const balance = points.balance < 0 ? formatSignedCount(points.balance, locale) : formatCount(points.balance, locale);
+  const soonest = points.expiringSoon[0];
   return (
     <section aria-labelledby={id} className={`${heroCard} border border-border`}>
-      <h2 id={id} className="text-sm font-semibold text-muted">
-        {t("spendable")}
+      <h2 id={id} className="wg-display font-semibold">
+        {t.rich("spendable", marker)}
       </h2>
-      <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(points.spendable, locale)}</p>
-      <p className="text-sm text-muted">{t("balance", { points: balance })}</p>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="wg-display text-5xl leading-none font-bold tabular-nums">
+          {formatCount(points.spendable, locale)}
+        </span>
+        <span className="font-semibold">{t("title")}</span>
+      </p>
+      {soonest && (
+        <p className="text-sm text-muted">
+          {t("expiring", {
+            points: formatCount(soonest.points, locale),
+            date: formatMyt(soonest.expiresAt, locale, "date"),
+          })}
+          {" · "}
+          <SpendThem />
+        </p>
+      )}
+      <BalanceChips points={points} />
+      {points.debt > 0 && (
+        <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-soft-foreground">
+          {t("debtLine", { points: formatCount(points.debt, locale) })}
+        </p>
+      )}
+      <Link href="/rewards" className={`${buttonVariants({ variant: "primary" })} w-full`}>
+        {tHome("getRewards")}
+        <ArrowUpRight />
+      </Link>
     </section>
   );
 }
 
-function Debt({ points }: { points: ClubPoints }) {
+function SpendThem() {
+  const t = useTranslations("club.points");
+  return (
+    <Link href="/rewards" className="font-semibold whitespace-nowrap text-foreground underline underline-offset-4">
+      {t("spendThem")}
+    </Link>
+  );
+}
+
+// what else is in the balance, one chip for each part that applies
+function BalanceChips({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");
   const locale = useLocale();
-  const id = useId();
-  if (points.debt === 0) return null;
+  const chips = [
+    { key: "balance", points: points.balance, applies: points.balance !== points.spendable },
+    { key: "pendingChip", points: points.pendingTotal, applies: points.pendingTotal > 0 },
+    { key: "onHoldChip", points: points.onHold, applies: points.onHold > 0 },
+    { key: "frozenChip", points: points.frozen, applies: points.frozen > 0 },
+  ] as const;
+  const shown = chips.filter((c) => c.applies);
+  if (shown.length === 0) return null;
   return (
-    <section aria-labelledby={id} className={`${panelCard} border border-danger/50`}>
-      <h2 id={id} className="wg-display font-semibold text-danger">
-        {t("debtTitle")}
-      </h2>
-      <p className="text-sm">{t("debt", { points: formatCount(points.debt, locale) })}</p>
-    </section>
+    <ul className="flex flex-wrap gap-1.5">
+      {shown.map((c) => (
+        <li key={c.key}>
+          <Chip size="sm" variant="soft">
+            {t(c.key, { points: formatBalance(c.points, locale) })}
+          </Chip>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -90,21 +146,6 @@ function Pending({ points }: { points: ClubPoints }) {
         </ul>
         <p className="text-sm text-muted">{t("pendingBody")}</p>
       </div>
-    </Section>
-  );
-}
-
-// held for a payment still open, or frozen while a refund waits for the Owner
-function OnHold({ points }: { points: ClubPoints }) {
-  const t = useTranslations("club.points");
-  const locale = useLocale();
-  if (points.onHold === 0 && points.frozen === 0) return null;
-  return (
-    <Section title={t("onHoldTitle")}>
-      <ul className={`${panelCard} border border-border`}>
-        {points.onHold > 0 && <li>{t("held.payment", { points: formatCount(points.onHold, locale) })}</li>}
-        {points.frozen > 0 && <li>{t("held.refund_request", { points: formatCount(points.frozen, locale) })}</li>}
-      </ul>
     </Section>
   );
 }

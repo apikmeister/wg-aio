@@ -278,24 +278,25 @@
     },
     "points": {
       "title": "Mata",
-      "spendable": "Sedia dibelanjakan",
+      "spendable": "<hi>Sedia</hi> dibelanjakan",
       "balance": "Baki: {points} Mata",
       "pendingTitle": "Belum tersedia",
       "pendingLine": "{points} Mata belum tersedia, boleh digunakan {date}",
       "pendingBody": "Mata daripada lawatan atau kereta boleh dibelanjakan setelah jualan itu tidak lagi boleh dibayar balik. Mata ini sudah dikira untuk Tahap anda.",
-      "onHoldTitle": "Ditahan",
       "expiringTitle": "Akan luput",
       "expiring": "{points} Mata luput pada {date}",
       "spendThem": "Gunakannya",
-      "debtTitle": "Hutang Mata",
-      "debt": "Anda berhutang {points} Mata. Mata anda yang seterusnya melunaskannya dahulu, dan anda boleh membelanjakan Mata semula setelah ia selesai.",
       "historyTitle": "Sejarah",
       "emptyTitle": "Belum ada Mata",
       "emptyBody": "Mata daripada lawatan dan pembelian kereta anda dipaparkan di sini.",
       "held": {
         "payment": "{points} Mata ditahan untuk bayaran yang sedang diproses",
         "refund_request": "{points} Mata ditahan semasa bayaran balik disemak"
-      }
+      },
+      "pendingChip": "{points} belum tersedia",
+      "onHoldChip": "{points} ditahan",
+      "frozenChip": "{points} ditahan untuk bayaran balik",
+      "debtLine": "Anda berhutang {points} Mata, akan dilunaskan dengan Mata anda yang seterusnya"
     },
     "tier": {
       "title": "Tahap",
