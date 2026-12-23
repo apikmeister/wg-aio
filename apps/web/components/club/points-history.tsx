@@ -21,11 +21,11 @@ export function PointsHistory({ points }: { points: ClubPoints }) {
         <div className="relative flex flex-col gap-4 pl-8 before:absolute before:inset-y-2 before:left-[11px] before:w-0.5 before:rounded-full before:bg-border">
           {hasComing && <ComingUp points={points} />}
           {byMonth(points.movements, locale).map((month) => (
-            <Group key={month.name} title={month.name}>
+            <TimelineGroup key={month.name} title={month.name}>
               {month.movements.map((m) => (
                 <MovementLine key={m.id} movement={m} language={points.language} />
               ))}
-            </Group>
+            </TimelineGroup>
           ))}
         </div>
       )}
@@ -33,7 +33,7 @@ export function PointsHistory({ points }: { points: ClubPoints }) {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function TimelineGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -57,14 +57,14 @@ function ComingUp({ points }: { points: ClubPoints }) {
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return (
     <>
-      <Group title={t("comingUp")}>
+      <TimelineGroup title={t("comingUp")}>
         {coming.map((c) =>
           c.expires ? (
             <li
               key={`expires-${c.at}`}
               className="relative flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] bg-warning-soft px-3 py-2.5 text-sm"
             >
-              <Dot className="top-4 rotate-45 rounded-[2px] bg-warning" />
+              <RailMark className="top-4 rotate-45 rounded-[2px] bg-warning" />
               <span className="font-semibold">
                 <ExpiryText expiry={{ points: c.points, expiresAt: c.at }} />
               </span>
@@ -72,15 +72,15 @@ function ComingUp({ points }: { points: ClubPoints }) {
             </li>
           ) : (
             <li key={`pending-${c.at}`} className="relative py-1.5 text-sm font-semibold">
-              <Dot className="top-2.5 rounded-full border-2 border-success bg-background" />
+              <RailMark className="top-2.5 rounded-full border-2 border-success bg-background" />
               {t("pendingLine", { points: formatCount(c.points, locale), date: formatMyt(c.at, locale, "date") })}
             </li>
           ),
         )}
-      </Group>
+      </TimelineGroup>
       {points.pending.length > 0 && <p className="-mt-3 text-xs text-muted">{t("pendingBody")}</p>}
       <p className="relative flex items-center gap-2 wg-display text-sm font-bold">
-        <Dot className="top-1 rounded-full bg-accent" />
+        <RailMark className="top-1 rounded-full bg-accent" />
         {t("today")}
         <span aria-hidden className="h-px flex-1 bg-border" />
       </p>
@@ -88,13 +88,12 @@ function ComingUp({ points }: { points: ClubPoints }) {
   );
 }
 
-// a mark on the timeline's rail, beside its line
-function Dot({ className }: { className: string }) {
+function RailMark({ className }: { className: string }) {
   return <span aria-hidden className={`absolute -left-[26px] size-3 ring-4 ring-background ${className}`} />;
 }
 
 // colour follows the kind of movement the server sent; the sign carries the meaning
-const DOTS: Partial<Record<Movement["type"], string>> = {
+const MARKS: Partial<Record<Movement["type"], string>> = {
   earn: "bg-success",
   return: "bg-success",
   spend: "bg-foreground",
@@ -107,7 +106,7 @@ function MovementLine({ movement: m, language }: { movement: Movement; language:
   const locale = useLocale();
   return (
     <li className="relative flex items-start justify-between gap-3 py-1.5">
-      <Dot className={`top-2.5 rounded-full ${DOTS[m.type] ?? "bg-muted"}`} />
+      <RailMark className={`top-2.5 rounded-full ${MARKS[m.type] ?? "bg-muted"}`} />
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* worded by the server in the Customer's message language */}
         <span lang={language} className="text-sm font-semibold break-words">

@@ -278,7 +278,7 @@
     },
     "points": {
       "title": "积分",
-      "spendable": "<hi>可用</hi>积分",
+      "spendable": "<mark>可用</mark>积分",
       "balance": "余额：{points} 积分",
       "pendingLine": "{points} 积分待生效，{date} 起可用",
       "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",

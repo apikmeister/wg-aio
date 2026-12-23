@@ -52,7 +52,7 @@ export function PointsScreen() {
 
 // a yellow marker behind the word in light, yellow text in dark, so it stays readable in both
 const marker = {
-  hi: (chunks: ReactNode) => (
+  mark: (chunks: ReactNode) => (
     <span className="rounded-md bg-accent px-1 text-accent-foreground dark:bg-transparent dark:px-0 dark:text-accent">
       {chunks}
     </span>
@@ -97,7 +97,6 @@ function Balance({ points }: { points: ClubPoints }) {
   );
 }
 
-// what else is in the balance, one chip for each part that applies
 function BalanceChips({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");
   const locale = useLocale();

@@ -277,7 +277,7 @@
     },
     "points": {
       "title": "Points",
-      "spendable": "<hi>Ready</hi> to spend",
+      "spendable": "<mark>Ready</mark> to spend",
       "balance": "Balance: {points} Points",
       "pendingLine": "{points} Points pending, available {date}",
       "pendingBody": "Points from a visit or a car can be spent once the sale can no longer be refunded. They already count toward your Tier.",

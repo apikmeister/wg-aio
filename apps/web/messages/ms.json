@@ -278,7 +278,7 @@
     },
     "points": {
       "title": "Mata",
-      "spendable": "<hi>Sedia</hi> dibelanjakan",
+      "spendable": "<mark>Sedia</mark> dibelanjakan",
       "balance": "Baki: {points} Mata",
       "pendingLine": "{points} Mata belum tersedia, boleh digunakan {date}",
       "pendingBody": "Mata daripada lawatan atau kereta boleh dibelanjakan setelah jualan itu tidak lagi boleh dibayar balik. Mata ini sudah dikira untuk Tahap anda.",

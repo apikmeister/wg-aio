@@ -14,7 +14,6 @@ export function formatMyt(iso: string, locale: string, show: "dateTime" | "date"
   }).format(new Date(iso));
 }
 
-// the month it falls in, e.g. "December 2026"
 export const formatMytMonth = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: "Asia/Kuala_Lumpur",
