@@ -280,10 +280,8 @@
       "title": "Mata",
       "spendable": "<hi>Sedia</hi> dibelanjakan",
       "balance": "Baki: {points} Mata",
-      "pendingTitle": "Belum tersedia",
       "pendingLine": "{points} Mata belum tersedia, boleh digunakan {date}",
       "pendingBody": "Mata daripada lawatan atau kereta boleh dibelanjakan setelah jualan itu tidak lagi boleh dibayar balik. Mata ini sudah dikira untuk Tahap anda.",
-      "expiringTitle": "Akan luput",
       "expiring": "{points} Mata luput pada {date}",
       "spendThem": "Gunakannya",
       "historyTitle": "Sejarah",
@@ -296,7 +294,19 @@
       "pendingChip": "{points} belum tersedia",
       "onHoldChip": "{points} ditahan",
       "frozenChip": "{points} ditahan untuk bayaran balik",
-      "debtLine": "Anda berhutang {points} Mata, akan dilunaskan dengan Mata anda yang seterusnya"
+      "debtLine": "Anda berhutang {points} Mata, akan dilunaskan dengan Mata anda yang seterusnya",
+      "comingUp": "Akan datang",
+      "today": "Hari ini",
+      "balanceAfter": "Baki {points}",
+      "how": {
+        "title": "Cara Mata berfungsi",
+        "earn": "Kumpul",
+        "earnBody": "Daripada lawatan, pembelian kereta dan Rujukan",
+        "spend": "Belanja",
+        "spendBody": "Untuk Ganjaran, atau untuk mengurangkan bil anda",
+        "redeem": "Tebus",
+        "redeemBody": "Tunjukkan Baucar Ganjaran anda di kaunter"
+      }
     },
     "tier": {
       "title": "Tahap",

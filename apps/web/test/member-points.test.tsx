@@ -89,19 +89,27 @@ describe("the Points page", () => {
       ],
     });
     renderInApp(<PointsScreen />);
-    const pending = await screen.findByRole("region", { name: "Pending" });
-    const lines = within(pending).getAllByRole("listitem");
+    const comingUp = await screen.findByRole("list", { name: "Coming up" });
+    const lines = within(comingUp).getAllByRole("listitem");
     expect(lines.map((l) => l.textContent)).toEqual([
       "1,121 Points pending, available Sat, 19 Dec 2026",
       "688 Points pending, available Sat, 26 Dec 2026",
     ]);
   });
 
-  it("leaves Pending out when nothing is pending", async () => {
+  it("says why Pending Points can't be spent yet", async () => {
+    renderInApp(<PointsScreen />);
+    const history = await screen.findByRole("region", { name: "History" });
+    expect(within(history).getByText(/can be spent once the sale can no longer be refunded/)).toBeTruthy();
+  });
+
+  it("leaves Coming up out when nothing is pending or expiring", async () => {
     points({ pendingTotal: 0, pending: [] });
     renderInApp(<PointsScreen />);
-    await screen.findByRole("region", { name: "Ready to spend" });
-    expect(screen.queryByRole("region", { name: "Pending" })).toBeNull();
+    await screen.findByRole("list", { name: "December 2026" });
+    expect(screen.queryByRole("list", { name: "Coming up" })).toBeNull();
+    expect(screen.queryByText("Coming up")).toBeNull();
+    expect(screen.queryByText(/pending/i)).toBeNull();
   });
 
   it("shows the full balance only when it differs from what can be spent", async () => {
@@ -137,21 +145,21 @@ describe("the Points page", () => {
     expect(chips.map((c) => c.textContent)).toEqual(["1,050 held for a refund"]);
   });
 
-  it("warns about Points expiring soon, soonest first", async () => {
+  it("lists every batch expiring soon among the Pending ones, soonest first", async () => {
     points({
+      pending: [{ points: 1121, availableAt: "2026-12-28T12:30:00.000Z" }],
       expiringSoon: [
         { points: 400, expiresAt: "2026-12-20T15:59:59.000Z" },
         { points: 75, expiresAt: "2027-01-03T15:59:59.000Z" },
       ],
     });
     renderInApp(<PointsScreen />);
-    const expiring = await screen.findByRole("region", { name: "Expiring soon" });
-    expect(
-      within(expiring)
-        .getAllByRole("listitem")
-        .map((l) => l.textContent),
-    ).toEqual(["400 Points expire on Sun, 20 Dec 2026", "75 Points expire on Sun, 3 Jan 2027"]);
-    expect(within(expiring).getByRole("link", { name: "Spend them" }).getAttribute("href")).toBe("/rewards");
+    const comingUp = await screen.findByRole("list", { name: "Coming up" });
+    const [first, second, third] = within(comingUp).getAllByRole("listitem");
+    expect(within(first!).getByText("400 Points expire on Sun, 20 Dec 2026")).toBeTruthy();
+    expect(within(first!).getByRole("link", { name: "Spend them" }).getAttribute("href")).toBe("/rewards");
+    expect(second!.textContent).toBe("1,121 Points pending, available Mon, 28 Dec 2026");
+    expect(within(third!).getByText("75 Points expire on Sun, 3 Jan 2027")).toBeTruthy();
   });
 
   it("shows the Tier and the progress to the next one as the server counts them, in a card that opens /tier", async () => {
@@ -188,15 +196,66 @@ describe("the Points page", () => {
     expect(within(card).queryByRole("progressbar")).toBeNull();
   });
 
-  it("lists the movements newest first, signed, with the server's wording and the issuing Company", async () => {
+  it("lists the movements newest first, signed, with the server's wording, the issuing Company and the balance after", async () => {
+    const [earn, spend] = pointsBody().movements;
+    points({
+      movements: [
+        { ...earn, balanceAfter: 2594 },
+        { ...spend, balanceAfter: -137 },
+      ],
+    });
     renderInApp(<PointsScreen />);
-    const history = await screen.findByRole("region", { name: "History" });
-    const [earned, spent] = within(history).getAllByRole("listitem");
+    const month = await screen.findByRole("list", { name: "December 2026" });
+    const [earned, spent] = within(month).getAllByRole("listitem");
     expect(within(earned!).getByText("Points from a Job")).toBeTruthy();
     expect(within(earned!).getByText("+1,121")).toBeTruthy();
     expect(within(earned!).getByText(/WG Detailing · Sat, 12 Dec 2026/)).toBeTruthy();
+    expect(within(earned!).getByText("Balance 2,594")).toBeTruthy();
     expect(within(spent!).getByText("Paid toward a Job")).toBeTruthy();
     expect(within(spent!).getByText("−2,000")).toBeTruthy();
+    expect(within(spent!).getByText("Balance −137")).toBeTruthy();
+  });
+
+  it("groups the movements by month in Malaysian time", async () => {
+    const [earn] = pointsBody().movements;
+    const at = (id: string, label: string, time: string) => ({ ...earn, id, label, at: time });
+    points({
+      pendingTotal: 0,
+      pending: [],
+      movements: [
+        // 00:30 on 1 January in Malaysia, still December in UTC
+        at("0193b6c0-0000-7000-8000-000000002001", "Just after midnight", "2026-12-31T16:30:00.000Z"),
+        at("0193b6c0-0000-7000-8000-000000002002", "Just before midnight", "2026-12-31T15:30:00.000Z"),
+        at("0193b6c0-0000-7000-8000-000000002003", "A year before", "2025-12-12T04:00:00.000Z"),
+      ],
+    });
+    renderInApp(<PointsScreen />);
+    const history = await screen.findByRole("region", { name: "History" });
+    expect(
+      within(history)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["January 2027", "December 2026", "December 2025"]);
+    const inMonth = (name: string) => within(within(history).getByRole("list", { name }));
+    expect(inMonth("January 2027").getByText("Just after midnight")).toBeTruthy();
+    expect(inMonth("January 2027").getByText(/Fri, 1 Jan 2027/)).toBeTruthy();
+    expect(inMonth("December 2026").getByText("Just before midnight")).toBeTruthy();
+    expect(inMonth("December 2026").getAllByRole("listitem")).toHaveLength(1);
+    expect(inMonth("December 2025").getByText("A year before")).toBeTruthy();
+  });
+
+  it("keeps How Points work closed until it's asked for", async () => {
+    renderInApp(<PointsScreen />);
+    const how = await screen.findByRole("button", { name: "How Points work" });
+    expect(how.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "How Points work" })).toBeNull();
+    fireEvent.click(how);
+    expect(how.getAttribute("aria-expanded")).toBe("true");
+    const steps = within(screen.getByRole("list", { name: "How Points work" })).getAllByRole("listitem");
+    expect(steps).toHaveLength(3);
+    expect(within(steps[0]!).getByText("Earn")).toBeTruthy();
+    expect(within(steps[1]!).getByText("Spend")).toBeTruthy();
+    expect(within(steps[2]!).getByText("Redeem")).toBeTruthy();
   });
 
   it("marks the movement wording with the Customer's message language", async () => {
@@ -255,9 +314,10 @@ describe("the Points page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "积分" })).toBeTruthy();
     const balance = await screen.findByRole("region", { name: "可用积分" });
     expect(within(balance).getByText("余额：1,473 积分")).toBeTruthy();
-    const pending = screen.getByRole("region", { name: "待生效" });
-    expect(within(pending).getByRole("listitem").textContent).toMatch(/^1,121 积分待生效，.*2026.*起可用$/);
-    expect(screen.getByRole("region", { name: "积分记录" })).toBeTruthy();
+    const comingUp = screen.getByRole("list", { name: "即将到来" });
+    expect(within(comingUp).getByRole("listitem").textContent).toMatch(/^1,121 积分待生效，.*2026.*起可用$/);
+    const history = screen.getByRole("region", { name: "积分记录" });
+    expect(within(history).getByRole("list", { name: "2026年12月" })).toBeTruthy();
   });
 
   it("says the Member can't see this when the server refuses, with nothing to retry", async () => {

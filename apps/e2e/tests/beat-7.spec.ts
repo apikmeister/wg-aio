@@ -55,10 +55,12 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await card.getByRole("link", { name: "See your Points" }).click();
   await expect(ahmad).toHaveURL(club("/points"));
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
-  await expect(ahmad.getByRole("region", { name: "Pending" })).toContainText(
+  await expect(ahmad.getByRole("list", { name: "Coming up" })).toContainText(
     "1,121 Points pending, available Sat, 19 Dec 2026",
   );
-  await expect(ahmad.getByRole("region", { name: "History" }).getByRole("listitem").first()).toContainText("+1,121");
+  await expect(ahmad.getByRole("list", { name: "December 2026" }).getByRole("listitem").first()).toContainText(
+    "+1,121",
+  );
   await fitsThePhone(ahmad);
 
   // back Home the moment is still waiting, since he hasn't closed it
@@ -88,7 +90,7 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
   await advanceClock(ahmad, "+7 days");
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("2,581");
-  await expect(ahmad.getByRole("region", { name: "Pending" })).toHaveCount(0);
+  await expect(ahmad.getByText(/\d pending|Points pending/)).toHaveCount(0);
 
   // once more on the phone, in dark mode and BM
   await ahmad.goto(club("/profile"));

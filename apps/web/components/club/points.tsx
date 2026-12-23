@@ -3,29 +3,19 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Chip, Skeleton } from "@heroui/react";
+import { Chip, Disclosure, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  ArrowUpRight,
-  Section,
-  TierOutlook,
-  coverLink,
-  dividedList,
-  heroCard,
-  panelCard,
-} from "@/components/club/parts";
+import { ArrowUpRight, TierOutlook, coverLink, heroCard, panelCard } from "@/components/club/parts";
+import { PointsHistory, SpendThem } from "@/components/club/points-history";
 import { QueryState } from "@/components/problem-state";
-import { CardsSkeleton, EmptyState } from "@/components/states";
+import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { useTier } from "@/lib/club";
 import type { ClubPoints, ClubTier } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatSignedCount } from "@/lib/format";
-
-// a balance can be below zero, shown with a real minus sign
-const formatBalance = (n: number, locale: string) => (n < 0 ? formatSignedCount(n, locale) : formatCount(n, locale));
+import { formatBalance, formatCount } from "@/lib/format";
 
 export function PointsScreen() {
   const t = useTranslations("club.points");
@@ -40,14 +30,13 @@ export function PointsScreen() {
         <>
           <Balance points={points.data} />
           <TierCard tier={tier.data} loading={tier.isPending} />
-          <Pending points={points.data} />
-          <Expiring points={points.data} />
-          <History points={points.data} />
+          <PointsHistory points={points.data} />
+          <HowPointsWork />
         </>
       ) : (
         <QueryState
           query={points}
-          skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-32", "h-24", "h-64"]} />}
+          skeleton={<CardsSkeleton label={tStates("loading")} heights={["h-64", "h-28", "h-64"]} />}
         />
       )}
     </>
@@ -104,15 +93,6 @@ function Balance({ points }: { points: ClubPoints }) {
   );
 }
 
-function SpendThem() {
-  const t = useTranslations("club.points");
-  return (
-    <Link href="/rewards" className="font-semibold whitespace-nowrap text-foreground underline underline-offset-4">
-      {t("spendThem")}
-    </Link>
-  );
-}
-
 // what else is in the balance, one chip for each part that applies
 function BalanceChips({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");
@@ -129,9 +109,7 @@ function BalanceChips({ points }: { points: ClubPoints }) {
     <ul className="flex flex-wrap gap-1.5">
       {shown.map((c) => (
         <li key={c.key}>
-          <Chip size="sm" variant="soft">
-            {t(c.key, { points: formatBalance(c.points, locale) })}
-          </Chip>
+          <Chip size="sm">{t(c.key, { points: formatBalance(c.points, locale) })}</Chip>
         </li>
       ))}
     </ul>
@@ -151,7 +129,7 @@ function TierCard({ tier, loading }: { tier: ClubTier | undefined; loading: bool
         </h2>
         {tier && (
           <>
-            <Chip color="accent">{t(`tiers.${tier.tier}`)}</Chip>
+            <Chip>{t(`tiers.${tier.tier}`)}</Chip>
             <p className="min-w-0 text-xs text-muted">
               {t("tier.qualifying", { points: formatCount(tier.qualifying, locale) })}
             </p>
@@ -171,78 +149,29 @@ function TierCard({ tier, loading }: { tier: ClubTier | undefined; loading: bool
   );
 }
 
-function Pending({ points }: { points: ClubPoints }) {
-  const t = useTranslations("club.points");
-  const locale = useLocale();
-  if (points.pending.length === 0) return null;
+// closed until asked for: it helps once, then stays out of the way
+function HowPointsWork() {
+  const t = useTranslations("club.points.how");
   return (
-    <Section title={t("pendingTitle")}>
-      <div className={`${panelCard} border border-border`}>
-        <ul className="flex flex-col gap-1">
-          {points.pending.map((p) => (
-            <li key={p.availableAt} className="font-semibold">
-              {t("pendingLine", {
-                points: formatCount(p.points, locale),
-                date: formatMyt(p.availableAt, locale, "date"),
-              })}
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted">{t("pendingBody")}</p>
-      </div>
-    </Section>
-  );
-}
-
-function Expiring({ points }: { points: ClubPoints }) {
-  const t = useTranslations("club.points");
-  const locale = useLocale();
-  if (points.expiringSoon.length === 0) return null;
-  return (
-    <Section title={t("expiringTitle")}>
-      <div className={`${panelCard} border border-warning/50`}>
-        <ul className="flex flex-col gap-1">
-          {points.expiringSoon.map((p) => (
-            <li key={p.expiresAt}>
-              {t("expiring", { points: formatCount(p.points, locale), date: formatMyt(p.expiresAt, locale, "date") })}
-            </li>
-          ))}
-        </ul>
-        <Link href="/rewards" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
-          {t("spendThem")}
-        </Link>
-      </div>
-    </Section>
-  );
-}
-
-function History({ points }: { points: ClubPoints }) {
-  const t = useTranslations("club.points");
-  const locale = useLocale();
-  return (
-    <Section title={t("historyTitle")}>
-      {points.movements.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
-      ) : (
-        <ul className={dividedList}>
-          {points.movements.map((m) => (
-            <li key={m.id} className="flex items-start justify-between gap-3 px-4 py-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                {/* worded by the server in the Customer's message language */}
-                <span lang={points.language} className="font-semibold break-words">
-                  {m.label}
-                </span>
-                <span className="text-xs text-muted">
-                  {m.company.name} · {formatMyt(m.at, locale, "date")}
-                </span>
-              </div>
-              <span className={`wg-display shrink-0 font-bold tabular-nums ${m.points < 0 ? "text-muted" : ""}`}>
-                {formatSignedCount(m.points, locale)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
+    <Disclosure>
+      <Disclosure.Heading level={2}>
+        <Disclosure.Trigger className="flex items-center gap-2 py-2 text-sm font-semibold">
+          {t("title")}
+          <Disclosure.Indicator />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content className="-mx-2">
+        <Disclosure.Body>
+          <ol aria-label={t("title")} className={`${panelCard} border border-border`}>
+            {(["earn", "spend", "redeem"] as const).map((step) => (
+              <li key={step} className="flex flex-col text-sm">
+                <span className="font-semibold">{t(step)}</span>
+                <span className="text-muted">{t(`${step}Body`)}</span>
+              </li>
+            ))}
+          </ol>
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }

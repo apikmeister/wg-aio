@@ -280,10 +280,8 @@
       "title": "积分",
       "spendable": "<hi>可用</hi>积分",
       "balance": "余额：{points} 积分",
-      "pendingTitle": "待生效",
       "pendingLine": "{points} 积分待生效，{date} 起可用",
       "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",
-      "expiringTitle": "即将过期",
       "expiring": "{points} 积分将于 {date} 过期",
       "spendThem": "去使用",
       "historyTitle": "积分记录",
@@ -296,7 +294,19 @@
       "pendingChip": "{points} 待生效",
       "onHoldChip": "{points} 暂扣中",
       "frozenChip": "{points} 因退款暂扣",
-      "debtLine": "您欠 {points} 积分，将用之后获得的积分抵扣"
+      "debtLine": "您欠 {points} 积分，将用之后获得的积分抵扣",
+      "comingUp": "即将到来",
+      "today": "今天",
+      "balanceAfter": "余额 {points}",
+      "how": {
+        "title": "积分使用说明",
+        "earn": "赚取",
+        "earnBody": "到店消费、购车和推荐均可获得积分",
+        "spend": "使用",
+        "spendBody": "兑换奖励，或抵扣账单",
+        "redeem": "核销",
+        "redeemBody": "到柜台出示奖励优惠券"
+      }
     },
     "tier": {
       "title": "等级",
