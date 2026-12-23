@@ -137,12 +137,15 @@ describe("the Points page", () => {
     expect(chips.map((c) => c.textContent)).toEqual(["400 on hold", "1,050 held for a refund"]);
   });
 
-  it("shows only the kind of hold that applies", async () => {
-    points({ balance: 1461, spendable: 1461, pendingTotal: 0, pending: [], onHold: 0, frozen: 1050 });
+  it.each([
+    { kind: "a payment", held: { onHold: 400, frozen: 0 }, chip: "400 on hold" },
+    { kind: "a refund", held: { onHold: 0, frozen: 1050 }, chip: "1,050 held for a refund" },
+  ])("shows only Points held for $kind when that's all there is", async ({ held, chip }) => {
+    points({ balance: 1461, spendable: 1461, pendingTotal: 0, pending: [], ...held });
     renderInApp(<PointsScreen />);
     const balance = await screen.findByRole("region", { name: "Ready to spend" });
     const chips = within(balance).getAllByRole("listitem");
-    expect(chips.map((c) => c.textContent)).toEqual(["1,050 held for a refund"]);
+    expect(chips.map((c) => c.textContent)).toEqual([chip]);
   });
 
   it("lists every batch expiring soon among the Pending ones, soonest first", async () => {
