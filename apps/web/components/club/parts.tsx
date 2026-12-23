@@ -85,24 +85,34 @@ export function TierOutlook({ tier }: { tier: ClubTier }) {
   );
 }
 
-// the soonest Points to expire, linked where they can be spent
-export function ExpiryLine({
-  expiry,
-  href,
-}: {
-  expiry: NonNullable<ClubHome["points"]["soonestExpiry"]>;
-  href?: string;
-}) {
+type Expiry = NonNullable<ClubHome["points"]["soonestExpiry"]>;
+
+// "400 Points expire on Sun, 20 Dec 2026", styled by the caller
+export function ExpiryText({ expiry }: { expiry: Expiry }) {
   const t = useTranslations("club.points");
   const locale = useLocale();
-  const text = t("expiring", {
+  return t("expiring", {
     points: formatCount(expiry.points, locale),
     date: formatMyt(expiry.expiresAt, locale, "date"),
   });
+}
+
+// the soonest Points to expire, linked where they can be spent
+export function ExpiryLine({ expiry, href }: { expiry: Expiry; href?: string }) {
+  const text = <ExpiryText expiry={expiry} />;
   if (!href) return <p className="text-sm font-semibold">{text}</p>;
   return (
     <Link href={href} className="self-start text-sm font-semibold underline-offset-4 hover:underline">
       {text}
+    </Link>
+  );
+}
+
+export function SpendThem() {
+  const t = useTranslations("club.points");
+  return (
+    <Link href="/rewards" className="font-semibold whitespace-nowrap text-foreground underline underline-offset-4">
+      {t("spendThem")}
     </Link>
   );
 }

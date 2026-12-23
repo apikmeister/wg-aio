@@ -7,14 +7,21 @@ import { Chip, Disclosure, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowUpRight, TierOutlook, coverLink, heroCard, panelCard } from "@/components/club/parts";
-import { PointsHistory, SpendThem } from "@/components/club/points-history";
+import {
+  ArrowUpRight,
+  ExpiryText,
+  SpendThem,
+  TierOutlook,
+  coverLink,
+  heroCard,
+  panelCard,
+} from "@/components/club/parts";
+import { PointsHistory } from "@/components/club/points-history";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { useTier } from "@/lib/club";
 import type { ClubPoints } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
 import { formatBalance, formatCount } from "@/lib/format";
 
 export function PointsScreen() {
@@ -71,10 +78,7 @@ function Balance({ points }: { points: ClubPoints }) {
       </p>
       {soonest && (
         <p className="text-sm text-muted">
-          {t("expiring", {
-            points: formatCount(soonest.points, locale),
-            date: formatMyt(soonest.expiresAt, locale, "date"),
-          })}
+          <ExpiryText expiry={soonest} />
           {" · "}
           <SpendThem />
         </p>

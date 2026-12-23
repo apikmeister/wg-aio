@@ -1,8 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Section } from "@/components/club/parts";
+import { ExpiryText, Section, SpendThem } from "@/components/club/parts";
 import { EmptyState } from "@/components/states";
 import type { ClubPoints } from "@/lib/club";
 import { formatMyt, formatMytMonth } from "@/lib/demo-time";
@@ -59,24 +58,25 @@ function ComingUp({ points }: { points: ClubPoints }) {
   return (
     <>
       <Group title={t("comingUp")}>
-        {coming.map((c) => {
-          const line = { points: formatCount(c.points, locale), date: formatMyt(c.at, locale, "date") };
-          return c.expires ? (
+        {coming.map((c) =>
+          c.expires ? (
             <li
               key={`expires-${c.at}`}
               className="relative flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] bg-warning-soft px-3 py-2.5 text-sm"
             >
               <Dot className="top-4 rotate-45 rounded-[2px] bg-warning" />
-              <span className="font-semibold">{t("expiring", line)}</span>
+              <span className="font-semibold">
+                <ExpiryText expiry={{ points: c.points, expiresAt: c.at }} />
+              </span>
               <SpendThem />
             </li>
           ) : (
             <li key={`pending-${c.at}`} className="relative py-1.5 text-sm font-semibold">
               <Dot className="top-2.5 rounded-full border-2 border-success bg-background" />
-              {t("pendingLine", line)}
+              {t("pendingLine", { points: formatCount(c.points, locale), date: formatMyt(c.at, locale, "date") })}
             </li>
-          );
-        })}
+          ),
+        )}
       </Group>
       {points.pending.length > 0 && <p className="-mt-3 text-xs text-muted">{t("pendingBody")}</p>}
       <p className="relative flex items-center gap-2 wg-display text-sm font-bold">
@@ -91,15 +91,6 @@ function ComingUp({ points }: { points: ClubPoints }) {
 // a mark on the timeline's rail, beside its line
 function Dot({ className }: { className: string }) {
   return <span aria-hidden className={`absolute -left-[26px] size-3 ring-4 ring-background ${className}`} />;
-}
-
-export function SpendThem() {
-  const t = useTranslations("club.points");
-  return (
-    <Link href="/rewards" className="font-semibold whitespace-nowrap text-foreground underline underline-offset-4">
-      {t("spendThem")}
-    </Link>
-  );
 }
 
 // colour follows the kind of movement the server sent; the sign carries the meaning
