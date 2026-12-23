@@ -6,7 +6,7 @@ import { Section } from "@/components/club/parts";
 import { EmptyState } from "@/components/states";
 import type { ClubPoints } from "@/lib/club";
 import { formatMyt, formatMytMonth } from "@/lib/demo-time";
-import { formatBalance, formatCount, formatSignedCount } from "@/lib/format";
+import { formatCount, formatSignedCount } from "@/lib/format";
 
 type Movement = ClubPoints["movements"][number];
 
@@ -113,7 +113,6 @@ const DOTS: Partial<Record<Movement["type"], string>> = {
 };
 
 function MovementLine({ movement: m, language }: { movement: Movement; language: ClubPoints["language"] }) {
-  const t = useTranslations("club.points");
   const locale = useLocale();
   return (
     <li className="relative flex items-start justify-between gap-3 py-1.5">
@@ -127,16 +126,11 @@ function MovementLine({ movement: m, language }: { movement: Movement; language:
           {m.company.name} · {formatMyt(m.at, locale, "date")}
         </span>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
-        <span
-          className={`wg-display text-sm font-bold ${m.type === "earn" ? "rounded-full bg-success-soft px-2 text-success-soft-foreground" : ""}`}
-        >
-          {formatSignedCount(m.points, locale)}
-        </span>
-        <span className="text-xs text-muted">
-          {t("balanceAfter", { points: formatBalance(m.balanceAfter, locale) })}
-        </span>
-      </div>
+      <span
+        className={`wg-display shrink-0 text-sm font-bold tabular-nums ${m.type === "earn" ? "rounded-full bg-success-soft px-2 text-success-soft-foreground" : ""}`}
+      >
+        {formatSignedCount(m.points, locale)}
+      </span>
     </li>
   );
 }

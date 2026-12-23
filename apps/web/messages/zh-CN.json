@@ -297,7 +297,6 @@
       "debtLine": "您欠 {points} 积分，将用之后获得的积分抵扣",
       "comingUp": "即将到来",
       "today": "今天",
-      "balanceAfter": "余额 {points}",
       "how": {
         "title": "积分使用说明",
         "earn": "赚取",

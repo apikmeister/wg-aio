@@ -196,7 +196,7 @@ describe("the Points page", () => {
     expect(within(card).queryByRole("progressbar")).toBeNull();
   });
 
-  it("lists the movements newest first, signed, with the server's wording, the issuing Company and the balance after", async () => {
+  it("lists the movements newest first, signed, with the server's wording and the issuing Company, and no running balance", async () => {
     const [earn, spend] = pointsBody().movements;
     points({
       movements: [
@@ -210,10 +210,10 @@ describe("the Points page", () => {
     expect(within(earned!).getByText("Points from a Job")).toBeTruthy();
     expect(within(earned!).getByText("+1,121")).toBeTruthy();
     expect(within(earned!).getByText(/WG Detailing · Sat, 12 Dec 2026/)).toBeTruthy();
-    expect(within(earned!).getByText("Balance 2,594")).toBeTruthy();
     expect(within(spent!).getByText("Paid toward a Job")).toBeTruthy();
     expect(within(spent!).getByText("−2,000")).toBeTruthy();
-    expect(within(spent!).getByText("Balance −137")).toBeTruthy();
+    expect(within(spent!).getByText(/WG Detailing · Sat, 12 Dec 2026/)).toBeTruthy();
+    expect(within(month).queryByText(/Balance|2,594|137/)).toBeNull();
   });
 
   it("groups the movements by month in Malaysian time", async () => {

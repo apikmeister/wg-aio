@@ -296,7 +296,6 @@
       "debtLine": "You owe {points} Points, paid off from your next Points",
       "comingUp": "Coming up",
       "today": "Today",
-      "balanceAfter": "Balance {points}",
       "how": {
         "title": "How Points work",
         "earn": "Earn",
