@@ -169,7 +169,7 @@ describe("the Bay board", () => {
     expect(screen.getByRole("button", { name: /WF 9753 G/ })).toBeTruthy();
   });
 
-  it("says each card's status in a short word, with a key to the colours", async () => {
+  it("puts the plate first, then the status in a short word, with a glyph and a key to the colours", async () => {
     show(
       board([
         bay("G1", "general", [
@@ -185,15 +185,22 @@ describe("the Bay board", () => {
     );
     renderBoard();
 
-    const word = async (plate: string) =>
-      (await screen.findByRole("button", { name: new RegExp(plate) })).textContent!.split(plate)[0];
+    const card = (plate: string) => screen.findByRole("button", { name: new RegExp(plate) });
+    // what follows the plate, up to the times on the next line
+    const word = async (plate: string) => {
+      const [before, after] = (await card(plate)).textContent!.split(plate);
+      expect(before).toBe("");
+      return after!.split(/\d{2}:\d{2}/)[0];
+    };
     expect(await word("WA 1001 A")).toBe("");
-    expect(await word("WA 1002 A")).toBe("In · ");
+    expect(await word("WA 1002 A")).toBe(" · In");
     expect(await word("WA 1003 A")).toBe("");
-    expect(await word("WA 1004 A")).toBe("QC · ");
-    expect(await word("WA 1005 A")).toBe("Ready · ");
-    expect(await word("WA 1006 A")).toBe("Collected · ");
-    expect(await word("WA 1007 A")).toBe("No-show · ");
+    expect(await word("WA 1004 A")).toBe(" · QC");
+    expect(await word("WA 1005 A")).toBe(" · Ready");
+    expect(await word("WA 1006 A")).toBe(" · Collected");
+    expect(await word("WA 1007 A")).toBe(" · No-show");
+    for (const plate of ["WA 1001 A", "WA 1003 A", "WA 1006 A"])
+      expect((await card(plate)).querySelector("svg")).toBeTruthy();
 
     const key = screen.getByRole("list", { name: "Key" });
     expect(
@@ -220,6 +227,31 @@ describe("the Bay board", () => {
     // still named in full for a screen reader
     expect(screen.getByRole("button", { name: /WA 1002 A/ }).getAttribute("aria-label")).toMatch(/Lim Wei.*QC/);
     expect(screen.getByRole("button", { name: /WA 1003 A/ }).textContent).toContain("Lim Wei");
+  });
+
+  it("keeps the day to opening hours, showing an hour before it for work carried over from the day before", async () => {
+    const carried = { ...job("09:00", "10:00", "WA 1234 B", null), start: "2026-12-11T16:00:00+08:00" };
+    show(board([bay("G1", "general", [carried])]));
+    renderBoard();
+
+    const card = await screen.findByRole("button", { name: /WA 1234 B/ });
+    expect(card.getAttribute("aria-label")).toMatch(/Fri 16:00–10:00/);
+    const cell = card.closest<HTMLElement>('[role="gridcell"]')!;
+    // the day starts an hour before opening, at 08:00, not at midnight: 780 minutes to 21:00
+    expect(parseFloat(cell.style.left)).toBe(0);
+    expect(parseFloat(cell.style.width)).toBeCloseTo((120 / 780) * 100, 3);
+  });
+
+  it("shows an hour past closing for work running long, not the whole night", async () => {
+    show(board([bay("G1", "general", [job("20:00", "23:30", "WA 1234 B", "21:00")])]));
+    renderBoard();
+
+    const card = await screen.findByRole("button", { name: /WA 1234 B/ });
+    expect(card.textContent).toContain("20:00–23:30");
+    const cell = card.closest<HTMLElement>('[role="gridcell"]')!;
+    // the day runs to 22:00 rather than to midnight: 780 minutes from 09:00
+    expect(parseFloat(cell.style.left)).toBeCloseTo((660 / 780) * 100, 3);
+    expect(parseFloat(cell.style.width)).toBeCloseTo((120 / 780) * 100, 3);
   });
 
   describe("the detail sheet", () => {

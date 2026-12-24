@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import type { KeyboardEvent } from "react";
-import { Chip, Drawer, Skeleton } from "@heroui/react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { Button, Chip, Drawer, Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/components/board/actions";
 import { Clashes } from "@/components/board/clashes";
@@ -17,6 +17,7 @@ import {
   keyOf,
   minutesInto,
   moveFocus,
+  mytDay,
   overrunFrom,
   percentAt,
   placeItems,
@@ -33,16 +34,66 @@ const BAY_COL_PX = 88;
 
 const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
 
+// booked stays neutral, on site and being worked on are blue, then QC, ready and gone
 const ITEM_STYLE: Record<BoardItem["status"], string> = {
   tentative: "border-dashed border-field-border bg-surface text-foreground",
-  confirmed: "border-field-border bg-surface-secondary text-foreground",
+  confirmed: "border-booked-border bg-surface-secondary text-foreground",
   no_show: "border-danger/40 bg-danger-soft text-danger-soft-foreground",
-  checked_in: "border-foreground bg-default text-default-foreground",
-  in_progress: "border-transparent bg-accent text-accent-foreground",
-  qc: "border-transparent bg-warning-soft text-warning-soft-foreground",
-  ready: "border-transparent bg-success-soft text-success-soft-foreground",
+  checked_in: "border-onsite-border bg-onsite text-onsite-foreground",
+  in_progress: "border-transparent bg-working text-working-foreground",
+  qc: "border-warning/50 bg-warning-soft text-warning-soft-foreground",
+  ready: "border-success/50 bg-success-soft text-success-soft-foreground",
   collected: "border-transparent bg-surface-tertiary text-muted",
 };
+
+// so a status never rests on colour alone
+const GLYPH: Record<BoardItem["status"], ReactNode> = {
+  tentative: <circle cx="6" cy="6" r="4.25" strokeDasharray="2 1.8" />,
+  confirmed: <circle cx="6" cy="6" r="4.25" />,
+  checked_in: (
+    <>
+      <circle cx="6" cy="6" r="4.25" />
+      <circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none" />
+    </>
+  ),
+  in_progress: (
+    <>
+      <circle cx="6" cy="6" r="4.25" />
+      <path d="M6 1.75a4.25 4.25 0 0 1 0 8.5z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  qc: (
+    <>
+      <circle cx="5.25" cy="5.25" r="3.25" />
+      <path d="M7.75 7.75 10.5 10.5" />
+    </>
+  ),
+  ready: <path d="M2 6.25 4.75 9 10 3.25" />,
+  collected: <path d="M2 6h7.5M6.75 3.25 9.5 6 6.75 8.75" />,
+  no_show: (
+    <>
+      <circle cx="6" cy="6" r="4.25" />
+      <path d="M3 9 9 3" />
+    </>
+  ),
+};
+
+function StatusGlyph({ status }: { status: BoardItem["status"] }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 12 12"
+      className="size-3 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {GLYPH[status]}
+    </svg>
+  );
+}
 
 const WORDED = ["checked_in", "qc", "ready", "collected", "no_show"] as const;
 const isWorded = (s: BoardItem["status"]): s is (typeof WORDED)[number] => (WORDED as readonly string[]).includes(s);
@@ -119,6 +170,8 @@ function Timeline({ board }: { board: Board }) {
     (m) => m <= span.to,
   );
 
+  const [keyOpen, setKeyOpen] = useState(false);
+  const keyId = useId();
   const [openId, setOpenId] = useState<string | null>(null);
   // looked up in each poll's answer, so the sheet follows the server and closes if the work goes
   const opened = openId ? findItem(board, openId) : null;
@@ -149,6 +202,7 @@ function Timeline({ board }: { board: Board }) {
 
   // on a narrow screen the day opens at the now-line, once, so polling never yanks it back
   const scroller = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   const opensAtNow = useRef(false);
   const nowPercent = nowShown ? percentAt(span, nowAt) : null;
   useEffect(() => {
@@ -162,8 +216,8 @@ function Timeline({ board }: { board: Board }) {
 
   return (
     <>
-      {(nowShown || keys) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      <div className="flex flex-col gap-2">
+        <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
           {nowShown && (
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
@@ -171,11 +225,24 @@ function Timeline({ board }: { board: Board }) {
             </span>
           )}
           {keys && <span id={hintId}>{t("keyboardHint")}</span>}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ms-auto md:hidden"
+            aria-expanded={keyOpen}
+            aria-controls={keyId}
+            onPress={() => setKeyOpen((open) => !open)}
+          >
+            {t("legend")}
+          </Button>
         </div>
-      )}
+        {/* always there on a wide screen; a phone keeps the rows in view and opens it when asked */}
+        <Legend id={keyId} className={keyOpen ? "flex" : "hidden md:flex"} />
+      </div>
       {/* the timeline scrolls sideways inside its own box, never the page */}
       <div
         ref={scroller}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollLeft > 0)}
         className="relative max-w-full overflow-x-auto overscroll-x-contain rounded-[var(--radius)] border border-border bg-surface"
       >
         <div
@@ -188,8 +255,12 @@ function Timeline({ board }: { board: Board }) {
           className="relative [--slot:3.5rem] md:[--slot:2.5rem]"
           style={{ minWidth: `calc(${BAY_COL_PX}px + ${slots} * var(--slot))` }}
         >
-          <div aria-hidden className="flex border-b border-separator text-[11px] text-muted">
-            <div className="sticky left-0 z-20 shrink-0 bg-surface" style={{ width: BAY_COL_PX }} />
+          <div aria-hidden className="flex border-b border-separator text-xs text-muted">
+            <div
+              // fades the hour labels sliding under it, once there are any
+              className={`sticky left-0 z-20 shrink-0 bg-surface ${scrolled ? "after:absolute after:inset-y-0 after:left-full after:w-6 after:bg-linear-to-r after:from-surface after:to-transparent after:content-['']" : ""}`}
+              style={{ width: BAY_COL_PX }}
+            />
             <div className="relative h-7 flex-1">
               {hours.map((m) => (
                 <span
@@ -214,7 +285,6 @@ function Timeline({ board }: { board: Board }) {
           )}
         </div>
       </div>
-      <Legend />
       <DetailSheet board={board} opened={opened} onClose={() => setOpenId(null)} />
     </>
   );
@@ -231,13 +301,18 @@ const LEGEND_ORDER: BoardItem["status"][] = [
   "no_show",
 ];
 
-function Legend() {
+function Legend({ id, className }: { id: string; className: string }) {
   const t = useTranslations("board");
   return (
-    <ul aria-label={t("legend")} className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+    <ul id={id} aria-label={t("legend")} className={`flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted ${className}`}>
       {LEGEND_ORDER.map((s) => (
         <li key={s} className="flex items-center gap-1.5">
-          <span aria-hidden className={`inline-block h-3 w-5 rounded-sm border ${ITEM_STYLE[s]}`} />
+          <span
+            aria-hidden
+            className={`inline-flex h-4 w-6 items-center justify-center rounded-sm border ${ITEM_STYLE[s]}`}
+          >
+            <StatusGlyph status={s} />
+          </span>
           {t(`status.${s}`)}
         </li>
       ))}
@@ -288,7 +363,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
   const text = useItemText();
   if (!opened) return null;
   const { bay, item } = opened;
-  const { kind, from, to, overrunPast, model, title } = text(item);
+  const { kind, from, to, overrunPast, model, title } = text(item, board.date);
 
   const row = (label: string, value: string) => (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
@@ -414,7 +489,9 @@ function useItemText() {
   const t = useTranslations("board");
   const locale = useLocale();
   const vehicleLabel = useVehicleLabel();
-  return (item: BoardItem) => {
+  // a time on another day, like work carried over from yesterday, says which day
+  return (item: BoardItem, date: string) => {
+    const timeOf = (iso: string) => formatMyt(iso, locale, mytDay(iso) === date ? "time" : "dayTime");
     const kind = item.kind === "booking" ? "booking" : item.booking ? "job" : "walkIn";
     const { make, model: name, plate } = item.vehicle;
     const vehicle = vehicleLabel(item.vehicle);
@@ -422,10 +499,10 @@ function useItemText() {
     const noVehicle = t("noVehicle");
     const title = [plate, model].filter(Boolean).join(" · ") || noVehicle;
     const short = plate ?? (model || noVehicle);
-    const from = clock(item.start, locale);
-    const to = clock(item.end, locale);
+    const from = timeOf(item.start);
+    const to = timeOf(item.end);
     const bookedEnd = overrunFrom(item);
-    const overrunPast = bookedEnd ? clock(bookedEnd, locale) : null;
+    const overrunPast = bookedEnd ? timeOf(bookedEnd) : null;
     const status = t(`status.${item.status}`);
     const label = [
       t("itemLabel", {
@@ -448,14 +525,16 @@ function useItemText() {
 function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
   const t = useTranslations("board");
   const text = useItemText();
-  const { focusable, onOpen } = grid;
-  const { item, overrun } = placed;
-  const { from, to, label, short, vehicle } = text(item);
+  const { board, focusable, onOpen } = grid;
+  const { item, overrun, cut } = placed;
+  const { from, to, label, short, vehicle } = text(item, board.date);
   const movable = !!useBoardActions() && item.kind === "booking" && item.status !== "no_show";
   const dragProps = useBookingDrag(item.id, vehicle, movable);
-  // half an hour is too thin for more than the plate; the colour and the label say the rest
+  // half an hour is too thin for more than the plate, which may wrap at its space but never mid-word
   const narrow = Date.parse(item.end) - Date.parse(item.start) <= NARROW_MS;
   const word = isWorded(item.status) ? t(`short.${item.status}`) : null;
+  // a side cut off by the edge of the day stays square and open
+  const corners = `${cut.start ? "border-l-0" : "rounded-l-[calc(var(--radius)*0.66)]"} ${cut.end ? "border-r-0" : "rounded-r-[calc(var(--radius)*0.66)]"}`;
   return (
     <button
       type="button"
@@ -464,22 +543,30 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
       {...dragProps}
       {...focusable(keyOf.item(item.id))}
       onClick={() => onOpen(item.id)}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border py-1 text-left ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`relative flex h-full w-full flex-col justify-center overflow-clip border text-left ${corners} ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
-      {narrow ? (
-        <span className="text-xs leading-tight font-semibold break-words">{short}</span>
-      ) : (
-        <>
-          <span className="wg-display truncate text-xs font-semibold">
-            {word && <span className="font-sans font-bold uppercase">{word} · </span>}
-            {item.clash && <span className="font-sans font-bold text-danger uppercase">{t("clash")} · </span>}
-            {short}
-          </span>
-          <span className="truncate text-[11px] opacity-80">
-            {item.customer.name} · {from}–{to}
-          </span>
-        </>
-      )}
+      {/* stays in view when the start of a long card scrolls under the Bay column */}
+      <span className="sticky flex w-max max-w-full flex-col" style={{ left: BAY_COL_PX + (narrow ? 4 : 8) }}>
+        {narrow ? (
+          <span className="wg-display text-xs leading-4 font-semibold">{short}</span>
+        ) : (
+          <>
+            <span className="flex items-center gap-1 text-[13px] leading-4 font-semibold whitespace-nowrap">
+              <StatusGlyph status={item.status} />
+              <span className="wg-display">{short}</span>
+              {word && <span className="font-normal"> · {word}</span>}
+              {item.clash && (
+                <span className="rounded-sm bg-danger px-1 text-xs font-bold text-danger-foreground uppercase">
+                  {t("clash")}
+                </span>
+              )}
+            </span>
+            <span className="text-xs leading-4 whitespace-nowrap">
+              {from}–{to} · {item.customer.name}
+            </span>
+          </>
+        )}
+      </span>
       {overrun !== null && (
         <span
           data-overrun
