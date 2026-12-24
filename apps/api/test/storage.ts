@@ -1,39 +1,28 @@
+import { randomUUID } from "node:crypto";
 import { CreateBucketCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
-import { MinioContainer } from "@testcontainers/minio";
-import type { StartedMinioContainer } from "@testcontainers/minio";
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, inject } from "vitest";
 import type { S3Settings } from "../src/config.js";
 import { createS3Client, createS3Storage } from "../src/uploads/storage.js";
 import type { Storage } from "../src/uploads/storage.js";
 
-// MinIO's own images are gone from the registries; this is a community build of it
-const MINIO_IMAGE = "pgsty/minio:RELEASE.2026-08-04T00-00-00Z";
-
 export function useStorage() {
   const box = {} as {
-    container: StartedMinioContainer;
     settings: S3Settings;
     storage: Storage;
     client: ReturnType<typeof createS3Client>;
   };
   beforeAll(async () => {
-    const container = await new MinioContainer(MINIO_IMAGE).start();
     const settings: S3Settings = {
-      endpoint: container.getConnectionUrl(),
+      ...inject("minio"),
       region: "us-east-1",
-      bucket: "wg-photos",
-      accessKeyId: container.getUsername(),
-      secretAccessKey: container.getPassword(),
+      bucket: `wg-photos-${randomUUID()}`,
       forcePathStyle: true,
     };
     const client = createS3Client(settings);
     await client.send(new CreateBucketCommand({ Bucket: settings.bucket }));
-    Object.assign(box, { container, settings, client, storage: createS3Storage(settings) });
+    Object.assign(box, { settings, client, storage: createS3Storage(settings) });
   }, 120_000);
-  afterAll(async () => {
-    box.client?.destroy();
-    await box.container?.stop();
-  });
+  afterAll(() => box.client?.destroy());
 
   return Object.assign(box, {
     async exists(key: string) {

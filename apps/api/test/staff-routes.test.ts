@@ -347,7 +347,7 @@ async function meanwhile(loginId: string, request: () => Response | Promise<Resp
     const pending = Promise.resolve(request());
     for (let i = 0; i < 200; i++) {
       const { rows } = await pg.owner.query(
-        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE 'update \"login\"%'",
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE 'update \"login\"%'",
       );
       if (rows[0].n > 0) break;
       await new Promise((r) => setTimeout(r, 10));

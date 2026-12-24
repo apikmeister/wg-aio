@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Locator, Page } from "@playwright/test";
+import { Client } from "pg";
 import { ACCESS_CODE } from "./demo.js";
 
 export const origin = (name: "ORIGIN_ROOT" | "ORIGIN_CLUB" | "ORIGIN_ADMIN") => {
@@ -36,20 +37,24 @@ export async function demoHub(browser: Browser, options: BrowserContextOptions =
   return page;
 }
 
-// back to the seed, waiting out the rate limit if a reset ran a moment ago
-export async function resetDemo(page: Page) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
-      headers: fromSite(origin("ORIGIN_ROOT")),
-      data: { confirm: "RESET" },
-    });
-    if (res.status() !== 429 || attempt >= 3) {
-      expect(res.status()).toBe(200);
-      return;
-    }
-    const { retryAfterSeconds = 30 } = (await res.json()) as { retryAfterSeconds?: number };
-    await page.waitForTimeout(retryAfterSeconds * 1000 + 500);
+// the tests go faster than people do, so they forget the app's rate limits rather than wait them out
+async function forgetRateLimits() {
+  const db = new Client({ connectionString: process.env.E2E_DATABASE_URL });
+  await db.connect();
+  try {
+    await db.query("DELETE FROM rate_limit");
+  } finally {
+    await db.end();
   }
+}
+
+export async function resetDemo(page: Page) {
+  await forgetRateLimits();
+  const res = await page.request.post(`${origin("ORIGIN_ROOT")}/api/demo/reset`, {
+    headers: fromSite(origin("ORIGIN_ROOT")),
+    data: { confirm: "RESET" },
+  });
+  expect(res.status()).toBe(200);
 }
 
 // a reset from a browser of its own, closed again afterwards
@@ -88,15 +93,8 @@ export async function signInMember(page: Page, persona: string) {
   await card.click();
   await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/sign-in`));
   const code = page.getByLabel("6-digit code");
-  const tooSoon = page.getByText(/^Wait \d+s before asking for another code\.$/);
+  await forgetRateLimits();
   await card.click();
-  // an earlier test may have asked for their code a moment ago, so this one may have to wait
-  await expect(code.or(tooSoon)).toBeVisible();
-  if (await tooSoon.isVisible()) {
-    const seconds = Number(/\d+/.exec(await tooSoon.innerText())?.[0] ?? 60);
-    await page.waitForTimeout(seconds * 1000 + 1000);
-    await card.click();
-  }
   await expect(code).toHaveValue(/^\d{6}$/);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(`${origin("ORIGIN_CLUB")}/`);

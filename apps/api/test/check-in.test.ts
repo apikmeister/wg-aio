@@ -788,7 +788,7 @@ async function lockedRace(table: string, id: string, calls: (() => Response | Pr
   const waiting = async (count: number) => {
     for (let i = 0; i < 40; i++) {
       const { rows } = await pg.owner.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND state = 'active'",
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND state = 'active'",
       );
       if (rows[0]!.n >= count) return;
       await new Promise((resolve) => setTimeout(resolve, 25));

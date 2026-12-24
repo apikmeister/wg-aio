@@ -144,7 +144,7 @@ export async function startStack() {
 
     const { origins, backendUrl } = await launch(pg, minio, procs);
     await resetDemo(backendUrl, origins.ORIGIN_ROOT);
-    return { origins, stop };
+    return { env: { ...origins, E2E_DATABASE_URL: pg.getConnectionUri() }, stop };
   } catch (err) {
     await stop();
     throw err;

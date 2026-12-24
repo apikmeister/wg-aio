@@ -1039,7 +1039,7 @@ describe("two things at once on one Quotation", () => {
       // until the revise is stuck behind the lock
       for (let i = 0; i < 200; i++) {
         const { rows } = await pg.owner.query<{ n: number }>(
-          "SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted",
+          "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
         );
         if (rows[0]!.n > 0) break;
         await new Promise((r) => setTimeout(r, 25));
