@@ -14,8 +14,10 @@
     "@testcontainers/minio": "12.2.2",
     "@testcontainers/postgresql": "12.2.2",
     "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
     "@wg/config": "workspace:*",
     "eslint": "9.39.5",
+    "pg": "8.23.1",
     "typescript": "6.0.3"
   }
 }
