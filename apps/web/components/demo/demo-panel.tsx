@@ -52,7 +52,7 @@ export function DemoPanel() {
   const failure = move.isError ? problemText(problemInfo(move.error)) : null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-80">
+    <div className="wg-demo-panel pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-80">
       {open && (
         <section
           id="demo-panel"
@@ -113,11 +113,24 @@ export function DemoPanel() {
       <Button
         size="sm"
         variant="primary"
-        className="pointer-events-auto max-w-full shadow-lg"
+        className="wg-demo-button pointer-events-auto max-w-full shadow-lg"
         aria-expanded={open}
         aria-controls="demo-panel"
         onPress={() => setOpen(!open)}
       >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          aria-hidden
+          className="hidden"
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
         <span className="truncate">{t("panelOpen")}</span>
         {now && <span className="truncate font-normal">{formatMyt(now, locale)}</span>}
       </Button>

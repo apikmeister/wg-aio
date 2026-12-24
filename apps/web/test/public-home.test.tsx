@@ -650,7 +650,7 @@ describe("the prices", () => {
     expect(priced("Gloss that lasts", "RM 1,512")).toBeTruthy();
   });
 
-  it("picks a card by its swirl level or anywhere on it, and keeps each card's own level", async () => {
+  it("picks a card by its swirl level or a tap anywhere on it, unpicks it by another tap, and keeps each card's own level", async () => {
     await renderHome();
     const chosen = (name: string) =>
       within(step(name))
@@ -669,10 +669,14 @@ describe("the prices", () => {
     expect(chosen("Gloss back")).toBe("false");
     expect(priced("Gloss back", "RM 521")).toBeTruthy();
 
+    // a near miss beside the swirl buttons leaves the card alone
+    fireEvent.click(within(step("Gloss that lasts")).getByText("Not sure? We check at Inspect."));
+    expect(chosen("Gloss that lasts")).toBe("true");
+
     fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
     expect(chosen("Clean")).toBe("true");
     fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
-    expect(chosen("Clean")).toBe("true");
+    expect(chosen("Clean")).toBe("false");
   });
 
   it.each([

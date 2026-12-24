@@ -77,10 +77,12 @@ export function EstimateTray({
               {t("count", { count: lines.length })}
               <Chevron open={open} />
             </button>
-            <p className="wg-display text-xl font-semibold tabular-nums">{formatPrice(totalSen, locale)}</p>
-            <p className="text-xs text-muted">{t("confirmed")}</p>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <p className="wg-display text-xl font-semibold tabular-nums">{formatPrice(totalSen, locale)}</p>
+              <p className="text-xs text-muted">{t("confirmed")}</p>
+            </div>
           </div>
-          <Button variant="primary" onPress={onBook}>
+          <Button variant="primary" onPress={onBook} className="max-md:h-11">
             {t("book")}
           </Button>
         </div>
@@ -106,7 +108,7 @@ export function SizeLine({ size, onChange }: { size: ShownSize; onChange?: () =>
         href="#size"
         aria-label={t("changeSize")}
         onClick={onChange}
-        className="underline underline-offset-4 hover:text-foreground"
+        className="-m-3 inline-block p-3 underline underline-offset-4 hover:text-foreground"
       >
         {t("change")}
       </a>
