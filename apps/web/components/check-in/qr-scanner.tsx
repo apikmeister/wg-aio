@@ -88,6 +88,11 @@ export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
     };
   }, []);
 
+  // without a camera the black frame only pushes the search down, so say it in a line
+  if (status === "blocked" || status === "none") {
+    return <p className="text-sm text-muted">{t(`cameraStatus.${status}`)}</p>;
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius)] border border-border bg-black">

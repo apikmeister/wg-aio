@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Noto_Sans_SC } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
-import { DemoPanel } from "@/components/demo/demo-panel";
 import { QueryProvider } from "@/components/query-provider";
 import { DemoBanner, SiteFooter } from "@/components/site-chrome";
 import { ThemeProvider } from "@/components/theme";
@@ -49,16 +48,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-demo={demoMode ? "true" : undefined}
       suppressHydrationWarning
     >
-      <body
-        className={`flex min-h-dvh flex-col bg-background text-foreground antialiased ${demoMode && !gate ? "pb-16" : ""}`}
-      >
+      <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
           <ThemeProvider initial={theme}>
             <QueryProvider>
               {demoMode && !gate && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>
               {!gate && <SiteFooter languageMenu={!signedIn} />}
-              {demoMode && !gate && <DemoPanel />}
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

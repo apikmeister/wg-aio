@@ -101,7 +101,7 @@ export function ClubBottomNav() {
   return (
     <nav
       aria-label={t("label")}
-      className="wg-bottom-bar sticky z-10 border-t border-separator bg-background/95 backdrop-blur"
+      className="wg-bottom-bar fixed inset-x-0 z-20 mx-auto max-w-md border-t border-separator bg-background/95 backdrop-blur md:border-x"
     >
       <ul className="grid grid-cols-5">
         {LINKS.map(({ href, label }) => (
@@ -109,7 +109,7 @@ export function ClubBottomNav() {
             <Link
               href={href}
               aria-current={isCurrent(path, href) ? "page" : undefined}
-              className="flex justify-center px-0.5 py-3 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted sm:text-sm aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              className="flex min-h-12 items-center justify-center px-0.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted sm:text-sm aria-[current=page]:font-bold aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
             >
               {t(label)}
             </Link>

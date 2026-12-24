@@ -1,12 +1,16 @@
 import { getTranslations } from "next-intl/server";
+import { DemoPanel } from "@/components/demo/demo-panel";
 import { LanguageSelect } from "@/components/language-select";
 import { COMPANIES } from "@/lib/companies";
 
 export async function DemoBanner() {
   const t = await getTranslations("demo");
   return (
-    <div role="note" className="wg-demo-banner px-4 py-1.5 text-center text-xs font-semibold">
-      {t("banner")}
+    <div className="wg-demo-banner relative z-40 flex items-center gap-3 py-1 pr-2 pl-4 text-xs font-semibold">
+      <p role="note" className="min-w-0 flex-1 sm:text-center">
+        {t("banner")}
+      </p>
+      <DemoPanel />
     </div>
   );
 }
