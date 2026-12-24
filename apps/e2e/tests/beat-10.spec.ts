@@ -188,6 +188,7 @@ test("the public home fits a phone, dark in either theme, in English and Bahasa 
   await menu.getByRole("button", { name: /Language/ }).click();
   await page.getByRole("option", { name: "Bahasa Melayu" }).click();
   await expect(menu.getByRole("link", { name: "Cawangan" })).toBeVisible();
+  await expect(menu.getByRole("button", { name: /Bahasa/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Penjagaan premium untuk kereta harian" })).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
