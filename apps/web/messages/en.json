@@ -2608,10 +2608,10 @@
       "lead": "Pick one. Each takes you straight to the right place.",
       "ways": "How to go ahead",
       "club": "Book in WG Club",
-      "quote": "Request a quotation",
+      "quotation": "Request a quotation",
       "whatsapp": "WhatsApp us",
       "clubBody": "The free member app: pick a branch and a time, and follow the work.",
-      "quoteBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
+      "quotationBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
       "whatsappBody": "Message a branch directly.",
       "whatsappBranch": "WhatsApp {branch}"
     },

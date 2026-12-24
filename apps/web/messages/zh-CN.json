@@ -2605,10 +2605,10 @@
       "lead": "选一项，直接带您到对应的地方。",
       "ways": "继续的方式",
       "club": "在 WG Club 预约",
-      "quote": "申请报价",
+      "quotation": "申请报价",
       "whatsapp": "WhatsApp 联系我们",
       "clubBody": "免费会员应用：选择分行和时间，并跟进施工进度。",
-      "quoteBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
+      "quotationBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
       "whatsappBody": "直接给分行发消息。",
       "whatsappBranch": "WhatsApp {branch}"
     },

@@ -100,9 +100,9 @@ export const insideFrom = (services: CatalogueService[]) =>
   lowest(INSIDE.flatMap((code) => SIZE_CLASSES.flatMap((size) => priceOf(services, code, size) ?? [])));
 
 // Services priced by Quotation: PPF and window film
-export const quotedServices = (services: CatalogueService[]) => services.filter((s) => s.pricing === "quotation");
+export const quotationServices = (services: CatalogueService[]) => services.filter((s) => s.pricing === "quotation");
 export const filmFrom = (services: CatalogueService[]) =>
-  lowest(quotedServices(services).flatMap((s) => s.fromSen ?? []));
+  lowest(quotationServices(services).flatMap((s) => s.fromSen ?? []));
 
 // a Service's name in this language by its code, if the catalogue has it
 export const serviceName = (services: CatalogueService[] | undefined, code: string, locale: string) => {

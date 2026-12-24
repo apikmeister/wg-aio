@@ -6,13 +6,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { BranchWhatsApp } from "@/components/public/branches";
 import { homeColumn } from "@/components/public/home-section";
 import { CalendarIcon, ChatIcon, FilmIcon } from "@/components/public/icons";
-import { QuoteList } from "@/components/public/quote-list";
+import { QuotationList } from "@/components/public/quotation-list";
 import { localName } from "@/lib/club";
-import { quotedServices } from "@/lib/public-site";
+import { quotationServices } from "@/lib/public-site";
 import type { CatalogueService, PublicBranch } from "@/lib/public-site";
 
-type Way = "club" | "quote" | "whatsapp";
-const ICONS = { club: CalendarIcon, quote: FilmIcon, whatsapp: ChatIcon };
+type Way = "club" | "quotation" | "whatsapp";
+const ICONS = { club: CalendarIcon, quotation: FilmIcon, whatsapp: ChatIcon };
 
 // three ways on from the page; one that has nothing to lead to isn't offered
 export function GoAhead({
@@ -30,10 +30,10 @@ export function GoAhead({
   const locale = useLocale();
   const id = useId();
   const [way, setWay] = useState<Way>("club");
-  const quoted = quotedServices(services);
+  const byQuotation = quotationServices(services);
   const ways: Way[] = [
     "club",
-    ...(quoted.length > 0 ? (["quote"] as const) : []),
+    ...(byQuotation.length > 0 ? (["quotation"] as const) : []),
     ...(branches.length > 0 ? (["whatsapp"] as const) : []),
   ];
 
@@ -79,7 +79,7 @@ export function GoAhead({
               {t("club")}
             </Button>
           )}
-          {way === "quote" && <QuoteList services={quoted} onQuotation={onQuotation} />}
+          {way === "quotation" && <QuotationList services={byQuotation} onQuotation={onQuotation} />}
           {way === "whatsapp" && (
             <div className="flex flex-wrap gap-2">
               {branches.map((branch) => (

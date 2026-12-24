@@ -1017,14 +1017,14 @@ describe("the three ways to go ahead", () => {
   it("requests a quotation through the Quotation hand-off for the Service picked", async () => {
     await renderHome();
     goBy("Request a quotation");
-    const quotes = within(goAhead()).getAllByRole("button");
-    expect(quotes.map((quote) => quote.textContent)).toEqual([
+    const requests = within(goAhead()).getAllByRole("button");
+    expect(requests.map((request) => request.textContent)).toEqual([
       "Partial PPFfrom RM 1,599Get a quote",
       "Full Car PPFfrom RM 2,999Get a quote",
       "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
       "Window FilmGet a quote",
     ]);
-    fireEvent.click(quotes[1]!);
+    fireEvent.click(requests[1]!);
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(within(dialog).getByRole("group", { name: "Carried over · Quotation Request" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(

@@ -5,7 +5,7 @@ import { marker } from "@/components/marker";
 import { HomeSection } from "@/components/public/home-section";
 import { PhotoSlot } from "@/components/public/photo-slot";
 import { formatPrice } from "@/lib/format";
-import { LADDER, filmFrom, insideFrom, quotedServices, stepFrom } from "@/lib/public-site";
+import { LADDER, filmFrom, insideFrom, quotationServices, stepFrom } from "@/lib/public-site";
 import type { CatalogueService, StepId } from "@/lib/public-site";
 
 type Tile = {
@@ -26,7 +26,7 @@ function useTiles(services: CatalogueService[]): Tile[] {
       return [{ key: step.id, name: t(`prices.steps.${step.id}.name`), fromSen, href: "#size", step: step.id }];
     }),
     ...(inside === null ? [] : [{ key: "inside" as const, name: t("tiles.inside"), fromSen: inside, href: "#inside" }]),
-    ...(quotedServices(services).length === 0
+    ...(quotationServices(services).length === 0
       ? []
       : [{ key: "film" as const, name: t("prices.film"), fromSen: filmFrom(services), href: "#film" }]),
   ];

@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
 import { Plate } from "@/components/plate";
 import { homeColumn } from "@/components/public/home-section";
-import { QuoteList } from "@/components/public/quote-list";
+import { QuotationList } from "@/components/public/quotation-list";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
@@ -32,7 +32,7 @@ import {
   listTotal,
   polishOf,
   priceOf,
-  quotedServices,
+  quotationServices,
   stepOffered,
 } from "@/lib/public-site";
 import type {
@@ -378,11 +378,11 @@ function ExtrasBlock({
 
 function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; onQuotation: (code: string) => void }) {
   const t = useTranslations("public.prices");
-  const quoted = quotedServices(services);
-  if (quoted.length === 0) return null;
+  const byQuotation = quotationServices(services);
+  if (byQuotation.length === 0) return null;
   return (
     <Block id="film" title={t("film")} hint={t("filmWhere")}>
-      <QuoteList services={quoted} onQuotation={onQuotation} />
+      <QuotationList services={byQuotation} onQuotation={onQuotation} />
     </Block>
   );
 }
