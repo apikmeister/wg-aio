@@ -68,7 +68,6 @@ export function useTileName() {
   };
 }
 
-// the price "bay": a lit band across the page
 export function PriceBay(props: Props) {
   const t = useTranslations("public.prices");
   const router = useRouter();
@@ -148,7 +147,7 @@ function Menu({
       ).map(([group, codes]) => (
         <ExtrasBlock
           key={group}
-          id={group}
+          {...(group === "inside" ? { id: group } : {})}
           title={t(group)}
           codes={codes.filter((code) => extraOffered(services, code, size))}
           services={services}
@@ -340,7 +339,7 @@ function ExtrasBlock({
   value,
   onChange,
 }: {
-  id: string;
+  id?: string;
   title: string;
   codes: Extra[];
   services: CatalogueService[];
@@ -352,7 +351,7 @@ function ExtrasBlock({
   const locale = useLocale();
   if (codes.length === 0) return null;
   return (
-    <Block id={id} title={title} hint={t("addAny")} named={false}>
+    <Block {...(id ? { id } : {})} title={title} hint={t("addAny")} named={false}>
       <CheckboxGroup aria-label={title} value={value} onChange={onChange} className="grid gap-3 sm:grid-cols-2">
         {codes.map((code) => (
           <Checkbox

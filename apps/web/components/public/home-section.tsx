@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 export const homeColumn = "mx-auto w-full max-w-6xl px-4 md:px-6";
 
-// a section of the home page: a landmark by its plain name, under a big heading set to the right
 export function HomeSection({
   id,
   name,

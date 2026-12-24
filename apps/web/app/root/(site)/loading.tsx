@@ -3,7 +3,6 @@ import { useTranslations } from "next-intl";
 import { homeColumn } from "@/components/public/home-section";
 import { AlwaysDark } from "@/components/theme";
 
-// the inset hero, the figures, the Service tiles, then the price bay's size tiles and ladder
 export default function Loading() {
   const t = useTranslations("states");
   return (

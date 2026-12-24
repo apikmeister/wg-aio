@@ -43,6 +43,7 @@ export function CarPhoto({
   // eslint-disable-next-line @next/next/no-img-element -- a lasting path here that redirects to a short-lived link
   return <img src={car.photo.url} alt={alt} className={`aspect-[4/3] w-full object-cover ${className}`} />;
 }
+
 export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();

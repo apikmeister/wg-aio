@@ -3,7 +3,6 @@ import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { CatalogueService } from "@/lib/public-site";
 
-// Services priced by Quotation, each opening the hand-off for its own request
 export function QuotationList({
   services,
   onQuotation,

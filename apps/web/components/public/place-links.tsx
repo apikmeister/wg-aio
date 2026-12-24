@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { buttonVariants } from "@heroui/styles";
+import { useLocale, useTranslations } from "next-intl";
 import { whatsAppHref } from "@/components/phone-links";
+import { localName } from "@/lib/club";
+import type { PublicBranch } from "@/lib/public-site";
 
 // Directions, Call and WhatsApp for a Branch or the showroom, each a full 44 px tap target
 const tapTarget = (primary = false) =>
@@ -42,5 +45,19 @@ export function WhatsAppLink({
     <a href={whatsAppHref(phone, text)} target="_blank" rel="noreferrer" className={tapTarget(primary)}>
       {children}
     </a>
+  );
+}
+
+export function BranchWhatsApp({
+  branch,
+  primary = false,
+  children,
+}: PlaceLinkProps & { branch: PublicBranch; primary?: boolean }) {
+  const t = useTranslations("public.branches");
+  const message = t("whatsappMessage", { branch: localName(branch.name, useLocale()) });
+  return (
+    <WhatsAppLink phone={branch.phone} text={message} primary={primary}>
+      {children}
+    </WhatsAppLink>
   );
 }

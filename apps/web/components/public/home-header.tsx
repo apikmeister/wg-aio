@@ -6,12 +6,11 @@ import { useTranslations } from "next-intl";
 import { ArrowUpRight } from "@/components/arrow-up-right";
 import { LanguageSelect } from "@/components/language-select";
 import { CloseIcon, MenuIcon } from "@/components/public/icons";
+import { SectionLinks } from "@/components/public/section-links";
 import { Wordmark } from "@/components/wordmark";
-import { HOME_SECTIONS } from "@/lib/public-site";
 
 const whiteSquare = "size-11 rounded-[14px] bg-white text-black";
 
-// laid over the hero photo; every section is a tap away in the menu
 export function HomeHeader({ onClub }: { onClub: () => void }) {
   const t = useTranslations("public.nav");
   const tApp = useTranslations("app");
@@ -41,8 +40,6 @@ export function HomeHeader({ onClub }: { onClub: () => void }) {
 
 function FullScreenMenu({ isOpen, onClose, onClub }: { isOpen: boolean; onClose: () => void; onClub: () => void }) {
   const t = useTranslations("public.nav");
-  const row =
-    "wg-display flex min-h-16 w-full items-center justify-between gap-4 border-b border-white/10 py-3 text-left text-3xl font-semibold transition-colors hover:text-accent md:text-5xl md:min-h-24";
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Modal.Container size="full">
@@ -56,23 +53,16 @@ function FullScreenMenu({ isOpen, onClose, onClub }: { isOpen: boolean; onClose:
             <CloseIcon />
           </Button>
           <nav aria-label={t("main")} className="mx-auto my-8 w-full max-w-4xl">
-            {HOME_SECTIONS.map(([href, key]) => (
-              <a key={href} href={href} onClick={onClose} className={row}>
-                {t(key)}
-                <ArrowUpRight />
-              </a>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
+            <SectionLinks
+              className="wg-display flex min-h-16 w-full items-center justify-between gap-4 border-b border-white/10 py-3 text-left text-3xl font-semibold transition-colors hover:text-accent md:min-h-24 md:text-5xl"
+              clubClassName="text-accent"
+              icon={<ArrowUpRight />}
+              onSection={onClose}
+              onClub={() => {
                 onClose();
                 onClub();
               }}
-              className={`${row} text-accent`}
-            >
-              {t("club")}
-              <ArrowUpRight />
-            </button>
+            />
           </nav>
           <div className="mx-auto mt-auto w-full max-w-4xl">
             <LanguageSelect />

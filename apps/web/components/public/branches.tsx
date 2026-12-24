@@ -8,14 +8,13 @@ import { marker } from "@/components/marker";
 import { ProblemState } from "@/components/problem-state";
 import { HomeSection } from "@/components/public/home-section";
 import { PhotoSlot } from "@/components/public/photo-slot";
-import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/place-links";
+import { BranchWhatsApp, CallLink, DirectionsLink } from "@/components/public/place-links";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatClockTime, formatWeekday, openingAt, weekRuns } from "@/lib/opening";
 import type { Opening } from "@/lib/opening";
 import type { ClockNow, Loaded, PublicBranch, PublicBranches } from "@/lib/public-site";
 
-// every Branch on one white card, beside a photo
 export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
   const t = useTranslations("public.branches");
   const router = useRouter();
@@ -106,24 +105,5 @@ function BranchLinks({ branch }: { branch: PublicBranch }) {
       <CallLink phone={branch.phone}>{t("call")}</CallLink>
       <BranchWhatsApp branch={branch}>{t("whatsapp")}</BranchWhatsApp>
     </div>
-  );
-}
-
-// a WhatsApp chat with the Branch, its first message written
-export function BranchWhatsApp({
-  branch,
-  primary = false,
-  children,
-}: {
-  branch: PublicBranch;
-  primary?: boolean;
-  children: ReactNode;
-}) {
-  const t = useTranslations("public.branches");
-  const message = t("whatsappMessage", { branch: localName(branch.name, useLocale()) });
-  return (
-    <WhatsAppLink phone={branch.phone} text={message} primary={primary}>
-      {children}
-    </WhatsAppLink>
   );
 }

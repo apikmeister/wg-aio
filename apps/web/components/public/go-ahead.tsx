@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 import { Button, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { BranchWhatsApp } from "@/components/public/branches";
 import { homeColumn } from "@/components/public/home-section";
 import { CalendarIcon, ChatIcon, FilmIcon } from "@/components/public/icons";
+import { BranchWhatsApp } from "@/components/public/place-links";
 import { QuotationList } from "@/components/public/quotation-list";
 import { localName } from "@/lib/club";
 import { quotationServices } from "@/lib/public-site";
@@ -14,7 +14,6 @@ import type { CatalogueService, PublicBranch } from "@/lib/public-site";
 type Way = "club" | "quotation" | "whatsapp";
 const ICONS = { club: CalendarIcon, quotation: FilmIcon, whatsapp: ChatIcon };
 
-// three ways on from the page; one that has nothing to lead to isn't offered
 export function GoAhead({
   services,
   branches,

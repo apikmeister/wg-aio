@@ -4,7 +4,6 @@ import { CarIcon, ClockIcon, ListIcon, PinIcon } from "@/components/public/icons
 import { formatCount } from "@/lib/format";
 import type { Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
-// each figure is counted from what the page loaded, and left out when there's nothing to count
 export function TrustFigures({
   catalogue,
   branches,

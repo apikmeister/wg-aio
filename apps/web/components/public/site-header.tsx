@@ -5,9 +5,9 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { LanguageSelect } from "@/components/language-select";
 import { CloseIcon, MenuIcon } from "@/components/public/icons";
+import { SectionLinks } from "@/components/public/section-links";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
-import { HOME_SECTIONS } from "@/lib/public-site";
 
 // the smaller public pages' header; the home page has its own
 export function SiteHeader({ onClub }: { onClub: () => void }) {
@@ -26,14 +26,7 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
           <Wordmark name={tApp("root")} />
         </a>
         <nav aria-label={t("main")} className="hidden items-center gap-6 text-sm text-muted lg:flex">
-          {HOME_SECTIONS.map(([href, key]) => (
-            <a key={href} href={`/${href}`} className="transition-colors hover:text-foreground">
-              {t(key)}
-            </a>
-          ))}
-          <button type="button" onClick={openClub} className="transition-colors hover:text-foreground">
-            {t("club")}
-          </button>
+          <SectionLinks page="/" className="transition-colors hover:text-foreground" onClub={openClub} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <div className="hidden lg:block">
@@ -59,23 +52,12 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
       </div>
       {menu && (
         <nav id="phone-menu" aria-label={t("menu")} className="border-t border-separator px-4 pt-2 pb-4 lg:hidden">
-          {HOME_SECTIONS.map(([href, key]) => (
-            <a
-              key={href}
-              href={`/${href}`}
-              onClick={() => setMenu(false)}
-              className="flex h-11 items-center border-b border-separator text-sm"
-            >
-              {t(key)}
-            </a>
-          ))}
-          <button
-            type="button"
-            onClick={openClub}
+          <SectionLinks
+            page="/"
             className="flex h-11 w-full items-center border-b border-separator text-sm"
-          >
-            {t("club")}
-          </button>
+            onSection={() => setMenu(false)}
+            onClub={openClub}
+          />
           <div className="mt-3">
             <LanguageSelect compact />
           </div>

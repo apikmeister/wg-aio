@@ -8,31 +8,24 @@ import { formatPrice } from "@/lib/format";
 import { LADDER, filmFrom, insideFrom, quotationServices, stepFrom } from "@/lib/public-site";
 import type { CatalogueService, StepId } from "@/lib/public-site";
 
-type Tile = {
-  key: StepId | "inside" | "film";
-  name: string;
-  fromSen: number | null;
-  href: string;
-  step?: StepId;
-};
+type Tile = { leadsTo: StepId | "inside" | "film"; name: string; fromSen: number | null };
+
+const stepOf = ({ leadsTo }: Tile) => (leadsTo === "inside" || leadsTo === "film" ? null : leadsTo);
 
 function useTiles(services: CatalogueService[]): Tile[] {
   const t = useTranslations("public");
   const inside = insideFrom(services);
-  return [
-    ...LADDER.flatMap((step) => {
-      const fromSen = stepFrom(services, step);
-      if (fromSen === null) return [];
-      return [{ key: step.id, name: t(`prices.steps.${step.id}.name`), fromSen, href: "#size", step: step.id }];
-    }),
-    ...(inside === null ? [] : [{ key: "inside" as const, name: t("tiles.inside"), fromSen: inside, href: "#inside" }]),
-    ...(quotationServices(services).length === 0
-      ? []
-      : [{ key: "film" as const, name: t("prices.film"), fromSen: filmFrom(services), href: "#film" }]),
-  ];
+  const tiles: Tile[] = LADDER.flatMap((step) => {
+    const fromSen = stepFrom(services, step);
+    return fromSen === null ? [] : [{ leadsTo: step.id, name: t(`prices.steps.${step.id}.name`), fromSen }];
+  });
+  if (inside !== null) tiles.push({ leadsTo: "inside", name: t("tiles.inside"), fromSen: inside });
+  if (quotationServices(services).length > 0) {
+    tiles.push({ leadsTo: "film", name: t("prices.film"), fromSen: filmFrom(services) });
+  }
+  return tiles;
 }
 
-// wide and narrow take turns, row by row
 const SHAPES = [
   "col-span-2 [--tile-h:11rem]",
   "md:col-span-3",
@@ -42,7 +35,6 @@ const SHAPES = [
   "md:col-span-3",
 ];
 
-// a step's tile picks it and moves on to the car's size; the others lead to their block in the price list
 export function ServiceTiles({
   services,
   chosen,
@@ -63,10 +55,10 @@ export function ServiceTiles({
       >
         {tiles.map((tile, i) => (
           <ServiceTile
-            key={tile.key}
+            key={tile.leadsTo}
             tile={tile}
-            chosen={tile.step !== undefined && tile.step === chosen}
-            onPick={() => tile.step && onStep(tile.step)}
+            chosen={tile.leadsTo === chosen}
+            onStep={onStep}
             shape={SHAPES[i % SHAPES.length]!}
           />
         ))}
@@ -78,26 +70,27 @@ export function ServiceTiles({
 function ServiceTile({
   tile,
   chosen,
-  onPick,
+  onStep,
   shape,
 }: {
   tile: Tile;
   chosen: boolean;
-  onPick: () => void;
+  onStep: (step: StepId) => void;
   shape: string;
 }) {
   const t = useTranslations("public");
   const locale = useLocale();
+  const step = stepOf(tile);
   return (
     <li className={`group relative ${shape}`}>
       <PhotoSlot
-        what={t(`tiles.photos.${tile.key}`)}
+        what={t(`tiles.photos.${tile.leadsTo}`)}
         className={`h-[var(--tile-h,9rem)] rounded-[22px] transition-transform duration-300 group-hover:scale-[0.985] md:h-60 ${chosen ? "outline-2 outline-offset-4 outline-accent" : ""}`}
       />
       <div className="mt-3 flex items-start justify-between gap-3">
         <a
-          href={tile.href}
-          onClick={onPick}
+          href={step ? "#size" : `#${tile.leadsTo}`}
+          onClick={() => step && onStep(step)}
           className={`min-w-0 text-sm leading-snug font-bold md:text-base ${coverLink}`}
         >
           <span className={`block ${chosen ? "text-accent" : ""}`}>{tile.name}</span>

@@ -14,7 +14,6 @@ const BADGE: Record<PublicListing["status"], string> = {
   sold: "bg-black/70 text-white ring-1 ring-white/40",
 };
 
-// one car in the Showroom row; the whole card leads to the car's own page
 export function CarCard({ car }: { car: PublicListing }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();

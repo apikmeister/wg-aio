@@ -15,7 +15,6 @@ export type PublicBookingTerms = Json<"/api/public/booking-terms", "get">;
 // a public data set as the page read it: the data, or the problem the backend sent
 export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; problem: unknown };
 
-// the home page's sections, by their names in the menus
 export const HOME_SECTIONS = [
   ["#prices", "prices"],
   ["#showroom", "cars"],
@@ -89,20 +88,20 @@ export const listTotal = (services: CatalogueService[], codes: string[], size: S
 
 const lowest = (prices: number[]) => (prices.length > 0 ? Math.min(...prices) : null);
 
-// the "from" prices: the lowest the catalogue lists over every size, or null when it lists none
 export const stepFrom = (services: CatalogueService[], step: Step) =>
   lowest(
     SIZE_CLASSES.filter((size) => stepOffered(services, step, size)).flatMap((size) =>
       polishesFor(step).map((polish) => listTotal(services, step.codes(polish), size)),
     ),
   );
-export const insideFrom = (services: CatalogueService[]) =>
-  lowest(INSIDE.flatMap((code) => SIZE_CLASSES.flatMap((size) => priceOf(services, code, size) ?? [])));
+// a list-priced Service by its cheapest size, one priced by Quotation by the server's own "from" price
+const lowestPrice = (services: CatalogueService[]) =>
+  lowest(services.flatMap((s) => (s.pricing === "quotation" ? (s.fromSen ?? []) : s.rates.map((r) => r.priceSen))));
 
-// Services priced by Quotation: PPF and window film
+export const insideFrom = (services: CatalogueService[]) =>
+  lowestPrice(services.filter((s) => INSIDE.some((code) => code === s.code)));
 export const quotationServices = (services: CatalogueService[]) => services.filter((s) => s.pricing === "quotation");
-export const filmFrom = (services: CatalogueService[]) =>
-  lowest(quotationServices(services).flatMap((s) => s.fromSen ?? []));
+export const filmFrom = (services: CatalogueService[]) => lowestPrice(quotationServices(services));
 
 // a Service's name in this language by its code, if the catalogue has it
 export const serviceName = (services: CatalogueService[] | undefined, code: string, locale: string) => {

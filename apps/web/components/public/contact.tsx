@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { homeColumn } from "@/components/public/home-section";
 
-// the foot of the page; the Branches' own buttons sit on their card above
 export function Contact() {
   const t = useTranslations("public.footer");
   const id = useId();
@@ -30,7 +29,6 @@ export function Contact() {
   );
 }
 
-// the name stretched across the column at any width
 function WideWordmark() {
   const name = useTranslations("app")("root");
   return (
