@@ -3,7 +3,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Chip, Disclosure, Skeleton } from "@heroui/react";
+import { Button, Chip, Disclosure, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,9 +17,9 @@ import {
   panelCard,
 } from "@/components/club/parts";
 import { PointsHistory } from "@/components/club/points-history";
-import { QueryState, ScreenProblem } from "@/components/problem-state";
+import { QueryState, isRetryable, useProblemText } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
-import { api, dataOrThrow } from "@/lib/api/browser";
+import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useTier } from "@/lib/club";
 import type { ClubPoints } from "@/lib/club";
 import { formatBalance, formatCount } from "@/lib/format";
@@ -148,15 +148,26 @@ function TierCard({ query }: { query: ReturnType<typeof useTier> }) {
         </Link>
       </div>
       {query.isPending && <Skeleton className="h-6 w-full rounded-[var(--radius)]" />}
-      {tier ? (
-        <TierOutlook tier={tier} />
-      ) : (
-        // above the card's link, so the retry can be pressed
-        <div className="relative z-1 empty:hidden">
-          <ScreenProblem error={query.error} messages="club.tier" onRetry={() => void query.refetch()} />
-        </div>
-      )}
+      {tier && <TierOutlook tier={tier} />}
+      {!tier && query.isError && <TierProblem error={query.error} onRetry={() => void query.refetch()} />}
     </section>
+  );
+}
+
+function TierProblem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const t = useTranslations("states");
+  const problemText = useProblemText();
+  const problem = problemInfo(error);
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm text-muted">{problemText(problem)}</p>
+      {isRetryable(problem) && (
+        // above the card's link, so it can be pressed
+        <Button variant="outline" size="sm" className="relative z-1" onPress={onRetry}>
+          {t("retry")}
+        </Button>
+      )}
+    </div>
   );
 }
 
