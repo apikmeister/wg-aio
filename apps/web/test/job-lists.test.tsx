@@ -65,6 +65,19 @@ const TODAY = {
     job(1004, "ready"),
   ],
 };
+const at = (time: string) => ({ start: `2026-12-07T${time}:00+08:00`, end: "2026-12-07T18:00:00+08:00" });
+const BUSY_DAY = {
+  counts: { checked_in: 1, in_progress: 2, qc: 1, ready: 2, collected: 1 },
+  jobs: [
+    job(1, "collected", at("08:00")),
+    job(2, "checked_in", at("09:00")),
+    job(3, "in_progress", at("09:00")),
+    job(4, "ready", at("10:30")),
+    job(5, "qc", at("10:30")),
+    job(6, "in_progress", at("08:00")),
+    job(7, "ready", at("08:00")),
+  ],
+};
 const EMPTY_TODAY = {
   date: "2026-12-07",
   counts: { checked_in: 0, in_progress: 0, qc: 0, ready: 0, collected: 0 },
@@ -75,6 +88,9 @@ const todayWith = (over: Record<string, unknown>) =>
   backend.on("GET /api/admin/today", { status: 200, body: { ...TODAY, ...over } });
 const findFigures = async () =>
   within(await screen.findByRole("list", { name: "Today in numbers" })).getAllByRole("listitem");
+const findJobs = async () => within(await screen.findByRole("list", { name: "Jobs" })).getAllByRole("listitem");
+const codes = (rows: HTMLElement[]) => rows.map((li) => within(li).getByText(/^JB\d+$/).textContent);
+const stepFilter = () => within(screen.getByRole("radiogroup", { name: "Jobs by step" }));
 
 const branches = (list = [BRANCHES[0]]) =>
   backend.on("GET /api/admin/branches", { status: 200, body: { branches: list } });
@@ -120,25 +136,63 @@ describe("the Today list", () => {
     expect(within(ready!).queryByRole("strong")).toBeNull();
   });
 
-  it("groups today's Jobs by step", async () => {
+  it("puts Ready first, then QC, In progress, Checked in and Collected, each by start time", async () => {
+    todayWith(BUSY_DAY);
+    renderInApp(<TodayScreen />);
+    expect(codes(await findJobs())).toEqual(["JB7", "JB4", "JB5", "JB6", "JB3", "JB2", "JB1"]);
+  });
+
+  it("says how many Jobs start when", async () => {
+    todayWith(BUSY_DAY);
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByText("Starts: 08:00 ×3 · 09:00 ×2 · 10:30 ×2")).toBeTruthy();
+  });
+
+  it("narrows to one step in a tap, each step with the server's count", async () => {
+    todayWith(BUSY_DAY);
+    renderInApp(<TodayScreen />);
+    await findJobs();
+    expect(
+      stepFilter()
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["All 7", "Checked in 1", "In progress 2", "QC 1", "Ready 2", "Collected 1"]);
+    expect(stepFilter().getByRole("radio", { name: "All 7" }).getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(stepFilter().getByRole("radio", { name: "In progress 2" }));
+    expect(codes(await findJobs())).toEqual(["JB6", "JB3"]);
+    expect(stepFilter().getByRole("radio", { name: "In progress 2" }).getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(stepFilter().getByRole("radio", { name: "All 7" }));
+    expect(await findJobs()).toHaveLength(7);
+  });
+
+  it("says when no Job is at the chosen step", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen />);
+    await findJobs();
+    fireEvent.click(stepFilter().getByRole("radio", { name: "QC 0" }));
+    expect(screen.getByText("No Jobs at QC right now")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Jobs" })).toBeNull();
+    expect(screen.queryByText("No Jobs today")).toBeNull();
+  });
 
-    const inProgress = await screen.findByRole("list", { name: "In progress" });
-    expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
-    const rows = within(inProgress).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(within(rows[0]!).getByText("Toyota Vios VBN 2231")).toBeTruthy();
-    expect(within(rows[0]!).getByText("Lim Mei")).toBeTruthy();
-    expect(within(rows[0]!).getByText("No Detailer yet")).toBeTruthy();
-    expect(within(rows[1]!).getByText("JB1003")).toBeTruthy();
-    expect(within(rows[1]!).getByText(/Bay B1/)).toBeTruthy();
-    expect(within(rows[1]!).getByText(/10:00–13:30/)).toBeTruthy();
-    expect(within(rows[1]!).getByText("Amir")).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "QC" })).toBeNull();
-    expect(within(rows[0]!).getByRole("link", { name: "Toyota Vios VBN 2231" }).getAttribute("href")).toBe(
-      `/jobs/${id(1002)}`,
-    );
+  it("keeps the chosen step when the list refreshes", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      todayWith(BUSY_DAY);
+      renderInApp(<TodayScreen />);
+      await findJobs();
+      fireEvent.click(stepFilter().getByRole("radio", { name: "Ready 2" }));
+
+      todayWith({ counts: { ...BUSY_DAY.counts, ready: 1, collected: 2 }, jobs: [job(4, "ready", at("10:30"))] });
+      vi.advanceTimersByTime(30_000);
+      const ready = await stepFilter().findByRole("radio", { name: "Ready 1" });
+      expect(ready.getAttribute("aria-checked")).toBe("true");
+      expect(codes(await findJobs())).toEqual(["JB4"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows only the first name when the server sends no full name, and sends a Detailer to their own view", async () => {
@@ -147,9 +201,9 @@ describe("the Today list", () => {
       body: { ...TODAY, jobs: [job(1001, "checked_in", { customer: { firstName: "Ahmad", name: null } })] },
     });
     renderInApp(<TodayScreen detailer />);
-    const group = await screen.findByRole("list", { name: "Checked in" });
-    expect(within(group).getByText("Ahmad")).toBeTruthy();
-    expect(within(group).getByRole("link").getAttribute("href")).toBe(`/my-jobs/${id(1001)}`);
+    const [card] = await findJobs();
+    expect(within(card!).getByText("Ahmad")).toBeTruthy();
+    expect(within(card!).getByRole("link").getAttribute("href")).toBe(`/my-jobs/${id(1001)}`);
   });
 
   it("lets the Owner pick a Branch, kept in the address", async () => {

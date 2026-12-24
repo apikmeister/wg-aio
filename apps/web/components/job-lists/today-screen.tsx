@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,18 +11,16 @@ import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
-import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
-import type { BranchChoice, JobListItem } from "./parts";
-
-type Today = Json<"/api/admin/today", "get">;
-type Step = (typeof STEPS)[number];
+import { BranchPicker, ListHeader, ListPage, useBranchChoice } from "./parts";
+import type { BranchChoice } from "./parts";
+import { TodayJobs, countOf } from "./today-jobs";
+import type { StepChoice, Today, TodayStep } from "./today-jobs";
 
 const REFRESH_MS = 30_000;
-const IN_THE_BAYS: readonly Step[] = ["checked_in", "in_progress", "qc"];
+const IN_THE_BAYS: readonly TodayStep[] = ["checked_in", "in_progress", "qc"];
 
 export function TodayScreen({ branch, detailer = false }: { branch?: string | undefined; detailer?: boolean }) {
   const t = useTranslations("jobLists");
@@ -39,8 +37,8 @@ export function TodayScreen({ branch, detailer = false }: { branch?: string | un
 function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
-  const tStep = useTranslations("dashboard.steps");
   const { branch } = choice;
+  const [step, setStep] = useState<StepChoice>("all");
   const today = useQuery({
     queryKey: ["admin", "today", branch.id],
     queryFn: () => dataOrThrow(api.GET("/api/admin/today", { params: { query: { branchId: branch.id } } })),
@@ -67,18 +65,7 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
       ) : (
         <>
           <Figures counts={today.data.counts} />
-          {today.data.jobs.length === 0 ? (
-            <EmptyState title={t("noneToday")} body={t("noneTodayBody")} />
-          ) : (
-            STEPS.map((s) => (
-              <StepGroup
-                key={s}
-                title={tStep(s)}
-                jobs={today.data.jobs.filter((j) => j.step === s)}
-                detailer={detailer}
-              />
-            ))
-          )}
+          <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
         </>
       )}
     </ListPage>
@@ -105,11 +92,10 @@ function TodayHeader({ choice, date }: { choice: BranchChoice; date: string | un
 function Figures({ counts }: { counts: Today["counts"] }) {
   const t = useTranslations("jobLists");
   const locale = useLocale();
-  const sumOf = (steps: readonly Step[]) => steps.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
-  const ready = sumOf(["ready"]);
+  const ready = countOf(counts, ["ready"]);
   const figures = [
-    { label: "figureToday", value: sumOf(STEPS), stressed: false },
-    { label: "figureInBays", value: sumOf(IN_THE_BAYS), stressed: false },
+    { label: "figureToday", value: countOf(counts, STEPS), stressed: false },
+    { label: "figureInBays", value: countOf(counts, IN_THE_BAYS), stressed: false },
     { label: "figureReady", value: ready, stressed: ready > 0 },
   ] as const;
   return (
@@ -133,22 +119,5 @@ function Figures({ counts }: { counts: Today["counts"] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function StepGroup({ title, jobs, detailer }: { title: string; jobs: JobListItem[]; detailer: boolean }) {
-  const id = useId();
-  if (jobs.length === 0) return null;
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="wg-display text-lg font-semibold">
-        {title}
-      </h2>
-      <ul aria-labelledby={id} className="flex flex-col gap-3">
-        {jobs.map((job) => (
-          <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} />
-        ))}
-      </ul>
-    </section>
   );
 }
