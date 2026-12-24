@@ -12,7 +12,7 @@ export const PINNED: Pin[] = [
   { area: "runtime", name: "typescript", version: "6.0.3" },
   { area: "runtime", name: "typescript-eslint", version: "8.74.0" },
   { area: "runtime", name: "eslint-config-next", version: "16.5.0" },
-  { area: "backend", name: "hono", version: "4.13.23" },
+  { area: "backend", name: "hono", version: "4.13.26" },
   { area: "backend", name: "@hono/node-server", version: "2.1.11" },
   { area: "backend", name: "@hono/zod-openapi", version: "1.6.4" },
   { area: "backend", name: "zod", version: "4.6.7" },
