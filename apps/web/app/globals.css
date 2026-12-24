@@ -71,6 +71,12 @@
   --color-field-background: var(--field-background);
   --color-field-foreground: var(--field-foreground);
   --color-bay: var(--bay);
+  --color-booked-border: var(--wg-booked-border);
+  --color-onsite: var(--wg-onsite);
+  --color-onsite-border: var(--wg-onsite-border);
+  --color-onsite-foreground: var(--wg-onsite-fg);
+  --color-working: var(--wg-working);
+  --color-working-foreground: var(--wg-working-fg);
 }
 
 html {
@@ -317,6 +323,24 @@ html:has(.wg-home-header) {
 /* HeroUI's red is too light to read as text */
 .wg-light :is(.text-danger, .field-error) {
   color: var(--danger-soft-foreground);
+}
+
+/* board statuses that have no HeroUI colour: booked, on site, being worked on */
+.wg-light {
+  --wg-booked-border: #8b919c;
+  --wg-onsite: #e4eefb;
+  --wg-onsite-border: #7fa9e3;
+  --wg-onsite-fg: #0f2f57;
+  --wg-working: #1e6bd0;
+  --wg-working-fg: #ffffff;
+}
+.wg-dark {
+  --wg-booked-border: #5c5c63;
+  --wg-onsite: #142538;
+  --wg-onsite-border: #3a6aa3;
+  --wg-onsite-fg: #d3e3f8;
+  --wg-working: #2a6fc9;
+  --wg-working-fg: #ffffff;
 }
 
 /* chart series, one per Branch, stepped separately for each mode */
