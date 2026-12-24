@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
+import { homeColumn } from "@/components/public/home-section";
 import { CarIcon, ClockIcon, ListIcon, PinIcon } from "@/components/public/icons";
 import { formatCount } from "@/lib/format";
 import type { Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
@@ -30,7 +31,7 @@ export function TrustFigures({
   if (known.length === 0) return null;
 
   return (
-    <section aria-label={t("label")} className="mx-auto w-full max-w-6xl px-4 md:px-6">
+    <section aria-label={t("label")} className={homeColumn}>
       <dl className="grid grid-cols-2 gap-y-8 border-b border-white/10 py-10 md:py-14 lg:flex">
         {known.map(({ key, Icon, count }) => (
           <div

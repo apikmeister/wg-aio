@@ -2514,7 +2514,9 @@
       "emptyBody": "分行详情即将上线。",
       "directions": "导航",
       "call": "致电",
-      "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。"
+      "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。",
+      "heading": "有疑问？<mark>联系分行。</mark>",
+      "photo": "技师正在处理引擎盖"
     },
     "showroom": {
       "title": "在售车辆",
@@ -2596,6 +2598,34 @@
         "ceramic": "正在涂陶瓷镀膜",
         "inside": "正在清洁真皮座椅",
         "film": "正在贴漆面保护膜"
+      }
+    },
+    "goAhead": {
+      "title": "您想怎样继续？",
+      "lead": "选一项，直接带您到对应的地方。",
+      "ways": "继续的方式",
+      "club": "在 WG Club 预约",
+      "quote": "申请报价",
+      "whatsapp": "WhatsApp 联系我们",
+      "clubBody": "免费会员应用：选择分行和时间，并跟进施工进度。",
+      "quoteBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
+      "whatsappBody": "直接给分行发消息。",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "服务流程",
+      "title": "服务流程：<mark>三步</mark>让爱车焕然一新",
+      "price": {
+        "title": "在这里查价",
+        "body": "选择车型大小和所需服务。每家分行价格相同。"
+      },
+      "book": {
+        "title": "在 WG Club 预约",
+        "body": "在免费会员应用 WG Club 中选择分行和时间。每次到店都能赚积分。"
+      },
+      "inspect": {
+        "title": "先检查，再施工",
+        "body": "我们先和您一起检查车辆。如有变更，开工前先由您确认价格。"
       }
     }
   },

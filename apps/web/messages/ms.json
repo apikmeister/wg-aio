@@ -2518,7 +2518,9 @@
       "emptyBody": "Butiran cawangan akan tiba.",
       "directions": "Arah",
       "call": "Telefon",
-      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya."
+      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya.",
+      "heading": "Ada soalan? <mark>Hubungi cawangan.</mark>",
+      "photo": "pekerja sedang menggilap bonet"
     },
     "showroom": {
       "title": "Kereta untuk dijual",
@@ -2600,6 +2602,34 @@
         "ceramic": "salutan seramik sedang disapu",
         "inside": "tempat duduk kulit sedang dibersihkan",
         "film": "PPF sedang dipasang"
+      }
+    },
+    "goAhead": {
+      "title": "Bagaimana anda mahu teruskan?",
+      "lead": "Pilih satu. Setiap pilihan membawa anda terus ke tempat yang betul.",
+      "ways": "Cara untuk teruskan",
+      "club": "Tempah dalam WG Club",
+      "quote": "Minta sebut harga",
+      "whatsapp": "WhatsApp kami",
+      "clubBody": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
+      "quoteBody": "PPF dan filem tingkap diberi harga untuk kereta anda berdasarkan gambar anda. Pilih kerja yang anda mahu.",
+      "whatsappBody": "Hantar mesej terus kepada cawangan.",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "Cara ia berfungsi",
+      "title": "Cara ia berfungsi: <mark>tiga langkah</mark> ke kereta yang bersih",
+      "price": {
+        "title": "Semak harga di sini",
+        "body": "Pilih saiz kereta anda dan apa yang diperlukannya. Harga sama di setiap cawangan."
+      },
+      "book": {
+        "title": "Tempah dalam WG Club",
+        "body": "Pilih cawangan dan masa dalam WG Club, aplikasi ahli percuma kami. Setiap lawatan memberi Mata."
+      },
+      "inspect": {
+        "title": "Periksa, kemudian detail",
+        "body": "Kami periksa kereta bersama anda dahulu. Sebarang perubahan, anda setuju harganya sebelum kami mula."
       }
     }
   },

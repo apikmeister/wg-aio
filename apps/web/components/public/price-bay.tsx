@@ -18,6 +18,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
 import { Plate } from "@/components/plate";
+import { homeColumn } from "@/components/public/home-section";
+import { QuoteList } from "@/components/public/quote-list";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
@@ -66,7 +68,7 @@ export function useTileName() {
   };
 }
 
-// the second dark moment: the price "bay", dark in both modes
+// the price "bay": a lit band across the page
 export function PriceBay(props: Props) {
   const t = useTranslations("public.prices");
   const router = useRouter();
@@ -85,9 +87,9 @@ export function PriceBay(props: Props) {
     <section
       id="prices"
       aria-labelledby="prices-h"
-      className="dark wg-dark scroll-mt-16 bg-bay bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),transparent_280px)] text-foreground"
+      className="mt-14 bg-bay bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),transparent_280px)] md:mt-20"
     >
-      <div className="mx-auto flex max-w-6xl flex-col px-4 py-16 md:px-6">
+      <div className={`${homeColumn} flex flex-col py-16`}>
         <h2 id="prices-h" className="wg-display text-3xl font-semibold text-balance md:text-4xl">
           {t("title")}
         </h2>
@@ -217,7 +219,7 @@ function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size
       orientation="horizontal"
       value={picked}
       onChange={(value) => onSize(value as SizeClass)}
-      className="grid scroll-mt-24 grid-cols-2 gap-3 md:grid-cols-4"
+      className="grid scroll-mt-6 grid-cols-2 gap-3 md:grid-cols-4"
     >
       {SIZE_CLASSES.map((s) => (
         <Radio
@@ -376,30 +378,11 @@ function ExtrasBlock({
 
 function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; onQuotation: (code: string) => void }) {
   const t = useTranslations("public.prices");
-  const locale = useLocale();
   const quoted = quotedServices(services);
   if (quoted.length === 0) return null;
   return (
     <Block id="film" title={t("film")} hint={t("filmWhere")}>
-      <ul className="border-t border-border">
-        {quoted.map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onQuotation(s.code)}
-              className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-left text-sm transition-colors hover:bg-white/[0.03]"
-            >
-              <span className="min-w-0 flex-1 font-medium">{localName(s.name, locale)}</span>
-              {typeof s.fromSen === "number" && (
-                <span className="wg-display text-muted tabular-nums">
-                  {t("from", { price: formatPrice(s.fromSen, locale) })}
-                </span>
-              )}
-              <span className="font-medium underline underline-offset-4">{t("getQuote")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <QuoteList services={quoted} onQuotation={onQuotation} />
     </Block>
   );
 }

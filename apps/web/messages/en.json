@@ -2517,7 +2517,9 @@
       "emptyBody": "Branch details are on their way.",
       "directions": "Directions",
       "call": "Call",
-      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car."
+      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
+      "heading": "Questions? <mark>Talk to a branch.</mark>",
+      "photo": "a detailer at work on a bonnet"
     },
     "showroom": {
       "title": "Cars for sale",
@@ -2599,6 +2601,34 @@
         "ceramic": "ceramic coating going on",
         "inside": "leather seats being cleaned",
         "film": "PPF being fitted"
+      }
+    },
+    "goAhead": {
+      "title": "How would you like to go ahead?",
+      "lead": "Pick one. Each takes you straight to the right place.",
+      "ways": "How to go ahead",
+      "club": "Book in WG Club",
+      "quote": "Request a quotation",
+      "whatsapp": "WhatsApp us",
+      "clubBody": "The free member app: pick a branch and a time, and follow the work.",
+      "quoteBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
+      "whatsappBody": "Message a branch directly.",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "How it works",
+      "title": "How it works: <mark>three steps</mark> to a clean car",
+      "price": {
+        "title": "Price it here",
+        "body": "Pick your car's size and what it needs. The price is the same at every branch."
+      },
+      "book": {
+        "title": "Book in WG Club",
+        "body": "Choose a branch and a time in WG Club, our free member app. Every visit earns Points."
+      },
+      "inspect": {
+        "title": "Inspect, then detail",
+        "body": "We look over the car with you first. Any change, you agree the price before we start."
       }
     }
   },

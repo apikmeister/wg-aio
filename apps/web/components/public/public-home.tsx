@@ -6,12 +6,14 @@ import { BranchesSection } from "@/components/public/branches";
 import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
 import type { EstimateLine } from "@/components/public/estimate-tray";
+import { GoAhead } from "@/components/public/go-ahead";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { Hero } from "@/components/public/hero";
 import { HomeHeader } from "@/components/public/home-header";
+import { HowItWorks } from "@/components/public/how-it-works";
 import { PriceBay, useTileName } from "@/components/public/price-bay";
-import { Showroom } from "@/components/public/showroom";
 import { ServiceTiles } from "@/components/public/service-tiles";
+import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
 import { AlwaysDark } from "@/components/theme";
 import { formatPrice } from "@/lib/format";
@@ -82,8 +84,15 @@ export function PublicHome({
           onQuotation={openHandoff}
           onClub={() => openHandoff(null)}
         />
-        <BranchesSection branches={branches} clock={clock} />
+        <HowItWorks />
         <Showroom listings={listings} />
+        <BranchesSection branches={branches} clock={clock} />
+        <GoAhead
+          services={services}
+          branches={branches.data?.branches ?? []}
+          onClub={() => openHandoff(null)}
+          onQuotation={openHandoff}
+        />
         <Contact />
       </main>
       {codes.length > 0 && (

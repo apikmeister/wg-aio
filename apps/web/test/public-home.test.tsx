@@ -711,6 +711,56 @@ describe("the Branches", () => {
     for (const name of ["Directions", "Call", "WhatsApp"]) expect(link(name).className).toMatch(/\bmin-h-11\b/);
   });
 
+  it("lists every Branch on the contact card, each with its address, hours, status and links", async () => {
+    await renderHome();
+    const listed = within(branches())
+      .getAllByRole("article")
+      .map((card) => ({
+        name: within(card).getByRole("heading").textContent,
+        lines: [...card.querySelectorAll("p, li")].map((line) => line.textContent!.replace(/\s/g, " ")),
+        links: within(card)
+          .getAllByRole("link")
+          .map((link) => `${link.textContent} ${link.getAttribute("href")!.split("?")[0]}`),
+      }));
+    expect(listed).toEqual([
+      {
+        name: "Cheras",
+        lines: ["Open now", "Inside Shell Taman Connaught, Cheras", "Daily · 10 am–9 pm", "Walk-ins welcome"],
+        links: [
+          "Directions https://maps.example/cheras",
+          "Call tel:+601100000202",
+          "WhatsApp https://wa.me/601100000202",
+        ],
+      },
+      {
+        name: "Kota Damansara",
+        lines: [
+          "Opens Mon 9:30 am",
+          "Jalan PJU 3/43, Kota Damansara",
+          "Mon–Sat · 9:30 am–6 pm",
+          "Sun · Closed",
+          "Appointment recommended",
+        ],
+        links: ["Directions https://maps.example/kd", "Call tel:+601100000101", "WhatsApp https://wa.me/601100000101"],
+      },
+      {
+        name: "Old Klang Road",
+        lines: [
+          "Open now",
+          "Inside Shell 3rd Mile, Jalan Klang Lama",
+          "Daily · 10 am–9 pm",
+          "Walk-ins welcome",
+          "No film work",
+        ],
+        links: [
+          "Directions https://www.google.com/maps/search/",
+          "Call tel:+601100000303",
+          "WhatsApp https://wa.me/601100000303",
+        ],
+      },
+    ]);
+  });
+
   it("searches Maps for the address when a Branch has no map link", async () => {
     await renderHome();
     const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions" });
@@ -759,6 +809,76 @@ describe("the Branches", () => {
     expect(within(branch("Cheras")).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+});
+
+const goAhead = () => screen.getByRole("region", { name: "How would you like to go ahead?" });
+const ways = () =>
+  within(within(goAhead()).getByRole("radiogroup", { name: "How to go ahead" }))
+    .getAllByRole("radio")
+    .map((way) => way.textContent);
+const goBy = (way: string) => fireEvent.click(within(goAhead()).getByRole("radio", { name: way }));
+
+describe("the three ways to go ahead", () => {
+  it("books in WG Club through the same hand-off, with what's picked so far", async () => {
+    await renderHome();
+    expect(ways()).toEqual(["Book in WG Club", "Request a quotation", "WhatsApp us"]);
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    pick("Clean");
+    goBy("Book in WG Club");
+    fireEvent.click(within(goAhead()).getByRole("button", { name: "Book in WG Club" }));
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/book?size=L&services=premium_car_wash",
+    );
+  });
+
+  it("requests a quotation through the Quotation hand-off for the Service picked", async () => {
+    await renderHome();
+    goBy("Request a quotation");
+    const quotes = within(goAhead()).getAllByRole("button");
+    expect(quotes.map((quote) => quote.textContent)).toEqual([
+      "Partial PPFfrom RM 1,599Get a quote",
+      "Full Car PPFfrom RM 2,999Get a quote",
+      "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
+      "Window FilmGet a quote",
+    ]);
+    fireEvent.click(quotes[1]!);
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).getByRole("group", { name: "Carried over · Quotation Request" })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/quotes/new?service=full_ppf",
+    );
+  });
+
+  it("messages a Branch on WhatsApp", async () => {
+    await renderHome();
+    goBy("WhatsApp us");
+    expect(
+      within(goAhead())
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      [
+        "WhatsApp Cheras",
+        "https://wa.me/601100000202?text=Hi%20WG%20Detailing%20Cheras%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+      [
+        "WhatsApp Kota Damansara",
+        "https://wa.me/601100000101?text=Hi%20WG%20Detailing%20Kota%20Damansara%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+      [
+        "WhatsApp Old Klang Road",
+        "https://wa.me/601100000303?text=Hi%20WG%20Detailing%20Old%20Klang%20Road%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+    ]);
+  });
+
+  it("offers only the ways the loaded data can finish", async () => {
+    backend.on("GET /api/public/branches", problemReply("internal", 500));
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    await renderHome();
+    expect(ways()).toEqual(["Book in WG Club"]);
   });
 });
 
