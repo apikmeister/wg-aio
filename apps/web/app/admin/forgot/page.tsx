@@ -12,7 +12,12 @@ export default async function ForgotPage() {
   const t = await getTranslations();
   const env = serverEnv();
   return (
-    <SignInCard app={t("app.admin")} title={t("signInHelp.forgotTitle")} lead={t("signInHelp.forgotLead")}>
+    <SignInCard
+      app={t("app.admin")}
+      marks={["detailing", "wheelersgate"]}
+      title={t("signInHelp.forgotTitle")}
+      lead={t("signInHelp.forgotLead")}
+    >
       <ForgotPassword site="admin" inboxHref={env.demoMode ? `${env.origins.root}/demo/inbox` : null} />
     </SignInCard>
   );

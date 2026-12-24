@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
+import type { Mark } from "@/components/wordmark";
 
 export function SignInCard({
   app,
+  marks,
   title,
   lead,
   children,
 }: {
   app: string;
+  marks?: Mark[];
   title: string;
   lead: string;
   children: ReactNode;
@@ -17,7 +20,7 @@ export function SignInCard({
     <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-16">
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex items-center justify-between">
-          <Wordmark name={app} />
+          <Wordmark name={app} {...(marks ? { marks } : {})} />
           <ThemeToggle />
         </div>
         <div className="flex flex-col gap-1">

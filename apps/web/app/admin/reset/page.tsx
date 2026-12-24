@@ -12,7 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ResetPage(props: LinkSearch) {
   const t = await getTranslations();
   return (
-    <SignInCard app={t("app.admin")} title={t("signInHelp.resetTitle")} lead={t("signInHelp.resetLead")}>
+    <SignInCard
+      app={t("app.admin")}
+      marks={["detailing", "wheelersgate"]}
+      title={t("signInHelp.resetTitle")}
+      lead={t("signInHelp.resetLead")}
+    >
       <PasswordFromLink kind="reset" site="admin" token={await linkToken(props)} />
     </SignInCard>
   );

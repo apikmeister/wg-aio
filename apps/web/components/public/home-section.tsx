@@ -18,7 +18,7 @@ export function HomeSection({
   return (
     <section id={id} aria-label={name} className={`${homeColumn} pt-20 md:pt-28`}>
       <div className="mb-10 ml-auto flex max-w-2xl flex-col items-end gap-4 text-right md:mb-14">
-        <h2 className="wg-display text-[1.65rem] leading-[1.1] font-semibold text-balance text-white/50 md:text-[2.6rem]">
+        <h2 className="wg-display wg-slant text-[1.65rem] leading-[1.1] text-balance text-white/50 md:text-[2.6rem]">
           {title}
         </h2>
         {lead}

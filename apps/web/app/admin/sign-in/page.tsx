@@ -20,7 +20,12 @@ export default async function AdminSignInPage(props: SignInSearch) {
   const t = await getTranslations();
   const { demoMode } = serverEnv();
   return (
-    <SignInCard app={t("app.admin")} title={t("signIn.adminTitle")} lead={t("signIn.adminLead")}>
+    <SignInCard
+      app={t("app.admin")}
+      marks={["detailing", "wheelersgate"]}
+      title={t("signIn.adminTitle")}
+      lead={t("signIn.adminLead")}
+    >
       <AdminSignIn demo={demoMode} persona={await pickedPersona(props)} returnTo={back} />
     </SignInCard>
   );

@@ -92,7 +92,7 @@ function BranchWalkIns({ branches, branch, today }: Props) {
               key={b.id}
               href={`/walk-ins?branch=${b.id}`}
               aria-current={b.id === branch.id ? "page" : undefined}
-              className={`${link} aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground`}
+              className={`${link} aria-[current=page]:bg-foreground aria-[current=page]:text-background`}
             >
               {branchName(b, locale)}
             </Link>
