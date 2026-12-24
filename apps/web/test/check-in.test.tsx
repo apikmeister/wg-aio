@@ -507,6 +507,7 @@ describe("the checked-in Job", () => {
         { quotationLineId: quoted.quotationLineId },
       ],
     });
+    await waitFor(() => expect(within(editor).queryByText(/not saved yet/)).toBeNull());
 
     fireEvent.click(within(editor).getByRole("button", { name: "Remove Paint correction, bonnet" }));
     expect(within(editor).queryByText("Paint correction, bonnet")).toBeNull();
@@ -515,6 +516,27 @@ describe("the checked-in Job", () => {
     expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")[1]?.body).toEqual({
       lines: [{ serviceId: SERVICE.finePolish }, { serviceId: SERVICE.ceramic }],
     });
+  });
+
+  it("holds the list still while a save is on its way, so no change is lost", async () => {
+    jobRead();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    backend.on("PUT /api/admin/jobs/{id}/agreed-work", async () => {
+      await held;
+      return { status: 200, body: adminJobBody({}, { version: 2 }) };
+    });
+    renderInApp(<CheckInScreen job={JOB} />);
+    const editor = () => within(screen.getByRole("region", { name: "Agreed Work" }));
+    const polish = () => editor().getByRole("checkbox", { name: /Fine Polish/ }) as HTMLInputElement;
+    await screen.findByRole("region", { name: "Agreed Work" });
+    fireEvent.click(editor().getByRole("checkbox", { name: /Premium Car Wash/ }));
+    fireEvent.click(editor().getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(polish().disabled).toBe(true));
+    expect((editor().getByRole("textbox", { name: "Other work" }) as HTMLInputElement).disabled).toBe(true);
+    answer();
+    expect(await screen.findByText("Version 2")).toBeTruthy();
+    expect(polish().disabled).toBe(false);
   });
 
   it("shows the server's reason when an edit breaks an Add-on rule", async () => {
