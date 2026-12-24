@@ -9,7 +9,7 @@ import { CloseIcon, MenuIcon } from "@/components/public/icons";
 import { Wordmark } from "@/components/wordmark";
 import { HOME_SECTIONS } from "@/lib/public-site";
 
-const whiteSquare = "size-11 rounded-xl bg-white text-black";
+const whiteSquare = "size-11 rounded-[14px] bg-white text-black";
 
 // laid over the hero photo; every section is a tap away in the menu
 export function HomeHeader({ onClub }: { onClub: () => void }) {

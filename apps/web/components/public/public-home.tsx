@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchesSection } from "@/components/public/branches";
 import { Contact } from "@/components/public/contact";
@@ -21,6 +21,15 @@ import type { SizeClass } from "@/lib/handoff";
 import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
+// the page streams in after the browser has already looked for the linked section
+function useLandOnSection() {
+  useEffect(() => {
+    if (window.scrollY === 0 && window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+    }
+  }, []);
+}
+
 export function PublicHome({
   clubOrigin,
   catalogue,
@@ -34,6 +43,7 @@ export function PublicHome({
   listings: Loaded<PublicListings>;
   clock: Loaded<ClockNow>;
 }) {
+  useLandOnSection();
   const t = useTranslations("public.prices");
   const tileName = useTileName();
   const locale = useLocale();
