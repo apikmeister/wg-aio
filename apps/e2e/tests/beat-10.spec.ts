@@ -65,16 +65,26 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(tray).toContainText("Estimate · 1 pick");
   await expect(tray).toContainText(`RM ${rm}`);
 
-  // a car in the Showroom, opened beside the estimate
+  // a car in the Showroom and back again, by Back and by its own link, with the estimate intact
   const showroom = page.getByRole("region", { name: "Cars for sale" });
+  const theVios = showroom.getByRole("link", { name: /Vios 1\.5 G/ });
+  const estimateIntact = async () => {
+    await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
+    await expect(lasting.getByRole("button", { name: "Chosen" })).toHaveAccessibleDescription(`RM ${rm}`);
+    await expect(tray).toContainText("Estimate · 1 pick");
+    await expect(tray).toContainText(`RM ${rm}`);
+  };
   await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
-  const opened = page.context().waitForEvent("page");
-  await showroom.getByRole("link", { name: /Vios 1\.5 G/ }).click({ modifiers: ["ControlOrMeta"] });
-  const car = await opened;
-  await expect(car.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
-  await expect(car.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
-  await expect(car.getByRole("form", { name: "Ask about this car" })).toBeVisible();
-  await car.close();
+  await theVios.click();
+  await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
+  await expect(page.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await page.goBack();
+  await estimateIntact();
+  await theVios.click();
+  await page.getByRole("link", { name: "All cars for sale" }).click();
+  await estimateIntact();
+  await expect(showroom).toBeInViewport();
 
   // evening on the Demo Clock: Cheras is open till 9, Kota Damansara is shut until Monday
   await setClock(page, "19:30");
@@ -160,8 +170,15 @@ test("the public home fits a phone, dark in either theme, in English and Bahasa 
     await expect(page.getByRole("region", { name, exact: true })).toBeInViewport();
   }
 
+  // and the dark she chose there is still hers after the home page
   await page.goto(root());
   await expect(html).toHaveClass(/\bdark\b/);
+  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Booking Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
 
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
