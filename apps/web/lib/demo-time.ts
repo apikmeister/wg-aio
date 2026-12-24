@@ -14,6 +14,13 @@ export function formatMyt(iso: string, locale: string, show: "dateTime" | "date"
   }).format(new Date(iso));
 }
 
+export const formatMytMonth = (iso: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), {
+    timeZone: "Asia/Kuala_Lumpur",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+
 // "10:00–20:30"
 export const formatMytRange = (start: string, end: string, locale: string) =>
   `${formatMyt(start, locale, "time")}–${formatMyt(end, locale, "time")}`;

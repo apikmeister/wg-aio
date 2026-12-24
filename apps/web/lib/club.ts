@@ -57,6 +57,8 @@ export const VOUCHERS_KEY = ["club", "vouchers"] as const;
 export const useClubHome = () =>
   useQuery({ queryKey: HOME_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
 
+export const useTier = () => useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
+
 // Bookings are WG Detailing's, and the booking reads don't name the Company
 export const DETAILING_COMPANY: ClubVoucher["company"]["code"] = "wg_detailing";
 export const NOTIFICATIONS_KEY = ["club", "notifications"] as const;

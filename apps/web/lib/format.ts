@@ -21,6 +21,10 @@ export const formatCount = (n: number, locale: string) => new Intl.NumberFormat(
 export const formatSignedCount = (n: number, locale: string) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatCount(Math.abs(n), locale)}`;
 
+// a Points balance, signed only when it's below zero
+export const formatBalance = (n: number, locale: string) =>
+  n < 0 ? formatSignedCount(n, locale) : formatCount(n, locale);
+
 // zero shows as a dash so the figures that matter stand out
 export const formatRmOrDash = (sen: number, locale: string) => (sen === 0 ? "—" : formatRm(sen, locale));
 

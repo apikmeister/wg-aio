@@ -2,13 +2,13 @@
 
 import { useId, useState } from "react";
 import { Button, Chip } from "@heroui/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section, TierProgress, dividedList, heroCard, panelCard } from "@/components/club/parts";
+import { Section, TierOutlook, dividedList, heroCard, panelCard } from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { TIER_KEY } from "@/lib/club";
+import { TIER_KEY, useTier } from "@/lib/club";
 import type { ClubTier } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatPercent } from "@/lib/format";
@@ -18,7 +18,7 @@ type Moment = NonNullable<ClubTier["moment"]>;
 export function TierScreen() {
   const t = useTranslations("club.tier");
   const tStates = useTranslations("states");
-  const tier = useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
+  const tier = useTier();
   const moment = useMomentOnce(tier.data?.moment ?? null);
 
   return (
@@ -91,7 +91,6 @@ function MyTier({ tier }: { tier: ClubTier }) {
   const tTiers = useTranslations("club.tiers");
   const locale = useLocale();
   const id = useId();
-  const next = tier.next;
   return (
     <section aria-labelledby={id} className={`${heroCard} border border-border`}>
       <h2 id={id} className="text-sm font-semibold text-muted">
@@ -99,16 +98,7 @@ function MyTier({ tier }: { tier: ClubTier }) {
       </h2>
       <p className="wg-display text-4xl font-bold">{tTiers(tier.tier)}</p>
       <p className="text-sm text-muted">{t("qualifying", { points: formatCount(tier.qualifying, locale) })}</p>
-      {tier.heldUntil && (
-        <p className="text-sm text-muted">{t("heldUntil", { date: formatMyt(tier.heldUntil, locale, "date") })}</p>
-      )}
-      {next ? (
-        <TierProgress value={tier.qualifying} max={next.threshold} tier={next.tier}>
-          {t("needed", { points: formatCount(next.needed, locale), tier: tTiers(next.tier) })}
-        </TierProgress>
-      ) : (
-        <p className="text-sm text-muted">{t("topTier")}</p>
-      )}
+      <TierOutlook tier={tier} />
     </section>
   );
 }

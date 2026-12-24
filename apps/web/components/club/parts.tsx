@@ -62,24 +62,57 @@ export function TierProgress({
   );
 }
 
-// the soonest Points to expire, linked where they can be spent
-export function ExpiryLine({
-  expiry,
-  href,
-}: {
-  expiry: NonNullable<ClubHome["points"]["soonestExpiry"]>;
-  href?: string;
-}) {
+// how long the Tier is held, and what's left to the next one
+export function TierOutlook({ tier }: { tier: ClubTier }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  return (
+    <>
+      {tier.heldUntil && (
+        <p className="text-sm text-muted">{t("tier.heldUntil", { date: formatMyt(tier.heldUntil, locale, "date") })}</p>
+      )}
+      {tier.next ? (
+        <TierProgress value={tier.qualifying} max={tier.next.threshold} tier={tier.next.tier}>
+          {t("tier.needed", {
+            points: formatCount(tier.next.needed, locale),
+            tier: t(`tiers.${tier.next.tier}`),
+          })}
+        </TierProgress>
+      ) : (
+        <p className="text-sm text-muted">{t("tier.topTier")}</p>
+      )}
+    </>
+  );
+}
+
+type Expiry = NonNullable<ClubHome["points"]["soonestExpiry"]>;
+
+// "400 Points expire on Sun, 20 Dec 2026", styled by the caller
+export function ExpiryText({ expiry }: { expiry: Expiry }) {
   const t = useTranslations("club.points");
   const locale = useLocale();
-  const text = t("expiring", {
+  return t("expiring", {
     points: formatCount(expiry.points, locale),
     date: formatMyt(expiry.expiresAt, locale, "date"),
   });
+}
+
+// the soonest Points to expire, linked where they can be spent
+export function ExpiryLine({ expiry, href }: { expiry: Expiry; href?: string }) {
+  const text = <ExpiryText expiry={expiry} />;
   if (!href) return <p className="text-sm font-semibold">{text}</p>;
   return (
     <Link href={href} className="self-start text-sm font-semibold underline-offset-4 hover:underline">
       {text}
+    </Link>
+  );
+}
+
+export function SpendThem() {
+  const t = useTranslations("club.points");
+  return (
+    <Link href="/rewards" className="font-semibold whitespace-nowrap text-foreground underline underline-offset-4">
+      {t("spendThem")}
     </Link>
   );
 }
@@ -114,6 +147,14 @@ export function BottomBar({ label, next, children }: { label?: string; next?: st
       {next && <p className="text-sm font-semibold text-muted">{next}</p>}
       {children}
     </div>
+  );
+}
+
+export function ArrowUpRight() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M7 17 17 7M8 7h9v9" />
+    </svg>
   );
 }
 

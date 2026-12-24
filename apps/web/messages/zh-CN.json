@@ -278,23 +278,33 @@
     },
     "points": {
       "title": "积分",
-      "spendable": "可用积分",
+      "spendable": "<mark>可用</mark>积分",
       "balance": "余额：{points} 积分",
-      "pendingTitle": "待生效",
       "pendingLine": "{points} 积分待生效，{date} 起可用",
       "pendingBody": "到店消费或购车所得积分，在该笔交易无法再退款后即可使用。这些积分已计入您的等级。",
-      "onHoldTitle": "暂扣",
-      "expiringTitle": "即将过期",
       "expiring": "{points} 积分将于 {date} 过期",
       "spendThem": "去使用",
-      "debtTitle": "积分欠额",
-      "debt": "您欠 {points} 积分。之后获得的积分会先用于抵扣，抵清后即可再次使用积分。",
       "historyTitle": "积分记录",
       "emptyTitle": "还没有积分",
       "emptyBody": "到店消费和购车获得的积分会显示在这里。",
       "held": {
         "payment": "{points} 积分因付款处理中暂扣",
         "refund_request": "{points} 积分因退款审核中暂扣"
+      },
+      "pendingChip": "{points} 待生效",
+      "onHoldChip": "{points} 暂扣中",
+      "frozenChip": "{points} 因退款暂扣",
+      "debtLine": "您欠 {points} 积分，将用之后获得的积分抵扣，抵清后即可再次使用积分。",
+      "comingUp": "即将到来",
+      "today": "今天",
+      "how": {
+        "title": "积分使用说明",
+        "earn": "赚取",
+        "earnBody": "到店消费、购车和推荐均可获得积分",
+        "spend": "使用",
+        "spendBody": "兑换奖励，或抵扣账单",
+        "redeem": "核销",
+        "redeemBody": "到柜台出示奖励优惠券"
       }
     },
     "tier": {
