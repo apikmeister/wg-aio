@@ -2579,6 +2579,13 @@
     "credits": {
       "title": "Kredit foto",
       "list": "Kredit"
+    },
+    "figures": {
+      "label": "WG dalam angka",
+      "branches": "Cawangan, satu senarai harga",
+      "services": "Servis, harga ikut saiz kereta",
+      "cars": "Kereta untuk dijual sekarang",
+      "days": "Hari seminggu ada cawangan yang buka"
     }
   },
   "roadmap": {

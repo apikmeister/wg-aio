@@ -2578,6 +2578,13 @@
     "credits": {
       "title": "Photo credits",
       "list": "Credits"
+    },
+    "figures": {
+      "label": "WG in numbers",
+      "branches": "{count, plural, one {Branch} other {Branches}}, one price list",
+      "services": "Services, priced by car size",
+      "cars": "{count, plural, one {Car} other {Cars}} for sale now",
+      "days": "{count, plural, one {Day} other {Days}} a week a branch is open"
     }
   },
   "roadmap": {

@@ -145,6 +145,75 @@ describe("the header and hero", () => {
   });
 });
 
+const figures = () => screen.getByRole("region", { name: "WG in numbers" });
+const counted = () => {
+  const values = within(figures()).getAllByRole("definition");
+  return within(figures())
+    .getAllByRole("term")
+    .map((term, i) => `${values[i]!.textContent} ${term.textContent}`);
+};
+
+describe("the trust figures", () => {
+  it("counts the Branches, the Services priced by size, the cars for sale and the days a Branch is open", async () => {
+    await renderHome();
+    expect(counted()).toEqual([
+      "3 Branches, one price list",
+      "11 Services, priced by car size",
+      "4 Cars for sale now",
+      "7 Days a week a branch is open",
+    ]);
+  });
+
+  it("follows the data: a day counts when any Branch opens, and only Available cars are for sale", async () => {
+    const [cheras, kd] = BRANCHES_BODY.branches;
+    const closedOn = (days: number[]) =>
+      cheras!.hours.map((h) => (days.includes(h.weekday) ? { ...h, opensAt: null, closesAt: null } : h));
+    backend.on("GET /api/public/branches", {
+      status: 200,
+      body: {
+        branches: [
+          { ...cheras, hours: closedOn([0, 1]) },
+          { ...kd, hours: closedOn([0, 2]) },
+        ],
+      },
+    });
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.filter((s) => s.code !== "hydro_sealant")),
+    });
+    const [first, second, ...others] = LISTINGS_BODY.listings;
+    backend.on("GET /api/public/listings", {
+      status: 200,
+      body: { listings: [first, { ...second, status: "reserved" }, ...others.map((l) => ({ ...l, status: "sold" }))] },
+    });
+    await renderHome();
+    expect(counted()).toEqual([
+      "2 Branches, one price list",
+      "10 Services, priced by car size",
+      "1 Car for sale now",
+      "6 Days a week a branch is open",
+    ]);
+  });
+
+  it.each([
+    ["branches", ["11 Services, priced by car size", "4 Cars for sale now"]],
+    ["catalogue", ["3 Branches, one price list", "4 Cars for sale now", "7 Days a week a branch is open"]],
+    ["listings", ["3 Branches, one price list", "11 Services, priced by car size", "7 Days a week a branch is open"]],
+  ])("leaves out what it can't count when the %s can't be read", async (read, left) => {
+    backend.on(`GET /api/public/${read}`, problemReply("internal", 500));
+    await renderHome();
+    expect(counted()).toEqual(left);
+  });
+
+  it("shows no figures at all when nothing can be read", async () => {
+    for (const read of ["branches", "catalogue", "listings"]) {
+      backend.on(`GET /api/public/${read}`, problemReply("internal", 500));
+    }
+    await renderHome();
+    expect(screen.queryByRole("region", { name: "WG in numbers" })).toBeNull();
+  });
+});
+
 const prices = () => screen.getByRole("region", { name: "What does your car need?" });
 const step = (name: string) => within(prices()).getByRole("group", { name });
 // the big price is read out with the step's Choose button

@@ -11,6 +11,7 @@ import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay, useTileName } from "@/components/public/price-bay";
 import { Showroom } from "@/components/public/showroom";
 import { SiteHeader } from "@/components/public/site-header";
+import { TrustFigures } from "@/components/public/trust-figures";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
 import { formatClockTime, formatWeekday, soonestOpening } from "@/lib/opening";
@@ -69,6 +70,7 @@ export function PublicHome({
       <SiteHeader onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
         <Hero branches={branches} clock={clock} />
+        <TrustFigures catalogue={catalogue} branches={branches} listings={listings} />
         <PriceBay
           catalogue={catalogue}
           size={size}
