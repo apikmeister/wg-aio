@@ -176,6 +176,7 @@ html:has(.wg-home-header) {
 /* only an option's content takes a tap, so stretch it over the whole card */
 .wg-choice {
   position: relative;
+  isolation: isolate;
 }
 .wg-choice :is(.radio__content, .checkbox__content) {
   position: static;
@@ -185,6 +186,10 @@ html:has(.wg-home-header) {
   content: "";
   position: absolute;
   inset: 0;
+}
+.wg-choice [data-slot="label"] {
+  position: relative;
+  z-index: 1;
 }
 
 /* a fingertip needs 44px */
