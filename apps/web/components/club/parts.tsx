@@ -102,7 +102,10 @@ export function ExpiryLine({ expiry, href }: { expiry: Expiry; href?: string }) 
   const text = <ExpiryText expiry={expiry} />;
   if (!href) return <p className="text-sm font-semibold">{text}</p>;
   return (
-    <Link href={href} className="self-start text-sm font-semibold underline-offset-4 hover:underline">
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center self-start text-sm font-semibold underline-offset-4 hover:underline"
+    >
       {text}
     </Link>
   );
@@ -130,7 +133,7 @@ export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
 
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
-  "w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
+  "wg-choice w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
 
 // the hint for the first step still missing, or null once the form can be sent
 export const firstMissing = (steps: [missing: boolean, hint: string][]) =>

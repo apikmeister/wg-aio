@@ -173,7 +173,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField value={form.phone} onChange={typePhone} onBlur={lookUp}>
             <Label>{t("phone")}</Label>
-            <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
+            <Input inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
             {known && (
               <Description className="font-medium text-foreground">
                 {t("knownCustomer", { name: known.customer.name || t("noName") })}
@@ -183,7 +183,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
           </TextField>
           <TextField value={form.name} onChange={(name) => set({ name })} maxLength={100}>
             <Label>{t("name")}</Label>
-            <Input variant="secondary" autoComplete="off" />
+            <Input autoComplete="off" />
             <Description>{t("nameHint")}</Description>
           </TextField>
         </div>
@@ -213,15 +213,15 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         <div className="grid gap-3 sm:grid-cols-3">
           <TextField value={form.plate} onChange={(plate) => set({ plate })} maxLength={20}>
             <Label>{t("plate")}</Label>
-            <Input variant="secondary" autoComplete="off" className="uppercase" />
+            <Input autoComplete="off" className="uppercase" />
           </TextField>
           <TextField value={form.make} onChange={(make) => set({ make })} maxLength={40}>
             <Label>{t("make")}</Label>
-            <Input variant="secondary" autoComplete="off" />
+            <Input autoComplete="off" />
           </TextField>
           <TextField value={form.model} onChange={(model) => set({ model })} maxLength={60}>
             <Label>{t("model")}</Label>
-            <Input variant="secondary" autoComplete="off" />
+            <Input autoComplete="off" />
           </TextField>
         </div>
         <SizeRadios label={t("sizeClass")} value={sizeClass} onChange={onSizeClass} />
@@ -232,7 +232,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
           className="max-w-56"
         >
           <Label>{t("mileage")}</Label>
-          <Input variant="secondary" inputMode="numeric" autoComplete="off" className="tabular-nums" />
+          <Input inputMode="numeric" autoComplete="off" className="tabular-nums" />
           <Description>{t("mileageHint")}</Description>
         </TextField>
       </Part>

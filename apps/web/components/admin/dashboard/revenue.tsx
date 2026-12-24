@@ -68,7 +68,10 @@ export function Revenue({ view }: ViewProps) {
           ) : (
             <Table variant="secondary">
               <Table.ScrollContainer>
-                <Table.Content aria-label={t("byMonth")} className="min-w-[24rem]">
+                <Table.Content
+                  aria-label={t("byMonth")}
+                  className={`sm:min-w-[24rem] ${shown.length > 2 ? "wg-figures" : ""}`}
+                >
                   <Table.Header>
                     <Table.Column isRowHeader>{t("month")}</Table.Column>
                     {shown.map((b) => (
@@ -83,7 +86,7 @@ export function Revenue({ view }: ViewProps) {
                         {[
                           <Table.Cell key="month">{formatMonth(m.month, locale)}</Table.Cell>,
                           ...shown.map((b) => (
-                            <Table.Cell key={b.id} className={NUM_CELL}>
+                            <Table.Cell key={b.id} data-label={b.name} className={NUM_CELL}>
                               {formatRmOrDash(senOf(m, b.id), locale)}
                             </Table.Cell>
                           )),
@@ -178,7 +181,7 @@ function Bars({ months, all, shown, picked, onPick, label, pickHint }: BarsProps
         {months.map((m, i) => (
           <span
             key={m.month}
-            className={`min-w-0 flex-1 truncate text-center ${i % 3 === 0 || i === months.length - 1 ? "" : "max-sm:invisible"}`}
+            className={`min-w-0 flex-1 text-center max-sm:flex max-sm:justify-center max-sm:whitespace-nowrap sm:truncate ${i % 3 === 0 || i === months.length - 1 ? "" : "max-sm:invisible"}`}
           >
             {formatMonth(m.month, locale)}
           </span>
@@ -246,7 +249,7 @@ function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]
             ) : (
               <Table variant="secondary">
                 <Table.ScrollContainer>
-                  <Table.Content aria-label={t("byService")} className="min-w-[24rem]">
+                  <Table.Content aria-label={t("byService")} className="sm:min-w-[24rem]">
                     <Table.Header>
                       <Table.Column isRowHeader>{t("branch")}</Table.Column>
                       <Table.Column isRowHeader>{t("service")}</Table.Column>

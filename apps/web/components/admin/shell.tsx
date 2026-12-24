@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { CloseIcon, MenuIcon } from "@/components/public/icons";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
@@ -30,8 +31,10 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
   const panel = (
     <div className="flex h-full flex-col gap-4 p-3">
       <div className="flex flex-col gap-0.5 px-3 pt-1">
-        <Wordmark name={t("app.admin")} />
-        <p className="truncate pt-2 text-sm font-medium">{displayName}</p>
+        <span className="hidden pb-2 lg:inline">
+          <Wordmark name={t("app.admin")} />
+        </span>
+        <p className="truncate text-sm font-medium">{displayName}</p>
         <p className="text-xs text-muted">{t(`roles.${role}`)}</p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -57,7 +60,7 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface px-4 py-2 lg:hidden">
+        <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface py-2 pr-1 pl-4 lg:hidden">
           <Wordmark name={t("app.admin")} />
           <Button
             variant="ghost"
@@ -66,6 +69,7 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
             aria-controls="admin-drawer"
             onPress={() => setDrawerPath(open ? null : pathname)}
           >
+            {open ? <CloseIcon /> : <MenuIcon />}
             {t(open ? "nav.closeMenu" : "nav.openMenu")}
           </Button>
         </header>

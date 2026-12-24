@@ -133,7 +133,7 @@ export function PayForm({
                   value={line.method}
                   onChange={(v) => setLine(i, { method: v as Method })}
                   orientation="horizontal"
-                  className="flex flex-wrap gap-x-5 gap-y-2"
+                  className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0"
                 >
                   {METHODS.map((m) => (
                     <RadioOption key={m} value={m}>

@@ -180,7 +180,7 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
       head={table.head}
       rows={table.rows(methods)}
       total={table.total(totals)}
-      minWidth="min-w-[32rem]"
+      minWidth="sm:min-w-[32rem]"
     />
   );
   return (
@@ -337,7 +337,7 @@ function PointsLiabilityReport() {
               cells: [c.company.name, formatCount(c.points, locale), formatRm(c.sen, locale)],
             }))}
             total={[t("total"), formatCount(totals.points, locale), formatRm(totals.sen, locale)]}
-            minWidth="min-w-[20rem]"
+            minWidth="sm:min-w-[20rem]"
           />
         )
       }
@@ -393,7 +393,7 @@ function PointsDebtReport() {
     <ReportBlock title={t("debt.title")} report={report} note={asOfNote}>
       {(debt) => (
         <Panel name={t("debt.outstanding")}>
-          <dl className="flex flex-wrap gap-x-6 gap-y-3">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
             <Stat label={t("debt.customers")} value={formatCount(debt.customers, locale)} />
             <Stat label={t("points")} value={formatCount(debt.points, locale)} />
             <Stat label={t("inRm")} value={formatRm(debt.sen, locale)} />
@@ -456,7 +456,7 @@ function PointsMonthlyReport({ today }: { today: string }) {
             ]}
             rows={data.months.map((m) => ({ key: m.month, cells: [formatMonth(m.month, locale), ...figures(m)] }))}
             total={[t("total"), ...figures(data.totals)]}
-            minWidth="min-w-[32rem]"
+            minWidth="sm:min-w-[32rem]"
           />
         )
       }

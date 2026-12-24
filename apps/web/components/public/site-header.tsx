@@ -22,7 +22,7 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
   return (
     <header className="sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-6">
-        <a href="/" className="min-w-0">
+        <a href="/" className="inline-flex min-w-0 items-center pointer-coarse:min-h-11">
           <Wordmark name={tApp("root")} />
         </a>
         <nav aria-label={t("main")} className="hidden items-center gap-6 text-sm text-muted lg:flex">

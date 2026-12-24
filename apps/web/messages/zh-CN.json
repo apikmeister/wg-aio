@@ -2283,6 +2283,7 @@
     "noSessions": "这里没有人登录",
     "thisSession": "当前会话",
     "unknownDevice": "未知设备",
+    "device": "{os} 上的 {browser}",
     "times": "登录于 {signedIn} · 最后活动 {lastSeen}",
     "revoke": "撤销",
     "revokeFor": "撤销 {name} 的会话",

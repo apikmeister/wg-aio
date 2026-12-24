@@ -26,6 +26,7 @@ export function BranchPicker({
         {label}
       </span>
       <ToggleButtonGroup
+        isDetached
         aria-labelledby={id}
         selectionMode="single"
         disallowEmptySelection
@@ -34,7 +35,7 @@ export function BranchPicker({
           const [picked] = keys;
           if (picked !== undefined) onChange(String(picked));
         }}
-        className="flex-wrap"
+        className="flex-wrap justify-start gap-2"
       >
         {allLabel && <ToggleButton id={ALL_BRANCHES}>{allLabel}</ToggleButton>}
         {branches.map((b) => (

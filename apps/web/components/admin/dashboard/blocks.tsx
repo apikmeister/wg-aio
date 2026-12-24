@@ -21,7 +21,7 @@ export function NoShows({ view }: ViewProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
             <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              <dl className="flex flex-wrap gap-x-6 gap-y-3">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
                 <Stat label={t("count")} value={formatCount(b.noShows, locale)} />
                 <Stat label={t("kept")} value={formatRm(b.depositsKeptSen, locale)} />
                 <Stat label={t("refunded")} value={formatRm(b.depositsRefundedSen, locale)} />
@@ -47,7 +47,7 @@ export function BaysAndJobs({ view }: ViewProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
             <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              <dl className="flex flex-wrap gap-x-6 gap-y-3">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
                 <Stat label={t("collected")} value={formatCount(b.jobsCollected, locale)} />
               </dl>
@@ -87,7 +87,7 @@ export function PointsOwed({ view }: ViewProps) {
           <div className="grid gap-3 sm:grid-cols-2">
             {companies.map((c) => (
               <Panel key={c.companyId} name={c.name}>
-                <dl className="flex flex-wrap gap-x-6 gap-y-3">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
                   <Stat label={t("points")} value={formatCount(c.points, locale)} />
                   <Stat label={t("inRm")} value={formatRm(c.sen, locale)} />
                 </dl>
@@ -129,7 +129,7 @@ export function Customers({ view }: ViewProps) {
         .join(" · ")}
     >
       <div className="flex flex-col gap-4 rounded-[var(--radius)] bg-surface p-4">
-        <dl className="flex flex-wrap gap-x-6 gap-y-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
           <Stat label={t("new")} value={formatCount(c.new, locale)} />
           <Stat label={t("returning")} value={formatCount(c.returning, locale)} />
         </dl>
@@ -175,7 +175,7 @@ function PointsMovedPanel({ label, moved }: { label: string; moved: PointsMoved 
   const locale = useLocale();
   return (
     <Panel name={label}>
-      <dl className="flex flex-wrap gap-x-6 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
         <Stat label={t("issued")} value={formatCount(moved.issued, locale)} />
         <Stat label={t("spent")} value={formatCount(moved.spent, locale)} />
         <Stat label={t("expired")} value={formatCount(moved.expired, locale)} />
@@ -196,7 +196,7 @@ export function Club({ view }: ViewProps) {
         <PointsMovedPanel label={formatMonth(month, locale)} moved={thisMonth} />
         <PointsMovedPanel label={t("sinceStart")} moved={sinceStart} />
       </div>
-      <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-[var(--radius)] bg-surface p-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6 rounded-[var(--radius)] bg-surface p-4">
         <Stat label={t("outstanding")} value={formatCount(outstanding.points, locale)} />
         <Stat label={t("outstandingRm")} value={formatRm(outstanding.sen, locale)} />
       </dl>
@@ -213,14 +213,14 @@ export function Showroom({ view }: ViewProps) {
   return (
     <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       <Panel name={t("listings")}>
-        <dl className="flex flex-wrap gap-x-6 gap-y-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
           <Stat label={t("draft")} value={formatCount(s.listings.draft, locale)} />
           <Stat label={t("available")} value={formatCount(s.listings.available, locale)} />
           <Stat label={t("reserved")} value={formatCount(s.listings.reserved, locale)} />
           <Stat label={t("sold")} value={formatCount(s.listings.sold, locale)} />
         </dl>
       </Panel>
-      <dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-[var(--radius)] bg-surface p-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6 rounded-[var(--radius)] bg-surface p-4">
         <Stat label={t("stockValue")} value={formatRm(s.stockValueSen, locale)} />
         <Stat label={t("openEnquiries")} value={formatCount(s.openEnquiries, locale)} />
       </dl>

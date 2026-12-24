@@ -224,7 +224,7 @@ function DayTable({
     return b ? named(b) : t("everyBranch");
   };
   return (
-    <ScrollTable label={label}>
+    <ScrollTable stack label={label}>
       <thead>
         <tr>
           <th scope="col" className={th}>
@@ -253,15 +253,15 @@ function DayTable({
             <tr
               key={`${line.fixed ? "fixed" : line.i}:${line.branchId ?? ALL_BRANCHES}:${line.date}`}
               aria-invalid={bad || undefined}
-              className={bad ? "bg-danger-soft" : undefined}
+              className={`grid-cols-[1fr_auto] ${bad ? "bg-danger-soft" : ""}`}
             >
-              <td className={`${td} whitespace-nowrap`}>
+              <td className={`${td} font-medium whitespace-nowrap sm:font-normal`}>
                 <time dateTime={line.date}>{date}</time>
               </td>
-              {withBranch && <td className={td}>{where(line.branchId)}</td>}
-              <td className={td}>{localName(line.reason, locale)}</td>
+              {withBranch && <td className={`${td} col-start-1`}>{where(line.branchId)}</td>}
+              <td className={`${td} col-start-1`}>{localName(line.reason, locale)}</td>
               {onRemove && (
-                <td className={td}>
+                <td className={`${td} col-start-2 row-start-1`}>
                   {line.fixed ? (
                     <span className="text-muted">{t("fixed")}</span>
                   ) : (

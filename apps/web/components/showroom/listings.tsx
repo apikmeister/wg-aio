@@ -49,7 +49,10 @@ export function ListingsScreen() {
           <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted">{t("lead")}</p>
           {/* the Owner's sidebar has only Listings, so the rest of the Showroom starts here */}
-          <nav aria-label={tNav("showroom")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          <nav
+            aria-label={tNav("showroom")}
+            className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold *:inline-flex *:items-center pointer-coarse:*:min-h-11"
+          >
             <Link href="/showroom/enquiries" className="underline-offset-4 hover:underline">
               {tNav("enquiries")}
             </Link>
@@ -148,14 +151,14 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       aria-labelledby={`listing-${listing.id}`}
       className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id={`listing-${listing.id}`} className="wg-display text-lg font-semibold break-words">
             {listingTitle(listing)}
           </h2>
           <p className="wg-display text-xl font-bold tabular-nums">{formatRm(listing.priceSen, locale)}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="shrink-0">
           <Chip size="sm" variant="soft" color={TONE[listing.status]}>
             {t(`statuses.${listing.status}`)}
           </Chip>

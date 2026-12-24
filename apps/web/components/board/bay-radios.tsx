@@ -18,7 +18,7 @@ export function BayRadios({ bays, label, value, onChange, hint, className = "" }
   return (
     <RadioGroup value={value} onChange={onChange} className={`flex flex-col gap-2 ${className}`}>
       <Label>{label}</Label>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
         {bays
           .filter((b) => b.active)
           .map((b) => (

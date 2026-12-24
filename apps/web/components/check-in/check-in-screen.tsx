@@ -90,7 +90,7 @@ function FindBooking({ plate, phone, branch: asked }: Opened) {
       {list.length > 1 && (
         <RadioGroup value={branch.id} onChange={setPicked} orientation="horizontal" className="flex flex-col gap-2">
           <Label>{t("branch")}</Label>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
             {list.map((b) => (
               <Radio key={b.id} value={b.id}>
                 <Radio.Content>
@@ -303,7 +303,10 @@ function BookingFound({ match }: { match: CheckInMatch }) {
       </h2>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="wg-display text-2xl font-bold break-words">{match.customer.name}</p>
-        <a href={`tel:${match.customer.phone}`} className="font-medium tabular-nums underline-offset-4 hover:underline">
+        <a
+          href={`tel:${match.customer.phone}`}
+          className="inline-flex items-center font-medium tabular-nums underline-offset-4 hover:underline pointer-coarse:min-h-11"
+        >
           {match.customer.phone}
         </a>
       </div>
@@ -378,7 +381,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
           className="flex flex-col gap-2"
         >
           <Label>{t("sizeClass")}</Label>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
             {SIZE_CLASSES.map((s) => (
               <Radio key={s} value={s}>
                 <Radio.Content>

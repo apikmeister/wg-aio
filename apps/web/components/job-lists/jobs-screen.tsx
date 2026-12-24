@@ -116,11 +116,12 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
           <BranchPicker choice={choice} href={(id) => jobsHref({ ...filter, branch: id })} />
           {!detailer && <JobSearch key={q} q={q} onSearch={(next) => change({ ...filter, q: next })} />}
           <ToggleButtonGroup
+            isDetached
             aria-label={t("step")}
             selectionMode="single"
             disallowEmptySelection
             size="sm"
-            className="flex-wrap"
+            className="flex-wrap justify-start gap-2"
             selectedKeys={[step]}
             onSelectionChange={(keys) => {
               const [picked] = keys;

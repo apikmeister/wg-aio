@@ -30,7 +30,7 @@ export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBr
         {clock.data === undefined && <ProblemState error={clock.problem} onRetry={() => router.refresh()} />}
         <div className="grid gap-3 md:grid-cols-2">
           <PhotoSlot what={t("photo")} className="h-56 rounded-[22px] md:h-auto" />
-          <div className="light wg-light divide-y divide-border rounded-[22px] wg-plain-accent-text bg-surface px-6 text-foreground md:px-8">
+          <div className="light wg-light divide-y divide-border rounded-[22px] bg-surface px-6 text-foreground md:px-8">
             {branches.data.branches.map((b) => (
               <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
             ))}

@@ -39,11 +39,12 @@ export function StatusTabs<T, S extends string>({
   return (
     <>
       <ToggleButtonGroup
+        isDetached
         aria-label={label}
         selectionMode="single"
         disallowEmptySelection
         size="sm"
-        className="flex-wrap"
+        className="flex-wrap justify-start gap-2"
         selectedKeys={[picked ?? ALL]}
         onSelectionChange={(keys) => {
           const [next] = keys;

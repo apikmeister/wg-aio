@@ -112,7 +112,7 @@ function Today({ view }: ViewProps) {
               aside={b.closed ? <ClosedChip /> : undefined}
               href={`/board?${new URLSearchParams({ branch: b.branchId })}`}
             >
-              <dl className="flex flex-wrap gap-x-6 gap-y-3">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
                 <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
               </dl>

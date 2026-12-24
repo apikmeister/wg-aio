@@ -49,7 +49,7 @@ export function InlineRadios<T extends string>({
   return (
     <RadioGroup value={value} onChange={(v) => onChange(v as T)} className="flex flex-col gap-2">
       <Label>{label}</Label>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
         {values.map((v) => (
           <RadioOption key={v} value={v}>
             {name(v)}

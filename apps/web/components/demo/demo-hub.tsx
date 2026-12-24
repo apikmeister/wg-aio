@@ -5,6 +5,7 @@ import { Button } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { linkStyle } from "@/components/links";
 import { PersonaList } from "@/components/demo/personas";
 import type { Persona, PersonaSite } from "@/components/demo/personas";
 import { ProblemAlert } from "@/components/problem-state";
@@ -53,7 +54,7 @@ export function DemoHub({ origins }: { origins: Record<PersonaSite, string> }) {
       <ProblemAlert problem={problem} />
       {section("admin")}
       {section("club")}
-      <Link href="/demo/inbox" className="self-start text-sm font-semibold underline underline-offset-4">
+      <Link href="/demo/inbox" className={`self-start ${linkStyle}`}>
         {t("openInbox")}
       </Link>
     </div>

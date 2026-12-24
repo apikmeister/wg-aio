@@ -80,16 +80,16 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:items-baseline">
           <h1 className="wg-display text-2xl font-bold">{t(pickDay ? "title" : "todayTitle")}</h1>
-          <p className="text-muted">
+          <p className="text-muted max-sm:order-last max-sm:w-full">
             {branchName(branch, locale)} ·{" "}
             <time dateTime={date}>{formatMyt(`${date}T12:00:00+08:00`, locale, "date")}</time>
           </p>
           {first.data.view === "full" && (
             <Link
               href={`/bookings/new?branch=${branch.id}`}
-              className={`${buttonVariants({ variant: "primary", size: "sm" })} sm:ms-auto`}
+              className={`${buttonVariants({ variant: "primary", size: "sm" })} ms-auto`}
             >
               {tBooking("title")}
             </Link>

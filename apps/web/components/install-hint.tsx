@@ -44,7 +44,7 @@ export function InstallHint({ app }: { app: string }) {
   };
 
   return (
-    <div className="px-4 pt-3">
+    <div className="px-4 py-3">
       <Alert className="mx-auto max-w-md">
         <Alert.Indicator />
         <Alert.Content>

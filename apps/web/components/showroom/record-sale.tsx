@@ -149,7 +149,7 @@ function BuyerFinder({ buyer, onBuyer }: { buyer: SalesCustomer | null; onBuyer:
       >
         <TextField value={phone} onChange={setPhone} className="flex-1">
           <Label>{t("phone")}</Label>
-          <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
+          <Input inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
         </TextField>
         <Button type="submit" variant="secondary" isPending={lookup.isPending} isDisabled={!phone.trim()}>
           {t("find")}
@@ -186,7 +186,7 @@ function NewBuyer({ phone, onAdded }: { phone: string; onAdded: () => void }) {
       <p className="text-sm break-words text-muted">{t("noRecord", { phone })}</p>
       <TextField value={name} onChange={setName} maxLength={100}>
         <Label>{t("name")}</Label>
-        <Input variant="secondary" autoComplete="off" />
+        <Input autoComplete="off" />
       </TextField>
       <LanguageRadios
         label={tWalkIns("language")}
@@ -371,7 +371,7 @@ function Checkout({
                 value={line.method}
                 onChange={(v) => setLine(i, { method: v as CarSaleMethod })}
                 orientation="horizontal"
-                className="flex flex-wrap gap-x-5 gap-y-2"
+                className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0"
               >
                 {CAR_SALE_METHODS.map((m) => (
                   <RadioOption key={m} value={m}>
@@ -382,7 +382,7 @@ function Checkout({
               <div className="flex flex-wrap items-end gap-3">
                 <TextField value={line.amount} onChange={(amount) => setLine(i, { amount })}>
                   <Label>{t("amountRm")}</Label>
-                  <Input variant="secondary" inputMode="decimal" autoComplete="off" className="max-w-44" />
+                  <Input inputMode="decimal" autoComplete="off" className="max-w-44" />
                 </TextField>
                 {net !== undefined && settled && lines.length === 1 && line.amount.trim() === "" && (
                   <Button size="sm" variant="secondary" onPress={() => setLine(i, { amount: rmInput(net) })}>
@@ -392,7 +392,7 @@ function Checkout({
               </div>
               <TextField value={line.reference} onChange={(reference) => setLine(i, { reference })} maxLength={100}>
                 <Label>{t("reference")}</Label>
-                <Input variant="secondary" autoComplete="off" />
+                <Input autoComplete="off" />
               </TextField>
               {lines.length > 1 && (
                 <Button

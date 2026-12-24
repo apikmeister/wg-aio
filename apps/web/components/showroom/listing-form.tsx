@@ -123,7 +123,7 @@ export function ListingForm({
   const field = (key: keyof Omit<Values, "sizeClass">, label: string, numeric = false) => (
     <TextField value={values[key]} onChange={(value) => set({ [key]: value })}>
       <Label>{label}</Label>
-      <Input variant="secondary" autoComplete="off" {...(numeric ? { inputMode: "numeric" as const } : {})} />
+      <Input autoComplete="off" {...(numeric ? { inputMode: "numeric" as const } : {})} />
     </TextField>
   );
   const description = (key: "en" | "ms" | "zh", label: string) => (
@@ -154,7 +154,7 @@ export function ListingForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField value={values.price} onChange={(price) => set({ price })}>
           <Label>{t("priceRm")}</Label>
-          <Input variant="secondary" inputMode="decimal" autoComplete="off" />
+          <Input inputMode="decimal" autoComplete="off" />
         </TextField>
         {field("mileage", t("mileage"), true)}
         {field("body", t("body"))}

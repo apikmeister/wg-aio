@@ -72,7 +72,7 @@ describe("Sign-in security", () => {
 
     const [ahmad] = await items("Active on WG Club");
     expect(within(ahmad!).getByRole("heading", { name: "Ahmad Rizal" })).toBeTruthy();
-    expect(within(ahmad!).getByText("Customer · Mozilla/5.0 (iPhone)")).toBeTruthy();
+    expect(within(ahmad!).getByText("Customer · iPhone")).toBeTruthy();
     expect(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" })).toBeTruthy();
   });
 
@@ -189,6 +189,6 @@ describe("Sign-in security", () => {
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
     const [ahmad] = await items(club);
     expect(within(ahmad!).getByRole("button", { name: revoke })).toBeTruthy();
-    expect(within(ahmad!).getByText(`${customer} · Mozilla/5.0 (iPhone)`)).toBeTruthy();
+    expect(within(ahmad!).getByText(`${customer} · iPhone`)).toBeTruthy();
   });
 });

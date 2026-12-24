@@ -272,7 +272,7 @@ function AssignDetailer({ data, arrived }: { data: CheckInJob; arrived: boolean 
       ) : (
         <RadioGroup value={detailer} onChange={setDetailer} className="flex flex-col gap-2">
           <Label>{t("detailer")}</Label>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
             {data.detailers.map((d) => (
               <Radio key={d.id} value={d.id}>
                 <Radio.Content>

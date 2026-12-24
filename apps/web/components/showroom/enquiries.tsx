@@ -64,7 +64,7 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
       aria-labelledby={`enquiry-${enquiry.id}`}
       className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id={`enquiry-${enquiry.id}`} className="wg-display text-lg font-semibold break-words">
             {enquiry.name}
@@ -72,7 +72,7 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
           <p className="font-medium break-words">{enquiry.listing.title}</p>
           <p className="text-sm text-muted">{when}</p>
         </div>
-        <Chip size="sm" variant="soft" color={enquiry.status === "open" ? "accent" : "default"}>
+        <Chip size="sm" variant="soft" className="shrink-0" color={enquiry.status === "open" ? "accent" : "default"}>
           {t(`statuses.${enquiry.status}`)}
         </Chip>
       </div>

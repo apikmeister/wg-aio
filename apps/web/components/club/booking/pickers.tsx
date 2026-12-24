@@ -133,13 +133,13 @@ function ServiceChoice({ service: s }: { service: PickerService }) {
   return (
     <Checkbox value={s.code} className={choiceCard}>
       <div className="flex w-full items-start justify-between gap-3">
-        <Checkbox.Content>
-          <Checkbox.Control>
+        <Checkbox.Content className="items-start">
+          <Checkbox.Control className="mt-0.5">
             <Checkbox.Indicator />
           </Checkbox.Control>
           <Label className="font-semibold break-words">{localName(s.name, locale)}</Label>
         </Checkbox.Content>
-        <span className="wg-display shrink-0 font-semibold tabular-nums">{formatRm(s.priceSen, locale)}</span>
+        <span className="wg-display shrink-0 leading-5 font-semibold tabular-nums">{formatRm(s.priceSen, locale)}</span>
       </div>
       <Description className="flex items-center gap-2 ps-7">
         {duration(s.durationMin)}

@@ -19,19 +19,19 @@ export function FiguresTable({
   head,
   rows,
   total,
-  minWidth = "min-w-[26rem]",
+  minWidth = "sm:min-w-[26rem]",
 }: {
   label: string;
   head: string[];
   rows: FigureRow[];
   total?: string[] | undefined;
-  minWidth?: "min-w-[20rem]" | "min-w-[26rem]" | "min-w-[32rem]";
+  minWidth?: "sm:min-w-[20rem]" | "sm:min-w-[26rem]" | "sm:min-w-[32rem]";
 }) {
   const all: FigureRow[] = total ? [...rows, { key: "total", cells: total, isTotal: true }] : rows;
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label={label} className={minWidth}>
+        <Table.Content aria-label={label} className={`${minWidth} ${head.length > 3 ? "wg-figures" : ""}`}>
           <Table.Header>
             {head.map((h, i) => (
               <Table.Column key={h} isRowHeader={i === 0} className={i === 0 ? "" : "text-end"}>
@@ -43,7 +43,11 @@ export function FiguresTable({
             {all.map((row) => (
               <Table.Row key={row.key} id={row.key} className={row.isTotal ? "font-semibold" : ""}>
                 {row.cells.map((c, i) => (
-                  <Table.Cell key={i} className={i === 0 ? "whitespace-nowrap" : NUM_CELL}>
+                  <Table.Cell
+                    key={i}
+                    data-label={i === 0 ? undefined : head[i]}
+                    className={i === 0 ? "whitespace-nowrap" : NUM_CELL}
+                  >
                     {c}
                   </Table.Cell>
                 ))}

@@ -2287,6 +2287,7 @@
     "noSessions": "Tiada sesiapa log masuk di sini",
     "thisSession": "Sesi ini",
     "unknownDevice": "Peranti tidak diketahui",
+    "device": "{browser} di {os}",
     "times": "Log masuk {signedIn} · Aktif terakhir {lastSeen}",
     "revoke": "Tarik balik",
     "revokeFor": "Tarik balik sesi {name}",

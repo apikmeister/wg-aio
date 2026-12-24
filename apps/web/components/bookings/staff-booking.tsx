@@ -248,7 +248,7 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
         >
           <TextField value={typed} onChange={setTyped} className="min-w-0 flex-1 basis-56">
             <Label>{t("phone")}</Label>
-            <Input variant="secondary" inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
+            <Input inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
           </TextField>
           <Button type="submit" variant="secondary" isPending={lookup.isPending}>
             {t("find")}
@@ -456,7 +456,7 @@ function NewCustomerFields({
     <div className="flex min-w-0 flex-col gap-4">
       <TextField value={value.name} onChange={(name) => onChange({ name })} maxLength={100}>
         <Label>{t("name")}</Label>
-        <Input variant="secondary" autoComplete="off" />
+        <Input autoComplete="off" />
       </TextField>
       <LanguageRadios
         label={t("language")}
@@ -467,15 +467,15 @@ function NewCustomerFields({
       <div className="grid gap-3 sm:grid-cols-3">
         <TextField value={value.plate} onChange={(plate) => onChange({ plate })} maxLength={16}>
           <Label>{t("plate")}</Label>
-          <Input variant="secondary" autoComplete="off" className="uppercase" />
+          <Input autoComplete="off" className="uppercase" />
         </TextField>
         <TextField value={value.make} onChange={(make) => onChange({ make })} maxLength={40}>
           <Label>{t("make")}</Label>
-          <Input variant="secondary" autoComplete="off" />
+          <Input autoComplete="off" />
         </TextField>
         <TextField value={value.model} onChange={(model) => onChange({ model })} maxLength={60}>
           <Label>{t("model")}</Label>
-          <Input variant="secondary" autoComplete="off" />
+          <Input autoComplete="off" />
         </TextField>
       </div>
       <SizeRadios label={t("sizeClass")} value={value.sizeClass} onChange={(sizeClass) => onChange({ sizeClass })} />
