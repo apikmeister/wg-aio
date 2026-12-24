@@ -17,7 +17,7 @@ import { SIZE_CLASSES } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
-import { Plate } from "@/components/public/plate";
+import { Plate } from "@/components/plate";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";

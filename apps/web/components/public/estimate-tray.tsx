@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, CloseButton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { Plate } from "@/components/public/plate";
+import { Plate } from "@/components/plate";
 import { formatPrice } from "@/lib/format";
 
 // a tile picked, with the catalogue names of the Services it stands for
