@@ -27,7 +27,35 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
 
+  # what this run needs; anything unexpected runs it all
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+      images: ${{ steps.pick.outputs.images }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - id: pick
+        run: |
+          apps='["web","api"]'
+          images=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # a PR is checked out merged, so its first parent is main
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            # the API's tests use nothing from the web app or the e2e tests
+            if ! grep -qvE '^apps/(web|e2e)/' <<< "$files"; then apps='["web"]'; fi
+            # main builds the images after every merge
+            if ! grep -qE 'Dockerfile|\.dockerignore|package\.json|pnpm-|turbo\.json|next\.config|^\.github/' <<< "$files"; then images=false; fi
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  # the PR has already run these, so main doesn't again
   check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -49,11 +77,13 @@ jobs:
 
   test:
     name: test (${{ matrix.app }} ${{ matrix.shard }})
+    needs: changes
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        app: [web, api]
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
         shard: [1/2, 2/2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -66,6 +96,7 @@ jobs:
   # the whole stack in Testcontainers, driven by Playwright, each part with a stack of its own
   e2e:
     name: e2e (${{ matrix.part }})
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -101,6 +132,8 @@ jobs:
 
   images:
     name: image (${{ matrix.app }})
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
