@@ -15,6 +15,13 @@ export type PublicBookingTerms = Json<"/api/public/booking-terms", "get">;
 // a public data set as the page read it: the data, or the problem the backend sent
 export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; problem: unknown };
 
+// the home page's sections, by their names in the menus
+export const HOME_SECTIONS = [
+  ["#prices", "prices"],
+  ["#branches", "branches"],
+  ["#showroom", "cars"],
+] as const;
+
 // the Outside ladder: the names are the site's own labels, the codes are the Services a Booking stores
 export type StepId = "wash" | "seal" | "polish" | "ceramic";
 export type Polish = "basic_polish" | "fine_polish";

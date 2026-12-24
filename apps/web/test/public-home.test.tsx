@@ -63,11 +63,15 @@ describe("the header and hero", () => {
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
-  it("leads with WG's tagline and the two ways in", async () => {
+  it("leads with WG's tagline, what it does and the way down to the prices", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Washes, polish, ceramic coating and film, with the price for your car's size shown before you book.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "See prices for my car" }).getAttribute("href")).toBe("#prices");
-    expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("#showroom");
   });
 
   // Saturday: Kota Damansara opens 9:30–6 pm, the other two 10 am–9 pm; Kota Damansara is shut on Sundays
@@ -110,38 +114,60 @@ describe("the header and hero", () => {
     expect(screen.getByRole("link", { name: places }).getAttribute("href")).toBe("#branches");
   });
 
-  it("links the page's sections, and offers the language, the theme and Book", async () => {
+  it("opens the hand-off from Book", async () => {
     await renderHome();
-    const nav = screen.getByRole("navigation", { name: "Main" });
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Book" }));
+    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
+  });
+});
+
+const menuButton = () => within(screen.getByRole("banner")).getByRole("button", { name: "Menu" });
+async function openMenu() {
+  menuButton().focus();
+  fireEvent.click(menuButton());
+  return screen.findByRole("dialog", { name: "Menu" });
+}
+const menuIsClosed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull());
+
+describe("the full-screen menu", () => {
+  it("holds the section links, WG Club and the language", async () => {
+    await renderHome();
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    const menu = await openMenu();
+    const nav = within(menu).getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Prices" }).getAttribute("href")).toBe("#prices");
     expect(within(nav).getByRole("link", { name: "Branches" }).getAttribute("href")).toBe("#branches");
     expect(within(nav).getByRole("link", { name: "Cars (Wheelersgate)" }).getAttribute("href")).toBe("#showroom");
-    const header = screen.getByRole("banner");
-    expect(within(header).getByRole("button", { name: /Language/ })).toBeTruthy();
-    expect(within(header).getByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
-
-    fireEvent.click(within(header).getByRole("button", { name: "Book" }));
-    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
-  });
-
-  it("opens WG Club through the same hand-off dialog", async () => {
-    await renderHome();
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "WG Club" }));
-    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
-  });
-
-  it("folds the nav into a menu on a phone", async () => {
-    await renderHome();
-    const toggle = screen.getByRole("button", { name: "Menu" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const menu = screen.getByRole("navigation", { name: "Menu" });
-    expect(within(menu).getByRole("link", { name: "Branches" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "WG Club" })).toBeTruthy();
     expect(within(menu).getByRole("button", { name: /Language/ })).toBeTruthy();
+  });
 
-    fireEvent.click(within(menu).getByRole("link", { name: "Branches" }));
-    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
+  it("takes the focus in, and gives it back to the menu button on Escape", async () => {
+    await renderHome();
+    const menu = await openMenu();
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await menuIsClosed();
+    await waitFor(() => expect(document.activeElement).toBe(menuButton()));
+  });
+
+  it("closes with its own button", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("button", { name: "Close menu" }));
+    await menuIsClosed();
+  });
+
+  it("closes when a section is picked", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("link", { name: "Branches" }));
+    await menuIsClosed();
+  });
+
+  it("gives way to the hand-off when WG Club is picked", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("button", { name: "WG Club" }));
+    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
+    await menuIsClosed();
   });
 });
 

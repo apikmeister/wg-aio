@@ -1,11 +1,13 @@
 import { Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
+import { AlwaysDark } from "@/components/theme";
 
 // the hero, the price bay's size tiles and ladder, then three Branch cards
 export default function Loading() {
   const t = useTranslations("states");
   return (
     <div role="status" aria-label={t("loading")} className="flex flex-1 flex-col">
+      <AlwaysDark />
       <div className="h-16 border-b border-separator" />
       <div className="dark wg-dark h-[64svh] min-h-[28rem] bg-surface" />
       <div className="dark wg-dark bg-bay">

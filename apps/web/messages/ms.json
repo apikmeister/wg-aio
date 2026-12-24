@@ -2,7 +2,7 @@
   "_draft": "Draft, needs review by a native speaker",
   "app": {
     "root": "WG Detailing",
-    "rootTagline": "Penjagaan premium untuk kereta harian",
+    "rootTagline": "Penjagaan <mark>premium</mark> untuk kereta harian",
     "club": "WG Club",
     "admin": "WG Admin"
   },
@@ -2386,18 +2386,19 @@
       "branches": "Cawangan",
       "cars": "Kereta (Wheelersgate)",
       "club": "WG Club",
-      "book": "Tempah"
+      "book": "Tempah",
+      "closeMenu": "Tutup menu"
     },
     "hero": {
-      "photo": "Kereta yang baru disalut di bawah lampu bay WG Detailing",
+      "photo": "kereta yang baru disalut di bawah lampu bay",
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "seePrices": "Lihat harga untuk kereta saya",
-      "carsForSale": "Kereta untuk dijual",
       "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
       "openNow": "{places} · buka sekarang",
       "opensToday": "{places} · buka hari ini pada {time}",
       "opensTomorrow": "{places} · buka esok pada {time}",
-      "opensOn": "{places} · buka {day} pada {time}"
+      "opensOn": "{places} · buka {day} pada {time}",
+      "lead": "Cucian, polish, salutan seramik dan filem, dengan harga untuk saiz kereta anda ditunjukkan sebelum anda menempah."
     },
     "prices": {
       "title": "Apa yang kereta anda perlukan?",

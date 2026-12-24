@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { applyTheme } from "@/lib/prefs";
+import { applyTheme, showTheme } from "@/lib/prefs";
 import type { Theme } from "@/lib/prefs";
 
 const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
@@ -21,6 +21,16 @@ export function ThemeProvider({ initial, children }: { initial: Theme; children:
     setThemeState(next);
   };
   return <ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>;
+}
+
+// a page that's dark in either theme, without touching the visitor's choice
+export function AlwaysDark() {
+  const { theme } = useTheme();
+  useLayoutEffect(() => {
+    showTheme("dark");
+    return () => showTheme(theme);
+  }, [theme]);
+  return null;
 }
 
 export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {

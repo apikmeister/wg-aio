@@ -1,7 +1,7 @@
 {
   "app": {
     "root": "WG Detailing",
-    "rootTagline": "Premium care for everyday cars",
+    "rootTagline": "<mark>Premium</mark> care for everyday cars",
     "club": "WG Club",
     "admin": "WG Admin"
   },
@@ -2385,18 +2385,19 @@
       "branches": "Branches",
       "cars": "Cars (Wheelersgate)",
       "club": "WG Club",
-      "book": "Book"
+      "book": "Book",
+      "closeMenu": "Close menu"
     },
     "hero": {
-      "photo": "A freshly coated car under the bay lights at WG Detailing",
+      "photo": "a freshly coated car under the bay lights",
       "places": "Kota Damansara, Cheras and Old Klang Road.",
       "seePrices": "See prices for my car",
-      "carsForSale": "Cars for sale",
       "placeNames": "Kota Damansara, Cheras and Old Klang Road",
       "openNow": "{places} · open now",
       "opensToday": "{places} · opens today at {time}",
       "opensTomorrow": "{places} · opens tomorrow at {time}",
-      "opensOn": "{places} · opens {day} at {time}"
+      "opensOn": "{places} · opens {day} at {time}",
+      "lead": "Washes, polish, ceramic coating and film, with the price for your car's size shown before you book."
     },
     "prices": {
       "title": "What does your car need?",

@@ -21,7 +21,7 @@ export function PublicPagesShell({ clubOrigin, children }: { clubOrigin: string;
   const openHandoff = () => setOpen(true);
   return (
     <OpenHandoff.Provider value={openHandoff}>
-      <SiteHeader onHome={false} onClub={openHandoff} />
+      <SiteHeader onClub={openHandoff} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 md:px-6">{children}</main>
       <HandoffDialog
         isOpen={open}
