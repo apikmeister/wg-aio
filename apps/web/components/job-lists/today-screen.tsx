@@ -32,7 +32,7 @@ export function TodayScreen({ branch, detailer = false }: { branch?: string | un
 }
 
 // soft yellow chips and buttons take the normal text colour here, since yellow text is too faint on white
-const READABLE = "contents [--accent-soft-foreground:var(--foreground)]";
+const accentTextOnLight = "contents [--accent-soft-foreground:var(--foreground)]";
 
 function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
@@ -52,7 +52,7 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
   const open = !refused && (today.data !== undefined || today.isError);
 
   return (
-    <div className={READABLE}>
+    <div className={accentTextOnLight}>
       <ListPage wide>
         {open ? (
           <ListHeader

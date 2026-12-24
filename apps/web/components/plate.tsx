@@ -4,7 +4,7 @@ const SIZES = {
   sm: "h-5 min-w-7 shrink-0 rounded-[4px] px-1.5 text-xs",
   lg: "h-9 min-w-14 shrink-0 rounded-[6px] px-3 text-lg",
   // a whole number plate, which may be long enough to wrap
-  plate: "min-h-7 min-w-14 rounded-[6px] px-2 py-1 text-base tracking-wide break-all uppercase",
+  full: "min-h-7 min-w-14 rounded-[6px] px-2 py-1 text-base tracking-wide break-all uppercase",
 };
 
 const BLACK = "wg-dark bg-background text-foreground ring-white/30";

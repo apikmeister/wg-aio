@@ -42,7 +42,7 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
     >
       <div className="flex items-start justify-between gap-2">
         {plate ? (
-          <Plate size="plate" quiet={collected}>
+          <Plate size="full" quiet={collected}>
             {plate}
           </Plate>
         ) : (
