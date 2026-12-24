@@ -67,3 +67,38 @@ export function itShowsTheStandardStates(
     expect(screen.queryByRole("form", { name: formName })).toBeNull();
   });
 }
+
+// a form's answer replaces its fields, so nothing in it can be changed while it saves; `save` is the first call it makes
+export function itHoldsItsFieldsWhileSaving(
+  backend: () => FakeBackend,
+  save: string,
+  render: () => ReactNode,
+  formName: string,
+  button = "Save changes",
+) {
+  it("holds its fields still while it saves", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    backend().on(save, async () => {
+      await held;
+      return problemReply("internal", 500);
+    });
+    renderInApp(render());
+    const form = await screen.findByRole("form", { name: formName });
+    const password = within(form).queryByLabelText("Your password");
+    const submit = within(form).getByRole("button", { name: button });
+    const fields = () =>
+      [...form.querySelectorAll("input, textarea, button")].filter((el) => el !== password && el !== submit);
+    const free = () => fields().filter((el) => !el.closest("[inert]"));
+    if (password) typeInto(password, PASSWORD);
+    expect(free().length).toBeGreaterThan(0);
+
+    fireEvent.click(submit);
+    await waitFor(() => expect(backend().callsTo(save)).toHaveLength(1));
+    expect(free()).toEqual([]);
+    expect(submit.closest("[inert]")).toBeNull();
+
+    answer();
+    await waitFor(() => expect(free()).toEqual(fields()));
+  });
+}

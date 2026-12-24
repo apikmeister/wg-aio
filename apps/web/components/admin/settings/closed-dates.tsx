@@ -15,7 +15,19 @@ import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { LOCALES } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
-import { AreaSave, AreaScreen, CellField, CellSelect, NO_WORDS, ScrollTable, td, textOf, th, useNamed } from "./area";
+import {
+  AreaSave,
+  AreaScreen,
+  CellField,
+  CellSelect,
+  NO_WORDS,
+  ScrollTable,
+  td,
+  textOf,
+  th,
+  useNamed,
+  HeldWhile,
+} from "./area";
 
 type Served = Json<"/api/admin/settings/closed-dates", "get">["closedDates"][number];
 // the generated type drops the null a public holiday for every Branch comes with
@@ -159,20 +171,22 @@ function ScopeForm({
         {title}
       </h2>
       {lead && <p className="text-sm text-muted">{lead}</p>}
-      <DayTable
-        label={title}
-        lines={lines}
-        branches={branches}
-        withBranch={scope.kind === "holidays"}
-        invalid={(i) => invalid.some((path) => path.startsWith(`${list}.${i}.`))}
-        onRemove={(i) => setDays((all) => all.filter((_, j) => j !== i))}
-      />
-      <NewDay
-        branches={scope.kind === "holidays" ? branches.map((b) => ({ value: b.id, label: named(b) })) : null}
-        onAdd={(day) =>
-          setDays((all) => [...all, { ...day, branchId: scope.kind === "holidays" ? day.branchId : scope.branchId }])
-        }
-      />
+      <HeldWhile saving={save.isPending}>
+        <DayTable
+          label={title}
+          lines={lines}
+          branches={branches}
+          withBranch={scope.kind === "holidays"}
+          invalid={(i) => invalid.some((path) => path.startsWith(`${list}.${i}.`))}
+          onRemove={(i) => setDays((all) => all.filter((_, j) => j !== i))}
+        />
+        <NewDay
+          branches={scope.kind === "holidays" ? branches.map((b) => ({ value: b.id, label: named(b) })) : null}
+          onAdd={(day) =>
+            setDays((all) => [...all, { ...day, branchId: scope.kind === "holidays" ? day.branchId : scope.branchId }])
+          }
+        />
+      </HeldWhile>
       {days.some((d) => d.added) && (
         <Alert status="warning">
           <Alert.Indicator />

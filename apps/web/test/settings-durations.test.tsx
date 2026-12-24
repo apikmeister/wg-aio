@@ -6,7 +6,15 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { CERAMIC, CLEAN, SERVICES, itShowsTheStandardStates, press, typeInto } from "./support/settings";
+import {
+  CERAMIC,
+  CLEAN,
+  SERVICES,
+  itHoldsItsFieldsWhileSaving,
+  itShowsTheStandardStates,
+  press,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -94,6 +102,13 @@ describe("Durations per Size Class settings", () => {
     renderInApp(<DurationsSettings />);
     expect(await screen.findByText("No Service is priced by Size Class yet.")).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <DurationsSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

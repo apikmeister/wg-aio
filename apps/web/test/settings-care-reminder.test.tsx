@@ -6,7 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { itShowsTheStandardStates, press, typeInto } from "./support/settings";
+import { itHoldsItsFieldsWhileSaving, itShowsTheStandardStates, press, typeInto } from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings" }));
 
@@ -76,6 +76,13 @@ describe("Care Reminder interval settings", () => {
     renderInApp(<CareReminderSettings />, "zh-CN");
     expect(await screen.findByRole("form", { name: "保养提醒间隔" })).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <CareReminderSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

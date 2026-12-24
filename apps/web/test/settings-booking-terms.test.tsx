@@ -6,6 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
+import { itHoldsItsFieldsWhileSaving } from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings" }));
 
@@ -66,6 +67,14 @@ beforeEach(() => {
 });
 
 describe("Booking Terms settings", () => {
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    "POST /api/admin/auth/reauth",
+    () => <BookingTermsSettings />,
+    "Publish a new version",
+    "Publish version 3",
+  );
+
   it("lists every version, newest first, with the one in force and who accepted each", async () => {
     renderInApp(<BookingTermsSettings />);
 

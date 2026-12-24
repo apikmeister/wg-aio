@@ -6,6 +6,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
+import { itHoldsItsFieldsWhileSaving } from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings" }));
 
@@ -52,6 +53,14 @@ beforeEach(() => {
 });
 
 describe("WG Club numbers settings", () => {
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    "POST /api/admin/auth/reauth",
+    () => <ClubNumbersSettings />,
+    "WG Club numbers",
+    "Save WG Club numbers",
+  );
+
   it("fills the form with the numbers the server sends, money in ringgit", async () => {
     renderInApp(<ClubNumbersSettings />);
     const form = await clubForm();

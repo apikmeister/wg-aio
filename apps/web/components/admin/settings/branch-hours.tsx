@@ -21,6 +21,7 @@ import {
   updateAt,
   useBranchChoice,
   useNamed,
+  HeldWhile,
 } from "./area";
 
 type View = Json<"/api/admin/settings/branch-hours", "get">;
@@ -113,72 +114,74 @@ function HoursForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.branchHours.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {choice.picker}
-      <ScrollTable label={t("branchHours.table", { branch: named(choice.branch) })}>
-        <thead>
-          <tr>
-            <th scope="col" className={th}>
-              {t("branchHours.day")}
-            </th>
-            <th scope="col" className={th}>
-              {t("branchHours.open")}
-            </th>
-            <th scope="col" className={th}>
-              {t("branchHours.opens")}
-            </th>
-            <th scope="col" className={th}>
-              {t("branchHours.closes")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {WEEK.map((weekday) => {
-            const i = week.findIndex((h) => h.branchId === choice.branchId && h.weekday === weekday);
-            const d = days[i]!;
-            const day = dayName(weekday);
-            return (
-              <tr key={weekday}>
-                <th scope="row" className={`${td} text-left font-medium`}>
-                  {day}
-                </th>
-                <td className={td}>
-                  <TickBox
-                    label={t("branchHours.openOn", { day })}
-                    isSelected={d.open}
-                    onChange={(open) => change(i, { open })}
-                  />
-                </td>
-                {d.open ? (
-                  <>
-                    <td className={td}>
-                      <CellField
-                        label={t("branchHours.opensOn", { day })}
-                        value={d.opensAt}
-                        onChange={(opensAt) => change(i, { opensAt })}
-                        invalid={invalid.includes(`hours.${i}.opensAt`)}
-                        type="time"
-                      />
-                    </td>
-                    <td className={td}>
-                      <CellField
-                        label={t("branchHours.closesOn", { day })}
-                        value={d.closesAt}
-                        onChange={(closesAt) => change(i, { closesAt })}
-                        invalid={invalid.includes(`hours.${i}.closesAt`)}
-                        type="time"
-                      />
-                    </td>
-                  </>
-                ) : (
-                  <td colSpan={2} className={`${td} text-muted`}>
-                    {t("branchHours.closed")}
+      <HeldWhile saving={save.isPending}>
+        {choice.picker}
+        <ScrollTable label={t("branchHours.table", { branch: named(choice.branch) })}>
+          <thead>
+            <tr>
+              <th scope="col" className={th}>
+                {t("branchHours.day")}
+              </th>
+              <th scope="col" className={th}>
+                {t("branchHours.open")}
+              </th>
+              <th scope="col" className={th}>
+                {t("branchHours.opens")}
+              </th>
+              <th scope="col" className={th}>
+                {t("branchHours.closes")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {WEEK.map((weekday) => {
+              const i = week.findIndex((h) => h.branchId === choice.branchId && h.weekday === weekday);
+              const d = days[i]!;
+              const day = dayName(weekday);
+              return (
+                <tr key={weekday}>
+                  <th scope="row" className={`${td} text-left font-medium`}>
+                    {day}
+                  </th>
+                  <td className={td}>
+                    <TickBox
+                      label={t("branchHours.openOn", { day })}
+                      isSelected={d.open}
+                      onChange={(open) => change(i, { open })}
+                    />
                   </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </ScrollTable>
+                  {d.open ? (
+                    <>
+                      <td className={td}>
+                        <CellField
+                          label={t("branchHours.opensOn", { day })}
+                          value={d.opensAt}
+                          onChange={(opensAt) => change(i, { opensAt })}
+                          invalid={invalid.includes(`hours.${i}.opensAt`)}
+                          type="time"
+                        />
+                      </td>
+                      <td className={td}>
+                        <CellField
+                          label={t("branchHours.closesOn", { day })}
+                          value={d.closesAt}
+                          onChange={(closesAt) => change(i, { closesAt })}
+                          invalid={invalid.includes(`hours.${i}.closesAt`)}
+                          type="time"
+                        />
+                      </td>
+                    </>
+                  ) : (
+                    <td colSpan={2} className={`${td} text-muted`}>
+                      {t("branchHours.closed")}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </ScrollTable>
+      </HeldWhile>
       <AreaSave area="branchHours" saving={save} />
     </form>
   );

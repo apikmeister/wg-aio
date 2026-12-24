@@ -12,6 +12,7 @@ import {
   KD,
   choose,
   chosen,
+  itHoldsItsFieldsWhileSaving,
   itShowsTheStandardStates,
   press,
   sid,
@@ -159,6 +160,13 @@ describe("Bays settings", () => {
     press(f, "Add a Bay");
     expect(code(table(f, "Kota Damansara"), 1).value).toBe("");
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <BaysSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

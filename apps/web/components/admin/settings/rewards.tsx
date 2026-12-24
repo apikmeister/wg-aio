@@ -14,7 +14,18 @@ import { numberOf, rmInput, senOf } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
-import { AreaSave, AreaScreen, CellField, CellSelect, NO_WORDS, TickBox, textOf, updateAt, useNamed } from "./area";
+import {
+  AreaSave,
+  AreaScreen,
+  CellField,
+  CellSelect,
+  NO_WORDS,
+  TickBox,
+  textOf,
+  updateAt,
+  useNamed,
+  HeldWhile,
+} from "./area";
 import type { Words } from "./area";
 
 type View = Json<"/api/admin/settings/rewards", "get">;
@@ -120,27 +131,29 @@ function RewardsForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.rewards.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {drafts.length === 0 ? (
-        <EmptyState title={t("rewards.empty")} body={t("rewards.emptyBody")} />
-      ) : (
-        <ol aria-label={t("rewards.list")} className="flex flex-col gap-4">
-          {drafts.map((d, i) => (
-            <li key={d.id ?? `new-${i}`}>
-              <RewardFields
-                n={i + 1}
-                draft={d}
-                services={view.services}
-                onChange={(next) => change(i, next)}
-                invalid={(field) => invalid.includes(`rewards.${i}.${field}`)}
-                locked={view.rewards.some((r) => r.id === d.id && r.issued)}
-              />
-            </li>
-          ))}
-        </ol>
-      )}
-      <Button variant="secondary" size="sm" className="self-start" onPress={add}>
-        {t("rewards.add")}
-      </Button>
+      <HeldWhile saving={save.isPending}>
+        {drafts.length === 0 ? (
+          <EmptyState title={t("rewards.empty")} body={t("rewards.emptyBody")} />
+        ) : (
+          <ol aria-label={t("rewards.list")} className="flex flex-col gap-4">
+            {drafts.map((d, i) => (
+              <li key={d.id ?? `new-${i}`}>
+                <RewardFields
+                  n={i + 1}
+                  draft={d}
+                  services={view.services}
+                  onChange={(next) => change(i, next)}
+                  invalid={(field) => invalid.includes(`rewards.${i}.${field}`)}
+                  locked={view.rewards.some((r) => r.id === d.id && r.issued)}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+        <Button variant="secondary" size="sm" className="self-start" onPress={add}>
+          {t("rewards.add")}
+        </Button>
+      </HeldWhile>
       {drafts.length > 0 && <AreaSave area="rewards" saving={save} />}
     </form>
   );

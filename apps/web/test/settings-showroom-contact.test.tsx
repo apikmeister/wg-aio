@@ -9,7 +9,7 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { itShowsTheStandardStates, press, typeInto } from "./support/settings";
+import { itHoldsItsFieldsWhileSaving, itShowsTheStandardStates, press, typeInto } from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings" }));
 
@@ -105,6 +105,13 @@ describe("Showroom contact settings", () => {
     renderInApp(<ShowroomContactSettings />, "zh-CN");
     expect(await screen.findByRole("form", { name: "展厅联系方式" })).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <ShowroomContactSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

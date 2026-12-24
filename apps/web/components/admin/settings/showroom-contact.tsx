@@ -8,7 +8,7 @@ import { QueryState } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { LOCALES } from "@/lib/prefs";
-import { AreaSave, AreaScreen, CellField, NO_WORDS, textOf } from "./area";
+import { AreaSave, AreaScreen, CellField, NO_WORDS, textOf, HeldWhile } from "./area";
 import type { Words } from "./area";
 
 type Contact = Json<"/api/admin/settings/showroom-contact", "get">;
@@ -61,40 +61,42 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
 
   return (
     <form aria-label={t("areas.showroomContact.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <CellField
-        label={t("showroomContact.phone")}
-        value={draft.phone}
-        onChange={(phone) => change({ phone })}
-        invalid={invalid.includes("phone")}
-        showLabel
-        className="max-w-xs"
-      />
-      <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="mb-2 text-sm font-semibold">{t("showroomContact.address")}</legend>
-        {LOCALES.map((l) => {
-          const label = t("showroomContact.addressIn", { language: tLanguage(l) });
-          return (
-            <CellField
-              key={l}
-              label={l === "en" ? label : t("optional", { label })}
-              value={draft.address[l]}
-              onChange={(text) => change({ address: { ...draft.address, [l]: text } })}
-              invalid={invalid.includes(`address.${l}`)}
-              showLabel
-              className="min-w-0"
-            />
-          );
-        })}
-      </fieldset>
-      <CellField
-        label={t("optional", { label: t("showroomContact.mapUrl") })}
-        value={draft.mapUrl}
-        onChange={(mapUrl) => change({ mapUrl })}
-        invalid={invalid.includes("mapUrl")}
-        showLabel
-        className="min-w-0"
-      />
-      <p className="text-sm text-muted">{t("showroomContact.mapUrlHint")}</p>
+      <HeldWhile saving={save.isPending}>
+        <CellField
+          label={t("showroomContact.phone")}
+          value={draft.phone}
+          onChange={(phone) => change({ phone })}
+          invalid={invalid.includes("phone")}
+          showLabel
+          className="max-w-xs"
+        />
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="mb-2 text-sm font-semibold">{t("showroomContact.address")}</legend>
+          {LOCALES.map((l) => {
+            const label = t("showroomContact.addressIn", { language: tLanguage(l) });
+            return (
+              <CellField
+                key={l}
+                label={l === "en" ? label : t("optional", { label })}
+                value={draft.address[l]}
+                onChange={(text) => change({ address: { ...draft.address, [l]: text } })}
+                invalid={invalid.includes(`address.${l}`)}
+                showLabel
+                className="min-w-0"
+              />
+            );
+          })}
+        </fieldset>
+        <CellField
+          label={t("optional", { label: t("showroomContact.mapUrl") })}
+          value={draft.mapUrl}
+          onChange={(mapUrl) => change({ mapUrl })}
+          invalid={invalid.includes("mapUrl")}
+          showLabel
+          className="min-w-0"
+        />
+        <p className="text-sm text-muted">{t("showroomContact.mapUrlHint")}</p>
+      </HeldWhile>
       <AreaSave area="showroomContact" saving={save} />
     </form>
   );

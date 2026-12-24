@@ -94,6 +94,15 @@ export function AreaScreen({ area, back = true, children }: { area: AreaKey; bac
   );
 }
 
+// a form's fields, held still while it saves: the server's answer replaces them, so a later change would be lost
+export function HeldWhile({ saving, children }: { saving: boolean; children: ReactNode }) {
+  return (
+    <div inert={saving} className="contents">
+      {children}
+    </div>
+  );
+}
+
 // what went wrong, that it saved, and the button; an area's own words for a problem come first
 export function AreaSave({
   area,

@@ -6,7 +6,17 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { BRANCHES, CERAMIC, CHERAS, CLEAN, KD, SERVICES, itShowsTheStandardStates, press } from "./support/settings";
+import {
+  BRANCHES,
+  CERAMIC,
+  CHERAS,
+  CLEAN,
+  KD,
+  SERVICES,
+  itHoldsItsFieldsWhileSaving,
+  itShowsTheStandardStates,
+  press,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -107,6 +117,13 @@ describe("Services each Branch offers settings", () => {
     renderInApp(<BranchServicesSettings />);
     expect(await screen.findByText("No Services yet.")).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <BranchServicesSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

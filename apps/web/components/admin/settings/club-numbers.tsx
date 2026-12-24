@@ -11,6 +11,7 @@ import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { numberOf, rmInput, senOf } from "@/lib/format";
+import { HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Club = Json<"/api/admin/settings/club", "get">;
@@ -123,20 +124,25 @@ function ClubForm({ club }: { club: Club }) {
 
   return (
     <form aria-label={t("title")} onSubmit={submit} noValidate className="flex flex-col gap-6">
-      {section("earn")}
-      <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="wg-display mb-2 text-base font-bold">{t("sections.tiers")}</legend>
-        {invalid.includes("tiers") && <p className="text-sm text-danger">{t("tiersClimb")}</p>}
-        {TIERS.map((tier) => (
-          <fieldset key={tier} className="flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border border-border p-3">
-            <legend className="px-1 text-sm font-semibold">{tTiers(tier)}</legend>
-            <div className="grid gap-3 sm:grid-cols-3">{tierFields(tier).map(input)}</div>
-          </fieldset>
-        ))}
-      </fieldset>
-      {section("points")}
-      {section("deposits")}
-      {section("cars")}
+      <HeldWhile saving={save.isPending}>
+        {section("earn")}
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="wg-display mb-2 text-base font-bold">{t("sections.tiers")}</legend>
+          {invalid.includes("tiers") && <p className="text-sm text-danger">{t("tiersClimb")}</p>}
+          {TIERS.map((tier) => (
+            <fieldset
+              key={tier}
+              className="flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border border-border p-3"
+            >
+              <legend className="px-1 text-sm font-semibold">{tTiers(tier)}</legend>
+              <div className="grid gap-3 sm:grid-cols-3">{tierFields(tier).map(input)}</div>
+            </fieldset>
+          ))}
+        </fieldset>
+        {section("points")}
+        {section("deposits")}
+        {section("cars")}
+      </HeldWhile>
       <div className="flex flex-col gap-4 border-t border-separator pt-4">
         <PasswordSave saving={save} messages="settings.club" label={t("save")}>
           {save.isSuccess && (

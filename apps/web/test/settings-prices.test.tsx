@@ -6,7 +6,15 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { CERAMIC, CLEAN, PASSWORD, SERVICES, itShowsTheStandardStates, typeInto } from "./support/settings";
+import {
+  CERAMIC,
+  CLEAN,
+  PASSWORD,
+  SERVICES,
+  itHoldsItsFieldsWhileSaving,
+  itShowsTheStandardStates,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/settings/prices" }));
 
@@ -126,6 +134,14 @@ describe("Prices per Size Class settings", () => {
     expect(await screen.findByText("No Service is priced by Size Class yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save prices" })).toBeNull();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    "POST /api/admin/auth/reauth",
+    () => <PricesSettings />,
+    FORM,
+    "Save prices",
+  );
 
   itShowsTheStandardStates(
     () => backend,
