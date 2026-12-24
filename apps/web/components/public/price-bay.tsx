@@ -124,7 +124,7 @@ function Menu({
       <SizeTiles picked={picked} onSize={onSize} />
 
       <Block title={t("outside")} hint={t("pickOne")}>
-        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0">
+        <div className="grid gap-3 md:grid-cols-4">
           {LADDER.filter((step) => stepOffered(services, step, size)).map((step) => (
             <LadderStep
               key={step.id}
@@ -133,7 +133,7 @@ function Menu({
               polish={polishOf(choice, step.id)}
               chosen={choice.step === step.id}
               onToggle={() => toggleStep(step)}
-              onPick={(polish) => pickStep(step, polish)}
+              onPolish={(polish) => pickStep(step, polish)}
             />
           ))}
         </div>
@@ -197,7 +197,11 @@ function Block({
 }) {
   const id = useId();
   return (
-    <div id={anchor} {...(named ? { role: "group", "aria-labelledby": id } : {})} className="mt-14 scroll-mt-6">
+    <div
+      id={anchor}
+      {...(named ? { role: "group", "aria-labelledby": id } : {})}
+      className="mt-10 scroll-mt-6 md:mt-14"
+    >
       <div className="mb-5 flex flex-wrap items-baseline gap-x-3">
         <h3 id={id} className="wg-display text-xl font-semibold">
           {title}
@@ -218,21 +222,24 @@ function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size
       orientation="horizontal"
       value={picked}
       onChange={(value) => onSize(value as SizeClass)}
-      className="grid scroll-mt-6 grid-cols-2 gap-3 md:grid-cols-4"
+      className="grid scroll-mt-6 grid-cols-2 gap-2 md:grid-cols-4 md:gap-3"
     >
       {SIZE_CLASSES.map((s) => (
         <Radio
           key={s}
           value={s}
           onPress={() => onSize(s)}
-          className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border p-3 transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07] md:p-4"
+          className="items-stretch rounded-xl md:rounded-2xl border border-border transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07]"
         >
-          <Plate size="lg" decorative>
-            {s}
-          </Plate>
-          <Radio.Content className="flex min-w-0 flex-col items-start gap-0">
-            <Label className="text-sm font-medium">{t(`sizes.${s}.name`)}</Label>
-            <Description className="text-xs text-muted">{t(`sizes.${s}.examples`)}</Description>
+          {/* only the content takes a tap, so the padding goes in here */}
+          <Radio.Content className="flex flex-1 items-center gap-3 p-3 md:p-4">
+            <Plate size="lg" decorative>
+              {s}
+            </Plate>
+            <span className="flex min-w-0 flex-col">
+              <Label className="text-sm font-medium">{t(`sizes.${s}.name`)}</Label>
+              <Description className="text-xs text-muted">{t(`sizes.${s}.examples`)}</Description>
+            </span>
           </Radio.Content>
         </Radio>
       ))}
@@ -246,14 +253,14 @@ function LadderStep({
   polish,
   chosen,
   onToggle,
-  onPick,
+  onPolish,
 }: {
   step: Step;
   amount: number;
   polish: Polish;
   chosen: boolean;
   onToggle: () => void;
-  onPick: (polish?: Polish) => void;
+  onPolish: (polish: Polish) => void;
 }) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
@@ -261,24 +268,28 @@ function LadderStep({
   const priceId = useId();
   const name = t(`steps.${step.id}.name`);
   return (
-    // the whole card is the target; Choose is there for the keyboard
+    // the whole card is the target; Choose is there for the keyboard, and is the round tick on a phone
     <div
       role="group"
       aria-labelledby={id}
       onClick={(e) => {
-        if (!(e.target as Element).closest("button")) onPick();
+        if (!(e.target as Element).closest("button, [data-swirls]")) onToggle();
       }}
-      className={`flex w-[78%] shrink-0 cursor-pointer snap-start flex-col rounded-2xl border p-5 transition-colors sm:w-[46%] md:w-auto ${
+      className={`cursor-pointer touch-manipulation rounded-xl md:rounded-2xl border p-4 transition-colors max-md:grid max-md:grid-cols-[auto_1fr_auto] max-md:items-center max-md:gap-x-3 md:flex md:flex-col md:p-5 ${
         chosen ? "border-accent bg-white/[0.07]" : "border-border hover:bg-white/[0.04]"
       }`}
     >
-      <h4 id={id} className="text-sm font-medium">
+      <h4 id={id} className="font-medium max-md:col-start-2 md:text-sm">
         {name}
       </h4>
-      <p id={priceId} className="wg-display mt-2 text-4xl font-semibold tabular-nums">
+      <p id={priceId} className="wg-display text-xl font-semibold tabular-nums md:mt-2 md:text-4xl">
         {formatPrice(amount, locale)}
       </p>
-      <div role="img" aria-label={t("shine", { level: step.shine })} className="mt-4 flex gap-1">
+      <div
+        role="img"
+        aria-label={t("shine", { level: step.shine })}
+        className="mt-2 flex gap-1 max-md:col-span-2 max-md:col-start-2 md:mt-4"
+      >
         {[1, 2, 3, 4].map((level) => (
           <span
             key={level}
@@ -286,16 +297,16 @@ function LadderStep({
           />
         ))}
       </div>
-      <ul className="mt-5 mb-5 flex flex-col gap-1.5 text-sm">
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm max-md:col-span-2 max-md:col-start-2 max-md:text-muted md:my-5 md:flex-col md:gap-y-1.5">
         {(t.raw(`steps.${step.id}.ticks`) as string[]).map((tick) => (
-          <li key={tick} className="flex gap-2">
-            <TickIcon />
+          <li key={tick} className="flex gap-1.5 md:gap-2">
+            <TickIcon className="mt-0.5 text-muted" />
             {tick}
           </li>
         ))}
       </ul>
       {step.swirls && (
-        <div className="mb-5 flex flex-col gap-2">
+        <div data-swirls className="flex cursor-default flex-col gap-2 max-md:col-span-3 max-md:mt-3 md:mb-5">
           <ToggleButtonGroup
             aria-label={t("swirls", { step: name })}
             selectionMode="single"
@@ -305,26 +316,27 @@ function LadderStep({
             selectedKeys={[polish]}
             onSelectionChange={(keys) => {
               const [picked] = keys;
-              if (picked === "basic_polish" || picked === "fine_polish") onPick(picked);
+              if (picked === "basic_polish" || picked === "fine_polish") onPolish(picked);
             }}
           >
-            <ToggleButton id="basic_polish" onPress={() => onPick("basic_polish")}>
+            <ToggleButton id="basic_polish" onPress={() => onPolish("basic_polish")} className="max-md:h-11">
               {t("light")}
             </ToggleButton>
-            <ToggleButton id="fine_polish" onPress={() => onPick("fine_polish")}>
+            <ToggleButton id="fine_polish" onPress={() => onPolish("fine_polish")} className="max-md:h-11">
               {t("deep")}
             </ToggleButton>
           </ToggleButtonGroup>
-          <p className="text-xs text-muted">{t("notSure")}</p>
+          <p className={`text-xs text-muted ${chosen ? "" : "max-md:hidden"}`}>{t("notSure")}</p>
         </div>
       )}
       <ToggleButton
         isSelected={chosen}
         onChange={onToggle}
         aria-describedby={priceId}
-        className="mt-auto h-11 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
+        className="data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground max-md:col-start-1 max-md:row-start-1 max-md:size-6 max-md:min-w-0 max-md:p-0 max-md:ring-[1.5px] max-md:ring-white/40 max-md:ring-inset max-md:data-[selected=true]:ring-transparent md:mt-auto md:h-11"
       >
-        {chosen ? t("chosen") : t("choose")}
+        <span className="max-md:sr-only">{chosen ? t("chosen") : t("choose")}</span>
+        {chosen && <TickIcon className="md:hidden" />}
       </ToggleButton>
     </div>
   );
@@ -357,9 +369,9 @@ function ExtrasBlock({
           <Checkbox
             key={code}
             value={code}
-            className="flex w-full items-center rounded-2xl border border-border px-4 py-3.5 transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07]"
+            className="w-full items-stretch rounded-xl md:rounded-2xl border border-border transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07]"
           >
-            <Checkbox.Content className="flex w-full items-center gap-4">
+            <Checkbox.Content className="flex w-full items-center gap-4 px-4 py-3.5">
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
@@ -455,7 +467,7 @@ function FullList({
   );
 }
 
-function TickIcon() {
+function TickIcon({ className }: { className: string }) {
   return (
     <svg
       width="16"
@@ -465,7 +477,7 @@ function TickIcon() {
       stroke="currentColor"
       strokeWidth="1.5"
       aria-hidden
-      className="mt-0.5 shrink-0 text-muted"
+      className={`shrink-0 ${className}`}
     >
       <path d="M5 12.5 10 17 19 7" />
     </svg>
