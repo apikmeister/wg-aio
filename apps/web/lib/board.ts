@@ -41,14 +41,22 @@ export const overrunFrom = (item: BoardItem) =>
 
 export type Span = { from: number; to: number };
 
-// opening hours, widened to any work outside them, on the 30-minute grid
+// work outside opening hours shows at most an hour past them, so one late overrun can't stretch the day to midnight
+const SPILL_MIN = 60;
+
+// opening hours, widened a little for work outside them, on the 30-minute grid
 export function visibleSpan(board: Board): Span {
-  let from = board.hours ? clockMinutes(board.hours.opensAt) : DAY_MIN;
-  let to = board.hours ? clockMinutes(board.hours.closesAt) : 0;
+  const opens = board.hours ? clockMinutes(board.hours.opensAt) : null;
+  const closes = board.hours ? clockMinutes(board.hours.closesAt) : null;
+  let from = opens ?? DAY_MIN;
+  let to = closes ?? 0;
   for (const b of board.bays)
     for (const i of b.items) {
-      from = Math.min(from, minutesInto(board.date, i.start));
-      to = Math.max(to, minutesInto(board.date, i.end));
+      const start = Math.max(0, minutesInto(board.date, i.start));
+      const end = Math.min(DAY_MIN, minutesInto(board.date, i.end));
+      if (end <= start) continue;
+      from = Math.min(from, opens === null ? start : Math.max(start, Math.min(opens, end) - SPILL_MIN));
+      to = Math.max(to, closes === null ? end : Math.min(end, Math.max(closes, start) + SPILL_MIN));
     }
   if (to <= from) return { from: 9 * 60, to: 18 * 60 };
   from = Math.max(0, Math.floor(from / SLOT_MIN) * SLOT_MIN);
@@ -61,7 +69,15 @@ export const slotsIn = (span: Span) => (span.to - span.from) / SLOT_MIN;
 export const percentAt = (span: Span, minutes: number) =>
   ((Math.min(span.to, Math.max(span.from, minutes)) - span.from) / (span.to - span.from)) * 100;
 
-export type Placed = { item: BoardItem; lane: number; left: number; width: number; overrun: number | null };
+export type Placed = {
+  item: BoardItem;
+  lane: number;
+  left: number;
+  width: number;
+  overrun: number | null;
+  // the card carries on past the edge of the day shown
+  cut: { start: boolean; end: boolean };
+};
 
 // overlapping work on one Bay goes into separate lanes so nothing hides behind anything else
 export function placeItems(date: string, span: Span, items: BoardItem[]): { placed: Placed[]; lanes: number } {
@@ -80,7 +96,7 @@ export function placeItems(date: string, span: Span, items: BoardItem[]): { plac
     if (bookedEnd !== null && width > 0)
       overrun = ((percentAt(span, end) - percentAt(span, minutesInto(date, bookedEnd))) / width) * 100;
     else if (bookedEnd !== null) overrun = 0;
-    return { item, lane, left, width, overrun };
+    return { item, lane, left, width, overrun, cut: { start: start < span.from, end: end > span.to } };
   });
   return { placed, lanes: Math.max(1, laneEnds.length) };
 }
