@@ -430,7 +430,7 @@ describe("Reset demo and due jobs", () => {
     try {
       for (let waited = 0; waited < 60_000; waited += 50) {
         const stuck = await q(
-          "SELECT 1 FROM pg_stat_activity WHERE usename = 'wg_demo_reset' AND wait_event_type = 'Lock'",
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND usename = 'wg_demo_reset' AND wait_event_type = 'Lock'",
         );
         if (stuck.length) break;
         await new Promise((resolve) => setTimeout(resolve, 50));

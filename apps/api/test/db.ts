@@ -1,15 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll } from "vitest";
-import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { afterAll, beforeAll, inject } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { createDb } from "../src/db/client.js";
-
-const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
+import { databaseUrl, migrationsFolder, TEMPLATE } from "./containers.js";
 
 const loginUrl = (uri: string, username: string) => {
   const url = new URL(uri);
@@ -36,30 +34,31 @@ async function migrateUpTo(owner: Pool, tag: string) {
   }
 }
 
-// migrates as the owner, then connects the app as a wg_app member like production does
+// a database of its own, copied from the migrated one; the app connects as a wg_app member like production does
 export async function startDb(before?: Before) {
-  const container = await new PostgreSqlContainer("postgres:17-alpine").start();
-  const owner = new Pool({ connectionString: container.getConnectionUri() });
-  // a Demo Mode host creates this login before migrating, so the migrations grant it its rights
-  await owner.query("CREATE ROLE wg_demo_reset LOGIN PASSWORD 'test'");
+  const server = inject("postgresUrl");
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  const admin = new Pool({ connectionString: server });
+  await admin.query(`CREATE DATABASE ${name} TEMPLATE ${before ? "template0" : TEMPLATE}`);
+  await admin.end();
+
+  const url = databaseUrl(server, name);
+  const owner = new Pool({ connectionString: url });
   if (before) {
     await migrateUpTo(owner, before.migration);
     await before.run(owner);
+    await migrate(drizzle(owner), { migrationsFolder });
   }
-  await migrate(drizzle(owner), { migrationsFolder });
-  await owner.query("CREATE ROLE wg_api LOGIN PASSWORD 'test' IN ROLE wg_app");
-
-  const appPool = new Pool({ connectionString: loginUrl(container.getConnectionUri(), "wg_api") });
+  const appPool = new Pool({ connectionString: loginUrl(url, "wg_api") });
 
   return {
     owner,
     appPool,
     db: createDb(appPool),
-    resetUrl: loginUrl(container.getConnectionUri(), "wg_demo_reset"),
+    resetUrl: loginUrl(url, "wg_demo_reset"),
     async stop() {
       await appPool.end();
       await owner.end();
-      await container.stop();
     },
   };
 }

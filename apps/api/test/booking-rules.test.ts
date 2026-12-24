@@ -405,7 +405,11 @@ describe("choosing the Bay", () => {
 
 describe("two Customers racing for the last free Bay", () => {
   const blockedQueries = async () =>
-    (await pg.owner.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted")).rows[0]!.n;
+    (
+      await pg.owner.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+      )
+    ).rows[0]!.n;
 
   // a gate holding the Vehicle's row lock stops a hold at its insert, after it has checked the Bay is free
   async function gate(vehicleId: string) {

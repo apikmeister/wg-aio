@@ -11,5 +11,10 @@ export default defineConfig({
       { find: /^server-only$/, replacement: here("./test/support/empty.ts") },
     ],
   },
-  test: { include: ["test/**/*.test.{ts,tsx}"], setupFiles: ["test/support/browser-setup.ts"] },
+  test: {
+    include: ["test/**/*.test.{ts,tsx}"],
+    setupFiles: ["test/support/browser-setup.ts"],
+    // some tests render a page both as the server and as the browser, which only happens here
+    onConsoleLog: (log) => !log.includes("Detected multiple renderers concurrently"),
+  },
 });
