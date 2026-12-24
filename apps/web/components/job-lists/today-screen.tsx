@@ -1,18 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight } from "@/components/arrow-up-right";
-import { linkStyle } from "@/components/links";
 import { marker } from "@/components/marker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import { formatMyt } from "@/lib/demo-time";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatFullDay } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
 import { BranchPicker, ListHeader, ListPage, useBranchChoice } from "./parts";
 import type { BranchChoice } from "./parts";
@@ -40,6 +37,7 @@ const READABLE = "contents [--accent-soft-foreground:var(--foreground)]";
 function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
+  const locale = useLocale();
   const { branch } = choice;
   const [step, setStep] = useState<StepChoice>("all");
   const today = useQuery({
@@ -57,7 +55,20 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
     <div className={READABLE}>
       <ListPage wide>
         {open ? (
-          <TodayHeader choice={choice} date={today.isPlaceholderData ? undefined : today.data?.date} />
+          <ListHeader
+            oneLine
+            title={t.rich("todayAt", { ...marker, branch: branchName(branch, locale) })}
+            lead={today.data && !today.isPlaceholderData ? formatFullDay(today.data.date, locale) : null}
+            link={{
+              href: "/jobs",
+              label: (
+                <>
+                  {t("allJobs")}
+                  <ArrowUpRight />
+                </>
+              ),
+            }}
+          />
         ) : (
           <ListHeader title={t("todayTitle")} />
         )}
@@ -73,23 +84,6 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
           </>
         )}
       </ListPage>
-    </div>
-  );
-}
-
-function TodayHeader({ choice, date }: { choice: BranchChoice; date: string | undefined }) {
-  const t = useTranslations("jobLists");
-  const locale = useLocale();
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <h1 className="wg-display w-full text-2xl font-bold sm:w-auto">
-        {t.rich("todayAt", { ...marker, branch: branchName(choice.branch, locale) })}
-      </h1>
-      {date && <p className="text-muted">{formatMyt(`${date}T00:00:00+08:00`, locale, "date")}</p>}
-      <Link href="/jobs" className={`${linkStyle} ml-auto inline-flex items-center gap-1`}>
-        {t("allJobs")}
-        <ArrowUpRight />
-      </Link>
     </div>
   );
 }

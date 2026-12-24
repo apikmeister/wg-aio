@@ -81,19 +81,24 @@ export function ListHeader({
   title,
   lead = null,
   link = null,
+  oneLine = false,
 }: {
-  title: string;
+  title: ReactNode;
   lead?: string | null;
-  link?: { href: string; label: string } | null;
+  link?: { href: string; label: ReactNode } | null;
+  // the lead beside the title rather than under it, except on a phone
+  oneLine?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="wg-display text-2xl font-bold">{title}</h1>
+    <div
+      className={`flex flex-wrap justify-between gap-x-4 ${oneLine ? "items-baseline gap-y-1" : "items-end gap-y-2"}`}
+    >
+      <div className={oneLine ? "contents" : "flex min-w-0 flex-col gap-1"}>
+        <h1 className={`wg-display text-2xl font-bold ${oneLine ? "w-full sm:w-auto" : ""}`}>{title}</h1>
         {lead && <p className="text-muted">{lead}</p>}
       </div>
       {link && (
-        <Link href={link.href} className={linkStyle}>
+        <Link href={link.href} className={`${linkStyle} ${oneLine ? "ml-auto inline-flex items-center gap-1" : ""}`}>
           {link.label}
         </Link>
       )}
