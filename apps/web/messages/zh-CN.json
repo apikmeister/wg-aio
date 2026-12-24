@@ -2530,7 +2530,6 @@
       "emptyTitle": "目前没有车辆",
       "emptyBody": "试试其他状态。",
       "km": "{km} 公里",
-      "close": "关闭",
       "whatsappAbout": "WhatsApp 咨询这辆车",
       "call": "致电",
       "directions": "导航",
@@ -2554,10 +2553,11 @@
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
       },
       "cars": "车辆",
-      "link": "此车辆的链接",
       "allCars": "全部在售车辆",
       "goneTitle": "这辆车已下架",
-      "goneBody": "这辆车可能已售出或已从网站撤下。目前在售的车辆都在首页。"
+      "goneBody": "这辆车可能已售出或已从网站撤下。目前在售的车辆都在首页。",
+      "heading": "Wheelersgate Automotives <mark>在售车辆</mark>",
+      "photoToCome": "这辆车，照片待上传"
     },
     "footer": {
       "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",

@@ -7,7 +7,7 @@ import { ProblemState } from "@/components/problem-state";
 import { ListingDetails, StatusDot } from "@/components/public/listing";
 import type { Loaded, PublicListing } from "@/lib/public-site";
 
-// the Listing drawer's content on a page of its own, for direct links
+// one car on a page of its own
 export function ListingPage({ listing, rootOrigin }: { listing: Loaded<PublicListing>; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const router = useRouter();

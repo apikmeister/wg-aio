@@ -2534,7 +2534,6 @@
       "emptyTitle": "Tiada kereta di sini sekarang",
       "emptyBody": "Cuba status lain.",
       "km": "{km} km",
-      "close": "Tutup",
       "whatsappAbout": "WhatsApp tentang kereta ini",
       "call": "Telefon",
       "directions": "Arah",
@@ -2558,10 +2557,11 @@
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
       },
       "cars": "Kereta",
-      "link": "Pautan ke kereta ini",
       "allCars": "Semua kereta untuk dijual",
       "goneTitle": "Kereta ini tidak lagi disenaraikan",
-      "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Kereta yang dijual sekarang ada di laman utama."
+      "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Kereta yang dijual sekarang ada di laman utama.",
+      "heading": "Di Wheelersgate Automotives, <mark>kereta untuk dijual</mark>",
+      "photoToCome": "kereta ini, foto akan menyusul"
     },
     "footer": {
       "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",

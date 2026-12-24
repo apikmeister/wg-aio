@@ -13,7 +13,6 @@ import {
   LISTINGS_BODY,
   catalogueBody,
   clockAt,
-  inReadingOrder,
 } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
@@ -775,13 +774,11 @@ describe("the Showroom", () => {
     await renderHome();
     expect(within(showroom()).getByText("Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
     expect(within(showroom()).getByRole("radio", { name: "Available" }).getAttribute("aria-checked")).toBe("true");
-    expect(cards().map((c) => within(c).getByRole("button").textContent)).toEqual([
-      expect.stringContaining("2022 Honda Civic 1.5 RS"),
-      expect.stringContaining("2023 Honda HR-V 1.5 V"),
-      expect.stringContaining("2021 Mercedes-Benz C200 Avantgarde"),
+    expect(cards().map((c) => within(c).getByRole("link").textContent)).toEqual([
+      "2022 Honda Civic 1.5 RS",
+      "2023 Honda HR-V 1.5 V",
+      "2021 Mercedes-Benz C200 Avantgarde",
     ]);
-    expect(within(cards()[0]!).getByText("RM 118,000")).toBeTruthy();
-    expect(within(cards()[0]!).getByText("41,000 km")).toBeTruthy();
 
     fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 4" }));
     expect(cards()).toHaveLength(4);
@@ -799,114 +796,30 @@ describe("the Showroom", () => {
     expect(within(showroom()).getByRole("button", { name: "Show all 5" })).toBeTruthy();
   });
 
-  it("opens a car in a drawer with its details and photo", async () => {
+  it("shows each car's status, price and details, and links to its own page", async () => {
     await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /C200/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    expect(within(drawer).getByText("Available")).toBeTruthy();
-    expect(within(drawer).getByText("RM 168,800")).toBeTruthy();
-    expect(within(drawer).getByText("38,000 km")).toBeTruthy();
-    expect(within(drawer).getByText("Sedan")).toBeTruthy();
-    expect(within(drawer).getByText("Obsidian Black")).toBeTruthy();
-    expect(within(drawer).getByText("Automatic")).toBeTruthy();
-    const photo = within(drawer).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    expect(photo.getAttribute("src")).toMatch(/^\/api\/public\/listings\/[0-9a-f-]{36}\/photos\/[0-9a-f-]{36}$/);
-    expect(within(drawer).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
-    expect(within(drawer).getByRole("link", { name: "Link to this car" }).getAttribute("href")).toBe(
-      `/cars/${LISTING.c200}`,
-    );
-  });
-
-  it("puts WhatsApp, Call and the showroom's address with Directions right under the price", async () => {
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /C200/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    const link = (name: string) => within(drawer).getByRole("link", { name });
-
-    const message = `Hi Wheelersgate Automotives, I'm interested in the 2021 Mercedes-Benz C200 Avantgarde: http://localhost:3000/cars/${LISTING.c200}`;
-    expect(link("WhatsApp about this car").getAttribute("href")).toBe(
-      `https://wa.me/601100009001?text=${encodeURIComponent(message)}`,
-    );
-    expect(link("Call").getAttribute("href")).toBe("tel:+601100009001");
-    expect(within(drawer).getByText("1, Jalan Contoh 7/1, Kota Damansara")).toBeTruthy();
-    // no map link saved, so a search for the address
-    expect(link("Directions").getAttribute("href")).toBe(
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("1, Jalan Contoh 7/1, Kota Damansara")}`,
-    );
-    for (const name of ["WhatsApp about this car", "Call", "Directions"]) {
-      expect(link(name).className).toMatch(/\bmin-h-11\b/);
+    filterTo("All");
+    fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 5" }));
+    const [civic, , , macan, alphard] = cards();
+    expect(within(civic!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008002");
+    for (const text of ["Available", "RM 118,000", "41,000 km", "Sedan", "Automatic", "Ignite Red"]) {
+      expect(within(civic!).getByText(text)).toBeTruthy();
     }
-    expect(
-      inReadingOrder([
-        within(drawer).getByText("RM 168,800"),
-        link("WhatsApp about this car"),
-        link("Call"),
-        link("Directions"),
-        within(drawer).getByText("Mileage"),
-        within(drawer).getByRole("form", { name: "Ask about this car" }),
-      ]),
-    ).toBe(true);
+    expect(within(macan!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008003");
+    expect(within(macan!).getByText("PDK")).toBeTruthy();
+    expect(within(alphard!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008005");
+    expect(within(alphard!).getByText("Sold")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps only the Enquiry form when the showroom has no phone and address yet", async () => {
-    backend.on("GET /api/public/listings", {
-      status: 200,
-      body: { listings: LISTINGS_BODY.listings.map((l) => ({ ...l, showroom: null })) },
-    });
+  it("uses a car's own photo, and marks where one goes for a car without", async () => {
     await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2022 Honda Civic 1.5 RS" });
-    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "Call" })).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "Directions" })).toBeNull();
-    expect(within(drawer).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
-  });
-
-  it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
-    backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2022 Honda Civic 1.5 RS" });
-    const form = within(drawer).getByRole("form", { name: "Ask about this car" });
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(await within(form).findByText("Enter your name so the sales team knows who to ask for.")).toBeTruthy();
-    expect(backend.callsTo("POST /api/public/enquiries")).toHaveLength(0);
-
-    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
-      target: { value: "011-0000 1234" },
-    });
-    fireEvent.click(within(form).getByRole("checkbox", { name: "I'd like a test drive" }));
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(
-      await within(drawer).findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp."),
-    ).toBeTruthy();
-    expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
-      { listingId: LISTING.civic, name: "Aisyah", phone: "011-0000 1234", wantsTestDrive: true },
-    ]);
-  });
-
-  it("shows the server's answer when it refuses the number", async () => {
-    backend.on("POST /api/public/enquiries", problemReply("invalid-phone", 422));
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const form = within(await screen.findByRole("dialog", { name: /Civic/ })).getByRole("form");
-    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
-      target: { value: "011-0000 1234" },
-    });
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 0000.")).toBeTruthy();
-  });
-
-  it("has no Enquiry form for a sold car", async () => {
-    await renderHome();
-    filterTo("Sold");
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Alphard/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Toyota Alphard 2.5 SC" });
-    expect(within(drawer).getByText("Sold")).toBeTruthy();
-    expect(within(drawer).queryByRole("form")).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
+    const [civic, , c200] = cards();
+    expect(c200!.querySelector("img")!.getAttribute("src")).toBe(
+      `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
+    );
+    expect(within(c200!).queryByRole("img", { name: /^WG photo/ })).toBeNull();
+    expect(within(civic!).getByRole("img", { name: "WG photo: this car, photo to come" })).toBeTruthy();
   });
 
   it("offers a retry when the cars can't be read", async () => {
