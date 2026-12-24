@@ -99,6 +99,11 @@ input::placeholder {
   color: var(--muted);
 }
 
+/* soft yellow chips and buttons in the normal text colour, since yellow text is too faint on white */
+@utility wg-plain-accent-text {
+  --accent-soft-foreground: var(--foreground);
+}
+
 /* headings and big numbers run expanded, body text stays normal width */
 .wg-display {
   font-stretch: 118%;
