@@ -3505,6 +3505,20 @@
                 "type": "boolean",
                 "description": "An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job"
               },
+              "services": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LocalText"
+                },
+                "description": "What the car is in for: the Job's latest Agreed Work, else the Booking's lines"
+              },
+              "totalSen": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Those lines' list prices added up, before any Tier discount; null for a Detailer"
+              },
               "status": {
                 "type": "string",
                 "enum": [
@@ -3549,6 +3563,8 @@
               "vehicle",
               "customer",
               "clash",
+              "services",
+              "totalSen",
               "status",
               "suggestedMove",
               "canCheckIn"
@@ -3632,6 +3648,20 @@
                 "type": "boolean",
                 "description": "An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job"
               },
+              "services": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LocalText"
+                },
+                "description": "What the car is in for: the Job's latest Agreed Work, else the Booking's lines"
+              },
+              "totalSen": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Those lines' list prices added up, before any Tier discount; null for a Detailer"
+              },
               "status": {
                 "type": "string",
                 "enum": [
@@ -3707,6 +3737,8 @@
               "vehicle",
               "customer",
               "clash",
+              "services",
+              "totalSen",
               "status",
               "booking",
               "agreedWork",
@@ -12063,12 +12095,60 @@
           "publishedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cutoffHours": {
+            "type": "integer"
+          },
+          "depositRule": {
+            "type": "object",
+            "properties": {
+              "refundBeforeCutoff": {
+                "type": "boolean"
+              },
+              "keepInsideCutoff": {
+                "type": "boolean"
+              },
+              "keepOnNoShow": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "refundBeforeCutoff",
+              "keepInsideCutoff",
+              "keepOnNoShow"
+            ],
+            "additionalProperties": false
+          },
+          "deposit": {
+            "type": "object",
+            "properties": {
+              "fixedSen": {
+                "type": "integer"
+              },
+              "minBookingSen": {
+                "type": "integer",
+                "description": "Bookings below this, after any Tier discount, pay none"
+              }
+            },
+            "required": [
+              "fixedSen",
+              "minBookingSen"
+            ],
+            "additionalProperties": false
+          },
+          "holdMinutes": {
+            "type": "integer",
+            "description": "How long an unpaid Deposit holds the time"
           }
         },
         "required": [
           "version",
           "body",
-          "publishedAt"
+          "publishedAt",
+          "cutoffHours",
+          "depositRule",
+          "deposit",
+          "holdMinutes"
         ],
         "additionalProperties": false
       },

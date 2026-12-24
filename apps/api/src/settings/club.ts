@@ -15,7 +15,8 @@ type Club = z.infer<typeof ClubSettings>;
 type Branch = Record<string, unknown>;
 
 // nothing on the public site shows these numbers
-const CLUB: Area = { name: "club", needsPassword: true, refreshes: [] };
+// the Deposit amounts show on the public Booking Terms
+const CLUB: Area = { name: "club", needsPassword: true, refreshes: ["booking-terms"] };
 
 // each stored setting and where it sits in the Owner's form
 const FIELDS = [

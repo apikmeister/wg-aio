@@ -199,4 +199,8 @@ export const termsBody = (body: Record<string, string | undefined> = {}) => ({
     }).filter(([, text]) => text !== undefined),
   ),
   publishedAt: myt("2026-12-01", "09:00"),
+  cutoffHours: 24,
+  depositRule: { refundBeforeCutoff: true, keepInsideCutoff: true, keepOnNoShow: true },
+  deposit: { fixedSen: 10000, minBookingSen: 30000 },
+  holdMinutes: 15,
 });

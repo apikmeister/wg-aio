@@ -82,7 +82,7 @@ describe("Refund Requests", () => {
     expect(lines(within(box).getByRole("list", { name: "What happened" }))).toEqual([
       "RM 950.00 back by Credit card",
       "RM 100.00 back by DuitNow QR",
-      "1,050 Points clawed back",
+      "1,050 Points taken back",
       "400 spent Points returned",
     ]);
     const [call] = backend.callsTo("POST /api/admin/refund-requests/{id}/approve");

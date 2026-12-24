@@ -347,7 +347,7 @@
     },
     "booking": {
       "title": "新预约",
-      "lead": "所有价格均由 WG 按您的车辆计算，最终账单在登记时确认。",
+      "lead": "所有价格均由 WG 按您的车辆计算。最终价格在登记时与您确认，开工前不会收费。",
       "vehicle": "车辆",
       "branch": "分店",
       "appointment": "建议预约",
@@ -365,14 +365,14 @@
       "later": "更晚的日期",
       "total": "总价",
       "servicesTotal": "服务",
-      "tierDiscount": "会员等级折扣",
+      "tierDiscount": "会员等级折扣（{pct}）",
       "estimated": "预计总价",
       "deposit": "现在支付的订金",
       "noDeposit": "无需订金",
-      "atCheckIn": "在登记时确认。",
+      "atCheckIn": "最终价格在登记时与您确认，开工前不会收费。",
       "hold": "您支付订金期间，我们会为您保留该时间 {minutes} 分钟。",
       "vouchersHeld": "{count, plural, other {您有 # 张优惠券（{values}），可在柜台使用}}",
-      "terms": "我接受预约条款（第 {version} 版）",
+      "terms": "我接受预约条款",
       "termsAccepted": "您已接受当前的预约条款。",
       "pay": "支付订金 {amount}",
       "confirm": "确认预约",
@@ -403,7 +403,9 @@
         "film": "贴膜",
         "other": "其他"
       },
-      "changePart": "更改{part}"
+      "changePart": "更改{part}",
+      "payNow": "预计总价 {total} · 现在支付 {deposit}",
+      "totalOnly": "预计总价 {total} · 现在无需付款"
     },
     "pay": {
       "deposit": "支付订金",
@@ -436,7 +438,9 @@
       "paidJobBody": "您的车正在等您。正在返回您的工单…",
       "backToJob": "返回您的工单",
       "failedJobBody": "您的积分已释放。请返回工单重新支付。",
-      "expiredJobBody": "您的积分已释放。请返回工单重新支付。"
+      "expiredJobBody": "您的积分已释放。请返回工单重新支付。",
+      "when": "时间",
+      "rest": "余款在取车时支付。"
     },
     "quotations": {
       "title": "报价",
@@ -510,7 +514,7 @@
       "tryDay": "试试 {day}",
       "dropOff": "{start} 送车，约 {ready} 完成。",
       "hold": "您支付订金期间，我们会为您保留贴膜车位 {minutes} 分钟。",
-      "terms": "我接受预约条款（第 {version} 版）",
+      "terms": "我接受预约条款",
       "termsAccepted": "您已接受当前的预约条款。",
       "pay": "支付订金 {amount}",
       "confirm": "接受报价",
@@ -804,7 +808,9 @@
       "phone": "电话",
       "vehicle": "车辆",
       "plate": "车牌",
-      "detailer": "技师"
+      "detailer": "技师",
+      "services": "服务",
+      "total": "价目表合计"
     },
     "now": "现在 {time}",
     "keyboardHint": "使用方向键在车位及其预约和工单之间移动，按 Enter 打开。",
@@ -877,7 +883,9 @@
     "nextFree": "以下时间仍有空档：",
     "notOffered": "该时间已不可预约，请另选时间。",
     "gone": "你选的时间已不再空闲，请另选时间。",
-    "dropOff": "{start} 送车 · 约 {ready} 完成"
+    "dropOff": "{start} 送车 · 约 {ready} 完成",
+    "readyOn": "{day} 完成",
+    "overnight": "下方标有“完成”和日期的时段，车辆会留在店里直到那时。"
   },
   "bookingDetail": {
     "pageTitle": "预约",
@@ -969,7 +977,7 @@
   },
   "staffBooking": {
     "title": "新预约",
-    "lead": "在柜台或通过电话为客户预约。所有服务价格由服务器计算，客户在登记时接受预约条款。",
+    "lead": "在柜台或通过电话为客户预约。价格按价目表计算，客户在登记时接受预约条款。",
     "loading": "正在加载",
     "refused": "你无权访问此内容",
     "noBranch": "暂无可预约的分店",
@@ -1714,7 +1722,7 @@
     "failures": {
       "too-short": "太短了。",
       "common": "这是最常见的密码之一。",
-      "other": "服务器不接受这个密码。"
+      "other": "无法设置这个密码，请换一个。"
     }
   },
   "bill": {
@@ -1927,7 +1935,7 @@
   "showroom": {
     "sell": {
       "title": "记录销售",
-      "lead": "选择车辆，用电话号码查找买家，然后收款。销售价格由服务器计算。",
+      "lead": "选择车辆，用电话号码查找买家，然后收款。总价会自动算好。",
       "car": "车辆",
       "buyer": "买家",
       "phone": "买家电话",
@@ -1976,7 +1984,7 @@
       "noCars": "现在没有在售车辆。请在<link>在售车辆</link>页面上架一辆。",
       "split": "拆分付款",
       "removePayment": "删除第 {n} 笔付款",
-      "mustAddUp": "所有付款合计必须正好等于净额，服务器会核对。",
+      "mustAddUp": "所有付款合计必须正好等于净额。",
       "inDebt": "有积分欠款",
       "spendable": "可用 {count} 积分",
       "carsBought": "曾在这里购车：{cars}",
@@ -2293,9 +2301,9 @@
       "not-found": "该会话已经结束。"
     },
     "baselineTitle": "安全基线",
-    "baselineLead": "服务器对每次登录执行的规则，按其报告列出。",
+    "baselineLead": "每次登录都遵循的规则。",
     "baseline": {
-      "password": "密码至少 {length} 个字符，使用 argon2id 加密存储。",
+      "password": "密码至少 {length} 个字符，加密存储，不保存原文。",
       "lockout": "同一登录名输错密码 {attempts} 次，或同一网络地址输错 {addressAttempts} 次后，登录锁定 {minutes} 分钟。",
       "otp": "登录验证码为 {digits} 位数字，{minutes} 分钟内有效，可尝试 {attempts} 次。",
       "club": "WG Club 会话自最后一次访问起保持 {days} 天。",
@@ -2425,20 +2433,24 @@
       "addAny": "可多选",
       "steps": {
         "wash": {
-          "name": "清洁",
-          "ticks": ["手工洗车", "轮毂和轮胎", "车内吸尘"]
+          "name": "高级洗车",
+          "ticks": ["手工洗车", "轮毂和轮胎", "车内吸尘"],
+          "friendly": "清洁"
         },
         "seal": {
-          "name": "清洁 + 疏水",
-          "ticks": ["清洁，加疏水镀膜", "保护数周"]
+          "name": "洗车 + 疏水镀膜",
+          "ticks": ["洗车，加疏水镀膜", "保护数周"],
+          "friendly": "清洁 + 疏水"
         },
         "polish": {
-          "name": "恢复光泽",
-          "ticks": ["抛除漩涡纹"]
+          "name": "抛光",
+          "ticks": ["抛除漩涡纹"],
+          "friendly": "恢复光泽"
         },
         "ceramic": {
-          "name": "持久光泽",
-          "ticks": ["恢复光泽，加陶瓷镀膜", "我们最持久的保护"]
+          "name": "陶瓷镀膜",
+          "ticks": ["抛光，加陶瓷镀膜", "我们最持久的保护"],
+          "friendly": "持久光泽"
         }
       },
       "shine": "光泽 {level} / 4",
@@ -2479,7 +2491,7 @@
     "tray": {
       "label": "估价",
       "count": "估价 · {count} 项",
-      "confirmed": "到店检查时确认",
+      "confirmed": "检查车辆时与您确认最终价格，确认后才开工",
       "book": "在 WG Club 预约",
       "size": "车型：<plate>{size}</plate>",
       "sizeNotPicked": "车型：尚未选择 · 显示的是{size}的价格",
@@ -2498,7 +2510,9 @@
       "quotationPriced": "分行会根据您的照片为您的车报价，或先请您带车来看。",
       "estimate": "估价 {total}",
       "continue": "前往 WG Club",
-      "notNow": "暂不"
+      "notNow": "暂不",
+      "deposit": "{min} 或以上的预约需支付 {amount} 订金。",
+      "depositAll": "预约需支付 {amount} 订金。"
     },
     "branches": {
       "title": "分行",
@@ -2575,7 +2589,8 @@
       "emptyTitle": "尚未发布预约条款",
       "emptyBody": "如需了解订金和更改预约，请通过 WhatsApp 联系任一分行。",
       "seePrices": "查看价格",
-      "book": "在 WG Club 预约"
+      "book": "在 WG Club 预约",
+      "inFull": "预约条款全文"
     },
     "credits": {
       "title": "图片来源",
@@ -3216,5 +3231,25 @@
       "refunds": "退还 {time} 的 {method} 收款 {amount}",
       "refundsElsewhere": "退还另一天的收款"
     }
+  },
+  "deposit": {
+    "amountTitle": "金额",
+    "amount": "{min} 或以上的预约需支付 {amount} 订金以保留时段。余款在取车时支付。",
+    "amountAll": "每个预约需支付 {amount} 订金。余款在取车时支付。",
+    "none": "预约无需订金。取车时付款。",
+    "payTitle": "支付",
+    "pay": "请在预约后 {minutes} 分钟内在线支付，否则时段将被释放。",
+    "changeTitle": "取消或改期",
+    "refundBefore": "至少提前 {hours} 小时取消或改期，订金将退还。",
+    "noRefund": "取消预约时订金不予退还。",
+    "keepInside": "晚于此时间，订金不予退还。",
+    "refundInside": "晚于此时间，订金仍会退还。",
+    "noShowTitle": "如果您未到场",
+    "keepNoShow": "订金不予退还。",
+    "refundNoShow": "订金将退还。",
+    "inFull": "预约条款全文",
+    "read": "阅读预约条款",
+    "sheetTitle": "预约条款",
+    "close": "关闭"
   }
 }

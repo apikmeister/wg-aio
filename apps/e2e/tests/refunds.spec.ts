@@ -51,7 +51,7 @@ test("the Owner approves Farah's RM1,050 refund, and her Points and the Job show
   await request.getByRole("button", { name: "Approve refund" }).click();
   const done = owner.getByRole("status", { name: "Refund approved" });
   await expect(done).toContainText(/RM\s1,050\.00 goes back to Farah Aziz\./);
-  await expect(done.getByRole("list", { name: "What happened" })).toContainText("1,050 Points clawed back");
+  await expect(done.getByRole("list", { name: "What happened" })).toContainText("1,050 Points taken back");
   const decided = owner.getByRole("region", { name: "Decided" }).getByRole("article").filter({ hasText: "Farah Aziz" });
   await expect(decided).toContainText("Approved by Owner (demo)");
 

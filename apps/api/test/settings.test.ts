@@ -143,6 +143,10 @@ describe("Booking Terms versions", () => {
       version: next,
       body: NEW_TERMS.body,
       publishedAt: "2026-12-12T00:00:00.000Z",
+      cutoffHours: 48,
+      depositRule: NEW_TERMS.depositRule,
+      deposit: { fixedSen: expect.any(Number), minBookingSen: expect.any(Number) },
+      holdMinutes: 15,
     });
     expect(web.calls.slice(since).map((c) => [c.body, (c.seen as { version: number }).version])).toEqual([
       [{ tags: ["booking-terms:en", "booking-terms:ms", "booking-terms:zh-CN"] }, next],
@@ -345,7 +349,10 @@ describe("WG Club numbers", () => {
       expect(res.status).toBe(200);
       expect(await json(res)).toEqual(CLUB_NEXT);
       expect(await clubNumbers()).toEqual(CLUB_NEXT);
-      expect(web.calls.slice(since)).toEqual([]);
+      // the Deposit amounts show on the public Booking Terms
+      expect(web.calls.slice(since).map((c) => c.body)).toEqual([
+        { tags: ["booking-terms:en", "booking-terms:ms", "booking-terms:zh-CN"] },
+      ]);
 
       expect(await pointsOf(newcomer)).toEqual(earned.newcomer);
       expect(await pointsOf(friend)).toEqual(earned.friend);

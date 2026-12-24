@@ -21,6 +21,7 @@ import {
   redeemedBody,
 } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
+import { termsBody } from "./support/public-site";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   backend.on("GET /api/club/branches", { status: 200, body: BRANCHES });
   backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   backend.on("GET /api/club/vouchers", { status: 200, body: { vouchers: [] } });
+  backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
   options();
   availability();
 });
@@ -315,13 +317,38 @@ describe("New Booking", () => {
 
     const total = screen.getByRole("region", { name: "Total" });
     expect(within(total).getByText("RM 1,050.00")).toBeTruthy();
-    expect(within(total).getByText("5%")).toBeTruthy();
+    expect(within(total).getByText("Tier discount (5%)")).toBeTruthy();
+    expect(within(total).getByText("−RM 52.50")).toBeTruthy();
     expect(within(total).getByText("RM 997.50")).toBeTruthy();
     expect(within(total).getByText("RM 100.00")).toBeTruthy();
     expect(within(total).getByText("We hold the time for 15 minutes while you pay the Deposit.")).toBeTruthy();
+    // the refund rule comes from the published Booking Terms
+    expect(
+      await within(total).findByText(
+        "Cancel or change at least 24 hours before and the Deposit is refunded. Later than that, it's kept.",
+      ),
+    ).toBeTruthy();
+    expect(backend.callsTo("GET /api/public/booking-terms")).toHaveLength(1);
 
     fireEvent.click(within(times).getByRole("radio", { name: "10:00" }));
     expect(screen.getByText("Drop off 10:00 · Ready around 20:30")).toBeTruthy();
+  });
+
+  it("says under a time when the car won't be ready until a later day", async () => {
+    availability({
+      starts: [
+        { start: myt("2026-12-12", "10:00"), readyAt: myt("2026-12-12", "20:30") },
+        { start: myt("2026-12-12", "14:00"), readyAt: myt("2026-12-13", "12:00") },
+      ],
+    });
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+
+    const times = await screen.findByRole("radiogroup", { name: "Start time" });
+    expect(within(times).getByRole("radio", { name: "10:00" })).toBeTruthy();
+    const overnight = within(times).getByRole("radio", { name: "14:00 ready Sun" });
+    expect(overnight.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByText("A time with “ready” and a day under it keeps your car with us until then.")).toBeTruthy();
   });
 
   it("asks the server again for another day", async () => {
@@ -376,7 +403,7 @@ describe("New Booking", () => {
 
     const pay = screen.getByRole("button", { name: PAY });
     expect(pay.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "I accept the Booking Terms (version 3)" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "I accept the Booking Terms" }));
     expect(pay.hasAttribute("disabled")).toBe(false);
     fireEvent.click(pay);
 
@@ -390,6 +417,23 @@ describe("New Booking", () => {
         acceptTermsVersion: 3,
       },
     ]);
+  });
+
+  it("opens the Booking Terms over the form, loading them only when asked", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    await within(bar).findByRole("checkbox", { name: "I accept the Booking Terms" });
+    expect(backend.callsTo("GET /api/public/booking-terms")).toHaveLength(0);
+
+    fireEvent.click(within(bar).getByRole("button", { name: "Read the Booking Terms" }));
+    const sheet = await screen.findByRole("dialog", { name: "Booking Terms" });
+    expect(await within(sheet).findByText("How much")).toBeTruthy();
+    expect(within(sheet).getByText("If you don't come")).toBeTruthy();
+    expect(within(sheet).getByText(/^Your Deposit is refunded if you cancel/)).toBeTruthy();
+    expect(backend.callsTo("GET /api/public/booking-terms")).toHaveLength(1);
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("doesn't ask for Terms the Member has already accepted", async () => {
@@ -414,6 +458,9 @@ describe("New Booking", () => {
     await tick("Premium Car Wash");
     expect(await screen.findByText("No Deposit needed")).toBeTruthy();
     fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    const bar = screen.getByRole("group", { name: "Finish your Booking" });
+    expect(within(bar).getByText("Estimated total RM 28.50 · nothing to pay now")).toBeTruthy();
+    expect(screen.queryByText(/the Deposit is refunded/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirm Booking" }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/bookings/${BOOKING}?booked=1`));
@@ -441,9 +488,10 @@ describe("New Booking", () => {
     const pay = within(bar).getByRole("button", { name: PAY });
     expect(pay.hasAttribute("disabled")).toBe(true);
 
-    fireEvent.click(within(bar).getByRole("checkbox", { name: "I accept the Booking Terms (version 3)" }));
+    fireEvent.click(within(bar).getByRole("checkbox", { name: "I accept the Booking Terms" }));
     expect(pay.hasAttribute("disabled")).toBe(false);
     expect(within(bar).queryByText(/^Next:/)).toBeNull();
+    expect(within(bar).getByText("Estimated total RM 997.50 · pay RM 100.00 now")).toBeTruthy();
   });
 
   it("mentions the Vouchers the Member holds by the total, without taking them off it", async () => {

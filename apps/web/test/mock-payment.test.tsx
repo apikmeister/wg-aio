@@ -4,6 +4,7 @@ import { focusManager } from "@tanstack/react-query";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobBillPanel } from "@/components/club/jobs/job-bill";
 import { MockPayment } from "@/components/club/mock-payment";
+import { detailBody } from "./support/bookings";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { BOOKING, CHECKOUT, checkoutBody } from "./support/club";
 import { clubBillBody } from "./support/jobs";
@@ -43,6 +44,7 @@ beforeEach(() => {
   backend.reset();
   vi.clearAllMocks();
   checkout();
+  backend.on("GET /api/club/bookings/{id}", { status: 200, body: detailBody() });
 });
 
 describe("the mock payment page", () => {
@@ -50,8 +52,15 @@ describe("the mock payment page", () => {
     renderInApp(<MockPayment id={CHECKOUT} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Pay the Deposit" })).toBeTruthy();
     expect(screen.getByText("Demo")).toBeTruthy();
-    expect(screen.getByText("Booking BK7Q2M")).toBeTruthy();
+    expect(await screen.findByText("Booking BK7Q2M")).toBeTruthy();
     expect(screen.getByText("RM 100.00")).toBeTruthy();
+    // what the Deposit is for, from the Booking itself
+    expect(screen.getByText("Honda Civic FE · WXY 8812")).toBeTruthy();
+    expect(screen.getByText("Cheras")).toBeTruthy();
+    expect(screen.getByText("Drop off Wed, 16 Dec 2026, 10:00 · Ready around 20:30")).toBeTruthy();
+    expect(screen.getByText("Fine Polish and Ceramic Coating")).toBeTruthy();
+    expect(screen.getByText("The rest is paid when you collect your car.")).toBeTruthy();
+    expect(backend.callsTo("GET /api/club/bookings/{id}")[0]?.path).toBe(`/api/club/bookings/${BOOKING}`);
     expect(screen.getByRole("timer", { name: "Time held for" }).textContent).toMatch(/^14:3[12]$/);
     const methods = screen.getByRole("radiogroup", { name: "Pay with" });
     expect(

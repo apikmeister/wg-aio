@@ -15907,6 +15907,10 @@ export interface components {
             };
             /** @description An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job */
             clash: boolean;
+            /** @description What the car is in for: the Job's latest Agreed Work, else the Booking's lines */
+            services: components["schemas"]["LocalText"][];
+            /** @description Those lines' list prices added up, before any Tier discount; null for a Detailer */
+            totalSen: number | null;
             /** @enum {string} */
             status: "tentative" | "confirmed" | "no_show";
             /** @description On a clash, a suitable Bay free for the Booking's whole time, for a one-click move */
@@ -15949,6 +15953,10 @@ export interface components {
             };
             /** @description An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job */
             clash: boolean;
+            /** @description What the car is in for: the Job's latest Agreed Work, else the Booking's lines */
+            services: components["schemas"]["LocalText"][];
+            /** @description Those lines' list prices added up, before any Tier discount; null for a Detailer */
+            totalSen: number | null;
             /** @enum {string} */
             status: "checked_in" | "in_progress" | "qc" | "ready" | "collected";
             /** @description The Booking the Job came from and where it was booked to end; null for a Walk-in */
@@ -18104,6 +18112,19 @@ export interface components {
             body: components["schemas"]["Translated"];
             /** Format: date-time */
             publishedAt: string;
+            cutoffHours: number;
+            depositRule: {
+                refundBeforeCutoff: boolean;
+                keepInsideCutoff: boolean;
+                keepOnNoShow: boolean;
+            };
+            deposit: {
+                fixedSen: number;
+                /** @description Bookings below this, after any Tier discount, pay none */
+                minBookingSen: number;
+            };
+            /** @description How long an unpaid Deposit holds the time */
+            holdMinutes: number;
         };
         PublicBranches: {
             branches: components["schemas"]["PublicBranch"][];

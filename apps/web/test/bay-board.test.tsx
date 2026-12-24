@@ -29,6 +29,8 @@ const booking = (from: string, to: string, plate: string, who: Who = LIM, status
   vehicle: { make: "Perodua", model: "Axia", plate } as Vehicle,
   customer: who,
   status,
+  services: [{ en: "Premium Car Wash" }],
+  totalSen: 6000 as number | null,
 });
 
 const job = (from: string, to: string, plate: string, bookedEnd: string | null, status = "in_progress") => ({
@@ -40,6 +42,8 @@ const job = (from: string, to: string, plate: string, bookedEnd: string | null, 
   customer: LIM,
   status,
   booking: bookedEnd ? { id: uuid(), end: at(bookedEnd) } : null,
+  services: [{ en: "Polish" }, { en: "Ceramic Coating" }],
+  totalSen: 150000 as number | null,
 });
 
 type Item = ReturnType<typeof booking> | ReturnType<typeof job>;
@@ -61,6 +65,12 @@ const board = (bays: ReturnType<typeof bay>[], hours: { opensAt: string; closesA
   queue: [],
 });
 const HOURS = { opensAt: "09:00", closesAt: "21:00" };
+// a Detailer's board: the server leaves the prices out
+const limited = (b: ReturnType<typeof board>) => ({
+  ...b,
+  view: "limited" as const,
+  bays: b.bays.map((x) => ({ ...x, items: x.items.map((i) => ({ ...i, totalSen: null })) })),
+});
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -266,12 +276,16 @@ describe("the Bay board", () => {
       expect(within(sheet).getByText("10:00–20:30")).toBeTruthy();
       expect(within(sheet).getByText("G2")).toBeTruthy();
       expect(within(sheet).getByText("Confirmed")).toBeTruthy();
+      expect(within(sheet).getByText("Premium Car Wash")).toBeTruthy();
+      expect(within(sheet).getByText("Price list total")).toBeTruthy();
+      expect(within(sheet).getByText("RM 60.00")).toBeTruthy();
     });
 
     it("shows a Detailer only the first name and no phone, as the server sent it", async () => {
       show({
-        ...board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { name: "Ahmad", phone: null })])]),
-        view: "limited",
+        ...limited(
+          board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { name: "Ahmad", phone: null })])]),
+        ),
         pickDay: false,
       });
       renderBoard();
@@ -281,6 +295,9 @@ describe("the Bay board", () => {
       expect(within(sheet).getByText("Ahmad")).toBeTruthy();
       expect(within(sheet).queryByText("Phone")).toBeNull();
       expect(within(sheet).queryByText(/\+60/)).toBeNull();
+      expect(within(sheet).getByText("Premium Car Wash")).toBeTruthy();
+      expect(within(sheet).queryByText("Price list total")).toBeNull();
+      expect(within(sheet).queryByText(/RM/)).toBeNull();
     });
 
     it("says where an overrunning Job was booked to end", async () => {
@@ -290,10 +307,12 @@ describe("the Bay board", () => {
       fireEvent.click(await screen.findByRole("button", { name: /WA 1234 B/ }));
       const sheet = await screen.findByRole("dialog", { name: /WA 1234 B/ });
       expect(within(sheet).getByText("Runs past 13:00, where its Booking ended")).toBeTruthy();
+      expect(within(sheet).getByText("Polish and Ceramic Coating")).toBeTruthy();
+      expect(within(sheet).getByText("RM 1,500.00")).toBeTruthy();
     });
 
     it("leaves the phone out of a limited view", async () => {
-      show({ ...board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", AHMAD)])]), view: "limited" });
+      show(limited(board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", AHMAD)])])));
       renderBoard();
 
       fireEvent.click(await screen.findByRole("button", { name: /WXY 8812/ }));

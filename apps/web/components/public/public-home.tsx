@@ -19,7 +19,14 @@ import { AlwaysDark } from "@/components/theme";
 import { shownSize, useEstimatePicks } from "@/lib/estimate-picks";
 import { formatPrice } from "@/lib/format";
 import { handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
-import type { ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
+import type {
+  ClockNow,
+  Loaded,
+  PublicBookingTerms,
+  PublicBranches,
+  PublicCatalogue,
+  PublicListings,
+} from "@/lib/public-site";
 
 // the page streams in after the browser has already looked for the linked section
 function useLandOnSection() {
@@ -49,8 +56,10 @@ export function PublicHome({
   branches,
   listings,
   clock,
+  terms,
 }: {
   clubOrigin: string;
+  terms?: Loaded<PublicBookingTerms> | undefined;
   catalogue: Loaded<PublicCatalogue>;
   branches: Loaded<PublicBranches>;
   listings: Loaded<PublicListings>;
@@ -128,6 +137,7 @@ export function PublicHome({
         />
       )}
       <HandoffDialog
+        terms={terms?.data}
         isOpen={dialogOpen}
         onClose={() => setDialogOpen(false)}
         href={handoffHref(

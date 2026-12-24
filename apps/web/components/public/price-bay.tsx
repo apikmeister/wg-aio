@@ -279,9 +279,13 @@ function LadderStep({
         chosen ? "border-accent bg-white/[0.07]" : "border-border hover:bg-white/[0.04]"
       }`}
     >
-      <h4 id={id} className="font-medium max-md:col-start-2 md:text-sm">
-        {name}
-      </h4>
+      {/* the trade name leads, the everyday one helps */}
+      <div className="max-md:col-start-2">
+        <h4 id={id} className="font-medium md:text-sm">
+          {name}
+        </h4>
+        <p className="text-xs text-muted">{t(`steps.${step.id}.friendly`)}</p>
+      </div>
       <p id={priceId} className="wg-display text-xl font-semibold tabular-nums md:mt-2 md:text-4xl">
         {formatPrice(amount, locale)}
       </p>

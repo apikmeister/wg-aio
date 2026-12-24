@@ -8,13 +8,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { useDropOff } from "@/components/bookings/drop-off";
 import { BottomBar, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
-import { HOME_KEY } from "@/lib/club";
+import { BOOKING_CALLS, bookingKey } from "@/lib/bookings";
+import { HOME_KEY, localName } from "@/lib/club";
 import type { Checkout, OnlineMethod } from "@/lib/club";
-import { formatRm } from "@/lib/format";
+import { formatRm, intlLocale } from "@/lib/format";
 import { clubJobKey } from "@/lib/jobs";
 
 const REDIRECT_MS = 2500;
@@ -111,7 +113,7 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
       <p className="text-sm text-muted">{t("demoNote")}</p>
 
       <section className="flex flex-col gap-4 rounded-[var(--radius)] border border-border bg-surface p-5">
-        {checkout.booking && <p className="text-sm text-muted">{t("forBooking", { code: checkout.booking.code })}</p>}
+        {checkout.booking && <BookingSummary id={checkout.booking.id} code={checkout.booking.code} />}
         {checkout.job && <p className="text-sm text-muted">{t("forJob", { code: checkout.job.code })}</p>}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col">
@@ -170,6 +172,49 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
         </Button>
       </BottomBar>
     </>
+  );
+}
+
+// what the Deposit is for, so nobody pays without seeing the car, place and time
+function BookingSummary({ id, code }: { id: string; code: string }) {
+  const t = useTranslations("club.pay");
+  const tBooking = useTranslations("club.booking");
+  const locale = useLocale();
+  const dropOff = useDropOff();
+  const detail = useQuery({ queryKey: bookingKey("club", id), queryFn: () => BOOKING_CALLS.club.detail(id) });
+  if (!detail.data) {
+    return detail.isPending ? (
+      <Skeleton className="h-24 w-full rounded-[var(--radius)]" />
+    ) : (
+      <p className="text-sm text-muted">{t("forBooking", { code })}</p>
+    );
+  }
+  const b = detail.data;
+  const car = [[b.vehicle.make, b.vehicle.model].filter(Boolean).join(" "), b.vehicle.plate]
+    .filter(Boolean)
+    .join(" · ");
+  const rows = [
+    [tBooking("vehicle"), car],
+    [tBooking("branch"), localName(b.branch.name, locale)],
+    [t("when"), dropOff(b.start, b.readyAt, "dateTime")],
+    [
+      tBooking("services"),
+      new Intl.ListFormat(intlLocale(locale)).format(b.lines.map((l) => localName(l.name, locale))),
+    ],
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted">{t("forBooking", { code })}</p>
+      <dl className="flex flex-col gap-1.5 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid grid-cols-[5.5rem_1fr] gap-2">
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-semibold text-pretty">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">{t("rest")}</p>
+    </div>
   );
 }
 

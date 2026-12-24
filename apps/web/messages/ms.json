@@ -347,7 +347,7 @@
     },
     "booking": {
       "title": "Tempahan Baharu",
-      "lead": "WG mengira setiap harga untuk kereta anda. Bil akhir disahkan semasa daftar masuk.",
+      "lead": "WG mengira setiap harga untuk kereta anda. Harga akhir dipersetujui dengan anda semasa daftar masuk, sebelum kerja bermula.",
       "vehicle": "Kereta",
       "branch": "Cawangan",
       "appointment": "Temu janji digalakkan",
@@ -365,14 +365,14 @@
       "later": "Hari kemudian",
       "total": "Jumlah",
       "servicesTotal": "Servis",
-      "tierDiscount": "Diskaun Tahap",
+      "tierDiscount": "Diskaun Tahap ({pct})",
       "estimated": "Anggaran jumlah",
       "deposit": "Deposit dibayar sekarang",
       "noDeposit": "Tiada Deposit diperlukan",
-      "atCheckIn": "Disahkan semasa daftar masuk.",
+      "atCheckIn": "Harga akhir dipersetujui dengan anda semasa daftar masuk, sebelum kerja bermula.",
       "hold": "Kami simpan masa ini selama {minutes} minit sementara anda membayar Deposit.",
       "vouchersHeld": "{count, plural, other {Anda ada # Baucar ({values}) untuk digunakan di kaunter}}",
-      "terms": "Saya menerima Terma Tempahan (versi {version})",
+      "terms": "Saya menerima Terma Tempahan",
       "termsAccepted": "Anda telah menerima Terma Tempahan semasa.",
       "pay": "Bayar Deposit {amount}",
       "confirm": "Sahkan Tempahan",
@@ -403,7 +403,9 @@
         "film": "Filem",
         "other": "Lain-lain"
       },
-      "changePart": "Tukar {part}"
+      "changePart": "Tukar {part}",
+      "payNow": "Anggaran jumlah {total} · bayar {deposit} sekarang",
+      "totalOnly": "Anggaran jumlah {total} · tiada bayaran sekarang"
     },
     "pay": {
       "deposit": "Bayar Deposit",
@@ -436,7 +438,9 @@
       "paidJobBody": "Kereta anda sedang menunggu. Membawa anda kembali ke Kerja anda…",
       "backToJob": "Kembali ke Kerja anda",
       "failedJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
-      "expiredJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula."
+      "expiredJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
+      "when": "Bila",
+      "rest": "Bakinya dibayar semasa anda mengambil kereta."
     },
     "quotations": {
       "title": "Sebut Harga",
@@ -514,7 +518,7 @@
       "tryDay": "Cuba {day}",
       "dropOff": "Hantar {start}. Siap sekitar {ready}.",
       "hold": "Kami simpan Petak Filem selama {minutes} minit sementara anda membayar Deposit.",
-      "terms": "Saya menerima Terma Tempahan (versi {version})",
+      "terms": "Saya menerima Terma Tempahan",
       "termsAccepted": "Anda telah menerima Terma Tempahan semasa.",
       "pay": "Bayar Deposit {amount}",
       "confirm": "Terima Sebut Harga",
@@ -808,7 +812,9 @@
       "phone": "Telefon",
       "vehicle": "Kenderaan",
       "plate": "Nombor plat",
-      "detailer": "Detailer"
+      "detailer": "Detailer",
+      "services": "Servis",
+      "total": "Jumlah senarai harga"
     },
     "now": "Sekarang {time}",
     "keyboardHint": "Gunakan kekunci anak panah untuk bergerak antara Bay serta Tempahan dan Kerjanya. Tekan Enter untuk membukanya.",
@@ -881,7 +887,9 @@
     "nextFree": "Masa ini masih kosong:",
     "notOffered": "Masa itu tidak ditawarkan lagi. Pilih masa lain.",
     "gone": "Masa yang anda pilih tidak lagi kosong. Pilih masa lain.",
-    "dropOff": "Hantar {start} · Siap sekitar {ready}"
+    "dropOff": "Hantar {start} · Siap sekitar {ready}",
+    "readyOn": "siap {day}",
+    "overnight": "Masa dengan “siap” dan hari di bawahnya bermakna kereta anda kekal bersama kami hingga masa itu."
   },
   "bookingDetail": {
     "pageTitle": "Tempahan",
@@ -973,7 +981,7 @@
   },
   "staffBooking": {
     "title": "Tempahan Baharu",
-    "lead": "Buat tempahan untuk Pelanggan di kaunter atau melalui telefon. Pelayan menetapkan harga setiap Servis, dan Pelanggan menerima Terma Tempahan semasa daftar masuk.",
+    "lead": "Buat tempahan untuk Pelanggan di kaunter atau melalui telefon. Harga diambil dari senarai harga, dan Pelanggan menerima Terma Tempahan semasa daftar masuk.",
     "loading": "Memuatkan",
     "refused": "Anda tiada akses kepada ini",
     "noBranch": "Belum ada Cawangan untuk ditempah",
@@ -1718,7 +1726,7 @@
     "failures": {
       "too-short": "Itu terlalu pendek.",
       "common": "Itu antara kata laluan yang paling biasa.",
-      "other": "Pelayan tidak menerima kata laluan itu."
+      "other": "Kata laluan itu tidak dapat ditetapkan. Cuba yang lain."
     }
   },
   "bill": {
@@ -1931,7 +1939,7 @@
   "showroom": {
     "sell": {
       "title": "Rekod jualan",
-      "lead": "Pilih kereta, cari pembeli dengan nombor telefon, kemudian terima bayaran. Pelayan yang mengira harga jualan.",
+      "lead": "Pilih kereta, cari pembeli dengan nombor telefon, kemudian terima bayaran. Jumlahnya dikira untuk anda.",
       "car": "Kereta",
       "buyer": "Pembeli",
       "phone": "Telefon pembeli",
@@ -1980,7 +1988,7 @@
       "noCars": "Tiada kereta untuk dijual sekarang. Letakkan satu di halaman <link>Senarai kereta</link>.",
       "split": "Bahagikan bayaran",
       "removePayment": "Buang bayaran {n}",
-      "mustAddUp": "Jumlah semua bayaran mesti sama tepat dengan jumlah bersih. Pelayan akan menyemaknya.",
+      "mustAddUp": "Jumlah semua bayaran mesti sama tepat dengan jumlah bersih.",
       "inDebt": "Dalam Hutang Mata",
       "spendable": "{count} Mata boleh dibelanjakan",
       "carsBought": "Pernah membeli di sini: {cars}",
@@ -2297,9 +2305,9 @@
       "not-found": "Sesi itu sudah tamat."
     },
     "baselineTitle": "Asas keselamatan",
-    "baselineLead": "Peraturan yang dikuatkuasakan pelayan pada setiap log masuk, seperti yang dilaporkannya.",
+    "baselineLead": "Peraturan yang dipatuhi setiap log masuk.",
     "baseline": {
-      "password": "Kata laluan sekurang-kurangnya {length} aksara, di-hash dengan argon2id.",
+      "password": "Kata laluan sekurang-kurangnya {length} aksara dan disimpan dalam bentuk yang dikodkan, bukan seperti yang ditaip.",
       "lockout": "Log masuk dikunci selama {minutes} minit selepas {attempts} kata laluan salah untuk satu nama log masuk, atau {addressAttempts} dari satu alamat rangkaian.",
       "otp": "Kod log masuk ialah {digits} digit, sah selama {minutes} minit dan membenarkan {attempts} cubaan.",
       "club": "Sesi WG Club kekal {days} hari dari lawatan terakhir.",
@@ -2429,20 +2437,24 @@
       "addAny": "Tambah mana-mana",
       "steps": {
         "wash": {
-          "name": "Bersih",
-          "ticks": ["Cucian tangan", "Rim dan tayar", "Vakum dalaman"]
+          "name": "Cucian Kereta Premium",
+          "ticks": ["Cucian tangan", "Rim dan tayar", "Vakum dalaman"],
+          "friendly": "Bersih"
         },
         "seal": {
-          "name": "Bersih + manik air",
-          "ticks": ["Bersih, dengan Hydro Sealant", "Melindungi berminggu-minggu"]
+          "name": "Cucian + Hydro Sealant",
+          "ticks": ["Cucian, dengan Hydro Sealant", "Melindungi berminggu-minggu"],
+          "friendly": "Bersih + manik air"
         },
         "polish": {
-          "name": "Kilat semula",
-          "ticks": ["Calar halus digilap keluar"]
+          "name": "Polish",
+          "ticks": ["Calar halus digilap keluar"],
+          "friendly": "Kilat semula"
         },
         "ceramic": {
-          "name": "Kilat tahan lama",
-          "ticks": ["Kilat semula, dengan seramik", "Perlindungan paling lama kami"]
+          "name": "Salutan Seramik",
+          "ticks": ["Polish, dengan Salutan Seramik", "Perlindungan paling lama kami"],
+          "friendly": "Kilat tahan lama"
         }
       },
       "shine": "Kilat {level} daripada 4",
@@ -2483,7 +2495,7 @@
     "tray": {
       "label": "Anggaran",
       "count": "Anggaran · {count} pilihan",
-      "confirmed": "Disahkan semasa daftar masuk",
+      "confirmed": "Harga akhir dipersetujui semasa kami memeriksa kereta anda, sebelum kami mula",
       "book": "Tempah dalam WG Club",
       "size": "Saiz: <plate>{size}</plate>",
       "sizeNotPicked": "Saiz: belum dipilih · harga dipaparkan untuk {size}",
@@ -2502,7 +2514,9 @@
       "quotationPriced": "Cawangan meletak harga untuk kereta anda daripada gambar anda, atau meminta untuk melihatnya dahulu.",
       "estimate": "Anggaran {total}",
       "continue": "Teruskan ke WG Club",
-      "notNow": "Bukan sekarang"
+      "notNow": "Bukan sekarang",
+      "deposit": "Tempahan {min} ke atas memerlukan Deposit {amount}.",
+      "depositAll": "Tempahan memerlukan Deposit {amount}."
     },
     "branches": {
       "title": "Cawangan",
@@ -2579,7 +2593,8 @@
       "emptyTitle": "Belum ada Terma Tempahan diterbitkan",
       "emptyBody": "Tanya mana-mana cawangan di WhatsApp tentang Deposit dan menukar Tempahan.",
       "seePrices": "Lihat harga",
-      "book": "Tempah dalam WG Club"
+      "book": "Tempah dalam WG Club",
+      "inFull": "Terma Tempahan sepenuhnya"
     },
     "credits": {
       "title": "Kredit foto",
@@ -3220,5 +3235,25 @@
       "refunds": "Bayaran balik untuk bayaran {method} sebanyak {amount} pada {time}",
       "refundsElsewhere": "Bayaran balik untuk bayaran dari hari lain"
     }
+  },
+  "deposit": {
+    "amountTitle": "Berapa",
+    "amount": "Deposit {amount} menahan masa anda untuk Tempahan {min} ke atas. Bakinya dibayar semasa anda mengambil kereta.",
+    "amountAll": "Setiap Tempahan memerlukan Deposit {amount}. Bakinya dibayar semasa anda mengambil kereta.",
+    "none": "Tempahan tidak memerlukan Deposit. Anda bayar semasa mengambil kereta.",
+    "payTitle": "Membayarnya",
+    "pay": "Bayar dalam talian dalam masa {minutes} minit selepas menempah, atau masa itu dilepaskan.",
+    "changeTitle": "Membatalkan atau menukar",
+    "refundBefore": "Batalkan atau tukar sekurang-kurangnya {hours} jam sebelum dan Deposit dipulangkan.",
+    "noRefund": "Deposit tidak dipulangkan jika anda membatalkan.",
+    "keepInside": "Selepas itu, ia tidak dipulangkan.",
+    "refundInside": "Selepas itu, ia masih dipulangkan.",
+    "noShowTitle": "Jika anda tidak datang",
+    "keepNoShow": "Deposit tidak dipulangkan.",
+    "refundNoShow": "Deposit dipulangkan.",
+    "inFull": "Terma Tempahan sepenuhnya",
+    "read": "Baca Terma Tempahan",
+    "sheetTitle": "Terma Tempahan",
+    "close": "Tutup"
   }
 }

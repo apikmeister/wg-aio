@@ -24,6 +24,8 @@ type Item = {
   customer: { name: string; phone: string | null };
   booking?: { id: string; end: string } | null;
   canCheckIn?: boolean;
+  services: { en: string }[];
+  totalSen: number | null;
 };
 type Board = {
   view: "full" | "limited";
@@ -124,6 +126,19 @@ describe("GET /api/admin/board", () => {
       expect(i.customer.phone).toMatch(/^\+60 11-•••• \d{4}$/);
     }
     expect(JSON.stringify(body)).not.toMatch(/\+60110000/);
+
+    // what each car is in for, priced from its Booking's lines
+    const w1 = body.bays.find((b) => b.code === "W1")!.items;
+    expect(
+      w1.filter((i) => car(i) !== "Honda City").map((i) => [car(i), i.services.map((s) => s.en), i.totalSen]),
+    ).toEqual([
+      ["Perodua Myvi", ["Premium Car Wash"], 2300],
+      ["Proton X50", ["Premium Car Wash"], 3000],
+    ]);
+    for (const i of items) {
+      expect(i.services.length).toBeGreaterThan(0);
+      expect(i.totalSen).toBeGreaterThan(0);
+    }
   });
 
   it("shows a past day's work once, as Jobs, with Farah's coating as a collected Job", async () => {
@@ -133,6 +148,10 @@ describe("GET /api/admin/board", () => {
     expect(items.filter((i) => i.customer.name === "Farah Aziz").map((i) => [i.kind, i.status])).toEqual([
       ["job", "collected"],
     ]);
+    // a Job shows its Agreed Work rather than what was booked
+    const farah = items.find((i) => i.customer.name === "Farah Aziz")!;
+    expect(farah.services.length).toBeGreaterThan(0);
+    expect(farah.totalSen).toBeGreaterThan(0);
     expect(items.filter((i) => i.kind === "booking" && i.status !== "no_show")).toEqual([]);
   });
 
@@ -269,6 +288,8 @@ describe("GET /api/admin/board", () => {
     for (const i of items) {
       expect(i.customer.phone).toBeNull();
       expect(i.customer.name).toMatch(/^\S+$/);
+      expect(i.services.length).toBeGreaterThan(0);
+      expect(i.totalSen).toBeNull();
     }
     expect(JSON.stringify(items)).not.toMatch(/\+60|•/);
   });
