@@ -79,7 +79,7 @@ function Member({
       </div>
 
       <Section title={t("details")}>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-0.5 text-sm max-sm:[&>dd]:mb-2.5 sm:gap-y-3 sm:grid-cols-[max-content_1fr]">
           {member.email && (
             <>
               <dt className="text-muted">{t("email")}</dt>

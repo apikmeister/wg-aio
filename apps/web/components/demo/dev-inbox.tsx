@@ -60,6 +60,7 @@ export function DevInbox() {
             {t("filterChannel")}
           </span>
           <ToggleButtonGroup
+            isDetached
             aria-labelledby="inbox-channel"
             selectionMode="single"
             disallowEmptySelection
@@ -68,7 +69,7 @@ export function DevInbox() {
               const [picked] = keys;
               if (picked === ALL || CHANNELS.includes(picked as Channel)) setChannel(picked as Channel);
             }}
-            className="flex-wrap"
+            className="flex-wrap justify-start gap-2"
           >
             <ToggleButton id={ALL}>{t("allChannels")}</ToggleButton>
             {CHANNELS.map((c) => (

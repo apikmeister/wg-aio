@@ -32,13 +32,18 @@ export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
       href: l.href,
       "aria-current": active ? ("page" as const) : undefined,
       className:
-        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-2 text-sm text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground",
+        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-2 text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground",
     };
     const text = (
       <>
         {t(l.label)}{" "}
         {count && count.count > 0 && (
-          <Chip size="sm" variant="soft" color="warning" className="shrink-0 tabular-nums">
+          <Chip
+            size="sm"
+            variant="soft"
+            color="warning"
+            className={`shrink-0 tabular-nums ${active ? "bg-accent-foreground text-accent" : ""}`}
+          >
             <span aria-hidden="true">{waitingText(count, locale)}</span>
             <span className="sr-only">{t("waiting", { count: waitingText(count, locale) })}</span>
           </Chip>
@@ -77,7 +82,7 @@ export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
               <li key={l.href}>
                 <a
                   href={`${rootOrigin}${l.href}`}
-                  className="block rounded-[calc(var(--radius)*0.75)] px-3 py-1.5 text-sm text-muted hover:bg-default hover:text-foreground"
+                  className="block rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-1.5 text-muted hover:bg-default hover:text-foreground"
                 >
                   {t(l.label)}
                 </a>

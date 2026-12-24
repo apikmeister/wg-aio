@@ -239,7 +239,10 @@ function VisitRow({
         {visit.readOnly ? (
           <span className="font-semibold">{title}</span>
         ) : (
-          <Link href={href} className="font-semibold underline-offset-4 hover:underline">
+          <Link
+            href={href}
+            className="inline-flex items-center font-semibold underline-offset-4 hover:underline pointer-coarse:min-h-11"
+          >
             {title}
           </Link>
         )}

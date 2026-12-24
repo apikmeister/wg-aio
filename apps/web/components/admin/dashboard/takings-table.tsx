@@ -13,7 +13,7 @@ export function TakingsTable({ label, takings }: { label: string; takings: Takin
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label={label} className="min-w-[26rem]">
+        <Table.Content aria-label={label} className="wg-figures sm:min-w-[26rem]">
           <Table.Header>
             <Table.Column isRowHeader>{t("method")}</Table.Column>
             <Table.Column className="text-end">{t("taken")}</Table.Column>
@@ -25,10 +25,18 @@ export function TakingsTable({ label, takings }: { label: string; takings: Takin
             {takings.map((row) => (
               <Table.Row key={row.method} id={row.method}>
                 <Table.Cell className="whitespace-nowrap">{tMethod(row.method)}</Table.Cell>
-                <Table.Cell className={`${NUM_CELL} font-semibold`}>{formatRm(row.sen, locale)}</Table.Cell>
-                <Table.Cell className={NUM_CELL}>{formatRmOrDash(row.refundedSen, locale)}</Table.Cell>
-                <Table.Cell className={NUM_CELL}>{formatRmOrDash(row.voidedSen, locale)}</Table.Cell>
-                <Table.Cell className={NUM_CELL}>{formatRmOrDash(row.replacementSen, locale)}</Table.Cell>
+                <Table.Cell data-label={t("taken")} className={`${NUM_CELL} font-semibold`}>
+                  {formatRm(row.sen, locale)}
+                </Table.Cell>
+                <Table.Cell data-label={t("refunded")} className={NUM_CELL}>
+                  {formatRmOrDash(row.refundedSen, locale)}
+                </Table.Cell>
+                <Table.Cell data-label={t("voided")} className={NUM_CELL}>
+                  {formatRmOrDash(row.voidedSen, locale)}
+                </Table.Cell>
+                <Table.Cell data-label={t("replaced")} className={NUM_CELL}>
+                  {formatRmOrDash(row.replacementSen, locale)}
+                </Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>

@@ -116,7 +116,7 @@ function HoursForm({ view }: { view: View }) {
     <form aria-label={t("areas.branchHours.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <HeldWhile saving={save.isPending}>
         {choice.picker}
-        <ScrollTable label={t("branchHours.table", { branch: named(choice.branch) })}>
+        <ScrollTable stack label={t("branchHours.table", { branch: named(choice.branch) })}>
           <thead>
             <tr>
               <th scope="col" className={th}>
@@ -139,11 +139,11 @@ function HoursForm({ view }: { view: View }) {
               const d = days[i]!;
               const day = dayName(weekday);
               return (
-                <tr key={weekday}>
+                <tr key={weekday} className="grid-cols-2 items-center">
                   <th scope="row" className={`${td} text-left font-medium`}>
                     {day}
                   </th>
-                  <td className={td}>
+                  <td className={`${td} max-sm:justify-self-end`}>
                     <TickBox
                       label={t("branchHours.openOn", { day })}
                       isSelected={d.open}
@@ -152,7 +152,7 @@ function HoursForm({ view }: { view: View }) {
                   </td>
                   {d.open ? (
                     <>
-                      <td className={td}>
+                      <td data-label={t("branchHours.opens")} className={td}>
                         <CellField
                           label={t("branchHours.opensOn", { day })}
                           value={d.opensAt}
@@ -161,7 +161,7 @@ function HoursForm({ view }: { view: View }) {
                           type="time"
                         />
                       </td>
-                      <td className={td}>
+                      <td data-label={t("branchHours.closes")} className={td}>
                         <CellField
                           label={t("branchHours.closesOn", { day })}
                           value={d.closesAt}
@@ -172,7 +172,7 @@ function HoursForm({ view }: { view: View }) {
                       </td>
                     </>
                   ) : (
-                    <td colSpan={2} className={`${td} text-muted`}>
+                    <td colSpan={2} className={`${td} col-span-2 text-muted`}>
                       {t("branchHours.closed")}
                     </td>
                   )}

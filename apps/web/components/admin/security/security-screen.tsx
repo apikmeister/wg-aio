@@ -8,6 +8,7 @@ import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
+import { deviceName } from "@/lib/device-name";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -188,7 +189,9 @@ function SessionRow({
             </Chip>
           )}
         </div>
-        <p className="text-sm break-all">{`${who} · ${s.device ?? t("unknownDevice")}`}</p>
+        <p className="text-sm break-words">
+          {`${who} · ${deviceName(s.device, (browser, os) => t("device", { browser, os })) ?? t("unknownDevice")}`}
+        </p>
         <p className="text-xs text-muted tabular-nums">
           {t("times", { signedIn: formatMyt(s.createdAt, locale), lastSeen: formatMyt(s.lastSeenAt, locale) })}
         </p>

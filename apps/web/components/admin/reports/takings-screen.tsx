@@ -112,7 +112,7 @@ function Day({ takings }: { takings: Takings }) {
               ],
             }))}
             total={[t("total"), ...figures(totals)]}
-            minWidth="min-w-[32rem]"
+            minWidth="sm:min-w-[32rem]"
           />
           <Block title={t("payments")}>
             <ul aria-label={t("payments")} className="flex flex-col gap-2">

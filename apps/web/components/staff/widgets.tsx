@@ -34,7 +34,7 @@ export function Choice<V extends string>({
       className="flex flex-col gap-2"
     >
       <Label>{label}</Label>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0">
         {options.map((o) => (
           <Radio key={o.value} value={o.value}>
             <Radio.Content>

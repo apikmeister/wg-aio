@@ -49,39 +49,37 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
   const open = !refused && (today.data !== undefined || today.isError);
 
   return (
-    <div className="wg-plain-accent-text contents">
-      <ListPage wide>
-        {open ? (
-          <ListHeader
-            oneLine
-            title={t.rich("todayAt", { ...marker, branch: branchName(branch, locale) })}
-            lead={today.data && !today.isPlaceholderData ? formatFullDay(today.data.date, locale) : null}
-            link={{
-              href: "/jobs",
-              label: (
-                <>
-                  {t("allJobs")}
-                  <ArrowUpRight />
-                </>
-              ),
-            }}
-          />
-        ) : (
-          <ListHeader title={t("todayTitle")} />
-        )}
-        {open && <BranchPicker choice={choice} href={(id) => `/today?branch=${id}`} />}
-        {!today.data || refused ? (
-          <QueryState query={today} rows={3} />
-        ) : today.isPlaceholderData ? (
-          <PageSkeleton label={tStates("loading")} rows={3} />
-        ) : (
-          <>
-            <Figures counts={today.data.counts} />
-            <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
-          </>
-        )}
-      </ListPage>
-    </div>
+    <ListPage wide>
+      {open ? (
+        <ListHeader
+          oneLine
+          title={t.rich("todayAt", { ...marker, branch: branchName(branch, locale) })}
+          lead={today.data && !today.isPlaceholderData ? formatFullDay(today.data.date, locale) : null}
+          link={{
+            href: "/jobs",
+            label: (
+              <>
+                {t("allJobs")}
+                <ArrowUpRight />
+              </>
+            ),
+          }}
+        />
+      ) : (
+        <ListHeader title={t("todayTitle")} />
+      )}
+      {open && <BranchPicker choice={choice} href={(id) => `/today?branch=${id}`} />}
+      {!today.data || refused ? (
+        <QueryState query={today} rows={3} />
+      ) : today.isPlaceholderData ? (
+        <PageSkeleton label={tStates("loading")} rows={3} />
+      ) : (
+        <>
+          <Figures counts={today.data.counts} />
+          <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
+        </>
+      )}
+    </ListPage>
   );
 }
 

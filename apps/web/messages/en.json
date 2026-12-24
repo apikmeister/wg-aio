@@ -2286,6 +2286,7 @@
     "noSessions": "No one is signed in here",
     "thisSession": "This session",
     "unknownDevice": "Unknown device",
+    "device": "{browser} on {os}",
     "times": "Signed in {signedIn} · Last active {lastSeen}",
     "revoke": "Revoke",
     "revokeFor": "Revoke {name}'s session",

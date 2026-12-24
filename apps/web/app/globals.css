@@ -20,6 +20,8 @@
   --separator: #eceef2;
   --accent: #ffc800;
   --accent-foreground: #16181d;
+  /* yellow text is too faint on white */
+  --accent-soft-foreground: #16181d;
   --focus: #16181d;
   --field-background: #ffffff;
   --field-foreground: #16181d;
@@ -99,24 +101,29 @@ input::placeholder {
   color: var(--muted);
 }
 
-/* soft yellow chips and buttons in the normal text colour, since yellow text is too faint on white */
-@utility wg-plain-accent-text {
-  --accent-soft-foreground: var(--foreground);
-}
-
 /* headings and big numbers run expanded, body text stays normal width */
 .wg-display {
   font-stretch: 118%;
   letter-spacing: -0.01em;
 }
 
-/* sticky bars at the foot of the Member App sit above the Demo Panel's button */
+/* bars at the foot of the page sit above the Demo Panel's button, or under it on a phone, where it's only a clock */
 .wg-bottom-bar {
   bottom: 0;
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
-html[data-demo] .wg-bottom-bar {
-  bottom: 3.5rem;
+@media (width >= 48rem) {
+  html[data-demo] .wg-bottom-bar {
+    bottom: 3.5rem;
+  }
+}
+@media (width < 48rem) {
+  body:has(nav.wg-bottom-bar) .wg-demo-panel {
+    bottom: 4.5rem;
+  }
+  body:has(div.wg-bottom-bar) .wg-demo-panel {
+    bottom: 9.75rem;
+  }
 }
 
 /* the public site's estimate tray floats over the foot of the page, so the page leaves room under the footer */
@@ -126,7 +133,7 @@ body:has(.wg-estimate-tray) {
 html[data-demo] body:has(.wg-estimate-tray) {
   padding-bottom: calc(var(--wg-tray, 8rem) + 3.5rem);
 }
-/* the tray keeps the foot of the screen with the Demo Panel's button above it, only a clock on a phone */
+/* the tray keeps the foot of the screen with the Demo Panel's button above it */
 html[data-demo] .wg-estimate-tray {
   bottom: 0;
 }
@@ -134,7 +141,7 @@ body:has(.wg-estimate-tray) .wg-demo-panel {
   bottom: calc(var(--wg-tray, 8rem) + 0.75rem);
 }
 @media (width < 48rem) {
-  body:has(#prices) .wg-demo-button {
+  .wg-demo-button {
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
@@ -156,7 +163,11 @@ body:has(.wg-estimate-tray) .wg-demo-panel {
   color: #16181d;
 }
 
-/* HeroUI draws unselected checkboxes and radios without an edge */
+/* HeroUI draws fields, and unselected checkboxes and radios, without an edge */
+.wg-light,
+.wg-dark {
+  --field-border-width: 1px;
+}
 :is(.wg-light, .wg-dark) :is(.checkbox__control, .radio__control) {
   border-width: 1.5px;
   border-color: var(--field-border);
@@ -164,6 +175,148 @@ body:has(.wg-estimate-tray) .wg-demo-panel {
 :is(.wg-light, .wg-dark)
   :is(.checkbox[data-selected="true"] .checkbox__control, .radio[data-selected="true"] .radio__control) {
   border-color: var(--accent);
+}
+
+/* the group's own gap spaces the options, not HeroUI's margin on top of it */
+.radio-group [data-slot="radio"],
+.checkbox-group [data-slot="checkbox"] {
+  margin-top: 0;
+}
+
+/* only an option's content takes a tap, so stretch it over the whole card */
+.wg-choice {
+  position: relative;
+}
+.wg-choice :is(.radio__content, .checkbox__content) {
+  position: static;
+  min-height: 0;
+}
+.wg-choice :is(.radio__content, .checkbox__content)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* a fingertip needs 44px */
+@layer components {
+  @media (pointer: coarse) {
+    .button,
+    .toggle-button,
+    .radio__content,
+    .checkbox__content,
+    .disclosure__trigger,
+    .search-field__group {
+      min-height: 2.75rem;
+    }
+    .button--icon-only {
+      min-width: 2.75rem;
+    }
+    .close-button::after {
+      content: "";
+      position: absolute;
+      inset: -0.625rem;
+    }
+  }
+}
+
+:is(.surf-admin, .surf-member) :is(.card, .alert) {
+  border-radius: var(--radius);
+}
+
+/* the picked one of a row of buttons is solid yellow, whether it's a button or a link */
+.toggle-button {
+  --toggle-button-bg-selected: var(--accent);
+  --toggle-button-bg-selected-hover: var(--accent-hover);
+  --toggle-button-bg-selected-pressed: var(--accent-hover);
+  --toggle-button-fg-selected: var(--accent-foreground);
+}
+
+/* on a phone a settings table becomes one block per row, each cell under its own heading */
+@media (width < 40rem) {
+  .surf-admin :is(.table__cell, .table__column) {
+    padding-inline: 0.5rem;
+  }
+  .wg-stack {
+    display: block;
+    min-width: 0;
+  }
+  .wg-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wg-stack tbody {
+    display: block;
+  }
+  .wg-stack tr {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--separator);
+  }
+  .wg-stack :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+  .wg-stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
+
+/* a wide table of money does the same: its name and main figure, then the rest in a line */
+@media (width < 40rem) {
+  .wg-figures {
+    display: block;
+  }
+  .wg-figures thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wg-figures tbody {
+    display: block;
+  }
+  .wg-figures tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--separator);
+  }
+  .surf-admin .wg-figures tbody tr > * {
+    border: 0;
+    padding: 0;
+    text-align: start;
+    white-space: normal;
+  }
+  .wg-figures tbody tr > :first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .wg-figures tbody tr > :first-child:nth-last-child(5) {
+    grid-column: span 2;
+    align-self: center;
+  }
+  .wg-figures [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+}
+
+/* HeroUI's red is too light to read as text */
+.wg-light :is(.text-danger, .field-error) {
+  color: var(--danger-soft-foreground);
 }
 
 /* chart series, one per Branch, stepped separately for each mode */

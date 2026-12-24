@@ -30,19 +30,18 @@ import { useVehicleLabel } from "@/lib/labels";
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
 const BAY_COL_PX = 88;
-const SLOT_PX = 40;
 
 const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
 
 const ITEM_STYLE: Record<BoardItem["status"], string> = {
-  tentative: "border-dashed border-border bg-surface text-foreground",
-  confirmed: "border-border bg-surface-secondary text-foreground",
+  tentative: "border-dashed border-field-border bg-surface text-foreground",
+  confirmed: "border-field-border bg-surface-secondary text-foreground",
   no_show: "border-danger/40 bg-danger-soft text-danger-soft-foreground",
-  checked_in: "border-border bg-default text-default-foreground",
+  checked_in: "border-foreground bg-default text-default-foreground",
   in_progress: "border-transparent bg-accent text-accent-foreground",
   qc: "border-transparent bg-warning-soft text-warning-soft-foreground",
   ready: "border-transparent bg-success-soft text-success-soft-foreground",
-  collected: "border-border bg-surface-tertiary text-muted",
+  collected: "border-transparent bg-surface-tertiary text-muted",
 };
 
 const WORDED = ["checked_in", "qc", "ready", "collected", "no_show"] as const;
@@ -185,8 +184,9 @@ function Timeline({ board }: { board: Board }) {
           {...(keys ? { "aria-describedby": hintId } : {})}
           aria-rowcount={board.bays.length}
           onKeyDown={onKeyDown}
-          className="relative"
-          style={{ minWidth: BAY_COL_PX + slots * SLOT_PX }}
+          // wide enough on a phone for a plate in a half-hour Booking
+          className="relative [--slot:3.5rem] md:[--slot:2.5rem]"
+          style={{ minWidth: `calc(${BAY_COL_PX}px + ${slots} * var(--slot))` }}
         >
           <div aria-hidden className="flex border-b border-separator text-[11px] text-muted">
             <div className="sticky left-0 z-20 shrink-0 bg-surface" style={{ width: BAY_COL_PX }} />
@@ -467,7 +467,7 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
       className={`relative flex h-full w-full flex-col overflow-hidden rounded-[calc(var(--radius)*0.66)] border py-1 text-left ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       {narrow ? (
-        <span className="wg-display text-xs leading-tight font-semibold break-words">{short}</span>
+        <span className="text-xs leading-tight font-semibold break-words">{short}</span>
       ) : (
         <>
           <span className="wg-display truncate text-xs font-semibold">

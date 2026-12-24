@@ -143,7 +143,7 @@ function PointsCard({ home }: { home: ClubHome }) {
         <h2 id={id} className="text-sm font-semibold text-muted">
           {t("points")}
         </h2>
-        <Link href="/tier" className="shrink-0">
+        <Link href="/tier" className="-my-2.5 shrink-0 py-2.5">
           <Chip size="sm" color="accent">
             {tTiers(home.tier)}
           </Chip>

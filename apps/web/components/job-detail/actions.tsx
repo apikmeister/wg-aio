@@ -98,7 +98,7 @@ function AssignDetailer({ job }: { job: StaffJob }) {
           aria-label={t("detailer")}
           value={picked ?? job.detailer?.id ?? null}
           onChange={setPicked}
-          className="flex flex-wrap gap-x-5 gap-y-2"
+          className="flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-0"
         >
           {job.detailers.map((d) => (
             <RadioOption key={d.id} value={d.id}>

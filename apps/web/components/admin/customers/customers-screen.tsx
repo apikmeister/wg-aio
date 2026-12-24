@@ -65,7 +65,7 @@ export function SearchForm({
     <form role="search" onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <TextField value={value} onChange={setValue} className="min-w-0 flex-1">
         <Label>{label}</Label>
-        <Input type="search" variant="secondary" autoComplete="off" />
+        <Input type="search" autoComplete="off" />
       </TextField>
       <Button type="submit" variant="primary" isDisabled={value.trim().length < SEARCH_MIN}>
         {t("search")}
@@ -103,7 +103,7 @@ export function MergedInto({
   return t.rich(message, {
     name: to.name,
     link: (chunks) => (
-      <Link href={`/customers/${to.id}`} className="font-semibold text-foreground underline">
+      <Link href={`/customers/${to.id}`} className="relative z-10 font-semibold text-foreground underline">
         {chunks}
       </Link>
     ),
@@ -113,9 +113,12 @@ export function MergedInto({
 export function FoundRow({ customer: c, action }: { customer: FoundCustomer; action?: ReactNode }) {
   const tTier = useTranslations("club.tiers");
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
+    <div className="relative flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/customers/${c.id}`} className="wg-display text-lg font-bold break-words hover:underline">
+        <Link
+          href={`/customers/${c.id}`}
+          className={`wg-display text-lg font-bold break-words hover:underline ${action ? "" : "after:absolute after:inset-0"}`}
+        >
           {c.name}
         </Link>
         <Chip size="sm" variant="soft">

@@ -40,10 +40,13 @@ export function StaffList() {
           {staff.data.staff.map((m) => (
             <li
               key={m.id}
-              className="flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-4"
+              className="relative flex min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-4"
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <Link href={`/staff/${m.id}`} className="truncate font-semibold hover:underline">
+                <Link
+                  href={`/staff/${m.id}`}
+                  className="truncate font-semibold after:absolute after:inset-0 hover:underline"
+                >
                   {m.displayName}
                 </Link>
                 <span className="text-sm text-muted">

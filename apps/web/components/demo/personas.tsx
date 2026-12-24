@@ -77,8 +77,7 @@ function PersonaCard({
 
   return (
     <Card
-      variant="secondary"
-      className={`h-full gap-2 p-3 ${picked ? "ring-2 ring-accent" : ""} ${enabled ? "" : "opacity-70"}`}
+      className={`h-full gap-2 border border-border p-3 ${picked ? "ring-2 ring-accent" : ""} ${enabled ? "" : "opacity-70"}`}
     >
       <Card.Header className="flex-row items-start justify-between gap-2">
         <div className="min-w-0">

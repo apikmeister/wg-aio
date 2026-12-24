@@ -168,7 +168,7 @@ function RateGrid({
   const named = useNamed();
   const field = area === "prices" ? "priceSen" : "durationMin";
   return (
-    <ScrollTable label={t(`${area}.table`)}>
+    <ScrollTable stack label={t(`${area}.table`)}>
       <thead>
         <tr>
           <th scope="col" className={th}>
@@ -183,14 +183,14 @@ function RateGrid({
       </thead>
       <tbody>
         {view.services.map((service) => (
-          <tr key={service.id}>
-            <th scope="row" className={`${td} text-left font-medium`}>
+          <tr key={service.id} className="grid-cols-4">
+            <th scope="row" className={`${td} col-span-4 text-left font-medium`}>
               {named(service)}
             </th>
             {SIZES.map((size) => {
               const i = view.rates.findIndex((r) => r.serviceId === service.id && r.sizeClass === size);
               return (
-                <td key={size} className={td}>
+                <td key={size} data-label={t("rates.size", { size })} className={td}>
                   {i < 0 ? (
                     <span className="text-muted">{t("rates.notOffered")}</span>
                   ) : (
@@ -201,6 +201,7 @@ function RateGrid({
                       invalid={invalid.includes(`rates.${i}.${field}`)}
                       type="number"
                       step={step}
+                      className="min-w-0 max-sm:[&_input]:px-2 sm:w-28 [&_input]:w-full"
                     />
                   )}
                 </td>

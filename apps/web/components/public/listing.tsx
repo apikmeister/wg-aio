@@ -84,7 +84,7 @@ function ShowroomContact({
   const locale = useLocale();
   const message = t("whatsappMessage", { company: showroom.name, car: car.title, link });
   return (
-    <div className="[.light_&]:wg-plain-accent-text flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <WhatsAppLink phone={showroom.phone} text={message} primary>
           {t("whatsappAbout")}

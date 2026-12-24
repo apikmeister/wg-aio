@@ -235,10 +235,18 @@ export function CellSelect<V extends string>({
 }
 
 // a wide table scrolls inside its own box, never the page
-export function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
+export function ScrollTable({
+  label,
+  stack = false,
+  children,
+}: {
+  label: string;
+  stack?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
-      <table aria-label={label} className="w-full min-w-max border-collapse text-sm">
+      <table aria-label={label} className={`w-full min-w-max border-collapse text-sm ${stack ? "wg-stack" : ""}`}>
         {children}
       </table>
     </div>

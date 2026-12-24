@@ -17,7 +17,7 @@ export function HomeHeader({ onClub }: { onClub: () => void }) {
   const [menu, setMenu] = useState(false);
   return (
     <header className="absolute inset-x-2 top-2 z-10 flex items-center gap-2 p-4 md:inset-x-3 md:top-3 md:p-8">
-      <a href="#top" className="mr-auto min-w-0">
+      <a href="#top" className="mr-auto inline-flex min-w-0 items-center pointer-coarse:min-h-11">
         <Wordmark name={tApp("root")} />
       </a>
       <Button variant="primary" className="h-11 md:h-11" onPress={onClub}>

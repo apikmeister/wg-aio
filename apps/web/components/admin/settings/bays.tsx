@@ -110,6 +110,7 @@ function BaysForm({ view }: { view: View }) {
                       value={bay.code}
                       onChange={(code) => change(i, { code: code.toUpperCase() })}
                       invalid={invalid.includes(`bays.${i}.code`)}
+                      className="w-28 sm:w-auto"
                     />
                   </td>
                   <td className={td}>

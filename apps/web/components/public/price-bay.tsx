@@ -333,7 +333,7 @@ function LadderStep({
         isSelected={chosen}
         onChange={onToggle}
         aria-describedby={priceId}
-        className="data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground max-md:col-start-1 max-md:row-start-1 max-md:size-6 max-md:min-w-0 max-md:p-0 max-md:ring-[1.5px] max-md:ring-white/40 max-md:ring-inset max-md:data-[selected=true]:ring-transparent md:mt-auto md:h-11"
+        className="data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground max-md:col-start-1 max-md:row-start-1 max-md:size-6 max-md:min-h-0 max-md:min-w-0 max-md:p-0 max-md:ring-[1.5px] max-md:ring-white/40 max-md:ring-inset max-md:data-[selected=true]:ring-transparent md:mt-auto md:h-11"
       >
         <span className="max-md:sr-only">{chosen ? t("chosen") : t("choose")}</span>
         {chosen && <TickIcon className="md:hidden" />}

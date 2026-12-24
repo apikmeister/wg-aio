@@ -48,7 +48,10 @@ function BackLink() {
   const t = useTranslations("myJobs");
   // a plain link, so the list page drops the camera again
   return (
-    <a href="/my-jobs" className="text-sm font-medium text-muted underline-offset-4 hover:underline">
+    <a
+      href="/my-jobs"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-muted underline-offset-4 hover:underline"
+    >
       ← {t("allJobs")}
     </a>
   );
