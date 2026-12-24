@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight } from "@/components/arrow-up-right";
 import { StepChip } from "@/components/jobs/step-chip";
 import { Plate } from "@/components/plate";
-import { formatMytRange } from "@/lib/demo-time";
+import { mytDay } from "@/lib/board";
+import { formatMyt, formatMytRange } from "@/lib/demo-time";
+import { formatDay } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
 import type { JobListItem } from "./parts";
 
@@ -15,8 +17,19 @@ const lookOf = (step: JobListItem["step"]) => {
   return "border-border bg-surface";
 };
 
+// "10:00–13:30", or "Fri 11 Dec 10:00 – 18:00" when the Job began or ends on another day
+function bayTime({ start, end }: JobListItem, today: string, locale: string) {
+  if (mytDay(start) === today && mytDay(end) === today) return formatMytRange(start, end, locale);
+  const dated = (iso: string) => {
+    const day = mytDay(iso);
+    const time = formatMyt(iso, locale, "time");
+    return day === today ? time : `${formatDay(day, locale)} ${time}`;
+  };
+  return `${dated(start)} – ${dated(end)}`;
+}
+
 // one of today's Jobs, read the way the desk spots the car: plate, step, car, people, Bay and time
-export function JobCard({ job, href }: { job: JobListItem; href: string }) {
+export function JobCard({ job, today, href }: { job: JobListItem; today: string; href: string }) {
   const t = useTranslations("jobLists");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
@@ -55,7 +68,7 @@ export function JobCard({ job, href }: { job: JobListItem; href: string }) {
           <Chip size="sm" variant="soft">
             {t("bay", { code: job.bay.code })}
           </Chip>
-          <span className="text-sm font-semibold tabular-nums">{formatMytRange(job.start, job.end, locale)}</span>
+          <span className="text-sm font-semibold tabular-nums">{bayTime(job, today, locale)}</span>
           <span className="font-mono text-xs text-muted">{job.code}</span>
         </span>
         <Link

@@ -78,6 +78,12 @@ const BUSY_DAY = {
     job(7, "ready", at("08:00")),
   ],
 };
+const FILM_JOBS = [
+  job(11, "in_progress", { start: "2026-12-05T10:00:00+08:00", end: "2026-12-08T18:00:00+08:00" }),
+  job(12, "in_progress", { start: "2026-12-06T10:00:00+08:00", end: "2026-12-07T18:00:00+08:00" }),
+  job(13, "in_progress", { start: "2026-12-07T10:00:00+08:00", end: "2026-12-08T18:00:00+08:00" }),
+  job(14, "in_progress"),
+];
 const EMPTY_TODAY = {
   date: "2026-12-07",
   counts: { checked_in: 0, in_progress: 0, qc: 0, ready: 0, collected: 0 },
@@ -146,6 +152,50 @@ describe("the Today list", () => {
     todayWith(BUSY_DAY);
     renderInApp(<TodayScreen />);
     expect(await screen.findByText("Starts: 08:00 ×3 · 09:00 ×2 · 10:30 ×2")).toBeTruthy();
+  });
+
+  it("dates the end of a Job that isn't today, and counts only today's starts", async () => {
+    todayWith({ jobs: FILM_JOBS });
+    renderInApp(<TodayScreen />);
+    const cards = await findJobs();
+    expect(codes(cards)).toEqual(["JB11", "JB12", "JB13", "JB14"]);
+    expect(within(cards[0]!).getByText("Sat 5 Dec 10:00 – Tue 8 Dec 18:00")).toBeTruthy();
+    expect(within(cards[1]!).getByText("Sun 6 Dec 10:00 – 18:00")).toBeTruthy();
+    expect(within(cards[2]!).getByText("10:00 – Tue 8 Dec 18:00")).toBeTruthy();
+    expect(within(cards[3]!).getByText("10:00–13:30")).toBeTruthy();
+    expect(screen.getByText("Starts: 10:00 ×2")).toBeTruthy();
+  });
+
+  it("splits the days at midnight in Malaysia", async () => {
+    todayWith({
+      jobs: [
+        job(21, "in_progress", { start: "2026-12-06T15:59:00Z", end: "2026-12-07T01:00:00Z" }),
+        job(22, "in_progress", { start: "2026-12-06T16:00:00Z", end: "2026-12-07T15:59:00Z" }),
+      ],
+    });
+    renderInApp(<TodayScreen />);
+    const cards = await findJobs();
+    expect(within(cards[0]!).getByText("Sun 6 Dec 23:59 – 09:00")).toBeTruthy();
+    expect(within(cards[1]!).getByText("00:00–23:59")).toBeTruthy();
+    expect(screen.getByText("Starts: 00:00 ×1")).toBeTruthy();
+  });
+
+  it("leaves the starts out when every Job began before today", async () => {
+    todayWith({ jobs: FILM_JOBS.slice(0, 2) });
+    renderInApp(<TodayScreen />);
+    expect(await findJobs()).toHaveLength(2);
+    expect(screen.queryByText(/^Starts:/)).toBeNull();
+  });
+
+  it.each([
+    ["ms", "Kerja", "Ahd, 6 Dis 10:00 – 18:00", "10:00 – Sel, 8 Dis 18:00"],
+    ["zh-CN", "工单", "12月6日周日 10:00 – 18:00", "10:00 – 12月8日周二 18:00"],
+  ] as const)("dates them in the reader's language too (%s)", async (locale, jobs, began, ends) => {
+    todayWith({ jobs: FILM_JOBS });
+    renderInApp(<TodayScreen />, locale);
+    const list = within(await screen.findByRole("list", { name: jobs }));
+    expect(list.getByText(began)).toBeTruthy();
+    expect(list.getByText(ends)).toBeTruthy();
   });
 
   it("narrows to one step in a tap, each step with the server's count", async () => {

@@ -5,6 +5,7 @@ import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { EmptyState } from "@/components/states";
 import type { Json } from "@/lib/club";
+import { mytDay } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
@@ -48,7 +49,7 @@ export function TodayJobs({
           <h2 id={id} className="wg-display text-lg font-semibold">
             {t("jobsTitle")}
           </h2>
-          <StartTimes jobs={today.jobs} />
+          <StartTimes jobs={today.jobs.filter((j) => mytDay(j.start) === today.date)} />
         </div>
         <StepFilter counts={today.counts} step={step} onStep={onStep} />
       </div>
@@ -59,7 +60,7 @@ export function TodayJobs({
       ) : (
         <ul aria-labelledby={id} className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((job) => (
-            <JobCard key={job.id} job={job} href={jobHref(job.id, detailer)} />
+            <JobCard key={job.id} job={job} today={today.date} href={jobHref(job.id, detailer)} />
           ))}
         </ul>
       )}
