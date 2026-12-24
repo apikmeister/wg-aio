@@ -15,7 +15,7 @@ import {
   clockAt,
   inReadingOrder,
 } from "./support/public-site";
-import { renderInApp } from "./support/render";
+import { renderInApp, renderOnServer } from "./support/render";
 
 const stubs = vi.hoisted(() => () => import("./support/public-request"));
 vi.mock("next/headers", async () => (await stubs()).nextHeaders());
@@ -38,6 +38,7 @@ afterAll(async () => {
 beforeEach(() => {
   backend.reset();
   resetRequest();
+  sessionStorage.clear();
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url });
   backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
@@ -63,11 +64,15 @@ describe("the header and hero", () => {
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
-  it("leads with WG's tagline and the two ways in", async () => {
+  it("leads with WG's tagline, what it does and the way down to the prices", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Washes, polish, ceramic coating and film, with the price for your car's size shown before you book.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "See prices for my car" }).getAttribute("href")).toBe("#prices");
-    expect(screen.getByRole("link", { name: "Cars for sale" }).getAttribute("href")).toBe("#showroom");
   });
 
   // Saturday: Kota Damansara opens 9:30–6 pm, the other two 10 am–9 pm; Kota Damansara is shut on Sundays
@@ -110,38 +115,217 @@ describe("the header and hero", () => {
     expect(screen.getByRole("link", { name: places }).getAttribute("href")).toBe("#branches");
   });
 
-  it("links the page's sections, and offers the language, the theme and Book", async () => {
+  it("opens the hand-off from Book", async () => {
     await renderHome();
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Prices" }).getAttribute("href")).toBe("#prices");
-    expect(within(nav).getByRole("link", { name: "Branches" }).getAttribute("href")).toBe("#branches");
-    expect(within(nav).getByRole("link", { name: "Cars (Wheelersgate)" }).getAttribute("href")).toBe("#showroom");
-    const header = screen.getByRole("banner");
-    expect(within(header).getByRole("button", { name: /Language/ })).toBeTruthy();
-    expect(within(header).getByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
-
-    fireEvent.click(within(header).getByRole("button", { name: "Book" }));
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Book" }));
     expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
   });
+});
 
-  it("opens WG Club through the same hand-off dialog", async () => {
-    await renderHome();
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "WG Club" }));
-    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
-  });
+const menuButton = () => within(screen.getByRole("banner")).getByRole("button", { name: "Menu" });
+async function openMenu() {
+  menuButton().focus();
+  fireEvent.click(menuButton());
+  return screen.findByRole("dialog", { name: "Menu" });
+}
+const menuIsClosed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull());
 
-  it("folds the nav into a menu on a phone", async () => {
+describe("the full-screen menu", () => {
+  it("holds the section links, WG Club and the language", async () => {
     await renderHome();
-    const toggle = screen.getByRole("button", { name: "Menu" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const menu = screen.getByRole("navigation", { name: "Menu" });
-    expect(within(menu).getByRole("link", { name: "Branches" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    const menu = await openMenu();
+    const nav = within(menu).getByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Prices", "#prices"],
+      ["Cars (Wheelersgate)", "#showroom"],
+      ["Branches", "#branches"],
+    ]);
+    // the order they come in on the page
+    expect(inReadingOrder(links.map((link) => document.querySelector(link.getAttribute("href")!)!))).toBe(true);
+    expect(within(nav).getByRole("button", { name: "WG Club" })).toBeTruthy();
     expect(within(menu).getByRole("button", { name: /Language/ })).toBeTruthy();
+  });
 
-    fireEvent.click(within(menu).getByRole("link", { name: "Branches" }));
-    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
+  it("takes the focus in, and gives it back to the menu button on Escape", async () => {
+    await renderHome();
+    const menu = await openMenu();
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await menuIsClosed();
+    await waitFor(() => expect(document.activeElement).toBe(menuButton()));
+  });
+
+  it("closes with its own button", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("button", { name: "Close menu" }));
+    await menuIsClosed();
+  });
+
+  it("closes when a section is picked", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("link", { name: "Branches" }));
+    await menuIsClosed();
+  });
+
+  it("gives way to the hand-off when WG Club is picked", async () => {
+    await renderHome();
+    fireEvent.click(within(await openMenu()).getByRole("button", { name: "WG Club" }));
+    expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
+    await menuIsClosed();
+  });
+});
+
+const figures = () => screen.getByRole("region", { name: "WG in numbers" });
+const counted = () => {
+  const values = within(figures()).getAllByRole("definition");
+  return within(figures())
+    .getAllByRole("term")
+    .map((term, i) => `${values[i]!.textContent} ${term.textContent}`);
+};
+
+describe("the trust figures", () => {
+  it("counts the Branches, the Services priced by size, the cars for sale and the days a Branch is open", async () => {
+    await renderHome();
+    expect(counted()).toEqual([
+      "3 Branches, one price list",
+      "11 Services, priced by car size",
+      "4 Cars for sale now",
+      "7 Days a week a branch is open",
+    ]);
+  });
+
+  it("follows the data: a day counts when any Branch opens, and only Available cars are for sale", async () => {
+    const [cheras, kd] = BRANCHES_BODY.branches;
+    const closedOn = (days: number[]) =>
+      cheras!.hours.map((h) => (days.includes(h.weekday) ? { ...h, opensAt: null, closesAt: null } : h));
+    backend.on("GET /api/public/branches", {
+      status: 200,
+      body: {
+        branches: [
+          { ...cheras, hours: closedOn([0, 1]) },
+          { ...kd, hours: closedOn([0, 2]) },
+        ],
+      },
+    });
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.filter((s) => s.code !== "hydro_sealant")),
+    });
+    const [first, second, ...others] = LISTINGS_BODY.listings;
+    backend.on("GET /api/public/listings", {
+      status: 200,
+      body: { listings: [first, { ...second, status: "reserved" }, ...others.map((l) => ({ ...l, status: "sold" }))] },
+    });
+    await renderHome();
+    expect(counted()).toEqual([
+      "2 Branches, one price list",
+      "10 Services, priced by car size",
+      "1 Car for sale now",
+      "6 Days a week a branch is open",
+    ]);
+  });
+
+  it.each([
+    ["branches", ["11 Services, priced by car size", "4 Cars for sale now"]],
+    ["catalogue", ["3 Branches, one price list", "4 Cars for sale now", "7 Days a week a branch is open"]],
+    ["listings", ["3 Branches, one price list", "11 Services, priced by car size", "7 Days a week a branch is open"]],
+  ])("leaves out what it can't count when the %s can't be read", async (read, left) => {
+    backend.on(`GET /api/public/${read}`, problemReply("internal", 500));
+    await renderHome();
+    expect(counted()).toEqual(left);
+  });
+
+  it("shows no figures at all when nothing can be read", async () => {
+    for (const read of ["branches", "catalogue", "listings"]) {
+      backend.on(`GET /api/public/${read}`, problemReply("internal", 500));
+    }
+    await renderHome();
+    expect(screen.queryByRole("region", { name: "WG in numbers" })).toBeNull();
+  });
+});
+
+const tiles = () => within(screen.getByRole("list", { name: "Services" })).getAllByRole("link");
+const tile = (name: string) => tiles().find((link) => within(link).queryByText(name))!;
+
+describe("the Service tiles", () => {
+  it("gives each step, the inside and film a tile with the lowest price the server gives", async () => {
+    await renderHome();
+    // the small car's prices, and the cheapest film Service's own from price
+    expect(tiles().map((link) => link.textContent)).toEqual([
+      "Cleanfrom RM 24",
+      "Clean + beadingfrom RM 60",
+      "Gloss backfrom RM 231",
+      "Gloss that lastsfrom RM 662",
+      "Seats, carpet and sanitisingfrom RM 51",
+      "PPF and window filmfrom RM 399",
+    ]);
+    expect(screen.getByRole("img", { name: "WG photo: ceramic coating going on" })).toBeTruthy();
+  });
+
+  it("finds the lowest price whichever size and polish has it", async () => {
+    const at = (code: string, rm: number[]) => {
+      const service = CATALOGUE_SERVICES.find((s) => s.code === code)!;
+      return { ...service, rates: service.rates.map((r, i) => ({ ...r, priceSen: rm[i]! * 100 })) };
+    };
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody([
+        at("premium_car_wash", [44, 33, 22, 55]),
+        at("basic_polish", [400, 390, 380, 370]),
+        at("fine_polish", [360, 350, 340, 345]),
+      ]),
+    });
+    await renderHome();
+    expect(tile("Clean").textContent).toContain("from RM 22");
+    expect(tile("Gloss back").textContent).toContain("from RM 340");
+    expect(tiles()).toHaveLength(2);
+  });
+
+  it("shows no price for film when the server gives none", async () => {
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.map((s) => ({ ...s, fromSen: null }))),
+    });
+    await renderHome();
+    expect(tile("PPF and window film").textContent).toBe("PPF and window filmGet a quote");
+  });
+
+  it("picks the tile's step and goes on to the car's size", async () => {
+    await renderHome();
+    expect(tile("Gloss that lasts").getAttribute("href")).toBe("#size");
+    fireEvent.click(tile("Gloss that lasts"));
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(tile("Gloss that lasts").textContent).toContain("Chosen");
+    expect(within(tray()).getByText("RM 792")).toBeTruthy();
+    expect((await handedOff()).searchParams.get("services")).toBe("basic_polish,ceramic_coating");
+    await closeHandoff();
+
+    // a second press keeps it, and another tile takes its place
+    fireEvent.click(tile("Gloss that lasts"));
+    expect(within(tray()).getByText("RM 792")).toBeTruthy();
+    fireEvent.click(tile("Clean"));
+    expect(within(tray()).getByText("RM 31")).toBeTruthy();
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Choose" })).toBeTruthy();
+  });
+
+  it.each([
+    ["Seats, carpet and sanitising", "Inside"],
+    ["PPF and window film", "PPF and window film"],
+  ])("leads from %s to its block in the price list, picking nothing", async (name, block) => {
+    await renderHome();
+    const target = document.querySelector(tile(name).getAttribute("href")!)!;
+    expect(within(target as HTMLElement).getByRole("heading", { name: block })).toBeTruthy();
+    fireEvent.click(tile(name));
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+
+  it("goes away with the prices, which say why", async () => {
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    await renderHome();
+    expect(screen.queryByRole("list", { name: "Services" })).toBeNull();
+    expect(within(prices()).getByRole("alert")).toBeTruthy();
   });
 });
 
@@ -255,6 +439,180 @@ describe("the estimate tray", () => {
     fireEvent.click(within(tray()).getByRole("button", { name: "Remove Leather seats" }));
     expect(leather).toHaveProperty("checked", false);
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+});
+
+describe("the estimate, kept while the visitor looks elsewhere", () => {
+  // as a car's page takes the place of the home page
+  const leave = () => cleanup();
+  const comeBack = () => renderHome();
+  const sizePicked = () =>
+    within(prices())
+      .getAllByRole("radio")
+      .filter((r) => (r as HTMLInputElement).checked)
+      .map((r) => r.getAttribute("value"));
+  const kept = (picks: unknown) =>
+    sessionStorage.setItem("wg.estimate", typeof picks === "string" ? picks : JSON.stringify(picks));
+
+  it("comes back with the size and every pick, priced from the catalogue just loaded", async () => {
+    await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    // 621 + 631 + 631
+    expect(within(tray()).getByText("RM 1,883")).toBeTruthy();
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(
+        CATALOGUE_SERVICES.map((s) =>
+          s.code === "leather_cleaning" ? { ...s, rates: s.rates.map((r) => ({ ...r, priceSen: 10000 })) } : s,
+        ),
+      ),
+    });
+    await comeBack();
+    expect(within(prices()).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(within(prices()).getByRole("checkbox", { name: /Leather seats/ })).toHaveProperty("checked", true);
+    expect(within(tray()).getByText("Estimate · 2 picks")).toBeTruthy();
+    expect(within(tray()).getByText("RM 1,352")).toBeTruthy();
+    const link = await handedOff();
+    expect(link.searchParams.get("size")).toBe("L");
+    expect(link.searchParams.get("services")).toBe("fine_polish,ceramic_coating,leather_cleaning");
+  });
+
+  it("keeps the picks only, never a price or a name", async () => {
+    await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    pick("Clean");
+    expect(Object.keys(sessionStorage)).toEqual(["wg.estimate"]);
+    expect(JSON.parse(sessionStorage.getItem("wg.estimate")!)).toEqual({
+      size: "L",
+      step: "wash",
+      polish: {},
+      extras: [],
+    });
+  });
+
+  it("still says so when no size was picked", async () => {
+    await renderHome();
+    pick("Clean");
+    leave();
+    await comeBack();
+    expect(within(tray()).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
+    expect(sizePicked()).toEqual([]);
+  });
+
+  it("keeps removed picks removed, and forgets the estimate with the last of them", async () => {
+    await renderHome();
+    pick("Clean");
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    openTray();
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Clean" }));
+    leave();
+
+    await comeBack();
+    expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
+    expect(within(step("Clean")).getByRole("button", { name: "Choose" })).toBeTruthy();
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    expect(sessionStorage.length).toBe(0);
+    leave();
+
+    await comeBack();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+
+  it.each([
+    ["text that isn't JSON", "{size:"],
+    ["null", "null"],
+    ["a list", []],
+    ["the wrong shapes", { size: 3, step: ["wash"], polish: "fine_polish", extras: "sanitising" }],
+    ["names nobody offers", { size: "XXL", step: "toString", polish: { polish: "free" }, extras: ["ceramic_coating"] }],
+  ])("ignores %s", async (_, junk) => {
+    kept(junk);
+    await renderHome();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    expect(sizePicked()).toEqual([]);
+    pick("Gloss back");
+    expect(within(tray()).getByText("RM 261")).toBeTruthy();
+  });
+
+  it("takes the good picks from among the bad, each once", async () => {
+    kept({
+      size: "S",
+      step: "polish",
+      polish: { polish: "fine_polish" },
+      extras: ["nope", "sanitising", "sanitising"],
+    });
+    await renderHome();
+    expect(within(tray()).getByText("Estimate · 2 picks")).toBeTruthy();
+    // 421 + 51
+    expect(within(tray()).getByText("RM 472")).toBeTruthy();
+  });
+
+  it("leaves out a pick the catalogue no longer prices", async () => {
+    await renderHome();
+    pick("Clean + beading");
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Fabric seats/ }));
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.filter((s) => !["hydro_sealant", "leather_cleaning"].includes(s.code))),
+    });
+    await comeBack();
+    expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
+    expect((await handedOff()).searchParams.get("services")).toBe("fabric_cleaning");
+    await closeHandoff();
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Fabric seats/ }));
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("waits for the prices when they fail on the way back", async () => {
+    await renderHome();
+    pick("Clean");
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    const { rerender } = await comeBack();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    const { default: PublicHomePage } = await import("@/app/root/(site)/page");
+    rerender(await PublicHomePage());
+    expect(within(tray()).getByText("RM 31")).toBeTruthy();
+  });
+
+  it("works as before when the browser won't store anything", async () => {
+    const refuse = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    const spies = (["getItem", "setItem", "removeItem"] as const).map((call) =>
+      vi.spyOn(Storage.prototype, call).mockImplementation(refuse),
+    );
+    try {
+      await renderHome();
+      pick("Clean");
+      expect(within(tray()).getByText("RM 31")).toBeTruthy();
+      pick("Clean");
+      expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+
+  it("starts from the server's page before it adds the picks, so the two always match", async () => {
+    const { default: PublicHomePage } = await import("@/app/root/(site)/page");
+    const hydrate = renderOnServer(await PublicHomePage());
+    kept({ size: "L", step: "wash", polish: {}, extras: [] });
+    const onMismatch = vi.fn();
+    hydrate(onMismatch);
+    expect(within(await screen.findByRole("region", { name: "Estimate" })).getByText("RM 36")).toBeTruthy();
+    expect(onMismatch).not.toHaveBeenCalled();
   });
 });
 
@@ -534,6 +892,56 @@ describe("the Branches", () => {
     for (const name of ["Directions", "Call", "WhatsApp"]) expect(link(name).className).toMatch(/\bmin-h-11\b/);
   });
 
+  it("lists every Branch on the contact card, each with its address, hours, status and links", async () => {
+    await renderHome();
+    const listed = within(branches())
+      .getAllByRole("article")
+      .map((card) => ({
+        name: within(card).getByRole("heading").textContent,
+        lines: [...card.querySelectorAll("p, li")].map((line) => line.textContent!.replace(/\s/g, " ")),
+        links: within(card)
+          .getAllByRole("link")
+          .map((link) => `${link.textContent} ${link.getAttribute("href")!.split("?")[0]}`),
+      }));
+    expect(listed).toEqual([
+      {
+        name: "Cheras",
+        lines: ["Open now", "Inside Shell Taman Connaught, Cheras", "Daily · 10 am–9 pm", "Walk-ins welcome"],
+        links: [
+          "Directions https://maps.example/cheras",
+          "Call tel:+601100000202",
+          "WhatsApp https://wa.me/601100000202",
+        ],
+      },
+      {
+        name: "Kota Damansara",
+        lines: [
+          "Opens Mon 9:30 am",
+          "Jalan PJU 3/43, Kota Damansara",
+          "Mon–Sat · 9:30 am–6 pm",
+          "Sun · Closed",
+          "Appointment recommended",
+        ],
+        links: ["Directions https://maps.example/kd", "Call tel:+601100000101", "WhatsApp https://wa.me/601100000101"],
+      },
+      {
+        name: "Old Klang Road",
+        lines: [
+          "Open now",
+          "Inside Shell 3rd Mile, Jalan Klang Lama",
+          "Daily · 10 am–9 pm",
+          "Walk-ins welcome",
+          "No film work",
+        ],
+        links: [
+          "Directions https://www.google.com/maps/search/",
+          "Call tel:+601100000303",
+          "WhatsApp https://wa.me/601100000303",
+        ],
+      },
+    ]);
+  });
+
   it("searches Maps for the address when a Branch has no map link", async () => {
     await renderHome();
     const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions" });
@@ -585,6 +993,76 @@ describe("the Branches", () => {
   });
 });
 
+const goAhead = () => screen.getByRole("region", { name: "How would you like to go ahead?" });
+const ways = () =>
+  within(within(goAhead()).getByRole("radiogroup", { name: "How to go ahead" }))
+    .getAllByRole("radio")
+    .map((way) => way.textContent);
+const goBy = (way: string) => fireEvent.click(within(goAhead()).getByRole("radio", { name: way }));
+
+describe("the three ways to go ahead", () => {
+  it("books in WG Club through the same hand-off, with what's picked so far", async () => {
+    await renderHome();
+    expect(ways()).toEqual(["Book in WG Club", "Request a quotation", "WhatsApp us"]);
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    pick("Clean");
+    goBy("Book in WG Club");
+    fireEvent.click(within(goAhead()).getByRole("button", { name: "Book in WG Club" }));
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/book?size=L&services=premium_car_wash",
+    );
+  });
+
+  it("requests a quotation through the Quotation hand-off for the Service picked", async () => {
+    await renderHome();
+    goBy("Request a quotation");
+    const requests = within(goAhead()).getAllByRole("button");
+    expect(requests.map((request) => request.textContent)).toEqual([
+      "Partial PPFfrom RM 1,599Get a quote",
+      "Full Car PPFfrom RM 2,999Get a quote",
+      "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
+      "Window FilmGet a quote",
+    ]);
+    fireEvent.click(requests[1]!);
+    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
+    expect(within(dialog).getByRole("group", { name: "Carried over · Quotation Request" })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+      "http://club.localhost:3000/quotes/new?service=full_ppf",
+    );
+  });
+
+  it("messages a Branch on WhatsApp", async () => {
+    await renderHome();
+    goBy("WhatsApp us");
+    expect(
+      within(goAhead())
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      [
+        "WhatsApp Cheras",
+        "https://wa.me/601100000202?text=Hi%20WG%20Detailing%20Cheras%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+      [
+        "WhatsApp Kota Damansara",
+        "https://wa.me/601100000101?text=Hi%20WG%20Detailing%20Kota%20Damansara%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+      [
+        "WhatsApp Old Klang Road",
+        "https://wa.me/601100000303?text=Hi%20WG%20Detailing%20Old%20Klang%20Road%2C%20I'd%20like%20to%20ask%20about%20detailing%20my%20car.",
+      ],
+    ]);
+  });
+
+  it("offers only the ways the loaded data can finish", async () => {
+    backend.on("GET /api/public/branches", problemReply("internal", 500));
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    await renderHome();
+    expect(ways()).toEqual(["Book in WG Club"]);
+  });
+});
+
 const showroom = () => screen.getByRole("region", { name: "Cars for sale" });
 const cards = () => within(within(showroom()).getByRole("list", { name: "Cars" })).getAllByRole("listitem");
 const filterTo = (status: string) =>
@@ -597,13 +1075,11 @@ describe("the Showroom", () => {
     await renderHome();
     expect(within(showroom()).getByText("Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
     expect(within(showroom()).getByRole("radio", { name: "Available" }).getAttribute("aria-checked")).toBe("true");
-    expect(cards().map((c) => within(c).getByRole("button").textContent)).toEqual([
-      expect.stringContaining("2022 Honda Civic 1.5 RS"),
-      expect.stringContaining("2023 Honda HR-V 1.5 V"),
-      expect.stringContaining("2021 Mercedes-Benz C200 Avantgarde"),
+    expect(cards().map((c) => within(c).getByRole("link").textContent)).toEqual([
+      "2022 Honda Civic 1.5 RS",
+      "2023 Honda HR-V 1.5 V",
+      "2021 Mercedes-Benz C200 Avantgarde",
     ]);
-    expect(within(cards()[0]!).getByText("RM 118,000")).toBeTruthy();
-    expect(within(cards()[0]!).getByText("41,000 km")).toBeTruthy();
 
     fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 4" }));
     expect(cards()).toHaveLength(4);
@@ -621,114 +1097,30 @@ describe("the Showroom", () => {
     expect(within(showroom()).getByRole("button", { name: "Show all 5" })).toBeTruthy();
   });
 
-  it("opens a car in a drawer with its details and photo", async () => {
+  it("shows each car's status, price and details, and links to its own page", async () => {
     await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /C200/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    expect(within(drawer).getByText("Available")).toBeTruthy();
-    expect(within(drawer).getByText("RM 168,800")).toBeTruthy();
-    expect(within(drawer).getByText("38,000 km")).toBeTruthy();
-    expect(within(drawer).getByText("Sedan")).toBeTruthy();
-    expect(within(drawer).getByText("Obsidian Black")).toBeTruthy();
-    expect(within(drawer).getByText("Automatic")).toBeTruthy();
-    const photo = within(drawer).getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    expect(photo.getAttribute("src")).toMatch(/^\/api\/public\/listings\/[0-9a-f-]{36}\/photos\/[0-9a-f-]{36}$/);
-    expect(within(drawer).getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
-    expect(within(drawer).getByRole("link", { name: "Link to this car" }).getAttribute("href")).toBe(
-      `/cars/${LISTING.c200}`,
-    );
-  });
-
-  it("puts WhatsApp, Call and the showroom's address with Directions right under the price", async () => {
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /C200/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Mercedes-Benz C200 Avantgarde" });
-    const link = (name: string) => within(drawer).getByRole("link", { name });
-
-    const message = `Hi Wheelersgate Automotives, I'm interested in the 2021 Mercedes-Benz C200 Avantgarde: http://localhost:3000/cars/${LISTING.c200}`;
-    expect(link("WhatsApp about this car").getAttribute("href")).toBe(
-      `https://wa.me/601100009001?text=${encodeURIComponent(message)}`,
-    );
-    expect(link("Call").getAttribute("href")).toBe("tel:+601100009001");
-    expect(within(drawer).getByText("1, Jalan Contoh 7/1, Kota Damansara")).toBeTruthy();
-    // no map link saved, so a search for the address
-    expect(link("Directions").getAttribute("href")).toBe(
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("1, Jalan Contoh 7/1, Kota Damansara")}`,
-    );
-    for (const name of ["WhatsApp about this car", "Call", "Directions"]) {
-      expect(link(name).className).toMatch(/\bmin-h-11\b/);
+    filterTo("All");
+    fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 5" }));
+    const [civic, , , macan, alphard] = cards();
+    expect(within(civic!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008002");
+    for (const text of ["Available", "RM 118,000", "41,000 km", "Sedan", "Automatic", "Ignite Red"]) {
+      expect(within(civic!).getByText(text)).toBeTruthy();
     }
-    expect(
-      inReadingOrder([
-        within(drawer).getByText("RM 168,800"),
-        link("WhatsApp about this car"),
-        link("Call"),
-        link("Directions"),
-        within(drawer).getByText("Mileage"),
-        within(drawer).getByRole("form", { name: "Ask about this car" }),
-      ]),
-    ).toBe(true);
+    expect(within(macan!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008003");
+    expect(within(macan!).getByText("PDK")).toBeTruthy();
+    expect(within(alphard!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008005");
+    expect(within(alphard!).getByText("Sold")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps only the Enquiry form when the showroom has no phone and address yet", async () => {
-    backend.on("GET /api/public/listings", {
-      status: 200,
-      body: { listings: LISTINGS_BODY.listings.map((l) => ({ ...l, showroom: null })) },
-    });
+  it("uses a car's own photo, and marks where one goes for a car without", async () => {
     await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2022 Honda Civic 1.5 RS" });
-    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "Call" })).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "Directions" })).toBeNull();
-    expect(within(drawer).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
-  });
-
-  it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
-    backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2022 Honda Civic 1.5 RS" });
-    const form = within(drawer).getByRole("form", { name: "Ask about this car" });
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(await within(form).findByText("Enter your name so the sales team knows who to ask for.")).toBeTruthy();
-    expect(backend.callsTo("POST /api/public/enquiries")).toHaveLength(0);
-
-    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
-      target: { value: "011-0000 1234" },
-    });
-    fireEvent.click(within(form).getByRole("checkbox", { name: "I'd like a test drive" }));
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(
-      await within(drawer).findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp."),
-    ).toBeTruthy();
-    expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
-      { listingId: LISTING.civic, name: "Aisyah", phone: "011-0000 1234", wantsTestDrive: true },
-    ]);
-  });
-
-  it("shows the server's answer when it refuses the number", async () => {
-    backend.on("POST /api/public/enquiries", problemReply("invalid-phone", 422));
-    await renderHome();
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Civic/ }));
-    const form = within(await screen.findByRole("dialog", { name: /Civic/ })).getByRole("form");
-    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
-      target: { value: "011-0000 1234" },
-    });
-    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 0000.")).toBeTruthy();
-  });
-
-  it("has no Enquiry form for a sold car", async () => {
-    await renderHome();
-    filterTo("Sold");
-    fireEvent.click(within(showroom()).getByRole("button", { name: /Alphard/ }));
-    const drawer = await screen.findByRole("dialog", { name: "2021 Toyota Alphard 2.5 SC" });
-    expect(within(drawer).getByText("Sold")).toBeTruthy();
-    expect(within(drawer).queryByRole("form")).toBeNull();
-    expect(within(drawer).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
+    const [civic, , c200] = cards();
+    expect(c200!.querySelector("img")!.getAttribute("src")).toBe(
+      `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
+    );
+    expect(within(c200!).queryByRole("img", { name: /^WG photo/ })).toBeNull();
+    expect(within(civic!).getByRole("img", { name: "WG photo: this car, photo to come" })).toBeTruthy();
   });
 
   it("offers a retry when the cars can't be read", async () => {

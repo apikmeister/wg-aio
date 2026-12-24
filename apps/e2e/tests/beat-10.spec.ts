@@ -65,15 +65,29 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(tray).toContainText("Estimate · 1 pick");
   await expect(tray).toContainText(`RM ${rm}`);
 
-  // a car in the Showroom
+  // a car in the Showroom and back again, by Back and by its own link, with the estimate intact
   const showroom = page.getByRole("region", { name: "Cars for sale" });
+  const theVios = showroom.getByRole("link", { name: /Vios 1\.5 G/ });
+  const estimateIntact = async () => {
+    await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
+    await expect(lasting.getByRole("button", { name: "Chosen" })).toHaveAccessibleDescription(`RM ${rm}`);
+    await expect(tray).toContainText("Estimate · 1 pick");
+    await expect(tray).toContainText(`RM ${rm}`);
+  };
+  // a section link first, so Back has to return to an address with a section in it
+  await tray.getByRole("link", { name: "Change size" }).click();
+  await expect(page).toHaveURL(root("/#size"));
   await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
-  await showroom.getByRole("button", { name: /Vios 1\.5 G/ }).click();
-  const drawer = page.getByRole("dialog", { name: /Vios 1\.5 G/ });
-  await expect(drawer.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
-  await expect(drawer.getByRole("form", { name: "Ask about this car" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(drawer).toBeHidden();
+  await theVios.click();
+  await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
+  await expect(page.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await page.goBack();
+  await estimateIntact();
+  await theVios.click();
+  await page.getByRole("link", { name: "All cars for sale" }).click();
+  await estimateIntact();
+  await expect(showroom).toBeInViewport();
 
   // evening on the Demo Clock: Cheras is open till 9, Kota Damansara is shut until Monday
   await setClock(page, "19:30");
@@ -130,21 +144,51 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await owner.context().close();
 });
 
-test("the public site fits a phone in dark mode and in Bahasa Melayu", async ({ browser }) => {
+test("the public home fits a phone, dark in either theme, in English and Bahasa Melayu", async ({ browser }) => {
   const page = await demoHub(browser, PHONE);
   await page.goto(root());
   await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
 
-  await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  // a new visitor's theme is light, and the home page is dark without changing it
+  const html = page.locator("html");
+  await expect(html).toHaveClass(/\bdark\b/);
   await fitsThePhone(page);
+  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Booking Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  await expect(html).toHaveClass(/\blight\b/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.goto(root("/booking-terms"));
+  await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
+  // links from the smaller pages land on their section
+  for (const [hash, name] of [
+    ["prices", "What does your car need?"],
+    ["showroom", "Cars for sale"],
+    ["branches", "Branches"],
+  ] as const) {
+    await page.goto(root("/booking-terms"));
+    await page.goto(root(`/#${hash}`));
+    await expect(page.getByRole("region", { name, exact: true })).toBeInViewport();
+  }
+
+  // and the dark she chose there is still hers after the home page
+  await page.goto(root());
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Booking Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
 
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
-  await page
-    .getByRole("navigation", { name: "Menu" })
-    .getByRole("button", { name: /Language/ })
-    .click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await menu.getByRole("button", { name: /Language/ }).click();
   await page.getByRole("option", { name: "Bahasa Melayu" }).click();
+  await expect(menu.getByRole("link", { name: "Cawangan" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Penjagaan premium untuk kereta harian" })).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 

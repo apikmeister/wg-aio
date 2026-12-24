@@ -4,19 +4,20 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { marker } from "@/components/marker";
 import { ProblemState } from "@/components/problem-state";
-import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/place-links";
+import { HomeSection } from "@/components/public/home-section";
+import { PhotoSlot } from "@/components/public/photo-slot";
+import { BranchWhatsApp, CallLink, DirectionsLink } from "@/components/public/place-links";
 import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatClockTime, formatWeekday, openingAt, weekRuns } from "@/lib/opening";
 import type { Opening } from "@/lib/opening";
 import type { ClockNow, Loaded, PublicBranch, PublicBranches } from "@/lib/public-site";
 
-// information, not a step in a flow
 export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> }) {
   const t = useTranslations("public.branches");
   const router = useRouter();
-  const id = useId();
 
   let body: ReactNode;
   if (branches.data === undefined) {
@@ -27,24 +28,22 @@ export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBr
     body = (
       <>
         {clock.data === undefined && <ProblemState error={clock.problem} onRetry={() => router.refresh()} />}
-        <div className="grid gap-3 sm:grid-cols-3">
-          {branches.data.branches.map((b) => (
-            <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
-          ))}
+        <div className="grid gap-3 md:grid-cols-2">
+          <PhotoSlot what={t("photo")} className="h-56 rounded-[22px] md:h-auto" />
+          <div className="light wg-light divide-y divide-border rounded-[22px] wg-plain-accent-text bg-surface px-6 text-foreground md:px-8">
+            {branches.data.branches.map((b) => (
+              <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
+            ))}
+          </div>
         </div>
       </>
     );
   }
 
   return (
-    <section id="branches" aria-labelledby={id} className="scroll-mt-16">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 md:px-6">
-        <h2 id={id} className="wg-display text-3xl font-semibold">
-          {t("title")}
-        </h2>
-        {body}
-      </div>
-    </section>
+    <HomeSection id="branches" name={t("title")} title={t.rich("heading", marker)}>
+      <div className="flex flex-col gap-3">{body}</div>
+    </HomeSection>
   );
 }
 
@@ -65,18 +64,20 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
   };
 
   return (
-    <article aria-labelledby={id} className="flex flex-col rounded-[var(--radius)] border border-border bg-surface p-5">
-      <h3 id={id} className="wg-display text-xl font-semibold">
-        {localName(branch.name, locale)}
-      </h3>
-      {opening !== undefined && (
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-          <span aria-hidden className={`size-1.5 rounded-full ${opening?.open ? "bg-success" : "bg-muted"}`} />
-          {status()}
-        </p>
-      )}
-      <p className="mt-3 text-sm text-pretty text-muted">{localName(branch.address, locale)}</p>
-      <ul className="mt-1 text-sm text-muted">
+    <article aria-labelledby={id} className="flex flex-col py-6 md:py-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 id={id} className="wg-display text-lg font-bold">
+          {localName(branch.name, locale)}
+        </h3>
+        {opening !== undefined && (
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <span aria-hidden className={`size-1.5 rounded-full ${opening?.open ? "bg-success" : "bg-muted"}`} />
+            {status()}
+          </p>
+        )}
+      </div>
+      <p className="mt-1.5 text-sm text-pretty">{localName(branch.address, locale)}</p>
+      <ul className="mt-3 text-sm text-muted">
         {runs.map((run) => {
           const days = daily
             ? t("daily")
@@ -87,26 +88,22 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
           return <li key={run.first}>{`${days} · ${hours}`}</li>;
         })}
       </ul>
-      <p className="mt-3 text-sm">{t(branch.appointmentRecommended ? "appointment" : "walkIns")}</p>
-      {!branch.doesFilm && <p className="text-sm">{t("noFilm")}</p>}
-      <BranchLinks branch={branch} className="mt-auto pt-5" />
+      <p className="mt-3 text-xs text-muted">{t(branch.appointmentRecommended ? "appointment" : "walkIns")}</p>
+      {!branch.doesFilm && <p className="text-xs text-muted">{t("noFilm")}</p>}
+      <BranchLinks branch={branch} />
     </article>
   );
 }
 
-function BranchLinks({ branch, className = "" }: { branch: PublicBranch; className?: string }) {
+function BranchLinks({ branch }: { branch: PublicBranch }) {
   const t = useTranslations("public.branches");
-  const locale = useLocale();
-  const message = t("whatsappMessage", { branch: localName(branch.name, locale) });
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`}>
+    <div className="mt-4 flex flex-wrap gap-2">
       <DirectionsLink address={branch.address.en} mapUrl={branch.mapUrl}>
         {t("directions")}
       </DirectionsLink>
       <CallLink phone={branch.phone}>{t("call")}</CallLink>
-      <WhatsAppLink phone={branch.phone} text={message}>
-        {t("whatsapp")}
-      </WhatsAppLink>
+      <BranchWhatsApp branch={branch}>{t("whatsapp")}</BranchWhatsApp>
     </div>
   );
 }

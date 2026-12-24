@@ -1,5 +1,6 @@
 import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
+import { SIZE_CLASSES } from "@wg/contract/client";
 import type { SizeClass } from "@/lib/handoff";
 
 export type PublicCatalogue = Json<"/api/public/catalogue", "get">;
@@ -13,6 +14,12 @@ export type PublicBookingTerms = Json<"/api/public/booking-terms", "get">;
 
 // a public data set as the page read it: the data, or the problem the backend sent
 export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; problem: unknown };
+
+export const HOME_SECTIONS = [
+  ["#prices", "prices"],
+  ["#showroom", "cars"],
+  ["#branches", "branches"],
+] as const;
 
 // the Outside ladder: the names are the site's own labels, the codes are the Services a Booking stores
 export type StepId = "wash" | "seal" | "polish" | "ceramic";
@@ -45,9 +52,11 @@ export const priceOf = (services: CatalogueService[], code: string, size: SizeCl
 const priced = (services: CatalogueService[], codes: string[], size: SizeClass) =>
   codes.every((code) => priceOf(services, code, size) !== undefined);
 
+const polishesFor = (step: Step) => (step.swirls ? POLISHES : POLISHES.slice(0, 1));
+
 // a step is offered only when every Service it could store has a price
 export const stepOffered = (services: CatalogueService[], step: Step, size: SizeClass) =>
-  (step.swirls ? POLISHES : POLISHES.slice(0, 1)).every((polish) => priced(services, step.codes(polish), size));
+  polishesFor(step).every((polish) => priced(services, step.codes(polish), size));
 
 export const extraOffered = (services: CatalogueService[], code: Extra, size: SizeClass) =>
   priced(services, [code], size);
@@ -76,6 +85,23 @@ export const withoutTile = (choice: Choice, tile: TilePick): Choice =>
 // display only: the server prices the Booking again in WG Club
 export const listTotal = (services: CatalogueService[], codes: string[], size: SizeClass) =>
   codes.reduce((sum, code) => sum + (priceOf(services, code, size) ?? 0), 0);
+
+const lowest = (prices: number[]) => (prices.length > 0 ? Math.min(...prices) : null);
+
+export const stepFrom = (services: CatalogueService[], step: Step) =>
+  lowest(
+    SIZE_CLASSES.filter((size) => stepOffered(services, step, size)).flatMap((size) =>
+      polishesFor(step).map((polish) => listTotal(services, step.codes(polish), size)),
+    ),
+  );
+// a list-priced Service by its cheapest size, one priced by Quotation by the server's own "from" price
+const lowestPrice = (services: CatalogueService[]) =>
+  lowest(services.flatMap((s) => (s.pricing === "quotation" ? (s.fromSen ?? []) : s.rates.map((r) => r.priceSen))));
+
+export const insideFrom = (services: CatalogueService[]) =>
+  lowestPrice(services.filter((s) => INSIDE.some((code) => code === s.code)));
+export const quotationServices = (services: CatalogueService[]) => services.filter((s) => s.pricing === "quotation");
+export const filmFrom = (services: CatalogueService[]) => lowestPrice(quotationServices(services));
 
 // a Service's name in this language by its code, if the catalogue has it
 export const serviceName = (services: CatalogueService[] | undefined, code: string, locale: string) => {

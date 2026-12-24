@@ -21,11 +21,15 @@ export function writePrefCookie(name: typeof THEME_COOKIE | typeof LANG_COOKIE, 
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
 }
 
-export function applyTheme(theme: Theme) {
+export function showTheme(theme: Theme) {
   const html = document.documentElement;
   for (const t of ["light", "dark"] as const) {
     html.classList.toggle(t, t === theme);
     html.classList.toggle(`wg-${t}`, t === theme);
   }
+}
+
+export function applyTheme(theme: Theme) {
+  showTheme(theme);
   writePrefCookie(THEME_COOKIE, theme);
 }

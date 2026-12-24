@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { THEME_COOKIE, defaultTheme, isLocale, isTheme } from "@/lib/prefs";
 import { safeReturnTo } from "@/lib/return-to";
 import type { Locale, Theme } from "@/lib/prefs";
-import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
+import { GATE_HEADER, PATH_HEADER, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 // proxy.ts always sets this from the host, after removing any visitor-sent copy
@@ -45,4 +45,10 @@ export async function linkToken({ searchParams }: LinkSearch) {
 export async function currentTheme(site: Site): Promise<Theme> {
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
   return isTheme(saved) ? saved : defaultTheme(site);
+}
+
+// the public home page is dark in either theme, from the first paint
+export async function onPublicHome(site: Site) {
+  const path = (await headers()).get(PATH_HEADER);
+  return site === "root" && path?.split("?")[0] === "/";
 }

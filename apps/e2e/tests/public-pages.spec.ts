@@ -53,12 +53,11 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
   );
   await hasTheDemoChrome(page);
 
-  // from the Listing drawer to the car's own page
+  // from a car's card to its own page
   await page.goto(root());
   const showroom = page.getByRole("region", { name: "Cars for sale" });
   await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
-  await showroom.getByRole("button", { name: new RegExp(CAMRY) }).click();
-  await page.getByRole("dialog", { name: CAMRY }).getByRole("link", { name: "Link to this car" }).click();
+  await showroom.getByRole("link", { name: CAMRY }).click();
   await expect(page).toHaveURL(new RegExp(`^${root("/cars/")}[0-9a-f-]{36}$`));
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toBeVisible();
   await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button, Checkbox, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -28,22 +28,33 @@ export function StatusDot({ status }: { status: PublicListing["status"] }) {
   );
 }
 
-export function CarPhoto({ car, alt, blank }: { car: PublicListing; alt: string; blank: string }) {
-  return car.photo ? (
-    // eslint-disable-next-line @next/next/no-img-element -- a lasting path here that redirects to a short-lived link
-    <img src={car.photo.url} alt={alt} className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover" />
-  ) : (
-    <div aria-hidden className={`aspect-[4/3] w-full rounded-[var(--radius)] ${blank}`} />
-  );
+export function CarPhoto({
+  car,
+  alt,
+  fallback,
+  className = "",
+}: {
+  car: PublicListing;
+  alt: string;
+  fallback: ReactNode;
+  className?: string;
+}) {
+  if (!car.photo) return fallback;
+  // eslint-disable-next-line @next/next/no-img-element -- a lasting path here that redirects to a short-lived link
+  return <img src={car.photo.url} alt={alt} className={`aspect-[4/3] w-full object-cover ${className}`} />;
 }
 
-// what the Listing drawer and the Listing page both show under the title
 export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOrigin: string }) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   return (
     <>
-      <CarPhoto car={car} alt={car.title} blank="bg-default" />
+      <CarPhoto
+        car={car}
+        alt={car.title}
+        className="rounded-[var(--radius)]"
+        fallback={<div aria-hidden className="aspect-[4/3] w-full rounded-[var(--radius)] bg-default" />}
+      />
       <p className="wg-display text-2xl font-semibold tabular-nums">{formatPrice(car.priceSen, locale)}</p>
       {car.showroom && car.status !== "sold" && (
         <ShowroomContact car={car} showroom={car.showroom} link={listingLink(rootOrigin, car.id)} />
@@ -73,7 +84,7 @@ function ShowroomContact({
   const locale = useLocale();
   const message = t("whatsappMessage", { company: showroom.name, car: car.title, link });
   return (
-    <div className="flex flex-col gap-3">
+    <div className="[.light_&]:wg-plain-accent-text flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <WhatsAppLink phone={showroom.phone} text={message} primary>
           {t("whatsappAbout")}

@@ -72,9 +72,15 @@ describe("the smaller public pages' header", () => {
     await renderTerms();
     expect(within(header()).getByRole("link", { name: "WG Detailing" }).getAttribute("href")).toBe("/");
     const nav = within(header()).getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Prices" }).getAttribute("href")).toBe("/#prices");
-    expect(within(nav).getByRole("link", { name: "Branches" }).getAttribute("href")).toBe("/#branches");
-    expect(within(nav).getByRole("link", { name: "Cars (Wheelersgate)" }).getAttribute("href")).toBe("/#showroom");
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Prices", "/#prices"],
+      ["Cars (Wheelersgate)", "/#showroom"],
+      ["Branches", "/#branches"],
+    ]);
     expect(within(header()).getByRole("button", { name: /Language/ })).toBeTruthy();
     expect(within(header()).getByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
 
@@ -249,12 +255,19 @@ async function renderListing(id: string, locale: Locale = "en") {
   return renderInPages(await listingRoute(id), locale);
 }
 
+function fillIn(form: HTMLElement) {
+  fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
+  fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
+    target: { value: "011-0000 1234" },
+  });
+}
+
 const DRAFT = "0193b6c0-0000-7000-8000-000000008999";
 
 describe("the Listing page", () => {
   beforeEach(listingsById);
 
-  it("shows what the Listing drawer shows: status, title, photo, price, details and the Enquiry form", async () => {
+  it("shows the car's status, title, photo, price, details and the Enquiry form", async () => {
     await renderListing(LISTING.c200);
     expect(screen.getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
     expect(screen.getByText("Available")).toBeTruthy();
@@ -269,7 +282,6 @@ describe("the Listing page", () => {
     expect(screen.getByText("Automatic")).toBeTruthy();
     expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
     expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Link to this car" })).toBeNull();
   });
 
   it("puts WhatsApp, Call and the showroom's address with Directions under the price, in the reader's language", async () => {
@@ -297,6 +309,35 @@ describe("the Listing page", () => {
     ).toBe(true);
   });
 
+  it("puts them there in English too, with a Maps search for the address when no map link is saved", async () => {
+    await renderListing(LISTING.c200);
+    const main = screen.getByRole("main");
+    const link = (name: string) => within(main).getByRole("link", { name });
+
+    const message = `Hi Wheelersgate Automotives, I'm interested in the 2021 Mercedes-Benz C200 Avantgarde: http://localhost:3000/cars/${LISTING.c200}`;
+    expect(link("WhatsApp about this car").getAttribute("href")).toBe(
+      `https://wa.me/601100009001?text=${encodeURIComponent(message)}`,
+    );
+    expect(link("Call").getAttribute("href")).toBe("tel:+601100009001");
+    expect(within(main).getByText("1, Jalan Contoh 7/1, Kota Damansara")).toBeTruthy();
+    expect(link("Directions").getAttribute("href")).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("1, Jalan Contoh 7/1, Kota Damansara")}`,
+    );
+    for (const name of ["WhatsApp about this car", "Call", "Directions"]) {
+      expect(link(name).className).toMatch(/\bmin-h-11\b/);
+    }
+    expect(
+      inReadingOrder([
+        within(main).getByText("RM 168,800"),
+        link("WhatsApp about this car"),
+        link("Call"),
+        link("Directions"),
+        within(main).getByText("Mileage"),
+        within(main).getByRole("form", { name: "Ask about this car" }),
+      ]),
+    ).toBe(true);
+  });
+
   it("keeps only the Enquiry form on the page when the showroom has no phone and address yet", async () => {
     const civic = LISTINGS_BODY.listings.find((l) => l.id === LISTING.civic)!;
     backend.on("GET /api/public/listings/{id}", { status: 200, body: { ...civic, showroom: null } });
@@ -317,14 +358,28 @@ describe("the Listing page", () => {
     expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
   });
 
-  it("sends an Enquiry from the page, leaving the checks to the server", async () => {
+  it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
     backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
     await renderListing(LISTING.civic);
     const form = screen.getByRole("form", { name: "Ask about this car" });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), { target: { value: "Aisyah" } });
-    fireEvent.change(within(form).getByRole("textbox", { name: "Mobile number" }), {
-      target: { value: "011-0000 1234" },
-    });
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+    expect(await within(form).findByText("Enter your name so the sales team knows who to ask for.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/public/enquiries")).toHaveLength(0);
+
+    fillIn(form);
+    fireEvent.click(within(form).getByRole("checkbox", { name: "I'd like a test drive" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
+      { listingId: LISTING.civic, name: "Aisyah", phone: "011-0000 1234", wantsTestDrive: true },
+    ]);
+  });
+
+  it("sends no test-drive request unless it's ticked", async () => {
+    backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
+    await renderListing(LISTING.civic);
+    const form = screen.getByRole("form", { name: "Ask about this car" });
+    fillIn(form);
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp.")).toBeTruthy();
     expect(backend.callsTo("POST /api/public/enquiries").map((c) => c.body)).toEqual([
@@ -332,11 +387,21 @@ describe("the Listing page", () => {
     ]);
   });
 
+  it("shows the server's answer when it refuses the number", async () => {
+    backend.on("POST /api/public/enquiries", problemReply("invalid-phone", 422));
+    await renderListing(LISTING.civic);
+    const form = screen.getByRole("form", { name: "Ask about this car" });
+    fillIn(form);
+    fireEvent.click(within(form).getByRole("button", { name: "Send" }));
+    expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 0000.")).toBeTruthy();
+  });
+
   it("has no Enquiry form for a sold car", async () => {
     await renderListing(LISTING.alphard);
     expect(screen.getByRole("heading", { level: 1, name: "2021 Toyota Alphard 2.5 SC" })).toBeTruthy();
     expect(screen.getByText("Sold")).toBeTruthy();
     expect(screen.queryByRole("form")).toBeNull();
+    expect(screen.queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
   });
 
   it("is not found for a draft or unknown Listing", async () => {

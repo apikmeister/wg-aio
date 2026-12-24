@@ -2,7 +2,7 @@
   "_draft": "Draft, needs review by a native speaker",
   "app": {
     "root": "WG Detailing",
-    "rootTagline": "日常用车的高端护理",
+    "rootTagline": "日常用车的<mark>高端</mark>护理",
     "club": "WG Club",
     "admin": "WG Admin"
   },
@@ -2382,18 +2382,19 @@
       "branches": "分行",
       "cars": "二手车（Wheelersgate）",
       "club": "WG Club",
-      "book": "预约"
+      "book": "预约",
+      "closeMenu": "关闭菜单"
     },
     "hero": {
-      "photo": "WG Detailing 工位灯下刚完成镀膜的汽车",
+      "photo": "工位灯下刚完成镀膜的汽车",
       "places": "哥打白沙罗、蕉赖和旧巴生路。",
       "seePrices": "查看我的车的价格",
-      "carsForSale": "在售车辆",
       "placeNames": "哥打白沙罗、蕉赖和旧巴生路",
       "openNow": "{places} · 营业中",
       "opensToday": "{places} · 今天{time}开门",
       "opensTomorrow": "{places} · 明天{time}开门",
-      "opensOn": "{places} · {day}{time}开门"
+      "opensOn": "{places} · {day}{time}开门",
+      "lead": "洗车、抛光、陶瓷镀膜和贴膜，预约前就能看到您车型大小的价格。"
     },
     "prices": {
       "title": "您的车需要什么？",
@@ -2513,7 +2514,9 @@
       "emptyBody": "分行详情即将上线。",
       "directions": "导航",
       "call": "致电",
-      "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。"
+      "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。",
+      "heading": "有疑问？<mark>联系分行。</mark>",
+      "photo": "技师正在处理引擎盖"
     },
     "showroom": {
       "title": "在售车辆",
@@ -2529,7 +2532,6 @@
       "emptyTitle": "目前没有车辆",
       "emptyBody": "试试其他状态。",
       "km": "{km} 公里",
-      "close": "关闭",
       "whatsappAbout": "WhatsApp 咨询这辆车",
       "call": "致电",
       "directions": "导航",
@@ -2553,10 +2555,11 @@
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
       },
       "cars": "车辆",
-      "link": "此车辆的链接",
       "allCars": "全部在售车辆",
       "goneTitle": "这辆车已下架",
-      "goneBody": "这辆车可能已售出或已从网站撤下。目前在售的车辆都在首页。"
+      "goneBody": "这辆车可能已售出或已从网站撤下。目前在售的车辆都在首页。",
+      "heading": "Wheelersgate Automotives <mark>在售车辆</mark>",
+      "photoToCome": "这辆车，照片待上传"
     },
     "footer": {
       "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",
@@ -2575,6 +2578,55 @@
     "credits": {
       "title": "图片来源",
       "list": "来源"
+    },
+    "figures": {
+      "label": "WG 数据一览",
+      "branches": "家分行，一份价目表",
+      "services": "项服务，按车型大小定价",
+      "cars": "辆车正在出售",
+      "days": "每周有分行营业的天数"
+    },
+    "photo": "WG 照片：{what}",
+    "tiles": {
+      "label": "服务项目",
+      "title": "从手工洗车<mark>到陶瓷镀膜和贴膜，</mark>按车型大小定价",
+      "inside": "座椅、地毯与杀菌",
+      "photos": {
+        "wash": "手工洗车",
+        "seal": "引擎盖上的水珠",
+        "polish": "机器抛光",
+        "ceramic": "正在涂陶瓷镀膜",
+        "inside": "正在清洁真皮座椅",
+        "film": "正在贴漆面保护膜"
+      }
+    },
+    "goAhead": {
+      "title": "您想怎样继续？",
+      "lead": "选一项，直接带您到对应的地方。",
+      "ways": "继续的方式",
+      "club": "在 WG Club 预约",
+      "quotation": "申请报价",
+      "whatsapp": "WhatsApp 联系我们",
+      "clubBody": "免费会员应用：选择分行和时间，并跟进施工进度。",
+      "quotationBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
+      "whatsappBody": "直接给分行发消息。",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "服务流程",
+      "title": "服务流程：<mark>三步</mark>让爱车焕然一新",
+      "price": {
+        "title": "在这里查价",
+        "body": "选择车型大小和所需服务。每家分行价格相同。"
+      },
+      "book": {
+        "title": "在 WG Club 预约",
+        "body": "在免费会员应用 WG Club 中选择分行和时间。每次到店都能赚积分。"
+      },
+      "inspect": {
+        "title": "先检查，再施工",
+        "body": "我们先和您一起检查车辆。如有变更，开工前先由您确认价格。"
+      }
     }
   },
   "roadmap": {

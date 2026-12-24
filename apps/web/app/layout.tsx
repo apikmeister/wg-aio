@@ -10,7 +10,7 @@ import { ThemeProvider } from "@/components/theme";
 import { themeClasses } from "@/lib/prefs";
 import { currentMe } from "@/lib/server/backend";
 import { serverEnv } from "@/lib/server/env";
-import { currentSite, currentTheme, onGate } from "@/lib/server/request";
+import { currentSite, currentTheme, onGate, onPublicHome } from "@/lib/server/request";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
@@ -39,12 +39,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const { demoMode } = serverEnv();
   const gate = await onGate();
+  const shownTheme = !gate && (await onPublicHome(site)) ? "dark" : theme;
   const signedIn = (await currentMe(site)) !== null;
 
   return (
     <html
       lang={locale}
-      className={`${themeClasses(theme, site)} ${archivo.variable} ${notoSc.variable}`}
+      className={`${themeClasses(shownTheme, site)} ${archivo.variable} ${notoSc.variable}`}
       data-demo={demoMode ? "true" : undefined}
       suppressHydrationWarning
     >

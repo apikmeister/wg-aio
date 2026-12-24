@@ -1,7 +1,7 @@
 {
   "app": {
     "root": "WG Detailing",
-    "rootTagline": "Premium care for everyday cars",
+    "rootTagline": "<mark>Premium</mark> care for everyday cars",
     "club": "WG Club",
     "admin": "WG Admin"
   },
@@ -2385,18 +2385,19 @@
       "branches": "Branches",
       "cars": "Cars (Wheelersgate)",
       "club": "WG Club",
-      "book": "Book"
+      "book": "Book",
+      "closeMenu": "Close menu"
     },
     "hero": {
-      "photo": "A freshly coated car under the bay lights at WG Detailing",
+      "photo": "a freshly coated car under the bay lights",
       "places": "Kota Damansara, Cheras and Old Klang Road.",
       "seePrices": "See prices for my car",
-      "carsForSale": "Cars for sale",
       "placeNames": "Kota Damansara, Cheras and Old Klang Road",
       "openNow": "{places} · open now",
       "opensToday": "{places} · opens today at {time}",
       "opensTomorrow": "{places} · opens tomorrow at {time}",
-      "opensOn": "{places} · opens {day} at {time}"
+      "opensOn": "{places} · opens {day} at {time}",
+      "lead": "Washes, polish, ceramic coating and film, with the price for your car's size shown before you book."
     },
     "prices": {
       "title": "What does your car need?",
@@ -2516,7 +2517,9 @@
       "emptyBody": "Branch details are on their way.",
       "directions": "Directions",
       "call": "Call",
-      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car."
+      "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
+      "heading": "Questions? <mark>Talk to a branch.</mark>",
+      "photo": "a detailer at work on a bonnet"
     },
     "showroom": {
       "title": "Cars for sale",
@@ -2532,7 +2535,6 @@
       "emptyTitle": "No cars here right now",
       "emptyBody": "Try another status.",
       "km": "{km} km",
-      "close": "Close",
       "whatsappAbout": "WhatsApp about this car",
       "call": "Call",
       "directions": "Directions",
@@ -2556,10 +2558,11 @@
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
       "cars": "Cars",
-      "link": "Link to this car",
       "allCars": "All cars for sale",
       "goneTitle": "This car is no longer listed",
-      "goneBody": "It may have been sold or taken off the site. The cars for sale now are all on the home page."
+      "goneBody": "It may have been sold or taken off the site. The cars for sale now are all on the home page.",
+      "heading": "At Wheelersgate Automotives, <mark>cars for sale</mark>",
+      "photoToCome": "this car, photo to come"
     },
     "footer": {
       "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
@@ -2578,6 +2581,55 @@
     "credits": {
       "title": "Photo credits",
       "list": "Credits"
+    },
+    "figures": {
+      "label": "WG in numbers",
+      "branches": "{count, plural, one {Branch} other {Branches}}, one price list",
+      "services": "Services, priced by car size",
+      "cars": "{count, plural, one {Car} other {Cars}} for sale now",
+      "days": "{count, plural, one {Day} other {Days}} a week a branch is open"
+    },
+    "photo": "WG photo: {what}",
+    "tiles": {
+      "label": "Services",
+      "title": "From a hand wash <mark>to ceramic and film,</mark> priced by car size",
+      "inside": "Seats, carpet and sanitising",
+      "photos": {
+        "wash": "a hand wash",
+        "seal": "water beading on a bonnet",
+        "polish": "a machine polish",
+        "ceramic": "ceramic coating going on",
+        "inside": "leather seats being cleaned",
+        "film": "PPF being fitted"
+      }
+    },
+    "goAhead": {
+      "title": "How would you like to go ahead?",
+      "lead": "Pick one. Each takes you straight to the right place.",
+      "ways": "How to go ahead",
+      "club": "Book in WG Club",
+      "quotation": "Request a quotation",
+      "whatsapp": "WhatsApp us",
+      "clubBody": "The free member app: pick a branch and a time, and follow the work.",
+      "quotationBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
+      "whatsappBody": "Message a branch directly.",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "How it works",
+      "title": "How it works: <mark>three steps</mark> to a clean car",
+      "price": {
+        "title": "Price it here",
+        "body": "Pick your car's size and what it needs. The price is the same at every branch."
+      },
+      "book": {
+        "title": "Book in WG Club",
+        "body": "Choose a branch and a time in WG Club, our free member app. Every visit earns Points."
+      },
+      "inspect": {
+        "title": "Inspect, then detail",
+        "body": "We look over the car with you first. Any change, you agree the price before we start."
+      }
     }
   },
   "roadmap": {

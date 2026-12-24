@@ -4,20 +4,16 @@ import { useState } from "react";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { LanguageSelect } from "@/components/language-select";
+import { CloseIcon, MenuIcon } from "@/components/public/icons";
+import { SectionLinks } from "@/components/public/section-links";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 
-const SECTIONS = [
-  ["#prices", "prices"],
-  ["#branches", "branches"],
-  ["#showroom", "cars"],
-] as const;
-
-export function SiteHeader({ onClub, onHome = true }: { onClub: () => void; onHome?: boolean }) {
+// the smaller public pages' header; the home page has its own
+export function SiteHeader({ onClub }: { onClub: () => void }) {
   const t = useTranslations("public.nav");
   const tApp = useTranslations("app");
   const [menu, setMenu] = useState(false);
-  const home = onHome ? "" : "/";
   const openClub = () => {
     setMenu(false);
     onClub();
@@ -26,18 +22,11 @@ export function SiteHeader({ onClub, onHome = true }: { onClub: () => void; onHo
   return (
     <header className="sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-6">
-        <a href={onHome ? "#top" : "/"} className="min-w-0">
+        <a href="/" className="min-w-0">
           <Wordmark name={tApp("root")} />
         </a>
         <nav aria-label={t("main")} className="hidden items-center gap-6 text-sm text-muted lg:flex">
-          {SECTIONS.map(([href, key]) => (
-            <a key={href} href={home + href} className="transition-colors hover:text-foreground">
-              {t(key)}
-            </a>
-          ))}
-          <button type="button" onClick={openClub} className="transition-colors hover:text-foreground">
-            {t("club")}
-          </button>
+          <SectionLinks page="/" className="transition-colors hover:text-foreground" onClub={openClub} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <div className="hidden lg:block">
@@ -63,44 +52,17 @@ export function SiteHeader({ onClub, onHome = true }: { onClub: () => void; onHo
       </div>
       {menu && (
         <nav id="phone-menu" aria-label={t("menu")} className="border-t border-separator px-4 pt-2 pb-4 lg:hidden">
-          {SECTIONS.map(([href, key]) => (
-            <a
-              key={href}
-              href={home + href}
-              onClick={() => setMenu(false)}
-              className="flex h-11 items-center border-b border-separator text-sm"
-            >
-              {t(key)}
-            </a>
-          ))}
-          <button
-            type="button"
-            onClick={openClub}
+          <SectionLinks
+            page="/"
             className="flex h-11 w-full items-center border-b border-separator text-sm"
-          >
-            {t("club")}
-          </button>
+            onSection={() => setMenu(false)}
+            onClub={openClub}
+          />
           <div className="mt-3">
             <LanguageSelect compact />
           </div>
         </nav>
       )}
     </header>
-  );
-}
-
-function MenuIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
   );
 }

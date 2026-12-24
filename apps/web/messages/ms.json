@@ -2,7 +2,7 @@
   "_draft": "Draft, needs review by a native speaker",
   "app": {
     "root": "WG Detailing",
-    "rootTagline": "Penjagaan premium untuk kereta harian",
+    "rootTagline": "Penjagaan <mark>premium</mark> untuk kereta harian",
     "club": "WG Club",
     "admin": "WG Admin"
   },
@@ -2386,18 +2386,19 @@
       "branches": "Cawangan",
       "cars": "Kereta (Wheelersgate)",
       "club": "WG Club",
-      "book": "Tempah"
+      "book": "Tempah",
+      "closeMenu": "Tutup menu"
     },
     "hero": {
-      "photo": "Kereta yang baru disalut di bawah lampu bay WG Detailing",
+      "photo": "kereta yang baru disalut di bawah lampu bay",
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "seePrices": "Lihat harga untuk kereta saya",
-      "carsForSale": "Kereta untuk dijual",
       "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
       "openNow": "{places} · buka sekarang",
       "opensToday": "{places} · buka hari ini pada {time}",
       "opensTomorrow": "{places} · buka esok pada {time}",
-      "opensOn": "{places} · buka {day} pada {time}"
+      "opensOn": "{places} · buka {day} pada {time}",
+      "lead": "Cucian, polish, salutan seramik dan filem, dengan harga untuk saiz kereta anda ditunjukkan sebelum anda menempah."
     },
     "prices": {
       "title": "Apa yang kereta anda perlukan?",
@@ -2517,7 +2518,9 @@
       "emptyBody": "Butiran cawangan akan tiba.",
       "directions": "Arah",
       "call": "Telefon",
-      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya."
+      "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya.",
+      "heading": "Ada soalan? <mark>Hubungi cawangan.</mark>",
+      "photo": "pekerja sedang menggilap bonet"
     },
     "showroom": {
       "title": "Kereta untuk dijual",
@@ -2533,7 +2536,6 @@
       "emptyTitle": "Tiada kereta di sini sekarang",
       "emptyBody": "Cuba status lain.",
       "km": "{km} km",
-      "close": "Tutup",
       "whatsappAbout": "WhatsApp tentang kereta ini",
       "call": "Telefon",
       "directions": "Arah",
@@ -2557,10 +2559,11 @@
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
       },
       "cars": "Kereta",
-      "link": "Pautan ke kereta ini",
       "allCars": "Semua kereta untuk dijual",
       "goneTitle": "Kereta ini tidak lagi disenaraikan",
-      "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Kereta yang dijual sekarang ada di laman utama."
+      "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Kereta yang dijual sekarang ada di laman utama.",
+      "heading": "Di Wheelersgate Automotives, <mark>kereta untuk dijual</mark>",
+      "photoToCome": "kereta ini, foto akan menyusul"
     },
     "footer": {
       "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",
@@ -2579,6 +2582,55 @@
     "credits": {
       "title": "Kredit foto",
       "list": "Kredit"
+    },
+    "figures": {
+      "label": "WG dalam angka",
+      "branches": "Cawangan, satu senarai harga",
+      "services": "Servis, harga ikut saiz kereta",
+      "cars": "Kereta untuk dijual sekarang",
+      "days": "Hari seminggu ada cawangan yang buka"
+    },
+    "photo": "Foto WG: {what}",
+    "tiles": {
+      "label": "Servis",
+      "title": "Dari cucian tangan <mark>hingga seramik dan filem,</mark> harga ikut saiz kereta",
+      "inside": "Tempat duduk, karpet dan sanitasi",
+      "photos": {
+        "wash": "cucian tangan",
+        "seal": "manik air di atas bonet",
+        "polish": "polish dengan mesin",
+        "ceramic": "salutan seramik sedang disapu",
+        "inside": "tempat duduk kulit sedang dibersihkan",
+        "film": "PPF sedang dipasang"
+      }
+    },
+    "goAhead": {
+      "title": "Bagaimana anda mahu teruskan?",
+      "lead": "Pilih satu. Setiap pilihan membawa anda terus ke tempat yang betul.",
+      "ways": "Cara untuk teruskan",
+      "club": "Tempah dalam WG Club",
+      "quotation": "Minta sebut harga",
+      "whatsapp": "WhatsApp kami",
+      "clubBody": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
+      "quotationBody": "PPF dan filem tingkap diberi harga untuk kereta anda berdasarkan gambar anda. Pilih kerja yang anda mahu.",
+      "whatsappBody": "Hantar mesej terus kepada cawangan.",
+      "whatsappBranch": "WhatsApp {branch}"
+    },
+    "howItWorks": {
+      "name": "Cara ia berfungsi",
+      "title": "Cara ia berfungsi: <mark>tiga langkah</mark> ke kereta yang bersih",
+      "price": {
+        "title": "Semak harga di sini",
+        "body": "Pilih saiz kereta anda dan apa yang diperlukannya. Harga sama di setiap cawangan."
+      },
+      "book": {
+        "title": "Tempah dalam WG Club",
+        "body": "Pilih cawangan dan masa dalam WG Club, aplikasi ahli percuma kami. Setiap lawatan memberi Mata."
+      },
+      "inspect": {
+        "title": "Periksa, kemudian detail",
+        "body": "Kami periksa kereta bersama anda dahulu. Sebarang perubahan, anda setuju harganya sebelum kami mula."
+      }
     }
   },
   "roadmap": {
