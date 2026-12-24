@@ -3,7 +3,6 @@
 import { Label, ListBox, Select } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { LANG_COOKIE, LOCALES, isLocale, writePrefCookie } from "@/lib/prefs";
 
 // compact for a header, where the label is read out but not shown
@@ -11,17 +10,16 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
 
   return (
     <Select
       className="flex-row items-center gap-2"
       value={locale}
-      isDisabled={pending}
       onChange={(key) => {
         if (!isLocale(key)) return;
         writePrefCookie(LANG_COOKIE, key);
-        startTransition(() => router.refresh());
+        // stays enabled meanwhile, or the keyboard loses its place and Escape stops closing the menu
+        router.refresh();
       }}
     >
       <Label className={compact ? "sr-only" : "text-sm text-muted"}>{t("label")}</Label>
