@@ -1,7 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { marker } from "@/components/marker";
 import { ArrowDownIcon } from "@/components/public/icons";
-import { PhotoSlot } from "@/components/public/photo-slot";
 import { formatClockTime, formatWeekday, soonestOpening } from "@/lib/opening";
 import type { ClockNow, Loaded, PublicBranches } from "@/lib/public-site";
 
@@ -29,34 +28,36 @@ export function Hero(props: Props) {
   const places = usePlacesLine(props);
   return (
     <section aria-labelledby="hero-title" className="p-2 md:p-3">
-      <div className="relative flex min-h-[86svh] overflow-hidden rounded-[22px] md:min-h-[44rem] md:rounded-[30px]">
-        <PhotoSlot what={t("photo")} labelAt="end" className="absolute! inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.7),rgba(0,0,0,0.05)_60%,rgba(0,0,0,0.25))]"
-        />
-        <div className="relative mt-auto p-5 pb-16 md:max-w-3xl md:p-12">
+      <div className="relative flex min-h-[86svh] flex-col justify-end overflow-hidden rounded-[22px] bg-[#0f0f11] pt-28 md:min-h-[34rem] md:rounded-[30px] md:pt-32">
+        <div className="relative p-5 md:max-w-4xl md:px-12">
           <h1
             id="hero-title"
-            className="wg-display text-[2.6rem] leading-[1.02] font-semibold text-balance text-white md:text-[4.25rem]"
+            className="wg-display text-[2.75rem] leading-[0.98] text-balance text-white md:text-[5rem]"
           >
             {tApp.rich("rootTagline", marker)}
           </h1>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-pretty text-white/80">{t("lead")}</p>
-          <a
-            href="#branches"
-            className="mt-1 inline-flex min-h-11 max-w-md items-center text-sm text-pretty text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
-          >
-            {places}
-          </a>
-          <a
-            href="#prices"
-            aria-label={t("seePrices")}
-            className="mt-6 grid size-11 place-items-center rounded-full border border-white/60 text-white transition-colors hover:border-accent hover:text-accent"
-          >
-            <ArrowDownIcon />
-          </a>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-pretty text-white/80">{t("lead")}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a
+              href="#prices"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-accent-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--accent)_85%,white)]"
+            >
+              {t("seePrices")}
+              <ArrowDownIcon />
+            </a>
+            <a
+              href="#branches"
+              className="inline-flex min-h-11 max-w-md items-center text-sm text-pretty text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
+            >
+              {places}
+            </a>
+          </div>
         </div>
+        {/* the badge's stripes sweep across like a car's livery, under the words, never behind them */}
+        <div
+          aria-hidden
+          className="wg-livery mt-16 mb-14 -ml-[5%] h-20 w-[110%] origin-bottom-left -skew-y-6 md:mt-20 md:mb-12 md:h-28"
+        />
       </div>
     </section>
   );

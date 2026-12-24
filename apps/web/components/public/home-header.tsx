@@ -9,7 +9,8 @@ import { CloseIcon, MenuIcon } from "@/components/public/icons";
 import { SectionLinks } from "@/components/public/section-links";
 import { Wordmark } from "@/components/wordmark";
 
-const whiteSquare = "size-11 rounded-[14px] bg-white text-black";
+// quieter than Book: gold is for the main action
+const ghostRound = "size-11 rounded-full border border-white/25 bg-transparent text-white hover:border-white/60";
 
 // pinned once the header's own spot at the top has scrolled out of view
 function usePinned() {
@@ -42,14 +43,17 @@ export function HomeHeader({ onClub }: { onClub: () => void }) {
         }`}
       >
         <a href="#top" className="mr-auto inline-flex min-w-0 items-center pointer-coarse:min-h-11">
-          <Wordmark name={tApp("root")} />
+          <Wordmark name={tApp("root")} onDark />
         </a>
+        <nav aria-label={t("main")} className="mr-4 hidden items-center gap-6 text-sm text-white/75 lg:flex">
+          <SectionLinks className="transition-colors hover:text-white" onClub={onClub} />
+        </nav>
         <Button variant="primary" className="h-11 md:h-11" onPress={onClub}>
           {t("book")}
         </Button>
         <Button
           isIconOnly
-          className={whiteSquare}
+          className={ghostRound}
           aria-label={t("menu")}
           aria-haspopup="dialog"
           aria-expanded={menu}
@@ -69,12 +73,7 @@ function FullScreenMenu({ isOpen, onClose, onClub }: { isOpen: boolean; onClose:
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Modal.Container size="full">
         <Modal.Dialog aria-label={t("menu")} className="overflow-y-auto rounded-none bg-background p-6 md:p-11">
-          <Button
-            isIconOnly
-            className={`${whiteSquare} ml-auto shrink-0`}
-            aria-label={t("closeMenu")}
-            onPress={onClose}
-          >
+          <Button isIconOnly className={`${ghostRound} ml-auto shrink-0`} aria-label={t("closeMenu")} onPress={onClose}>
             <CloseIcon />
           </Button>
           <nav aria-label={t("main")} className="mx-auto my-8 w-full max-w-4xl">

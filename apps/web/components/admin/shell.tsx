@@ -32,7 +32,7 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
     <div className="flex h-full flex-col gap-4 p-3">
       <div className="flex flex-col gap-0.5 px-3 pt-1">
         <span className="hidden pb-2 lg:inline">
-          <Wordmark name={t("app.admin")} />
+          <Wordmark name={t("app.admin")} marks={["detailing", "wheelersgate"]} />
         </span>
         <p className="truncate text-sm font-medium">{displayName}</p>
         <p className="text-xs text-muted">{t(`roles.${role}`)}</p>
@@ -63,7 +63,7 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
         {/* the menu stays in reach on long lists, and opens where it is */}
         <div className="sticky top-0 z-30 lg:hidden">
           <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface py-2 pr-1 pl-4">
-            <Wordmark name={t("app.admin")} />
+            <Wordmark name={t("app.admin")} marks={["detailing", "wheelersgate"]} />
             <Button
               variant="ghost"
               size="sm"

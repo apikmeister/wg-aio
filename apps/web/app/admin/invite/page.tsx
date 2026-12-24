@@ -12,7 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InvitePage(props: LinkSearch) {
   const t = await getTranslations();
   return (
-    <SignInCard app={t("app.admin")} title={t("signInHelp.inviteTitle")} lead={t("signInHelp.inviteLead")}>
+    <SignInCard
+      app={t("app.admin")}
+      marks={["detailing", "wheelersgate"]}
+      title={t("signInHelp.inviteTitle")}
+      lead={t("signInHelp.inviteLead")}
+    >
       <PasswordFromLink kind="invite" site="admin" token={await linkToken(props)} />
     </SignInCard>
   );

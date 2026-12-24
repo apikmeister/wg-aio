@@ -18,11 +18,12 @@
   --default-foreground: #16181d;
   --border: #e3e5ea;
   --separator: #eceef2;
-  --accent: #ffc800;
+  /* the gold stripe from the Wheelersgate badge */
+  --accent: #e3b04f;
   --accent-foreground: #16181d;
-  /* yellow text is too faint on white */
+  /* gold text is too faint on white */
   --accent-soft-foreground: #16181d;
-  --focus: #16181d;
+  --focus: #2c3e55;
   --field-background: #ffffff;
   --field-foreground: #16181d;
   --field-border: #c4c8d0;
@@ -46,14 +47,40 @@
   --default-foreground: #efebe2;
   --border: #2a2a2e;
   --separator: #232326;
-  --accent: #f2c200;
+  --accent: #e8b65a;
   --accent-foreground: #0b0b0c;
-  --focus: #f2c200;
+  --focus: #e8b65a;
   --field-background: #1c1c1f;
   --field-foreground: #efebe2;
   --field-border: #45454b;
   --link: #efebe2;
   --bay: #0e0e10;
+}
+
+/* the Wheelersgate badge's stripes, top to bottom; the same in both modes, like paint */
+:root {
+  --wg-navy: #2c3e55;
+  --wg-cream: #ecdcb8;
+  --wg-red: #b8393a;
+  --wg-orange: #d4691a;
+  --wg-gold: #e3b04f;
+  --wg-green: #3d5a44;
+}
+
+/* the livery band: the badge's stripes with cream pinstripes between them */
+.wg-livery {
+  background: linear-gradient(
+    to bottom,
+    var(--wg-navy) 0 18%,
+    var(--wg-cream) 18% 21%,
+    var(--wg-red) 21% 39%,
+    var(--wg-cream) 39% 42%,
+    var(--wg-orange) 42% 60%,
+    var(--wg-cream) 60% 63%,
+    var(--wg-gold) 63% 81%,
+    var(--wg-cream) 81% 84%,
+    var(--wg-green) 84% 100%
+  );
 }
 
 /* shape belongs to the side, not the mode */
@@ -111,6 +138,12 @@ input::placeholder {
 .wg-display {
   font-stretch: 118%;
   letter-spacing: -0.01em;
+}
+/* page titles slant like the logo's lettering; numbers and plates stay upright */
+h1.wg-display,
+.wg-slant {
+  font-style: italic;
+  font-weight: 800;
 }
 
 .wg-bottom-bar {
@@ -229,12 +262,12 @@ html:has(.wg-home-header) {
   border-radius: var(--radius);
 }
 
-/* the picked one of a row of buttons is solid yellow, whether it's a button or a link */
+/* the picked one of a row of buttons is solid ink, whether it's a button or a link; gold stays for actions */
 .toggle-button {
-  --toggle-button-bg-selected: var(--accent);
-  --toggle-button-bg-selected-hover: var(--accent-hover);
-  --toggle-button-bg-selected-pressed: var(--accent-hover);
-  --toggle-button-fg-selected: var(--accent-foreground);
+  --toggle-button-bg-selected: var(--foreground);
+  --toggle-button-bg-selected-hover: color-mix(in oklab, var(--foreground) 88%, var(--background));
+  --toggle-button-bg-selected-pressed: color-mix(in oklab, var(--foreground) 88%, var(--background));
+  --toggle-button-fg-selected: var(--background);
 }
 
 /* on a phone a settings table becomes one block per row, each cell under its own heading */

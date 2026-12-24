@@ -32,7 +32,7 @@ export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
       href: l.href,
       "aria-current": active ? ("page" as const) : undefined,
       className:
-        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-2 text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground",
+        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-2 text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-background",
     };
     const text = (
       <>

@@ -1,6 +1,7 @@
 {
   "app": {
     "root": "WG Detailing",
+    "automotives": "Wheelersgate Automotives",
     "rootTagline": "<mark>Premium</mark> care for everyday cars",
     "club": "WG Club",
     "admin": "WG Admin"

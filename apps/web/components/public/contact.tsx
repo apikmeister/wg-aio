@@ -36,9 +36,9 @@ function WideWordmark() {
       <text
         x="0"
         y="112"
-        textLength="1000"
+        textLength="985"
         lengthAdjust="spacingAndGlyphs"
-        className="wg-display fill-white text-[150px] font-black uppercase"
+        className="wg-display fill-white text-[150px] font-black uppercase italic"
       >
         {name}
       </text>

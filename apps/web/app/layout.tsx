@@ -12,7 +12,13 @@ import { serverEnv } from "@/lib/server/env";
 import { currentSite, currentTheme, onGate, onPublicHome } from "@/lib/server/request";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo" });
+// italic too: headlines slant like the WHEELERSGATE lettering
+const archivo = Archivo({
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  style: ["normal", "italic"],
+  variable: "--font-archivo",
+});
 const notoSc = Noto_Sans_SC({ preload: false, variable: "--font-noto-sc" });
 
 const ROBOTS = { index: false, follow: false };
