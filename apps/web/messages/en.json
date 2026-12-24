@@ -2585,6 +2585,20 @@
       "services": "Services, priced by car size",
       "cars": "{count, plural, one {Car} other {Cars}} for sale now",
       "days": "{count, plural, one {Day} other {Days}} a week a branch is open"
+    },
+    "photo": "WG photo: {what}",
+    "tiles": {
+      "label": "Services",
+      "title": "From a hand wash <mark>to ceramic and film,</mark> priced by car size",
+      "inside": "Seats, carpet and sanitising",
+      "photos": {
+        "wash": "a hand wash",
+        "seal": "water beading on a bonnet",
+        "polish": "a machine polish",
+        "ceramic": "ceramic coating going on",
+        "inside": "leather seats being cleaned",
+        "film": "PPF being fitted"
+      }
     }
   },
   "roadmap": {

@@ -22,7 +22,17 @@ import { EmptyState } from "@/components/states";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
-import { FIXES, INSIDE, LADDER, extraOffered, listTotal, polishOf, priceOf, stepOffered } from "@/lib/public-site";
+import {
+  FIXES,
+  INSIDE,
+  LADDER,
+  extraOffered,
+  listTotal,
+  polishOf,
+  priceOf,
+  quotedServices,
+  stepOffered,
+} from "@/lib/public-site";
 import type {
   CatalogueService,
   Choice,
@@ -128,18 +138,21 @@ function Menu({
         </div>
       </Block>
 
-      {[
-        [t("inside"), INSIDE],
-        [t("fix"), FIXES],
-      ].map(([title, group]) => (
+      {(
+        [
+          ["inside", INSIDE],
+          ["fix", FIXES],
+        ] as const
+      ).map(([group, codes]) => (
         <ExtrasBlock
-          key={title as string}
-          title={title as string}
-          codes={(group as readonly Extra[]).filter((code) => extraOffered(services, code, size))}
+          key={group}
+          id={group}
+          title={t(group)}
+          codes={codes.filter((code) => extraOffered(services, code, size))}
           services={services}
           size={size}
           value={choice.extras}
-          onChange={(ticked) => setExtras(group as readonly Extra[], ticked)}
+          onChange={(ticked) => setExtras(codes, ticked)}
         />
       ))}
 
@@ -169,11 +182,13 @@ function Menu({
 
 // a group named by its heading, unless the control inside already names itself
 function Block({
+  id: anchor,
   title,
   hint,
   children,
   named = true,
 }: {
+  id?: string;
   title: string;
   hint: string;
   children: ReactNode;
@@ -181,7 +196,7 @@ function Block({
 }) {
   const id = useId();
   return (
-    <div {...(named ? { role: "group", "aria-labelledby": id } : {})} className="mt-14">
+    <div id={anchor} {...(named ? { role: "group", "aria-labelledby": id } : {})} className="mt-14 scroll-mt-6">
       <div className="mb-5 flex flex-wrap items-baseline gap-x-3">
         <h3 id={id} className="wg-display text-xl font-semibold">
           {title}
@@ -315,6 +330,7 @@ function LadderStep({
 }
 
 function ExtrasBlock({
+  id,
   title,
   codes,
   services,
@@ -322,6 +338,7 @@ function ExtrasBlock({
   value,
   onChange,
 }: {
+  id: string;
   title: string;
   codes: Extra[];
   services: CatalogueService[];
@@ -333,7 +350,7 @@ function ExtrasBlock({
   const locale = useLocale();
   if (codes.length === 0) return null;
   return (
-    <Block title={title} hint={t("addAny")} named={false}>
+    <Block id={id} title={title} hint={t("addAny")} named={false}>
       <CheckboxGroup aria-label={title} value={value} onChange={onChange} className="grid gap-3 sm:grid-cols-2">
         {codes.map((code) => (
           <Checkbox
@@ -360,10 +377,10 @@ function ExtrasBlock({
 function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; onQuotation: (code: string) => void }) {
   const t = useTranslations("public.prices");
   const locale = useLocale();
-  const quoted = services.filter((s) => s.pricing === "quotation");
+  const quoted = quotedServices(services);
   if (quoted.length === 0) return null;
   return (
-    <Block title={t("film")} hint={t("filmWhere")}>
+    <Block id="film" title={t("film")} hint={t("filmWhere")}>
       <ul className="border-t border-border">
         {quoted.map((s) => (
           <li key={s.id}>

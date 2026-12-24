@@ -2586,6 +2586,20 @@
       "services": "Servis, harga ikut saiz kereta",
       "cars": "Kereta untuk dijual sekarang",
       "days": "Hari seminggu ada cawangan yang buka"
+    },
+    "photo": "Foto WG: {what}",
+    "tiles": {
+      "label": "Servis",
+      "title": "Dari cucian tangan <mark>hingga seramik dan filem,</mark> harga ikut saiz kereta",
+      "inside": "Tempat duduk, karpet dan sanitasi",
+      "photos": {
+        "wash": "cucian tangan",
+        "seal": "manik air di atas bonet",
+        "polish": "polish dengan mesin",
+        "ceramic": "salutan seramik sedang disapu",
+        "inside": "tempat duduk kulit sedang dibersihkan",
+        "film": "PPF sedang dipasang"
+      }
     }
   },
   "roadmap": {

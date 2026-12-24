@@ -214,6 +214,89 @@ describe("the trust figures", () => {
   });
 });
 
+const tiles = () => within(screen.getByRole("list", { name: "Services" })).getAllByRole("link");
+const tile = (name: string) => tiles().find((link) => within(link).queryByText(name))!;
+
+describe("the Service tiles", () => {
+  it("gives each step, the inside and film a tile with the lowest price the server gives", async () => {
+    await renderHome();
+    // the small car's prices, and the cheapest film Service's own from price
+    expect(tiles().map((link) => link.textContent)).toEqual([
+      "Cleanfrom RM 24",
+      "Clean + beadingfrom RM 60",
+      "Gloss backfrom RM 231",
+      "Gloss that lastsfrom RM 662",
+      "Seats, carpet and sanitisingfrom RM 51",
+      "PPF and window filmfrom RM 399",
+    ]);
+    expect(screen.getByRole("img", { name: "WG photo: ceramic coating going on" })).toBeTruthy();
+  });
+
+  it("finds the lowest price whichever size and polish has it", async () => {
+    const at = (code: string, rm: number[]) => {
+      const service = CATALOGUE_SERVICES.find((s) => s.code === code)!;
+      return { ...service, rates: service.rates.map((r, i) => ({ ...r, priceSen: rm[i]! * 100 })) };
+    };
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody([
+        at("premium_car_wash", [44, 33, 22, 55]),
+        at("basic_polish", [400, 390, 380, 370]),
+        at("fine_polish", [360, 350, 340, 345]),
+      ]),
+    });
+    await renderHome();
+    expect(tile("Clean").textContent).toContain("from RM 22");
+    expect(tile("Gloss back").textContent).toContain("from RM 340");
+    expect(tiles()).toHaveLength(2);
+  });
+
+  it("shows no price for film when the server gives none", async () => {
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.map((s) => ({ ...s, fromSen: null }))),
+    });
+    await renderHome();
+    expect(tile("PPF and window film").textContent).toBe("PPF and window filmGet a quote");
+  });
+
+  it("picks the tile's step and goes on to the car's size", async () => {
+    await renderHome();
+    expect(tile("Gloss that lasts").getAttribute("href")).toBe("#size");
+    fireEvent.click(tile("Gloss that lasts"));
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(tile("Gloss that lasts").textContent).toContain("Chosen");
+    expect(within(tray()).getByText("RM 792")).toBeTruthy();
+    expect((await handedOff()).searchParams.get("services")).toBe("basic_polish,ceramic_coating");
+    await closeHandoff();
+
+    // a second press keeps it, and another tile takes its place
+    fireEvent.click(tile("Gloss that lasts"));
+    expect(within(tray()).getByText("RM 792")).toBeTruthy();
+    fireEvent.click(tile("Clean"));
+    expect(within(tray()).getByText("RM 31")).toBeTruthy();
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Choose" })).toBeTruthy();
+  });
+
+  it.each([
+    ["Seats, carpet and sanitising", "Inside"],
+    ["PPF and window film", "PPF and window film"],
+  ])("leads from %s to its block in the price list, picking nothing", async (name, block) => {
+    await renderHome();
+    const target = document.querySelector(tile(name).getAttribute("href")!)!;
+    expect(within(target as HTMLElement).getByRole("heading", { name: block })).toBeTruthy();
+    fireEvent.click(tile(name));
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+
+  it("goes away with the prices, which say why", async () => {
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    await renderHome();
+    expect(screen.queryByRole("list", { name: "Services" })).toBeNull();
+    expect(within(prices()).getByRole("alert")).toBeTruthy();
+  });
+});
+
 const prices = () => screen.getByRole("region", { name: "What does your car need?" });
 const step = (name: string) => within(prices()).getByRole("group", { name });
 // the big price is read out with the step's Choose button

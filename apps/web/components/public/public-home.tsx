@@ -10,6 +10,7 @@ import type { EstimateLine } from "@/components/public/estimate-tray";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { PriceBay, useTileName } from "@/components/public/price-bay";
 import { Showroom } from "@/components/public/showroom";
+import { ServiceTiles } from "@/components/public/service-tiles";
 import { SiteHeader } from "@/components/public/site-header";
 import { TrustFigures } from "@/components/public/trust-figures";
 import { formatPrice } from "@/lib/format";
@@ -71,6 +72,7 @@ export function PublicHome({
       <main className="flex flex-1 flex-col">
         <Hero branches={branches} clock={clock} />
         <TrustFigures catalogue={catalogue} branches={branches} listings={listings} />
+        <ServiceTiles services={services} chosen={choice.step} onStep={(step) => setChoice({ ...choice, step })} />
         <PriceBay
           catalogue={catalogue}
           size={size}
