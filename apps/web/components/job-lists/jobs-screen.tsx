@@ -168,7 +168,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
         <>
           <ul aria-label={t("jobsTitle")} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {rows.map((job) => (
-              <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} withDate />
+              <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} />
             ))}
           </ul>
           <LoadOlder query={jobs} label={t("more")} />

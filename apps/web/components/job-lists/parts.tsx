@@ -50,7 +50,7 @@ export function BranchPicker({ choice, href }: { choice: BranchChoice; href: (br
 // a Detailer opens their own view of the Job
 export const jobHref = (id: string, detailer: boolean) => (detailer ? `/my-jobs/${id}` : `/jobs/${id}`);
 
-export function JobRow({ job, href, withDate = false }: { job: JobListItem; href: string; withDate?: boolean }) {
+export function JobRow({ job, href }: { job: JobListItem; href: string }) {
   const t = useTranslations("jobLists");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
@@ -59,8 +59,8 @@ export function JobRow({ job, href, withDate = false }: { job: JobListItem; href
     <li className="relative flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-accent">
       <span className="flex items-start justify-between gap-2 text-sm text-muted">
         <span className="tabular-nums">
-          {withDate && `${formatMyt(job.start, locale, "date")} · `}
-          {formatMytRange(job.start, job.end, locale)} · {t("bay", { code: job.bay.code })}
+          {formatMyt(job.start, locale, "date")} · {formatMytRange(job.start, job.end, locale)} ·{" "}
+          {t("bay", { code: job.bay.code })}
         </span>
         <StepChip step={job.step} label={tStep(job.step)} />
       </span>
