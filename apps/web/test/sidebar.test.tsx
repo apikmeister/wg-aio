@@ -247,7 +247,7 @@ describe("the Approvals counts", () => {
     );
     renderInApp(<Sidebar role="owner" demoMode={false} rootOrigin="http://localhost:3000" />);
     expect(await approvals().findByRole("link", { name: "Refund Requests 2 waiting" })).toBeTruthy();
-    expect(approvals().getByRole("link", { name: "Adjustment Requests 1 waiting" })).toBeTruthy();
+    expect(await approvals().findByRole("link", { name: "Adjustment Requests 1 waiting" })).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/refund-requests")[0]!.query.get("status")).toBe("open");
     expect(backend.callsTo("GET /api/admin/adjustments")[0]!.query.get("status")).toBe("pending");
   });

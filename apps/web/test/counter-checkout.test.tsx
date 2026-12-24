@@ -311,7 +311,7 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     });
     fireEvent.click(within(form).getByRole("button", { name: "Void payment" }));
     expect(await within(payments).findByText("Voided: Wrong card")).toBeTruthy();
-    expect(screen.queryByRole("form", { name: "Void this payment" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Void this payment" })).toBeNull());
     expect(take("897.50")).toBeTruthy();
   });
 

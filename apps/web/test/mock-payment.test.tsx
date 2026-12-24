@@ -231,7 +231,7 @@ describe("paying a Job's bill on the mock page", () => {
     );
     await screen.findByRole("table", { name: "Your bill" });
     expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate success" }));
     await waitFor(() => expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(2));
   });
 

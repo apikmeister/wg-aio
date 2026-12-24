@@ -295,8 +295,8 @@ describe("my Quotations", () => {
 
     const list = await screen.findByRole("list", { name: "Your Quotation Requests" });
     const [waiting, ready] = within(list).getAllByRole("listitem");
-    expect(within(waiting!).getByText("BMW X5")).toBeTruthy();
-    expect(within(waiting!).getByText(/Kota Damansara/)).toBeTruthy();
+    expect(await within(waiting!).findByText("BMW X5")).toBeTruthy();
+    expect(await within(waiting!).findByText(/Kota Damansara/)).toBeTruthy();
     expect(within(waiting!).getByText("Waiting")).toBeTruthy();
     expect(within(ready!).getByText("Ready")).toBeTruthy();
     expect(within(ready!).getByText("RM 2,333.33")).toBeTruthy();
