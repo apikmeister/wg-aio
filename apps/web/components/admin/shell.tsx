@@ -60,24 +60,30 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface py-2 pr-1 pl-4 lg:hidden">
-          <Wordmark name={t("app.admin")} />
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={open}
-            aria-controls="admin-drawer"
-            onPress={() => setDrawerPath(open ? null : pathname)}
-          >
-            {open ? <CloseIcon /> : <MenuIcon />}
-            {t(open ? "nav.closeMenu" : "nav.openMenu")}
-          </Button>
-        </header>
-        {open && (
-          <div id="admin-drawer" className="border-b border-separator bg-surface lg:hidden">
-            {panel}
-          </div>
-        )}
+        {/* the menu stays in reach on long lists, and opens where it is */}
+        <div className="sticky top-0 z-30 lg:hidden">
+          <header className="flex items-center justify-between gap-2 border-b border-separator bg-surface py-2 pr-1 pl-4">
+            <Wordmark name={t("app.admin")} />
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={open}
+              aria-controls="admin-drawer"
+              onPress={() => setDrawerPath(open ? null : pathname)}
+            >
+              {open ? <CloseIcon /> : <MenuIcon />}
+              {t(open ? "nav.closeMenu" : "nav.openMenu")}
+            </Button>
+          </header>
+          {open && (
+            <div
+              id="admin-drawer"
+              className="max-h-[calc(100dvh-3.75rem)] overflow-y-auto overscroll-contain border-b border-separator bg-surface"
+            >
+              {panel}
+            </div>
+          )}
+        </div>
         <main className="flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">{children}</main>
       </div>
     </div>

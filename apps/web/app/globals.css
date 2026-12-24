@@ -107,60 +107,50 @@ input::placeholder {
   letter-spacing: -0.01em;
 }
 
-/* bars at the foot of the page sit above the Demo Panel's button, or under it on a phone, where it's only a clock */
 .wg-bottom-bar {
   bottom: 0;
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
-@media (width >= 48rem) {
-  html[data-demo] .wg-bottom-bar {
-    bottom: 3.5rem;
-  }
-}
-@media (width < 48rem) {
-  body:has(nav.wg-bottom-bar) .wg-demo-panel {
-    bottom: 4.5rem;
-  }
-  body:has(div.wg-bottom-bar) .wg-demo-panel {
-    bottom: 9.75rem;
-  }
+
+/* WG Club's tab bar is pinned to the foot of the screen, so the page keeps the footer clear of it */
+body:has(nav.wg-bottom-bar) {
+  padding-bottom: calc(3rem + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 /* the public site's estimate tray floats over the foot of the page, so the page leaves room under the footer */
 body:has(.wg-estimate-tray) {
   padding-bottom: var(--wg-tray, 8rem);
 }
-html[data-demo] body:has(.wg-estimate-tray) {
-  padding-bottom: calc(var(--wg-tray, 8rem) + 3.5rem);
+
+/* the home page's header pins to the top once the hero scrolls away */
+html:has(.wg-home-header) {
+  scroll-padding-top: 4.5rem;
 }
-/* the tray keeps the foot of the screen with the Demo Panel's button above it */
-html[data-demo] .wg-estimate-tray {
-  bottom: 0;
+.wg-home-header[data-pinned] {
+  animation: wg-drop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-body:has(.wg-estimate-tray) .wg-demo-panel {
-  bottom: calc(var(--wg-tray, 8rem) + 0.75rem);
+@keyframes wg-drop {
+  from {
+    transform: translateY(-100%);
+  }
 }
-@media (width < 48rem) {
-  .wg-demo-button {
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    svg {
-      display: block;
-    }
-    span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .wg-home-header[data-pinned] {
+    animation: none;
   }
 }
 
+/* the banner is always yellow, so its button and focus ring stay ink in both themes */
 .wg-demo-banner {
+  --focus: #16181d;
   background: #ffc800;
   color: #16181d;
+}
+.wg-demo-button {
+  --button-bg: #16181d;
+  --button-bg-hover: #2e3138;
+  --button-bg-pressed: #2e3138;
+  --button-fg: #ffc800;
 }
 
 /* HeroUI draws fields, and unselected checkboxes and radios, without an edge */
@@ -205,7 +195,12 @@ body:has(.wg-estimate-tray) .wg-demo-panel {
     .radio__content,
     .checkbox__content,
     .disclosure__trigger,
-    .search-field__group {
+    .search-field__group,
+    .input,
+    .input-group,
+    .select__trigger,
+    .date-input-group,
+    .number-field__group {
       min-height: 2.75rem;
     }
     .button--icon-only {

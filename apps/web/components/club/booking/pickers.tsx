@@ -274,9 +274,9 @@ export function DayPicker({
               id={day}
               isDisabled={day > last}
               aria-label={formatDay(day, locale)}
-              className="h-auto min-w-0 flex-col gap-0 px-0 py-2"
+              className="group h-auto w-full min-w-0 flex-col gap-0 px-0 py-2"
             >
-              <span className="text-[11px] text-muted">{parts.weekday}</span>
+              <span className="text-xs text-muted group-data-[selected=true]:text-current">{parts.weekday}</span>
               <span className="wg-display text-base font-bold">{parts.day}</span>
             </ToggleButton>
           );

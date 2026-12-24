@@ -52,12 +52,12 @@ export function DemoPanel() {
   const failure = move.isError ? problemText(problemInfo(move.error)) : null;
 
   return (
-    <div className="wg-demo-panel pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:left-auto sm:w-80">
+    <div className="shrink-0">
       {open && (
         <section
           id="demo-panel"
           aria-label={t("panelOpen")}
-          className="pointer-events-auto flex max-h-[75dvh] w-full flex-col gap-4 overflow-y-auto rounded-[var(--radius)] border border-border bg-overlay p-4 text-overlay-foreground shadow-xl"
+          className="absolute inset-x-3 top-full z-50 mt-2 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto rounded-[var(--radius)] border border-border bg-overlay p-4 text-left font-normal text-overlay-foreground shadow-xl sm:left-auto sm:w-80"
         >
           <div className="flex flex-col gap-1">
             <p className="text-xs font-semibold text-muted">{t("clockLabel")}</p>
@@ -113,7 +113,7 @@ export function DemoPanel() {
       <Button
         size="sm"
         variant="primary"
-        className="wg-demo-button pointer-events-auto max-w-full shadow-lg"
+        className="wg-demo-button"
         aria-expanded={open}
         aria-controls="demo-panel"
         onPress={() => setOpen(!open)}
@@ -126,13 +126,12 @@ export function DemoPanel() {
           stroke="currentColor"
           strokeWidth="1.75"
           aria-hidden
-          className="hidden"
         >
           <circle cx="12" cy="12" r="8.5" />
           <path d="M12 7.5V12l3 2" />
         </svg>
-        <span className="truncate">{t("panelOpen")}</span>
-        {now && <span className="truncate font-normal">{formatMyt(now, locale)}</span>}
+        <span>{t("panelOpen")}</span>
+        {now && <span className="hidden font-normal md:inline">{formatMyt(now, locale)}</span>}
       </Button>
     </div>
   );
