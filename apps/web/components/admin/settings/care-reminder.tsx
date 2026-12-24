@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { numberOf } from "@/lib/format";
-import { AreaSave, AreaScreen, CellField } from "./area";
+import { AreaSave, AreaScreen, CellField, HeldWhile } from "./area";
 
 const KEY = ["admin", "settings", "care-reminder"] as const;
 
@@ -41,16 +41,18 @@ function CareReminderForm({ months }: { months: number }) {
 
   return (
     <form aria-label={t("areas.careReminder.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <CellField
-        label={t("careReminder.months")}
-        value={value}
-        onChange={setValue}
-        invalid={problemFields(save.error, ["months"]).length > 0}
-        type="number"
-        step={1}
-        showLabel
-        className="max-w-xs"
-      />
+      <HeldWhile saving={save.isPending}>
+        <CellField
+          label={t("careReminder.months")}
+          value={value}
+          onChange={setValue}
+          invalid={problemFields(save.error, ["months"]).length > 0}
+          type="number"
+          step={1}
+          showLabel
+          className="max-w-xs"
+        />
+      </HeldWhile>
       <AreaSave area="careReminder" saving={save} />
     </form>
   );

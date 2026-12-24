@@ -22,6 +22,7 @@ import {
   updateAt,
   useBranchChoice,
   useNamed,
+  HeldWhile,
 } from "./area";
 
 type View = Json<"/api/admin/settings/bays", "get">;
@@ -81,60 +82,62 @@ function BaysForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.bays.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {choice.picker}
-      {here.length === 0 ? (
-        <p className="text-sm text-muted">{t("bays.empty")}</p>
-      ) : (
-        <ScrollTable label={t("bays.table", { branch: named(choice.branch) })}>
-          <thead>
-            <tr>
-              <th scope="col" className={th}>
-                {t("bays.code")}
-              </th>
-              <th scope="col" className={th}>
-                {t("bays.type")}
-              </th>
-              <th scope="col" className={th}>
-                {t("bays.active")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {here.map(({ bay, i }, n) => (
-              <tr key={bay.id ?? `new-${i}`}>
-                <td className={td}>
-                  <CellField
-                    label={t("bays.codeOf", { n: n + 1 })}
-                    value={bay.code}
-                    onChange={(code) => change(i, { code: code.toUpperCase() })}
-                    invalid={invalid.includes(`bays.${i}.code`)}
-                  />
-                </td>
-                <td className={td}>
-                  <CellSelect
-                    label={t("bays.typeOf", { n: n + 1 })}
-                    value={bay.type}
-                    options={TYPES.map((type) => ({ value: type, label: t(`bays.types.${type}`) }))}
-                    onChange={(type) => change(i, { type })}
-                    invalid={invalid.includes(`bays.${i}.type`)}
-                  />
-                </td>
-                <td className={td}>
-                  <TickBox
-                    label={t("bays.activeOf", { n: n + 1 })}
-                    isSelected={bay.active}
-                    onChange={(on) => change(i, { active: on })}
-                  />
-                </td>
+      <HeldWhile saving={save.isPending}>
+        {choice.picker}
+        {here.length === 0 ? (
+          <p className="text-sm text-muted">{t("bays.empty")}</p>
+        ) : (
+          <ScrollTable label={t("bays.table", { branch: named(choice.branch) })}>
+            <thead>
+              <tr>
+                <th scope="col" className={th}>
+                  {t("bays.code")}
+                </th>
+                <th scope="col" className={th}>
+                  {t("bays.type")}
+                </th>
+                <th scope="col" className={th}>
+                  {t("bays.active")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </ScrollTable>
-      )}
-      <p className="text-xs text-muted">{t("bays.codeHint")}</p>
-      <Button variant="secondary" size="sm" className="self-start" onPress={add}>
-        {t("bays.add")}
-      </Button>
+            </thead>
+            <tbody>
+              {here.map(({ bay, i }, n) => (
+                <tr key={bay.id ?? `new-${i}`}>
+                  <td className={td}>
+                    <CellField
+                      label={t("bays.codeOf", { n: n + 1 })}
+                      value={bay.code}
+                      onChange={(code) => change(i, { code: code.toUpperCase() })}
+                      invalid={invalid.includes(`bays.${i}.code`)}
+                    />
+                  </td>
+                  <td className={td}>
+                    <CellSelect
+                      label={t("bays.typeOf", { n: n + 1 })}
+                      value={bay.type}
+                      options={TYPES.map((type) => ({ value: type, label: t(`bays.types.${type}`) }))}
+                      onChange={(type) => change(i, { type })}
+                      invalid={invalid.includes(`bays.${i}.type`)}
+                    />
+                  </td>
+                  <td className={td}>
+                    <TickBox
+                      label={t("bays.activeOf", { n: n + 1 })}
+                      isSelected={bay.active}
+                      onChange={(on) => change(i, { active: on })}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </ScrollTable>
+        )}
+        <p className="text-xs text-muted">{t("bays.codeHint")}</p>
+        <Button variant="secondary" size="sm" className="self-start" onPress={add}>
+          {t("bays.add")}
+        </Button>
+      </HeldWhile>
       <AreaSave area="bays" saving={save} />
     </form>
   );

@@ -6,7 +6,16 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { CHERAS, KD, choose, itShowsTheStandardStates, press, sid, typeInto } from "./support/settings";
+import {
+  CHERAS,
+  KD,
+  choose,
+  itHoldsItsFieldsWhileSaving,
+  itShowsTheStandardStates,
+  press,
+  sid,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -181,6 +190,14 @@ describe("Closed dates for the Owner", () => {
     expect(within(holidays).getByText("No closed dates.")).toBeTruthy();
     expect(within(await scopeForm("Cheras closed dates")).getByText("No closed dates.")).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    HOLIDAYS,
+    () => <ClosedDatesSettings owner />,
+    "Public holidays",
+    "Save public holidays",
+  );
 
   itShowsTheStandardStates(
     () => backend,

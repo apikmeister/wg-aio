@@ -13,6 +13,7 @@ import {
   choose,
   chooser,
   chosen,
+  itHoldsItsFieldsWhileSaving,
   itShowsTheStandardStates,
   press,
   sid,
@@ -207,6 +208,13 @@ describe("Rewards catalogue settings", () => {
     press(f, "Add a Reward");
     expect(text(reward(f, 1), "Name in English").value).toBe("");
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <RewardsSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

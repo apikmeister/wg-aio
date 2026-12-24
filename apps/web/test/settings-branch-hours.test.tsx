@@ -6,7 +6,15 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { BRANCHES, CHERAS, KD, itShowsTheStandardStates, press, typeInto } from "./support/settings";
+import {
+  BRANCHES,
+  CHERAS,
+  KD,
+  itHoldsItsFieldsWhileSaving,
+  itShowsTheStandardStates,
+  press,
+  typeInto,
+} from "./support/settings";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -179,6 +187,13 @@ describe("Branch hours settings", () => {
     const f = await screen.findByRole("form", { name: "Waktu Cawangan" });
     expect(within(f).getByRole("checkbox", { name: "Buka pada Isnin" })).toBeTruthy();
   });
+
+  itHoldsItsFieldsWhileSaving(
+    () => backend,
+    SAVE,
+    () => <BranchHoursSettings />,
+    FORM,
+  );
 
   itShowsTheStandardStates(
     () => backend,

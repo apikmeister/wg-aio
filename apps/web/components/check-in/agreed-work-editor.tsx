@@ -115,6 +115,8 @@ export function AgreedWorkEditor({
   ];
 
   const editable = work.status === "proposed" && data.job.step === "checked_in";
+  // a new version starts the list again, so a change made mid-save would be lost
+  const locked = !editable || save.isPending;
   const empty = draft.serviceIds.length + draft.quoted.length + draft.otherWork.length === 0;
 
   return (
@@ -136,7 +138,7 @@ export function AgreedWorkEditor({
             <li key={s.id} className="flex items-center justify-between gap-3">
               <Checkbox
                 isSelected={draft.serviceIds.includes(s.id)}
-                isDisabled={!editable}
+                isDisabled={locked}
                 onChange={(on) => toggle(s.id, on)}
               >
                 <Checkbox.Content>
@@ -160,7 +162,13 @@ export function AgreedWorkEditor({
               <span className="flex shrink-0 items-center gap-2">
                 <span className="tabular-nums">{formatRm(l.priceSen, locale)}</span>
                 {editable && (
-                  <Button size="sm" variant="ghost" aria-label={t("removeLine", { line: l.name })} onPress={l.remove}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("removeLine", { line: l.name })}
+                    isDisabled={locked}
+                    onPress={l.remove}
+                  >
                     {t("remove")}
                   </Button>
                 )}
@@ -174,20 +182,29 @@ export function AgreedWorkEditor({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem_6rem_auto] sm:items-end">
           <TextField
             value={newOtherWork.description}
+            isDisabled={locked}
             onChange={(description) => setNewOtherWork({ ...newOtherWork, description })}
           >
             <Label>{t("otherWork")}</Label>
             <Input autoComplete="off" placeholder={t("otherWorkHint")} />
           </TextField>
-          <TextField value={newOtherWork.price} onChange={(price) => setNewOtherWork({ ...newOtherWork, price })}>
+          <TextField
+            value={newOtherWork.price}
+            isDisabled={locked}
+            onChange={(price) => setNewOtherWork({ ...newOtherWork, price })}
+          >
             <Label>{t("price")}</Label>
             <Input inputMode="decimal" autoComplete="off" />
           </TextField>
-          <TextField value={newOtherWork.minutes} onChange={(minutes) => setNewOtherWork({ ...newOtherWork, minutes })}>
+          <TextField
+            value={newOtherWork.minutes}
+            isDisabled={locked}
+            onChange={(minutes) => setNewOtherWork({ ...newOtherWork, minutes })}
+          >
             <Label>{t("minutes")}</Label>
             <Input inputMode="numeric" autoComplete="off" />
           </TextField>
-          <Button variant="secondary" isDisabled={!canAdd} onPress={addOtherWork}>
+          <Button variant="secondary" isDisabled={!canAdd || locked} onPress={addOtherWork}>
             {t("addLine")}
           </Button>
         </div>

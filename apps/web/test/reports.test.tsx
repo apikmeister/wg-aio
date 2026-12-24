@@ -180,14 +180,11 @@ describe("the range", () => {
     const range = screen.getByRole("group", { name: "Days to report on" });
     fireEvent.change(within(range).getByLabelText("From"), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
-    await waitFor(() =>
-      expect(lastQuery("GET /api/admin/reports/payments")).toEqual({
-        from: "2026-12-01",
-        to: "2026-12-11",
-        branchId: BRANCH.kd,
-      }),
-    );
-    await waitFor(() => expect(lastQuery("GET /api/admin/reports/no-shows").branchId).toBe(BRANCH.kd));
+    // requests sent close together can land in either order
+    const asked = (route: string) => backend.callsTo(route).map((c) => Object.fromEntries(c.query));
+    const picked = { from: "2026-12-01", to: "2026-12-11", branchId: BRANCH.kd };
+    await waitFor(() => expect(asked("GET /api/admin/reports/payments")).toContainEqual(picked));
+    await waitFor(() => expect(asked("GET /api/admin/reports/no-shows")).toContainEqual(picked));
   });
 });
 

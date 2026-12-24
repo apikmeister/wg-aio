@@ -10,7 +10,7 @@ import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { numberOf, rmInput, senOf } from "@/lib/format";
-import { AreaSave, AreaScreen, CellField, ScrollTable, td, th, useNamed } from "./area";
+import { AreaSave, AreaScreen, CellField, ScrollTable, td, th, useNamed, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Prices = Json<"/api/admin/settings/prices", "get">;
@@ -59,17 +59,19 @@ function PricesForm({ view }: { view: Prices }) {
   };
   return (
     <form aria-label={t("areas.prices.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <RateGrid
-        area="prices"
-        view={view}
-        values={values}
-        onChange={setValues}
-        invalid={problemFields(
-          save.error,
-          view.rates.map((_, i) => `rates.${i}.priceSen`),
-        )}
-        step={0.01}
-      />
+      <HeldWhile saving={save.isPending}>
+        <RateGrid
+          area="prices"
+          view={view}
+          values={values}
+          onChange={setValues}
+          invalid={problemFields(
+            save.error,
+            view.rates.map((_, i) => `rates.${i}.priceSen`),
+          )}
+          step={0.01}
+        />
+      </HeldWhile>
       <div className="flex flex-col gap-4 border-t border-separator pt-4">
         <PasswordSave saving={save} messages="settings.prices" label={t("prices.save")}>
           {save.isSuccess && (
@@ -123,17 +125,19 @@ function DurationsForm({ view }: { view: Durations }) {
   };
   return (
     <form aria-label={t("areas.durations.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <RateGrid
-        area="durations"
-        view={view}
-        values={values}
-        onChange={setValues}
-        invalid={problemFields(
-          save.error,
-          view.rates.map((_, i) => `rates.${i}.durationMin`),
-        )}
-        step={1}
-      />
+      <HeldWhile saving={save.isPending}>
+        <RateGrid
+          area="durations"
+          view={view}
+          values={values}
+          onChange={setValues}
+          invalid={problemFields(
+            save.error,
+            view.rates.map((_, i) => `rates.${i}.durationMin`),
+          )}
+          step={1}
+        />
+      </HeldWhile>
       <AreaSave area="durations" saving={save} />
     </form>
   );

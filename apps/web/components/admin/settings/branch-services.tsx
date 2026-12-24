@@ -8,7 +8,7 @@ import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { AreaSave, AreaScreen, TickBox, updateAt, useBranchChoice, useNamed } from "./area";
+import { AreaSave, AreaScreen, TickBox, updateAt, useBranchChoice, useNamed, HeldWhile } from "./area";
 
 type View = Json<"/api/admin/settings/branch-services", "get">;
 type Offer = View["offers"][number];
@@ -73,25 +73,27 @@ function OffersForm({ view }: { view: View }) {
 
   return (
     <form aria-label={t("areas.branchServices.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {choice.picker}
-      <fieldset
-        aria-invalid={invalid || undefined}
-        className={`flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border p-3 ${invalid ? "border-danger" : "border-border"}`}
-      >
-        <legend className="px-1 text-sm font-semibold">
-          {t("branchServices.offered", { branch: named(choice.branch) })}
-        </legend>
-        {view.services.map((s) => (
-          <TickBox
-            key={s.id}
-            label={named(s)}
-            isSelected={offer.serviceIds.includes(s.id)}
-            onChange={(on) => toggle(s.id, on)}
-            showLabel
-          />
-        ))}
-        {invalid && <p className="text-sm text-danger">{t("checkThis")}</p>}
-      </fieldset>
+      <HeldWhile saving={save.isPending}>
+        {choice.picker}
+        <fieldset
+          aria-invalid={invalid || undefined}
+          className={`flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border p-3 ${invalid ? "border-danger" : "border-border"}`}
+        >
+          <legend className="px-1 text-sm font-semibold">
+            {t("branchServices.offered", { branch: named(choice.branch) })}
+          </legend>
+          {view.services.map((s) => (
+            <TickBox
+              key={s.id}
+              label={named(s)}
+              isSelected={offer.serviceIds.includes(s.id)}
+              onChange={(on) => toggle(s.id, on)}
+              showLabel
+            />
+          ))}
+          {invalid && <p className="text-sm text-danger">{t("checkThis")}</p>}
+        </fieldset>
+      </HeldWhile>
       <AreaSave area="branchServices" saving={save} />
     </form>
   );

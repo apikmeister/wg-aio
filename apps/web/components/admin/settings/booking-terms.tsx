@@ -17,6 +17,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
+import { HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Versions = Json<"/api/admin/settings/booking-terms", "get">;
@@ -168,42 +169,44 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
         <h3 className="wg-display text-base font-bold">{t("newTitle")}</h3>
         <p className="text-sm text-muted">{t(latest ? "newLead" : "firstLead")}</p>
       </div>
-      {LOCALES.map((lang) => (
-        <TextField
-          key={lang}
-          value={draft.body[lang]}
-          onChange={(text) => setBody(lang, text)}
-          isInvalid={invalid.includes(`body.${lang}`)}
-        >
-          <Label>{t("bodyIn", { language: tLanguage(lang) })}</Label>
-          <TextArea rows={4} lang={lang} maxLength={TERMS_TEXT_MAX} />
-          <FieldError>{bodyProblem(lang)}</FieldError>
-        </TextField>
-      ))}
-      <TextField
-        value={draft.cutoff}
-        onChange={(cutoff) => setDraft((d) => ({ ...d, cutoff }))}
-        isInvalid={invalid.includes("cutoffHours")}
-        className="max-w-xs"
-      >
-        <Label>{t("cutoffLabel")}</Label>
-        <Input type="number" inputMode="numeric" min={1} max={168} step={1} />
-        <Description>{t("cutoffHint")}</Description>
-        <FieldError>{t("cutoffHint")}</FieldError>
-      </TextField>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">{t("depositRule")}</legend>
-        {RULES.map((rule) => (
-          <Checkbox key={rule} isSelected={draft.depositRule[rule]} onChange={(on) => setRule(rule, on)}>
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>{t(`ruleLabel.${rule}`)}</Label>
-            </Checkbox.Content>
-          </Checkbox>
+      <HeldWhile saving={publish.isPending}>
+        {LOCALES.map((lang) => (
+          <TextField
+            key={lang}
+            value={draft.body[lang]}
+            onChange={(text) => setBody(lang, text)}
+            isInvalid={invalid.includes(`body.${lang}`)}
+          >
+            <Label>{t("bodyIn", { language: tLanguage(lang) })}</Label>
+            <TextArea rows={4} lang={lang} maxLength={TERMS_TEXT_MAX} />
+            <FieldError>{bodyProblem(lang)}</FieldError>
+          </TextField>
         ))}
-      </fieldset>
+        <TextField
+          value={draft.cutoff}
+          onChange={(cutoff) => setDraft((d) => ({ ...d, cutoff }))}
+          isInvalid={invalid.includes("cutoffHours")}
+          className="max-w-xs"
+        >
+          <Label>{t("cutoffLabel")}</Label>
+          <Input type="number" inputMode="numeric" min={1} max={168} step={1} />
+          <Description>{t("cutoffHint")}</Description>
+          <FieldError>{t("cutoffHint")}</FieldError>
+        </TextField>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium">{t("depositRule")}</legend>
+          {RULES.map((rule) => (
+            <Checkbox key={rule} isSelected={draft.depositRule[rule]} onChange={(on) => setRule(rule, on)}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t(`ruleLabel.${rule}`)}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+          ))}
+        </fieldset>
+      </HeldWhile>
       <PasswordSave saving={publish} messages="settings.terms" label={t("publish", { n: next })} />
     </form>
   );
