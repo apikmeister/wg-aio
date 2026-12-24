@@ -26,7 +26,7 @@
     "@hono/zod-openapi": "1.6.4",
     "@wg/contract": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "pg": "8.23.1",
     "qrcode": "1.5.4",
     "sharp": "0.35.5",
