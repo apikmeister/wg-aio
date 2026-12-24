@@ -1,0 +1,79 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Chip } from "@heroui/react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowUpRight } from "@/components/arrow-up-right";
+import { StepChip } from "@/components/jobs/step-chip";
+import { Plate } from "@/components/plate";
+import { formatMytRange } from "@/lib/demo-time";
+import { useVehicleLabel } from "@/lib/labels";
+import type { JobListItem } from "./parts";
+
+const lookOf = (step: JobListItem["step"]) => {
+  if (step === "ready") return "border-accent bg-surface ring-1 ring-accent ring-inset";
+  if (step === "collected") return "border-border text-muted";
+  return "border-border bg-surface";
+};
+
+// one of today's Jobs, read the way the desk spots the car: plate, step, car, people, Bay and time
+export function JobCard({ job, href }: { job: JobListItem; href: string }) {
+  const t = useTranslations("jobLists");
+  const tStep = useTranslations("dashboard.steps");
+  const locale = useLocale();
+  const vehicleLabel = useVehicleLabel();
+  const { plate } = job.vehicle;
+  return (
+    <li
+      className={`group relative flex flex-col gap-1 rounded-[var(--radius)] border px-3 py-2.5 outline-offset-2 outline-focus hover:border-accent has-[a:focus-visible]:outline-2 ${lookOf(job.step)}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        {plate ? (
+          <Plate size="plate" quiet={job.step === "collected"}>
+            {plate}
+          </Plate>
+        ) : (
+          <DashedTag>{t("noPlate")}</DashedTag>
+        )}
+        <StepChip step={job.step} label={tStep(job.step)} />
+      </div>
+      <div className="flex flex-col">
+        <span className="font-semibold break-words">{vehicleLabel({ ...job.vehicle, plate: null })}</span>
+        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+          <span className="min-w-0 break-words">{job.customer.name ?? job.customer.firstName}</span>
+          {job.detailer ? (
+            <span className="min-w-0 break-words text-muted">{t("withDetailer", { name: job.detailer.name })}</span>
+          ) : (
+            <DashedTag>
+              <span aria-hidden className="size-1.5 rounded-full bg-accent ring-1 ring-foreground/40" />
+              {t("noDetailer")}
+            </DashedTag>
+          )}
+        </span>
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-separator pt-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <Chip size="sm" variant="soft">
+            {t("bay", { code: job.bay.code })}
+          </Chip>
+          <span className="text-sm font-semibold tabular-nums">{formatMytRange(job.start, job.end, locale)}</span>
+          <span className="font-mono text-xs text-muted">{job.code}</span>
+        </span>
+        <Link
+          href={href}
+          aria-label={vehicleLabel(job.vehicle)}
+          className="grid size-7 shrink-0 place-items-center rounded-full border border-field-border text-foreground outline-none group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground after:absolute after:inset-0"
+        >
+          <ArrowUpRight />
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+function DashedTag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-field-border px-2 text-xs leading-5 font-semibold">
+      {children}
+    </span>
+  );
+}

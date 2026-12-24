@@ -1694,6 +1694,8 @@
     "to": "Hingga",
     "bay": "Petak {code}",
     "noDetailer": "Belum ada Juru Detailing",
+    "withDetailer": "Bersama {name}",
+    "noPlate": "Tiada nombor plat",
     "noneToday": "Tiada Kerja hari ini",
     "noneTodayBody": "Kerja muncul di sini sebaik sahaja Kenderaannya didaftar masuk.",
     "noneMatch": "Tiada Kerja yang sepadan",

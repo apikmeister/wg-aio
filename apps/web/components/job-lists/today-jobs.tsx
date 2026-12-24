@@ -8,7 +8,8 @@ import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { STEPS } from "@/lib/jobs";
-import { JobRow, jobHref } from "./parts";
+import { JobCard } from "./job-card";
+import { jobHref } from "./parts";
 import type { JobListItem } from "./parts";
 
 export type Today = Json<"/api/admin/today", "get">;
@@ -42,7 +43,7 @@ export function TodayJobs({
   const shown = today.jobs.filter((j) => step === "all" || j.step === step).sort(byDeskOrder);
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h2 id={id} className="wg-display text-lg font-semibold">
             {t("jobsTitle")}
@@ -56,9 +57,9 @@ export function TodayJobs({
       ) : step !== "all" && shown.length === 0 ? (
         <EmptyState title={t("noneAtStep", { step: tStep(step) })} />
       ) : (
-        <ul aria-labelledby={id} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-labelledby={id} className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((job) => (
-            <JobRow key={job.id} job={job} href={jobHref(job.id, detailer)} />
+            <JobCard key={job.id} job={job} href={jobHref(job.id, detailer)} />
           ))}
         </ul>
       )}
@@ -97,7 +98,7 @@ function StepFilter({
   ] as const;
   return (
     // scrolls sideways on a phone, with room for the focus ring
-    <div className="-mx-4 overflow-x-auto px-4 py-1">
+    <div className="-mx-4 -my-1 overflow-x-auto px-4 py-1 xl:shrink-0">
       <ToggleButtonGroup
         aria-label={t("byStep")}
         selectionMode="single"
@@ -117,7 +118,7 @@ function StepFilter({
             className="shrink-0 [--toggle-button-bg-selected-hover:var(--accent)] [--toggle-button-bg-selected:var(--accent)] [--toggle-button-fg-selected:var(--accent-foreground)]"
           >
             <span>
-              {label} <span className="font-normal tabular-nums">{formatCount(count, locale)}</span>
+              {label} <span className="ml-0.5 font-normal tabular-nums">{formatCount(count, locale)}</span>
             </span>
           </ToggleButton>
         ))}

@@ -195,6 +195,44 @@ describe("the Today list", () => {
     }
   });
 
+  it("shows each Job as a card that opens the Job", async () => {
+    todayWith({ jobs: [job(1003, "in_progress")] });
+    renderInApp(<TodayScreen />);
+    const [card] = await findJobs();
+    for (const shown of [
+      "WXY 8812",
+      "In progress",
+      "Honda Civic FE",
+      "Ahmad Rizal",
+      "With Amir",
+      "Bay B1",
+      "10:00–13:30",
+      "JB1003",
+    ])
+      expect(within(card!).getByText(shown)).toBeTruthy();
+    expect(within(card!).getByRole("link", { name: "Honda Civic FE WXY 8812" }).getAttribute("href")).toBe(
+      `/jobs/${id(1003)}`,
+    );
+    expect(within(card!).queryByText("No plate")).toBeNull();
+    expect(within(card!).queryByText("No Detailer yet")).toBeNull();
+  });
+
+  it("tags a car with no plate and a Job nobody is on yet", async () => {
+    todayWith({
+      jobs: [
+        job(1002, "checked_in", { vehicle: { make: "Toyota", model: "Vios", plate: null }, detailer: null }),
+        job(1005, "checked_in", { vehicle: { make: null, model: null, plate: null } }),
+      ],
+    });
+    renderInApp(<TodayScreen />);
+    const [vios, unknown] = await findJobs();
+    expect(within(vios!).getByText("No plate")).toBeTruthy();
+    expect(within(vios!).getByText("No Detailer yet")).toBeTruthy();
+    expect(within(vios!).getByRole("link", { name: "Toyota Vios" }).getAttribute("href")).toBe(`/jobs/${id(1002)}`);
+    expect(within(unknown!).getByText("No Vehicle details")).toBeTruthy();
+    expect(within(unknown!).getByRole("link").getAttribute("href")).toBe(`/jobs/${id(1005)}`);
+  });
+
   it("shows only the first name when the server sends no full name, and sends a Detailer to their own view", async () => {
     backend.on("GET /api/admin/today", {
       status: 200,
@@ -216,6 +254,30 @@ describe("the Today list", () => {
     const nav = screen.getByRole("navigation", { name: "Branches" });
     expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(`/today?branch=${CHERAS}`);
     expect(within(nav).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("shows a skeleton, not the last Branch's Jobs, while another Branch loads", async () => {
+    branches(BRANCHES);
+    todayWith(BUSY_DAY);
+    const view = renderInApp(<TodayScreen branch={CHERAS} />);
+    await findJobs();
+
+    let release = () => {};
+    backend.on(
+      "GET /api/admin/today",
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ status: 200, body: TODAY });
+        }),
+    );
+    view.rerender(<TodayScreen branch={KOTA_DAMANSARA} />);
+    expect(await screen.findByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Today at Kota Damansara" })).toBeTruthy();
+    expect(screen.queryByText("Mon, 7 Dec 2026")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Jobs" })).toBeNull();
+    await waitFor(() => expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA));
+    release();
+    expect(await findJobs()).toHaveLength(4);
   });
 
   it("starts on the first Branch when the address names none it knows", async () => {

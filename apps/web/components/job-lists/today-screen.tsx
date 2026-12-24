@@ -34,6 +34,9 @@ export function TodayScreen({ branch, detailer = false }: { branch?: string | un
   );
 }
 
+// soft yellow chips and buttons take the normal text colour here, since yellow text is too faint on white
+const READABLE = "contents [--accent-soft-foreground:var(--foreground)]";
+
 function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boolean }) {
   const t = useTranslations("jobLists");
   const tStates = useTranslations("states");
@@ -51,24 +54,26 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
   const open = !refused && (today.data !== undefined || today.isError);
 
   return (
-    <ListPage wide>
-      {open ? (
-        <TodayHeader choice={choice} date={today.isPlaceholderData ? undefined : today.data?.date} />
-      ) : (
-        <ListHeader title={t("todayTitle")} />
-      )}
-      {open && <BranchPicker choice={choice} href={(id) => `/today?branch=${id}`} />}
-      {!today.data || refused ? (
-        <QueryState query={today} rows={3} />
-      ) : today.isPlaceholderData ? (
-        <PageSkeleton label={tStates("loading")} rows={3} />
-      ) : (
-        <>
-          <Figures counts={today.data.counts} />
-          <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
-        </>
-      )}
-    </ListPage>
+    <div className={READABLE}>
+      <ListPage wide>
+        {open ? (
+          <TodayHeader choice={choice} date={today.isPlaceholderData ? undefined : today.data?.date} />
+        ) : (
+          <ListHeader title={t("todayTitle")} />
+        )}
+        {open && <BranchPicker choice={choice} href={(id) => `/today?branch=${id}`} />}
+        {!today.data || refused ? (
+          <QueryState query={today} rows={3} />
+        ) : today.isPlaceholderData ? (
+          <PageSkeleton label={tStates("loading")} rows={3} />
+        ) : (
+          <>
+            <Figures counts={today.data.counts} />
+            <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
+          </>
+        )}
+      </ListPage>
+    </div>
   );
 }
 
@@ -77,7 +82,7 @@ function TodayHeader({ choice, date }: { choice: BranchChoice; date: string | un
   const locale = useLocale();
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <h1 className="wg-display text-2xl font-bold">
+      <h1 className="wg-display w-full text-2xl font-bold sm:w-auto">
         {t.rich("todayAt", { ...marker, branch: branchName(choice.branch, locale) })}
       </h1>
       {date && <p className="text-muted">{formatMyt(`${date}T00:00:00+08:00`, locale, "date")}</p>}
@@ -110,7 +115,7 @@ function Figures({ counts }: { counts: Today["counts"] }) {
             stressed ? "bg-accent text-accent-foreground" : ""
           }`}
         >
-          <span className="wg-display text-2xl font-bold tabular-nums">{formatCount(value, locale)}</span>
+          <span className="wg-display text-2xl leading-none font-bold tabular-nums">{formatCount(value, locale)}</span>
           {stressed ? (
             <strong className="text-xs font-semibold sm:text-sm">{t(label)}</strong>
           ) : (

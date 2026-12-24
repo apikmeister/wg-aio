@@ -1693,6 +1693,8 @@
     "to": "To",
     "bay": "Bay {code}",
     "noDetailer": "No Detailer yet",
+    "withDetailer": "With {name}",
+    "noPlate": "No plate",
     "noneToday": "No Jobs today",
     "noneTodayBody": "Jobs show up here once their Vehicles are checked in.",
     "noneMatch": "No Jobs match",

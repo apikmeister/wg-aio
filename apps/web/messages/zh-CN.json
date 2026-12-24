@@ -1690,6 +1690,8 @@
     "to": "到",
     "bay": "工位 {code}",
     "noDetailer": "尚未指派美容技师",
+    "withDetailer": "技师：{name}",
+    "noPlate": "无车牌",
     "noneToday": "今天没有工单",
     "noneTodayBody": "车辆登记入店后，工单就会显示在这里。",
     "noneMatch": "没有符合的工单",
