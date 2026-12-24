@@ -1671,6 +1671,11 @@
   },
   "jobLists": {
     "todayTitle": "今天",
+    "todayAt": "<mark>{branch}</mark> · 今天",
+    "figures": "今日数据",
+    "figureToday": "今日工单",
+    "figureInBays": "在工位中",
+    "figureReady": "待交车",
     "jobsTitle": "工单",
     "today": "今天",
     "allJobs": "所有工单",

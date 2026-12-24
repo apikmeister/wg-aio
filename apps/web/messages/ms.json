@@ -1675,6 +1675,11 @@
   },
   "jobLists": {
     "todayTitle": "Hari ini",
+    "todayAt": "Hari ini di <mark>{branch}</mark>",
+    "figures": "Hari ini dalam angka",
+    "figureToday": "Kerja hari ini",
+    "figureInBays": "Di dalam petak",
+    "figureReady": "Sedia untuk diserahkan",
     "jobsTitle": "Kerja",
     "today": "Hari ini",
     "allJobs": "Semua Kerja",

@@ -71,6 +71,11 @@ const EMPTY_TODAY = {
   jobs: [],
 };
 
+const todayWith = (over: Record<string, unknown>) =>
+  backend.on("GET /api/admin/today", { status: 200, body: { ...TODAY, ...over } });
+const findFigures = async () =>
+  within(await screen.findByRole("list", { name: "Today in numbers" })).getAllByRole("listitem");
+
 const branches = (list = [BRANCHES[0]]) =>
   backend.on("GET /api/admin/branches", { status: 200, body: { branches: list } });
 const lastQuery = (route: string) => backend.callsTo(route).at(-1)?.query;
@@ -83,20 +88,44 @@ beforeEach(() => {
 });
 
 describe("the Today list", () => {
-  it("groups today's Jobs by step, with the server's counts", async () => {
+  it("names the Branch and the day", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    renderInApp(<TodayScreen />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Today at Cheras" })).toBeTruthy();
+    expect(screen.getByText("Mon, 7 Dec 2026")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
+  });
+
+  it("adds up the server's counts into today, in the bays and ready to hand back", async () => {
+    todayWith({ counts: { checked_in: 1, in_progress: 2, qc: 3, ready: 4, collected: 5 } });
+    renderInApp(<TodayScreen />);
+    const figures = await findFigures();
+    expect(figures.map((li) => li.textContent)).toEqual(["15Jobs today", "6In the bays", "4Ready to hand back"]);
+  });
+
+  it("stresses the Ready count when a car is waiting to go back", async () => {
+    todayWith({ counts: { checked_in: 1, in_progress: 2, qc: 0, ready: 1, collected: 0 } });
+    renderInApp(<TodayScreen />);
+    const [today, bays, ready] = await findFigures();
+    expect(within(ready!).getByRole("strong").textContent).toBe("Ready to hand back");
+    expect(within(today!).queryByRole("strong")).toBeNull();
+    expect(within(bays!).queryByRole("strong")).toBeNull();
+  });
+
+  it("leaves the Ready count plain at zero", async () => {
+    todayWith({ counts: { checked_in: 1, in_progress: 2, qc: 0, ready: 0, collected: 4 } });
+    renderInApp(<TodayScreen />);
+    const [, , ready] = await findFigures();
+    expect(ready!.textContent).toBe("0Ready to hand back");
+    expect(within(ready!).queryByRole("strong")).toBeNull();
+  });
+
+  it("groups today's Jobs by step", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen />);
 
-    const counts = await screen.findByRole("list", { name: "Jobs by step" });
-    expect(
-      within(counts)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["Checked in1", "In progress2", "QC0", "Ready1", "Collected0"]);
+    const inProgress = await screen.findByRole("list", { name: "In progress" });
     expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
-    expect(screen.getByText(/Cheras/)).toBeTruthy();
-
-    const inProgress = screen.getByRole("list", { name: "In progress" });
     const rows = within(inProgress).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByText("Toyota Vios VBN 2231")).toBeTruthy();
@@ -110,7 +139,6 @@ describe("the Today list", () => {
     expect(within(rows[0]!).getByRole("link", { name: "Toyota Vios VBN 2231" }).getAttribute("href")).toBe(
       `/jobs/${id(1002)}`,
     );
-    expect(screen.getByRole("link", { name: "All Jobs" }).getAttribute("href")).toBe("/jobs");
   });
 
   it("shows only the first name when the server sends no full name, and sends a Detailer to their own view", async () => {
@@ -128,7 +156,7 @@ describe("the Today list", () => {
     branches(BRANCHES);
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen branch={KOTA_DAMANSARA} />);
-    await screen.findByRole("list", { name: "Jobs by step" });
+    await findFigures();
     expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA);
 
     const nav = screen.getByRole("navigation", { name: "Branches" });
@@ -140,14 +168,14 @@ describe("the Today list", () => {
     branches(BRANCHES);
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen branch="nonsense" />);
-    await screen.findByRole("list", { name: "Jobs by step" });
+    await findFigures();
     expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(CHERAS);
   });
 
   it("offers no Branch choice to someone with one Branch", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen />);
-    await screen.findByRole("list", { name: "Jobs by step" });
+    await findFigures();
     expect(screen.queryByRole("navigation", { name: "Branches" })).toBeNull();
   });
 
@@ -204,7 +232,7 @@ describe("the Today list", () => {
   it("speaks the reader's language", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: TODAY });
     renderInApp(<TodayScreen />, "ms");
-    expect(await screen.findByRole("list", { name: "Kerja mengikut langkah" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "Hari ini dalam angka" })).toBeTruthy();
   });
 });
 

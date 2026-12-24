@@ -1674,6 +1674,11 @@
   },
   "jobLists": {
     "todayTitle": "Today",
+    "todayAt": "Today at <mark>{branch}</mark>",
+    "figures": "Today in numbers",
+    "figureToday": "Jobs today",
+    "figureInBays": "In the bays",
+    "figureReady": "Ready to hand back",
     "jobsTitle": "Jobs",
     "today": "Today",
     "allJobs": "All Jobs",
