@@ -50,7 +50,7 @@ export function BranchPicker({ choice, href }: { choice: BranchChoice; href: (br
 // a Detailer opens their own view of the Job
 export const jobHref = (id: string, detailer: boolean) => (detailer ? `/my-jobs/${id}` : `/jobs/${id}`);
 
-export function JobRow({ job, href, withDate = false }: { job: JobListItem; href: string; withDate?: boolean }) {
+export function JobRow({ job, href }: { job: JobListItem; href: string }) {
   const t = useTranslations("jobLists");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
@@ -59,8 +59,8 @@ export function JobRow({ job, href, withDate = false }: { job: JobListItem; href
     <li className="relative flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-accent">
       <span className="flex items-start justify-between gap-2 text-sm text-muted">
         <span className="tabular-nums">
-          {withDate && `${formatMyt(job.start, locale, "date")} · `}
-          {formatMytRange(job.start, job.end, locale)} · {t("bay", { code: job.bay.code })}
+          {formatMyt(job.start, locale, "date")} · {formatMytRange(job.start, job.end, locale)} ·{" "}
+          {t("bay", { code: job.bay.code })}
         </span>
         <StepChip step={job.step} label={tStep(job.step)} />
       </span>
@@ -81,19 +81,24 @@ export function ListHeader({
   title,
   lead = null,
   link = null,
+  oneLine = false,
 }: {
-  title: string;
+  title: ReactNode;
   lead?: string | null;
-  link?: { href: string; label: string } | null;
+  link?: { href: string; label: ReactNode } | null;
+  // the lead beside the title rather than under it, except on a phone
+  oneLine?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="wg-display text-2xl font-bold">{title}</h1>
+    <div
+      className={`flex flex-wrap justify-between gap-x-4 ${oneLine ? "items-baseline gap-y-1" : "items-end gap-y-2"}`}
+    >
+      <div className={oneLine ? "contents" : "flex min-w-0 flex-col gap-1"}>
+        <h1 className={`wg-display text-2xl font-bold ${oneLine ? "w-full sm:w-auto" : ""}`}>{title}</h1>
         {lead && <p className="text-muted">{lead}</p>}
       </div>
       {link && (
-        <Link href={link.href} className={linkStyle}>
+        <Link href={link.href} className={`${linkStyle} ${oneLine ? "ml-auto inline-flex items-center gap-1" : ""}`}>
           {link.label}
         </Link>
       )}

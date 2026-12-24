@@ -1,22 +1,15 @@
 "use client";
 
 import { useId } from "react";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, Chip, Disclosure, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  ArrowUpRight,
-  ExpiryText,
-  SpendThem,
-  TierOutlook,
-  coverLink,
-  heroCard,
-  panelCard,
-} from "@/components/club/parts";
+import { ArrowUpRight } from "@/components/arrow-up-right";
+import { ExpiryText, SpendThem, TierOutlook, coverLink, heroCard, panelCard } from "@/components/club/parts";
 import { PointsHistory } from "@/components/club/points-history";
+import { marker } from "@/components/marker";
 import { QueryState, isRetryable, useProblemText } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -49,15 +42,6 @@ export function PointsScreen() {
     </>
   );
 }
-
-// a yellow marker behind the word in light, yellow text in dark, so it stays readable in both
-const marker = {
-  mark: (chunks: ReactNode) => (
-    <span className="rounded-md bg-accent px-1 text-accent-foreground dark:bg-transparent dark:px-0 dark:text-accent">
-      {chunks}
-    </span>
-  ),
-};
 
 function Balance({ points }: { points: ClubPoints }) {
   const t = useTranslations("club.points");

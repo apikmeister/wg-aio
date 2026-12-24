@@ -49,6 +49,16 @@ export const formatDate = (day: string, locale: string) =>
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
 
+// "Sat, 12 Dec 2026"
+export const formatFullDay = (day: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+
 export const formatDay = (day: string, locale: string) =>
   new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
