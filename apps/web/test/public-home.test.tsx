@@ -14,7 +14,7 @@ import {
   catalogueBody,
   clockAt,
 } from "./support/public-site";
-import { renderInApp } from "./support/render";
+import { renderInApp, renderOnServer } from "./support/render";
 
 const stubs = vi.hoisted(() => () => import("./support/public-request"));
 vi.mock("next/headers", async () => (await stubs()).nextHeaders());
@@ -37,6 +37,7 @@ afterAll(async () => {
 beforeEach(() => {
   backend.reset();
   resetRequest();
+  sessionStorage.clear();
   vi.clearAllMocks();
   setTestEnv({ BACKEND_URL: backend.url });
   backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
@@ -432,6 +433,180 @@ describe("the estimate tray", () => {
     fireEvent.click(within(tray()).getByRole("button", { name: "Remove Leather seats" }));
     expect(leather).toHaveProperty("checked", false);
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+});
+
+describe("the estimate, kept while the visitor looks elsewhere", () => {
+  // as a car's page takes the place of the home page
+  const leave = () => cleanup();
+  const comeBack = () => renderHome();
+  const sizePicked = () =>
+    within(prices())
+      .getAllByRole("radio")
+      .filter((r) => (r as HTMLInputElement).checked)
+      .map((r) => r.getAttribute("value"));
+  const kept = (picks: unknown) =>
+    sessionStorage.setItem("wg.estimate", typeof picks === "string" ? picks : JSON.stringify(picks));
+
+  it("comes back with the size and every pick, priced from the catalogue just loaded", async () => {
+    await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    // 621 + 631 + 631
+    expect(within(tray()).getByText("RM 1,883")).toBeTruthy();
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(
+        CATALOGUE_SERVICES.map((s) =>
+          s.code === "leather_cleaning" ? { ...s, rates: s.rates.map((r) => ({ ...r, priceSen: 10000 })) } : s,
+        ),
+      ),
+    });
+    await comeBack();
+    expect(within(prices()).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
+    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(within(prices()).getByRole("checkbox", { name: /Leather seats/ })).toHaveProperty("checked", true);
+    expect(within(tray()).getByText("Estimate · 2 picks")).toBeTruthy();
+    expect(within(tray()).getByText("RM 1,352")).toBeTruthy();
+    const link = await handedOff();
+    expect(link.searchParams.get("size")).toBe("L");
+    expect(link.searchParams.get("services")).toBe("fine_polish,ceramic_coating,leather_cleaning");
+  });
+
+  it("keeps the picks only, never a price or a name", async () => {
+    await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
+    pick("Clean");
+    expect(Object.keys(sessionStorage)).toEqual(["wg.estimate"]);
+    expect(JSON.parse(sessionStorage.getItem("wg.estimate")!)).toEqual({
+      size: "L",
+      step: "wash",
+      polish: {},
+      extras: [],
+    });
+  });
+
+  it("still says so when no size was picked", async () => {
+    await renderHome();
+    pick("Clean");
+    leave();
+    await comeBack();
+    expect(within(tray()).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
+    expect(sizePicked()).toEqual([]);
+  });
+
+  it("keeps removed picks removed, and forgets the estimate with the last of them", async () => {
+    await renderHome();
+    pick("Clean");
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    openTray();
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Clean" }));
+    leave();
+
+    await comeBack();
+    expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
+    expect(within(step("Clean")).getByRole("button", { name: "Choose" })).toBeTruthy();
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    expect(sessionStorage.length).toBe(0);
+    leave();
+
+    await comeBack();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+  });
+
+  it.each([
+    ["text that isn't JSON", "{size:"],
+    ["null", "null"],
+    ["a list", []],
+    ["the wrong shapes", { size: 3, step: ["wash"], polish: "fine_polish", extras: "sanitising" }],
+    ["names nobody offers", { size: "XXL", step: "toString", polish: { polish: "free" }, extras: ["ceramic_coating"] }],
+  ])("ignores %s", async (_, junk) => {
+    kept(junk);
+    await renderHome();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    expect(sizePicked()).toEqual([]);
+    pick("Gloss back");
+    expect(within(tray()).getByText("RM 261")).toBeTruthy();
+  });
+
+  it("takes the good picks from among the bad, each once", async () => {
+    kept({
+      size: "S",
+      step: "polish",
+      polish: { polish: "fine_polish" },
+      extras: ["nope", "sanitising", "sanitising"],
+    });
+    await renderHome();
+    expect(within(tray()).getByText("Estimate · 2 picks")).toBeTruthy();
+    // 421 + 51
+    expect(within(tray()).getByText("RM 472")).toBeTruthy();
+  });
+
+  it("leaves out a pick the catalogue no longer prices", async () => {
+    await renderHome();
+    pick("Clean + beading");
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Fabric seats/ }));
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", {
+      status: 200,
+      body: catalogueBody(CATALOGUE_SERVICES.filter((s) => !["hydro_sealant", "leather_cleaning"].includes(s.code))),
+    });
+    await comeBack();
+    expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
+    expect((await handedOff()).searchParams.get("services")).toBe("fabric_cleaning");
+    await closeHandoff();
+    fireEvent.click(within(prices()).getByRole("checkbox", { name: /Fabric seats/ }));
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("waits for the prices when they fail on the way back", async () => {
+    await renderHome();
+    pick("Clean");
+    leave();
+
+    dataCache.clear();
+    backend.on("GET /api/public/catalogue", problemReply("internal", 500));
+    const { rerender } = await comeBack();
+    expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+    const { default: PublicHomePage } = await import("@/app/root/(site)/page");
+    rerender(await PublicHomePage());
+    expect(within(tray()).getByText("RM 31")).toBeTruthy();
+  });
+
+  it("works as before when the browser won't store anything", async () => {
+    const refuse = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    const spies = (["getItem", "setItem", "removeItem"] as const).map((call) =>
+      vi.spyOn(Storage.prototype, call).mockImplementation(refuse),
+    );
+    try {
+      await renderHome();
+      pick("Clean");
+      expect(within(tray()).getByText("RM 31")).toBeTruthy();
+      pick("Clean");
+      expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+
+  it("starts from the server's page before it adds the picks, so the two always match", async () => {
+    const { default: PublicHomePage } = await import("@/app/root/(site)/page");
+    const hydrate = renderOnServer(await PublicHomePage());
+    kept({ size: "L", step: "wash", polish: {}, extras: [] });
+    const onMismatch = vi.fn();
+    hydrate(onMismatch);
+    expect(within(await screen.findByRole("region", { name: "Estimate" })).getByText("RM 36")).toBeTruthy();
+    expect(onMismatch).not.toHaveBeenCalled();
   });
 });
 

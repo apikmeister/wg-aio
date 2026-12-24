@@ -16,10 +16,10 @@ import { ServiceTiles } from "@/components/public/service-tiles";
 import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
 import { AlwaysDark } from "@/components/theme";
+import { shownSize, useEstimatePicks } from "@/lib/estimate-picks";
 import { formatPrice } from "@/lib/format";
-import type { SizeClass } from "@/lib/handoff";
-import { NO_CHOICE, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
-import type { Choice, ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
+import { handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
+import type { ClockNow, Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
 // the page streams in after the browser has already looked for the linked section
 function useLandOnSection() {
@@ -47,11 +47,10 @@ export function PublicHome({
   const t = useTranslations("public.prices");
   const tileName = useTileName();
   const locale = useLocale();
-  // prices show for Medium until the visitor picks a size, but only a picked size goes to WG Club
-  const [picked, setPicked] = useState<SizeClass | null>(null);
-  const size = picked ?? "M";
-  const shownSize = { name: t(`sizes.${size}.name`), picked: picked !== null };
-  const [choice, setChoice] = useState<Choice>(NO_CHOICE);
+  // only a picked size goes to WG Club
+  const { size: picked, choice, pickSize, setChoice } = useEstimatePicks(catalogue.data?.services);
+  const size = shownSize(picked);
+  const sizeShown = { name: t(`sizes.${size}.name`), picked: picked !== null };
   const [dialogOpen, setDialogOpen] = useState(false);
   // set when a film Service's "Get a quote" opened the dialog, rather than Book
   const [quotationFor, setQuotationFor] = useState<string | null>(null);
@@ -88,7 +87,7 @@ export function PublicHome({
           catalogue={catalogue}
           size={size}
           picked={picked}
-          onSize={setPicked}
+          onSize={pickSize}
           choice={choice}
           onChoice={setChoice}
           onQuotation={openHandoff}
@@ -107,7 +106,7 @@ export function PublicHome({
       </main>
       {codes.length > 0 && (
         <EstimateTray
-          size={shownSize}
+          size={sizeShown}
           lines={lines}
           totalSen={totalSen}
           onRemove={remove}
@@ -125,7 +124,7 @@ export function PublicHome({
           quotationFor && quotationName
             ? { kind: "quotation", service: quotationName }
             : codes.length > 0
-              ? { kind: "booking", size: shownSize, lines, estimate: formatPrice(totalSen, locale) }
+              ? { kind: "booking", size: sizeShown, lines, estimate: formatPrice(totalSen, locale) }
               : null
         }
       />
