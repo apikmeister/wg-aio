@@ -22,6 +22,9 @@ function bayTime({ start, end }: JobListItem, today: string, locale: string) {
   return `${dated(start)} – ${dated(end)}`;
 }
 
+// a car already handed back fades, its chips along with the text
+const QUIET = "text-muted [--default-soft-foreground:var(--muted)]";
+
 // one of today's Jobs, read the way the desk spots the car: plate, step, car, people, Bay and time
 export function JobCard({ job, today, href }: { job: JobListItem; today: string; href: string }) {
   const t = useTranslations("jobLists");
@@ -34,7 +37,7 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
     <li
       data-ready={job.step === "ready" || undefined}
       className={`group relative flex flex-col gap-1 rounded-[var(--radius)] border border-border px-3 py-2.5 outline-offset-2 outline-focus hover:border-accent has-[a:focus-visible]:outline-2 data-ready:border-accent data-ready:ring-1 data-ready:ring-accent data-ready:ring-inset ${
-        collected ? "text-muted" : "bg-surface"
+        collected ? QUIET : "bg-surface"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -55,7 +58,7 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
             <span className="min-w-0 break-words text-muted">{t("withDetailer", { name: job.detailer.name })}</span>
           ) : (
             <DashedTag>
-              <span aria-hidden className="size-1.5 rounded-full bg-accent ring-1 ring-foreground/40" />
+              {!collected && <span aria-hidden className="size-1.5 rounded-full bg-accent ring-1 ring-foreground/40" />}
               {t("noDetailer")}
             </DashedTag>
           )}
@@ -72,7 +75,7 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
         <Link
           href={href}
           aria-label={vehicleLabel(job.vehicle)}
-          className="grid size-7 shrink-0 place-items-center rounded-full border border-field-border text-foreground outline-none group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground after:absolute after:inset-0"
+          className="grid size-7 shrink-0 place-items-center rounded-full border border-field-border outline-none group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground after:absolute after:inset-0"
         >
           <ArrowUpRight />
         </Link>
