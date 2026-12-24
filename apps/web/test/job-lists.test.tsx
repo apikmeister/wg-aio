@@ -96,6 +96,8 @@ const findFigures = async () =>
   within(await screen.findByRole("list", { name: "Today in numbers" })).getAllByRole("listitem");
 const findJobs = async () => within(await screen.findByRole("list", { name: "Jobs" })).getAllByRole("listitem");
 const codes = (rows: HTMLElement[]) => rows.map((li) => within(li).getByText(/^JB\d+$/).textContent);
+// the yellow cell and ring are styled off this attribute
+const highlighted = (items: HTMLElement[]) => items.map((li) => li.hasAttribute("data-ready"));
 const stepFilter = () => within(screen.getByRole("radiogroup", { name: "Jobs by step" }));
 
 const branches = (list = [BRANCHES[0]]) =>
@@ -132,6 +134,7 @@ describe("the Today list", () => {
     expect(within(ready!).getByRole("strong").textContent).toBe("Ready to hand back");
     expect(within(today!).queryByRole("strong")).toBeNull();
     expect(within(bays!).queryByRole("strong")).toBeNull();
+    expect(highlighted([today!, bays!, ready!])).toEqual([false, false, true]);
   });
 
   it("leaves the Ready count plain at zero", async () => {
@@ -140,6 +143,15 @@ describe("the Today list", () => {
     const [, , ready] = await findFigures();
     expect(ready!.textContent).toBe("0Ready to hand back");
     expect(within(ready!).queryByRole("strong")).toBeNull();
+    expect(highlighted([ready!])).toEqual([false]);
+  });
+
+  it("rings only the Ready cards", async () => {
+    todayWith(BUSY_DAY);
+    renderInApp(<TodayScreen />);
+    const cards = await findJobs();
+    expect(codes(cards)).toEqual(["JB7", "JB4", "JB5", "JB6", "JB3", "JB2", "JB1"]);
+    expect(highlighted(cards)).toEqual([true, true, false, false, false, false, false]);
   });
 
   it("puts Ready first, then QC, In progress, Checked in and Collected, each by start time", async () => {
@@ -199,21 +211,22 @@ describe("the Today list", () => {
   });
 
   it("narrows to one step in a tap, each step with the server's count", async () => {
-    todayWith(BUSY_DAY);
+    // numbers the list itself doesn't add up to, so they can only come from the server
+    todayWith({ ...BUSY_DAY, counts: { checked_in: 3, in_progress: 14, qc: 5, ready: 6, collected: 7 } });
     renderInApp(<TodayScreen />);
     await findJobs();
     expect(
       stepFilter()
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["All 7", "Checked in 1", "In progress 2", "QC 1", "Ready 2", "Collected 1"]);
-    expect(stepFilter().getByRole("radio", { name: "All 7" }).getAttribute("aria-checked")).toBe("true");
+    ).toEqual(["All 35", "Checked in 3", "In progress 14", "QC 5", "Ready 6", "Collected 7"]);
+    expect(stepFilter().getByRole("radio", { name: "All 35" }).getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(stepFilter().getByRole("radio", { name: "In progress 2" }));
+    fireEvent.click(stepFilter().getByRole("radio", { name: "In progress 14" }));
     expect(codes(await findJobs())).toEqual(["JB6", "JB3"]);
-    expect(stepFilter().getByRole("radio", { name: "In progress 2" }).getAttribute("aria-checked")).toBe("true");
+    expect(stepFilter().getByRole("radio", { name: "In progress 14" }).getAttribute("aria-checked")).toBe("true");
 
-    fireEvent.click(stepFilter().getByRole("radio", { name: "All 7" }));
+    fireEvent.click(stepFilter().getByRole("radio", { name: "All 35" }));
     expect(await findJobs()).toHaveLength(7);
   });
 
@@ -328,6 +341,20 @@ describe("the Today list", () => {
     await waitFor(() => expect(lastQuery("GET /api/admin/today")?.get("branchId")).toBe(KOTA_DAMANSARA));
     release();
     expect(await findJobs()).toHaveLength(4);
+  });
+
+  it("keeps the chosen step when the Branch changes", async () => {
+    branches(BRANCHES);
+    todayWith(BUSY_DAY);
+    const view = renderInApp(<TodayScreen branch={CHERAS} />);
+    await findJobs();
+    fireEvent.click(stepFilter().getByRole("radio", { name: "Ready 2" }));
+
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    view.rerender(<TodayScreen branch={KOTA_DAMANSARA} />);
+    const ready = await screen.findByRole("radio", { name: "Ready 1" });
+    expect(ready.getAttribute("aria-checked")).toBe("true");
+    expect(codes(await findJobs())).toEqual(["JB1004"]);
   });
 
   it("starts on the first Branch when the address names none it knows", async () => {

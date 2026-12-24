@@ -111,9 +111,8 @@ function Figures({ counts }: { counts: Today["counts"] }) {
       {figures.map(({ label, value, stressed }) => (
         <li
           key={label}
-          className={`flex min-w-0 flex-col gap-1 px-3 py-2 sm:flex-row sm:items-baseline sm:gap-2.5 sm:px-5 ${
-            stressed ? "bg-accent text-accent-foreground" : ""
-          }`}
+          data-ready={stressed || undefined}
+          className="flex min-w-0 flex-col gap-1 px-3 py-2 data-ready:bg-accent data-ready:text-accent-foreground sm:flex-row sm:items-baseline sm:gap-2.5 sm:px-5"
         >
           <span className="wg-display text-2xl leading-none font-bold tabular-nums">{formatCount(value, locale)}</span>
           {stressed ? (

@@ -11,12 +11,6 @@ import { formatDay } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
 import type { JobListItem } from "./parts";
 
-const lookOf = (step: JobListItem["step"]) => {
-  if (step === "ready") return "border-accent bg-surface ring-1 ring-accent ring-inset";
-  if (step === "collected") return "border-border text-muted";
-  return "border-border bg-surface";
-};
-
 // "10:00–13:30", or "Fri 11 Dec 10:00 – 18:00" when the Job began or ends on another day
 function bayTime({ start, end }: JobListItem, today: string, locale: string) {
   if (mytDay(start) === today && mytDay(end) === today) return formatMytRange(start, end, locale);
@@ -35,13 +29,17 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
   const locale = useLocale();
   const vehicleLabel = useVehicleLabel();
   const { plate } = job.vehicle;
+  const collected = job.step === "collected";
   return (
     <li
-      className={`group relative flex flex-col gap-1 rounded-[var(--radius)] border px-3 py-2.5 outline-offset-2 outline-focus hover:border-accent has-[a:focus-visible]:outline-2 ${lookOf(job.step)}`}
+      data-ready={job.step === "ready" || undefined}
+      className={`group relative flex flex-col gap-1 rounded-[var(--radius)] border border-border px-3 py-2.5 outline-offset-2 outline-focus hover:border-accent has-[a:focus-visible]:outline-2 data-ready:border-accent data-ready:ring-1 data-ready:ring-accent data-ready:ring-inset ${
+        collected ? "text-muted" : "bg-surface"
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
         {plate ? (
-          <Plate size="plate" quiet={job.step === "collected"}>
+          <Plate size="plate" quiet={collected}>
             {plate}
           </Plate>
         ) : (
