@@ -18,8 +18,8 @@ export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; p
 // the home page's sections, by their names in the menus
 export const HOME_SECTIONS = [
   ["#prices", "prices"],
-  ["#branches", "branches"],
   ["#showroom", "cars"],
+  ["#branches", "branches"],
 ] as const;
 
 // the Outside ladder: the names are the site's own labels, the codes are the Services a Booking stores

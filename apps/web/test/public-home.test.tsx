@@ -13,6 +13,7 @@ import {
   LISTINGS_BODY,
   catalogueBody,
   clockAt,
+  inReadingOrder,
 } from "./support/public-site";
 import { renderInApp, renderOnServer } from "./support/render";
 
@@ -135,9 +136,14 @@ describe("the full-screen menu", () => {
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
     const menu = await openMenu();
     const nav = within(menu).getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Prices" }).getAttribute("href")).toBe("#prices");
-    expect(within(nav).getByRole("link", { name: "Branches" }).getAttribute("href")).toBe("#branches");
-    expect(within(nav).getByRole("link", { name: "Cars (Wheelersgate)" }).getAttribute("href")).toBe("#showroom");
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Prices", "#prices"],
+      ["Cars (Wheelersgate)", "#showroom"],
+      ["Branches", "#branches"],
+    ]);
+    // the order they come in on the page
+    expect(inReadingOrder(links.map((link) => document.querySelector(link.getAttribute("href")!)!))).toBe(true);
     expect(within(nav).getByRole("button", { name: "WG Club" })).toBeTruthy();
     expect(within(menu).getByRole("button", { name: /Language/ })).toBeTruthy();
   });

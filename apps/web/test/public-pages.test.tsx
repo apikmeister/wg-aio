@@ -72,9 +72,15 @@ describe("the smaller public pages' header", () => {
     await renderTerms();
     expect(within(header()).getByRole("link", { name: "WG Detailing" }).getAttribute("href")).toBe("/");
     const nav = within(header()).getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Prices" }).getAttribute("href")).toBe("/#prices");
-    expect(within(nav).getByRole("link", { name: "Branches" }).getAttribute("href")).toBe("/#branches");
-    expect(within(nav).getByRole("link", { name: "Cars (Wheelersgate)" }).getAttribute("href")).toBe("/#showroom");
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Prices", "/#prices"],
+      ["Cars (Wheelersgate)", "/#showroom"],
+      ["Branches", "/#branches"],
+    ]);
     expect(within(header()).getByRole("button", { name: /Language/ })).toBeTruthy();
     expect(within(header()).getByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
 
