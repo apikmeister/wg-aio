@@ -30,6 +30,19 @@ function useLandOnSection() {
   }, []);
 }
 
+// Next.js ignores Back to an entry a plain # link made, so give that entry the page's own state
+function useBackToSection() {
+  useEffect(() => {
+    let page: unknown = window.history.state;
+    const onHashChange = () => {
+      if (window.history.state) page = window.history.state;
+      else window.history.replaceState(page, "");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+}
+
 export function PublicHome({
   clubOrigin,
   catalogue,
@@ -44,6 +57,7 @@ export function PublicHome({
   clock: Loaded<ClockNow>;
 }) {
   useLandOnSection();
+  useBackToSection();
   const t = useTranslations("public.prices");
   const tileName = useTileName();
   const locale = useLocale();

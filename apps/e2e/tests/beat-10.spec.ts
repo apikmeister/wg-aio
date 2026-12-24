@@ -74,6 +74,9 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
     await expect(tray).toContainText("Estimate · 1 pick");
     await expect(tray).toContainText(`RM ${rm}`);
   };
+  // a section link first, so Back has to return to an address with a section in it
+  await tray.getByRole("link", { name: "Change size" }).click();
+  await expect(page).toHaveURL(root("/#size"));
   await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
   await theVios.click();
   await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
