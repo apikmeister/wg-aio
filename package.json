@@ -14,8 +14,8 @@
     "typecheck": "turbo run typecheck",
     "contract:generate": "pnpm --filter @wg/contract generate",
     "contract:check": "pnpm --filter @wg/contract check",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "prettier --write . --cache --cache-strategy content",
+    "format:check": "prettier --check . --cache --cache-strategy content",
     "keys:generate": "pnpm --silent --filter @wg/api keys:generate"
   },
   "devDependencies": {
