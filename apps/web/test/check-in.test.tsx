@@ -196,6 +196,8 @@ const item = (n: number, start: string, plate: string | null, make: string, mode
   vehicle: { make, model, plate },
   customer: { name, phone: "+60 11-•••• 1001" },
   clash: false,
+  services: [{ en: "Premium Car Wash" }],
+  totalSen: 6000,
 });
 const booking = (status: string, ...rest: Parameters<typeof item>) => ({
   kind: "booking",

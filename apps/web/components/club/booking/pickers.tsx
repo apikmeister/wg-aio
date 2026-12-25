@@ -319,8 +319,10 @@ export function Totals({ availability, holdNote }: { availability: Availability;
       </div>
       {availability.tierDiscountPct > 0 && (
         <div className={row}>
-          <dt className="text-muted">{t("tierDiscount")}</dt>
-          <dd className="tabular-nums">{formatPercent(availability.tierDiscountPct, locale)}</dd>
+          <dt className="text-muted">
+            {t("tierDiscount", { pct: formatPercent(availability.tierDiscountPct, locale) })}
+          </dt>
+          <dd className="tabular-nums">{formatRm(availability.estimatedTotalSen - availability.totalSen, locale)}</dd>
         </div>
       )}
       <div className={`${row} border-t border-separator pt-2`}>

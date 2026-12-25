@@ -178,7 +178,26 @@ export const publicListingPhotoRoute = createRoute({
 });
 
 export const PublicBookingTerms = z
-  .strictObject({ version: z.number().int(), body: Translated, publishedAt: z.iso.datetime() })
+  .strictObject({
+    version: z.number().int(),
+    body: Translated,
+    publishedAt: z.iso.datetime(),
+    // the rules behind the wording, so every page can state them the same way
+    cutoffHours: z.number().int(),
+    depositRule: z.strictObject({
+      refundBeforeCutoff: z.boolean(),
+      keepInsideCutoff: z.boolean(),
+      keepOnNoShow: z.boolean(),
+    }),
+    deposit: z.strictObject({
+      fixedSen: z.number().int(),
+      minBookingSen: z
+        .number()
+        .int()
+        .openapi({ description: "Bookings below this, after any Tier discount, pay none" }),
+    }),
+    holdMinutes: z.number().int().openapi({ description: "How long an unpaid Deposit holds the time" }),
+  })
   .openapi("PublicBookingTerms");
 
 export const publicBookingTermsRoute = createRoute({

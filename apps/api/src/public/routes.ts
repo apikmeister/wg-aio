@@ -13,7 +13,9 @@ import {
   publicListingsRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
-import { termsInForce } from "../bookings/terms.js";
+import { depositRule } from "../bookings/pricing.js";
+import { HOLD_MINUTES } from "../bookings/request.js";
+import { depositRuleOf, termsInForce } from "../bookings/terms.js";
 import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
 import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
@@ -104,13 +106,17 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(publicBookingTermsRoute, async (c) => {
-    const terms = await termsInForce(db, await clock.now());
+    const [terms, deposit] = await Promise.all([termsInForce(db, await clock.now()), depositRule(db)]);
     if (!terms) return problem(c, 404, "not-found");
     return c.json(
       {
         version: terms.version,
         body: terms.body as z.infer<typeof Translated>,
         publishedAt: terms.publishedAt.toISOString(),
+        cutoffHours: terms.cutoffHours,
+        depositRule: depositRuleOf(terms.depositRule),
+        deposit,
+        holdMinutes: HOLD_MINUTES,
       },
       200,
     );

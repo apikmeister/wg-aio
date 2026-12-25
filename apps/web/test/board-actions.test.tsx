@@ -28,6 +28,8 @@ const booking = (from: string, to: string, v: ReturnType<typeof vehicle>, over: 
   status: "confirmed",
   suggestedMove: null as { bayId: string; start: string } | null,
   canCheckIn: false,
+  services: [{ en: "Premium Car Wash" }],
+  totalSen: 6000 as number | null,
   ...over,
 });
 
@@ -43,6 +45,8 @@ const job = (from: string, to: string, v: ReturnType<typeof vehicle>, over: Reco
   booking: { id: uuid(), end: at(to) },
   agreedWork: "agreed",
   detailer: { id: uuid(), name: "Wei Jie" },
+  services: [{ en: "Polish" }],
+  totalSen: 45000 as number | null,
   ...over,
 });
 
@@ -101,7 +105,9 @@ const boardOf = (bays: ReturnType<typeof bay>[], queue: Queued[] = [], over: Rec
   date: DATE,
   now: at("10:40"),
   hours: { opensAt: "10:00", closesAt: "21:00" },
-  bays,
+  // a Detailer's board comes without prices
+  bays:
+    over.view === "limited" ? bays.map((b) => ({ ...b, items: b.items.map((i) => ({ ...i, totalSen: null })) })) : bays,
   queue,
   ...over,
 });

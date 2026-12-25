@@ -1,15 +1,16 @@
 import { PublicHome } from "@/components/public/public-home";
 import { serverEnv } from "@/lib/server/env";
-import { loadBranches, loadCatalogue, loadClock, loadListings } from "@/lib/server/public-data";
+import { loadBookingTerms, loadBranches, loadCatalogue, loadClock, loadListings } from "@/lib/server/public-data";
 import { requestLocale } from "@/lib/server/request";
 
 export default async function PublicHomePage() {
   const locale = await requestLocale();
-  const [catalogue, branches, listings, clock] = await Promise.all([
+  const [catalogue, branches, listings, clock, terms] = await Promise.all([
     loadCatalogue(locale),
     loadBranches(locale),
     loadListings(locale),
     loadClock(),
+    loadBookingTerms(locale),
   ]);
   return (
     <PublicHome
@@ -18,6 +19,7 @@ export default async function PublicHomePage() {
       branches={branches}
       listings={listings}
       clock={clock}
+      terms={terms}
     />
   );
 }

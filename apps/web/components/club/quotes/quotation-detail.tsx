@@ -18,6 +18,7 @@ import { mytDay, shiftDay } from "@/lib/board";
 import { HOME_KEY, localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatDay, formatRm } from "@/lib/format";
+import { TermsLink } from "@/components/deposit-rules";
 import { QUOTATIONS_KEY, QUOTATION_STARTS_KEY, memberQuotationState, quotationKey } from "@/lib/quotations";
 import type { ClubQuotationRequest, Quotation } from "@/lib/quotations";
 import {
@@ -297,14 +298,17 @@ function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: 
 
       {terms &&
         (needsTerms ? (
-          <Checkbox isSelected={termsOk} onChange={setTermsOk}>
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>{t("terms", { version: terms.version })}</Label>
-            </Checkbox.Content>
-          </Checkbox>
+          <div className="flex flex-col">
+            <Checkbox isSelected={termsOk} onChange={setTermsOk}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t("terms")}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <TermsLink />
+          </div>
         ) : (
           <p className="text-sm text-muted">{t("termsAccepted")}</p>
         ))}

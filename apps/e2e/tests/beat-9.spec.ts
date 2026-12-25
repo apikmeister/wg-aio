@@ -148,7 +148,7 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await nadiaSession.getByRole("button", { name: "Revoke Nadia's session" }).click();
   await expect(owner.getByText("Ended Nadia's session on WG Admin.")).toBeVisible();
   const baseline = owner.getByRole("region", { name: "Security baseline" });
-  await expect(baseline).toContainText("argon2id");
+  await expect(baseline).toContainText("stored scrambled");
   await expect(baseline.getByRole("list", { name: /^Password re-entry within the last 5 minutes/ })).toContainText(
     "Customer Merge",
   );

@@ -346,7 +346,7 @@
     },
     "booking": {
       "title": "New Booking",
-      "lead": "WG works out every price for your car. The final bill is confirmed at check-in.",
+      "lead": "WG works out every price for your car. The final price is agreed with you at check-in, before any work starts.",
       "vehicle": "Car",
       "branch": "Branch",
       "appointment": "Appointment recommended",
@@ -364,14 +364,14 @@
       "later": "Later days",
       "total": "Total",
       "servicesTotal": "Services",
-      "tierDiscount": "Tier discount",
+      "tierDiscount": "Tier discount ({pct})",
       "estimated": "Estimated total",
       "deposit": "Deposit to pay now",
       "noDeposit": "No Deposit needed",
-      "atCheckIn": "Confirmed at check-in.",
+      "atCheckIn": "The final price is agreed with you at check-in, before any work starts.",
       "hold": "We hold the time for {minutes} minutes while you pay the Deposit.",
       "vouchersHeld": "{count, plural, one {You have # Voucher ({values}) to use at the counter} other {You have # Vouchers ({values}) to use at the counter}}",
-      "terms": "I accept the Booking Terms (version {version})",
+      "terms": "I accept the Booking Terms",
       "termsAccepted": "You've accepted the current Booking Terms.",
       "pay": "Pay {amount} Deposit",
       "confirm": "Confirm Booking",
@@ -402,7 +402,9 @@
         "film": "Film",
         "other": "Other"
       },
-      "changePart": "Change {part}"
+      "changePart": "Change {part}",
+      "payNow": "Estimated total {total} · pay {deposit} now",
+      "totalOnly": "Estimated total {total} · nothing to pay now"
     },
     "pay": {
       "deposit": "Pay the Deposit",
@@ -435,7 +437,9 @@
       "paidJobBody": "Your car is waiting for you. Taking you back to your Job…",
       "backToJob": "Back to your Job",
       "failedJobBody": "Your Points were released. Go back to your Job to pay again.",
-      "expiredJobBody": "Your Points were released. Go back to your Job to pay again."
+      "expiredJobBody": "Your Points were released. Go back to your Job to pay again.",
+      "when": "When",
+      "rest": "The rest is paid when you collect your car."
     },
     "quotations": {
       "title": "Quotations",
@@ -513,7 +517,7 @@
       "tryDay": "Try {day}",
       "dropOff": "Drop off {start}. Ready around {ready}.",
       "hold": "We hold the Film Bay for {minutes} minutes while you pay the Deposit.",
-      "terms": "I accept the Booking Terms (version {version})",
+      "terms": "I accept the Booking Terms",
       "termsAccepted": "You've accepted the current Booking Terms.",
       "pay": "Pay {amount} Deposit",
       "confirm": "Accept Quotation",
@@ -807,7 +811,9 @@
       "phone": "Phone",
       "vehicle": "Vehicle",
       "plate": "Plate",
-      "detailer": "Detailer"
+      "detailer": "Detailer",
+      "services": "Services",
+      "total": "Price list total"
     },
     "now": "Now {time}",
     "keyboardHint": "Use the arrow keys to move between Bays and their Bookings and Jobs. Press Enter to open one.",
@@ -880,7 +886,9 @@
     "nextFree": "These times are still free:",
     "notOffered": "That time isn't offered any more. Pick another.",
     "gone": "The time you picked isn't free any more. Pick another.",
-    "dropOff": "Drop off {start} · Ready around {ready}"
+    "dropOff": "Drop off {start} · Ready around {ready}",
+    "readyOn": "ready {day}",
+    "overnight": "A time with “ready” and a day under it keeps your car with us until then."
   },
   "bookingDetail": {
     "pageTitle": "Booking",
@@ -972,7 +980,7 @@
   },
   "staffBooking": {
     "title": "New Booking",
-    "lead": "Book for a Customer at the counter or on the phone. The server prices every Service, and the Customer accepts the Booking Terms at check-in.",
+    "lead": "Book for a Customer at the counter or on the phone. Prices come from the price list, and the Customer accepts the Booking Terms at check-in.",
     "loading": "Loading",
     "refused": "You don't have access to this",
     "noBranch": "No Branch to book at yet",
@@ -1176,7 +1184,7 @@
       "issued": "Issued",
       "spent": "Spent",
       "expired": "Expired",
-      "clawedBack": "Clawed back",
+      "clawedBack": "Taken back",
       "outstanding": "Points outstanding",
       "outstandingRm": "Still owed in RM"
     },
@@ -1717,7 +1725,7 @@
     "failures": {
       "too-short": "That's too short.",
       "common": "That's one of the most common passwords.",
-      "other": "The server didn't accept that password."
+      "other": "That password couldn't be set. Try a different one."
     }
   },
   "bill": {
@@ -1930,7 +1938,7 @@
   "showroom": {
     "sell": {
       "title": "Record a sale",
-      "lead": "Pick the car, find the buyer by phone, then take the payments. The server prices the sale.",
+      "lead": "Pick the car, find the buyer by phone, then take the payments. The total is worked out for you.",
       "car": "Car",
       "buyer": "Buyer",
       "phone": "Buyer's phone",
@@ -1979,7 +1987,7 @@
       "noCars": "No car is for sale right now. Put one up on the <link>Listings</link> page.",
       "split": "Split the payment",
       "removePayment": "Remove payment {n}",
-      "mustAddUp": "Together the payments must come to exactly the net amount. The server checks them.",
+      "mustAddUp": "Together the payments must come to exactly the net amount.",
       "inDebt": "In Points Debt",
       "spendable": "{count} spendable Points",
       "carsBought": "Bought here before: {cars}",
@@ -2221,7 +2229,7 @@
     "rejectedBy": "Rejected by {name} · {time}",
     "outcome": "What happened",
     "moneyBack": "{amount} back by {method}",
-    "clawedBack": "{points} Points clawed back",
+    "clawedBack": "{points} Points taken back",
     "returned": "{points} spent Points returned",
     "unfrozen": "The Points are no longer frozen.",
     "decideOn": "Decide on {name}'s refund",
@@ -2296,9 +2304,9 @@
       "not-found": "That session has already ended."
     },
     "baselineTitle": "Security baseline",
-    "baselineLead": "The rules the server enforces on every sign-in, as it reports them.",
+    "baselineLead": "The rules every sign-in follows.",
     "baseline": {
-      "password": "Passwords are at least {length} characters, hashed with argon2id.",
+      "password": "Passwords are at least {length} characters and are stored scrambled, never as typed.",
       "lockout": "Sign-in locks for {minutes} minutes after {attempts} wrong passwords for one sign-in name, or {addressAttempts} from one network address.",
       "otp": "Sign-in codes are {digits} digits, last {minutes} minutes and allow {attempts} tries.",
       "club": "WG Club sessions last {days} days from the last visit.",
@@ -2428,20 +2436,24 @@
       "addAny": "Add any",
       "steps": {
         "wash": {
-          "name": "Clean",
-          "ticks": ["Hand wash", "Wheels and tyres", "Vacuum inside"]
+          "name": "Premium Car Wash",
+          "ticks": ["Hand wash", "Wheels and tyres", "Vacuum inside"],
+          "friendly": "Clean"
         },
         "seal": {
-          "name": "Clean + beading",
-          "ticks": ["Clean, plus Hydro Sealant", "Protects for weeks"]
+          "name": "Wash + Hydro Sealant",
+          "ticks": ["Wash, plus Hydro Sealant", "Protects for weeks"],
+          "friendly": "Clean + beading"
         },
         "polish": {
-          "name": "Gloss back",
-          "ticks": ["Swirls polished out"]
+          "name": "Polish",
+          "ticks": ["Swirls polished out"],
+          "friendly": "Gloss back"
         },
         "ceramic": {
-          "name": "Gloss that lasts",
-          "ticks": ["Gloss back, plus ceramic", "Our longest protection"]
+          "name": "Ceramic Coating",
+          "ticks": ["Polish, plus Ceramic Coating", "Our longest protection"],
+          "friendly": "Gloss that lasts"
         }
       },
       "shine": "Shine {level} of 4",
@@ -2482,7 +2494,7 @@
     "tray": {
       "label": "Estimate",
       "count": "Estimate · {count, plural, one {# pick} other {# picks}}",
-      "confirmed": "Confirmed at check-in",
+      "confirmed": "Final price agreed when we inspect your car, before we start",
       "book": "Book in WG Club",
       "size": "Size: <plate>{size}</plate>",
       "sizeNotPicked": "Size: not picked yet · prices shown for {size}",
@@ -2501,7 +2513,9 @@
       "quotationPriced": "The Branch prices it for your car from your photos, or asks to see it first.",
       "estimate": "Estimate {total}",
       "continue": "Continue to WG Club",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "deposit": "Bookings of {min} or more take a {amount} Deposit.",
+      "depositAll": "Bookings take a {amount} Deposit."
     },
     "branches": {
       "title": "Branches",
@@ -2578,7 +2592,8 @@
       "emptyTitle": "No Booking Terms published yet",
       "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking.",
       "seePrices": "See prices",
-      "book": "Book in WG Club"
+      "book": "Book in WG Club",
+      "inFull": "The Booking Terms in full"
     },
     "credits": {
       "title": "Photo credits",
@@ -3177,7 +3192,7 @@
       "issued": "Issued",
       "spent": "Spent",
       "expired": "Expired",
-      "clawedBack": "Clawed back"
+      "clawedBack": "Taken back"
     }
   },
   "takings": {
@@ -3219,5 +3234,25 @@
       "refunds": "Refunds the {method} payment of {amount} at {time}",
       "refundsElsewhere": "Refunds a payment from another day"
     }
+  },
+  "deposit": {
+    "amountTitle": "How much",
+    "amount": "A {amount} Deposit holds your time on Bookings of {min} or more. The rest is paid when you collect your car.",
+    "amountAll": "Every Booking takes a {amount} Deposit. The rest is paid when you collect your car.",
+    "none": "Bookings take no Deposit. You pay when you collect your car.",
+    "payTitle": "Paying it",
+    "pay": "Pay it online within {minutes} minutes of booking, or the time is let go.",
+    "changeTitle": "Cancelling or changing",
+    "refundBefore": "Cancel or change at least {hours} hours before and the Deposit is refunded.",
+    "noRefund": "The Deposit isn't refunded if you cancel.",
+    "keepInside": "Later than that, it's kept.",
+    "refundInside": "Later than that, it's still refunded.",
+    "noShowTitle": "If you don't come",
+    "keepNoShow": "The Deposit is kept.",
+    "refundNoShow": "The Deposit is refunded.",
+    "inFull": "The Booking Terms in full",
+    "read": "Read the Booking Terms",
+    "sheetTitle": "Booking Terms",
+    "close": "Close"
   }
 }

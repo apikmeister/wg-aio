@@ -8,10 +8,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useDropOff } from "@/components/bookings/drop-off";
 import { ProblemAlert, ScreenProblem } from "@/components/problem-state";
 import { problemInfo } from "@/lib/api/browser";
-import { shiftDay } from "@/lib/board";
+import { mytDay, shiftDay } from "@/lib/board";
 import type { Availability } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatDay } from "@/lib/format";
+import { formatDay, intlLocale } from "@/lib/format";
 
 type Start = Availability["starts"][number];
 
@@ -39,34 +39,52 @@ export function TimeGrid({
   value: string | null;
   onChange: (start: string) => void;
 }) {
+  const t = useTranslations("times");
   const locale = useLocale();
   const grid = timeGrid(availability);
   const selected = grid.find((g) => g.offered && value && Date.parse(value) === g.at);
+  const weekday = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", timeZone: "Asia/Kuala_Lumpur" });
+  // a car that can't be finished the same day stays over; say so before it's picked, not after
+  const readyDay = (s: Start | undefined) =>
+    s && mytDay(s.readyAt) !== mytDay(s.start) ? weekday.format(new Date(s.readyAt)) : null;
+  const anyOvernight = grid.some((g) => readyDay(g.offered));
   return (
-    <ToggleButtonGroup
-      aria-label={label}
-      selectionMode="single"
-      isDetached
-      fullWidth
-      className="grid grid-cols-4 gap-2"
-      selectedKeys={selected ? [String(selected.at)] : []}
-      onSelectionChange={(keys) => {
-        const [picked] = keys;
-        const slot = grid.find((g) => String(g.at) === picked);
-        if (slot?.offered) onChange(slot.offered.start);
-      }}
-    >
-      {grid.map((g) => (
-        <ToggleButton
-          key={g.at}
-          id={String(g.at)}
-          isDisabled={!g.offered}
-          className="min-w-0 tabular-nums data-[disabled=true]:line-through"
-        >
-          {formatMyt(new Date(g.at).toISOString(), locale, "time")}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    <>
+      <ToggleButtonGroup
+        aria-label={label}
+        selectionMode="single"
+        isDetached
+        fullWidth
+        className="grid grid-cols-4 gap-2"
+        selectedKeys={selected ? [String(selected.at)] : []}
+        onSelectionChange={(keys) => {
+          const [picked] = keys;
+          const slot = grid.find((g) => String(g.at) === picked);
+          if (slot?.offered) onChange(slot.offered.start);
+        }}
+      >
+        {grid.map((g) => (
+          <ToggleButton
+            key={g.at}
+            id={String(g.at)}
+            isDisabled={!g.offered}
+            // spelled out, so the time and its ready day aren't read as one word
+            {...(readyDay(g.offered)
+              ? {
+                  "aria-label": `${formatMyt(new Date(g.at).toISOString(), locale, "time")} ${t("readyOn", { day: readyDay(g.offered)! })}`,
+                }
+              : {})}
+            className="h-auto min-h-9 min-w-0 flex-col gap-0 py-1 whitespace-normal tabular-nums data-[disabled=true]:line-through"
+          >
+            {formatMyt(new Date(g.at).toISOString(), locale, "time")}
+            {readyDay(g.offered) && (
+              <span className="text-xs font-normal">{t("readyOn", { day: readyDay(g.offered)! })}</span>
+            )}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+      {anyOvernight && <p className="text-sm text-muted">{t("overnight")}</p>}
+    </>
   );
 }
 

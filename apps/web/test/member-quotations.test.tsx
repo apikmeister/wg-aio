@@ -403,9 +403,11 @@ describe("one Quotation", () => {
     expect(
       within(times)
         .getAllByRole("radio")
-        .map((r) => r.textContent),
-    ).toEqual(["10:00", "13:30"]);
-    fireEvent.click(within(times).getByRole("radio", { name: "13:30" }));
+        .map((r) => r.getAttribute("aria-label")),
+    ).toEqual(["10:00 ready Sun", "13:30 ready Mon"]);
+    // a Film job keeps the car overnight, so every time says when it's ready
+    expect(screen.getByText("A time with “ready” and a day under it keeps your car with us until then.")).toBeTruthy();
+    fireEvent.click(within(times).getByRole("radio", { name: /^13:30\s*ready Mon$/ }));
     expect(
       screen.getByText(/^Drop off Sat, 12 Dec 2026, 13:30\. Ready around Mon, 14 Dec 2026, 13:30\.$/),
     ).toBeTruthy();
@@ -413,7 +415,7 @@ describe("one Quotation", () => {
 
     const pay = screen.getByRole("button", { name: PAY });
     expect(pay.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "I accept the Booking Terms (version 3)" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "I accept the Booking Terms" }));
     fireEvent.click(pay);
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/pay/${QUOTATION_CHECKOUT}`));
@@ -428,7 +430,7 @@ describe("one Quotation", () => {
     terms("2026-01-01T00:00:00.000Z");
     backend.on("POST /api/club/quotations/{id}/accept", { status: 201, body: quotationBookingBody() });
     renderInApp(<QuotationDetail id={REQUEST} />);
-    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^10:00\s*ready Sun$/ }));
     expect(screen.getByText("You've accepted the current Booking Terms.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: PAY }));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
@@ -515,7 +517,7 @@ describe("one Quotation", () => {
     backend.on("POST /api/club/quotations/{id}/accept", problemReply("quotation-expired", 409));
     terms("2026-01-01T00:00:00.000Z");
     renderInApp(<QuotationDetail id={REQUEST} />);
-    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^10:00\s*ready Sun$/ }));
     fireEvent.click(screen.getByRole("button", { name: PAY }));
     expect(await screen.findByText("This Quotation has expired. Ask the Branch to revise it.")).toBeTruthy();
   });

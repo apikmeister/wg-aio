@@ -3,6 +3,7 @@ import { AGREED_WORK_STATUSES, BAY_TYPES, BOOKING_STATUSES, JOB_STEPS } from "..
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
+import { LocalText } from "./club.js";
 
 export const BoardQuery = z
   .strictObject({ branchId: z.uuid(), date: z.iso.date().openapi({ description: "A MYT calendar day" }) })
@@ -22,6 +23,12 @@ const BoardItemBase = {
   }),
   clash: z.boolean().openapi({
     description: "An overrun couldn't move the Booking to another Bay: flagged red on the Booking and the Job",
+  }),
+  services: z.array(LocalText).openapi({
+    description: "What the car is in for: the Job's latest Agreed Work, else the Booking's lines",
+  }),
+  totalSen: z.number().int().nullable().openapi({
+    description: "Those lines' list prices added up, before any Tier discount; null for a Detailer",
   }),
 };
 

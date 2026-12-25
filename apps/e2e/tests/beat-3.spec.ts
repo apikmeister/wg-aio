@@ -20,7 +20,7 @@ async function bookTheCivic(ahmad: Page) {
   await ahmad.goto(`${origin("ORIGIN_CLUB")}/book?size=M&branch=chr&services=fine_polish,ceramic_coating`);
   await expect(ahmad.getByRole("region", { name: "Total" })).toContainText(/RM\s997\.50/);
   await ahmad.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();
-  await ahmad.getByText("I accept the Booking Terms (version 2)").click();
+  await ahmad.getByText("I accept the Booking Terms").click();
   await ahmad.getByRole("button", { name: /^Pay RM\s100\.00 Deposit$/ }).click();
   await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
   await ahmad.getByRole("button", { name: "Simulate success" }).click();

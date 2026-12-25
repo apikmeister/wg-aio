@@ -135,6 +135,25 @@ describe("the Booking Terms page", () => {
     await renderTerms();
     expect(screen.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeTruthy();
     expect(screen.getByText("Version 2 · in force since 1 Dec 2026")).toBeTruthy();
+    // the rules first, in the site's own words, then the Owner's text
+    const main = screen.getByRole("main");
+    const rules = [...main.querySelectorAll("dt")].map((dt) => [
+      dt.textContent,
+      dt.nextElementSibling?.textContent?.replace(/\s+/g, " "),
+    ]);
+    expect(rules).toEqual([
+      [
+        "How much",
+        "A RM 100.00 Deposit holds your time on Bookings of RM 300.00 or more. The rest is paid when you collect your car.",
+      ],
+      ["Paying it", "Pay it online within 15 minutes of booking, or the time is let go."],
+      [
+        "Cancelling or changing",
+        "Cancel or change at least 24 hours before and the Deposit is refunded. Later than that, it's kept.",
+      ],
+      ["If you don't come", "The Deposit is kept."],
+    ]);
+    expect(screen.getByRole("heading", { level: 2, name: "The Booking Terms in full" })).toBeTruthy();
     expect(
       screen.getByText("Your Deposit is refunded if you cancel or reschedule at least 24 hours before your slot."),
     ).toBeTruthy();

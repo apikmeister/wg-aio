@@ -18,6 +18,7 @@ import {
   useStartChoice,
 } from "@/components/start-times";
 import { BottomBar, Section, firstMissing } from "@/components/club/parts";
+import { TermsLink, useBookingTerms, useDepositWords } from "@/components/deposit-rules";
 import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -219,6 +220,11 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
     [!chosen, t("next.time")],
     [needsTerms && !termsOk, t("next.terms")],
   ]);
+  // once everything's picked, the bar says what the button is about to charge
+  const dueNow = (a: { estimatedTotalSen: number; depositSen: number }) =>
+    a.depositSen > 0
+      ? t("payNow", { total: formatRm(a.estimatedTotalSen, locale), deposit: formatRm(a.depositSen, locale) })
+      : t("totalOnly", { total: formatRm(a.estimatedTotalSen, locale) });
   const busy = book.isPending || book.isSuccess;
   const canSubmit = next === null && !busy;
   const findingLastUsed = !chosenBranch && !!vehicleId && optionsQuery.isPending;
@@ -364,6 +370,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
           {availability.data && (
             <Section title={t("total")}>
               <Totals availability={availability.data} />
+              {availability.data.depositSen > 0 && <DepositNote />}
               <HeldVouchers />
             </Section>
           )}
@@ -384,16 +391,19 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         />
       )}
 
-      <BottomBar label={t("finish")} next={next}>
+      <BottomBar label={t("finish")} next={next ?? (availability.data ? dueNow(availability.data) : null)}>
         {needsTerms && (
-          <Checkbox isSelected={termsOk} onChange={setTermsOk}>
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Label>{t("terms", { version: options.terms!.version })}</Label>
-            </Checkbox.Content>
-          </Checkbox>
+          <div className="flex flex-col">
+            <Checkbox isSelected={termsOk} onChange={setTermsOk}>
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t("terms")}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <TermsLink />
+          </div>
         )}
         <Button
           variant="primary"
@@ -463,6 +473,14 @@ function Step({
       </Button>
     </section>
   );
+}
+
+// what happens to the Deposit on a cancel, in the same words as the Booking Terms page
+function DepositNote() {
+  const terms = useBookingTerms();
+  const words = useDepositWords();
+  if (!terms.data) return null;
+  return <p className="text-sm text-pretty">{words(terms.data).change}</p>;
 }
 
 // a reminder of what's held, not a discount: the total stays the server's

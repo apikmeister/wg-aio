@@ -103,7 +103,7 @@ describe("the Reports for the Owner", () => {
 
     const monthly = await report("Monthly Points");
     expect(cells(await within(monthly).findByRole("grid", { name: "Monthly Points" }))).toEqual([
-      ["Month", "Issued", "Spent", "Expired", "Clawed back"],
+      ["Month", "Issued", "Spent", "Expired", "Taken back"],
       ["Oct 26", "41,000", "12,500", "0", "0"],
       ["Nov 26", "43,210", "15,000", "2,000", "1,050"],
       ["Total", "84,210", "27,500", "2,000", "1,050"],

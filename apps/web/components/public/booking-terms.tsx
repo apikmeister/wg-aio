@@ -6,6 +6,7 @@ import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { DepositRules } from "@/components/deposit-rules";
 import { ProblemState } from "@/components/problem-state";
 import { useOpenHandoff } from "@/components/public/pages-shell";
 import { EmptyState } from "@/components/states";
@@ -29,13 +30,15 @@ export function BookingTerms({ terms }: { terms: Loaded<PublicBookingTerms> }) {
         <p className="text-sm text-muted">
           {t("version", { version: terms.data.version, date: formatDate(mytDay(terms.data.publishedAt), locale) })}
         </p>
-        <div className="flex max-w-prose flex-col gap-4 text-base/7 text-pretty">
+        <DepositRules terms={terms.data} />
+        <section className="flex max-w-prose flex-col gap-4 border-t border-separator pt-6 text-base/7 text-pretty">
+          <h2 className="font-semibold">{t("inFull")}</h2>
           {text.split(/\n{2,}/).map((para, i) => (
-            <p key={i} className="whitespace-pre-line">
+            <p key={i} className="whitespace-pre-line text-muted">
               {para}
             </p>
           ))}
-        </div>
+        </section>
       </>
     );
   } else if (problemInfo(terms.problem).slug === "not-found") {

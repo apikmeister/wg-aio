@@ -14,6 +14,7 @@ import {
   catalogueBody,
   clockAt,
   inReadingOrder,
+  termsBody,
 } from "./support/public-site";
 import { renderInApp, renderOnServer } from "./support/render";
 
@@ -45,6 +46,7 @@ beforeEach(() => {
   backend.on("GET /api/public/branches", { status: 200, body: BRANCHES_BODY });
   backend.on("GET /api/public/listings", { status: 200, body: LISTINGS_BODY });
   backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "19:30") });
+  backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
 });
 
 async function renderHome(locale: "en" | "ms" | "zh-CN" = "en") {
@@ -57,10 +59,10 @@ describe("the header and hero", () => {
   it("passes the visitor's Demo Mode access on to every read and nothing else from their cookies", async () => {
     request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
     await renderHome();
-    const reads = ["catalogue", "branches", "listings", "clock"].flatMap((r) =>
+    const reads = ["catalogue", "branches", "listings", "clock", "booking-terms"].flatMap((r) =>
       backend.callsTo(`GET /api/public/${r}`),
     );
-    expect(reads).toHaveLength(4);
+    expect(reads).toHaveLength(5);
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
@@ -254,10 +256,10 @@ describe("the Service tiles", () => {
     await renderHome();
     // the small car's prices, and the cheapest film Service's own from price
     expect(tiles().map((link) => link.textContent)).toEqual([
-      "Cleanfrom RM 24",
-      "Clean + beadingfrom RM 60",
-      "Gloss backfrom RM 231",
-      "Gloss that lastsfrom RM 662",
+      "Premium Car Washfrom RM 24",
+      "Wash + Hydro Sealantfrom RM 60",
+      "Polishfrom RM 231",
+      "Ceramic Coatingfrom RM 662",
       "Seats, carpet and sanitisingfrom RM 51",
       "PPF and window filmfrom RM 399",
     ]);
@@ -278,8 +280,8 @@ describe("the Service tiles", () => {
       ]),
     });
     await renderHome();
-    expect(tile("Clean").textContent).toContain("from RM 22");
-    expect(tile("Gloss back").textContent).toContain("from RM 340");
+    expect(tile("Premium Car Wash").textContent).toContain("from RM 22");
+    expect(tile("Polish").textContent).toContain("from RM 340");
     expect(tiles()).toHaveLength(2);
   });
 
@@ -294,20 +296,20 @@ describe("the Service tiles", () => {
 
   it("picks the tile's step and goes on to the car's size", async () => {
     await renderHome();
-    expect(tile("Gloss that lasts").getAttribute("href")).toBe("#size");
-    fireEvent.click(tile("Gloss that lasts"));
-    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
-    expect(tile("Gloss that lasts").textContent).toContain("Chosen");
+    expect(tile("Ceramic Coating").getAttribute("href")).toBe("#size");
+    fireEvent.click(tile("Ceramic Coating"));
+    expect(within(step("Ceramic Coating")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(tile("Ceramic Coating").textContent).toContain("Chosen");
     expect(within(tray()).getByText("RM 792")).toBeTruthy();
     expect((await handedOff()).searchParams.get("services")).toBe("basic_polish,ceramic_coating");
     await closeHandoff();
 
     // a second press keeps it, and another tile takes its place
-    fireEvent.click(tile("Gloss that lasts"));
+    fireEvent.click(tile("Ceramic Coating"));
     expect(within(tray()).getByText("RM 792")).toBeTruthy();
-    fireEvent.click(tile("Clean"));
+    fireEvent.click(tile("Premium Car Wash"));
     expect(within(tray()).getByText("RM 31")).toBeTruthy();
-    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Choose" })).toBeTruthy();
+    expect(within(step("Ceramic Coating")).getByRole("button", { name: "Choose" })).toBeTruthy();
   });
 
   it.each([
@@ -364,7 +366,7 @@ describe("the estimate tray", () => {
         .getAllByRole("radio")
         .filter((r) => (r as HTMLInputElement).checked),
     ).toEqual([]);
-    pick("Clean");
+    pick("Premium Car Wash");
     // still priced at Medium, and saying so
     expect(within(tray()).getByText("RM 31")).toBeTruthy();
     expect(within(tray()).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
@@ -380,7 +382,7 @@ describe("the estimate tray", () => {
 
   it("names the size once it's picked, and sends it", async () => {
     await renderHome();
-    pick("Clean");
+    pick("Premium Car Wash");
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
     expect(within(prices()).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
     expect(within(tray()).getByText(sizeLine("Size: Large"))).toBeTruthy();
@@ -396,7 +398,7 @@ describe("the estimate tray", () => {
 
   it("names each line by the tile picked, with the catalogue's Services in small text under it", async () => {
     await renderHome();
-    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     // 1,052 + 581
     expect(within(tray()).getByText("RM 1,633")).toBeTruthy();
@@ -408,7 +410,7 @@ describe("the estimate tray", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const [lasting, leather, ...rest] = within(tray()).getAllByRole("listitem");
     expect(rest).toEqual([]);
-    expect(within(lasting!).getByText("Gloss that lasts · Deep swirls")).toBeTruthy();
+    expect(within(lasting!).getByText("Ceramic Coating · Deep swirls")).toBeTruthy();
     expect(within(lasting!).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
     expect(within(lasting!).getByText("RM 1,052")).toBeTruthy();
     expect(within(leather!).getByText("Leather seats")).toBeTruthy();
@@ -418,15 +420,15 @@ describe("the estimate tray", () => {
 
   it("takes a line off and unpicks its tile with the line's remove button", async () => {
     await renderHome();
-    pick("Clean + beading");
+    pick("Wash + Hydro Sealant");
     const leather = within(prices()).getByRole("checkbox", { name: /Leather seats/ });
     fireEvent.click(leather);
     openTray();
 
-    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Clean + beading" }));
-    expect(within(step("Clean + beading")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed")).toBe(
-      "false",
-    );
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Wash + Hydro Sealant" }));
+    expect(
+      within(step("Wash + Hydro Sealant")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed"),
+    ).toBe("false");
     expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
     expect(
       within(tray())
@@ -457,7 +459,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
   it("comes back with the size and every pick, priced from the catalogue just loaded", async () => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
-    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     // 621 + 631 + 631
     expect(within(tray()).getByText("RM 1,883")).toBeTruthy();
@@ -474,7 +476,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
     });
     await comeBack();
     expect(within(prices()).getByRole("radio", { name: /Large/ })).toHaveProperty("checked", true);
-    expect(within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" })).toBeTruthy();
+    expect(within(step("Ceramic Coating")).getByRole("button", { name: "Chosen" })).toBeTruthy();
     expect(within(prices()).getByRole("checkbox", { name: /Leather seats/ })).toHaveProperty("checked", true);
     expect(within(tray()).getByText("Estimate · 2 picks")).toBeTruthy();
     expect(within(tray()).getByText("RM 1,352")).toBeTruthy();
@@ -486,7 +488,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
   it("keeps the picks only, never a price or a name", async () => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
-    pick("Clean");
+    pick("Premium Car Wash");
     expect(Object.keys(sessionStorage)).toEqual(["wg.estimate"]);
     expect(JSON.parse(sessionStorage.getItem("wg.estimate")!)).toEqual({
       size: "L",
@@ -498,7 +500,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
 
   it("still says so when no size was picked", async () => {
     await renderHome();
-    pick("Clean");
+    pick("Premium Car Wash");
     leave();
     await comeBack();
     expect(within(tray()).getByText("Size: not picked yet · prices shown for Medium")).toBeTruthy();
@@ -507,15 +509,15 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
 
   it("keeps removed picks removed, and forgets the estimate with the last of them", async () => {
     await renderHome();
-    pick("Clean");
+    pick("Premium Car Wash");
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     openTray();
-    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Clean" }));
+    fireEvent.click(within(tray()).getByRole("button", { name: "Remove Premium Car Wash" }));
     leave();
 
     await comeBack();
     expect(within(tray()).getByText("Estimate · 1 pick")).toBeTruthy();
-    expect(within(step("Clean")).getByRole("button", { name: "Choose" })).toBeTruthy();
+    expect(within(step("Premium Car Wash")).getByRole("button", { name: "Choose" })).toBeTruthy();
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     expect(sessionStorage.length).toBe(0);
     leave();
@@ -535,7 +537,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
     await renderHome();
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
     expect(sizePicked()).toEqual([]);
-    pick("Gloss back");
+    pick("Polish");
     expect(within(tray()).getByText("RM 261")).toBeTruthy();
   });
 
@@ -554,7 +556,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
 
   it("leaves out a pick the catalogue no longer prices", async () => {
     await renderHome();
-    pick("Clean + beading");
+    pick("Wash + Hydro Sealant");
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Fabric seats/ }));
     leave();
@@ -574,7 +576,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
 
   it("waits for the prices when they fail on the way back", async () => {
     await renderHome();
-    pick("Clean");
+    pick("Premium Car Wash");
     leave();
 
     dataCache.clear();
@@ -596,9 +598,9 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
     );
     try {
       await renderHome();
-      pick("Clean");
+      pick("Premium Car Wash");
       expect(within(tray()).getByText("RM 31")).toBeTruthy();
-      pick("Clean");
+      pick("Premium Car Wash");
       expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
     } finally {
       for (const spy of spies) spy.mockRestore();
@@ -636,18 +638,25 @@ describe("the prices", () => {
   it("prices the four Outside steps for the chosen size from the catalogue", async () => {
     await renderHome();
     expect(within(prices()).getByRole("group", { name: "Outside" })).toBeTruthy();
-    expect(priced("Clean", "RM 31")).toBeTruthy();
-    expect(priced("Clean + beading", "RM 72")).toBeTruthy();
-    expect(priced("Gloss back", "RM 261")).toBeTruthy();
-    expect(priced("Gloss that lasts", "RM 792")).toBeTruthy();
-    expect(within(step("Gloss that lasts")).getByRole("img", { name: "Shine 4 of 4" })).toBeTruthy();
+    expect(priced("Premium Car Wash", "RM 31")).toBeTruthy();
+    expect(priced("Wash + Hydro Sealant", "RM 72")).toBeTruthy();
+    expect(priced("Polish", "RM 261")).toBeTruthy();
+    expect(priced("Ceramic Coating", "RM 792")).toBeTruthy();
+    expect(within(step("Ceramic Coating")).getByRole("img", { name: "Shine 4 of 4" })).toBeTruthy();
+    // the trade name leads, with the everyday name under it
+    expect(within(step("Premium Car Wash")).getByText("Clean")).toBeTruthy();
+    expect(within(step("Wash + Hydro Sealant")).getByText("Clean + beading")).toBeTruthy();
+    expect(within(step("Polish")).getByText("Gloss back")).toBeTruthy();
+    expect(within(step("Ceramic Coating")).getByText("Gloss that lasts")).toBeTruthy();
+    expect(within(step("Wash + Hydro Sealant")).getByText("Wash, plus Hydro Sealant")).toBeTruthy();
+    expect(within(step("Ceramic Coating")).getByText("Polish, plus Ceramic Coating")).toBeTruthy();
 
-    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
-    expect(priced("Gloss that lasts", "RM 1,052")).toBeTruthy();
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
+    expect(priced("Ceramic Coating", "RM 1,052")).toBeTruthy();
 
     fireEvent.click(within(prices()).getByRole("radio", { name: /^XL/ }));
-    expect(priced("Clean", "RM 41")).toBeTruthy();
-    expect(priced("Gloss that lasts", "RM 1,512")).toBeTruthy();
+    expect(priced("Premium Car Wash", "RM 41")).toBeTruthy();
+    expect(priced("Ceramic Coating", "RM 1,512")).toBeTruthy();
   });
 
   it("picks a card by its swirl level or a tap anywhere on it, unpicks it by another tap, and keeps each card's own level", async () => {
@@ -656,36 +665,36 @@ describe("the prices", () => {
       within(step(name))
         .getByRole("button", { name: /^Choose$|^Chosen$/ })
         .getAttribute("aria-pressed");
-    expect(within(step("Gloss back")).getByText("Not sure? We check at Inspect.")).toBeTruthy();
+    expect(within(step("Polish")).getByText("Not sure? We check at Inspect.")).toBeTruthy();
 
-    fireEvent.click(within(step("Gloss back")).getByRole("radio", { name: "Deep swirls" }));
-    expect(chosen("Gloss back")).toBe("true");
-    expect(priced("Gloss back", "RM 521")).toBeTruthy();
-    expect(priced("Gloss that lasts", "RM 792")).toBeTruthy();
+    fireEvent.click(within(step("Polish")).getByRole("radio", { name: "Deep swirls" }));
+    expect(chosen("Polish")).toBe("true");
+    expect(priced("Polish", "RM 521")).toBeTruthy();
+    expect(priced("Ceramic Coating", "RM 792")).toBeTruthy();
 
     // the level already lit picks the card too
-    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Light swirls" }));
-    expect(chosen("Gloss that lasts")).toBe("true");
-    expect(chosen("Gloss back")).toBe("false");
-    expect(priced("Gloss back", "RM 521")).toBeTruthy();
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Light swirls" }));
+    expect(chosen("Ceramic Coating")).toBe("true");
+    expect(chosen("Polish")).toBe("false");
+    expect(priced("Polish", "RM 521")).toBeTruthy();
 
     // a near miss beside the swirl buttons leaves the card alone
-    fireEvent.click(within(step("Gloss that lasts")).getByText("Not sure? We check at Inspect."));
-    expect(chosen("Gloss that lasts")).toBe("true");
+    fireEvent.click(within(step("Ceramic Coating")).getByText("Not sure? We check at Inspect."));
+    expect(chosen("Ceramic Coating")).toBe("true");
 
-    fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
-    expect(chosen("Clean")).toBe("true");
-    fireEvent.click(within(step("Clean")).getByText("Wheels and tyres"));
-    expect(chosen("Clean")).toBe("false");
+    fireEvent.click(within(step("Premium Car Wash")).getByText("Wheels and tyres"));
+    expect(chosen("Premium Car Wash")).toBe("true");
+    fireEvent.click(within(step("Premium Car Wash")).getByText("Wheels and tyres"));
+    expect(chosen("Premium Car Wash")).toBe("false");
   });
 
   it.each([
-    ["Clean", null, "premium_car_wash"],
-    ["Clean + beading", null, "premium_car_wash,hydro_sealant"],
-    ["Gloss back", "Light swirls", "basic_polish"],
-    ["Gloss back", "Deep swirls", "fine_polish"],
-    ["Gloss that lasts", "Light swirls", "basic_polish,ceramic_coating"],
-    ["Gloss that lasts", "Deep swirls", "fine_polish,ceramic_coating"],
+    ["Premium Car Wash", null, "premium_car_wash"],
+    ["Wash + Hydro Sealant", null, "premium_car_wash,hydro_sealant"],
+    ["Polish", "Light swirls", "basic_polish"],
+    ["Polish", "Deep swirls", "fine_polish"],
+    ["Ceramic Coating", "Light swirls", "basic_polish,ceramic_coating"],
+    ["Ceramic Coating", "Deep swirls", "fine_polish,ceramic_coating"],
   ])("hands %s (%s) over to WG Club as its Services and the size, never a price", async (name, swirls, services) => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
@@ -700,10 +709,12 @@ describe("the prices", () => {
 
   it("keeps one Outside step at a time and adds Inside and Fix a problem on top", async () => {
     await renderHome();
-    pick("Clean");
-    pick("Gloss that lasts");
-    expect(within(step("Clean")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed")).toBe("false");
-    const chosen = within(step("Gloss that lasts")).getByRole("button", { name: "Chosen" });
+    pick("Premium Car Wash");
+    pick("Ceramic Coating");
+    expect(within(step("Premium Car Wash")).getByRole("button", { name: "Choose" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    const chosen = within(step("Ceramic Coating")).getByRole("button", { name: "Chosen" });
     expect(chosen.getAttribute("aria-pressed")).toBe("true");
 
     const inside = within(prices()).getByRole("group", { name: "Inside" });
@@ -721,7 +732,7 @@ describe("the prices", () => {
     expect(within(tray()).getByText("Estimate · 3 picks")).toBeTruthy();
     // 261 + 531 + 581 + 241, shown and never sent
     expect(within(tray()).getByText("RM 1,614")).toBeTruthy();
-    expect(within(tray()).getByText("Confirmed at check-in")).toBeTruthy();
+    expect(within(tray()).getByText("Final price agreed when we inspect your car, before we start")).toBeTruthy();
     expect((await handedOff()).searchParams.get("services")).toBe(
       "basic_polish,ceramic_coating,leather_cleaning,headlight_restoration",
     );
@@ -730,13 +741,13 @@ describe("the prices", () => {
   it("takes the estimate tray away once nothing is picked, with booking as its only button", async () => {
     await renderHome();
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
-    pick("Clean");
+    pick("Premium Car Wash");
     expect(
       within(tray())
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual(["Estimate · 1 pick", "Book in WG Club"]);
-    pick("Clean");
+    pick("Premium Car Wash");
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
   });
 
@@ -746,8 +757,8 @@ describe("the prices", () => {
       body: catalogueBody(CATALOGUE_SERVICES.filter((s) => s.code !== "hydro_sealant")),
     });
     await renderHome();
-    expect(within(prices()).queryByRole("group", { name: "Clean + beading" })).toBeNull();
-    expect(within(prices()).getByRole("group", { name: "Clean" })).toBeTruthy();
+    expect(within(prices()).queryByRole("group", { name: "Wash + Hydro Sealant" })).toBeNull();
+    expect(within(prices()).getByRole("group", { name: "Premium Car Wash" })).toBeTruthy();
     for (const name of ["Inside", "Fix a problem"]) {
       const offered = within(within(prices()).getByRole("group", { name })).getAllByRole("checkbox");
       expect(offered.map(label).join()).not.toMatch(/Ceramic|Sealant/);
@@ -756,7 +767,7 @@ describe("the prices", () => {
 
   it("hands PPF and window film over as a Quotation Request for that Service, with the catalogue's from price", async () => {
     await renderHome();
-    pick("Clean");
+    pick("Premium Car Wash");
     const film = within(prices()).getByRole("group", { name: "PPF and window film" });
     const quotes = within(film).getAllByRole("button");
     expect(quotes.map((l) => l.textContent)).toEqual([
@@ -770,7 +781,9 @@ describe("the prices", () => {
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     const carried = within(dialog).getByRole("group", { name: "Carried over · Quotation Request" });
     expect(within(carried).getByText("Window Film")).toBeTruthy();
-    expect(within(carried).queryByText(/Clean|Estimate/)).toBeNull();
+    expect(within(carried).queryByText(/Premium Car Wash|Estimate/)).toBeNull();
+    // a Quotation's Deposit is the Branch's to set, so none is promised here
+    expect(within(dialog).queryByText(/Deposit/)).toBeNull();
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
       "http://club.localhost:3000/quotes/new?service=window_film",
     );
@@ -1009,7 +1022,7 @@ describe("the three ways to go ahead", () => {
     await renderHome();
     expect(ways()).toEqual(["Book in WG Club", "Request a quotation", "WhatsApp us"]);
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
-    pick("Clean");
+    pick("Premium Car Wash");
     goBy("Book in WG Club");
     fireEvent.click(within(goAhead()).getByRole("button", { name: "Book in WG Club" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
@@ -1139,7 +1152,7 @@ describe("the hand-off and the rest of the page", () => {
   it("explains WG Club and shows what it carries over, priced again there", async () => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Medium/ }));
-    fireEvent.click(within(step("Gloss that lasts")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     fireEvent.click(within(tray()).getByRole("button", { name: "Book in WG Club" }));
 
@@ -1155,12 +1168,17 @@ describe("the hand-off and the rest of the page", () => {
       ),
     ).toBeTruthy();
     const carried = within(dialog).getByRole("group", { name: "Carried over · Medium" });
-    expect(within(carried).getByText("Gloss that lasts · Deep swirls")).toBeTruthy();
+    expect(within(carried).getByText("Ceramic Coating · Deep swirls")).toBeTruthy();
     expect(within(carried).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
     expect(within(carried).getByText("Leather seats")).toBeTruthy();
     expect(within(carried).getByText("Leather Cleaning & Treatment")).toBeTruthy();
     expect(within(carried).getByText("Estimate RM 1,633")).toBeTruthy();
-    expect(within(carried).getByText("Confirmed at check-in")).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "Bookings of RM 300.00 or more take a RM 100.00 Deposit. Cancel or change at least 24 hours before and the Deposit is refunded. Later than that, it's kept.",
+      ),
+    ).toBeTruthy();
+    expect(within(carried).getByText("Final price agreed when we inspect your car, before we start")).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Continue in WG Club" })).toBeNull());
@@ -1202,7 +1220,8 @@ describe("the hand-off and the rest of the page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "日常用车的高端护理" })).toBeTruthy();
     const bay = screen.getByRole("region", { name: "您的车需要什么？" });
     expect(within(bay).getByRole("radio", { name: /中型/ })).toHaveProperty("checked", false);
-    const lasting = within(bay).getByRole("group", { name: "持久光泽" });
+    const lasting = within(bay).getByRole("group", { name: "陶瓷镀膜" });
+    expect(within(lasting).getByText("持久光泽")).toBeTruthy();
     expect(within(lasting).queryByRole("button", { description: "RM 792" })).toBeTruthy();
     fireEvent.click(within(lasting).getByRole("button", { name: "选择" }));
     expect(

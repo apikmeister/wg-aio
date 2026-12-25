@@ -115,7 +115,7 @@ describe("Sign-in security", () => {
     renderInApp(<SecurityScreen />);
     const baseline = await screen.findByRole("region", { name: "Security baseline" });
     for (const line of [
-      "Passwords are at least 10 characters, hashed with argon2id.",
+      "Passwords are at least 10 characters and are stored scrambled, never as typed.",
       "Sign-in locks for 15 minutes after 5 wrong passwords for one sign-in name, or 20 from one network address.",
       "Sign-in codes are 6 digits, last 5 minutes and allow 3 tries.",
       "WG Club sessions last 30 days from the last visit.",

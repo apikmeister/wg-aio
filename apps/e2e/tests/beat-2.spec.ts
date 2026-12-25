@@ -69,7 +69,7 @@ test("beat 2: Ahmad books his Civic with a Deposit on his phone, and the board s
   // the Terms were reworded after his last visit, so he ticks them again
   const pay = ahmad.getByRole("button", { name: /^Bayar Deposit RM\s100\.00$/ });
   await expect(pay).toBeDisabled();
-  await ahmad.getByText("Saya menerima Terma Tempahan (versi 2)").click();
+  await ahmad.getByText("Saya menerima Terma Tempahan").click();
   await expect(ahmad.getByRole("checkbox", { name: /Terma Tempahan/ })).toBeChecked();
 
   const posted = ahmad.waitForRequest((r) => r.url().endsWith("/api/club/bookings") && r.method() === "POST");

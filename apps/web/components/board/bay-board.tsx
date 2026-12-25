@@ -25,7 +25,9 @@ import {
   visibleSpan,
 } from "@/lib/board";
 import type { Board, BoardBay, BoardItem, Placed, Span } from "@/lib/board";
+import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
+import { formatRm, intlLocale } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
 
 const LANE_PX = 48;
@@ -360,6 +362,7 @@ type SheetProps = { board: Board; opened: Opened | null; onClose: () => void };
 function DetailSheet({ board, opened, onClose }: SheetProps) {
   const { view } = board;
   const t = useTranslations("board");
+  const locale = useLocale();
   const text = useItemText();
   if (!opened) return null;
   const { bay, item } = opened;
@@ -406,6 +409,12 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
               {view === "full" && item.customer.phone !== null && row(t("detail.phone"), item.customer.phone)}
               {model && row(t("detail.vehicle"), model)}
               {item.vehicle.plate && row(t("detail.plate"), item.vehicle.plate)}
+              {item.services.length > 0 &&
+                row(
+                  t("detail.services"),
+                  new Intl.ListFormat(intlLocale(locale)).format(item.services.map((n) => localName(n, locale))),
+                )}
+              {item.totalSen !== null && item.totalSen > 0 && row(t("detail.total"), formatRm(item.totalSen, locale))}
               {item.kind === "job" && item.detailer && row(t("detail.detailer"), item.detailer.name)}
             </dl>
             <SheetActions board={board} bay={bay} item={item} onDone={onClose} />

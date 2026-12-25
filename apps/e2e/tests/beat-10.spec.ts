@@ -45,14 +45,14 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(branch(page, "Kota Damansara")).toContainText(/Opens today 9:30\sam/);
   await expect(branch(page, "Cheras")).toContainText(/Opens today 10\sam/);
 
-  // a medium car, Gloss that lasts with deep swirls: Fine Polish and Ceramic Coating
+  // a medium car, Ceramic Coating with deep swirls: Fine Polish and Ceramic Coating
   const prices = page.getByRole("region", { name: "What does your car need?" });
   const sizes = prices.getByRole("radiogroup", { name: "Car size" });
   // no size looks picked until she picks one
   await expect(sizes.getByRole("radio", { name: /Medium/ })).not.toBeChecked();
   await sizes.getByText("Medium", { exact: true }).click();
   await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
-  const lasting = prices.getByRole("group", { name: "Gloss that lasts" });
+  const lasting = prices.getByRole("group", { name: "Ceramic Coating" });
   // the swirl level picks the card
   await lasting.getByRole("radio", { name: "Deep swirls" }).click();
   const { body: catalogue } = await readFromPage<Catalogue>(page, root("/api/public/catalogue"));
@@ -98,7 +98,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await tray.getByRole("button", { name: "Book in WG Club" }).click();
   const dialog = page.getByRole("dialog", { name: "Continue in WG Club" });
   const carried = dialog.getByRole("group", { name: "Carried over · Medium" });
-  await expect(carried).toContainText("Gloss that lasts · Deep swirls");
+  await expect(carried).toContainText("Ceramic Coating · Deep swirls");
   await expect(carried).toContainText("Fine Polish + Ceramic Coating");
   const link = new URL((await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href"))!);
   expect(link.origin + link.pathname).toBe(club("/book"));
@@ -194,7 +194,10 @@ test("the public home fits a phone, dark in either theme, in English and Bahasa 
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
   const prices = page.getByRole("region", { name: "Apa yang kereta anda perlukan?" });
-  await prices.getByRole("group", { name: "Bersih", exact: true }).getByRole("button", { name: "Pilih" }).click();
+  await prices
+    .getByRole("group", { name: "Cucian Kereta Premium", exact: true })
+    .getByRole("button", { name: "Pilih" })
+    .click();
   const tray = page.getByRole("region", { name: "Anggaran" });
   await expect(tray).toBeVisible();
   await fitsThePhone(page);
