@@ -48,6 +48,8 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
     if (!can(actor, "refund.raise", raiseTarget(of, found)).ok) return problem(c, 403, "forbidden");
 
     const record = actorAudit(c, audit, { branchId, customerId });
+    // the list says when it was raised, on the Demo Clock
+    const raisedAt = await clock.now();
     let id = "";
     const refused = await commitOrConflict(
       db,
@@ -68,6 +70,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
             reason: body.reason,
             raisedByLoginId: actor.id,
             status: "open",
+            createdAt: raisedAt,
           })
           .returning();
         id = row!.id;

@@ -68,6 +68,7 @@ describe("Care Reminder interval settings", () => {
     renderInApp(<CareReminderSettings />);
     const f = await form();
 
+    typeInto(months(f), "6");
     press(f, "Save changes");
     expect(await within(f).findByText("Another save got in the way. Nothing changed; save again.")).toBeTruthy();
   });
@@ -82,6 +83,7 @@ describe("Care Reminder interval settings", () => {
     SAVE,
     () => <CareReminderSettings />,
     FORM,
+    (f) => typeInto(months(f), "6"),
   );
 
   itShowsTheStandardStates(

@@ -214,8 +214,11 @@
     "errorBody": "Halaman ini tidak dapat dimuatkan. Cuba lagi, dan jika masih berlaku, nyatakan kod ini:",
     "retry": "Cuba lagi",
     "notFoundTitle": "Halaman tidak dijumpai",
-    "notFoundBody": "Alamat ini tidak membawa ke mana-mana.",
+    "notFoundBody": "Alamat itu mungkin tersalah taip, atau halaman itu mungkin telah berpindah.",
     "goHome": "Pergi ke laman utama",
+    "goTo": "Pergi ke {page}",
+    "waysOn": "Ke mana seterusnya",
+    "askBranch": "Atau tanya Cawangan melalui WhatsApp",
     "emptyTitle": "Belum ada apa-apa di sini",
     "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
     "refused": "Anda tiada akses kepada ini"
@@ -426,13 +429,21 @@
       "paidTitle": "Tempahan disahkan",
       "paidBody": "Deposit anda telah dibayar. Membawa anda ke Tempahan anda…",
       "failedTitle": "Bayaran tidak berjaya",
-      "failedBody": "Masa anda telah dilepaskan. Pilih masa sekali lagi untuk menempah.",
+      "failedBody": "Tiada wang diambil, dan masa anda telah dilepaskan. Pilih masa untuk menempah semula.",
       "expiredTitle": "Masa simpanan sudah tamat",
-      "expiredBody": "Masa anda telah dilepaskan. Pilih masa sekali lagi untuk menempah.",
+      "expiredBody": "Tiada wang diambil, dan masa anda telah dilepaskan. Pilih masa untuk menempah semula.",
+      "releasedBody": "Tiada wang diambil, dan {time} di {branch} telah dilepaskan. Tempah semula selagi masa itu masih kosong.",
+      "tryAgain": "Cuba masa ini sekali lagi",
+      "pickAnother": "Pilih masa lain",
+      "slotGone": "Masa itu sudah tidak kosong. Pilih masa lain: kereta, Cawangan dan Servis anda kekal dipilih.",
+      "termsChanged": "Terma Tempahan telah berubah. Terimanya di Tempahan Baharu, dan pilihan anda kekal dipilih.",
       "bookAgain": "Cuba lagi",
       "goHome": "Pergi ke Utama",
       "seeBooking": "Lihat Tempahan anda",
-      "notFound": "Kami tidak menemui bayaran itu.",
+      "notFound": "Kami tidak menemui bayaran ini",
+      "notFoundBody": "Pautan itu mungkin tersalah taip, atau mungkin milik akaun lain.",
+      "nothingCharged": "Tiada apa-apa dicaj.",
+      "seeBookings": "Lihat Tempahan anda",
       "forJob": "Kerja {code}",
       "paidJobTitle": "Bil dibayar",
       "paidJobBody": "Kereta anda sedang menunggu. Membawa anda kembali ke Kerja anda…",
@@ -441,6 +452,11 @@
       "expiredJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
       "when": "Bila",
       "rest": "Bakinya dibayar semasa anda mengambil kereta."
+    },
+    "lostLink": {
+      "askBranch": "Perlukan bantuan? WhatsApp Cawangan",
+      "whatsapp": "WhatsApp {branch}",
+      "message": "Hai {branch}, satu pautan WG Club tidak dapat dibuka untuk saya."
     },
     "quotations": {
       "title": "Sebut Harga",
@@ -494,7 +510,9 @@
         "closed": "Ditutup"
       },
       "back": "Semua Sebut Harga",
-      "notFound": "Kami tidak menemui permintaan itu.",
+      "notFound": "Kami tidak menemui Permintaan Sebut Harga ini",
+      "notFoundBody": "Pautan itu mungkin tersalah taip, atau permintaan itu mungkin milik akaun lain.",
+      "seeAll": "Lihat Sebut Harga anda",
       "waitingTitle": "Menunggu {branch}",
       "waitingBody": "Cawangan akan menghantar Sebut Harga, atau menempah Lawatan Pemeriksaan percuma untuk melihat kereta dahulu.",
       "inspectionTitle": "Lawatan Pemeriksaan ditempah",
@@ -1599,7 +1617,11 @@
     "passwordSet": "Kata laluan anda sudah ditetapkan.",
     "passwordSetBody": "Log masuk dengannya sekarang.",
     "signIn": "Log masuk",
-    "linkGone": "Pautan ini sudah digunakan atau telah tamat tempoh.",
+    "linkMissingTitle": "Pautan ini tidak lengkap",
+    "linkGoneTitle": "Pautan ini telah tamat tempoh atau sudah digunakan",
+    "resetMissingBody": "Sebahagian pautan itu hilang, selalunya kerana terpotong semasa disalin. Buka semula dari mesej itu, atau minta pautan baharu.",
+    "inviteMissingBody": "Sebahagian pautan itu hilang, selalunya kerana terpotong semasa disalin. Buka semula dari jemputan itu, atau minta pautan kata laluan di sini.",
+    "verifyMissingBody": "Sebahagian pautan itu hilang, selalunya kerana terpotong semasa disalin. Buka semula dari e-mel itu, atau tambah e-mel itu sekali lagi dari Profil anda.",
     "inviteGoneBody": "Minta jemputan baharu daripada orang yang menjemput anda, atau minta pautan kata laluan di sini.",
     "resetGoneBody": "Minta pautan baharu dan gunakannya dalam masa sejam.",
     "askAgain": "Minta pautan baharu",
@@ -2853,7 +2875,7 @@
     "title": "Tetapan",
     "lead": "Peraturan yang dipatuhi setiap Cawangan. Perubahan berkuat kuasa mulai sekarang; Tempahan, Mata dan Baucar yang sudah dibuat kekal seperti semasa ia dibuat.",
     "password": "Kata laluan anda",
-    "passwordHint": "Diperlukan untuk setiap perubahan di sini.",
+    "passwordHint": "Harga, Terma Tempahan dan nombor WG Club mengubah apa yang Pelanggan bayar atau peroleh, jadi menyimpannya sentiasa memerlukan kata laluan anda.",
     "problems": {
       "sign-in-failed": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
       "wrong-password": "Itu bukan kata laluan anda. Tiada apa yang berubah.",
@@ -2904,7 +2926,9 @@
       "problems": {
         "conflict": "Ada orang lain menerbitkan versi baharu dahulu. Ia kini dalam senarai: semaknya, kemudian terbitkan versi anda sekali lagi."
       },
-      "bodyTooLong": "Hadkan terma kepada {max} aksara atau kurang."
+      "bodyTooLong": "Hadkan terma kepada {max} aksara atau kurang.",
+      "yes": "Ya",
+      "no": "Tidak"
     },
     "club": {
       "title": "Nombor WG Club",
@@ -3014,7 +3038,8 @@
       "sizeIn": "Kelas Saiz {size} ({unit})",
       "sizeShort": "{size} · {unit}",
       "notOffered": "Tiada harga",
-      "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz."
+      "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz.",
+      "minutes": "{n} min"
     },
     "prices": {
       "table": "Harga",
@@ -3044,7 +3069,8 @@
       "openOn": "Buka pada {day}",
       "opensOn": "Dibuka pada {day}",
       "closesOn": "Ditutup pada {day}",
-      "closed": "Tutup"
+      "closed": "Tutup",
+      "hours": "{opens}–{closes}"
     },
     "bays": {
       "table": "Bay di {branch}",
@@ -3066,7 +3092,10 @@
         "bay-in-use": "Bay yang masih ada masa Bay akan datang tidak boleh dinyahaktifkan atau ditukar jenis. Pindahkan Tempahan itu dahulu. Tiada apa yang berubah.",
         "bay-code-taken": "Bay lain di Cawangan ini sudah menggunakan kod itu. Tiada apa yang berubah.",
         "unknown-bay": "Salah satu Bay ini sudah tiada. Muat semula halaman dan cuba lagi."
-      }
+      },
+      "isActive": "Digunakan",
+      "isInactive": "Tidak digunakan",
+      "newBay": "Bay baharu"
     },
     "branchServices": {
       "offered": "Perkhidmatan di {branch}",
@@ -3074,7 +3103,9 @@
       "problems": {
         "service-in-use": "Ada Tempahan akan datang yang masih menggunakan Perkhidmatan yang anda buang. Kekalkannya sehingga Tempahan itu selesai. Tiada apa yang berubah.",
         "unknown-service": "Salah satu Perkhidmatan ini sudah tiada. Muat semula halaman dan cuba lagi."
-      }
+      },
+      "isOffered": "Ditawarkan",
+      "notOffered": "Tidak ditawarkan"
     },
     "careReminder": {
       "months": "Bulan selepas diambil"
@@ -3112,7 +3143,9 @@
         "unknown-reward": "Salah satu Ganjaran ini sudah tiada. Muat semula halaman dan cuba lagi.",
         "unknown-service": "Perkhidmatan yang diliputi salah satu Ganjaran ini sudah tiada. Muat semula halaman dan cuba lagi.",
         "unknown-company": "Syarikat itu sudah tiada. Muat semula halaman dan cuba lagi."
-      }
+      },
+      "pointsOf": "{n} Mata",
+      "wordingEdited": "perkataan disunting"
     },
     "closedDates": {
       "holidays": "Cuti umum",
@@ -3141,10 +3174,25 @@
       "removeShort": "Buang",
       "noneAhead": "Tiada hari tutup akan datang.",
       "pastDays": "Hari yang sudah berlalu ({count})",
-      "pastOf": "{title}, hari yang sudah berlalu"
+      "pastOf": "{title}, hari yang sudah berlalu",
+      "removed": "Tidak lagi ditutup",
+      "notClosed": "Dibuka"
     },
     "optional": "{label} (pilihan)",
-    "pointsEcho": "{n} Mata"
+    "pointsEcho": "{n} Mata",
+    "unsaved": {
+      "none": "Belum ada perubahan.",
+      "count": "{count, plural, other {# perubahan belum disimpan}}",
+      "empty": "(kosong)",
+      "to": "bertukar kepada",
+      "more": "dan {count} lagi",
+      "leaveTitle": "Keluar tanpa menyimpan?",
+      "leaveBody": "Perubahan anda di halaman ini belum disimpan. Jika anda keluar sekarang, ia akan hilang.",
+      "stay": "Terus mengedit",
+      "leave": "Keluar dan buang",
+      "branchMark": "(ada perubahan belum disimpan)"
+    },
+    "needsPassword": "Memerlukan kata laluan anda"
   },
   "reports": {
     "title": "Laporan",

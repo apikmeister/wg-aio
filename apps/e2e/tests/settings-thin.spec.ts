@@ -35,7 +35,20 @@ test("the Owner changes one Branch's hours", async ({ browser }) => {
   const kd = form.getByRole("table", { name: "Opening hours at Kota Damansara" });
   await expect(kd.getByLabel("Closes on Saturday")).toHaveValue("18:00");
   await expect(kd.getByRole("checkbox", { name: "Open on Sunday" })).not.toBeChecked();
+  await expect(form.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await kd.getByLabel("Closes on Saturday").fill("17:00");
+  await expect(form.getByText("1 change not saved yet")).toBeVisible();
+  await expect(form.getByRole("listitem").filter({ hasText: "Kota Damansara · Saturday" })).toContainText("17:00");
+
+  // leaving with the edit not saved asks first, and Keep editing stays put
+  await owner.getByRole("link", { name: "All settings" }).click();
+  const leave = owner.getByRole("dialog").filter({ hasText: "Leave without saving?" });
+  await expect(leave).toBeVisible();
+  await expect(owner).toHaveURL(admin("/settings/branch-hours"));
+  await leave.getByRole("button", { name: "Keep editing" }).click();
+  await expect(leave).toBeHidden();
+  await expect(kd.getByLabel("Closes on Saturday")).toHaveValue("17:00");
+
   await form.getByRole("button", { name: "Save changes" }).click();
   await expect(form.getByRole("status", { name: "Changes saved" })).toBeVisible();
 

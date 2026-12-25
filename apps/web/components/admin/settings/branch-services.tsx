@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { AreaSave, AreaScreen, TickBox, updateAt, useBranchChoice, useNamed, HeldWhile } from "./area";
+import type { Change } from "./unsaved";
 
 type View = Json<"/api/admin/settings/branch-services", "get">;
 type Offer = View["offers"][number];
@@ -44,9 +45,26 @@ function OffersForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const named = useNamed();
   const queryClient = useQueryClient();
-  const choice = useBranchChoice(view.branches);
-  const { branchId } = choice;
   const [offers, setOffers] = useState(() => offersOf(view));
+  const saved = offersOf(view);
+  const changes: Change[] = offers.flatMap((o, n) => {
+    const was = saved[n]!.serviceIds;
+    const branch = named(view.branches.find((b) => b.id === o.branchId)!);
+    return view.services
+      .filter((s) => was.includes(s.id) !== o.serviceIds.includes(s.id))
+      .map((s) => {
+        const on = o.serviceIds.includes(s.id);
+        return {
+          key: `${o.branchId}:${s.id}`,
+          where: branch,
+          label: named(s),
+          from: t(on ? "branchServices.notOffered" : "branchServices.isOffered"),
+          to: t(on ? "branchServices.isOffered" : "branchServices.notOffered"),
+        };
+      });
+  });
+  const choice = useBranchChoice(view.branches, [...new Set(changes.map((c) => c.key.split(":")[0]!))]);
+  const { branchId } = choice;
 
   const save = useMutation({
     mutationFn: (sent: Offer[]) =>
@@ -94,7 +112,7 @@ function OffersForm({ view }: { view: View }) {
           {invalid && <p className="text-sm text-danger">{t("checkThis")}</p>}
         </fieldset>
       </HeldWhile>
-      <AreaSave area="branchServices" saving={save} />
+      <AreaSave area="branchServices" saving={save} changes={changes} />
     </form>
   );
 }

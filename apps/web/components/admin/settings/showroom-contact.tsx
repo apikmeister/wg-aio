@@ -10,6 +10,7 @@ import type { Json } from "@/lib/club";
 import { LOCALES } from "@/lib/prefs";
 import { AreaSave, AreaScreen, CellField, NO_WORDS, textOf, HeldWhile } from "./area";
 import type { Words } from "./area";
+import { changesOf } from "./unsaved";
 
 type Contact = Json<"/api/admin/settings/showroom-contact", "get">;
 type Draft = { phone: string; address: Words; mapUrl: string };
@@ -58,6 +59,21 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
     e.preventDefault();
     save.mutate(draft);
   };
+  const was = draftOf(contact);
+  const changes = changesOf(
+    [
+      { key: "phone", label: t("showroomContact.phone"), was: was.phone, now: draft.phone },
+      ...LOCALES.map((l) => ({
+        key: `address.${l}`,
+        label: t("showroomContact.addressIn", { language: tLanguage(l) }),
+        was: was.address[l],
+        now: draft.address[l],
+      })),
+      { key: "mapUrl", label: t("showroomContact.mapUrl"), was: was.mapUrl, now: draft.mapUrl },
+    ],
+    (v) => v.trim(),
+  );
+  const changed = (key: string) => changes.some((c) => c.key === key);
 
   return (
     <form aria-label={t("areas.showroomContact.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -67,6 +83,7 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
           value={draft.phone}
           onChange={(phone) => change({ phone })}
           invalid={invalid.includes("phone")}
+          changed={changed("phone")}
           showLabel
           className="max-w-xs"
         />
@@ -81,6 +98,7 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
                 value={draft.address[l]}
                 onChange={(text) => change({ address: { ...draft.address, [l]: text } })}
                 invalid={invalid.includes(`address.${l}`)}
+                changed={changed(`address.${l}`)}
                 showLabel
                 className="min-w-0"
               />
@@ -92,12 +110,13 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
           value={draft.mapUrl}
           onChange={(mapUrl) => change({ mapUrl })}
           invalid={invalid.includes("mapUrl")}
+          changed={changed("mapUrl")}
           showLabel
           className="min-w-0"
         />
         <p className="text-sm text-muted">{t("showroomContact.mapUrlHint")}</p>
       </HeldWhile>
-      <AreaSave area="showroomContact" saving={save} />
+      <AreaSave area="showroomContact" saving={save} changes={changes} />
     </form>
   );
 }

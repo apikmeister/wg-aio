@@ -214,8 +214,11 @@
     "errorBody": "此页面未能加载。请重试；如果问题持续，请提供此代码：",
     "retry": "重试",
     "notFoundTitle": "找不到页面",
-    "notFoundBody": "这个地址没有对应的页面。",
+    "notFoundBody": "地址可能输错了，或者页面已经移走。",
     "goHome": "返回首页",
+    "goTo": "前往{page}",
+    "waysOn": "接下来去哪里",
+    "askBranch": "或通过 WhatsApp 联系分店",
     "emptyTitle": "这里还没有内容",
     "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
     "refused": "你无权访问此内容"
@@ -426,13 +429,21 @@
       "paidTitle": "预约已确认",
       "paidBody": "订金已支付，正在前往您的预约…",
       "failedTitle": "支付未成功",
-      "failedBody": "所选时间已释放，请重新选择时间预约。",
+      "failedBody": "未扣任何款项，所选时间已释放。请重新选择时间预约。",
       "expiredTitle": "保留时间已过",
-      "expiredBody": "所选时间已释放，请重新选择时间预约。",
+      "expiredBody": "未扣任何款项，所选时间已释放。请重新选择时间预约。",
+      "releasedBody": "未扣任何款项，{branch} {time} 的时段已释放。趁还有空位，再预约一次吧。",
+      "tryAgain": "再次预约这个时间",
+      "pickAnother": "选择其他时间",
+      "slotGone": "这个时间已经没有空位了。请选择其他时间：您的车辆、分店和服务都会保留。",
+      "termsChanged": "预约条款已更新。请在新预约页面接受条款，您的选择都会保留。",
       "bookAgain": "重新预约",
       "goHome": "返回首页",
       "seeBooking": "查看您的预约",
-      "notFound": "找不到这笔付款。",
+      "notFound": "找不到这笔付款",
+      "notFoundBody": "链接可能输错了，或者属于另一个账户。",
+      "nothingCharged": "未收取任何费用。",
+      "seeBookings": "查看您的预约",
       "forJob": "工单 {code}",
       "paidJobTitle": "账单已支付",
       "paidJobBody": "您的车正在等您。正在返回您的工单…",
@@ -441,6 +452,11 @@
       "expiredJobBody": "您的积分已释放。请返回工单重新支付。",
       "when": "时间",
       "rest": "余款在取车时支付。"
+    },
+    "lostLink": {
+      "askBranch": "需要帮助？通过 WhatsApp 联系分店",
+      "whatsapp": "WhatsApp {branch}",
+      "message": "您好，{branch}，我打不开一个 WG Club 链接。"
     },
     "quotations": {
       "title": "报价",
@@ -490,7 +506,9 @@
         "closed": "已关闭"
       },
       "back": "全部报价",
-      "notFound": "找不到该申请。",
+      "notFound": "找不到这个报价申请",
+      "notFoundBody": "链接可能输错了，或者该申请属于另一个账户。",
+      "seeAll": "查看您的报价",
       "waitingTitle": "等待 {branch} 回复",
       "waitingBody": "分店会发送报价，或先为您预约免费验车。",
       "inspectionTitle": "已预约验车",
@@ -1595,7 +1613,11 @@
     "passwordSet": "您的密码已设置。",
     "passwordSetBody": "现在就用它登录吧。",
     "signIn": "登录",
-    "linkGone": "此链接已被使用或已过期。",
+    "linkMissingTitle": "此链接不完整",
+    "linkGoneTitle": "此链接已过期或已被使用",
+    "resetMissingBody": "链接缺少了一部分，通常是复制时被截断了。请从原消息重新打开，或申请新的链接。",
+    "inviteMissingBody": "链接缺少了一部分，通常是复制时被截断了。请从邀请中重新打开，或在此申请密码链接。",
+    "verifyMissingBody": "链接缺少了一部分，通常是复制时被截断了。请从邮件中重新打开，或在个人资料中重新添加该邮箱。",
     "inviteGoneBody": "请向邀请您的人索取新的邀请，或在此申请密码链接。",
     "resetGoneBody": "请申请新的链接，并在一小时内使用。",
     "askAgain": "申请新的链接",
@@ -2849,7 +2871,7 @@
     "title": "设置",
     "lead": "各分店共同遵循的规则。更改从现在起生效；已有的预约、积分和优惠券保留其产生时的设置。",
     "password": "您的密码",
-    "passwordHint": "此处每次更改都需要输入密码。",
+    "passwordHint": "价格、预约条款和 WG Club 数值会影响客户的付款或所得，因此保存时一律需要输入密码。",
     "problems": {
       "sign-in-failed": "密码不正确，未作任何更改。",
       "wrong-password": "密码不正确，未作任何更改。",
@@ -2900,7 +2922,9 @@
       "problems": {
         "conflict": "已有人先发布了新版本。它现已显示在列表中：请先查看，再重新发布您的版本。"
       },
-      "bodyTooLong": "条款不能超过 {max} 个字符。"
+      "bodyTooLong": "条款不能超过 {max} 个字符。",
+      "yes": "是",
+      "no": "否"
     },
     "club": {
       "title": "WG Club 参数",
@@ -3010,7 +3034,8 @@
       "sizeIn": "车型尺寸 {size}（{unit}）",
       "sizeShort": "{size} · {unit}",
       "notOffered": "未定价",
-      "empty": "目前没有按车型尺寸定价的服务。"
+      "empty": "目前没有按车型尺寸定价的服务。",
+      "minutes": "{n} 分钟"
     },
     "prices": {
       "table": "价格",
@@ -3040,7 +3065,8 @@
       "openOn": "{day}营业",
       "opensOn": "{day}开门",
       "closesOn": "{day}关门",
-      "closed": "休息"
+      "closed": "休息",
+      "hours": "{opens}–{closes}"
     },
     "bays": {
       "table": "{branch}的工位",
@@ -3062,7 +3088,10 @@
         "bay-in-use": "仍有未来工位时间的工位不能停用或更改类型。请先改约这些预约。未作任何更改。",
         "bay-code-taken": "此分店已有工位使用该代码。未作任何更改。",
         "unknown-bay": "其中一个工位已不存在。请刷新页面后重试。"
-      }
+      },
+      "isActive": "使用中",
+      "isInactive": "停用",
+      "newBay": "新工位"
     },
     "branchServices": {
       "offered": "{branch}的服务",
@@ -3070,7 +3099,9 @@
       "problems": {
         "service-in-use": "仍有未来预约使用您取消的服务。请保留至这些预约完成。未作任何更改。",
         "unknown-service": "其中一项服务已不存在。请刷新页面后重试。"
-      }
+      },
+      "isOffered": "提供",
+      "notOffered": "不提供"
     },
     "careReminder": {
       "months": "取车后月数"
@@ -3108,7 +3139,9 @@
         "unknown-reward": "其中一项奖励已不存在。请刷新页面后重试。",
         "unknown-service": "其中一项奖励涵盖的服务已不存在。请刷新页面后重试。",
         "unknown-company": "该公司已不存在。请刷新页面后重试。"
-      }
+      },
+      "pointsOf": "{n} 积分",
+      "wordingEdited": "文字已修改"
     },
     "closedDates": {
       "holidays": "公共假期",
@@ -3137,10 +3170,25 @@
       "removeShort": "删除",
       "noneAhead": "没有即将到来的休息日。",
       "pastDays": "已过去的日期（{count}）",
-      "pastOf": "{title}（已过去）"
+      "pastOf": "{title}（已过去）",
+      "removed": "不再休息",
+      "notClosed": "营业"
     },
     "optional": "{label}（选填）",
-    "pointsEcho": "{n} 积分"
+    "pointsEcho": "{n} 积分",
+    "unsaved": {
+      "none": "暂无更改。",
+      "count": "{count, plural, other {# 项更改尚未保存}}",
+      "empty": "（空）",
+      "to": "改为",
+      "more": "还有 {count} 项",
+      "leaveTitle": "不保存就离开？",
+      "leaveBody": "此页面的更改尚未保存。现在离开，这些更改将会丢失。",
+      "stay": "继续编辑",
+      "leave": "离开并放弃更改",
+      "branchMark": "（有未保存的更改）"
+    },
+    "needsPassword": "需要输入密码"
   },
   "reports": {
     "title": "报表",

@@ -114,6 +114,8 @@ export function adjustmentRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps:
             reason: body.reason,
             requestedByLoginId: actor.id,
             status: waits ? "pending" : "applied",
+            // the list says when it was asked, on the Demo Clock
+            createdAt: now,
           })
           .returning();
         id = row!.id;

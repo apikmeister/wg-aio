@@ -5,9 +5,11 @@ export type SizeClass = (typeof SIZE_CLASSES)[number];
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 // what the public site (or a Garage link) may preselect; the server prices everything again
-export type Handoff = { vehicle?: string; size?: SizeClass; branch?: string; services: string[] };
+// day: the day to show times for, e.g. after a failed payment let its time go
+export type Handoff = { vehicle?: string; size?: SizeClass; branch?: string; day?: string; services: string[] };
 
 const CODE = /^[a-z0-9_]{1,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const isSizeClass = (v: string | undefined): v is SizeClass => SIZE_CLASSES.some((s) => s === v);
@@ -20,6 +22,7 @@ export function readHandoff(search: SearchParams): Handoff {
   const vehicle = first(search.vehicle);
   const size = first(search.size)?.toUpperCase();
   const branch = first(search.branch)?.trim().toLowerCase();
+  const day = first(search.day);
   const services = [search.services ?? []]
     .flat()
     .flatMap((s) => s.split(","))
@@ -29,6 +32,7 @@ export function readHandoff(search: SearchParams): Handoff {
     ...(vehicle && isUuid(vehicle) ? { vehicle: vehicle.toLowerCase() } : {}),
     ...(isSizeClass(size) ? { size } : {}),
     ...(branch && (CODE.test(branch) || isUuid(branch)) ? { branch } : {}),
+    ...(day && DAY.test(day) ? { day } : {}),
     services: [...new Set(services)].slice(0, 10),
   };
 }

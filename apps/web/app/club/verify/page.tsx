@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { SignInCard } from "@/components/sign-in/sign-in-card";
 import { VerifyEmail } from "@/components/sign-in/verify-email";
 import { linkToken } from "@/lib/server/request";
 import type { LinkSearch } from "@/lib/server/request";
@@ -11,9 +10,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function VerifyEmailPage(props: LinkSearch) {
   const t = await getTranslations();
-  return (
-    <SignInCard app={t("app.club")} title={t("signInHelp.verifyTitle")} lead={t("signInHelp.verifyLead")}>
-      <VerifyEmail token={await linkToken(props)} />
-    </SignInCard>
-  );
+  const card = { app: t("app.club"), title: t("signInHelp.verifyTitle"), lead: t("signInHelp.verifyLead") };
+  return <VerifyEmail token={await linkToken(props)} card={card} />;
 }

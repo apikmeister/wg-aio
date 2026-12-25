@@ -104,7 +104,11 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const [vehicleId, setVehicleId] = useState(() => firstVehicle(vehicles, handoff));
   const [chosenBranch, setChosenBranch] = useState(() => firstBranch(branches, handoff));
   const [codes, setCodes] = useState(handoff.services);
-  const { date, weekStart, setWeekStart, goTo } = useDayNav(today);
+  // a day from the link only counts if it hasn't passed on the Demo Clock
+  const { date, weekStart, setWeekStart, goTo } = useDayNav(
+    today,
+    handoff.day && handoff.day > today ? handoff.day : today,
+  );
   const [termsOk, setTermsOk] = useState(false);
   // a section stays open while it's being changed; a finished one folds to a line
   const [open, setOpen] = useState<Record<Part, boolean>>({ car: false, branch: false, services: true, time: false });

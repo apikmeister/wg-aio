@@ -213,8 +213,11 @@
     "errorBody": "This page didn't load. Try again, and if it keeps happening, quote this code:",
     "retry": "Try again",
     "notFoundTitle": "Page not found",
-    "notFoundBody": "This address doesn't lead anywhere.",
+    "notFoundBody": "The address may be mistyped, or the page may have moved.",
     "goHome": "Go to the home page",
+    "goTo": "Go to {page}",
+    "waysOn": "Where to next",
+    "askBranch": "Or ask a Branch on WhatsApp",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
     "refused": "You don't have access to this"
@@ -425,13 +428,21 @@
       "paidTitle": "Booking confirmed",
       "paidBody": "Your Deposit is paid. Taking you to your Booking…",
       "failedTitle": "The payment didn't go through",
-      "failedBody": "Your time was released. Pick a time again to book.",
+      "failedBody": "No money was taken, and your time was released. Pick a time to book again.",
       "expiredTitle": "The hold ran out",
-      "expiredBody": "Your time was released. Pick a time again to book.",
+      "expiredBody": "No money was taken, and your time was released. Pick a time to book again.",
+      "releasedBody": "No money was taken, and {time} at {branch} was released. Book it again while it's still free.",
+      "tryAgain": "Try this time again",
+      "pickAnother": "Pick another time",
+      "slotGone": "That time isn't free any more. Pick another one: your car, Branch and Services stay picked.",
+      "termsChanged": "The Booking Terms have changed. Accept them on New Booking, where your choices stay picked.",
       "bookAgain": "Try again",
       "goHome": "Go to Home",
       "seeBooking": "See your Booking",
-      "notFound": "We couldn't find that payment.",
+      "notFound": "We couldn't find this payment",
+      "notFoundBody": "The link may be mistyped, or it may belong to another account.",
+      "nothingCharged": "Nothing was charged.",
+      "seeBookings": "See your Bookings",
       "forJob": "Job {code}",
       "paidJobTitle": "Bill paid",
       "paidJobBody": "Your car is waiting for you. Taking you back to your Job…",
@@ -440,6 +451,11 @@
       "expiredJobBody": "Your Points were released. Go back to your Job to pay again.",
       "when": "When",
       "rest": "The rest is paid when you collect your car."
+    },
+    "lostLink": {
+      "askBranch": "Need help? WhatsApp a Branch",
+      "whatsapp": "WhatsApp {branch}",
+      "message": "Hi {branch}, a WG Club link didn't open for me."
     },
     "quotations": {
       "title": "Quotations",
@@ -493,7 +509,9 @@
         "closed": "Closed"
       },
       "back": "All Quotations",
-      "notFound": "We couldn't find that request.",
+      "notFound": "We couldn't find this Quotation Request",
+      "notFoundBody": "The link may be mistyped, or the request may belong to another account.",
+      "seeAll": "See your Quotations",
       "waitingTitle": "Waiting for {branch}",
       "waitingBody": "The Branch will send a Quotation, or book a free Inspection Visit to see the car first.",
       "inspectionTitle": "Inspection Visit booked",
@@ -1598,7 +1616,11 @@
     "passwordSet": "Your password is set.",
     "passwordSetBody": "Sign in with it now.",
     "signIn": "Sign in",
-    "linkGone": "This link is used or has expired.",
+    "linkMissingTitle": "This link is incomplete",
+    "linkGoneTitle": "This link has expired or was already used",
+    "resetMissingBody": "Part of the link is missing, often because it was cut off when copied. Open it again from the message, or ask for a new link.",
+    "inviteMissingBody": "Part of the link is missing, often because it was cut off when copied. Open it again from the invite, or ask for a password link here.",
+    "verifyMissingBody": "Part of the link is missing, often because it was cut off when copied. Open it again from the email, or add the email again from your Profile.",
     "inviteGoneBody": "Ask whoever invited you for a new invite, or ask for a password link here.",
     "resetGoneBody": "Ask for a new link and use it within the hour.",
     "askAgain": "Ask for a new link",
@@ -2852,7 +2874,7 @@
     "title": "Settings",
     "lead": "The rules every Branch works to. A change applies from now on; Bookings, Points and Vouchers already made keep what they were made with.",
     "password": "Your password",
-    "passwordHint": "Needed for every change here.",
+    "passwordHint": "Prices, Booking Terms and WG Club numbers change what Customers pay or earn, so saving them always asks for your password.",
     "problems": {
       "sign-in-failed": "That isn't your password. Nothing changed.",
       "wrong-password": "That isn't your password. Nothing changed.",
@@ -2903,7 +2925,9 @@
       "problems": {
         "conflict": "Someone published a new version first. It's in the list now: check it, then publish yours again."
       },
-      "bodyTooLong": "Keep the terms to {max} characters or fewer."
+      "bodyTooLong": "Keep the terms to {max} characters or fewer.",
+      "yes": "Yes",
+      "no": "No"
     },
     "club": {
       "title": "WG Club numbers",
@@ -3013,7 +3037,8 @@
       "sizeIn": "Size Class {size} ({unit})",
       "sizeShort": "{size} · {unit}",
       "notOffered": "Not priced",
-      "empty": "No Service is priced by Size Class yet."
+      "empty": "No Service is priced by Size Class yet.",
+      "minutes": "{n} min"
     },
     "prices": {
       "table": "Prices",
@@ -3043,7 +3068,8 @@
       "openOn": "Open on {day}",
       "opensOn": "Opens on {day}",
       "closesOn": "Closes on {day}",
-      "closed": "Closed"
+      "closed": "Closed",
+      "hours": "{opens}–{closes}"
     },
     "bays": {
       "table": "Bays at {branch}",
@@ -3065,7 +3091,10 @@
         "bay-in-use": "A Bay with Bay time to come can't be deactivated or change type. Move those Bookings first. Nothing changed.",
         "bay-code-taken": "Another Bay at this Branch already has that code. Nothing changed.",
         "unknown-bay": "One of these Bays isn't there any more. Reload the page and try again."
-      }
+      },
+      "isActive": "In use",
+      "isInactive": "Not in use",
+      "newBay": "New Bay"
     },
     "branchServices": {
       "offered": "Services at {branch}",
@@ -3073,7 +3102,9 @@
       "problems": {
         "service-in-use": "A Booking to come still has a Service you took off. Keep it until those Bookings are done. Nothing changed.",
         "unknown-service": "One of these Services isn't there any more. Reload the page and try again."
-      }
+      },
+      "isOffered": "Offered",
+      "notOffered": "Not offered"
     },
     "careReminder": {
       "months": "Months after collection"
@@ -3111,7 +3142,9 @@
         "unknown-reward": "One of these Rewards isn't there any more. Reload the page and try again.",
         "unknown-service": "A Service one of these Rewards covers isn't there any more. Reload the page and try again.",
         "unknown-company": "That company isn't there any more. Reload the page and try again."
-      }
+      },
+      "pointsOf": "{n} Points",
+      "wordingEdited": "wording edited"
     },
     "closedDates": {
       "holidays": "Public holidays",
@@ -3140,10 +3173,25 @@
       "removeShort": "Remove",
       "noneAhead": "No closed days to come.",
       "pastDays": "Past days ({count})",
-      "pastOf": "{title}, past days"
+      "pastOf": "{title}, past days",
+      "removed": "No longer closed",
+      "notClosed": "Open"
     },
     "optional": "{label} (optional)",
-    "pointsEcho": "{count, plural, one {{n} Point} other {{n} Points}}"
+    "pointsEcho": "{count, plural, one {{n} Point} other {{n} Points}}",
+    "unsaved": {
+      "none": "No changes yet.",
+      "count": "{count, plural, one {# change not saved yet} other {# changes not saved yet}}",
+      "empty": "(empty)",
+      "to": "changes to",
+      "more": "and {count} more",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes on this page aren’t saved yet. If you leave now, they’re lost.",
+      "stay": "Keep editing",
+      "leave": "Leave and lose them",
+      "branchMark": "(has changes not saved)"
+    },
+    "needsPassword": "Asks for your password"
   },
   "reports": {
     "title": "Reports",

@@ -14,6 +14,7 @@ import { mytDay } from "@/lib/board";
 import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
+import { formatFullDay } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
 import {
@@ -29,6 +30,7 @@ import {
   useNamed,
   HeldWhile,
 } from "./area";
+import type { Change } from "./unsaved";
 
 type Served = Json<"/api/admin/settings/closed-dates", "get">["closedDates"][number];
 // the generated type drops the null a public holiday for every Branch comes with
@@ -138,11 +140,14 @@ function ScopeForm({
   today: string;
 }) {
   const t = useTranslations("settings");
+  const locale = useLocale();
   const named = useNamed();
   const queryClient = useQueryClient();
   const headingId = useId();
   const list = scope.kind === "holidays" ? "holidays" : "dates";
   const [days, setDays] = useState(() => rows.filter((r) => r.editable).map(dayOf));
+  // what the server holds, kept here so a save counts as saved before the list reloads
+  const [saved, setSaved] = useState(days);
 
   const save = useMutation({
     mutationFn: async (sent: Day[]) => {
@@ -158,6 +163,7 @@ function ScopeForm({
     },
     onSuccess: (sent) => {
       setDays(sent.map((d) => ({ ...d, added: false })));
+      setSaved(sent.map((d) => ({ ...d, added: false })));
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
   });
@@ -175,6 +181,33 @@ function ScopeForm({
     e.preventDefault();
     save.mutate(days);
   };
+  const keyOf = (d: Day) => `${d.date}:${d.branchId ?? ""}`;
+  const branchLabel = (id: string | null) => {
+    const b = id && branches.find((x) => x.id === id);
+    return b ? named(b) : t("closedDates.everyBranch");
+  };
+  const showDay = (d: Day) =>
+    [scope.kind === "holidays" ? branchLabel(d.branchId) : null, localName(d.reason, locale)]
+      .filter(Boolean)
+      .join(" · ");
+  const changes: Change[] = [
+    ...saved
+      .filter((d) => !days.some((n) => keyOf(n) === keyOf(d)))
+      .map((d) => ({
+        key: `-${keyOf(d)}`,
+        label: formatFullDay(d.date, locale),
+        from: showDay(d),
+        to: t("closedDates.removed"),
+      })),
+    ...days
+      .filter((d) => !saved.some((o) => keyOf(o) === keyOf(d)))
+      .map((d) => ({
+        key: `+${keyOf(d)}`,
+        label: formatFullDay(d.date, locale),
+        from: t("closedDates.notClosed"),
+        to: showDay(d),
+      })),
+  ];
 
   return (
     <form
@@ -212,7 +245,7 @@ function ScopeForm({
           </Alert.Content>
         </Alert>
       )}
-      <AreaSave area="closedDates" saving={save} label={saveLabel} />
+      <AreaSave area="closedDates" saving={save} label={saveLabel} changes={changes} />
     </form>
   );
 }

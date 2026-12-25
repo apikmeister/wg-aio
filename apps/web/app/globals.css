@@ -362,6 +362,17 @@ html:has(.wg-home-header) {
   }
 }
 
+/* a table wider than its box shows a shadow on the side there's more to scroll to */
+@media (width >= 40rem) {
+  .wg-scroll-shadow {
+    background:
+      linear-gradient(to right, var(--background) 30%, transparent) left / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--background) 30%, transparent) right / 2rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.14), transparent) left / 0.75rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.14), transparent) right / 0.75rem 100% no-repeat scroll;
+  }
+}
+
 /* a wide table of money does the same: its name and main figure, then the rest in a line */
 @media (width < 40rem) {
   .wg-figures {

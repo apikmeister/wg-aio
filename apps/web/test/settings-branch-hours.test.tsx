@@ -170,6 +170,7 @@ describe("Branch hours settings", () => {
     renderInApp(<BranchHoursSettings />);
     const f = await form();
 
+    typeInto(time(within(f).getByRole("table", { name: "Opening hours at Cheras" }), "Closes on Monday"), "20:00");
     press(f, "Save changes");
     expect(
       await within(f).findByText("One of these Branches isn't there any more. Reload the page and try again."),
@@ -193,6 +194,8 @@ describe("Branch hours settings", () => {
     SAVE,
     () => <BranchHoursSettings />,
     FORM,
+    (f) =>
+      typeInto(time(within(f).getByRole("table", { name: "Opening hours at Cheras" }), "Closes on Monday"), "20:00"),
   );
 
   itShowsTheStandardStates(

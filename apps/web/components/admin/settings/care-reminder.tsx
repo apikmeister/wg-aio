@@ -8,6 +8,7 @@ import { QueryState } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { numberOf } from "@/lib/format";
 import { AreaSave, AreaScreen, CellField, HeldWhile } from "./area";
+import { changesOf } from "./unsaved";
 
 const KEY = ["admin", "settings", "care-reminder"] as const;
 
@@ -38,6 +39,10 @@ function CareReminderForm({ months }: { months: number }) {
     e.preventDefault();
     save.mutate(numberOf(value));
   };
+  const changes = changesOf(
+    [{ key: "months", label: t("careReminder.months"), was: String(months), now: value.trim() }],
+    (v) => v,
+  );
 
   return (
     <form aria-label={t("areas.careReminder.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -50,10 +55,11 @@ function CareReminderForm({ months }: { months: number }) {
           type="number"
           step={1}
           showLabel
+          changed={changes.length > 0}
           className="max-w-xs"
         />
       </HeldWhile>
-      <AreaSave area="careReminder" saving={save} />
+      <AreaSave area="careReminder" saving={save} changes={changes} />
     </form>
   );
 }

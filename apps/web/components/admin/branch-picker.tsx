@@ -12,12 +12,17 @@ export function BranchPicker({
   onChange,
   branches,
   allLabel,
+  marked = [],
+  markLabel,
 }: {
   label: string;
   value: string;
   onChange: (id: string) => void;
   branches: { id: string; name: string }[];
   allLabel?: string | undefined;
+  // Branches flagged with a dot, e.g. ones with edits not saved yet
+  marked?: string[];
+  markLabel?: string | undefined;
 }) {
   const id = useId();
   return (
@@ -41,6 +46,12 @@ export function BranchPicker({
         {branches.map((b) => (
           <ToggleButton key={b.id} id={b.id}>
             {b.name}
+            {marked.includes(b.id) && (
+              <>
+                <span aria-hidden className="ms-1.5 inline-block size-2 rounded-full bg-accent" />
+                <span className="sr-only">{markLabel}</span>
+              </>
+            )}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>

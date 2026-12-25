@@ -35,7 +35,7 @@ function AreaGroup({ group, areas }: { group: Group; areas: readonly { key: Area
         {t(`groups.${group}`)}
       </h2>
       <ul className="divide-y divide-separator overflow-hidden rounded-[var(--radius)] border border-border bg-surface">
-        {areas.map(({ key, href }) => (
+        {areas.map(({ key, href, ...area }) => (
           <li key={key}>
             <Link
               href={href}
@@ -44,6 +44,7 @@ function AreaGroup({ group, areas }: { group: Group; areas: readonly { key: Area
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-semibold">{t(`areas.${key}.title`)}</span>
                 <span className="text-sm text-muted">{t(`areas.${key}.lead`)}</span>
+                {"password" in area && <span className="text-xs font-medium">{t("needsPassword")}</span>}
               </span>
               <svg
                 width="16"

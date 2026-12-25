@@ -9,25 +9,25 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { NewPasswordField, usePasswordFailure } from "@/components/passwords";
 import { ProblemAlert } from "@/components/problem-state";
-import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
+import { LinkTroubleCard, linkTrouble } from "@/components/sign-in/link-trouble";
+import { SignInCard } from "@/components/sign-in/sign-in-card";
+import type { CardText } from "@/components/sign-in/sign-in-card";
+import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { SignedInSite } from "@/lib/site";
 
 // a Staff invite is admin only; a reset link comes from either site
-type Props =
-  { kind: "invite"; site: "admin"; token: string | null } | { kind: "reset"; site: SignedInSite; token: string | null };
+type Props = { token: string | null; card: CardText } & (
+  { kind: "invite"; site: "admin" } | { kind: "reset"; site: SignedInSite }
+);
 
 type Body = { token: string; password: string };
-
-// a token the server won't take, for whatever reason, means the link is no good
-export const linkGone = (error: unknown) =>
-  problemInfo(error).slug === "invalid-token" || problemFields(error, ["token"]).length > 0;
 
 const savePassword = (kind: Props["kind"], site: SignedInSite, body: Body) => {
   if (kind === "invite") return api.POST("/api/admin/auth/invite/accept", { body });
   return site === "club" ? api.POST("/api/club/auth/reset", { body }) : api.POST("/api/admin/auth/reset", { body });
 };
 
-export function PasswordFromLink({ kind, site, token }: Props) {
+export function PasswordFromLink({ kind, site, token, card }: Props) {
   const t = useTranslations("signInHelp");
   const passwordFailure = usePasswordFailure();
   const [password, setPassword] = useState("");
@@ -36,43 +36,38 @@ export function PasswordFromLink({ kind, site, token }: Props) {
     mutationFn: (body: Body) => dataOrThrow(savePassword(kind, site, body)),
   });
 
-  if (!token || (save.isError && linkGone(save.error))) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="font-semibold">{t("linkGone")}</p>
-        <p className="text-sm text-muted">{t(kind === "invite" ? "inviteGoneBody" : "resetGoneBody")}</p>
-        <Link href="/forgot" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          {t("askAgain")}
-        </Link>
-      </div>
-    );
-  }
+  const trouble = token ? (save.isError ? linkTrouble(save.error) : null) : "missing";
+  if (trouble) return <LinkTroubleCard card={card} kind={kind} trouble={trouble} />;
 
   if (save.isSuccess) {
     return (
-      <div role="status" className="flex flex-col items-start gap-3">
-        <p className="font-semibold">{t("passwordSet")}</p>
-        <p className="text-sm text-muted">{t("passwordSetBody")}</p>
-        <Link href="/sign-in" className={buttonVariants({ variant: "primary", size: "sm" })}>
-          {t("signIn")}
-        </Link>
-      </div>
+      <SignInCard {...card}>
+        <div role="status" className="flex flex-col items-start gap-3">
+          <p className="font-semibold">{t("passwordSet")}</p>
+          <p className="text-sm text-muted">{t("passwordSetBody")}</p>
+          <Link href="/sign-in" className={`${buttonVariants({ variant: "primary" })} min-h-11`}>
+            {t("signIn")}
+          </Link>
+        </div>
+      </SignInCard>
     );
   }
 
   const failure = passwordFailure(save.error, "password");
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate({ token, password });
+    if (token) save.mutate({ token, password });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <NewPasswordField label={t("newPassword")} value={password} onChange={setPassword} failure={failure} />
-      {save.isError && !failure && <ProblemAlert problem={problemInfo(save.error)} />}
-      <Button type="submit" variant="primary" fullWidth isPending={save.isPending} isDisabled={!password}>
-        {t("setPassword")}
-      </Button>
-    </form>
+    <SignInCard {...card}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <NewPasswordField label={t("newPassword")} value={password} onChange={setPassword} failure={failure} />
+        {save.isError && !failure && <ProblemAlert problem={problemInfo(save.error)} />}
+        <Button type="submit" variant="primary" fullWidth isPending={save.isPending} isDisabled={!password}>
+          {t("setPassword")}
+        </Button>
+      </form>
+    </SignInCard>
   );
 }

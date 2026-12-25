@@ -9,10 +9,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { DayPicker } from "@/components/club/booking/pickers";
+import { LostLink } from "@/components/club/lost-link";
 import { BottomBar, Section } from "@/components/club/parts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { TimeGrid, TimesSkeleton, useStartChoice } from "@/components/start-times";
-import { EmptyState, PageSkeleton } from "@/components/states";
+import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
 import { HOME_KEY, localName } from "@/lib/club";
@@ -48,14 +49,7 @@ export function QuotationDetail({ id }: { id: string }) {
 
   if (requests.isError) return <ProblemState error={requests.error} onRetry={() => void requests.refetch()} />;
   if (!requests.data) return <PageSkeleton label={tStates("loading")} rows={4} />;
-  if (!request) {
-    return (
-      <>
-        {back}
-        <EmptyState title={t("notFound")} />
-      </>
-    );
-  }
+  if (!request) return <QuotationNotFound />;
 
   const branch = branchLabel(names.branches.data?.branches, request.branchId, locale);
   let body;
@@ -82,6 +76,12 @@ export function QuotationDetail({ id }: { id: string }) {
       {body}
     </>
   );
+}
+
+// not in the Member's own list: a wrong link, or another account's request
+export function QuotationNotFound() {
+  const t = useTranslations("club.quotations");
+  return <LostLink title={t("notFound")} body={t("notFoundBody")} to={{ href: "/quotes", label: t("seeAll") }} />;
 }
 
 function Waiting({ request, branch }: { request: ClubQuotationRequest; branch: string }) {

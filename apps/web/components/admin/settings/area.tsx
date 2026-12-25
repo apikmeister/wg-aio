@@ -25,17 +25,19 @@ import { localName } from "@/lib/club";
 import { formatCount, formatRm, toSen } from "@/lib/format";
 import type { Named } from "@/lib/club";
 import type { Locale } from "@/lib/prefs";
+import { ChangeList, LeaveGuard } from "./unsaved";
+import type { Change } from "./unsaved";
 
 // in the order the Settings page lists them, under their group's heading
 export const AREAS = [
-  { key: "prices", href: "/settings/prices", group: "bookings" },
+  { key: "prices", href: "/settings/prices", group: "bookings", password: true },
   { key: "durations", href: "/settings/durations", group: "bookings" },
-  { key: "bookingTerms", href: "/settings/booking-terms", group: "bookings" },
+  { key: "bookingTerms", href: "/settings/booking-terms", group: "bookings", password: true },
   { key: "branchHours", href: "/settings/branch-hours", group: "branches" },
   { key: "closedDates", href: "/settings/closed-dates", group: "branches" },
   { key: "bays", href: "/settings/bays", group: "branches" },
   { key: "branchServices", href: "/settings/branch-services", group: "branches" },
-  { key: "clubNumbers", href: "/settings/club-numbers", group: "club" },
+  { key: "clubNumbers", href: "/settings/club-numbers", group: "club", password: true },
   { key: "rewards", href: "/settings/rewards", group: "club" },
   { key: "careReminder", href: "/settings/care-reminder", group: "club" },
   { key: "showroomContact", href: "/settings/showroom-contact", group: "showroom" },
@@ -85,7 +87,7 @@ export function useEcho() {
 type PickableBranch = { id: string; name: Named };
 
 // one Branch at a time; a refused row on another Branch brings that Branch up, so its field shows
-export function useBranchChoice(branches: PickableBranch[]) {
+export function useBranchChoice(branches: PickableBranch[], unsaved: string[] = []) {
   const t = useTranslations("settings");
   const named = useNamed();
   const [branchId, setBranchId] = useState(branches[0]!.id);
@@ -96,6 +98,8 @@ export function useBranchChoice(branches: PickableBranch[]) {
         value={branchId}
         onChange={setBranchId}
         branches={branches.map((b) => ({ id: b.id, name: named(b) }))}
+        marked={unsaved}
+        markLabel={t("unsaved.branchMark")}
       />
     ) : null;
   const showRefused = (error: unknown, list: string, rows: { branchId: string }[], fields: string[]) => {
@@ -142,21 +146,27 @@ export function AreaSave({
   area,
   saving,
   label,
+  changes,
 }: {
   area: AreaKey;
   saving: { error: unknown; isPending: boolean; isSuccess: boolean };
   label?: string | undefined;
+  changes: Change[];
 }) {
   const t = useTranslations("settings");
+  const dirty = changes.length > 0;
   return (
     <div className="flex flex-col gap-4 border-t border-separator pt-4">
+      <LeaveGuard dirty={dirty && !saving.isPending} />
       <ScreenProblem error={saving.error} messages={[`settings.${area}`, "settings"]} />
-      {saving.isSuccess && (
+      {saving.isSuccess && !dirty ? (
         <SuccessBox title={t("saved")}>
           <p className="text-sm">{t("savedBody")}</p>
         </SuccessBox>
+      ) : (
+        <ChangeList changes={changes} />
       )}
-      <Button type="submit" variant="primary" className="self-start" isPending={saving.isPending}>
+      <Button type="submit" variant="primary" className="self-start" isPending={saving.isPending} isDisabled={!dirty}>
         {label ?? t("save")}
       </Button>
     </div>
@@ -175,6 +185,7 @@ export function CellField({
   disabled = false,
   rows,
   hint,
+  changed = false,
   className = "min-w-24",
 }: {
   label: string;
@@ -188,11 +199,20 @@ export function CellField({
   // more than one line of text
   rows?: number;
   hint?: string | null | undefined;
+  // differs from what's saved
+  changed?: boolean;
   className?: string;
 }) {
   const t = useTranslations("settings");
   return (
-    <TextField value={value} onChange={onChange} isInvalid={invalid} isDisabled={disabled} className={className}>
+    <TextField
+      value={value}
+      onChange={onChange}
+      isInvalid={invalid}
+      isDisabled={disabled}
+      data-changed={changed || undefined}
+      className={`${className} ${changed ? "[&_input]:bg-accent-soft [&_input]:ring-2 [&_input]:ring-accent [&_textarea]:bg-accent-soft [&_textarea]:ring-2 [&_textarea]:ring-accent" : ""}`}
+    >
       <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
       {rows ? (
         <TextArea rows={rows} />

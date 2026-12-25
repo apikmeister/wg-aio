@@ -51,6 +51,17 @@ describe("the Settings page", () => {
     expect(screen.queryByRole("form")).toBeNull();
   });
 
+  it("says which areas ask for the password", () => {
+    renderInApp(<SettingsScreen />);
+    const nav = screen.getByRole("navigation", { name: "All settings" });
+
+    const asking = within(nav)
+      .getAllByRole("link")
+      .filter((a) => within(a).queryByText("Asks for your password"))
+      .map((a) => a.querySelector("span span")?.textContent);
+    expect(asking).toEqual(["Prices per Size Class", "Booking Terms", "WG Club numbers"]);
+  });
+
   it("reads in 中文 too", () => {
     renderInApp(<SettingsScreen />, "zh-CN");
     const nav = screen.getByRole("navigation", { name: "全部设置" });

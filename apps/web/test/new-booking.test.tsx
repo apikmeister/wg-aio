@@ -359,6 +359,22 @@ describe("New Booking", () => {
     await waitFor(() => expect(availabilityCalls().at(-1)?.date).toBe("2026-12-14"));
   });
 
+  it("opens on the day a link names, with the car, Branch and Services it names picked", async () => {
+    const search = { vehicle: CIVIC, branch: CHERAS, day: "2026-12-16", services: "fine_polish,ceramic_coating" };
+    renderInApp(<NewBooking search={search} />);
+    await waitFor(() =>
+      expect(availabilityCalls().at(-1)).toEqual({
+        serviceIds: [SERVICE.finePolish, SERVICE.ceramic],
+        date: "2026-12-16",
+      }),
+    );
+  });
+
+  it("ignores a day from a link that has already passed on the Demo Clock", async () => {
+    renderInApp(<NewBooking search={{ ...civicAtCheras, day: "2026-12-01", services: "fine_polish" }} />);
+    await waitFor(() => expect(availabilityCalls().at(-1)?.date).toBe("2026-12-12"));
+  });
+
   it("says when a day has no times left and offers the next one", async () => {
     availability({ starts: [] });
     renderInApp(<NewBooking search={civicAtCheras} />);

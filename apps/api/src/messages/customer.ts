@@ -34,7 +34,7 @@ export async function tellCustomer(
     .from(customer)
     .where(eq(customer.id, customerId));
   const { phone, language } = to!;
-  await outbox.send(
+  const sentAt = await outbox.send(
     {
       channel: "whatsapp",
       toCustomerId: customerId,
@@ -45,5 +45,6 @@ export async function tellCustomer(
     },
     via,
   );
-  if (params) await via.insert(notification).values({ customerId, event, params });
+  // the bell shows the same time as the message
+  if (params) await via.insert(notification).values({ customerId, event, params, createdAt: sentAt });
 }

@@ -782,6 +782,8 @@ export function createBuilder(opts: { now: Date; passwordHash: string; authSecre
       coverage: q.coverage,
       serviceId: serviceId(q.lines[0]!.service),
       status: "closed",
+      // asked the day before it was quoted, on the Demo Clock like the rest of the story
+      createdAt: plus(q.issuedAt, -DAY),
     });
     rows.quotation.push({
       id: quotationId,

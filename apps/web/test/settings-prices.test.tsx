@@ -106,6 +106,7 @@ describe("Prices per Size Class settings", () => {
     renderInApp(<PricesSettings />);
     const f = await form();
 
+    typeInto(cell(f, "Clean, Size Class M (RM)"), "65.00");
     save(f, "xyzxyzxyzxyz");
     expect(await within(f).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
 
@@ -135,6 +136,7 @@ describe("Prices per Size Class settings", () => {
     renderInApp(<PricesSettings />);
     const f = await form();
 
+    typeInto(cell(f, "Clean, Size Class M (RM)"), "65.00");
     save(f);
     expect(
       await within(f).findByText(
@@ -156,6 +158,7 @@ describe("Prices per Size Class settings", () => {
     "POST /api/admin/auth/reauth",
     () => <PricesSettings />,
     FORM,
+    (f) => typeInto(cell(f, "Clean, Size Class M (RM)"), "65.00"),
     "Save prices",
   );
 

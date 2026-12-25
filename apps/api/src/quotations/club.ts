@@ -104,9 +104,11 @@ export function clubQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const wanted = serviceId ? await requestableService(db, serviceId, branchId) : null;
     if (serviceId && !wanted) return problem(c, 422, "service-not-offered");
 
+    // shown as when it was asked, so it goes by the Demo Clock
+    const createdAt = await clock.now();
     const [row] = await db
       .insert(quotationRequest)
-      .values({ branchId, customerId, vehicleId, serviceId: wanted?.id ?? null, coverage, status: "open" })
+      .values({ branchId, customerId, vehicleId, serviceId: wanted?.id ?? null, coverage, status: "open", createdAt })
       .returning();
     return c.json(requestView(row!, wanted, null), 201);
   });

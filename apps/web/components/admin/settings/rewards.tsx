@@ -11,7 +11,7 @@ import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import { COMPANIES } from "@/lib/companies";
-import { numberOf, rmInput, senOf } from "@/lib/format";
+import { formatCount, formatRm, numberOf, rmInput, senOf, toSen } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 import type { components } from "@wg/contract/client";
@@ -29,6 +29,7 @@ import {
   HeldWhile,
 } from "./area";
 import type { Words } from "./area";
+import type { Change } from "./unsaved";
 
 type View = Json<"/api/admin/settings/rewards", "get">;
 type Row = components["schemas"]["RewardRow"];
@@ -100,13 +101,17 @@ function RewardsForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState(() => view.rewards.map((r) => draftOf(r, view.services)));
+  // what the server holds, kept here so a save counts as saved before the list reloads
+  const [saved, setSaved] = useState(drafts);
   const [open, setOpen] = useState<number | null>(null);
 
   const save = useMutation({
     mutationFn: (sent: Edit[]) =>
       dataOrThrow(api.PUT("/api/admin/settings/rewards", { body: { rewards: sent as Sent } })),
     onSuccess: (saved) => {
-      setDrafts(saved.rewards.map((r) => draftOf(r, view.services)));
+      const now = saved.rewards.map((r) => draftOf(r, view.services));
+      setDrafts(now);
+      setSaved(now);
       // whether a Voucher has been got from each comes from the server
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
@@ -118,6 +123,28 @@ function RewardsForm({ view }: { view: View }) {
   });
 
   const invalid = problemFields(save.error, fieldsOf(drafts.length));
+  const named = useNamed();
+  const locale = useLocale();
+  // a short line per Reward; edited wording is flagged rather than shown in full
+  const summary = (d: Draft) =>
+    [
+      t("rewards.pointsOf", { n: formatCount(numberOf(d.points) || 0, locale) }),
+      d.covers === "value"
+        ? (() => {
+            const sen = toSen(d.valueRm);
+            return sen === null ? d.valueRm : formatRm(sen, locale);
+          })()
+        : named(view.services.find((x) => x.id === d.serviceId) ?? { name: { en: "" } }),
+      t(d.active ? "rewards.active" : "rewards.inactive"),
+    ].join(" · ");
+  const words = (d: Draft) => JSON.stringify([d.name, d.description, d.company]);
+  const changes: Change[] = drafts.flatMap((d, i) => {
+    const was = d.id === null ? undefined : saved.find((x) => x.id === d.id);
+    const to = summary(d) + (was && words(was) !== words(d) ? ` · ${t("rewards.wordingEdited")}` : "");
+    const from = was ? summary(was) : "";
+    if (was && from === to) return [];
+    return [{ key: String(i), label: d.name.en.trim() || t("rewards.newReward"), from, to }];
+  });
 
   const change = (i: number, next: Partial<Draft>) => setDrafts((all) => updateAt(all, i, next));
   const add = () => {
@@ -173,7 +200,7 @@ function RewardsForm({ view }: { view: View }) {
           {t("rewards.add")}
         </Button>
       </HeldWhile>
-      {drafts.length > 0 && <AreaSave area="rewards" saving={save} />}
+      {drafts.length > 0 && <AreaSave area="rewards" saving={save} changes={changes} />}
     </form>
   );
 }

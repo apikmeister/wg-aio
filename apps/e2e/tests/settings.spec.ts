@@ -27,11 +27,16 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await expect(owner).toHaveURL(admin("/settings"));
   await expect(owner.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 
+  // the areas that change what Customers pay or earn say they ask for the password
+  const areas = owner.getByRole("navigation", { name: "All settings" });
+  await expect(areas.getByRole("link", { name: /^Booking Terms/ })).toContainText("Asks for your password");
+  await expect(areas.getByRole("link", { name: /^WG Club numbers/ })).toContainText("Asks for your password");
+  await expect(areas.getByRole("link", { name: /^Durations per Size Class/ })).not.toContainText(
+    "Asks for your password",
+  );
+
   // each has its own page now
-  await owner
-    .getByRole("navigation", { name: "All settings" })
-    .getByRole("link", { name: /^Booking Terms/ })
-    .click();
+  await areas.getByRole("link", { name: /^Booking Terms/ }).click();
   await expect(owner).toHaveURL(admin("/settings/booking-terms"));
   await expect(owner.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
   const versions = owner.getByRole("list", { name: "Booking Terms versions" }).getByRole("article");
@@ -40,11 +45,21 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await expect(versions.first()).toContainText("In force");
 
   const publish = owner.getByRole("form", { name: "Publish a new version" });
+  await expect(
+    publish.getByText(
+      "Prices, Booking Terms and WG Club numbers change what Customers pay or earn, so saving them always asks for your password.",
+    ),
+  ).toBeVisible();
+  // nothing to publish until something differs from version 2
+  await publish.getByLabel("Your password").fill(PERSONA_PASSWORD);
+  await expect(publish.getByText("No changes yet.")).toBeVisible();
+  await expect(publish.getByRole("button", { name: "Publish version 3" })).toBeDisabled();
   await publish.getByRole("textbox", { name: "Terms in English" }).fill(EN);
   await publish.getByRole("textbox", { name: "Terms in Bahasa Melayu" }).fill(MS);
   await publish.getByRole("textbox", { name: "Terms in 中文" }).fill(ZH);
   await publish.getByRole("spinbutton", { name: "Cut-off (hours before the Booking)" }).fill("48");
-  await publish.getByLabel("Your password").fill(PERSONA_PASSWORD);
+  await expect(publish.getByText("4 changes not saved yet")).toBeVisible();
+  await expect(publish.getByRole("listitem").filter({ hasText: "Cut-off" })).toContainText("48");
   await publish.getByRole("button", { name: "Publish version 3" }).click();
 
   await expect(owner.getByRole("status", { name: "Version 3 is in force" })).toBeVisible();
@@ -74,10 +89,14 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveValue("100.00");
   await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveAccessibleDescription("RM 100.00");
   await expect(club.getByRole("spinbutton", { name: "Referral Points" })).toHaveValue("300");
-  await club.getByRole("spinbutton", { name: "Referral Points" }).fill("350");
   await club.getByLabel("Your password").fill(PERSONA_PASSWORD);
+  await expect(club.getByRole("button", { name: "Save WG Club numbers" })).toBeDisabled();
+  await club.getByRole("spinbutton", { name: "Referral Points" }).fill("350");
+  await expect(club.getByText("1 change not saved yet")).toBeVisible();
+  await expect(club.getByRole("listitem").filter({ hasText: "Referral Points" })).toContainText("350");
   await club.getByRole("button", { name: "Save WG Club numbers" }).click();
   await expect(owner.getByRole("status", { name: "WG Club numbers saved" })).toBeVisible();
+  await expect(club.getByText(/not saved yet/)).toHaveCount(0);
 
   const saved = await readFromPage<Club>(owner, admin("/api/admin/settings/club"));
   expect(saved.status).toBe(200);

@@ -7,12 +7,15 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ScreenProblem } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { ChangeList, LeaveGuard } from "./unsaved";
+import type { Change } from "./unsaved";
 
 type Saving = {
   password: string;
   setPassword: (password: string) => void;
   error: unknown;
   isPending: boolean;
+  isSuccess?: boolean;
 };
 
 // the password first, then the save; the server only takes a settings change within minutes of it
@@ -45,16 +48,22 @@ export function PasswordSave({
   saving,
   messages,
   label,
+  changes,
   children,
 }: {
   saving: Saving;
   messages: string;
   label: string;
+  // left out where every Save is new, as with publishing Booking Terms
+  changes?: Change[];
   children?: ReactNode;
 }) {
   const t = useTranslations("settings");
+  const dirty = changes ? changes.length > 0 : true;
   return (
     <>
+      {changes && <LeaveGuard dirty={dirty && !saving.isPending} />}
+      {changes && !(saving.isSuccess && !dirty) && <ChangeList changes={changes} />}
       <TextField
         value={saving.password}
         onChange={saving.setPassword}
@@ -72,7 +81,7 @@ export function PasswordSave({
         variant="primary"
         className="self-start"
         isPending={saving.isPending}
-        isDisabled={!saving.password}
+        isDisabled={!saving.password || !dirty}
       >
         {label}
       </Button>

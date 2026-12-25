@@ -345,6 +345,14 @@ describe("public Enquiries", () => {
     ]);
   });
 
+  it("dates the Enquiry on the Demo Clock, so Sales see it in the same day as everything else", async () => {
+    const car = await makeListing(pg.db);
+    const { now } = await json<{ now: string }>(await t.get("root", "/api/public/clock"));
+    await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });
+    const [mine] = await pg.db.select().from(s.enquiry).where(eq(s.enquiry.listingId, car.id));
+    expect(Math.abs(mine!.createdAt.getTime() - Date.parse(now))).toBeLessThan(60_000);
+  });
+
   it("leaves a stranger's Enquiry unlinked", async () => {
     const car = await makeListing(pg.db);
     const res = await enquire({ listingId: car.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false });

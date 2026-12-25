@@ -146,6 +146,7 @@ describe("Bays settings", () => {
     renderInApp(<BaysSettings />);
     const f = await form();
 
+    typeInto(code(table(f, "Cheras"), 1), "W9");
     press(f, "Save changes");
     expect(await within(f).findByText(words)).toBeTruthy();
   });
@@ -166,6 +167,7 @@ describe("Bays settings", () => {
     SAVE,
     () => <BaysSettings />,
     FORM,
+    (f) => typeInto(code(table(f, "Cheras"), 1), "W9"),
   );
 
   itShowsTheStandardStates(
