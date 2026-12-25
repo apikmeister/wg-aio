@@ -1,5 +1,7 @@
-import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, notInArray, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import type { z } from "zod";
+import { HISTORY_PAGE } from "@wg/contract";
 import type { CustomerProfile, Translated } from "@wg/contract";
 import { can, holdsPermission } from "../auth/permissions.js";
 import { pinApprovers } from "../auth/pin.js";
@@ -7,9 +9,11 @@ import type { Login as Actor } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
 import { blackHeldUntil, heldPoints, recentMovements, tierHistory } from "../club/points-read.js";
 import { qualifyingAt } from "../club/tiers.js";
-import { counterTarget, shownStatus } from "../club/vouchers.js";
+import { counterTarget, notUsable, shownStatus, usableAt } from "../club/vouchers.js";
 import { garageOf } from "../customers.js";
 import type { Db } from "../db/client.js";
+import { micros, olderThan, pageOf } from "../http/cursor.js";
+import type { After } from "../http/cursor.js";
 import {
   booking,
   branch,
@@ -34,25 +38,38 @@ async function loginStatus(db: Reader, customerId: string): Promise<Profile["log
   return { status: row.disabledAt ? "disabled" : "active", email: row.email, emailVerified: !!row.emailVerifiedAt };
 }
 
-async function jobsOf(db: Reader, actor: Actor, customerId: string) {
+// a page of every Branch's Jobs, latest first
+export async function customerJobs(db: Reader, actor: Actor, customerId: string, after: After) {
+  const startAt = sql<string>`lower(${job.occupiedRange})`;
   const start = sql<Date>`lower(${job.occupiedRange})`.mapWith((v: string) => new Date(v));
   const rows = await db
-    .select({ job, start, branch, vehicle: { plate: vehicle.plate, make: vehicle.make, model: vehicle.model } })
+    .select({
+      job,
+      start,
+      at: micros(startAt),
+      branch,
+      vehicle: { plate: vehicle.plate, make: vehicle.make, model: vehicle.model },
+    })
     .from(job)
     .innerJoin(branch, eq(branch.id, job.branchId))
     .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
-    .where(eq(job.customerId, customerId))
-    .orderBy(desc(sql`lower(${job.occupiedRange})`), desc(job.id));
-  return rows.map((r) => ({
-    id: r.job.id,
-    code: r.job.code,
-    step: r.job.step,
-    branch: branchRef(r.branch),
-    vehicle: r.vehicle,
-    start: mytIso(r.start),
-    collectedAt: r.job.collectedAt ? mytIso(r.job.collectedAt) : null,
-    readOnly: !can(actor, "job.view", { branchId: r.job.branchId, customerId }).ok,
-  }));
+    .where(and(eq(job.customerId, customerId), olderThan(startAt, job.id, after)))
+    .orderBy(desc(startAt), desc(job.id))
+    .limit(HISTORY_PAGE + 1);
+  const { page, nextCursor } = pageOf(rows, HISTORY_PAGE, (r) => [r.at, r.job.id]);
+  return {
+    jobs: page.map((r) => ({
+      id: r.job.id,
+      code: r.job.code,
+      step: r.job.step,
+      branch: branchRef(r.branch),
+      vehicle: r.vehicle,
+      start: mytIso(r.start),
+      collectedAt: r.job.collectedAt ? mytIso(r.job.collectedAt) : null,
+      readOnly: !can(actor, "job.view", { branchId: r.job.branchId, customerId }).ok,
+    })),
+    nextCursor,
+  };
 }
 
 // today's count too, so a late arrival or this morning's no-show still shows
@@ -95,7 +112,7 @@ async function pointsOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile
     .select({ lot: pointsLot, companyName: company.displayName })
     .from(pointsLot)
     .innerJoin(company, eq(company.id, pointsLot.companyId))
-    .where(eq(pointsLot.customerId, me.id))
+    .where(and(eq(pointsLot.customerId, me.id), ne(pointsLot.status, "closed")))
     .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id));
   const movements = await recentMovements(db, me.id);
   return {
@@ -140,22 +157,44 @@ async function tierOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile["
   };
 }
 
-async function vouchersOf(db: Reader, customerId: string, now: Date) {
-  const rows = await db
-    .select({ v: voucher, name: reward.name, companyName: company.displayName })
+const selectVouchers = (db: Reader, where: SQL | undefined) =>
+  db
+    .select({ v: voucher, at: micros(voucher.expiresAt), name: reward.name, companyName: company.displayName })
     .from(voucher)
     .leftJoin(reward, eq(reward.id, voucher.rewardId))
     .innerJoin(company, eq(company.id, voucher.companyId))
-    .where(eq(voucher.customerId, customerId))
-    .orderBy(asc(voucher.expiresAt), asc(voucher.id));
-  return rows.map(({ v, name, companyName }) => ({
+    .where(where);
+
+const voucherView =
+  (now: Date) =>
+  ({ v, name, companyName }: Awaited<ReturnType<typeof selectVouchers>>[number]) => ({
     id: v.id,
     kind: v.kind,
     status: shownStatus(v, now),
     name: name as z.infer<typeof Translated> | null,
     company: { id: v.companyId, name: companyName },
     expiresAt: mytIso(v.expiresAt),
-  }));
+  });
+
+// used, expired and cancelled, latest expiry first, a page at a time
+export async function pastVouchers(db: Reader, customerId: string, now: Date, after: After) {
+  const rows = await selectVouchers(
+    db,
+    and(eq(voucher.customerId, customerId), notUsable(now), olderThan(voucher.expiresAt, voucher.id, after)),
+  )
+    .orderBy(desc(voucher.expiresAt), desc(voucher.id))
+    .limit(HISTORY_PAGE + 1);
+  const { page, nextCursor } = pageOf(rows, HISTORY_PAGE, (r) => [r.at, r.v.id]);
+  return { vouchers: page.map(voucherView(now)), nextCursor };
+}
+
+async function vouchersOf(db: Reader, customerId: string, now: Date) {
+  const open = await selectVouchers(db, and(eq(voucher.customerId, customerId), usableAt(now))).orderBy(
+    asc(voucher.expiresAt),
+    asc(voucher.id),
+  );
+  const past = await pastVouchers(db, customerId, now, undefined);
+  return { vouchers: [...open.map(voucherView(now)), ...past.vouchers], pastVouchersNextCursor: past.nextCursor };
 }
 
 // everything Front Desk, a Branch Manager or the Owner sees when they open a Customer
@@ -166,6 +205,7 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
   const live = !me.mergedIntoId;
   const counter = counterTarget(actor, me.id);
   const cancelVoucher = live && can(actor, "voucher.cancel", counter).ok;
+  const jobs = await customerJobs(db, actor, me.id, undefined);
   return {
     id: me.id,
     name: me.name,
@@ -175,10 +215,11 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     login: await loginStatus(db, me.id),
     garage: await garageOf(db, me.id),
     bookings: await bookingsOf(db, actor, me.id, now),
-    jobs: await jobsOf(db, actor, me.id),
+    jobs: jobs.jobs,
+    jobsNextCursor: jobs.nextCursor,
     points: await pointsOf(db, me, now),
     tier: await tierOf(db, me, now),
-    vouchers: await vouchersOf(db, me.id, now),
+    ...(await vouchersOf(db, me.id, now)),
     approvers: cancelVoucher ? await pinApprovers(db, counter) : [],
     can: {
       adjust: live && holdsPermission(actor, "points.adjust"),

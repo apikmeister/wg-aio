@@ -10,9 +10,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { ADJUSTMENT_CATEGORIES } from "@wg/contract/client";
 import { AdjustPanel, BlackInvitePanel } from "@/components/admin/customers/actions";
 import { MergedInto } from "@/components/admin/customers/customers-screen";
-import { customerKey, fetchProfile } from "@/components/admin/customers/keys";
+import { customerKey, fetchOlderJobs, fetchOlderVouchers, fetchProfile } from "@/components/admin/customers/keys";
 import type { CustomerProfile } from "@/components/admin/customers/keys";
 import { MergePanel } from "@/components/admin/customers/merge";
+import { OlderFooter, useOlderPages } from "@/components/load-older";
 import { CancelledBox, CancelVoucher } from "@/components/admin/customers/voucher-cancel";
 import type { Cancelled } from "@/components/admin/customers/voucher-cancel";
 import { BackLink } from "@/components/back-link";
@@ -196,13 +197,20 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
+  const older = useOlderPages(
+    customerKey(p.id),
+    p.jobsNextCursor,
+    (cursor) => fetchOlderJobs(p.id, cursor),
+    (page) => page.jobs,
+  );
+  const jobs = [...p.jobs, ...older.items];
   return (
     <Panel title={t("jobs")} live={false}>
-      {p.jobs.length === 0 ? (
+      {jobs.length === 0 ? (
         <p className="text-sm text-muted">{t("noJobs")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-separator">
-          {p.jobs.map((j) => (
+          {jobs.map((j) => (
             <VisitRow
               key={j.id}
               visit={j}
@@ -214,6 +222,7 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
           ))}
         </ul>
       )}
+      <OlderFooter shown={jobs.length} older={older} label={t("olderJobs")} />
     </Panel>
   );
 }
@@ -354,14 +363,21 @@ function Vouchers({ profile: p }: { profile: CustomerProfile }) {
   const t = useTranslations("customers");
   const locale = useLocale();
   const [cancelled, setCancelled] = useState<Cancelled | null>(null);
+  const older = useOlderPages(
+    customerKey(p.id),
+    p.pastVouchersNextCursor,
+    (cursor) => fetchOlderVouchers(p.id, cursor),
+    (page) => page.vouchers,
+  );
+  const vouchers = [...p.vouchers, ...older.items];
   return (
     <Panel title={t("vouchers")} live={false}>
       {cancelled && <CancelledBox result={cancelled} />}
-      {p.vouchers.length === 0 ? (
+      {vouchers.length === 0 ? (
         <p className="text-sm text-muted">{t("noVouchers")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-separator">
-          {p.vouchers.map((v) => {
+          {vouchers.map((v) => {
             const name = v.name ? localName(v.name, locale) : t("welcomeVoucher");
             return (
               <li key={v.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
@@ -388,6 +404,11 @@ function Vouchers({ profile: p }: { profile: CustomerProfile }) {
           })}
         </ul>
       )}
+      <OlderFooter
+        shown={vouchers.filter((v) => v.status !== "active").length}
+        older={older}
+        label={t("olderVouchers")}
+      />
     </Panel>
   );
 }

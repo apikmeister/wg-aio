@@ -6300,6 +6300,164 @@
         ],
         "additionalProperties": false
       },
+      "ClubVoucherPage": {
+        "type": "object",
+        "properties": {
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClubVoucher"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "vouchers",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "ClubVoucher": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reward",
+              "welcome_ceramic"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "used",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyRef"
+          },
+          "covers": {
+            "$ref": "#/components/schemas/VoucherCovers"
+          },
+          "pointsSpent": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "qrSvg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "name",
+          "company",
+          "covers",
+          "pointsSpent",
+          "expiresAt",
+          "qrSvg"
+        ],
+        "additionalProperties": false
+      },
+      "CompanyRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "wg_detailing",
+              "wg_automotives"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "VoucherCovers": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "valueSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "valueSen"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "service": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "$ref": "#/components/schemas/Translated"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "service"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "ClubProfile": {
         "type": "object",
         "properties": {
@@ -7072,142 +7230,6 @@
         ],
         "additionalProperties": false
       },
-      "ClubVoucher": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "reward",
-              "welcome_ceramic"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "used",
-              "cancelled",
-              "expired"
-            ]
-          },
-          "name": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Translated"
-              },
-              {
-                "type": [
-                  "object",
-                  "null"
-                ]
-              }
-            ]
-          },
-          "company": {
-            "$ref": "#/components/schemas/CompanyRef"
-          },
-          "covers": {
-            "$ref": "#/components/schemas/VoucherCovers"
-          },
-          "pointsSpent": {
-            "type": "integer"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "qrSvg": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "status",
-          "name",
-          "company",
-          "covers",
-          "pointsSpent",
-          "expiresAt",
-          "qrSvg"
-        ],
-        "additionalProperties": false
-      },
-      "CompanyRef": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "wg_detailing",
-              "wg_automotives"
-            ]
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "name"
-        ],
-        "additionalProperties": false
-      },
-      "VoucherCovers": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "valueSen": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "valueSen"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "service": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "name": {
-                    "$ref": "#/components/schemas/Translated"
-                  }
-                },
-                "required": [
-                  "id",
-                  "name"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "service"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
       "ClubRewards": {
         "type": "object",
         "properties": {
@@ -7695,59 +7717,27 @@
         ],
         "additionalProperties": false
       },
-      "VehicleDetail": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/OwnedVehicleDetail"
-          },
-          {
-            "$ref": "#/components/schemas/HeldVehicle"
-          }
-        ],
-        "discriminator": {
-          "propertyName": "ownership",
-          "mapping": {
-            "owned": "#/components/schemas/OwnedVehicleDetail",
-            "held": "#/components/schemas/HeldVehicle"
-          }
-        }
-      },
-      "OwnedVehicleDetail": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/OwnedVehicle"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "jobs": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/GarageJob"
-                }
-              }
-            },
-            "required": [
-              "jobs"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "required": [
-              "ownership"
-            ],
-            "properties": {
-              "ownership": {
-                "type": "string",
-                "enum": [
-                  "owned"
-                ],
-                "description": "discriminator enum property added by openapi-typescript"
-              }
+      "GarageJobPage": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GarageJob"
             }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
-        ]
+        },
+        "required": [
+          "jobs",
+          "nextCursor"
+        ],
+        "additionalProperties": false
       },
       "GarageJob": {
         "type": "object",
@@ -7801,6 +7791,69 @@
           "services"
         ],
         "additionalProperties": false
+      },
+      "VehicleDetail": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicleDetail"
+          },
+          {
+            "$ref": "#/components/schemas/HeldVehicle"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "ownership",
+          "mapping": {
+            "owned": "#/components/schemas/OwnedVehicleDetail",
+            "held": "#/components/schemas/HeldVehicle"
+          }
+        }
+      },
+      "OwnedVehicleDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OwnedVehicle"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GarageJob"
+                },
+                "description": "The latest Jobs first, one page of them"
+              },
+              "jobsNextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "For the older Jobs; null when there are none"
+              }
+            },
+            "required": [
+              "jobs",
+              "jobsNextCursor"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "ownership"
+            ],
+            "properties": {
+              "ownership": {
+                "type": "string",
+                "enum": [
+                  "owned"
+                ],
+                "description": "discriminator enum property added by openapi-typescript"
+              }
+            }
+          }
+        ]
       },
       "Garage": {
         "type": "object",
@@ -7911,10 +7964,18 @@
             "items": {
               "$ref": "#/components/schemas/ClubVoucher"
             }
+          },
+          "pastNextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For older past Vouchers; null when there are none"
           }
         },
         "required": [
-          "vouchers"
+          "vouchers",
+          "pastNextCursor"
         ],
         "additionalProperties": false
       },
@@ -8181,6 +8242,203 @@
         ],
         "additionalProperties": false
       },
+      "CustomerJobPage": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerJob"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "jobs",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "collectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "True at a Branch the actor can't act on"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "vehicle",
+          "start",
+          "collectedAt",
+          "readOnly"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerVoucherPage": {
+        "type": "object",
+        "properties": {
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerVoucher"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "vouchers",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerVoucher": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reward",
+              "welcome_ceramic"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "used",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The Reward's name; null for the welcome Voucher"
+              }
+            ]
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "MYT, written with its +08:00 offset"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "name",
+          "company",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
       "CustomerProfile": {
         "type": "object",
         "properties": {
@@ -8310,7 +8568,14 @@
             "items": {
               "$ref": "#/components/schemas/CustomerJob"
             },
-            "description": "Every Branch's, latest first"
+            "description": "Every Branch's, latest first, one page of them"
+          },
+          "jobsNextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For the older Jobs; null when there are none"
           },
           "points": {
             "type": "object",
@@ -8332,7 +8597,7 @@
                 "items": {
                   "$ref": "#/components/schemas/CustomerLot"
                 },
-                "description": "Soonest expiry first, closed ones included"
+                "description": "The open ones, soonest expiry first. Closed Lots are left out."
               },
               "movements": {
                 "type": "array",
@@ -8436,7 +8701,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CustomerVoucher"
-            }
+            },
+            "description": "Every usable one, soonest expiry first; then one page of the rest, latest expiry first"
+          },
+          "pastVouchersNextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For older used, expired and cancelled Vouchers; null when there are none"
           },
           "approvers": {
             "type": "array",
@@ -8500,9 +8773,11 @@
           "garage",
           "bookings",
           "jobs",
+          "jobsNextCursor",
           "points",
           "tier",
           "vouchers",
+          "pastVouchersNextCursor",
           "approvers",
           "can"
         ],
@@ -8593,89 +8868,6 @@
           "vehicle",
           "start",
           "end",
-          "readOnly"
-        ],
-        "additionalProperties": false
-      },
-      "CustomerJob": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "code": {
-            "type": "string"
-          },
-          "step": {
-            "type": "string",
-            "enum": [
-              "checked_in",
-              "in_progress",
-              "qc",
-              "ready",
-              "collected",
-              "cancelled"
-            ]
-          },
-          "branch": {
-            "$ref": "#/components/schemas/BranchRef"
-          },
-          "vehicle": {
-            "type": "object",
-            "properties": {
-              "plate": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "make": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "model": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "plate",
-              "make",
-              "model"
-            ],
-            "additionalProperties": false
-          },
-          "start": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "collectedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          },
-          "readOnly": {
-            "type": "boolean",
-            "description": "True at a Branch the actor can't act on"
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "step",
-          "branch",
-          "vehicle",
-          "start",
-          "collectedAt",
           "readOnly"
         ],
         "additionalProperties": false
@@ -8866,76 +9058,6 @@
           "at",
           "company",
           "reason"
-        ],
-        "additionalProperties": false
-      },
-      "CustomerVoucher": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "reward",
-              "welcome_ceramic"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "used",
-              "cancelled",
-              "expired"
-            ]
-          },
-          "name": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Translated"
-              },
-              {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "description": "The Reward's name; null for the welcome Voucher"
-              }
-            ]
-          },
-          "company": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "additionalProperties": false
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "MYT, written with its +08:00 offset"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "status",
-          "name",
-          "company",
-          "expiresAt"
         ],
         "additionalProperties": false
       },
@@ -22329,6 +22451,79 @@
         }
       }
     },
+    "/api/club/vouchers/past": {
+      "get": {
+        "summary": "Older used, expired and cancelled Vouchers of the signed-in Customer, latest expiry first, a page at a time after the ones the wallet came with",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of past Vouchers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubVoucherPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the club site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Customer for this session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/profile/phone": {
       "put": {
         "summary": "Move the Customer and their Login to the new phone with the code sent to it. Ends every other session of this Login.",
@@ -24195,6 +24390,78 @@
         }
       }
     },
+    "/api/club/vehicles/{vehicleId}/jobs": {
+      "get": {
+        "summary": "Older Jobs of one owned Vehicle, latest first, a page at a time after the ones its detail came with",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of Jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarageJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a Vehicle this Customer owns",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/club/vehicles/{vehicleId}": {
       "get": {
         "summary": "One Vehicle in the Garage, with its Jobs, Warranties and Care Reminder",
@@ -24994,6 +25261,170 @@
           },
           "403": {
             "description": "Not the admin site, or a role without the full Customer view",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/{id}/jobs": {
+      "get": {
+        "summary": "Older Jobs of a Customer, latest first, a page at a time after the ones the profile came with",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of Jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers/{id}/vouchers/past": {
+      "get": {
+        "summary": "Older used, expired and cancelled Vouchers of a Customer, latest expiry first, a page at a time after the ones the profile came with",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of Vouchers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerVoucherPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Customer",
             "content": {
               "application/problem+json": {
                 "schema": {

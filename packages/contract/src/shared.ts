@@ -20,3 +20,6 @@ export const adminRefusals = (notFound: string) => ({
   403: problemResponse("Not the admin site, outside the actor's Branch or role, or the actor's own Customer"),
   404: problemResponse(notFound),
 });
+
+// the next page of a list that came with its first page
+export const CursorQuery = z.strictObject({ cursor: z.string().max(200).optional() }).openapi("CursorQuery");

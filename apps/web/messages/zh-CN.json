@@ -237,7 +237,9 @@
     "askBranch": "或通过 WhatsApp 联系分店",
     "emptyTitle": "这里还没有内容",
     "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
-    "refused": "你无权访问此内容"
+    "refused": "你无权访问此内容",
+    "showingLatest": "显示最近的 {count} 条",
+    "olderFailed": "较早的记录没有加载出来，请重试。"
   },
   "club": {
     "signedInAs": "已登录",
@@ -586,7 +588,8 @@
       "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
       "notFound": "这辆车不在您的车库里。",
       "overdueSince": "自 {date} 起已逾期",
-      "bookCare": "预约保养"
+      "bookCare": "预约保养",
+      "olderJobs": "显示较早的工单"
     },
     "addVehicle": {
       "title": "添加车辆",
@@ -669,7 +672,8 @@
       "howToUse": "付款时在柜台出示此码",
       "emptyTitle": "还没有优惠券",
       "emptyBody": "用积分在奖励中兑换一张吧。",
-      "seeRewards": "查看奖励"
+      "seeRewards": "查看奖励",
+      "olderPast": "显示较早的优惠券"
     },
     "notifications": {
       "title": "通知",
@@ -2951,8 +2955,8 @@
     "pending": "待生效",
     "onHold": "冻结中",
     "debt": "积分欠款",
-    "lots": "积分批次",
-    "noLots": "还没有积分批次。",
+    "lots": "未关闭的积分批次",
+    "noLots": "没有未关闭的积分批次。",
     "lotLeft": "剩余 {remaining} / {amount}",
     "lotDates": "获得于 {earned} · {expires} 到期",
     "qualifying": "计入定级",
@@ -3068,7 +3072,9 @@
       "not-enough-points": "顾客没有足够的积分可扣减。",
       "customer-merged": "此记录已合并到另一条记录。请打开那条记录。",
       "forbidden": "你不能为此顾客执行此操作。"
-    }
+    },
+    "olderJobs": "显示较早的工单",
+    "olderVouchers": "显示较早的优惠券"
   },
   "managerApproval": {
     "approver": "经理",

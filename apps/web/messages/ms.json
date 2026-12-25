@@ -237,7 +237,9 @@
     "askBranch": "Atau tanya Cawangan melalui WhatsApp",
     "emptyTitle": "Belum ada apa-apa di sini",
     "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
-    "refused": "Anda tiada akses kepada ini"
+    "refused": "Anda tiada akses kepada ini",
+    "showingLatest": "Menunjukkan {count} yang terkini",
+    "olderFailed": "Yang lebih lama tidak dapat dimuatkan. Cuba lagi."
   },
   "club": {
     "signedInAs": "Telah log masuk",
@@ -590,7 +592,8 @@
       "heldBody": "{plate} berada dalam Garaj orang lain. Bawa kad pendaftaran ke mana-mana Cawangan dan kaunter akan memindahkannya ke Garaj anda.",
       "notFound": "Kenderaan ini tiada dalam Garaj anda.",
       "overdueSince": "Lewat sejak {date}",
-      "bookCare": "Tempah lawatan penjagaan"
+      "bookCare": "Tempah lawatan penjagaan",
+      "olderJobs": "Tunjuk Job yang lebih lama"
     },
     "addVehicle": {
       "title": "Tambah Kenderaan",
@@ -673,7 +676,8 @@
       "howToUse": "Tunjukkan ini di kaunter semasa anda membayar",
       "emptyTitle": "Tiada Baucar lagi",
       "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
-      "seeRewards": "Lihat Ganjaran"
+      "seeRewards": "Lihat Ganjaran",
+      "olderPast": "Tunjuk Baucar yang lebih lama"
     },
     "notifications": {
       "title": "Pemberitahuan",
@@ -2955,8 +2959,8 @@
     "pending": "Belum tersedia",
     "onHold": "Ditahan",
     "debt": "Hutang Mata",
-    "lots": "Lot Mata",
-    "noLots": "Belum ada Lot Mata.",
+    "lots": "Lot Mata terbuka",
+    "noLots": "Tiada Lot Mata terbuka.",
     "lotLeft": "Tinggal {remaining} daripada {amount}",
     "lotDates": "Diperoleh {earned} · luput {expires}",
     "qualifying": "Kelayakan",
@@ -3072,7 +3076,9 @@
       "not-enough-points": "Pelanggan tidak mempunyai Mata sebanyak itu untuk ditolak.",
       "customer-merged": "Rekod ini telah digabungkan ke dalam rekod lain. Buka rekod itu.",
       "forbidden": "Anda tidak boleh melakukannya untuk Pelanggan ini."
-    }
+    },
+    "olderJobs": "Tunjuk Kerja yang lebih lama",
+    "olderVouchers": "Tunjuk Baucar yang lebih lama"
   },
   "managerApproval": {
     "approver": "Pengurus",

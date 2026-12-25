@@ -17,7 +17,7 @@ import {
 import { SEARCH_MAX, SEARCH_MIN } from "../limits.js";
 import { MergeBlocker, problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { adminRefusals, IdParams, Myt } from "../shared.js";
+import { adminRefusals, CursorQuery, IdParams, Myt } from "../shared.js";
 import { Phone } from "./auth.js";
 import { BranchRef } from "./club.js";
 import { Translated } from "./public.js";
@@ -199,13 +199,16 @@ export const CustomerProfile = z
       description:
         "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out.",
     }),
-    jobs: z.array(CustomerJob).openapi({ description: "Every Branch's, latest first" }),
+    jobs: z.array(CustomerJob).openapi({ description: "Every Branch's, latest first, one page of them" }),
+    jobsNextCursor: z.string().nullable().openapi({ description: "For the older Jobs; null when there are none" }),
     points: z.strictObject({
       balance: z.number().int(),
       pending: z.number().int(),
       debt: z.number().int(),
       onHold: z.number().int(),
-      lots: z.array(CustomerLot).openapi({ description: "Soonest expiry first, closed ones included" }),
+      lots: z
+        .array(CustomerLot)
+        .openapi({ description: "The open ones, soonest expiry first. Closed Lots are left out." }),
       movements: z.array(CustomerMovement).openapi({ description: "Newest first" }),
     }),
     tier: z.strictObject({
@@ -221,7 +224,13 @@ export const CustomerProfile = z
         }),
       ),
     }),
-    vouchers: z.array(CustomerVoucher),
+    vouchers: z.array(CustomerVoucher).openapi({
+      description: "Every usable one, soonest expiry first; then one page of the rest, latest expiry first",
+    }),
+    pastVouchersNextCursor: z
+      .string()
+      .nullable()
+      .openapi({ description: "For older used, expired and cancelled Vouchers; null when there are none" }),
     approvers: z
       .array(Named)
       .openapi({ description: "The managers whose PIN can approve a Voucher cancel at the actor's counter" }),
@@ -246,6 +255,39 @@ export const customerProfileRoute = createRoute({
   request: { params: IdParams },
   responses: {
     200: { description: "The profile", ...json(CustomerProfile) },
+    ...adminRefusals("No such Customer"),
+  },
+});
+
+export const CustomerJobPage = z
+  .strictObject({ jobs: z.array(CustomerJob), nextCursor: z.string().nullable() })
+  .openapi("CustomerJobPage");
+
+export const customerJobsRoute = createRoute({
+  method: "get",
+  path: "/api/admin/customers/{id}/jobs",
+  summary: "Older Jobs of a Customer, latest first, a page at a time after the ones the profile came with",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: CursorQuery },
+  responses: {
+    200: { description: "A page of Jobs", ...json(CustomerJobPage) },
+    ...adminRefusals("No such Customer"),
+  },
+});
+
+export const CustomerVoucherPage = z
+  .strictObject({ vouchers: z.array(CustomerVoucher), nextCursor: z.string().nullable() })
+  .openapi("CustomerVoucherPage");
+
+export const customerPastVouchersRoute = createRoute({
+  method: "get",
+  path: "/api/admin/customers/{id}/vouchers/past",
+  summary:
+    "Older used, expired and cancelled Vouchers of a Customer, latest expiry first, a page at a time after the ones the profile came with",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, query: CursorQuery },
+  responses: {
+    200: { description: "A page of Vouchers", ...json(CustomerVoucherPage) },
     ...adminRefusals("No such Customer"),
   },
 });

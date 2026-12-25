@@ -236,7 +236,9 @@
     "askBranch": "Or ask a Branch on WhatsApp",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
-    "refused": "You don't have access to this"
+    "refused": "You don't have access to this",
+    "showingLatest": "Showing the latest {count}",
+    "olderFailed": "The older ones didn't load. Try again."
   },
   "club": {
     "signedInAs": "Signed in",
@@ -589,7 +591,8 @@
       "heldBody": "{plate} is in someone else's Garage. Bring the registration card to any Branch and the counter moves it to yours.",
       "notFound": "This Vehicle isn't in your Garage.",
       "overdueSince": "Overdue since {date}",
-      "bookCare": "Book a care visit"
+      "bookCare": "Book a care visit",
+      "olderJobs": "Show older Jobs"
     },
     "addVehicle": {
       "title": "Add a Vehicle",
@@ -672,7 +675,8 @@
       "howToUse": "Show this at the counter when you pay",
       "emptyTitle": "No Vouchers yet",
       "emptyBody": "Get one from Rewards with your Points.",
-      "seeRewards": "See Rewards"
+      "seeRewards": "See Rewards",
+      "olderPast": "Show older Vouchers"
     },
     "notifications": {
       "title": "Notifications",
@@ -2954,8 +2958,8 @@
     "pending": "Pending",
     "onHold": "On hold",
     "debt": "Points Debt",
-    "lots": "Points Lots",
-    "noLots": "No Points Lots yet.",
+    "lots": "Open Points Lots",
+    "noLots": "No open Points Lots.",
     "lotLeft": "{remaining} of {amount} left",
     "lotDates": "Earned {earned} · expires {expires}",
     "qualifying": "Qualifying",
@@ -3071,7 +3075,9 @@
       "not-enough-points": "The Customer doesn't have that many Points to take away.",
       "customer-merged": "This record was merged into another. Open that one instead.",
       "forbidden": "You can't do that for this Customer."
-    }
+    },
+    "olderJobs": "Show older Jobs",
+    "olderVouchers": "Show older Vouchers"
   },
   "managerApproval": {
     "approver": "Manager",

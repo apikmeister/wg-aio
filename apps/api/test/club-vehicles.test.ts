@@ -53,6 +53,7 @@ describe("POST /api/club/vehicles", () => {
     expect((await detail.json()) as z.infer<typeof OwnedVehicleDetail>).toEqual({
       ...body,
       jobs: [],
+      jobsNextCursor: null,
       careReminder: null,
     });
     const [row] = await pg.db.select().from(s.vehicle).where(eq(s.vehicle.id, body.id));

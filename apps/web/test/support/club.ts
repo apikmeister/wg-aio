@@ -233,6 +233,7 @@ export function vehicleDetailBody(over: Record<string, unknown> = {}) {
         "Ceramic Coating",
       ]),
     ],
+    jobsNextCursor: null,
     ...over,
   };
 }

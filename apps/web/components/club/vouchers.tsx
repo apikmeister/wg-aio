@@ -1,10 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Section } from "@/components/club/parts";
+import { OlderFooter, useOlderPages } from "@/components/load-older";
 import { VoucherCard } from "@/components/club/voucher-card";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
@@ -21,7 +23,7 @@ export function VouchersScreen() {
     <>
       <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
       {vouchers.data ? (
-        <Wallet vouchers={vouchers.data.vouchers} />
+        <Wallet vouchers={vouchers.data.vouchers} pastNextCursor={vouchers.data.pastNextCursor} />
       ) : (
         <QueryState
           query={vouchers}
@@ -32,8 +34,14 @@ export function VouchersScreen() {
   );
 }
 
-function Wallet({ vouchers }: { vouchers: ClubVoucher[] }) {
+function Wallet({ vouchers, pastNextCursor }: { vouchers: ClubVoucher[]; pastNextCursor: string | null }) {
   const t = useTranslations("club.vouchers");
+  const older = useOlderPages(
+    VOUCHERS_KEY,
+    pastNextCursor,
+    (cursor) => dataOrThrow(api.GET("/api/club/vouchers/past", { params: { query: { cursor } } })),
+    (page) => page.vouchers as ClubVoucher[],
+  );
   if (vouchers.length === 0) {
     return (
       <EmptyState
@@ -48,16 +56,20 @@ function Wallet({ vouchers }: { vouchers: ClubVoucher[] }) {
     );
   }
   const usable = vouchers.filter((v) => v.status === "active");
-  const past = vouchers.filter((v) => v.status !== "active");
+  const past = [...vouchers.filter((v) => v.status !== "active"), ...older.items];
   return (
     <>
       {usable.length > 0 && <VoucherList title={t("usable")} vouchers={usable} />}
-      {past.length > 0 && <VoucherList title={t("past")} vouchers={past} />}
+      {past.length > 0 && (
+        <VoucherList title={t("past")} vouchers={past}>
+          <OlderFooter shown={past.length} older={older} label={t("olderPast")} />
+        </VoucherList>
+      )}
     </>
   );
 }
 
-function VoucherList({ title, vouchers }: { title: string; vouchers: ClubVoucher[] }) {
+function VoucherList({ title, vouchers, children }: { title: string; vouchers: ClubVoucher[]; children?: ReactNode }) {
   return (
     <Section title={title}>
       <ul className="flex flex-col gap-3">
@@ -67,6 +79,7 @@ function VoucherList({ title, vouchers }: { title: string; vouchers: ClubVoucher
           </li>
         ))}
       </ul>
+      {children}
     </Section>
   );
 }

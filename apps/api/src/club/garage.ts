@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { HISTORY_PAGE } from "@wg/contract";
 import type { LocalText as LocalTextSchema, OwnedVehicle, VehicleSummary } from "@wg/contract";
 import type { Db } from "../db/client.js";
 import {
@@ -14,6 +15,8 @@ import {
   vehicle,
   warranty,
 } from "../db/schema/index.js";
+import { micros, olderThan, pageOf } from "../http/cursor.js";
+import type { After } from "../http/cursor.js";
 import { iso, mytDay } from "../time.js";
 import { branchRef } from "./branch-ref.js";
 
@@ -115,29 +118,24 @@ async function agreedServices(db: Db, jobIds: string[]) {
     lines.filter((l) => l.jobId === jobId && l.version === latest.get(jobId)).map((l) => l.name);
 }
 
-export async function vehicleDetail(db: Db, customerId: string, vehicleId: string, now: Date) {
-  const [found] = await listGarage(db, customerId, now, vehicleId);
-  if (!found || found.ownership === "held") return found;
-
-  // a Vehicle keeps its Jobs through an Ownership Transfer, so these go by Vehicle, not Customer
-  const jobs = await db
-    .select({
-      j: job,
-      start: sql<string>`lower(${job.occupiedRange})`,
-      branch: { id: branch.id, code: branch.code, name: branch.name },
-    })
+// a page of a Vehicle's Jobs, latest first; a Vehicle keeps its Jobs through an Ownership Transfer,
+// so these go by Vehicle, not Customer
+async function vehicleJobs(db: Db, vehicleId: string, after: After) {
+  const start = sql<string>`lower(${job.occupiedRange})`;
+  const rows = await db
+    .select({ j: job, start, at: micros(start), branch: { id: branch.id, code: branch.code, name: branch.name } })
     .from(job)
     .innerJoin(branch, eq(branch.id, job.branchId))
-    .where(eq(job.vehicleId, vehicleId))
-    .orderBy(desc(sql`lower(${job.occupiedRange})`), desc(job.id));
+    .where(and(eq(job.vehicleId, vehicleId), olderThan(start, job.id, after)))
+    .orderBy(desc(start), desc(job.id))
+    .limit(HISTORY_PAGE + 1);
+  const { page, nextCursor } = pageOf(rows, HISTORY_PAGE, (r) => [r.at, r.j.id]);
   const servicesOf = await agreedServices(
     db,
-    jobs.map((r) => r.j.id),
+    page.map((r) => r.j.id),
   );
-
   return {
-    ...found,
-    jobs: jobs.map(({ j, start, branch: b }) => ({
+    jobs: page.map(({ j, start, branch: b }) => ({
       id: j.id,
       code: j.code,
       step: j.step,
@@ -146,5 +144,22 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
       collectedAt: j.collectedAt?.toISOString() ?? null,
       services: servicesOf(j.id),
     })),
+    nextCursor,
   };
+}
+
+export async function vehicleDetail(db: Db, customerId: string, vehicleId: string, now: Date) {
+  const [found] = await listGarage(db, customerId, now, vehicleId);
+  if (!found || found.ownership === "held") return found;
+  const { jobs, nextCursor } = await vehicleJobs(db, vehicleId, undefined);
+  return { ...found, jobs, jobsNextCursor: nextCursor };
+}
+
+// older Jobs, only for a car this Customer owns now
+export async function vehicleJobsPage(db: Db, customerId: string, vehicleId: string, after: After) {
+  const [mine] = await db
+    .select({ id: vehicle.id })
+    .from(vehicle)
+    .where(and(eq(vehicle.id, vehicleId), eq(vehicle.ownerCustomerId, customerId)));
+  return mine ? vehicleJobs(db, vehicleId, after) : undefined;
 }

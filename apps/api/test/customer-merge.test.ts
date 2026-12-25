@@ -299,15 +299,15 @@ describe("merging Points", () => {
     ]);
     const now = await profileOf(kept.customerId);
     expect(now.points).toMatchObject({ balance: 250, debt: 0 });
-    const left = new Map(now.points.lots.map((l) => [l.id, [l.remaining, l.status]]));
-    expect(left.get(sooner!)).toEqual([0, "closed"]);
-    expect(left.get(later!)).toEqual([250, "available"]);
+    // the profile lists only open Lots, so the closed one is checked where it's kept
+    expect(now.points.lots.map((l) => [l.id, l.remaining, l.status])).toEqual([[later, 250, "available"]]);
+    expect(await lotState(sooner!)).toEqual({ remaining: 0, status: "closed" });
   });
 
   it("keeps what the kept record's Lots can't cover as Debt, for later earnings to repay", async () => {
     const kept = await makeClubCustomer();
     const other = await makeClubCustomer();
-    await giveLots(kept.customerId, [{ points: 100, expires: "2028-01-03" }]);
+    const [lot] = await giveLots(kept.customerId, [{ points: 100, expires: "2028-01-03" }]);
     await clawedIntoDebt(other.customerId, 250);
 
     await merged(kept.customerId, other.customerId);
@@ -315,9 +315,18 @@ describe("merging Points", () => {
     expect(club).toMatchObject({ balance: -150, spendable: 0, debt: 150 });
     const now = await profileOf(kept.customerId);
     expect(now.points).toMatchObject({ balance: -150, debt: 150 });
-    expect(now.points.lots.map((l) => [l.remaining, l.status])).toEqual([[0, "closed"]]);
+    expect(now.points.lots).toEqual([]);
+    expect(await lotState(lot!)).toEqual({ remaining: 0, status: "closed" });
   });
 });
+
+const lotState = async (id: string) =>
+  (
+    await pg.db
+      .select({ remaining: s.pointsLot.remaining, status: s.pointsLot.status })
+      .from(s.pointsLot)
+      .where(eq(s.pointsLot.id, id))
+  )[0];
 
 describe("the Tier after a merge", () => {
   it("counts both records' Qualifying Points, used-up Lots too, and raises the Tier now", async () => {

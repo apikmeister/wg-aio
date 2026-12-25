@@ -55,7 +55,7 @@ beforeEach(() => {
   backend.on("GET /api/club/vehicles", { status: 200, body: { vehicles: VEHICLES } });
   backend.on("GET /api/club/branches", { status: 200, body: BRANCHES });
   backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
-  backend.on("GET /api/club/vouchers", { status: 200, body: { vouchers: [] } });
+  backend.on("GET /api/club/vouchers", { status: 200, body: { vouchers: [], pastNextCursor: null } });
   backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
   options();
   availability();
@@ -520,6 +520,7 @@ describe("New Booking", () => {
           { ...held, id: CHECKOUT, status: "used", qrSvg: null },
           { ...held, id: BOOKING, company: CAR_COMPANY, covers: { valueSen: 50000 } },
         ],
+        pastNextCursor: null,
       },
     });
     renderInApp(<NewBooking search={civicAtCheras} />);

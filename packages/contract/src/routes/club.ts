@@ -10,6 +10,7 @@ import {
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
+import { CursorQuery } from "../shared.js";
 import { Me } from "./auth.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -114,8 +115,13 @@ export const GarageJob = z
   .openapi("GarageJob");
 
 export const OwnedVehicleDetail = OwnedVehicle.extend({
-  jobs: z.array(GarageJob),
+  jobs: z.array(GarageJob).openapi({ description: "The latest Jobs first, one page of them" }),
+  jobsNextCursor: z.string().nullable().openapi({ description: "For the older Jobs; null when there are none" }),
 }).openapi("OwnedVehicleDetail");
+
+export const GarageJobPage = z
+  .strictObject({ jobs: z.array(GarageJob), nextCursor: z.string().nullable() })
+  .openapi("GarageJobPage");
 
 export const VehicleDetail = z
   .discriminatedUnion("ownership", [OwnedVehicleDetail, HeldVehicle])
@@ -147,6 +153,20 @@ export const clubVehicleRoute = createRoute({
     400: problemResponse("Invalid input"),
     401: problemResponse("Not signed in"),
     404: problemResponse("Not in this Customer's Garage"),
+  },
+});
+
+export const clubVehicleJobsRoute = createRoute({
+  method: "get",
+  path: "/api/club/vehicles/{vehicleId}/jobs",
+  summary: "Older Jobs of one owned Vehicle, latest first, a page at a time after the ones its detail came with",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ vehicleId: z.uuid() }), query: CursorQuery },
+  responses: {
+    200: { description: "A page of Jobs", ...json(GarageJobPage) },
+    400: problemResponse("Invalid input"),
+    401: problemResponse("Not signed in"),
+    404: problemResponse("Not a Vehicle this Customer owns"),
   },
 });
 

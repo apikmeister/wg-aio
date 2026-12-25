@@ -100,6 +100,27 @@ describe("a Vehicle's page", () => {
     );
   });
 
+  it("shows the latest Jobs first and fetches older ones only when asked", async () => {
+    const body = vehicleDetailBody({ jobsNextCursor: "page-2" });
+    const older = vehicleDetailBody().jobs.map((j) => ({ ...j, id: `${j.id.slice(0, -1)}9`, code: `OLD-${j.code}` }));
+    detail(body);
+    backend.on("GET /api/club/vehicles/{id}/jobs", { status: 200, body: { jobs: older, nextCursor: null } });
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const history = await screen.findByRole("region", { name: "Job history" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(history).getByText("Showing the latest 2")).toBeTruthy();
+    expect(backend.callsTo("GET /api/club/vehicles/{id}/jobs")).toHaveLength(0);
+
+    fireEvent.click(within(history).getByRole("button", { name: "Show older Jobs" }));
+    expect(await within(history).findByText("OLD-JX5A1B")).toBeTruthy();
+    const [call] = backend.callsTo("GET /api/club/vehicles/{id}/jobs");
+    expect(call?.path).toBe(`/api/club/vehicles/${X5}/jobs`);
+    expect(call?.query.get("cursor")).toBe("page-2");
+    expect(within(history).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(history).queryByRole("button", { name: "Show older Jobs" })).toBeNull();
+    expect(within(history).queryByText(/Showing the latest/)).toBeNull();
+  });
+
   it("keeps a past due date plain while the server doesn't call it overdue", async () => {
     detail(vehicleDetailBody({ careReminder: { dueOn: "2020-01-01", paused: false, overdue: false } }));
     renderInApp(<VehicleDetailScreen id={X5} />);

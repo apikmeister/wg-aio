@@ -15,7 +15,9 @@ export const JOB_THERE = id(3302);
 export const BOOKING_HERE = id(3303);
 export const BOOKING_THERE = id(3304);
 export const LOT_OPEN = id(3401);
-export const LOT_CLOSED = id(3402);
+export const LOT_FROZEN = id(3402);
+export const JOB_OLD = id(3403);
+export const VOUCHER_OLD = id(3404);
 export const MOVEMENT = id(3501);
 export const VOUCHER = id(3601);
 export const USED_VOUCHER = id(3602);
@@ -72,6 +74,7 @@ export function profileBody(over: Record<string, unknown> = {}) {
         readOnly: true,
       },
     ],
+    jobsNextCursor: null,
     jobs: [
       {
         id: JOB_HERE,
@@ -114,12 +117,12 @@ export function profileBody(over: Record<string, unknown> = {}) {
           originLotId: null,
         },
         {
-          id: LOT_CLOSED,
+          id: LOT_FROZEN,
           category: "goodwill",
           company: DETAILING,
           amount: 100,
-          remaining: 0,
-          status: "closed",
+          remaining: 100,
+          status: "frozen",
           earnedAt: myt("2025-01-05", "12:00"),
           availableAt: myt("2025-01-05", "12:00"),
           expiresAt: myt("2027-01-05", "12:00"),
@@ -146,6 +149,7 @@ export function profileBody(over: Record<string, unknown> = {}) {
       heldUntil: null,
       history: [{ fromTier: "gold", toTier: "silver", reason: "monthly_check", at: myt("2026-03-01", "00:05") }],
     },
+    pastVouchersNextCursor: null,
     vouchers: [
       {
         id: VOUCHER,

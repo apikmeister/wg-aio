@@ -1,15 +1,19 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { customerProfileRoute, customerSearchRoute } from "@wg/contract";
+import { customerJobsRoute, customerPastVouchersRoute, customerProfileRoute, customerSearchRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import type { Login } from "../auth/permissions.js";
 import { customer, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
+import { badCursor, decodeCursor, UUID } from "../http/cursor.js";
+import type { After } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
 import { maskPhone } from "../phone.js";
 import { customerMatching } from "./matching.js";
-import { customerProfile } from "./profile.js";
+import { customerJobs, customerProfile, pastVouchers } from "./profile.js";
 
 const SEARCH_LIMIT = 20;
 const survivor = alias(customer, "survivor");
@@ -64,6 +68,34 @@ export function customerReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       200,
     );
   });
+
+  // older pages of what the profile lists; opening the profile is what gets audited
+  const olderPage = async <T>(
+    c: Context<AppEnv>,
+    id: string,
+    cursor: string | undefined,
+    read: (actor: Login, after: After) => Promise<T>,
+  ) => {
+    const after = cursor === undefined ? undefined : decodeCursor(cursor, UUID);
+    if (cursor !== undefined && !after) return badCursor(c);
+    const who = permittedActor(c, "customer.view", { customerId: id }, { view: "full" });
+    if ("refused" in who) return who.refused;
+    const [me] = await db.select({ id: customer.id }).from(customer).where(eq(customer.id, id));
+    if (!me) return problem(c, 404, "not-found");
+    return c.json(await read(who.actor, after), 200);
+  };
+
+  app.openapi(customerJobsRoute, async (c) =>
+    olderPage(c, c.req.valid("param").id, c.req.valid("query").cursor, (actor, after) =>
+      customerJobs(db, actor, c.req.valid("param").id, after),
+    ),
+  );
+
+  app.openapi(customerPastVouchersRoute, async (c) =>
+    olderPage(c, c.req.valid("param").id, c.req.valid("query").cursor, async (_actor, after) =>
+      pastVouchers(db, c.req.valid("param").id, await clock.now(), after),
+    ),
+  );
 
   // registered after any other /customers/<word> route, so those win
   app.openapi(customerProfileRoute, async (c) => {

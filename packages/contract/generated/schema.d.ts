@@ -5660,6 +5660,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/vouchers/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Older used, expired and cancelled Vouchers of the signed-in Customer, latest expiry first, a page at a time after the ones the wallet came with */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of past Vouchers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClubVoucherPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the club site */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No Customer for this session */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/profile/phone": {
         parameters: {
             query?: never;
@@ -7628,6 +7702,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/club/vehicles/{vehicleId}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Older Jobs of one owned Vehicle, latest first, a page at a time after the ones its detail came with */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of Jobs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GarageJobPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not a Vehicle this Customer owns */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/club/vehicles/{vehicleId}": {
         parameters: {
             query?: never;
@@ -8419,6 +8560,158 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/{id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Older Jobs of a Customer, latest first, a page at a time after the ones the profile came with */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of Jobs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerJobPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/{id}/vouchers/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Older used, expired and cancelled Vouchers of a Customer, latest expiry first, a page at a time after the ones the profile came with */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page of Vouchers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerVoucherPage"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Customer */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16627,6 +16920,41 @@ export interface components {
             currentPassword?: string;
             newPassword: string;
         };
+        ClubVoucherPage: {
+            vouchers: components["schemas"]["ClubVoucher"][];
+            nextCursor: string | null;
+        };
+        ClubVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            /** @enum {string} */
+            status: "active" | "used" | "cancelled" | "expired";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            company: components["schemas"]["CompanyRef"];
+            covers: components["schemas"]["VoucherCovers"];
+            pointsSpent: number;
+            /** Format: date-time */
+            expiresAt: string;
+            qrSvg: string | null;
+        };
+        CompanyRef: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            code: "wg_detailing" | "wg_automotives";
+            name: string;
+        };
+        VoucherCovers: {
+            valueSen: number;
+        } | {
+            service: {
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["Translated"];
+            };
+        };
         ClubProfile: {
             me: components["schemas"]["Me"];
             name: string;
@@ -16842,37 +17170,6 @@ export interface components {
             voucher: components["schemas"]["ClubVoucher"];
             spendable: number;
         };
-        ClubVoucher: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "reward" | "welcome_ceramic";
-            /** @enum {string} */
-            status: "active" | "used" | "cancelled" | "expired";
-            name: components["schemas"]["Translated"] & (Record<string, never> | null);
-            company: components["schemas"]["CompanyRef"];
-            covers: components["schemas"]["VoucherCovers"];
-            pointsSpent: number;
-            /** Format: date-time */
-            expiresAt: string;
-            qrSvg: string | null;
-        };
-        CompanyRef: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            code: "wg_detailing" | "wg_automotives";
-            name: string;
-        };
-        VoucherCovers: {
-            valueSen: number;
-        } | {
-            service: {
-                /** Format: uuid */
-                id: string;
-                name: components["schemas"]["Translated"];
-            };
-        };
         ClubRewards: {
             spendable: number;
             debt: number;
@@ -16976,15 +17273,9 @@ export interface components {
             /** @enum {string} */
             sizeClass: "S" | "M" | "L" | "XL";
         };
-        VehicleDetail: components["schemas"]["OwnedVehicleDetail"] | components["schemas"]["HeldVehicle"];
-        OwnedVehicleDetail: components["schemas"]["OwnedVehicle"] & {
+        GarageJobPage: {
             jobs: components["schemas"]["GarageJob"][];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            ownership: "owned";
+            nextCursor: string | null;
         };
         GarageJob: {
             /** Format: uuid */
@@ -16998,6 +17289,19 @@ export interface components {
             /** Format: date-time */
             collectedAt: string | null;
             services: components["schemas"]["LocalText"][];
+        };
+        VehicleDetail: components["schemas"]["OwnedVehicleDetail"] | components["schemas"]["HeldVehicle"];
+        OwnedVehicleDetail: components["schemas"]["OwnedVehicle"] & {
+            /** @description The latest Jobs first, one page of them */
+            jobs: components["schemas"]["GarageJob"][];
+            /** @description For the older Jobs; null when there are none */
+            jobsNextCursor: string | null;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            ownership: "owned";
         };
         Garage: {
             vehicles: components["schemas"]["VehicleSummary"][];
@@ -17029,6 +17333,8 @@ export interface components {
         };
         ClubVouchers: {
             vouchers: components["schemas"]["ClubVoucher"][];
+            /** @description For older past Vouchers; null when there are none */
+            pastNextCursor: string | null;
         };
         CounterCheckout: {
             /** Format: uuid */
@@ -17097,6 +17403,58 @@ export interface components {
             /** @enum {string} */
             messageLanguage: "en" | "ms" | "zh-CN";
         };
+        CustomerJobPage: {
+            jobs: components["schemas"]["CustomerJob"][];
+            nextCursor: string | null;
+        };
+        CustomerJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            collectedAt: string | null;
+            /** @description True at a Branch the actor can't act on */
+            readOnly: boolean;
+        };
+        CustomerVoucherPage: {
+            vouchers: components["schemas"]["CustomerVoucher"][];
+            nextCursor: string | null;
+        };
+        CustomerVoucher: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "reward" | "welcome_ceramic";
+            /** @enum {string} */
+            status: "active" | "used" | "cancelled" | "expired";
+            name: components["schemas"]["Translated"] & (Record<string, never> | null);
+            company: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /**
+             * Format: date-time
+             * @description MYT, written with its +08:00 offset
+             */
+            expiresAt: string;
+        };
         CustomerProfile: {
             /** Format: uuid */
             id: string;
@@ -17127,14 +17485,16 @@ export interface components {
             }[];
             /** @description Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out. */
             bookings: components["schemas"]["CustomerBooking"][];
-            /** @description Every Branch's, latest first */
+            /** @description Every Branch's, latest first, one page of them */
             jobs: components["schemas"]["CustomerJob"][];
+            /** @description For the older Jobs; null when there are none */
+            jobsNextCursor: string | null;
             points: {
                 balance: number;
                 pending: number;
                 debt: number;
                 onHold: number;
-                /** @description Soonest expiry first, closed ones included */
+                /** @description The open ones, soonest expiry first. Closed Lots are left out. */
                 lots: components["schemas"]["CustomerLot"][];
                 /** @description Newest first */
                 movements: components["schemas"]["CustomerMovement"][];
@@ -17163,7 +17523,10 @@ export interface components {
                     at: string;
                 }[];
             };
+            /** @description Every usable one, soonest expiry first; then one page of the rest, latest expiry first */
             vouchers: components["schemas"]["CustomerVoucher"][];
+            /** @description For older used, expired and cancelled Vouchers; null when there are none */
+            pastVouchersNextCursor: string | null;
             /** @description The managers whose PIN can approve a Voucher cancel at the actor's counter */
             approvers: {
                 /** Format: uuid */
@@ -17204,31 +17567,6 @@ export interface components {
              * @description MYT, written with its +08:00 offset
              */
             end: string;
-            /** @description True at a Branch the actor can't act on */
-            readOnly: boolean;
-        };
-        CustomerJob: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            /** @enum {string} */
-            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
-            branch: components["schemas"]["BranchRef"];
-            vehicle: {
-                plate: string | null;
-                make: string | null;
-                model: string | null;
-            };
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            start: string;
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            collectedAt: string | null;
             /** @description True at a Branch the actor can't act on */
             readOnly: boolean;
         };
@@ -17289,25 +17627,6 @@ export interface components {
                 name: string;
             };
             reason: string | null;
-        };
-        CustomerVoucher: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "reward" | "welcome_ceramic";
-            /** @enum {string} */
-            status: "active" | "used" | "cancelled" | "expired";
-            name: components["schemas"]["Translated"] & (Record<string, never> | null);
-            company: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-            };
-            /**
-             * Format: date-time
-             * @description MYT, written with its +08:00 offset
-             */
-            expiresAt: string;
         };
         CustomerSearchResult: {
             customers: components["schemas"]["CustomerSearchItem"][];

@@ -5,6 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { OlderFooter, useOlderPages } from "@/components/load-older";
 import { BookCareLink, HeldNotice, Section, VehicleFacts, coverLink } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -43,6 +44,18 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
   const t = useTranslations("club.vehicle");
   const locale = useLocale();
   const care = vehicle.careReminder;
+  const older = useOlderPages(
+    [...GARAGE_KEY, vehicle.id],
+    vehicle.jobsNextCursor,
+    (cursor) =>
+      dataOrThrow(
+        api.GET("/api/club/vehicles/{vehicleId}/jobs", {
+          params: { path: { vehicleId: vehicle.id }, query: { cursor } },
+        }),
+      ),
+    (page) => page.jobs,
+  );
+  const jobs = [...vehicle.jobs, ...older.items];
 
   return (
     <>
@@ -92,15 +105,16 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
       )}
 
       <Section title={t("jobs")}>
-        {vehicle.jobs.length === 0 ? (
+        {jobs.length === 0 ? (
           <EmptyState title={t("noJobs")} body={t("noJobsBody")} />
         ) : (
           <ul className="flex flex-col gap-2">
-            {vehicle.jobs.map((job) => (
+            {jobs.map((job) => (
               <JobRow key={job.id} job={job} />
             ))}
           </ul>
         )}
+        <OlderFooter shown={jobs.length} older={older} label={t("olderJobs")} />
       </Section>
     </>
   );

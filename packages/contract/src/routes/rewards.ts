@@ -2,7 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { COMPANY_CODES, VOUCHER_KINDS, VOUCHER_STATUSES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { adminRefusals, customerRefusals, IdParams } from "../shared.js";
+import { adminRefusals, CursorQuery, customerRefusals, IdParams } from "../shared.js";
 import { ManagerApprovalBody } from "./auth.js";
 import { HeldPoints } from "./club.js";
 import { Translated } from "./public.js";
@@ -77,10 +77,15 @@ export const RewardRedeemed = z.strictObject({ voucher: ClubVoucher, spendable: 
 
 export const ClubVouchers = z
   .strictObject({
-    // usable ones first, soonest expiry first; then the rest, latest expiry first
+    // usable ones first, soonest expiry first; then a page of the rest, latest expiry first
     vouchers: z.array(ClubVoucher),
+    pastNextCursor: z.string().nullable().openapi({ description: "For older past Vouchers; null when there are none" }),
   })
   .openapi("ClubVouchers");
+
+export const ClubVoucherPage = z
+  .strictObject({ vouchers: z.array(ClubVoucher), nextCursor: z.string().nullable() })
+  .openapi("ClubVoucherPage");
 
 export const clubRewardsRoute = createRoute({
   method: "get",
@@ -149,4 +154,14 @@ export const clubVouchersRoute = createRoute({
   security: [{ apiKey: [] }],
   request: { query: noQuery },
   responses: { 200: { description: "Vouchers", ...json(ClubVouchers) }, ...customerRefusals },
+});
+
+export const clubPastVouchersRoute = createRoute({
+  method: "get",
+  path: "/api/club/vouchers/past",
+  summary:
+    "Older used, expired and cancelled Vouchers of the signed-in Customer, latest expiry first, a page at a time after the ones the wallet came with",
+  security: [{ apiKey: [] }],
+  request: { query: CursorQuery },
+  responses: { 200: { description: "A page of past Vouchers", ...json(ClubVoucherPage) }, ...customerRefusals },
 });

@@ -17,3 +17,19 @@ export const badCursor = (c: Context) =>
   problem(c, 400, "validation", { errors: [{ path: "cursor", message: "Not a cursor from this list" }] });
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export type After = { micros: string; id: string } | undefined;
+
+// the rows past the cursor in a list ordered by (time, id) descending; the time goes back to a
+// timestamptz exact to the microsecond, so a (time, id) index can seek straight to it
+export const olderThan = (time: AnyColumn | SQL, id: AnyColumn, after: After) =>
+  after
+    ? sql`(${time}, ${id}) < ((timestamptz 'epoch' + ${after.micros}::bigint * interval '1 microsecond'), ${after.id}::uuid)`
+    : undefined;
+
+// rows were read with limit size + 1, so one over means there's another page
+export function pageOf<R>(rows: R[], size: number, key: (r: R) => [string, string]) {
+  const page = rows.slice(0, size);
+  const last = page.at(-1);
+  return { page, nextCursor: rows.length > size && last ? encodeCursor(...key(last)) : null };
+}

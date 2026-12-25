@@ -6,6 +6,7 @@ import {
   clubHomeRoute,
   clubPreferencesRoute,
   clubVehicleCreateRoute,
+  clubVehicleJobsRoute,
   clubVehicleRoute,
   clubVehiclesRoute,
 } from "@wg/contract";
@@ -16,12 +17,13 @@ import { savePreferences } from "../auth/preferences.js";
 import { memberBranches } from "../branches/lookups.js";
 import type { Config } from "../config.js";
 import { customer } from "../db/schema/index.js";
+import { badCursor, decodeCursor, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
 import { addVehicle } from "./add-vehicle.js";
 import { checkInQr } from "./check-in-qr.js";
 import { unreadClaim } from "./claim.js";
 import { memberCustomerId } from "./member.js";
-import { listGarage, vehicleDetail } from "./garage.js";
+import { listGarage, vehicleDetail, vehicleJobsPage } from "./garage.js";
 import { nextVisit } from "./next-visit.js";
 import { pointsSummary } from "./points.js";
 
@@ -68,6 +70,14 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
   app.openapi(clubVehicleRoute, async (c) => {
     const found = await vehicleDetail(db, memberCustomerId(c), c.req.valid("param").vehicleId, await clock.now());
     return found ? c.json(found, 200) : problem(c, 404, "not-found");
+  });
+
+  app.openapi(clubVehicleJobsRoute, async (c) => {
+    const { cursor } = c.req.valid("query");
+    const after = cursor === undefined ? undefined : decodeCursor(cursor, UUID);
+    if (cursor !== undefined && !after) return badCursor(c);
+    const page = await vehicleJobsPage(db, memberCustomerId(c), c.req.valid("param").vehicleId, after);
+    return page ? c.json(page, 200) : problem(c, 404, "not-found");
   });
 
   app.openapi(clubBranchesRoute, async (c) => c.json({ branches: await memberBranches(db) }, 200));

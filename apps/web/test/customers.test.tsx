@@ -8,10 +8,12 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import {
   BOOKING_HERE,
   JOB_HERE,
+  JOB_OLD,
   NURUL,
   RAJESH,
   ROSNAH,
   ROSNAH_KEPT,
+  VOUCHER_OLD,
   profileBody,
   myt,
   searchItem,
@@ -186,7 +188,7 @@ describe("Customer profile", () => {
     expect(there!.textContent).toContain("Kota Damansara · Tue, 15 Dec 2026, 14:00");
   });
 
-  it("shows the Points with every Points Lot and movement, the Tier with its history, and the Vouchers", async () => {
+  it("shows the Points with the open Points Lots and movements, the Tier with its history, and the Vouchers", async () => {
     profile({
       points: { ...profileBody().points, pending: 120, onHold: 200, debt: 0 },
       tier: { ...profileBody().tier, tier: "black", heldUntil: myt("2027-03-01", "00:00") },
@@ -200,9 +202,9 @@ describe("Customer profile", () => {
         .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
     );
     expect(facts).toEqual({ Balance: "1,240", Pending: "120", "On hold": "200", "Points Debt": "0" });
-    expect(items(within(points).getByRole("list", { name: "Points Lots" }))).toEqual([
+    expect(items(within(points).getByRole("list", { name: "Open Points Lots" }))).toEqual([
       "Job · WG Detailing400 of 400 leftAvailableQualifyingEarned Fri, 20 Dec 2024 · expires Sun, 20 Dec 2026",
-      "Goodwill · WG Detailing0 of 100 leftClosedNot QualifyingEarned Sun, 5 Jan 2025 · expires Tue, 5 Jan 2027",
+      "Goodwill · WG Detailing100 of 100 leftFrozenNot QualifyingEarned Sun, 5 Jan 2025 · expires Tue, 5 Jan 2027",
     ]);
     expect(items(within(points).getByRole("list", { name: "Movements" }))).toEqual([
       "Job · WG Detailing+660Tue, 9 Jun 2026, 16:30 · Balance after: 1,240",
@@ -220,6 +222,38 @@ describe("Customer profile", () => {
       "RM20 off a washActiveWG Detailing · until Mon, 1 Mar 2027",
       "Welcome Ceramic Coating VoucherUsedWG Detailing · until Sat, 1 Aug 2026",
     ]);
+  });
+
+  it("shows the latest Jobs and past Vouchers, fetching older ones only when asked", async () => {
+    const body = profileBody();
+    profile({ jobsNextCursor: "jobs-2", pastVouchersNextCursor: "vouchers-2" });
+    const olderJob = { ...body.jobs[0]!, id: JOB_OLD, code: "JOLD0001" };
+    const olderVoucher = {
+      ...body.vouchers[1]!,
+      id: VOUCHER_OLD,
+      status: "expired",
+      expiresAt: myt("2025-02-01", "12:00"),
+    };
+    backend.on("GET /api/admin/customers/{id}/jobs", { status: 200, body: { jobs: [olderJob], nextCursor: null } });
+    backend.on("GET /api/admin/customers/{id}/vouchers/past", {
+      status: 200,
+      body: { vouchers: [olderVoucher], nextCursor: null },
+    });
+    await openProfile();
+
+    const jobs = region("Jobs");
+    expect(within(jobs).getByText("Showing the latest 2")).toBeTruthy();
+    fireEvent.click(within(jobs).getByRole("button", { name: "Show older Jobs" }));
+    expect(await within(jobs).findByText("Job JOLD0001")).toBeTruthy();
+    expect(backend.callsTo("GET /api/admin/customers/{id}/jobs")[0]?.query.get("cursor")).toBe("jobs-2");
+    expect(within(jobs).queryByRole("button", { name: "Show older Jobs" })).toBeNull();
+
+    const vouchers = region("Vouchers");
+    expect(within(vouchers).getByText("Showing the latest 1")).toBeTruthy();
+    fireEvent.click(within(vouchers).getByRole("button", { name: "Show older Vouchers" }));
+    await within(vouchers).findByText(/Sat, 1 Feb 2025/);
+    expect(backend.callsTo("GET /api/admin/customers/{id}/vouchers/past")[0]?.query.get("cursor")).toBe("vouchers-2");
+    expect(within(vouchers).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("says a merged record was merged, linking to the record kept", async () => {
@@ -247,7 +281,7 @@ describe("Customer profile", () => {
       "No Vehicles yet.",
       "No upcoming Bookings.",
       "No Jobs yet.",
-      "No Points Lots yet.",
+      "No open Points Lots.",
       "No movements yet.",
       "No Tier changes yet.",
       "No Vouchers.",
@@ -278,7 +312,7 @@ describe("Customer profile", () => {
     profile();
     await openProfile(RAJESH, "zh-CN");
     expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp 011-0000 1004" })).toBeTruthy();
-    expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("工单");
+    expect(within(region("积分")).getByRole("list", { name: "未关闭的积分批次" }).textContent).toContain("工单");
     expect(within(region("工单")).getByText("只读")).toBeTruthy();
     expect(within(region("即将到来的预约")).getByRole("link", { name: "预约 BK7M2Q4N" })).toBeTruthy();
     expect(within(region("优惠券")).getByText("洗车减RM20")).toBeTruthy();
