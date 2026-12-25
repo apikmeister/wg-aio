@@ -3,19 +3,17 @@ import type { Db } from "./db/client.js";
 import { demoState } from "./db/schema/index.js";
 
 // now() is for business rules. realNow() is for sessions, OTPs, rate limits and audit real_at.
-export type Clock = { now(): Promise<Date>; realNow(): Date };
+// inside a transaction pass it as via: reading through the pool there can starve it
+export type Clock = { now(via?: Pick<Db, "select">): Promise<Date>; realNow(): Date };
 
 export function createClock(opts: { db: Db; demoMode: boolean; realNow?: () => Date }): Clock {
   const realNow = opts.realNow ?? (() => new Date());
   return {
     realNow,
-    async now() {
+    async now(via = opts.db) {
       const real = realNow();
       if (!opts.demoMode) return real;
-      const [row] = await opts.db
-        .select({ offset: demoState.clockOffsetMs })
-        .from(demoState)
-        .where(eq(demoState.id, 1));
+      const [row] = await via.select({ offset: demoState.clockOffsetMs }).from(demoState).where(eq(demoState.id, 1));
       return new Date(real.getTime() + (row?.offset ?? 0));
     },
   };

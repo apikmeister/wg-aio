@@ -32,13 +32,13 @@ type Saved = { id: string; purpose: Purpose; ownerId: string; byLoginId: string;
 
 // any one of the listed permissions will do, so a Customer and staff can share a photo
 type PhotoRules = Record<Action, Permission[]> & {
-  owner: (db: Db, ownerId: string) => Promise<{ target: Target; closed: boolean } | undefined>;
+  owner: (db: Pick<Db, "select">, ownerId: string) => Promise<{ target: Target; closed: boolean } | undefined>;
   saved?: (tx: Pick<Db, "insert">, photo: Saved) => Promise<unknown>;
   // public pages that show the photo, refreshed once it's recorded
   refreshes?: DataSet[];
 };
 
-async function jobOwner(db: Db, ownerId: string) {
+async function jobOwner(db: Pick<Db, "select">, ownerId: string) {
   const [owner] = await db
     .select({
       step: job.step,
@@ -51,7 +51,7 @@ async function jobOwner(db: Db, ownerId: string) {
   return owner && { target: jobTarget(owner), closed: false };
 }
 
-async function requestOwner(db: Db, ownerId: string) {
+async function requestOwner(db: Pick<Db, "select">, ownerId: string) {
   const [request] = await db
     .select({
       branchId: quotationRequest.branchId,
@@ -66,7 +66,7 @@ async function requestOwner(db: Db, ownerId: string) {
 }
 
 // the showroom has no Branch
-async function listingOwner(db: Db, ownerId: string) {
+async function listingOwner(db: Pick<Db, "select">, ownerId: string) {
   const [row] = await db.select({ id: listing.id }).from(listing).where(eq(listing.id, ownerId));
   return row && { target: {}, closed: false };
 }
@@ -91,7 +91,13 @@ const PHOTO_RULES: Partial<Record<Purpose, PhotoRules>> = {
 const issued = (uploadId: string) => and(eq(upload.id, uploadId), eq(upload.status, "issued"));
 
 // a record that isn't there is refused just like someone else's
-async function photoAccess(db: Db, actor: Actor | null, purpose: Purpose, ownerId: string, action: Action) {
+async function photoAccess(
+  db: Pick<Db, "select">,
+  actor: Actor | null,
+  purpose: Purpose,
+  ownerId: string,
+  action: Action,
+) {
   const rules = PHOTO_RULES[purpose];
   if (!actor || !rules) return "refused";
   const owner = await rules.owner(db, ownerId);
@@ -144,7 +150,7 @@ function uploadHandlers(deps: Deps) {
         // skipping a locked row means a parallel complete already has it
         const [pending] = await tx.select().from(upload).where(issued(uploadId)).for("update", { skipLocked: true });
         if (!pending) return problem(c, 404, "not-found");
-        const access = await photoAccess(db, actor, pending.purpose, pending.ownerId, "add");
+        const access = await photoAccess(tx, actor, pending.purpose, pending.ownerId, "add");
         if (access === "refused") return problem(c, 403, "forbidden");
         if (access === "closed") return problem(c, 409, "request-closed");
         const object = await storage.head(key);
@@ -178,7 +184,7 @@ function uploadHandlers(deps: Deps) {
           purpose: pending.purpose,
           ownerId: pending.ownerId,
           byLoginId: auth.login.id,
-          at: await clock.now(),
+          at: await clock.now(tx),
         });
         await tx.update(upload).set({ status: "clean" }).where(eq(upload.id, uploadId));
         await storage.remove(key);

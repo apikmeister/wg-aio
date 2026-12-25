@@ -4,7 +4,11 @@ import type { Db } from "../db/client.js";
 import { quotation, quotationRequest } from "../db/schema/index.js";
 
 // once the Deposit is in; an expiry that passed while the Customer was paying doesn't undo it
-export async function acceptQuotation(tx: Pick<Db, "update" | "insert">, quotationId: string, record: ActorAudit) {
+export async function acceptQuotation(
+  tx: Pick<Db, "update" | "insert" | "select">,
+  quotationId: string,
+  record: ActorAudit,
+) {
   const [accepted] = await tx
     .update(quotation)
     .set({ status: "accepted" })

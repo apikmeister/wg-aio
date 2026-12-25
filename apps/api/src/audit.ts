@@ -20,7 +20,7 @@ export type AuditEntry = Pick<
 
 // given a transaction, the entry commits or rolls back with it
 export type AuditWriter = {
-  write(entry: AuditEntry, ctx: { clientIp?: string | undefined }, via?: Pick<Db, "insert">): Promise<void>;
+  write(entry: AuditEntry, ctx: { clientIp?: string | undefined }, via?: Pick<Db, "insert" | "select">): Promise<void>;
 };
 
 export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string }): AuditWriter {
@@ -32,7 +32,7 @@ export function createAuditWriter(opts: { db: Db; clock: Clock; ipSalt: string }
         ...entry,
         ipHash: ctx.clientIp ? hashIp(ctx.clientIp) : null,
         realAt: opts.clock.realNow(),
-        demoAt: await opts.clock.now(),
+        demoAt: await opts.clock.now(via),
       });
     },
   };

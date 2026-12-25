@@ -11,13 +11,13 @@ export const linkChannel = (email: string | null | undefined): LinkChannel => (e
 
 // given a transaction, the message commits or rolls back with it
 // send gives back when it went, on the Demo Clock
-export type Outbox = { send(message: OutgoingMessage, via?: Pick<Db, "insert">): Promise<Date> };
+export type Outbox = { send(message: OutgoingMessage, via?: Pick<Db, "insert" | "select">): Promise<Date> };
 
 // nothing is really sent yet: every message lands in the Dev Inbox
 export function createOutbox(opts: { db: Db; clock: Clock }): Outbox {
   return {
     async send(message, via = opts.db) {
-      const sentAt = await opts.clock.now();
+      const sentAt = await opts.clock.now(via);
       await via.insert(devInboxMessage).values({ ...message, sentAt });
       return sentAt;
     },

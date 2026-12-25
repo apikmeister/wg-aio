@@ -79,7 +79,7 @@ export function createStaffService(deps: {
   async function updateIfUnchanged(
     target: LoginRow,
     set: Partial<LoginRow>,
-    alongside?: (tx: Pick<Db, "update" | "insert">) => Promise<unknown>,
+    alongside?: (tx: Pick<Db, "update" | "insert" | "select">) => Promise<unknown>,
   ) {
     return db.transaction(async (tx) => {
       const rows = await tx

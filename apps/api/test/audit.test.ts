@@ -1,6 +1,9 @@
+import { Pool } from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createAuditWriter } from "../src/audit.js";
 import { createClock } from "../src/clock.js";
+import { createDb } from "../src/db/client.js";
+import { createOutbox } from "../src/messages/outbox.js";
 import { useDb } from "./db.js";
 
 const pg = useDb();
@@ -50,5 +53,36 @@ describe("the audit writer", () => {
     await expect(pg.appPool.query("DELETE FROM audit_log")).rejects.toThrow(/permission denied/);
     await expect(pg.appPool.query("TRUNCATE audit_log")).rejects.toThrow(/permission denied/);
     expect(await rowsFor("points.adjust")).toHaveLength(1);
+  });
+
+  // each transaction holds a connection; reading the Demo Clock through the pool used to need a second one
+  it("doesn't run the pool dry when more audited transactions than connections run at once", async () => {
+    const pool = new Pool({
+      connectionString: pg.appPool.options.connectionString,
+      max: 3,
+      connectionTimeoutMillis: 3000,
+    });
+    try {
+      const db = createDb(pool);
+      const clock = createClock({ db, demoMode: true, realNow });
+      const audit = createAuditWriter({ db, clock, ipSalt: "test-salt-test-salt-test-salt-te" });
+      const outbox = createOutbox({ db, clock });
+      await Promise.all(
+        Array.from({ length: 12 }, (_, i) =>
+          db.transaction(async (tx) => {
+            await audit.write({ action: "pool.busy", reason: `${i}` }, {}, tx);
+            await outbox.send(
+              { channel: "email", toAddress: `p${i}@example.test`, language: "en", event: "pool.busy", body: "Hi" },
+              tx,
+            );
+          }),
+        ),
+      );
+      const rows = await rowsFor("pool.busy");
+      expect(rows).toHaveLength(12);
+      expect(rows[0].demo_at).toEqual(new Date("2027-03-01T01:00:00Z"));
+    } finally {
+      await pool.end();
+    }
   });
 });

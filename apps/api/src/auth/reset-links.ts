@@ -10,7 +10,7 @@ import { newToken, sha256 } from "./tokens.js";
 const RESET_TTL_MS = HOUR;
 
 export async function sendResetLink(
-  deps: { db: Pick<Db, "insert">; outbox: Outbox },
+  deps: { db: Pick<Db, "insert" | "select">; outbox: Outbox },
   row: LoginRow,
   to: { channel: LinkChannel; site: SessionSite; origin: string },
   now: Date,

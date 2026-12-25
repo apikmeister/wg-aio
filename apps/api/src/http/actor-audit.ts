@@ -14,7 +14,7 @@ export function auditAs(
   ctx: { clientIp?: string | undefined } = {},
 ) {
   const by = { actorLoginId, branchId, customerId };
-  return (entry: Omit<AuditEntry, keyof typeof by>, via: Pick<Db, "insert">) =>
+  return (entry: Omit<AuditEntry, keyof typeof by>, via: Pick<Db, "insert" | "select">) =>
     audit.write({ ...by, ...entry }, ctx, via);
 }
 

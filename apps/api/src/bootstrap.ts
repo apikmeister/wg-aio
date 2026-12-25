@@ -36,7 +36,8 @@ export const dueJobs = (
 
 export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const config = loadConfig(env);
-  const pool = new Pool({ connectionString: config.databaseUrl });
+  // a request waiting this long for a connection fails instead of hanging
+  const pool = new Pool({ connectionString: config.databaseUrl, connectionTimeoutMillis: 10_000 });
   const db = createDb(pool);
   const clock = createClock({ db, demoMode: config.demoMode });
   const storage = createS3Storage(config.s3);
