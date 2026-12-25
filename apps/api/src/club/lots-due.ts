@@ -131,7 +131,7 @@ export const lastReminderDue = (expiresAt: Date, now: Date) =>
   ([30, 7] as const).findLast((d) => reminderAt(expiresAt, d) <= now);
 
 // one missed while the 7-day one is due isn't sent late
-function reminderDue(lot: typeof pointsLot.$inferSelect, now: Date) {
+function reminderDue(lot: Pick<typeof pointsLot.$inferSelect, "expiresAt" | "expiryRemindedDays">, now: Date) {
   const days = lastReminderDue(lot.expiresAt, now);
   if (!days || (lot.expiryRemindedDays !== null && lot.expiryRemindedDays <= days)) return undefined;
   return days;
@@ -146,7 +146,17 @@ export async function remindExpiring(inTx: InTx, db: Reader, outbox: Outbox, now
     lte(pointsLot.expiresAt, new Date(now.getTime() + 31 * DAY)),
     or(isNull(pointsLot.expiryRemindedDays), eq(pointsLot.expiryRemindedDays, 30)),
   );
-  for (const customerId of await customersWith(db, soon)) {
+  // most of these were reminded at 30 days and wait for the 7-day one, so only open a transaction when one is due
+  const candidates = await db
+    .select({
+      customerId: pointsLot.customerId,
+      expiresAt: pointsLot.expiresAt,
+      expiryRemindedDays: pointsLot.expiryRemindedDays,
+    })
+    .from(pointsLot)
+    .where(soon);
+  const due = new Set(candidates.filter((l) => reminderDue(l, now)).map((l) => l.customerId));
+  for (const customerId of due) {
     await inTx(async (tx) => {
       const lots = await tx
         .select()
