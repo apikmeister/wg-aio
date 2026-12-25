@@ -22,7 +22,11 @@ const contactOf = (row: typeof company.$inferSelect): Contact => ({
   phone: row.phone,
   address: row.address as Address | null,
   mapUrl: row.mapUrl,
+  finance: { rateBp: row.loanRateBp, downPct: row.loanDownPct, years: row.loanYears },
 });
+
+const sameFinance = (a: Contact["finance"], b: Contact["finance"]) =>
+  a.rateBp === b.rateBp && a.downPct === b.downPct && a.years === b.years;
 
 const isHttps = (link: string) => URL.canParse(link) && new URL(link).protocol === "https:";
 
@@ -33,7 +37,10 @@ const sameAddress = (a: Address | null, b: Address) =>
   Object.entries(b).every(([lang, text]) => a[lang as keyof Address] === text);
 
 const sameContact = (was: Contact, now: Contact & { address: Address }) =>
-  was.phone === now.phone && was.mapUrl === now.mapUrl && sameAddress(was.address, now.address);
+  was.phone === now.phone &&
+  was.mapUrl === now.mapUrl &&
+  sameAddress(was.address, now.address) &&
+  sameFinance(was.finance, now.finance);
 
 function checked(body: z.infer<typeof ShowroomContactBody>) {
   const errors: { path: string; message: string }[] = [];
@@ -46,7 +53,7 @@ function checked(body: z.infer<typeof ShowroomContactBody>) {
   const mapUrl = body.mapUrl?.trim() || null;
   if (mapUrl && !isHttps(mapUrl)) errors.push({ path: "mapUrl", message: "Not an https link" });
   if (errors.length || !phone) return { errors };
-  return { contact: { phone, address: address as Address, mapUrl } };
+  return { contact: { phone, address: address as Address, mapUrl, finance: body.finance } };
 }
 
 async function storedContact(db: Pick<Db, "select">) {
@@ -59,7 +66,10 @@ export function showroomContactRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const refused = mayReadArea(c, CONTACT);
     if (refused) return refused;
     const contact = await storedContact(deps.db);
-    return c.json(contact ?? { phone: null, address: null, mapUrl: null }, 200);
+    return c.json(
+      contact ?? { phone: null, address: null, mapUrl: null, finance: { rateBp: 300, downPct: 10, years: 9 } },
+      200,
+    );
   });
 
   app.openapi(putShowroomContactSettingRoute, async (c) => {
@@ -76,7 +86,15 @@ export function showroomContactRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       if (sameContact(was, contact)) return { saved: contact, changed: null };
       await tx
         .update(company)
-        .set({ ...contact, updatedAt: sql`now()` })
+        .set({
+          phone: contact.phone,
+          address: contact.address,
+          mapUrl: contact.mapUrl,
+          loanRateBp: contact.finance.rateBp,
+          loanDownPct: contact.finance.downPct,
+          loanYears: contact.finance.years,
+          updatedAt: sql`now()`,
+        })
         .where(SELLER);
       return { saved: contact, changed: { before: was, after: contact } };
     });

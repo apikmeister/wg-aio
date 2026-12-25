@@ -113,7 +113,7 @@ type PublicListing = {
   body: string;
   colour: string | null;
   transmission: string;
-  photo: { id: string; url: string } | null;
+  photos: { id: string; url: string }[];
   showroom: { name: string; phone: string; address: { en: string }; mapUrl: string | null } | null;
 };
 
@@ -159,8 +159,8 @@ describe("GET /api/public/listings", () => {
         vehicle: { make: "Honda", model: "City 1.5 V", year: 2023, colour: "Ignite Red", sizeClass: "S" },
         priceSen: 8_880_000,
         description: { en: "2023 Honda City 1.5 V, one owner." },
-        body: "Sedan",
-        transmission: "CVT",
+        body: "sedan",
+        transmission: "automatic",
         mileageKm: 12_000,
       },
     });
@@ -178,12 +178,18 @@ describe("GET /api/public/listings", () => {
       id: expect.any(String),
       status: "reserved",
       title: "2020 Mercedes-Benz GLC 300 4MATIC",
+      make: "Mercedes-Benz",
+      model: "GLC 300 4MATIC",
+      year: 2020,
       priceSen: 22_800_000,
       mileageKm: 52_000,
-      body: "SUV",
+      body: "suv",
       colour: "Polar White",
-      transmission: "Automatic",
-      photo: null,
+      transmission: "automatic",
+      description: expect.objectContaining({ en: expect.stringContaining("GLC 300") }),
+      specs: expect.objectContaining({ condition: "used", engineCc: 1991, drive: "awd", owners: 2 }),
+      photos: [],
+      finance: { rateBp: 300, downPct: 10, years: 9 },
       showroom: SHOWROOM,
     });
 
@@ -210,8 +216,8 @@ describe("GET /api/public/listings", () => {
         vehicleId: car!.id,
         priceSen: 5_280_000,
         description: { en: "2022 Perodua Myvi 1.5 AV." },
-        body: "Hatchback",
-        transmission: "Automatic",
+        body: "hatchback",
+        transmission: "automatic",
         mileageKm: 30_000,
         status: "available",
         published: false,
@@ -248,7 +254,7 @@ describe("public data", () => {
       height: 1067,
       uploadedByLoginId: staffId("marcus"),
     });
-    photoPath = (await read<PublicListing>(`/api/public/listings/${first!.id}`)).photo!.url;
+    photoPath = (await read<PublicListing>(`/api/public/listings/${first!.id}`)).photos[0]!.url;
   });
 
   const paths = async () => [

@@ -57,6 +57,12 @@ export const referralChannel = pgEnum("referral_channel", v.REFERRAL_CHANNELS);
 export const referralStatus = pgEnum("referral_status", v.REFERRAL_STATUSES);
 
 export const listingStatus = pgEnum("listing_status", v.LISTING_STATUSES);
+export const carCondition = pgEnum("car_condition", v.CAR_CONDITIONS);
+export const carBody = pgEnum("car_body", v.CAR_BODIES);
+export const gearbox = pgEnum("gearbox", v.GEARBOXES);
+export const fuel = pgEnum("fuel", v.FUELS);
+export const drive = pgEnum("drive", v.DRIVES);
+export const serviceHistory = pgEnum("service_history", v.SERVICE_HISTORIES);
 export const enquiryStatus = pgEnum("enquiry_status", v.ENQUIRY_STATUSES);
 export const carSaleStatus = pgEnum("car_sale_status", v.CAR_SALE_STATUSES);
 

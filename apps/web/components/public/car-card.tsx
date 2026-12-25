@@ -4,18 +4,20 @@ import { coverLink } from "@/components/club/parts";
 import { CarIcon, DropIcon, GaugeIcon, GearboxIcon } from "@/components/public/icons";
 import { CarPhoto, StatusDot } from "@/components/public/listing";
 import { PhotoSlot } from "@/components/public/photo-slot";
+import { monthlySen } from "@/lib/car-finance";
 import { formatCount, formatPrice } from "@/lib/format";
 import { listingHref } from "@/lib/public-site";
 import type { PublicListing } from "@/lib/public-site";
 
 export function CarCard({ car }: { car: PublicListing }) {
   const t = useTranslations("public.showroom");
+  const tCar = useTranslations("car");
   const locale = useLocale();
   const specs = [
-    { Icon: GaugeIcon, text: t("km", { km: formatCount(car.mileageKm, locale) }) },
-    { Icon: CarIcon, text: car.body },
-    { Icon: GearboxIcon, text: car.transmission },
-    { Icon: DropIcon, text: car.colour },
+    { Icon: GaugeIcon, text: tCar("km", { km: formatCount(car.mileageKm, locale) }) },
+    { Icon: CarIcon, text: tCar(`bodies.${car.body}`) },
+    { Icon: GearboxIcon, text: tCar(`gearboxes.${car.transmission}`) },
+    { Icon: DropIcon, text: car.specs.fuel ? tCar(`fuels.${car.specs.fuel}`) : car.colour },
   ];
   return (
     <article className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-border transition-colors hover:bg-surface-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus">
@@ -30,10 +32,15 @@ export function CarCard({ car }: { car: PublicListing }) {
               {car.title}
             </Link>
           </h3>
-          <span
-            className={`shrink-0 pt-0.5 text-sm font-semibold tabular-nums ${car.status === "sold" ? "text-muted" : ""}`}
-          >
-            {formatPrice(car.priceSen, locale)}
+          <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-right">
+            <span className={`text-sm font-semibold tabular-nums ${car.status === "sold" ? "text-muted" : ""}`}>
+              {formatPrice(car.priceSen, locale)}
+            </span>
+            {car.status !== "sold" && (
+              <span className="text-xs text-muted tabular-nums">
+                {t("monthlyShort", { amount: formatPrice(monthlySen(car.priceSen, car.finance), locale) })}
+              </span>
+            )}
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">

@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { SiteHeader } from "@/components/public/site-header";
-import { handoffHref } from "@/lib/public-site";
+import { CARS_HREF, handoffHref } from "@/lib/public-site";
 
 const OpenHandoff = createContext<(() => void) | null>(null);
 
@@ -19,10 +20,12 @@ export function useOpenHandoff() {
 export function PublicPagesShell({ clubOrigin, children }: { clubOrigin: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const openHandoff = () => setOpen(true);
+  // the list of cars needs the width for a grid
+  const wide = usePathname() === CARS_HREF;
   return (
     <OpenHandoff.Provider value={openHandoff}>
       <SiteHeader onClub={openHandoff} />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 md:px-6">{children}</main>
+      <main className={`mx-auto w-full flex-1 px-4 py-10 md:px-6 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
       <HandoffDialog
         isOpen={open}
         onClose={() => setOpen(false)}

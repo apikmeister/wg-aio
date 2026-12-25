@@ -167,6 +167,58 @@ export const REFERRAL_OUTCOMES = [
 export const NOTIFICATION_TARGETS = ["booking", "job", "voucher", "vehicle", "points", "tier"] as const;
 
 export const LISTING_STATUSES = ["draft", "available", "reserved", "sold"] as const;
+export const CAR_CONDITIONS = ["used", "recond", "new"] as const;
+export const CAR_BODIES = [
+  "sedan",
+  "hatchback",
+  "suv",
+  "mpv",
+  "coupe",
+  "convertible",
+  "wagon",
+  "pickup",
+  "van",
+] as const;
+export const GEARBOXES = ["automatic", "manual"] as const;
+export const FUELS = ["petrol", "diesel", "hybrid", "plug_in_hybrid", "electric"] as const;
+export const DRIVES = ["fwd", "rwd", "awd"] as const;
+export const SERVICE_HISTORIES = ["full_dealer", "full", "partial", "none"] as const;
+// ticked in the listing form, named in each language on the site
+export const CAR_FEATURES = [
+  "reverse_camera",
+  "camera_360",
+  "parking_sensors",
+  "keyless_entry",
+  "push_start",
+  "cruise_control",
+  "adaptive_cruise",
+  "lane_assist",
+  "blind_spot",
+  "auto_braking",
+  "apple_carplay",
+  "android_auto",
+  "navigation",
+  "premium_audio",
+  "head_up_display",
+  "digital_cluster",
+  "wireless_charging",
+  "leather_seats",
+  "power_seats",
+  "heated_seats",
+  "ventilated_seats",
+  "memory_seats",
+  "dual_zone_ac",
+  "rear_ac",
+  "sunroof",
+  "power_tailgate",
+  "led_headlights",
+  "auto_headlights",
+  "rain_sensor",
+  "ambient_lighting",
+  "alloy_wheels",
+  "tyre_pressure",
+] as const;
+export type CarFeature = (typeof CAR_FEATURES)[number];
 export const ENQUIRY_STATUSES = ["open", "closed"] as const;
 export const CAR_SALE_STATUSES = ["completed", "partly_refunded", "refunded"] as const;
 

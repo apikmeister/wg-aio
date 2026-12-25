@@ -134,6 +134,13 @@
       "when": 1798166818178,
       "tag": "0018_theme_follows_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798177531101,
+      "tag": "0019_car_specs",
+      "breakpoints": true
     }
   ]
 }

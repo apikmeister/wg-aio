@@ -20,7 +20,8 @@ import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
 import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
-import { carTitle, onPublicSite, showroomContact } from "../showroom/lookups.js";
+import { carTitle, onPublicSite, showroomContact, showroomFinance } from "../showroom/lookups.js";
+import { specsOf } from "../showroom/specs.js";
 import { hhmm, mytDay } from "../time.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 
@@ -54,7 +55,7 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
   // no Stock or vehicle ids on the public site
   async function publicListings(where?: SQL) {
-    const contact = await showroomContact(db);
+    const [contact, finance] = await Promise.all([showroomContact(db), showroomFinance(db)]);
     const rows = await db
       .select({ listing, vehicle })
       .from(listing)
@@ -69,21 +70,26 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           .where(and(eq(photo.purpose, "listing"), inArray(photo.ownerId, ids)))
           .orderBy(asc(photo.id))
       : [];
-    return rows.map(({ listing: l, vehicle: v }) => {
-      const first = photos.find((p) => p.ownerId === l.id);
-      return {
-        id: l.id,
-        status: l.status as z.infer<typeof PublicListingStatus>,
-        title: carTitle(v),
-        priceSen: l.priceSen,
-        mileageKm: l.mileageKm,
-        body: l.body,
-        colour: v.colour,
-        transmission: l.transmission,
-        photo: first ? { id: first.id, url: `/api/public/listings/${l.id}/photos/${first.id}` } : null,
-        showroom: contact,
-      };
-    });
+    return rows.map(({ listing: l, vehicle: v }) => ({
+      id: l.id,
+      status: l.status as z.infer<typeof PublicListingStatus>,
+      title: [carTitle(v), l.variant].filter(Boolean).join(" "),
+      make: v.make,
+      model: v.model,
+      year: v.year,
+      priceSen: l.priceSen,
+      mileageKm: l.mileageKm,
+      body: l.body,
+      colour: v.colour,
+      transmission: l.transmission,
+      description: l.description as z.infer<typeof Translated>,
+      specs: specsOf(l),
+      photos: photos
+        .filter((p) => p.ownerId === l.id)
+        .map((p) => ({ id: p.id, url: `/api/public/listings/${l.id}/photos/${p.id}` })),
+      finance,
+      showroom: contact,
+    }));
   }
 
   app.openapi(publicListingsRoute, async (c) => c.json({ listings: await publicListings() }, 200));

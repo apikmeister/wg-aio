@@ -152,29 +152,100 @@ export const SHOWROOM = {
   mapUrl: null,
 };
 
-const car = (n: string, status: string, title: string, priceSen: number, over: Record<string, unknown> = {}) => ({
-  id: n,
-  status,
-  title,
-  priceSen,
-  mileageKm: 38000,
-  body: "Sedan",
-  colour: "Obsidian Black",
-  transmission: "Automatic",
-  photo: null,
-  showroom: SHOWROOM,
-  ...over,
-});
+export const NO_SPECS = {
+  variant: null,
+  condition: "used",
+  registeredYear: null,
+  engineCc: null,
+  powerHp: null,
+  fuel: null,
+  gears: null,
+  drive: null,
+  seats: null,
+  doors: null,
+  owners: null,
+  serviceHistory: null,
+  warrantyUntil: null,
+  importCountry: null,
+  auctionGrade: null,
+  features: [],
+  featuresOther: null,
+};
+
+export const FINANCE = { rateBp: 300, downPct: 10, years: 9 };
+
+const car = (n: string, status: string, title: string, priceSen: number, over: Record<string, unknown> = {}) => {
+  const [year, make, ...model] = title.split(" ");
+  return {
+    id: n,
+    status,
+    title,
+    make,
+    model: model.join(" "),
+    year: Number(year),
+    priceSen,
+    mileageKm: 38000,
+    body: "sedan",
+    colour: "Obsidian Black",
+    transmission: "automatic",
+    description: { en: `${title}, one owner.`, ms: `${title}, seorang pemilik.` },
+    specs: NO_SPECS,
+    photos: [],
+    finance: FINANCE,
+    showroom: SHOWROOM,
+    ...over,
+  };
+};
+
+const photo = (listing: string, n: number) => ({ id: id(n), url: `/api/public/listings/${listing}/photos/${id(n)}` });
+
+// a recond import with everything filled in
+export const MACAN_SPECS = {
+  ...NO_SPECS,
+  variant: "T",
+  condition: "recond",
+  registeredYear: 2024,
+  engineCc: 1984,
+  powerHp: 265,
+  fuel: "petrol",
+  gears: 7,
+  drive: "awd",
+  seats: 5,
+  doors: 5,
+  owners: 0,
+  serviceHistory: "full_dealer",
+  warrantyUntil: "2027-12-31",
+  importCountry: "JP",
+  auctionGrade: "4.5",
+  features: [
+    "reverse_camera",
+    "parking_sensors",
+    "keyless_entry",
+    "push_start",
+    "cruise_control",
+    "apple_carplay",
+    "android_auto",
+    "leather_seats",
+    "sunroof",
+    "power_tailgate",
+  ],
+  featuresOther: { en: "Sport Chrono package", ms: "Pakej Sport Chrono" },
+};
 
 export const LISTINGS_BODY = {
   listings: [
     car(LISTING.civic, "available", "2022 Honda Civic 1.5 RS", 11800000, { mileageKm: 41000, colour: "Ignite Red" }),
-    car(LISTING.hrv, "available", "2023 Honda HR-V 1.5 V", 12800000, { body: "SUV" }),
+    car(LISTING.hrv, "available", "2023 Honda HR-V 1.5 V", 12800000, { body: "suv" }),
     car(LISTING.c200, "available", "2021 Mercedes-Benz C200 Avantgarde", 16880000, {
-      photo: { id: id(8101), url: `/api/public/listings/${LISTING.c200}/photos/${id(8101)}` },
+      photos: [photo(LISTING.c200, 8101)],
     }),
-    car(LISTING.macan, "available", "2023 Porsche Macan T", 42000000, { body: "SUV", transmission: "PDK" }),
-    car(LISTING.alphard, "sold", "2021 Toyota Alphard 2.5 SC", 26800000, { body: "MPV" }),
+    car(LISTING.macan, "available", "2023 Porsche Macan T", 42000000, {
+      body: "suv",
+      mileageKm: 12000,
+      specs: MACAN_SPECS,
+      photos: [photo(LISTING.macan, 8102), photo(LISTING.macan, 8103), photo(LISTING.macan, 8104)],
+    }),
+    car(LISTING.alphard, "sold", "2021 Toyota Alphard 2.5 SC", 26800000, { body: "mpv" }),
   ],
 };
 

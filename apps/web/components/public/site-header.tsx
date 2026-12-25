@@ -9,6 +9,7 @@ import { CloseIcon, MenuIcon } from "@/components/public/icons";
 import { SectionLinks } from "@/components/public/section-links";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
+import { CARS_HREF } from "@/lib/public-site";
 
 // every public page's header, the home page's too
 export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?: boolean }) {
@@ -27,7 +28,7 @@ export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?
   return (
     <header className="wg-site-header sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-6">
-        <a href="/" className="inline-flex min-w-0 items-center pointer-coarse:min-h-11">
+        <a href={cars ? CARS_HREF : "/"} className="inline-flex min-w-0 items-center pointer-coarse:min-h-11">
           <Wordmark
             name={tApp(cars ? "automotives" : "root")}
             marks={[cars ? "wheelersgate" : "detailing"]}

@@ -1,7 +1,18 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, smallint, text, uuid } from "drizzle-orm/pg-core";
 import { e164, id, notNegative, spendSteps, timestamps, tstz } from "./columns.js";
-import { carSaleStatus, enquiryStatus, listingStatus } from "./enums.js";
+import type { CarFeature } from "@wg/contract";
+import {
+  carBody,
+  carCondition,
+  carSaleStatus,
+  drive,
+  enquiryStatus,
+  fuel,
+  gearbox,
+  listingStatus,
+  serviceHistory,
+} from "./enums.js";
 import { customer } from "./people.js";
 import { vehicle } from "./vehicles.js";
 
@@ -15,14 +26,44 @@ export const listing = pgTable(
       .references(() => vehicle.id),
     priceSen: integer().notNull(),
     description: jsonb().notNull(),
-    body: text().notNull(),
-    transmission: text().notNull(),
+    body: carBody().notNull(),
+    transmission: gearbox().notNull(),
     mileageKm: integer().notNull(),
+    variant: text(),
+    condition: carCondition().notNull().default("used"),
+    registeredYear: smallint(),
+    engineCc: integer(),
+    powerHp: smallint(),
+    fuel: fuel(),
+    gears: smallint(),
+    drive: drive(),
+    seats: smallint(),
+    doors: smallint(),
+    owners: smallint(),
+    serviceHistory: serviceHistory(),
+    warrantyUntil: date({ mode: "string" }),
+    importCountry: text(),
+    auctionGrade: text(),
+    features: text()
+      .array()
+      .$type<CarFeature[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    featuresOther: jsonb(),
     status: listingStatus().notNull(),
     published: boolean().notNull(),
     ...timestamps,
   },
-  (t) => [index().on(t.status), notNegative("listing_price", t.priceSen), notNegative("listing_mileage", t.mileageKm)],
+  (t) => [
+    index().on(t.status),
+    notNegative("listing_price", t.priceSen),
+    notNegative("listing_mileage", t.mileageKm),
+    // where a car came from and its auction grade only mean something for a recond import
+    check(
+      "listing_recond_only",
+      sql`${t.condition} = 'recond' OR (${t.importCountry} IS NULL AND ${t.auctionGrade} IS NULL)`,
+    ),
+  ],
 );
 
 export const enquiry = pgTable(

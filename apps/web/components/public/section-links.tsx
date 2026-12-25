@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { HOME_SECTIONS } from "@/lib/public-site";
+import { HOME_SECTIONS, sectionHref } from "@/lib/public-site";
 
 export function SectionLinks({
   page = "",
@@ -21,8 +21,8 @@ export function SectionLinks({
   const t = useTranslations("public.nav");
   return (
     <>
-      {HOME_SECTIONS.map(([hash, key]) => (
-        <a key={hash} href={`${page}${hash}`} onClick={onSection} className={className}>
+      {HOME_SECTIONS.map(([target, key]) => (
+        <a key={target} href={sectionHref(target, page)} onClick={onSection} className={className}>
           {t(key)}
           {icon}
         </a>

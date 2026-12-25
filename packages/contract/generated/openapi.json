@@ -2000,13 +2000,31 @@
             "$ref": "#/components/schemas/Translated"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "sedan",
+              "hatchback",
+              "suv",
+              "mpv",
+              "coupe",
+              "convertible",
+              "wagon",
+              "pickup",
+              "van"
+            ]
           },
           "transmission": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
           },
           "mileageKm": {
             "type": "integer"
+          },
+          "specs": {
+            "$ref": "#/components/schemas/CarSpecs"
           },
           "vehicle": {
             "type": "object",
@@ -2095,8 +2113,202 @@
           "body",
           "transmission",
           "mileageKm",
+          "specs",
           "vehicle",
           "photos"
+        ],
+        "additionalProperties": false
+      },
+      "CarSpecs": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "used",
+              "recond",
+              "new"
+            ]
+          },
+          "registeredYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "engineCc": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "powerHp": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fuel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "petrol",
+              "diesel",
+              "hybrid",
+              "plug_in_hybrid",
+              "electric",
+              null
+            ]
+          },
+          "gears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "drive": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "fwd",
+              "rwd",
+              "awd",
+              null
+            ]
+          },
+          "seats": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "doors": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "owners": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Owners before Wheelersgate, 0 for none"
+          },
+          "serviceHistory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "full_dealer",
+              "full",
+              "partial",
+              "none",
+              null
+            ]
+          },
+          "warrantyUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "importCountry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Recond only: where it came from, as a two-letter country code"
+          },
+          "auctionGrade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Recond only: the grade at auction, like 4.5"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "reverse_camera",
+                "camera_360",
+                "parking_sensors",
+                "keyless_entry",
+                "push_start",
+                "cruise_control",
+                "adaptive_cruise",
+                "lane_assist",
+                "blind_spot",
+                "auto_braking",
+                "apple_carplay",
+                "android_auto",
+                "navigation",
+                "premium_audio",
+                "head_up_display",
+                "digital_cluster",
+                "wireless_charging",
+                "leather_seats",
+                "power_seats",
+                "heated_seats",
+                "ventilated_seats",
+                "memory_seats",
+                "dual_zone_ac",
+                "rear_ac",
+                "sunroof",
+                "power_tailgate",
+                "led_headlights",
+                "auto_headlights",
+                "rain_sensor",
+                "ambient_lighting",
+                "alloy_wheels",
+                "tyre_pressure"
+              ]
+            }
+          },
+          "featuresOther": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Translated"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Anything not in the features list"
+          }
+        },
+        "required": [
+          "variant",
+          "condition",
+          "registeredYear",
+          "engineCc",
+          "powerHp",
+          "fuel",
+          "gears",
+          "drive",
+          "seats",
+          "doors",
+          "owners",
+          "serviceHistory",
+          "warrantyUntil",
+          "importCountry",
+          "auctionGrade",
+          "features",
+          "featuresOther"
         ],
         "additionalProperties": false
       },
@@ -10608,18 +10820,236 @@
           },
           "body": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "enum": [
+              "sedan",
+              "hatchback",
+              "suv",
+              "mpv",
+              "coupe",
+              "convertible",
+              "wagon",
+              "pickup",
+              "van"
+            ]
           },
           "transmission": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "enum": [
+              "automatic",
+              "manual"
+            ]
           },
           "mileageKm": {
             "type": "integer",
             "minimum": 0,
             "maximum": 2000000
+          },
+          "specs": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "used",
+                  "recond",
+                  "new"
+                ]
+              },
+              "registeredYear": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1950,
+                "maximum": 2100
+              },
+              "engineCc": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 50,
+                "maximum": 10000
+              },
+              "powerHp": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 2000
+              },
+              "fuel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "petrol",
+                  "diesel",
+                  "hybrid",
+                  "plug_in_hybrid",
+                  "electric",
+                  null
+                ]
+              },
+              "gears": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 12
+              },
+              "drive": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "fwd",
+                  "rwd",
+                  "awd",
+                  null
+                ]
+              },
+              "seats": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 60
+              },
+              "doors": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 6
+              },
+              "owners": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 20
+              },
+              "serviceHistory": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "full_dealer",
+                  "full",
+                  "partial",
+                  "none",
+                  null
+                ]
+              },
+              "warrantyUntil": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "importCountry": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z]{2}$"
+              },
+              "auctionGrade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 10
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "reverse_camera",
+                    "camera_360",
+                    "parking_sensors",
+                    "keyless_entry",
+                    "push_start",
+                    "cruise_control",
+                    "adaptive_cruise",
+                    "lane_assist",
+                    "blind_spot",
+                    "auto_braking",
+                    "apple_carplay",
+                    "android_auto",
+                    "navigation",
+                    "premium_audio",
+                    "head_up_display",
+                    "digital_cluster",
+                    "wireless_charging",
+                    "leather_seats",
+                    "power_seats",
+                    "heated_seats",
+                    "ventilated_seats",
+                    "memory_seats",
+                    "dual_zone_ac",
+                    "rear_ac",
+                    "sunroof",
+                    "power_tailgate",
+                    "led_headlights",
+                    "auto_headlights",
+                    "rain_sensor",
+                    "ambient_lighting",
+                    "alloy_wheels",
+                    "tyre_pressure"
+                  ]
+                }
+              },
+              "featuresOther": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "ms": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "zh-CN": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "description": "Left out, a Used car with nothing else given"
           },
           "status": {
             "type": "string",
@@ -10754,18 +11184,235 @@
           },
           "body": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "enum": [
+              "sedan",
+              "hatchback",
+              "suv",
+              "mpv",
+              "coupe",
+              "convertible",
+              "wagon",
+              "pickup",
+              "van"
+            ]
           },
           "transmission": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "enum": [
+              "automatic",
+              "manual"
+            ]
           },
           "mileageKm": {
             "type": "integer",
             "minimum": 0,
             "maximum": 2000000
+          },
+          "specs": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "used",
+                  "recond",
+                  "new"
+                ]
+              },
+              "registeredYear": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1950,
+                "maximum": 2100
+              },
+              "engineCc": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 50,
+                "maximum": 10000
+              },
+              "powerHp": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 2000
+              },
+              "fuel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "petrol",
+                  "diesel",
+                  "hybrid",
+                  "plug_in_hybrid",
+                  "electric",
+                  null
+                ]
+              },
+              "gears": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 12
+              },
+              "drive": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "fwd",
+                  "rwd",
+                  "awd",
+                  null
+                ]
+              },
+              "seats": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 60
+              },
+              "doors": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 6
+              },
+              "owners": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 20
+              },
+              "serviceHistory": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "full_dealer",
+                  "full",
+                  "partial",
+                  "none",
+                  null
+                ]
+              },
+              "warrantyUntil": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "importCountry": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z]{2}$"
+              },
+              "auctionGrade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 10
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "reverse_camera",
+                    "camera_360",
+                    "parking_sensors",
+                    "keyless_entry",
+                    "push_start",
+                    "cruise_control",
+                    "adaptive_cruise",
+                    "lane_assist",
+                    "blind_spot",
+                    "auto_braking",
+                    "apple_carplay",
+                    "android_auto",
+                    "navigation",
+                    "premium_audio",
+                    "head_up_display",
+                    "digital_cluster",
+                    "wireless_charging",
+                    "leather_seats",
+                    "power_seats",
+                    "heated_seats",
+                    "ventilated_seats",
+                    "memory_seats",
+                    "dual_zone_ac",
+                    "rear_ac",
+                    "sunroof",
+                    "power_tailgate",
+                    "led_headlights",
+                    "auto_headlights",
+                    "rain_sensor",
+                    "ambient_lighting",
+                    "alloy_wheels",
+                    "tyre_pressure"
+                  ]
+                }
+              },
+              "featuresOther": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "ms": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "zh-CN": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "en"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -12503,6 +13150,24 @@
           "title": {
             "type": "string"
           },
+          "make": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "priceSen": {
             "type": "integer"
           },
@@ -12510,7 +13175,18 @@
             "type": "integer"
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "sedan",
+              "hatchback",
+              "suv",
+              "mpv",
+              "coupe",
+              "convertible",
+              "wagon",
+              "pickup",
+              "van"
+            ]
           },
           "colour": {
             "type": [
@@ -12519,27 +13195,40 @@
             ]
           },
           "transmission": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
           },
-          "photo": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
+          "description": {
+            "$ref": "#/components/schemas/Translated"
+          },
+          "specs": {
+            "$ref": "#/components/schemas/CarSpecs"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "url": {
+                  "type": "string"
+                }
               },
-              "url": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "url"
-            ],
-            "additionalProperties": false
+              "required": [
+                "id",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "finance": {
+            "$ref": "#/components/schemas/CarFinance"
           },
           "showroom": {
             "type": [
@@ -12579,15 +13268,43 @@
           "id",
           "status",
           "title",
+          "make",
+          "model",
+          "year",
           "priceSen",
           "mileageKm",
           "body",
           "colour",
           "transmission",
-          "photo",
+          "description",
+          "specs",
+          "photos",
+          "finance",
           "showroom"
         ],
         "additionalProperties": false
+      },
+      "CarFinance": {
+        "type": "object",
+        "properties": {
+          "rateBp": {
+            "type": "integer",
+            "description": "Flat yearly interest in basis points, 300 = 3.00%"
+          },
+          "downPct": {
+            "type": "integer"
+          },
+          "years": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rateBp",
+          "downPct",
+          "years"
+        ],
+        "additionalProperties": false,
+        "description": "The showroom's starting point for a monthly estimate"
       },
       "PublicListings": {
         "type": "object",
@@ -13050,12 +13767,16 @@
               "string",
               "null"
             ]
+          },
+          "finance": {
+            "$ref": "#/components/schemas/CarFinance"
           }
         },
         "required": [
           "phone",
           "address",
-          "mapUrl"
+          "mapUrl",
+          "finance"
         ],
         "additionalProperties": false,
         "description": "Where buyers reach Wheelersgate Automotives; public Listings show it once there's a phone and address"
@@ -13096,12 +13817,39 @@
             ],
             "maxLength": 500,
             "description": "An https link, or null for none"
+          },
+          "finance": {
+            "type": "object",
+            "properties": {
+              "rateBp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3000
+              },
+              "downPct": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 90
+              },
+              "years": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              }
+            },
+            "required": [
+              "rateBp",
+              "downPct",
+              "years"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "phone",
           "address",
-          "mapUrl"
+          "mapUrl",
+          "finance"
         ],
         "additionalProperties": false
       },
@@ -17392,6 +18140,16 @@
           },
           "404": {
             "description": "No such Listing",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An import country or auction grade on a car that isn't recond (validation, naming each field)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -26339,6 +27097,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "An import country or auction grade on a car that isn't recond (validation, naming each field)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -28347,7 +29115,7 @@
     },
     "/api/admin/settings/showroom-contact": {
       "put": {
-        "summary": "Sets the showroom's sales number, address and map link that public Listings show",
+        "summary": "Sets the showroom's sales number, address, map link and monthly estimate that public Listings show",
         "security": [
           {
             "apiKey": []
@@ -28417,7 +29185,7 @@
         }
       },
       "get": {
-        "summary": "The showroom's sales number, address and map link",
+        "summary": "The showroom's sales number, address, map link and monthly estimate",
         "security": [
           {
             "apiKey": []

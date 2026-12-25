@@ -117,6 +117,7 @@ function ByStatus({ listings }: { listings: AdminListing[] }) {
 
 function ListingCard({ listing }: { listing: AdminListing }) {
   const t = useTranslations("showroom.listings");
+  const tCar = useTranslations("car");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -141,8 +142,8 @@ function ListingCard({ listing }: { listing: AdminListing }) {
   const v = listing.vehicle;
   const details = [
     t("km", { km: formatCount(listing.mileageKm, locale) }),
-    listing.body,
-    listing.transmission,
+    tCar(`bodies.${listing.body}`),
+    tCar(`gearboxes.${listing.transmission}`),
     v.colour,
   ].filter(Boolean);
 

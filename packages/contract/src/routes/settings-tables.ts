@@ -3,7 +3,7 @@ import { BAY_TYPES, CLOSED_DATE_KINDS, COMPANY_CODES, SIZE_CLASSES } from "../en
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { BranchRef } from "./club.js";
-import { Translated } from "./public.js";
+import { CarFinance, Translated } from "./public.js";
 import { ownerReads, PriceRate } from "./settings.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -457,6 +457,7 @@ export const ShowroomContactSetting = z
     phone: z.string().nullable().openapi({ description: "Sales, for Call and WhatsApp" }),
     address: ContactAddress.nullable(),
     mapUrl: z.string().nullable(),
+    finance: CarFinance,
   })
   .openapi("ShowroomContactSetting", {
     description:
@@ -468,13 +469,19 @@ export const ShowroomContactBody = z
     phone: z.string().max(30).openapi({ description: "A Malaysian mobile in any usual spelling, saved as +60…" }),
     address: ContactAddress,
     mapUrl: z.string().max(500).nullable().openapi({ description: "An https link, or null for none" }),
+    // Malaysian hire purchase runs at most 9 years
+    finance: z.strictObject({
+      rateBp: z.number().int().min(0).max(3_000),
+      downPct: z.number().int().min(0).max(90),
+      years: z.number().int().min(1).max(9),
+    }),
   })
   .openapi("ShowroomContactBody");
 
 export const showroomContactSettingRoute = createRoute({
   method: "get",
   path: "/api/admin/settings/showroom-contact",
-  summary: "The showroom's sales number, address and map link",
+  summary: "The showroom's sales number, address, map link and monthly estimate",
   security: [{ apiKey: [] }],
   responses: { 200: { description: "Contact", ...json(ShowroomContactSetting) }, ...ownerReads },
 });
@@ -482,7 +489,7 @@ export const showroomContactSettingRoute = createRoute({
 export const putShowroomContactSettingRoute = createRoute({
   method: "put",
   path: "/api/admin/settings/showroom-contact",
-  summary: "Sets the showroom's sales number, address and map link that public Listings show",
+  summary: "Sets the showroom's sales number, address, map link and monthly estimate that public Listings show",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(ShowroomContactBody) },
   responses: {

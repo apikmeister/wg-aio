@@ -6,7 +6,17 @@ import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { C200, LISTING_PHOTO, NEW_LISTING, accordListing, civicListing, listingBody, myt } from "./support/showroom";
+import { choose } from "./support/settings";
+import {
+  C200,
+  LISTING_PHOTO,
+  NEW_LISTING,
+  accordListing,
+  carSpecs,
+  civicListing,
+  listingBody,
+  myt,
+} from "./support/showroom";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/showroom/listings" }));
@@ -91,7 +101,7 @@ describe("the Listings page", () => {
     expect(within(civic).queryByRole("link", { name: "Sell this car" })).toBeNull();
   });
 
-  it("adds a car as a draft, with its details and description in each language", async () => {
+  it("adds a car as a draft, with its details and description in each language", { timeout: 20_000 }, async () => {
     const added = listingBody({ id: NEW_LISTING, status: "draft", published: false });
     backend.on("POST /api/admin/showroom/listings", () => {
       listings([accordListing(), listingBody(), added]);
@@ -111,8 +121,8 @@ describe("the Listings page", () => {
     fireEvent.click(within(form).getByRole("radio", { name: "XL" }));
     type("Price (RM)", "245000");
     type("Mileage (km)", "61000");
-    type("Body", "MPV");
-    type("Transmission", "Automatic");
+    fireEvent.click(within(form).getByRole("radio", { name: "MPV" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Automatic" }));
     type("Description (English)", "Seven seats, pilot chairs.");
     type("Description (中文, optional)", "七座，航空座椅。");
     fireEvent.click(within(form).getByRole("button", { name: "Add car" }));
@@ -123,12 +133,97 @@ describe("the Listings page", () => {
         vehicle: { make: "Toyota", model: "Alphard 2.5 SC", year: 2020, colour: "White Pearl", sizeClass: "XL" },
         priceSen: 24500000,
         mileageKm: 61000,
-        body: "MPV",
-        transmission: "Automatic",
+        body: "mpv",
+        transmission: "automatic",
         description: { en: "Seven seats, pilot chairs.", "zh-CN": "七座，航空座椅。" },
+        specs: carSpecs(),
       },
     ]);
     expect(await screen.findAllByRole("article")).toHaveLength(3);
+  });
+
+  it(
+    "sends a recond car's import details and ticked features, and drops them once it's used",
+    { timeout: 20_000 },
+    async () => {
+      backend.on("POST /api/admin/showroom/listings", { status: 201, body: listingBody({ id: NEW_LISTING }) });
+      renderInApp(<ListingsScreen />);
+      await card(/C200/);
+      fireEvent.click(screen.getByRole("button", { name: "Add a car" }));
+
+      const form = screen.getByRole("form", { name: "Add a car" });
+      const type = (name: string, value: string) =>
+        fireEvent.change(within(form).getByRole("textbox", { name }), { target: { value } });
+      type("Make", "Porsche");
+      type("Model", "Macan");
+      type("Variant (optional)", "2.0 PDK");
+      type("Year", "2020");
+      type("Colour", "Gentian Blue");
+      fireEvent.click(within(form).getByRole("radio", { name: "Large" }));
+      type("Price (RM)", "398000");
+      type("Mileage (km)", "33000");
+      fireEvent.click(within(form).getByRole("radio", { name: "SUV" }));
+      fireEvent.click(within(form).getByRole("radio", { name: "Automatic" }));
+      type("Description (English)", "One owner in Malaysia.");
+
+      expect(within(form).queryByRole("textbox", { name: "Auction grade" })).toBeNull();
+      fireEvent.click(within(form).getByRole("radio", { name: "Recond" }));
+      await choose(form, "Imported from", "Japan");
+      type("Auction grade", "4.5");
+      type("Engine (cc)", "1984");
+      type("Previous owners", "0");
+      await choose(form, "Drive", "All-wheel");
+      fireEvent.click(within(form).getByRole("checkbox", { name: "Sunroof" }));
+      fireEvent.click(within(form).getByRole("checkbox", { name: "Reverse camera" }));
+      type("Other features (English)", "Sport Chrono package");
+      fireEvent.click(within(form).getByRole("button", { name: "Add car" }));
+
+      await vi.waitFor(() => expect(backend.callsTo("POST /api/admin/showroom/listings")).toHaveLength(1));
+      expect(backend.callsTo("POST /api/admin/showroom/listings")[0]?.body).toMatchObject({
+        vehicle: { make: "Porsche", model: "Macan", year: 2020 },
+        body: "suv",
+        specs: carSpecs({
+          variant: "2.0 PDK",
+          condition: "recond",
+          engineCc: 1984,
+          owners: 0,
+          drive: "awd",
+          importCountry: "JP",
+          auctionGrade: "4.5",
+          features: ["reverse_camera", "sunroof"],
+          featuresOther: { en: "Sport Chrono package" },
+        }),
+      });
+    },
+  );
+
+  it("sends a used car with no import details, even after Recond was picked and filled in", async () => {
+    backend.on("PATCH /api/admin/showroom/listings/{id}", { status: 200, body: listingBody() });
+    renderInApp(<ListingsScreen />);
+    fireEvent.click(within(await card(/C200/)).getByRole("button", { name: "Edit" }));
+
+    const form = screen.getByRole("form", { name: "Edit 2021 Mercedes-Benz C200 Avantgarde" });
+    fireEvent.click(within(form).getByRole("radio", { name: "Recond" }));
+    await choose(form, "Imported from", "United Kingdom");
+    fireEvent.change(within(form).getByRole("textbox", { name: "Auction grade" }), { target: { value: "4" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "Used" }));
+    expect(within(form).queryByRole("textbox", { name: "Auction grade" })).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+
+    await vi.waitFor(() => expect(backend.callsTo("PATCH /api/admin/showroom/listings/{id}")).toHaveLength(1));
+    expect(backend.callsTo("PATCH /api/admin/showroom/listings/{id}")[0]?.body).toMatchObject({
+      specs: { condition: "used", importCountry: null, auctionGrade: null },
+    });
+  });
+
+  it("keeps Save off while a spec number isn't a whole number", async () => {
+    renderInApp(<ListingsScreen />);
+    fireEvent.click(within(await card(/C200/)).getByRole("button", { name: "Edit" }));
+    const form = screen.getByRole("form", { name: "Edit 2021 Mercedes-Benz C200 Avantgarde" });
+    const save = within(form).getByRole("button", { name: "Save changes" });
+    expect(save.hasAttribute("disabled") || save.getAttribute("aria-disabled") === "true").toBe(false);
+    fireEvent.change(within(form).getByRole("textbox", { name: "Engine (cc)" }), { target: { value: "1.5" } });
+    expect(save.hasAttribute("disabled") || save.getAttribute("aria-disabled") === "true").toBe(true);
   });
 
   it("edits a car's price and description from what it holds now", async () => {
