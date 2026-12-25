@@ -18,6 +18,7 @@ import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
 import { AreaScreen, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
+import type { Change } from "./unsaved";
 
 type Versions = Json<"/api/admin/settings/booking-terms", "get">;
 type Version = Versions["versions"][number];
@@ -156,6 +157,27 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
     e.preventDefault();
     publish.mutate(draft);
   };
+  // against the newest version, which is what publishing replaces; long text shows only its start
+  const was = draftFrom(latest);
+  const clip = (text: string) => (text.trim().length > 48 ? `${text.trim().slice(0, 48)}…` : text.trim());
+  const yesNo = (on: boolean) => t(on ? "yes" : "no");
+  const changes: Change[] = [
+    ...LOCALES.filter((lang) => was.body[lang].trim() !== draft.body[lang].trim()).map((lang) => ({
+      key: `body.${lang}`,
+      label: t("bodyIn", { language: tLanguage(lang) }),
+      from: clip(was.body[lang]),
+      to: clip(draft.body[lang]),
+    })),
+    ...(was.cutoff.trim() !== draft.cutoff.trim()
+      ? [{ key: "cutoff", label: t("cutoffLabel"), from: was.cutoff.trim(), to: draft.cutoff.trim() }]
+      : []),
+    ...RULES.filter((rule) => was.depositRule[rule] !== draft.depositRule[rule]).map((rule) => ({
+      key: rule,
+      label: t(`ruleLabel.${rule}`),
+      from: yesNo(was.depositRule[rule]),
+      to: yesNo(draft.depositRule[rule]),
+    })),
+  ];
 
   return (
     <form
@@ -206,7 +228,7 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
           ))}
         </fieldset>
       </HeldWhile>
-      <PasswordSave saving={publish} messages="settings.terms" label={t("publish", { n: next })} />
+      <PasswordSave saving={publish} messages="settings.terms" label={t("publish", { n: next })} changes={changes} />
     </form>
   );
 }

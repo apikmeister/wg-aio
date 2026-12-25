@@ -24,6 +24,13 @@ beforeEach(() => backend.reset());
 
 const TOKEN = "link-token-aaaaaaaaaaaaaaaaaaaa";
 const PASSWORD = "abcabcabcabc";
+const CARD = {
+  app: "WG Admin",
+  title: "Choose a new password",
+  lead: "Setting a new password signs you out everywhere.",
+};
+const GONE = "This link has expired or was already used";
+const INCOMPLETE = "This link is incomplete";
 
 const typePassword = (value = PASSWORD) =>
   fireEvent.change(screen.getByLabelText("New password"), { target: { value } });
@@ -35,7 +42,7 @@ describe("setting a password from a link", () => {
   ] as const) {
     it(`sends the ${kind} link's token with the new password, then points to sign-in`, async () => {
       backend.on(route, { status: 204 });
-      renderInApp(<PasswordFromLink kind={kind} site="admin" token={TOKEN} />);
+      renderInApp(<PasswordFromLink kind={kind} site="admin" token={TOKEN} card={CARD} />);
 
       typePassword();
       fireEvent.click(screen.getByRole("button", { name: "Set password" }));
@@ -54,7 +61,7 @@ describe("setting a password from a link", () => {
       "POST /api/admin/auth/reset",
       problemReply("weak-password", 400, { errors: [{ path: "password", message: "too-short" }] }),
     );
-    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} card={CARD} />);
     typePassword("abcabc");
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
     expect(await screen.findByText("That's too short.")).toBeTruthy();
@@ -69,37 +76,44 @@ describe("setting a password from a link", () => {
     expect(screen.getByLabelText("New password")).toBeTruthy();
   });
 
-  it("turns a used or expired link into a way to ask for a new one", async () => {
+  it("turns a used or expired link into a way to ask for a new one, or go back to sign-in", async () => {
     backend.on("POST /api/admin/auth/invite/accept", problemReply("invalid-token", 400));
-    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} card={CARD} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Choose a new password" })).toBeTruthy();
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
-    expect(await screen.findByText("This link is used or has expired.")).toBeTruthy();
+    // the title says what's wrong instead of still asking for a password
+    expect(await screen.findByRole("heading", { level: 1, name: GONE })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Choose a new password" })).toBeNull();
+    expect(screen.getByText("Ask whoever invited you for a new invite, or ask for a password link here.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ask for a new link" }).getAttribute("href")).toBe("/forgot");
+    expect(screen.getByRole("link", { name: "Back to sign-in" }).getAttribute("href")).toBe("/sign-in");
     expect(screen.queryByLabelText("New password")).toBeNull();
   });
 
-  it("shows a link with no token as used, without asking the server", () => {
-    renderInApp(<PasswordFromLink kind="reset" site="admin" token={null} />);
-    expect(screen.getByText("This link is used or has expired.")).toBeTruthy();
+  it("calls a link with no token incomplete, not used, without asking the server", () => {
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={null} card={CARD} />);
+    expect(screen.getByRole("heading", { level: 1, name: INCOMPLETE })).toBeTruthy();
+    expect(screen.getByText(/Part of the link is missing/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to sign-in" }).getAttribute("href")).toBe("/sign-in");
     expect(backend.calls).toHaveLength(0);
   });
 
-  it("treats a token the server can't read as a broken link", async () => {
+  it("treats a token the server can't read as an incomplete link", async () => {
     backend.on(
       "POST /api/admin/auth/reset",
       problemReply("validation", 400, { errors: [{ path: "token", message: "Too small" }] }),
     );
-    renderInApp(<PasswordFromLink kind="reset" site="admin" token="short" />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token="short" card={CARD} />);
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
-    expect(await screen.findByText("This link is used or has expired.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: INCOMPLETE })).toBeTruthy();
   });
 
   it("shows the problem and its trace id when the server fails, and keeps the form", async () => {
     backend.on("POST /api/admin/auth/reset", problemReply("internal", 500));
-    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} card={CARD} />);
     typePassword();
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
@@ -108,7 +122,7 @@ describe("setting a password from a link", () => {
   });
 
   it("speaks the reader's language", () => {
-    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} />, "ms");
+    renderInApp(<PasswordFromLink kind="invite" site="admin" token={TOKEN} card={CARD} />, "ms");
     expect(screen.getByLabelText("Kata laluan baharu")).toBeTruthy();
   });
 });

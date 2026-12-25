@@ -72,6 +72,7 @@ describe("Booking Terms settings", () => {
     "POST /api/admin/auth/reauth",
     () => <BookingTermsSettings />,
     "Publish a new version",
+    (form) => fill(form, "Terms in English", "Terms v3 in English."),
     "Publish version 3",
   );
 
@@ -194,6 +195,7 @@ describe("Booking Terms settings", () => {
     renderInApp(<BookingTermsSettings />);
     const form = await publishForm();
 
+    fill(form, "Terms in English", "Terms v3 in English.");
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: "xyzxyzxyzxyz" } });
     fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
@@ -210,6 +212,7 @@ describe("Booking Terms settings", () => {
     renderInApp(<BookingTermsSettings />);
     const form = await publishForm();
 
+    fill(form, "Terms in English", "Terms v3 in English.");
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
     fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
     expect(await within(form).findByText("You don't have access to this. Nothing changed.")).toBeTruthy();

@@ -69,9 +69,11 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
     if (!car) return problem(c, 404, "not-found");
     if (car.status === "sold") return problem(c, 422, "listing-not-available");
     const known = await customerByPhone(db, phone);
+    // Sales see when it came in, on the Demo Clock like the rest of their day
+    const createdAt = await clock.now();
     await db
       .insert(enquiry)
-      .values({ listingId, name, phone, wantsTestDrive, customerId: known?.id ?? null, status: "open" });
+      .values({ listingId, name, phone, wantsTestDrive, customerId: known?.id ?? null, status: "open", createdAt });
     return c.json({ name }, 201);
   });
 

@@ -196,6 +196,23 @@ describe("POST /api/club/quotation-requests", () => {
     expect((await requestQuote(m, { branchId: branch.kd })).status).toBe(201);
   });
 
+  it("stamps when it was asked on the Demo Clock, not on real time", async () => {
+    const m = await makeMember();
+    const clockOffsetMs = -13 * DAY;
+    await pg.db
+      .insert(s.demoState)
+      .values({ id: 1, clockOffsetMs })
+      .onConflictDoUpdate({ target: s.demoState.id, set: { clockOffsetMs } });
+    try {
+      const res = await requestQuote(m);
+      expect(res.status).toBe(201);
+      const { createdAt } = (await res.json()) as { createdAt: string };
+      expect(Date.parse(createdAt)).toBe(t.now().getTime() + clockOffsetMs);
+    } finally {
+      await pg.db.update(s.demoState).set({ clockOffsetMs: 0 });
+    }
+  });
+
   it("names the quotation-priced Service it's for, and Staff see it on the request", async () => {
     const m = await makeMember();
     const res = await requestQuote(m, { serviceId: PPF, coverage: "Bonnet and bumper" });

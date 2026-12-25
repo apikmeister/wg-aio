@@ -3,15 +3,16 @@
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { numberOf, rmInput, senOf } from "@/lib/format";
+import { formatCount, formatRm, numberOf, rmInput, senOf, toSen } from "@/lib/format";
 import { AreaSave, AreaScreen, CellField, td, th, useNamed, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
+import { changesOf } from "./unsaved";
 
 type Prices = Json<"/api/admin/settings/prices", "get">;
 type Durations = Json<"/api/admin/settings/durations", "get">;
@@ -39,6 +40,7 @@ export function PricesSettings() {
 
 function PricesForm({ view }: { view: Prices }) {
   const t = useTranslations("settings");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [values, setValues] = useState(() => view.rates.map((r) => rmInput(r.priceSen)));
   const save = useSaveWithPassword({
@@ -57,6 +59,11 @@ function PricesForm({ view }: { view: Prices }) {
     e.preventDefault();
     save.mutate(values);
   };
+  const saved = view.rates.map((r) => rmInput(r.priceSen));
+  const changes = useRateChanges(view, saved, values, (v) => {
+    const sen = toSen(v);
+    return sen === null ? v : formatRm(sen, locale);
+  });
   return (
     <form aria-label={t("areas.prices.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <HeldWhile saving={save.isPending}>
@@ -69,12 +76,13 @@ function PricesForm({ view }: { view: Prices }) {
             save.error,
             view.rates.map((_, i) => `rates.${i}.priceSen`),
           )}
+          changed={changes.map((c) => c.key)}
           step={0.01}
         />
       </HeldWhile>
       <div className="flex flex-col gap-4 border-t border-separator pt-4">
-        <PasswordSave saving={save} messages="settings.prices" label={t("prices.save")}>
-          {save.isSuccess && (
+        <PasswordSave saving={save} messages="settings.prices" label={t("prices.save")} changes={changes}>
+          {save.isSuccess && changes.length === 0 && (
             <SuccessBox title={t("saved")}>
               <p className="text-sm">{t("savedBody")}</p>
             </SuccessBox>
@@ -105,6 +113,7 @@ export function DurationsSettings() {
 
 function DurationsForm({ view }: { view: Durations }) {
   const t = useTranslations("settings");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [values, setValues] = useState(() => view.rates.map((r) => String(r.durationMin)));
   const save = useMutation({
@@ -123,6 +132,12 @@ function DurationsForm({ view }: { view: Durations }) {
     e.preventDefault();
     save.mutate(values);
   };
+  const changes = useRateChanges(
+    view,
+    view.rates.map((r) => String(r.durationMin)),
+    values,
+    (v) => (/^\d+$/.test(v.trim()) ? t("rates.minutes", { n: formatCount(Number(v), locale) }) : v),
+  );
   return (
     <form aria-label={t("areas.durations.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <HeldWhile saving={save.isPending}>
@@ -135,11 +150,34 @@ function DurationsForm({ view }: { view: Durations }) {
             save.error,
             view.rates.map((_, i) => `rates.${i}.durationMin`),
           )}
+          changed={changes.map((c) => c.key)}
           step={1}
         />
       </HeldWhile>
-      <AreaSave area="durations" saving={save} />
+      <AreaSave area="durations" saving={save} changes={changes} />
     </form>
+  );
+}
+
+// one line per cell that differs from what's saved, named by its Service and Size Class
+function useRateChanges(
+  view: { services: Service[]; rates: { serviceId: string; sizeClass: SizeClass }[] },
+  saved: string[],
+  values: string[],
+  show: (value: string) => string,
+) {
+  const named = useNamed();
+  return changesOf(
+    view.rates.map((r, i) => {
+      const service = view.services.find((s) => s.id === r.serviceId);
+      return {
+        key: String(i),
+        label: `${service ? named(service) : ""} · ${r.sizeClass}`,
+        was: saved[i] ?? "",
+        now: values[i] ?? "",
+      };
+    }),
+    show,
   );
 }
 
@@ -156,6 +194,7 @@ function RateGrid({
   values,
   onChange,
   invalid,
+  changed,
   step,
 }: {
   area: "prices" | "durations";
@@ -163,6 +202,7 @@ function RateGrid({
   values: string[];
   onChange: (values: string[]) => void;
   invalid: string[];
+  changed: string[];
   step: number;
 }) {
   const t = useTranslations("settings");
@@ -170,8 +210,8 @@ function RateGrid({
   const field = area === "prices" ? "priceSen" : "durationMin";
   const unit = t(`${area}.unit`);
   return (
-    <div className="sm:-mx-1 sm:overflow-x-auto sm:px-1">
-      <table aria-label={t(`${area}.table`)} className="wg-rates w-full border-collapse text-sm sm:min-w-max">
+    <div className="wg-scroll-shadow sm:-mx-1 sm:overflow-x-auto sm:px-1">
+      <table aria-label={t(`${area}.table`)} className="wg-rates w-full border-collapse text-sm sm:min-w-[38rem]">
         <thead>
           <tr>
             <th scope="col" className={th}>
@@ -179,7 +219,7 @@ function RateGrid({
             </th>
             {SIZES.map((size) => (
               <th key={size} scope="col" className={`${th} tabular-nums`}>
-                <span className="max-sm:hidden">{t("rates.sizeIn", { size, unit })}</span>
+                <span className="whitespace-nowrap max-sm:hidden">{t("rates.sizeIn", { size, unit })}</span>
                 <span className="sm:hidden">{t("rates.sizeShort", { size, unit })}</span>
               </th>
             ))}
@@ -208,9 +248,10 @@ function RateGrid({
                         value={values[i] ?? ""}
                         onChange={(text) => onChange(values.map((v, j) => (j === i ? text : v)))}
                         invalid={invalid.includes(`rates.${i}.${field}`)}
+                        changed={changed.includes(String(i))}
                         type="number"
                         step={step}
-                        className="min-w-0 max-sm:[&_input]:px-2 sm:w-28 [&_input]:w-full"
+                        className="min-w-0 max-sm:[&_input]:px-2 sm:max-w-32 [&_input]:w-full"
                       />
                     )}
                   </td>

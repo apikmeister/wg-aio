@@ -85,9 +85,42 @@ const serve = (rows: unknown[], branches: (typeof CHERAS)[]) => {
   backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   backend.on("GET /api/admin/branches", { status: 200, body: { branches: branches.map(adminBranch) } });
 };
-const savesFine = () => {
-  backend.on(HOLIDAYS, (call) => ({ status: 200, body: call.body }));
-  backend.on(BRANCH, (call) => ({ status: 200, body: call.body }));
+type Sent = { date: string; branchId?: string | null; reason: { en: string } };
+const branchRef = (id: string | null | undefined) => {
+  const b = [CHERAS, KD].find((x) => x.id === id);
+  return b ? ref(b) : null;
+};
+// the server keeps what it's sent, so the list read back afterwards has it
+const savesFine = (rows: ReturnType<typeof day>[] = OWNER_VIEW) => {
+  let now = rows;
+  const keep = (mine: (r: (typeof now)[number]) => boolean, sent: Sent[], kind: Kind, branchId?: string) => {
+    now = [
+      ...now.filter((r) => !(mine(r) && r.editable)),
+      ...sent.map((d, n) => ({
+        id: sid(600 + n),
+        date: d.date,
+        kind,
+        branch: branchRef(branchId ?? d.branchId),
+        reason: d.reason,
+        editable: true,
+      })),
+    ];
+    backend.on(READ, { status: 200, body: { closedDates: now } });
+  };
+  backend.on(HOLIDAYS, (call) => {
+    keep((r) => r.kind === "public_holiday", (call.body as { holidays: Sent[] }).holidays, "public_holiday");
+    return { status: 200, body: call.body };
+  });
+  backend.on(BRANCH, (call) => {
+    const branchId = call.path.split("/").pop()!;
+    keep(
+      (r) => r.kind === "branch" && r.branch?.id === branchId,
+      (call.body as { dates: Sent[] }).dates,
+      "branch",
+      branchId,
+    );
+    return { status: 200, body: call.body };
+  });
 };
 
 beforeEach(() => {
@@ -129,7 +162,10 @@ describe("Closed dates for the Owner", () => {
     const kd = await scopeForm("Kota Damansara closed dates");
 
     fireEvent.click(within(kd).getByRole("button", { name: /^Remove .*20 Jan 2027/ }));
-    expect(within(kd).queryByText(/Water works/)).toBeNull();
+    expect(within(kd).queryByRole("table", { name: "Kota Damansara closed dates" })).toBeNull();
+    expect(within(kd).getByText("No closed dates.")).toBeTruthy();
+    expect(within(kd).getByText("1 change not saved yet")).toBeTruthy();
+    expect(within(kd).getByText("No longer closed")).toBeTruthy();
     expect(within(kd).queryByText(WARNING)).toBeNull();
     press(kd, "Save Kota Damansara closed dates");
 
@@ -221,6 +257,7 @@ describe("Closed dates for the Owner", () => {
     HOLIDAYS,
     () => <ClosedDatesSettings owner />,
     "Public holidays",
+    (form) => fireEvent.click(within(form).getByRole("button", { name: /^Remove .*25 Dec 2026/ })),
     "Save public holidays",
   );
 
@@ -236,7 +273,7 @@ describe("Closed dates for a Branch Manager", () => {
   beforeEach(() => serve(MANAGER_VIEW, [CHERAS]));
 
   it("shows the public holidays read-only and edits only their own Branch", async () => {
-    savesFine();
+    savesFine(MANAGER_VIEW);
     renderInApp(<ClosedDatesSettings owner={false} />);
 
     const holidays = await table("Public holidays");

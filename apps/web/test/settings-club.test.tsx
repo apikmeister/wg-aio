@@ -42,6 +42,13 @@ const clubForm = () => screen.findByRole("form", { name: "WG Club numbers" });
 const field = (scope: HTMLElement, name: string) => within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
 const tier = (form: HTMLElement, name: string) => within(form).getByRole("group", { name });
 const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
+// what a field reads back under it, by the description it points to
+const echoOf = (input: HTMLElement) =>
+  (input.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ")
+    .replace(/\s+/g, " ");
 const save = (form: HTMLElement, password = PASSWORD) => {
   fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: password } });
   fireEvent.click(within(form).getByRole("button", { name: "Save WG Club numbers" }));
@@ -58,6 +65,7 @@ describe("WG Club numbers settings", () => {
     "POST /api/admin/auth/reauth",
     () => <ClubNumbersSettings />,
     "WG Club numbers",
+    (form) => type(field(form, "Referral Points"), "350"),
     "Save WG Club numbers",
   );
 
@@ -99,7 +107,7 @@ describe("WG Club numbers settings", () => {
     expect(within(tier(form, "Black")).getByText("45,000 Points")).toBeTruthy();
     expect(field(tier(form, "Black"), "Points to reach").getAttribute("aria-describedby")).toBeTruthy();
     type(field(form, "Most Points can take off a car (RM)"), "12500.5");
-    expect(within(form).getByText("RM 12,500.50")).toBeTruthy();
+    expect(echoOf(field(form, "Most Points can take off a car (RM)"))).toContain("RM 12,500.50");
     // nothing read back while the field doesn't hold a number
     type(field(form, "Referral Points"), "");
     expect(within(form).queryByText(/^300 Points$/)).toBeNull();
@@ -167,6 +175,7 @@ describe("WG Club numbers settings", () => {
     renderInApp(<ClubNumbersSettings />);
     const form = await clubForm();
 
+    type(field(form, "Referral Points"), "350");
     save(form, "xyzxyzxyzxyz");
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
 
@@ -182,6 +191,7 @@ describe("WG Club numbers settings", () => {
     renderInApp(<ClubNumbersSettings />);
     const form = await clubForm();
 
+    type(field(form, "Referral Points"), "350");
     save(form);
     expect(await within(form).findByText("Another save got in the way. Nothing changed; save again.")).toBeTruthy();
   });

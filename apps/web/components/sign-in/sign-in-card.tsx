@@ -3,17 +3,19 @@ import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 import type { Mark } from "@/components/wordmark";
 
+// the words at the top of the card; a link page passes them on so it can swap them when the link is bad
+export type CardText = { app: string; marks?: Mark[]; title: string; lead: string };
+
 export function SignInCard({
   app,
   marks,
   title,
   lead,
+  alert = false,
   children,
-}: {
-  app: string;
-  marks?: Mark[];
-  title: string;
-  lead: string;
+}: CardText & {
+  // announced as soon as it shows, for a card that replaces another
+  alert?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -23,9 +25,9 @@ export function SignInCard({
           <Wordmark name={app} {...(marks ? { marks } : {})} />
           <ThemeToggle />
         </div>
-        <div className="flex flex-col gap-1">
-          <h1 className="wg-display text-2xl font-bold">{title}</h1>
-          <p className="text-sm text-muted">{lead}</p>
+        <div role={alert ? "alert" : undefined} className="flex flex-col gap-1">
+          <h1 className="wg-display text-2xl font-bold text-balance">{title}</h1>
+          <p className="text-sm text-pretty text-muted">{lead}</p>
         </div>
         <div className="rounded-[var(--radius)] bg-surface p-5 shadow-sm">{children}</div>
       </div>

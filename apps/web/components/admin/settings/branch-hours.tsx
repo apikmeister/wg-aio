@@ -23,6 +23,7 @@ import {
   useNamed,
   HeldWhile,
 } from "./area";
+import { changesOf } from "./unsaved";
 
 type View = Json<"/api/admin/settings/branch-hours", "get">;
 type Hours = View["hours"][number];
@@ -79,9 +80,23 @@ function HoursForm({ view }: { view: View }) {
   const named = useNamed();
   const dayName = useWeekdayName();
   const queryClient = useQueryClient();
-  const choice = useBranchChoice(view.branches);
   const week = useMemo(() => weekOf(view), [view]);
   const [days, setDays] = useState(() => week.map(dayOf));
+  const showDay = (d: Day) =>
+    d.open ? t("branchHours.hours", { opens: d.opensAt, closes: d.closesAt }) : t("branchHours.closed");
+  const changes = changesOf(
+    week.map((h, i) => ({
+      key: String(i),
+      where: named(view.branches.find((b) => b.id === h.branchId)!),
+      label: dayName(h.weekday),
+      was: dayOf(h),
+      now: days[i]!,
+    })),
+    showDay,
+  );
+  // every Branch's week goes in one Save, so the Branches with edits are marked in the picker
+  const unsaved = [...new Set(changes.map((c) => week[Number(c.key)]!.branchId))];
+  const choice = useBranchChoice(view.branches, unsaved);
 
   const save = useMutation({
     mutationFn: (sent: Day[]) =>
@@ -155,6 +170,7 @@ function HoursForm({ view }: { view: View }) {
                       <td data-label={t("branchHours.opens")} className={td}>
                         <CellField
                           label={t("branchHours.opensOn", { day })}
+                          changed={d.opensAt !== dayOf(week[i]!).opensAt}
                           value={d.opensAt}
                           onChange={(opensAt) => change(i, { opensAt })}
                           invalid={invalid.includes(`hours.${i}.opensAt`)}
@@ -164,6 +180,7 @@ function HoursForm({ view }: { view: View }) {
                       <td data-label={t("branchHours.closes")} className={td}>
                         <CellField
                           label={t("branchHours.closesOn", { day })}
+                          changed={d.closesAt !== dayOf(week[i]!).closesAt}
                           value={d.closesAt}
                           onChange={(closesAt) => change(i, { closesAt })}
                           invalid={invalid.includes(`hours.${i}.closesAt`)}
@@ -182,7 +199,7 @@ function HoursForm({ view }: { view: View }) {
           </tbody>
         </ScrollTable>
       </HeldWhile>
-      <AreaSave area="branchHours" saving={save} />
+      <AreaSave area="branchHours" saving={save} changes={changes} />
     </form>
   );
 }

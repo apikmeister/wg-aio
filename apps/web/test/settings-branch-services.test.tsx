@@ -91,6 +91,7 @@ describe("Services each Branch offers settings", () => {
     renderInApp(<BranchServicesSettings />);
     const f = await form();
 
+    fireEvent.click(tick(offered(f, "Cheras"), "Ceramic Coating"));
     press(f, "Save changes");
     expect(await within(f).findByText("Check the highlighted details.")).toBeTruthy();
     expect(offered(f, "Cheras").getAttribute("aria-invalid")).toBe("true");
@@ -108,6 +109,7 @@ describe("Services each Branch offers settings", () => {
     renderInApp(<BranchServicesSettings />);
     const f = await form();
 
+    fireEvent.click(tick(offered(f, "Cheras"), "Ceramic Coating"));
     press(f, "Save changes");
     expect(await within(f).findByText(words)).toBeTruthy();
   });
@@ -123,6 +125,7 @@ describe("Services each Branch offers settings", () => {
     SAVE,
     () => <BranchServicesSettings />,
     FORM,
+    (f) => fireEvent.click(tick(offered(f, "Cheras"), "Ceramic Coating")),
   );
 
   itShowsTheStandardStates(

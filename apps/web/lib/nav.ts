@@ -73,10 +73,13 @@ export const sidebarFor = (role: StaffRole): NavEntry[] => [...ROLE_NAV[role], P
 // the roles the backend lets check a car in; the screens only use it to offer the way there
 export const checksIn = (role: StaffRole) => role === "owner" || role === "branch_manager" || role === "front_desk";
 
-export const homeFor = (role: StaffRole): string => {
+// where a role starts: the Owner's Dashboard, else the first sidebar item
+export const homeLinkFor = (role: StaffRole): NavLink => {
   const first = ROLE_NAV[role][0]!;
-  return isGroup(first) ? first.items[0]!.href : first.href;
+  return isGroup(first) ? first.items[0]! : first;
 };
+
+export const homeFor = (role: StaffRole): string => homeLinkFor(role).href;
 
 export const DEMO_LINKS: NavLink[] = [
   link("demoHub", "/demo"),

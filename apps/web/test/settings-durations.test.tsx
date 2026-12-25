@@ -89,6 +89,7 @@ describe("Durations per Size Class settings", () => {
     renderInApp(<DurationsSettings />);
     const f = await form();
 
+    typeInto(cell(f, "Clean, Size Class M (minutes)"), "80");
     press(f, "Save changes");
     expect(
       await within(f).findByText(
@@ -108,6 +109,7 @@ describe("Durations per Size Class settings", () => {
     SAVE,
     () => <DurationsSettings />,
     FORM,
+    (f) => typeInto(cell(f, "Clean, Size Class M (minutes)"), "80"),
   );
 
   itShowsTheStandardStates(

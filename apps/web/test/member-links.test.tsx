@@ -25,14 +25,25 @@ beforeEach(() => backend.reset());
 
 const TOKEN = "link-token-bbbbbbbbbbbbbbbbbbbb";
 const PASSWORD = "abcabcabcabc";
-const GONE = "This link is used or has expired.";
+const GONE = "This link has expired or was already used";
+const INCOMPLETE = "This link is incomplete";
+const VERIFY_CARD = {
+  app: "WG Club",
+  title: "Verify your email",
+  lead: "One tap confirms the email you added in WG Club.",
+};
+const RESET_CARD = {
+  app: "WG Club",
+  title: "Choose a new password",
+  lead: "Setting a new password signs you out everywhere.",
+};
 
 describe("verifying an email from its link", () => {
   const confirm = () => fireEvent.click(screen.getByRole("button", { name: "Verify my email" }));
 
   it("sends the link's token only when asked, then says it's done", async () => {
     backend.on("POST /api/club/auth/verify-email", { status: 204 });
-    renderInApp(<VerifyEmail token={TOKEN} />);
+    renderInApp(<VerifyEmail token={TOKEN} card={VERIFY_CARD} />);
     expect(backend.calls).toHaveLength(0);
 
     confirm();
@@ -50,35 +61,37 @@ describe("verifying an email from its link", () => {
     expect(screen.getByRole("link", { name: "Open WG Club" }).getAttribute("href")).toBe("/");
   });
 
-  it("shows a link with no token as used, without asking the server", () => {
-    renderInApp(<VerifyEmail token={null} />);
-    expect(screen.getByText(GONE)).toBeTruthy();
+  it("calls a link with no token incomplete, without asking the server", () => {
+    renderInApp(<VerifyEmail token={null} card={VERIFY_CARD} />);
+    expect(screen.getByRole("heading", { level: 1, name: INCOMPLETE })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Verify your email" })).toBeNull();
     expect(screen.getByRole("link", { name: "Go to your Profile" }).getAttribute("href")).toBe("/profile");
+    expect(screen.getByRole("link", { name: "Back to sign-in" }).getAttribute("href")).toBe("/sign-in");
     expect(backend.calls).toHaveLength(0);
   });
 
   it("turns a used, expired or taken link into a way to ask again", async () => {
     backend.on("POST /api/club/auth/verify-email", problemReply("invalid-token", 400));
-    renderInApp(<VerifyEmail token={TOKEN} />);
+    renderInApp(<VerifyEmail token={TOKEN} card={VERIFY_CARD} />);
     confirm();
-    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: GONE })).toBeTruthy();
     expect(screen.getByText("Add the email again from your Profile to get a new link.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Verify my email" })).toBeNull();
   });
 
-  it("treats a token the server can't read as a broken link", async () => {
+  it("treats a token the server can't read as an incomplete link", async () => {
     backend.on(
       "POST /api/club/auth/verify-email",
       problemReply("validation", 400, { errors: [{ path: "token", message: "Too small" }] }),
     );
-    renderInApp(<VerifyEmail token="short" />);
+    renderInApp(<VerifyEmail token="short" card={VERIFY_CARD} />);
     confirm();
-    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: INCOMPLETE })).toBeTruthy();
   });
 
   it("shows the problem and its trace id when the server fails, and keeps the button", async () => {
     backend.on("POST /api/club/auth/verify-email", problemReply("internal", 500));
-    renderInApp(<VerifyEmail token={TOKEN} />);
+    renderInApp(<VerifyEmail token={TOKEN} card={VERIFY_CARD} />);
     confirm();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByText(/trace-0000/)).toBeTruthy();
@@ -86,7 +99,7 @@ describe("verifying an email from its link", () => {
   });
 
   it("speaks the reader's language", () => {
-    renderInApp(<VerifyEmail token={TOKEN} />, "ms");
+    renderInApp(<VerifyEmail token={TOKEN} card={VERIFY_CARD} />, "ms");
     expect(screen.getByRole("button", { name: "Sahkan e-mel saya" })).toBeTruthy();
   });
 });
@@ -99,7 +112,7 @@ describe("setting a password from a club link", () => {
 
   it("sends the token with the new password to the club, then points to sign-in", async () => {
     backend.on("POST /api/club/auth/reset", { status: 204 });
-    renderInApp(<PasswordFromLink kind="reset" site="club" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="club" token={TOKEN} card={RESET_CARD} />);
     setPassword();
     expect(await screen.findByText("Your password is set.")).toBeTruthy();
     expect(backend.callsTo("POST /api/club/auth/reset")[0]?.body).toEqual({ token: TOKEN, password: PASSWORD });
@@ -109,15 +122,16 @@ describe("setting a password from a club link", () => {
 
   it("turns a used or expired link into a way to ask for a new one", async () => {
     backend.on("POST /api/club/auth/reset", problemReply("invalid-token", 400));
-    renderInApp(<PasswordFromLink kind="reset" site="club" token={TOKEN} />);
+    renderInApp(<PasswordFromLink kind="reset" site="club" token={TOKEN} card={RESET_CARD} />);
     setPassword();
-    expect(await screen.findByText(GONE)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: GONE })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ask for a new link" }).getAttribute("href")).toBe("/forgot");
+    expect(screen.getByRole("link", { name: "Back to sign-in" }).getAttribute("href")).toBe("/sign-in");
   });
 
-  it("shows a link with no token as used, without asking the server", () => {
-    renderInApp(<PasswordFromLink kind="reset" site="club" token={null} />);
-    expect(screen.getByText(GONE)).toBeTruthy();
+  it("calls a link with no token incomplete, without asking the server", () => {
+    renderInApp(<PasswordFromLink kind="reset" site="club" token={null} card={RESET_CARD} />);
+    expect(screen.getByRole("heading", { level: 1, name: INCOMPLETE })).toBeTruthy();
     expect(backend.calls).toHaveLength(0);
   });
 });

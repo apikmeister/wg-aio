@@ -4,14 +4,15 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
-import { numberOf, rmInput, senOf } from "@/lib/format";
+import { formatCount, formatRm, numberOf, rmInput, senOf, toSen } from "@/lib/format";
 import { AreaScreen, HeldWhile, useEcho } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
+import { changesOf } from "./unsaved";
 
 type Club = Json<"/api/admin/settings/club", "get">;
 type Nested = Record<string, unknown>;
@@ -98,6 +99,29 @@ function ClubForm({ club }: { club: Club }) {
   });
 
   const invalid = problemFields(save.error, ["tiers", ...FIELDS.map((x) => x.path)]);
+  const locale = useLocale();
+  const labelOf = (path: string) => t(`fields.${path.startsWith("tiers.") ? `tier.${path.split(".").at(-1)}` : path}`);
+  const saved = valuesFrom(club);
+  const changes = FIELDS.flatMap(({ path, kind }) =>
+    changesOf(
+      [
+        {
+          key: path,
+          where: path.startsWith("tiers.") ? tTiers(path.split(".")[1] as (typeof TIERS)[number]) : undefined,
+          label: labelOf(path),
+          was: saved[path] ?? "",
+          now: values[path] ?? "",
+        },
+      ],
+      (v) => {
+        if (kind === "rm") {
+          const sen = toSen(v);
+          return sen === null ? v.trim() : formatRm(sen, locale);
+        }
+        return /^\d+$/.test(v.trim()) ? formatCount(Number(v), locale) : v.trim();
+      },
+    ),
+  );
   const input = ({ path, kind, echo: as }: Field) => {
     const said = as ? echo[as](values[path] ?? "") : null;
     return (
@@ -106,8 +130,11 @@ function ClubForm({ club }: { club: Club }) {
         value={values[path] ?? ""}
         onChange={(text) => setValues((v) => ({ ...v, [path]: text }))}
         isInvalid={invalid.includes(path)}
+        className={
+          changes.some((c) => c.key === path) ? "[&_input]:bg-accent-soft [&_input]:ring-2 [&_input]:ring-accent" : ""
+        }
       >
-        <Label>{t(`fields.${path.startsWith("tiers.") ? `tier.${path.split(".").at(-1)}` : path}`)}</Label>
+        <Label>{labelOf(path)}</Label>
         <Input
           type="number"
           inputMode={kind === "count" ? "numeric" : "decimal"}
@@ -153,8 +180,8 @@ function ClubForm({ club }: { club: Club }) {
         {section("cars")}
       </HeldWhile>
       <div className="flex flex-col gap-4 border-t border-separator pt-4">
-        <PasswordSave saving={save} messages="settings.club" label={t("save")}>
-          {save.isSuccess && (
+        <PasswordSave saving={save} messages="settings.club" label={t("save")} changes={changes}>
+          {save.isSuccess && changes.length === 0 && (
             <SuccessBox title={t("savedTitle")}>
               <p className="text-sm">{t("savedBody")}</p>
             </SuccessBox>

@@ -68,12 +68,14 @@ export function itShowsTheStandardStates(
   });
 }
 
-// a form's answer replaces its fields, so nothing in it can be changed while it saves; `save` is the first call it makes
+// a form's answer replaces its fields, so nothing in it can be changed while it saves; `save` is the first call it makes.
+// `edit` makes one change, since Save waits for one
 export function itHoldsItsFieldsWhileSaving(
   backend: () => FakeBackend,
   save: string,
   render: () => ReactNode,
   formName: string,
+  edit: (form: HTMLElement) => unknown,
   button = "Save changes",
 ) {
   it("holds its fields still while it saves", async () => {
@@ -90,6 +92,7 @@ export function itHoldsItsFieldsWhileSaving(
     const fields = () =>
       [...form.querySelectorAll("input, textarea, button")].filter((el) => el !== password && el !== submit);
     const free = () => fields().filter((el) => !el.closest("[inert]"));
+    await edit(form);
     if (password) typeInto(password, PASSWORD);
     expect(free().length).toBeGreaterThan(0);
 

@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import type { AppEnv } from "../app.js";
+import { onDemoClock } from "../clock.js";
 import { login } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { mytIso } from "../time.js";
@@ -12,15 +13,16 @@ import { activeSessions, clearSessionCookie, revokeSessions } from "./sessions.j
 
 type Ctx = Context<AppEnv>;
 
-// the signed-in Login's active sessions on this site, newest first
+// the signed-in Login's active sessions on this site, newest first, shown on the Demo Clock like everything else
 export async function ownSessions(kit: AuthKit, c: Ctx) {
   const auth = c.get("auth");
   const rows = await activeSessions(kit.db, auth.login.id, auth.site, kit.clock.realNow());
+  const shown = await onDemoClock(kit.clock);
   return rows.map((s) => ({
     id: s.id,
     device: s.userAgent,
-    createdAt: mytIso(s.createdAt),
-    lastSeenAt: mytIso(s.lastSeenAt),
+    createdAt: mytIso(shown(s.createdAt)),
+    lastSeenAt: mytIso(shown(s.lastSeenAt)),
     current: s.id === auth.sessionId,
   }));
 }

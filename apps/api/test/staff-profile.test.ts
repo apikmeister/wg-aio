@@ -1,6 +1,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { hashPassword } from "../src/auth/password.js";
-import { authApp, freshIp, makeStaff, MINUTE, meOf, PASSWORD, sessionCookie, signInByOtp } from "./auth-support.js";
+import * as s from "../src/db/schema/index.js";
+import { mytIso } from "../src/time.js";
+import {
+  authApp,
+  DAY,
+  freshIp,
+  makeStaff,
+  MINUTE,
+  meOf,
+  PASSWORD,
+  sessionCookie,
+  signInByOtp,
+} from "./auth-support.js";
 import { useDb } from "./db.js";
 import { makeOrg } from "./fixtures.js";
 
@@ -94,6 +106,22 @@ describe("GET /api/admin/profile", () => {
       expect.objectContaining({ device: "Laptop browser", current: false }),
     ]);
     expect((await profileOf(laptop)).sessions.map((s) => s.current)).toEqual([false, true]);
+  });
+
+  it("shows session times on the Demo Clock, like every other time on the page", async () => {
+    const desk = await makeStaff(pg.db, "front_desk", branchId);
+    const clockOffsetMs = -13 * DAY;
+    await pg.db
+      .insert(s.demoState)
+      .values({ id: 1, clockOffsetMs })
+      .onConflictDoUpdate({ target: s.demoState.id, set: { clockOffsetMs } });
+    try {
+      const cookie = await signIn(desk.email!);
+      const [session] = (await profileOf(cookie)).sessions;
+      expect(session!.lastSeenAt).toBe(mytIso(new Date(t.now().getTime() + clockOffsetMs)));
+    } finally {
+      await pg.db.update(s.demoState).set({ clockOffsetMs: 0 });
+    }
   });
 
   it("leaves out sessions that have gone idle, and the Login's club sessions", async () => {

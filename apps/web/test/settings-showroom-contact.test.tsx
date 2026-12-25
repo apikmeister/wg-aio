@@ -111,6 +111,7 @@ describe("Showroom contact settings", () => {
     SAVE,
     () => <ShowroomContactSettings />,
     FORM,
+    (f) => typeInto(field(f, "Sales mobile number"), "011-0000 0606"),
   );
 
   itShowsTheStandardStates(

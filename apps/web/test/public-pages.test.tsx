@@ -9,7 +9,7 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { request, resetRequest, router } from "./support/public-request";
 import type { Locale } from "./support/public-request";
-import { LISTING, LISTINGS_BODY, SHOWROOM, inReadingOrder, termsBody } from "./support/public-site";
+import { BRANCHES_BODY, LISTING, LISTINGS_BODY, SHOWROOM, inReadingOrder, termsBody } from "./support/public-site";
 import { renderInApp } from "./support/render";
 
 const stubs = vi.hoisted(() => () => import("./support/public-request"));
@@ -505,5 +505,49 @@ describe("a car that's no longer listed", () => {
     await renderCarGone(locale);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(within(screen.getByRole("main")).getByRole("link", { name: cars })).toBeTruthy();
+  });
+});
+
+async function renderPublicNotFound(locale: Locale = "en") {
+  request.locale = locale;
+  const { default: PublicNotFound } = await import("@/app/root/(site)/(pages)/not-found");
+  return renderInPages(await PublicNotFound(), locale);
+}
+
+describe("an address the public site doesn't have", () => {
+  it("says so under the site header, then leads to Prices, Cars, Branches and WhatsApp", async () => {
+    backend.on("GET /api/public/branches", { status: 200, body: BRANCHES_BODY });
+    await renderPublicNotFound();
+    expect(within(header()).getByRole("link", { name: "WG Detailing" })).toBeTruthy();
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+    const ways = within(main).getByRole("navigation", { name: "Where to next" });
+    expect(
+      within(ways)
+        .getAllByRole("link")
+        .map((a) => [a.textContent, a.getAttribute("href")]),
+    ).toEqual([
+      ["Prices", "/#prices"],
+      ["Cars (Wheelersgate)", "/#showroom"],
+      ["Branches", "/#branches"],
+    ]);
+    const cheras = within(main).getByRole("link", { name: "WhatsApp Cheras" });
+    expect(cheras.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/601100000202\?text=/);
+    expect(within(main).getAllByRole("link", { name: /^WhatsApp / })).toHaveLength(3);
+  });
+
+  it("still leads on when the Branches can't be read", async () => {
+    backend.on("GET /api/public/branches", problemReply("internal", 500));
+    await renderPublicNotFound();
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Prices" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^WhatsApp / })).toBeNull();
+  });
+
+  it("reads in Malay", async () => {
+    backend.on("GET /api/public/branches", { status: 200, body: BRANCHES_BODY });
+    await renderPublicNotFound("ms");
+    expect(screen.getByRole("heading", { level: 1, name: "Halaman tidak dijumpai" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Ke mana seterusnya" })).toBeTruthy();
   });
 });

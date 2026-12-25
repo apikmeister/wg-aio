@@ -6,46 +6,43 @@ import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ProblemAlert } from "@/components/problem-state";
+import { LinkTroubleCard, linkTrouble } from "@/components/sign-in/link-trouble";
+import { SignInCard } from "@/components/sign-in/sign-in-card";
+import type { CardText } from "@/components/sign-in/sign-in-card";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { linkGone } from "./password-from-link";
 
 // spent on a tap, not on load, so a link preview can't use it up
-export function VerifyEmail({ token }: { token: string | null }) {
+export function VerifyEmail({ token, card }: { token: string | null; card: CardText }) {
   const t = useTranslations("signInHelp");
   const verify = useMutation({
     mutationFn: (body: { token: string }) => dataOrThrow(api.POST("/api/club/auth/verify-email", { body })),
   });
 
-  if (!token || (verify.isError && linkGone(verify.error))) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="font-semibold">{t("linkGone")}</p>
-        <p className="text-sm text-muted">{t("verifyGoneBody")}</p>
-        <Link href="/profile" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          {t("toProfile")}
-        </Link>
-      </div>
-    );
-  }
+  const trouble = token ? (verify.isError ? linkTrouble(verify.error) : null) : "missing";
+  if (!token || trouble) return <LinkTroubleCard card={card} kind="verify" trouble={trouble ?? "missing"} />;
 
   if (verify.isSuccess) {
     return (
-      <div role="status" className="flex flex-col items-start gap-3">
-        <p className="font-semibold">{t("verified")}</p>
-        <p className="text-sm text-muted">{t("verifiedBody")}</p>
-        <Link href="/" className={buttonVariants({ variant: "primary", size: "sm" })}>
-          {t("openClub")}
-        </Link>
-      </div>
+      <SignInCard {...card}>
+        <div role="status" className="flex flex-col items-start gap-3">
+          <p className="font-semibold">{t("verified")}</p>
+          <p className="text-sm text-muted">{t("verifiedBody")}</p>
+          <Link href="/" className={`${buttonVariants({ variant: "primary" })} min-h-11`}>
+            {t("openClub")}
+          </Link>
+        </div>
+      </SignInCard>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {verify.isError && <ProblemAlert problem={problemInfo(verify.error)} />}
-      <Button variant="primary" fullWidth isPending={verify.isPending} onPress={() => verify.mutate({ token })}>
-        {t("verify")}
-      </Button>
-    </div>
+    <SignInCard {...card}>
+      <div className="flex flex-col gap-4">
+        {verify.isError && <ProblemAlert problem={problemInfo(verify.error)} />}
+        <Button variant="primary" fullWidth isPending={verify.isPending} onPress={() => verify.mutate({ token })}>
+          {t("verify")}
+        </Button>
+      </div>
+    </SignInCard>
   );
 }

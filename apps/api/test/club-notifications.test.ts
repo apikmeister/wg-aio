@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { NotificationPage } from "@wg/contract";
 import * as s from "../src/db/schema/index.js";
+import { mytIso } from "../src/time.js";
 import { authApp, json } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld } from "./billing.js";
@@ -59,6 +60,17 @@ describe("the bell", () => {
       language: "ms",
       nextCursor: null,
     });
+  });
+
+  it("dates each one when its message went, on the Demo Clock rather than real time", async () => {
+    const m = await makeClubCustomer();
+    await collectReadyJob(m.customerId);
+    const [note] = (await bell(m)).notifications;
+    const [sent] = await pg.db
+      .select({ sentAt: s.devInboxMessage.sentAt })
+      .from(s.devInboxMessage)
+      .where(and(eq(s.devInboxMessage.toCustomerId, m.customerId), eq(s.devInboxMessage.event, "points.earned")));
+    expect(note!.createdAt).toBe(mytIso(sent!.sentAt));
   });
 
   it("writes each kind of message from what was saved with it, and links to what it's about", async () => {

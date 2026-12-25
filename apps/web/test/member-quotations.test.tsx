@@ -49,6 +49,8 @@ const OLD_KLANG_ROAD = {
   name: { en: "Old Klang Road", ms: "Old Klang Road", "zh-CN": "旧巴生路" },
   appointmentRecommended: false,
   doesFilm: false,
+  phone: "+601100009905",
+  whatsapp: "+601100009906",
 };
 
 beforeEach(() => {
@@ -542,11 +544,17 @@ describe("one Quotation", () => {
     expect(backend.callsTo("GET /api/club/quotations/{id}")).toEqual([]);
   });
 
-  it("says when there's no such request", async () => {
+  it("says when there's no such request, why that might be, and where to go instead", async () => {
     requests([]);
     renderInApp(<QuotationDetail id={REQUEST} />);
-    expect(await screen.findByText("We couldn't find that request.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "All Quotations" }).getAttribute("href")).toBe("/quotes");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "We couldn't find this Quotation Request" }),
+    ).toBeTruthy();
+    expect(screen.getByText("The link may be mistyped, or the request may belong to another account.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See your Quotations" }).getAttribute("href")).toBe("/quotes");
+    expect((await screen.findByRole("link", { name: "WhatsApp Cheras" })).getAttribute("href")).toMatch(
+      /^https:\/\/wa\.me\//,
+    );
   });
 
   it("shows a skeleton while loading, and a retry when the Quotation fails to load", async () => {

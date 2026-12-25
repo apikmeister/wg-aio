@@ -2,20 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, Chip, Label, Radio, RadioGroup, Skeleton } from "@heroui/react";
+import { Alert, Button, Chip, Label, Radio, RadioGroup, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useDropOff } from "@/components/bookings/drop-off";
+import { LostLink } from "@/components/club/lost-link";
 import { BottomBar, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { useCountdown } from "@/lib/countdown";
+import { mytDay } from "@/lib/board";
 import { BOOKING_CALLS, bookingKey } from "@/lib/bookings";
+import type { BookingDetail } from "@/lib/bookings";
 import { HOME_KEY, localName } from "@/lib/club";
 import type { Checkout, OnlineMethod } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
 import { formatRm, intlLocale } from "@/lib/format";
 import { clubJobKey } from "@/lib/jobs";
 
@@ -69,9 +73,7 @@ export function MockPayment({ id }: { id: string }) {
     );
   }
   if (checkout.isError) {
-    if (problemInfo(checkout.error).slug === "not-found") {
-      return <Result title={t("notFound")} link={{ href: "/", label: t("goHome") }} />;
-    }
+    if (problemInfo(checkout.error).slug === "not-found") return <PaymentNotFound />;
     return <ProblemState error={checkout.error} onRetry={() => void checkout.refetch()} />;
   }
 
@@ -82,11 +84,17 @@ export function MockPayment({ id }: { id: string }) {
   const lateSimulate = simulate.isError && problemInfo(simulate.error).slug === "checkout-expired";
   const bookingPage = data.booking ? `/bookings/${data.booking.id}?booked=1` : null;
   if (data.status === "succeeded") return <Paid jobPage={jobPage} bookingPage={bookingPage} />;
-  if (data.status === "failed") {
+  const failed = data.status === "failed";
+  const holdOver = data.status === "expired" || openButDone || lateSimulate;
+  // a plain Booking's Deposit can book the same time again in one tap
+  if ((failed || holdOver) && data.booking && !jobPage && !data.quotationRequestId) {
+    return <BookingReleased id={data.booking.id} title={t(failed ? "failedTitle" : "expiredTitle")} />;
+  }
+  if (failed) {
     const body = jobPage ? t("failedJobBody") : t("failedBody");
     return <Result title={t("failedTitle")} body={body} link={{ href: again, label: t("bookAgain") }} />;
   }
-  if (data.status === "expired" || openButDone || lateSimulate) {
+  if (holdOver) {
     const body = jobPage ? t("expiredJobBody") : t("expiredBody");
     return <Result title={t("expiredTitle")} body={body} link={{ href: again, label: t("bookAgain") }} />;
   }
@@ -260,6 +268,110 @@ function Result({
       {body && <p className="text-sm text-muted">{body}</p>}
       <Link href={link.href} className={buttonVariants({ variant: tone === "good" ? "primary" : "secondary" })}>
         {link.label}
+      </Link>
+    </section>
+  );
+}
+
+// a payment link that's wrong or someone else's: nothing to pay, so nothing was taken
+export function PaymentNotFound() {
+  const t = useTranslations("club.pay");
+  return (
+    <LostLink
+      title={t("notFound")}
+      body={t("notFoundBody")}
+      money={t("nothingCharged")}
+      to={{ href: "/", label: t("seeBookings") }}
+    />
+  );
+}
+
+const SLOT_GONE = ["just-taken", "start-not-offered"];
+
+const bookingOptions = (branchId: string, vehicleId: string) =>
+  dataOrThrow(api.GET("/api/club/booking/options", { params: { query: { branchId, vehicleId } } }));
+
+// New Booking with the same car, Branch, Services and day already picked
+function pickAgainHref(b: BookingDetail, codes: string[]) {
+  const query = new URLSearchParams({ vehicle: b.vehicle.id, branch: b.branch.id, day: mytDay(b.start) });
+  if (codes.length > 0) query.set("services", codes.join(","));
+  return `/book?${query.toString()}`;
+}
+
+// the Bay time went back when the payment failed or the hold ran out; this asks for the same time as a new Booking
+function BookingReleased({ id, title }: { id: string; title: string }) {
+  const t = useTranslations("club.pay");
+  const locale = useLocale();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const detail = useQuery({
+    queryKey: bookingKey("club", id),
+    queryFn: () => BOOKING_CALLS.club.detail(id) as Promise<BookingDetail>,
+  });
+  const b = detail.data;
+  // the same query New Booking makes, so the Service codes for its link come from the cache there too
+  const options = useQuery({
+    queryKey: ["club", "booking-options", b?.branch.id, b?.vehicle.id],
+    enabled: !!b,
+    queryFn: () => bookingOptions(b!.branch.id, b!.vehicle.id),
+  });
+  const serviceIds = (b?.lines ?? []).flatMap((l) => (l.serviceId ? [l.serviceId] : []));
+  const codes = serviceIds.flatMap((sid) => options.data?.services.find((s) => s.id === sid)?.code ?? []);
+
+  const again = useMutation({
+    mutationFn: () =>
+      dataOrThrow(
+        api.POST("/api/club/bookings", {
+          body: { branchId: b!.branch.id, vehicleId: b!.vehicle.id, serviceIds, start: b!.start },
+        }),
+      ),
+    onSuccess: (booking) => {
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
+      router.push(booking.checkoutId ? `/pay/${booking.checkoutId}` : `/bookings/${booking.id}?booked=1`);
+    },
+  });
+  const slug = again.isError ? problemInfo(again.error).slug : null;
+  // the time's gone, or the Terms changed: either way New Booking takes it from here
+  const pickInstead =
+    slug === "terms-not-accepted" ? "termsChanged" : slug && SLOT_GONE.includes(slug) ? "slotGone" : null;
+  const tap = (variant: "primary" | "secondary") => `${buttonVariants({ variant })} min-h-11 w-full`;
+
+  return (
+    <section
+      aria-live="polite"
+      className="flex flex-col gap-4 rounded-[var(--radius)] border border-border bg-surface p-5"
+    >
+      <div className="flex flex-col gap-2">
+        <h1 className="wg-display text-xl font-bold">{title}</h1>
+        <p className="text-sm text-pretty text-muted">
+          {b
+            ? t("releasedBody", { time: formatMyt(b.start, locale), branch: localName(b.branch.name, locale) })
+            : t("failedBody")}
+        </p>
+      </div>
+      {pickInstead && (
+        <Alert status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t(pickInstead)}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      )}
+      {again.isError && !pickInstead && <ProblemAlert problem={problemInfo(again.error)} />}
+      {detail.isPending && <Skeleton className="h-11 w-full rounded-[var(--radius)]" />}
+      {b && !pickInstead && (
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          isPending={again.isPending || again.isSuccess}
+          onPress={() => again.mutate()}
+        >
+          {t("tryAgain")}
+        </Button>
+      )}
+      <Link href={b ? pickAgainHref(b, codes) : "/book"} className={tap(b && !pickInstead ? "secondary" : "primary")}>
+        {t("pickAnother")}
       </Link>
     </section>
   );

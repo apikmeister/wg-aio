@@ -74,6 +74,18 @@ const text = (scope: HTMLElement, name: string) => within(scope).getByRole("text
 const number = (scope: HTMLElement, name: string) =>
   within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
 
+// the server keeps what it's sent, so the list read back afterwards has it, the RM20 off still issued
+const savesFine = (newId = sid(699)) =>
+  backend.on(SAVE, (call) => {
+    const sent = (call.body as { rewards: { id: string | null }[] }).rewards;
+    const rewards = sent.map((r) => ({ ...r, id: r.id ?? newId }));
+    backend.on(READ, {
+      status: 200,
+      body: { services: SERVICES, rewards: rewards.map((r) => ({ ...r, issued: r.id === RM20.id })) },
+    });
+    return { status: 200, body: { rewards } };
+  });
+
 beforeEach(() => {
   backend.reset();
   backend.on(READ, { status: 200, body: { services: SERVICES, rewards: SERVED } });
@@ -144,11 +156,7 @@ describe("Rewards catalogue settings", () => {
   });
 
   it("changes, deactivates and adds Rewards, never deleting one, with no password", async () => {
-    const NEW = sid(699);
-    backend.on(SAVE, (call) => {
-      const sent = (call.body as { rewards: { id: string | null }[] }).rewards;
-      return { status: 200, body: { rewards: sent.map((r) => ({ ...r, id: r.id ?? NEW })) } };
-    });
+    savesFine();
     renderInApp(<RewardsSettings />);
     const f = await form();
     expect(within(f).queryByLabelText("Your password")).toBeNull();
@@ -206,7 +214,7 @@ describe("Rewards catalogue settings", () => {
   });
 
   it("keeps an issued Reward's name, cover and company fixed, while an unissued one can change them", async () => {
-    backend.on(SAVE, (call) => ({ status: 200, body: call.body }));
+    savesFine();
     renderInApp(<RewardsSettings />);
     const f = await form();
 
@@ -251,6 +259,7 @@ describe("Rewards catalogue settings", () => {
     renderInApp(<RewardsSettings />);
     const f = await form();
 
+    typeInto(number(reward(f, 1), "Points"), "600");
     press(f, "Save changes");
     expect(await within(f).findByText(words)).toBeTruthy();
   });
@@ -271,6 +280,7 @@ describe("Rewards catalogue settings", () => {
     SAVE,
     () => <RewardsSettings />,
     FORM,
+    (f) => typeInto(number(reward(f, 1), "Points"), "600"),
   );
 
   itShowsTheStandardStates(

@@ -24,6 +24,7 @@ import {
   useNamed,
   HeldWhile,
 } from "./area";
+import type { Change } from "./unsaved";
 
 type View = Json<"/api/admin/settings/bays", "get">;
 type Bay = Omit<View["bays"][number], "id"> & { id: string | null };
@@ -55,9 +56,19 @@ function BaysForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const named = useNamed();
   const queryClient = useQueryClient();
-  const choice = useBranchChoice(view.branches);
-  const { branchId } = choice;
   const [bays, setBays] = useState<Bay[]>(view.bays);
+  const showBay = (b: Bay) =>
+    [b.code.trim(), t(`bays.types.${b.type}`), t(b.active ? "bays.isActive" : "bays.isInactive")].join(" · ");
+  const changes: Change[] = bays.flatMap((b, i) => {
+    const was = b.id === null ? undefined : view.bays.find((v) => v.id === b.id);
+    const from = was ? showBay(was) : "";
+    const to = showBay(b);
+    if (from === to) return [];
+    const where = named(view.branches.find((x) => x.id === b.branchId)!);
+    return [{ key: String(i), where, label: was ? was.code : t("bays.newBay"), from, to }];
+  });
+  const choice = useBranchChoice(view.branches, [...new Set(changes.map((c) => bays[Number(c.key)]!.branchId))]);
+  const { branchId } = choice;
 
   const save = useMutation({
     mutationFn: (sent: Bay[]) => dataOrThrow(api.PUT("/api/admin/settings/bays", { body: { bays: sent as Sent } })),
@@ -110,6 +121,7 @@ function BaysForm({ view }: { view: View }) {
                       value={bay.code}
                       onChange={(code) => change(i, { code: code.toUpperCase() })}
                       invalid={invalid.includes(`bays.${i}.code`)}
+                      changed={bay.id === null || view.bays.find((v) => v.id === bay.id)?.code !== bay.code}
                       className="w-28 sm:w-auto"
                     />
                   </td>
@@ -139,7 +151,7 @@ function BaysForm({ view }: { view: View }) {
           {t("bays.add")}
         </Button>
       </HeldWhile>
-      <AreaSave area="bays" saving={save} />
+      <AreaSave area="bays" saving={save} changes={changes} />
     </form>
   );
 }

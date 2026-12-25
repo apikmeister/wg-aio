@@ -20,3 +20,10 @@ export function createClock(opts: { db: Db; demoMode: boolean; realNow?: () => D
     },
   };
 }
+
+// a real-time stamp moved onto the Demo Clock, so it reads right next to business times; whole seconds, so it doesn't jitter
+export async function onDemoClock(clock: Clock): Promise<(real: Date) => Date> {
+  const real = clock.realNow();
+  const offset = Math.round(((await clock.now()).getTime() - real.getTime()) / 1000) * 1000;
+  return (at) => new Date(at.getTime() + offset);
+}
