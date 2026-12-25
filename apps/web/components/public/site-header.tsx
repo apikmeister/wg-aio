@@ -10,20 +10,22 @@ import { SectionLinks } from "@/components/public/section-links";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
 
-// the smaller public pages' header; the home page has its own
-export function SiteHeader({ onClub }: { onClub: () => void }) {
+// every public page's header, the home page's too
+export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?: boolean }) {
   const t = useTranslations("public.nav");
   const tApp = useTranslations("app");
   const [menu, setMenu] = useState(false);
   // a car for sale belongs to Wheelersgate Automotives, everything else to WG Detailing
   const cars = usePathname().startsWith("/cars");
+  // on the home page the sections are right here
+  const page = home ? "" : "/";
   const openClub = () => {
     setMenu(false);
     onClub();
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
+    <header className="wg-site-header sticky top-0 z-30 border-b border-separator bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 md:px-6">
         <a href="/" className="inline-flex min-w-0 items-center pointer-coarse:min-h-11">
           <Wordmark
@@ -33,16 +35,19 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
           />
         </a>
         <nav aria-label={t("main")} className="hidden items-center gap-6 text-sm text-muted lg:flex">
-          <SectionLinks page="/" className="transition-colors hover:text-foreground" onClub={openClub} />
+          <SectionLinks page={page} className="transition-colors hover:text-foreground" onClub={openClub} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <div className="hidden lg:block">
             <LanguageSelect compact />
           </div>
           <ThemeToggle />
-          <Button size="sm" className="ml-1 bg-foreground text-background" onPress={openClub}>
-            {t("book")}
-          </Button>
+          {/* a car for sale is asked about on its own page, not booked */}
+          {!cars && (
+            <Button variant="primary" className="ml-1 h-11 md:h-10" onPress={openClub}>
+              {t("book")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -60,7 +65,7 @@ export function SiteHeader({ onClub }: { onClub: () => void }) {
       {menu && (
         <nav id="phone-menu" aria-label={t("menu")} className="border-t border-separator px-4 pt-2 pb-4 lg:hidden">
           <SectionLinks
-            page="/"
+            page={page}
             className="flex h-11 w-full items-center border-b border-separator text-sm"
             onSection={() => setMenu(false)}
             onClub={openClub}

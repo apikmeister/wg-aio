@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
@@ -271,6 +271,7 @@ const listingRoute = async (id: string) => {
 
 async function renderListing(id: string, locale: Locale = "en") {
   request.locale = locale;
+  request.path = `/cars/${id}`;
   return renderInPages(await listingRoute(id), locale);
 }
 
@@ -368,13 +369,68 @@ describe("the Listing page", () => {
     expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
   });
 
-  it("leads back to all the cars for sale with a full tap target, under the site header", async () => {
+  it("marks a missing photo with a slim strip, so the price and WhatsApp come straight after the title", async () => {
+    await renderListing(LISTING.civic);
+    const main = screen.getByRole("main");
+    const strip = within(main).getByRole("img", { name: "WG photo: this car, photo to come" });
+    expect(strip.className).not.toMatch(/aspect-/);
+    expect(
+      inReadingOrder([
+        within(main).getByRole("heading", { level: 1 }),
+        strip,
+        within(main).getByText("RM 118,000"),
+        within(main).getByRole("link", { name: "WhatsApp about this car" }),
+        within(main).getByText("Mileage"),
+      ]),
+    ).toBe(true);
+  });
+
+  it("keeps the price and WhatsApp at the foot of a phone screen once the ones by the price scroll away", async () => {
+    const watched = new Map<Element, (e: Partial<IntersectionObserverEntry>[]) => void>();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private report: (e: Partial<IntersectionObserverEntry>[]) => void) {}
+        observe(el: Element) {
+          watched.set(el, this.report);
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      await renderListing(LISTING.civic);
+      const main = screen.getByRole("main");
+      const whatsapp = () => within(main).getAllByRole("link", { name: "WhatsApp about this car" });
+      expect(whatsapp()).toHaveLength(1);
+      const [actions, end] = [...watched.keys()];
+      const report = (el: Element, isIntersecting: boolean) =>
+        act(() => watched.get(el)!([{ isIntersecting, target: el }]));
+
+      report(actions!, false);
+      report(end!, false);
+      const [, inBar] = whatsapp();
+      const bar = inBar!.closest(".fixed")!;
+      expect(bar.className).toMatch(/\bmd:hidden\b/);
+      expect(bar.className).toMatch(/safe-area-inset-bottom/);
+      expect(within(bar as HTMLElement).getByText("RM 118,000")).toBeTruthy();
+      expect(inBar!.getAttribute("href")).toBe(whatsapp()[0]!.getAttribute("href"));
+
+      // it steps aside at the end of the page, where the form is
+      report(end!, true);
+      expect(whatsapp()).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("leads back to all the cars for sale with a full tap target, under a header with no detailing Book", async () => {
     await renderListing(LISTING.civic);
     const back = within(screen.getByRole("main")).getByRole("link", { name: "All cars for sale" });
     expect(back.getAttribute("href")).toBe("/#showroom");
     expect(back.textContent).toMatch(/^←\sAll cars for sale$/);
     expect(back.className).toMatch(/\bmin-h-11\b/);
-    expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
+    expect(within(header()).getByRole("link", { name: "Wheelersgate Automotives" })).toBeTruthy();
+    expect(within(header()).queryByRole("button", { name: "Book" })).toBeNull();
   });
 
   it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {

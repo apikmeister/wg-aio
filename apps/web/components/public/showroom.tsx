@@ -44,7 +44,7 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
             ))}
           </ul>
           {!all && matching.length > FIRST && (
-            <Button variant="outline" className="min-h-11 self-end" onPress={() => setAll(true)}>
+            <Button variant="outline" className="min-h-11 self-start" onPress={() => setAll(true)}>
               {t("showAll", { count: matching.length })}
             </Button>
           )}
@@ -70,7 +70,7 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
           selectionMode="single"
           disallowEmptySelection
           size="sm"
-          className="self-end"
+          className="self-start [&_button]:min-w-11"
           selectedKeys={[filter]}
           onSelectionChange={(keys) => {
             const [picked] = keys;

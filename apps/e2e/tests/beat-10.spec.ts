@@ -144,23 +144,26 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await owner.context().close();
 });
 
-test("the public home fits a phone, dark in either theme, in English and Bahasa Melayu", async ({ browser }) => {
-  const page = await demoHub(browser, PHONE);
+test("the public site follows the phone's light or dark until picked, and fits a phone in English and Bahasa Melayu", async ({
+  browser,
+}) => {
+  // a dark phone gets the dark site from the first paint
+  const night = await demoHub(browser, { ...PHONE, colorScheme: "dark" });
+  await night.goto(root());
+  await expect(night.locator("html")).toHaveClass(/dark/);
+  await night.context().close();
+
+  const page = await demoHub(browser, { ...PHONE, colorScheme: "light" });
   await page.goto(root());
   await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
-
-  // a new visitor's theme is light, and the home page is dark without changing it
   const html = page.locator("html");
-  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(html).toHaveClass(/light/);
   await fitsThePhone(page);
+  // one theme across the site: the smaller pages don't flip it
   await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Booking Terms" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
-  await expect(html).toHaveClass(/\blight\b/);
-  await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
-  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(html).toHaveClass(/light/);
 
-  await page.goto(root("/booking-terms"));
   await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
   // links from the smaller pages land on their section
   for (const [hash, name] of [
@@ -173,25 +176,17 @@ test("the public home fits a phone, dark in either theme, in English and Bahasa 
     await expect(page.getByRole("region", { name, exact: true })).toBeInViewport();
   }
 
-  // and the dark she chose there is still hers after the home page
+  // the dark she picked stays hers, on the home page too
   await page.goto(root());
-  await expect(html).toHaveClass(/\bdark\b/);
-  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Booking Terms" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  await expect(html).toHaveClass(/dark/);
   await expect(page.getByRole("banner").getByRole("button", { name: "Switch to light mode" })).toBeVisible();
-  await expect(html).toHaveClass(/\bdark\b/);
-  await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeVisible();
 
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
-  const menu = page.getByRole("dialog", { name: "Menu" });
+  const menu = page.getByRole("navigation", { name: "Menu" });
   await menu.getByRole("button", { name: /Language/ }).click();
   await page.getByRole("option", { name: "Bahasa Melayu" }).click();
-  await expect(menu.getByRole("link", { name: "Cawangan" })).toBeVisible();
-  await expect(menu.getByRole("button", { name: /Bahasa/ })).toBeFocused();
-  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { level: 1, name: "Penjagaan premium untuk kereta harian" })).toBeVisible();
-  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(html).toHaveClass(/dark/);
 
   const prices = page.getByRole("region", { name: "Apa yang kereta anda perlukan?" });
   await prices

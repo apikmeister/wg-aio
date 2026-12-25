@@ -54,7 +54,6 @@ type Props = {
   choice: Choice;
   onChoice: (choice: Choice) => void;
   onQuotation: (code: string) => void;
-  onClub: () => void;
 };
 
 // a picked tile by the name it has on the site, with its swirl level when it has one
@@ -83,11 +82,7 @@ export function PriceBay(props: Props) {
   }
 
   return (
-    <section
-      id="prices"
-      aria-labelledby="prices-h"
-      className="mt-14 bg-bay bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05),transparent_280px)] md:mt-20"
-    >
+    <section id="prices" aria-labelledby="prices-h" className="mt-14 bg-bay md:mt-20">
       <div className={`${homeColumn} flex flex-col py-16`}>
         <h2 id="prices-h" className="wg-display text-3xl font-semibold text-balance md:text-4xl">
           {t("title")}
@@ -107,7 +102,6 @@ function Menu({
   choice,
   onChoice,
   onQuotation,
-  onClub,
 }: Props & { services: CatalogueService[] }) {
   const t = useTranslations("public.prices");
   const toggleStep = (step: Step) => onChoice({ ...choice, step: choice.step === step.id ? null : step.id });
@@ -121,7 +115,13 @@ function Menu({
 
   return (
     <>
-      <SizeTiles picked={picked} onSize={onSize} />
+      <SizeTiles picked={picked} shown={size} onSize={onSize} />
+      {/* the prices below are always for one size, so say which */}
+      <p role="status" className="mt-4 text-sm text-muted">
+        {picked
+          ? t("pricesFor", { size: t(`sizes.${size}.name`) })
+          : t("showingUntilPicked", { size: t(`sizes.${size}.name`) })}
+      </p>
 
       <Block title={t("outside")} hint={t("pickOne")}>
         <div className="grid gap-3 md:grid-cols-4">
@@ -159,24 +159,6 @@ function Menu({
 
       <FilmBlock services={services} onQuotation={onQuotation} />
       <FullList services={services} size={size} picked={picked} />
-
-      <div className="mt-10 grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
-        {(["inspect", "recommend", "detail"] as const).map((key) => (
-          <p key={key} className="text-sm text-pretty text-muted">
-            <span className="wg-display block text-xl font-semibold text-foreground">{t(key)}</span>
-            {t(`${key}Body`)}
-          </p>
-        ))}
-      </div>
-      <p className="mt-8 text-sm text-muted">
-        {t.rich("bookLine", {
-          club: (chunks) => (
-            <button type="button" onClick={onClub} className="text-foreground underline underline-offset-4">
-              {chunks}
-            </button>
-          ),
-        })}
-      </p>
     </>
   );
 }
@@ -213,7 +195,15 @@ function Block({
   );
 }
 
-function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size: SizeClass) => void }) {
+function SizeTiles({
+  picked,
+  shown,
+  onSize,
+}: {
+  picked: SizeClass | null;
+  shown: SizeClass;
+  onSize: (size: SizeClass) => void;
+}) {
   const t = useTranslations("public.prices");
   return (
     <RadioGroup
@@ -229,7 +219,10 @@ function SizeTiles({ picked, onSize }: { picked: SizeClass | null; onSize: (size
           key={s}
           value={s}
           onPress={() => onSize(s)}
-          className="items-stretch rounded-xl md:rounded-2xl border border-border transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07]"
+          // until a size is picked, the one the prices are for wears a dashed outline
+          className={`items-stretch rounded-xl border transition-colors hover:bg-foreground/[0.04] data-[selected=true]:border-foreground data-[selected=true]:bg-foreground/[0.06] md:rounded-2xl ${
+            !picked && s === shown ? "border-dashed border-foreground/60" : "border-border"
+          }`}
         >
           {/* only the content takes a tap, so the padding goes in here */}
           <Radio.Content className="flex flex-1 items-center gap-3 p-3 md:p-4">
@@ -276,7 +269,7 @@ function LadderStep({
         if (!(e.target as Element).closest("button, [data-swirls]")) onToggle();
       }}
       className={`cursor-pointer touch-manipulation rounded-xl md:rounded-2xl border p-4 transition-colors max-md:grid max-md:grid-cols-[auto_1fr_auto] max-md:items-center max-md:gap-x-3 md:flex md:flex-col md:p-5 ${
-        chosen ? "border-accent bg-white/[0.07]" : "border-border hover:bg-white/[0.04]"
+        chosen ? "border-foreground bg-foreground/[0.06]" : "border-border hover:bg-foreground/[0.04]"
       }`}
     >
       {/* the trade name leads, the everyday one helps */}
@@ -297,7 +290,7 @@ function LadderStep({
         {[1, 2, 3, 4].map((level) => (
           <span
             key={level}
-            className={`h-1.5 flex-1 rounded-full ${level <= step.shine ? "bg-accent" : "bg-white/15"}`}
+            className={`h-1.5 flex-1 rounded-full ${level <= step.shine ? "bg-foreground/80" : "bg-foreground/15"}`}
           />
         ))}
       </div>
@@ -337,7 +330,7 @@ function LadderStep({
         isSelected={chosen}
         onChange={onToggle}
         aria-describedby={priceId}
-        className="data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground max-md:col-start-1 max-md:row-start-1 max-md:size-6 max-md:min-h-0 max-md:min-w-0 max-md:p-0 max-md:ring-[1.5px] max-md:ring-white/40 max-md:ring-inset max-md:data-[selected=true]:ring-transparent md:mt-auto md:h-11"
+        className="data-[selected=true]:bg-foreground data-[selected=true]:text-background max-md:col-start-1 max-md:row-start-1 max-md:size-6 max-md:min-h-0 max-md:min-w-0 max-md:p-0 max-md:ring-[1.5px] max-md:ring-foreground/40 max-md:ring-inset max-md:data-[selected=true]:ring-transparent md:mt-auto md:h-11"
       >
         <span className="max-md:sr-only">{chosen ? t("chosen") : t("choose")}</span>
         {chosen && <TickIcon className="md:hidden" />}
@@ -373,7 +366,7 @@ function ExtrasBlock({
           <Checkbox
             key={code}
             value={code}
-            className="w-full items-stretch rounded-xl md:rounded-2xl border border-border transition-colors hover:bg-white/[0.04] data-[selected=true]:border-accent data-[selected=true]:bg-white/[0.07]"
+            className="w-full items-stretch rounded-xl border border-border transition-colors hover:bg-foreground/[0.04] data-[selected=true]:border-foreground data-[selected=true]:bg-foreground/[0.06] md:rounded-2xl"
           >
             <Checkbox.Content className="flex w-full items-center gap-4 px-4 py-3.5">
               <Checkbox.Control>
@@ -402,7 +395,7 @@ function FilmBlock({ services, onQuotation }: { services: CatalogueService[]; on
   );
 }
 
-// for comparers: every Service at every size, the chosen size lit
+// for comparers: every Service at every size, the chosen size lit; a phone shows just that size
 function FullList({
   services,
   size,
@@ -415,7 +408,7 @@ function FullList({
   const t = useTranslations("public.prices");
   const locale = useLocale();
   const listed = services.filter((s) => s.pricing === "size_class");
-  const lit = (s: SizeClass) => (s === size ? "bg-white/[0.07]" : "");
+  const lit = (s: SizeClass) => (s === size ? "bg-foreground/[0.06]" : "max-md:hidden");
   return (
     <Disclosure className="mt-10 border-t border-border pt-5">
       <Disclosure.Heading>
@@ -425,8 +418,8 @@ function FullList({
         </Disclosure.Trigger>
       </Disclosure.Heading>
       <Disclosure.Content>
-        <Disclosure.Body className="-mx-4 mt-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <table className="w-full min-w-[560px] text-sm">
+        <Disclosure.Body className="mt-4 overflow-x-auto">
+          <table className="w-full text-sm md:min-w-[560px]">
             <thead>
               <tr className="text-left">
                 <th scope="col" className="pb-3 text-xs font-normal text-muted">
@@ -436,7 +429,7 @@ function FullList({
                   <th
                     key={s}
                     scope="col"
-                    className={`w-24 border-t-2 pt-3 pr-3 pb-3 text-right font-normal ${s === size ? "border-accent" : "border-transparent"} ${lit(s)}`}
+                    className={`w-24 border-t-2 pt-3 pr-3 pb-3 text-right font-normal ${s === size ? "border-foreground" : "border-transparent"} ${lit(s)}`}
                   >
                     <Plate>{s}</Plate>
                     {s === picked && <span className="sr-only"> {t("yourSize")}</span>}

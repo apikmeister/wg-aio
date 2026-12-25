@@ -29,8 +29,8 @@ export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBr
       <>
         {clock.data === undefined && <ProblemState error={clock.problem} onRetry={() => router.refresh()} />}
         <div className="grid gap-3 md:grid-cols-2">
-          <PhotoSlot what={t("photo")} className="h-56 rounded-[22px] md:h-auto" />
-          <div className="light wg-light divide-y divide-border rounded-[22px] bg-surface px-6 text-foreground md:px-8">
+          <PhotoSlot what={t("photo")} className="rounded-[22px] max-md:hidden" />
+          <div className="divide-y divide-border rounded-[22px] bg-surface px-6 ring-1 ring-border md:px-8">
             {branches.data.branches.map((b) => (
               <BranchCard key={b.id} branch={b} opening={clock.data ? openingAt(b, clock.data.now) : undefined} />
             ))}
@@ -65,7 +65,7 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
 
   return (
     <article aria-labelledby={id} className="flex flex-col py-6 md:py-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <div className="flex flex-col gap-1">
         <h3 id={id} className="wg-display text-lg font-bold">
           {localName(branch.name, locale)}
         </h3>

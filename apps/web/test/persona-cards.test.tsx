@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DemoHub } from "@/components/demo/demo-hub";
 import { AdminSignIn } from "@/components/sign-in/admin-sign-in";
@@ -166,11 +166,98 @@ describe("persona cards on the Demo Hub", () => {
     await waitFor(() => expect(backend.callsTo("POST /api/demo/hop")[1]?.body).toEqual({ site: "club" }));
   });
 
-  it("show both lists with their stories, Tan's card off", async () => {
+  it("open a site with nobody picked from the buttons at the top", async () => {
+    backend.on("POST /api/demo/hop", {
+      status: 200,
+      body: { token: "hop-token-hop-token-hop-token", expiresInSeconds: 60 },
+    });
     renderInApp(<DemoHub origins={origins} />);
-    expect(await screen.findByText("Cheras Branch Manager.")).toBeTruthy();
-    expect(await screen.findByText("Buys a car in beat 8.")).toBeTruthy();
-    const tan = screen.getByRole("button", { name: /Use Tan Mei Ling/ });
+    fireEvent.click(screen.getByRole("button", { name: "Open WG Club" }));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("http://club.localhost:3000/enter/hop?t=hop-token-hop-token-hop-token"),
+    );
+  });
+});
+
+describe("the Demo Hub's story", () => {
+  const origins = { club: "http://club.localhost:3000", admin: "http://admin.localhost:3000" };
+  const HAFIZ = {
+    ...STAFF[1],
+    id: "0193b6c0-0000-7000-8000-000000000103",
+    name: "Hafiz",
+    role: "detailer",
+    story: "Cheras Detailer. Has the Alphard in W2.",
+    identifier: "hafiz@example.test",
+  };
+  const LIM = {
+    ...CUSTOMERS[0],
+    id: "0193b6c0-0000-7000-8000-000000000205",
+    name: "Lim Wei Ken",
+    phone: "+601100001005",
+    story: "Black by the Owner's invitation.",
+  };
+  beforeEach(() => {
+    backend.on("GET /api/demo/personas", (call) => ({
+      status: 200,
+      body: { personas: call.query.get("site") === "admin" ? [...STAFF, HAFIZ] : [...CUSTOMERS, LIM] },
+    }));
+  });
+
+  const story = async () =>
+    within(await screen.findByRole("region", { name: "Start here: the story" })).findAllByRole("listitem");
+
+  it("comes first, in the order the demo meets them, each saying what you'll see", async () => {
+    renderInApp(<DemoHub origins={origins} />);
+    const rows = await story();
+    expect(rows.map((r) => within(r).getByRole("button").getAttribute("aria-label"))).toEqual([
+      "Use Owner (demo)",
+      "Use Ahmad Rizal",
+      "Use Siew Ling",
+      "Use Tan Mei Ling",
+    ]);
+    expect(within(rows[0]!).getByText("Starts the morning on the dashboard, across all three Branches.")).toBeTruthy();
+    expect(within(rows[1]!).getByText("WG Club")).toBeTruthy();
+    expect(within(rows[2]!).getByText("WG Admin · Branch Manager · Cheras")).toBeTruthy();
+    const tan = within(rows[3]!).getByRole("button");
     expect(tan.hasAttribute("disabled") || tan.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(within(rows[3]!).getByText("Not a Customer yet")).toBeTruthy();
+  });
+
+  it("keeps everyone else in groups, WG Club open and staff folded by Branch", async () => {
+    backend.on("POST /api/demo/hop", {
+      status: 200,
+      body: { token: "hop-token-hop-token-hop-token", expiresInSeconds: 60 },
+    });
+    renderInApp(<DemoHub origins={origins} />);
+    const rest = await screen.findByRole("region", { name: "Everyone else" });
+    expect(within(rest).getByText("Black by the Owner's invitation.")).toBeTruthy();
+    expect(within(rest).getByRole("button", { name: /Use Lim Wei Ken/ })).toBeTruthy();
+    expect(within(rest).queryByRole("button", { name: /Use Hafiz/ })).toBeNull();
+    // the story's people aren't listed twice
+    expect(within(rest).queryByRole("button", { name: /Use Ahmad Rizal|Use Siew Ling/ })).toBeNull();
+
+    fireEvent.click(within(rest).getByRole("button", { name: /Staff · Cheras/ }));
+    fireEvent.click(await within(rest).findByRole("button", { name: /Use Hafiz/ }));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith(
+        `http://admin.localhost:3000/enter/hop?t=hop-token-hop-token-hop-token&persona=${HAFIZ.id}`,
+      ),
+    );
+  });
+
+  it("shows the error and a retry when a list can't load", async () => {
+    backend.on("GET /api/demo/personas", problemReply("internal", 500));
+    renderInApp(<DemoHub origins={origins} />);
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("reads in Malay too", async () => {
+    renderInApp(<DemoHub origins={origins} />, "ms");
+    const rows = await within(await screen.findByRole("region", { name: "Mula di sini: jalan cerita" })).findAllByRole(
+      "listitem",
+    );
+    expect(within(rows[1]!).getByText("Menempah Civicnya dari telefon dan membayar Deposit.")).toBeTruthy();
+    expect(within(rows[1]!).getByRole("button", { name: "Guna Ahmad Rizal" })).toBeTruthy();
   });
 });

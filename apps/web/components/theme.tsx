@@ -14,23 +14,35 @@ const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => v
 
 export const useTheme = () => useContext(ThemeContext);
 
-export function ThemeProvider({ initial, children }: { initial: Theme; children: ReactNode }) {
+export function ThemeProvider({
+  initial,
+  followPhone = false,
+  children,
+}: {
+  initial: Theme;
+  followPhone?: boolean;
+  children: ReactNode;
+}) {
   const [theme, setThemeState] = useState(initial);
+  const [following, setFollowing] = useState(followPhone);
+  useLayoutEffect(() => {
+    const dark = following ? window.matchMedia?.("(prefers-color-scheme: dark)") : undefined;
+    if (!dark) return;
+    const follow = () => {
+      const next = dark.matches ? "dark" : "light";
+      showTheme(next);
+      setThemeState(next);
+    };
+    follow();
+    dark.addEventListener("change", follow);
+    return () => dark.removeEventListener("change", follow);
+  }, [following]);
   const setTheme = (next: Theme) => {
+    setFollowing(false);
     applyTheme(next);
     setThemeState(next);
   };
   return <ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>;
-}
-
-// a page that's dark in either theme, without touching the visitor's choice
-export function AlwaysDark() {
-  const { theme } = useTheme();
-  useLayoutEffect(() => {
-    showTheme("dark");
-    return () => showTheme(theme);
-  }, [theme]);
-  return null;
 }
 
 export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {

@@ -21,6 +21,10 @@ export function writePrefCookie(name: typeof THEME_COOKIE | typeof LANG_COOKIE, 
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
 }
 
+// runs before first paint, so a dark phone never flashes the light page
+export const FOLLOW_PHONE_THEME =
+  'if(matchMedia("(prefers-color-scheme: dark)").matches){var c=document.documentElement.classList;c.replace("light","dark");c.replace("wg-light","wg-dark")}';
+
 export function showTheme(theme: Theme) {
   const html = document.documentElement;
   for (const t of ["light", "dark"] as const) {

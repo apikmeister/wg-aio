@@ -14,7 +14,7 @@ export function Contact() {
         {t("contact")}
       </h2>
       <WideWordmark />
-      <div className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-8 flex flex-col gap-3 border-t border-separator pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-x-6">
           <Link href="/booking-terms" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
             {t("terms")}
@@ -38,7 +38,7 @@ function WideWordmark() {
         y="112"
         textLength="985"
         lengthAdjust="spacingAndGlyphs"
-        className="wg-display fill-white text-[150px] font-black uppercase italic"
+        className="wg-display fill-foreground text-[150px] font-black uppercase italic"
       >
         {name}
       </text>

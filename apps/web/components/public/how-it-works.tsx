@@ -17,7 +17,7 @@ export function HowItWorks() {
         {STEPS.map(([key, Icon], i) => (
           <li
             key={key}
-            className="flex min-h-56 flex-col rounded-[20px] bg-surface p-5 ring-1 ring-white/5 md:min-h-72 md:p-6"
+            className="flex min-h-56 flex-col rounded-[20px] bg-surface p-5 ring-1 ring-border md:min-h-72 md:p-6"
           >
             <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
               <Icon />

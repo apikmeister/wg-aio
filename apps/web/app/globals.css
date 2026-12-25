@@ -28,6 +28,7 @@
   --field-foreground: #16181d;
   --field-border: #c4c8d0;
   --link: #16181d;
+  --bay: #ffffff;
 }
 
 /* Showroom Noir (dark) */
@@ -161,22 +162,9 @@ body:has(.wg-estimate-tray) {
   padding-bottom: var(--wg-tray, 8rem);
 }
 
-/* the home page's header pins to the top once the hero scrolls away */
-html:has(.wg-home-header) {
+/* the public header sticks, so a jump to a section lands below it */
+html:has(.wg-site-header) {
   scroll-padding-top: 4.5rem;
-}
-.wg-home-header[data-pinned] {
-  animation: wg-drop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes wg-drop {
-  from {
-    transform: translateY(-100%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wg-home-header[data-pinned] {
-    animation: none;
-  }
 }
 
 /* the banner is always yellow, so its button and focus ring stay ink in both themes */
