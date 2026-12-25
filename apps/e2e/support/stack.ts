@@ -9,6 +9,7 @@ import { MinioContainer } from "@testcontainers/minio";
 import type { StartedMinioContainer } from "@testcontainers/minio";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { Wait } from "testcontainers";
 import { ACCESS_CODE, PERSONA_PASSWORD } from "./demo.js";
 
 const repo = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
@@ -102,9 +103,16 @@ async function waitFor(proc: Proc, url: string, timeoutMs = 90_000) {
 }
 
 async function startContainers() {
+  // the API tests remove these if this run is killed
+  const mine = { "wg.test.pid": String(process.pid) };
   const [pg, minio] = await Promise.allSettled([
-    new PostgreSqlContainer(POSTGRES_IMAGE).start(),
-    new MinioContainer(MINIO_IMAGE).start(),
+    new PostgreSqlContainer(POSTGRES_IMAGE)
+      .withLabels(mine)
+      // the default health check runs four times a second for as long as the container is up
+      .withHealthCheck({ test: ["CMD", "true"], interval: 3_600_000, timeout: 1000, retries: 1 })
+      .withWaitStrategy(Wait.forAll([Wait.forLogMessage(/ready to accept connections/, 2), Wait.forListeningPorts()]))
+      .start(),
+    new MinioContainer(MINIO_IMAGE).withLabels(mine).start(),
   ]);
   if (pg.status === "fulfilled" && minio.status === "fulfilled") return { pg: pg.value, minio: minio.value };
   await Promise.allSettled([pg, minio].flatMap((r) => (r.status === "fulfilled" ? [r.value.stop()] : [])));

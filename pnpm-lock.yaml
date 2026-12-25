@@ -271,6 +271,9 @@ importers:
       jsqr:
         specifier: 1.4.0
         version: 1.4.0
+      testcontainers:
+        specifier: 12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)(supports-color@10.2.2)
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -310,6 +313,9 @@ importers:
       pg:
         specifier: 8.23.1
         version: 8.23.1
+      testcontainers:
+        specifier: 12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)(supports-color@10.2.2)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
