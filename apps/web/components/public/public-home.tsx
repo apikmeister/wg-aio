@@ -17,7 +17,7 @@ import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
 import { shownSize, useEstimatePicks } from "@/lib/estimate-picks";
 import { formatPrice } from "@/lib/format";
-import { handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
+import { clockNow, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
 import type {
   ClockNow,
   Loaded,
@@ -114,7 +114,7 @@ export function PublicHome({
           onQuotation={openHandoff}
         />
         <HowItWorks />
-        <Showroom listings={listings} />
+        <Showroom listings={listings} now={clockNow(clock)} />
         <BranchesSection branches={branches} clock={clock} />
         <GoAhead services={services} branches={branches.data?.branches ?? []} onClub={() => openHandoff(null)} />
         <Contact />

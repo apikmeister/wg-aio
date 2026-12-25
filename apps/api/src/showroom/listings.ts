@@ -10,7 +10,7 @@ import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
-import { recondProblem, specsOf } from "./specs.js";
+import { priceChange, recondProblem, specsOf } from "./specs.js";
 
 type Status = (typeof listing.$inferSelect)["status"];
 type Row = { listing: typeof listing.$inferSelect; vehicle: typeof vehicle.$inferSelect };
@@ -85,6 +85,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const wrong = recondProblem(null, specs);
     if (wrong?.length) return problem(c, 422, "validation", { errors: wrong });
     const record = auditListing(c);
+    const listedAt = publishedWhen(status) ? await clock.now() : null;
     const made = await db.transaction(async (tx) => {
       const [stock] = await tx
         .insert(vehicle)
@@ -92,7 +93,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .returning();
       const [row] = await tx
         .insert(listing)
-        .values({ vehicleId: stock!.id, ...details, ...specs, status, published: publishedWhen(status) })
+        .values({ vehicleId: stock!.id, ...details, ...specs, status, published: publishedWhen(status), listedAt })
         .returning();
       await record(
         {
@@ -117,6 +118,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const { vehicle: car, specs = {}, ...rest } = edit;
     const details = { ...rest, ...specs };
     const record = auditListing(c);
+    const now = await clock.now();
     const edited = await db.transaction(async (tx) => {
       const [found] = await selectListings(tx).where(eq(listing.id, id)).for("update");
       if (!found) return "missing" as const;
@@ -124,7 +126,11 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       const wrong = recondProblem(found.listing, specs);
       if (wrong?.length) return { wrong };
       const [row] = Object.keys(details).length
-        ? await tx.update(listing).set(details).where(eq(listing.id, id)).returning()
+        ? await tx
+            .update(listing)
+            .set({ ...details, ...(found.listing.published ? priceChange(found.listing, rest.priceSen, now) : {}) })
+            .where(eq(listing.id, id))
+            .returning()
         : [found.listing];
       const [stock] =
         car && Object.keys(car).length
@@ -159,10 +165,11 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const [found] = await selectListings(db).where(eq(listing.id, id));
     if (!found) return problem(c, 404, "not-found");
     const record = auditListing(c);
+    const listedAt = found.listing.listedAt ?? (publishedWhen(status) ? await clock.now() : null);
     const changed = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(listing)
-        .set({ status, published: publishedWhen(status) })
+        .set({ status, published: publishedWhen(status), listedAt })
         .where(and(eq(listing.id, id), ne(listing.status, "sold")))
         .returning();
       if (!row) return undefined;

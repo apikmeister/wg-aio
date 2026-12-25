@@ -14,11 +14,12 @@ import {
   KeyFacts,
   MonthlyEstimate,
 } from "@/components/public/car-details";
+import { CarCard } from "@/components/public/car-card";
 import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/place-links";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatPrice } from "@/lib/format";
-import { listingLink } from "@/lib/public-site";
+import { listingLink, wasPriceSen } from "@/lib/public-site";
 import type { PublicListing } from "@/lib/public-site";
 
 // a quick check before sending; the server checks the number again
@@ -52,10 +53,13 @@ export function CarPhoto({
   return <img src={first.url} alt={alt} className={`aspect-[4/3] w-full object-cover ${className}`} />;
 }
 
-export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOrigin: string }) {
+type DetailsProps = { car: PublicListing; similar: PublicListing[]; now: string | null; rootOrigin: string };
+
+export function ListingDetails({ car, similar, now, rootOrigin }: DetailsProps) {
   const t = useTranslations("public.showroom");
   const locale = useLocale();
   const price = formatPrice(car.priceSen, locale);
+  const was = wasPriceSen(car, now);
   const actions = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   // a car still for sale, with a showroom to message about it
@@ -69,6 +73,17 @@ export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOr
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <p className="wg-display text-2xl font-semibold tabular-nums">{price}</p>
+          {was !== null && (
+            <p className="text-sm text-muted tabular-nums">
+              <s>
+                <span className="sr-only">{t("wasPrice")} </span>
+                {formatPrice(was, locale)}
+              </s>{" "}
+              <span className="font-semibold text-success-soft-foreground">
+                {t("droppedBy", { amount: formatPrice(was - car.priceSen, locale) })}
+              </span>
+            </p>
+          )}
           {car.status !== "sold" && <MonthlyEstimate car={car} />}
         </div>
         {showroom && <ShowroomContact showroom={showroom} message={message} actions={actions} />}
@@ -80,8 +95,29 @@ export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOr
       <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
       {car.status !== "sold" && <EnquiryForm car={car} />}
       <div ref={end} aria-hidden />
+      <SimilarCars car={car} cars={similar} now={now} />
       {showroom && <WhatsAppBar price={price} phone={showroom.phone} message={message} actions={actions} end={end} />}
     </>
+  );
+}
+
+function SimilarCars({ car, cars, now }: { car: PublicListing; cars: PublicListing[]; now: string | null }) {
+  const t = useTranslations("public.showroom");
+  const id = useId();
+  if (cars.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className="mt-4 flex flex-col gap-3">
+      <h2 id={id} className="text-lg font-semibold">
+        {car.status === "available" ? t("similar") : t("similarStill")}
+      </h2>
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 pb-3 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
+        {cars.map((c) => (
+          <li key={c.id} className="w-[84%] shrink-0 snap-start md:w-auto">
+            <CarCard car={c} now={now} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

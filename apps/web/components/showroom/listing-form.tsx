@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Checkbox, Input, Label, ListBox, Select, TextArea, TextField } from "@heroui/react";
+import { Button, Checkbox, Description, Input, Label, ListBox, Select, TextArea, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CAR_BODIES,
@@ -11,6 +11,7 @@ import {
   DRIVES,
   FUELS,
   GEARBOXES,
+  PRICE_CUT_DAYS,
   SERVICE_HISTORIES,
 } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
@@ -314,6 +315,7 @@ export function ListingForm({
         <TextField value={values.price} onChange={(price) => set({ price })}>
           <Label>{t("priceRm")}</Label>
           <Input inputMode="decimal" autoComplete="off" />
+          {editing?.published && <Description>{t("priceCutHint", { days: PRICE_CUT_DAYS })}</Description>}
         </TextField>
         {field("mileage", t("mileage"), true)}
       </div>

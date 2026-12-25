@@ -66,6 +66,19 @@ test("the Contact link leads to the Booking Terms, each car has its own page, an
   await hasTheDemoChrome(page);
   const camryPage = page.url();
 
+  // the buyer saves the Camry and a similar car on this phone, then compares them
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const similar = page.getByRole("region", { name: "Similar cars" });
+  const other = (await similar.getByRole("heading", { level: 3 }).first().textContent())!;
+  await similar.getByRole("button", { name: `Save ${other}` }).click();
+  await page.getByRole("link", { name: "2 saved cars" }).click();
+  await expect(page).toHaveURL(root("/cars/saved"));
+  const compare = page.getByRole("table", { name: "Compare" });
+  await expect(compare.locator("thead th")).toHaveCount(2);
+  await expect(compare.getByRole("link", { name: CAMRY })).toBeVisible();
+  await expect(compare.getByRole("link", { name: other })).toBeVisible();
+  await page.goto(camryPage);
+
   // a sold car is shown, with nothing to ask
   const sold = (await listingsOnTheSite(page)).find((l) => l.status === "sold")!;
   await page.goto(root(`/cars/${sold.id}`));

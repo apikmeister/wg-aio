@@ -12,6 +12,8 @@ import { startFakeWeb } from "./fake-web.js";
 import { fakePhone, LISTINGS_TAGS, makeCustomer, makeListing } from "./fixtures.js";
 import { postToBucket, useStorage } from "./storage.js";
 import { config } from "./support.js";
+import { priceChange } from "../src/showroom/specs.js";
+import { DAY } from "../src/time.js";
 
 const pg = useDb();
 const web = await startFakeWeb();
@@ -252,6 +254,42 @@ describe("managing Listings", () => {
       }),
     ]);
     expect((await listings(staff.sales)).find((l) => l.id === car.id)).toMatchObject({ priceSen: 13_580_000 });
+  });
+
+  it("dates a car's first day on the public site and its price cuts on the Demo Clock", async () => {
+    const { now } = await json<{ now: string }>(await t.get("root", "/api/public/clock"));
+    const car = await json<AdminListing>(await createListing(newCar()));
+    await editListing(car.id, { priceSen: 13_500_000 });
+    expect((await setStatus(car.id, "available")).status).toBe(200);
+    type Dated = { listedAt: string | null; wasPriceSen: number | null; priceCutAt: string | null; priceSen: number };
+    const seen = async () => (await publicCar(car.id)) as unknown as Dated;
+    // a draft's price changes aren't a drop anyone saw
+    expect(await seen()).toMatchObject({ listedAt: now, wasPriceSen: null, priceCutAt: null });
+    await setStatus(car.id, "reserved");
+    await setStatus(car.id, "available");
+    expect((await seen()).listedAt).toBe(now);
+
+    await editListing(car.id, { priceSen: 13_200_000 });
+    expect(await seen()).toMatchObject({ priceSen: 13_200_000, wasPriceSen: 13_500_000, priceCutAt: now });
+    await editListing(car.id, { priceSen: 12_900_000 });
+    expect(await seen()).toMatchObject({ priceSen: 12_900_000, wasPriceSen: 13_500_000 });
+    await editListing(car.id, { mileageKm: 21_300 });
+    expect((await seen()).wasPriceSen).toBe(13_500_000);
+    await editListing(car.id, { priceSen: 13_000_000 });
+    expect(await seen()).toMatchObject({ wasPriceSen: null, priceCutAt: null });
+  });
+
+  it("starts a fresh drop once the last cut stops showing", () => {
+    const now = new Date(myt("2026-12-12 10:00"));
+    const cut = (daysAgo: number) => ({
+      priceSen: 900,
+      wasPriceSen: 1000,
+      priceCutAt: new Date(now.getTime() - daysAgo * DAY),
+    });
+    expect(priceChange(cut(29), 800, now)).toEqual({ wasPriceSen: 1000, priceCutAt: now });
+    expect(priceChange(cut(30), 800, now)).toEqual({ wasPriceSen: 900, priceCutAt: now });
+    expect(priceChange(cut(5), 900, now)).toEqual({});
+    expect(priceChange(cut(5), undefined, now)).toEqual({});
   });
 
   it("keeps a car's full specs and shows them on the public site", async () => {

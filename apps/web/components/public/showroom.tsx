@@ -15,7 +15,7 @@ import type { Loaded, PublicListing, PublicListings } from "@/lib/public-site";
 const FIRST = 3;
 
 // a taste of the cars for sale; the whole list, with its filters, is on /cars
-export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
+export function Showroom({ listings, now }: { listings: Loaded<PublicListings>; now: string | null }) {
   const t = useTranslations("public.showroom");
   const router = useRouter();
 
@@ -28,7 +28,7 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
       forSale.length === 0 ? (
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
-        <CarRow cars={forSale.slice(0, FIRST)} label={t("cars")} />
+        <CarRow cars={forSale.slice(0, FIRST)} label={t("cars")} now={now} />
       );
   }
 
@@ -54,7 +54,7 @@ export function Showroom({ listings }: { listings: Loaded<PublicListings> }) {
   );
 }
 
-function CarRow({ cars, label }: { cars: PublicListing[]; label: string }) {
+function CarRow({ cars, label, now }: { cars: PublicListing[]; label: string; now: string | null }) {
   return (
     <ul
       aria-label={label}
@@ -62,7 +62,7 @@ function CarRow({ cars, label }: { cars: PublicListing[]; label: string }) {
     >
       {cars.map((car) => (
         <li key={car.id} className="w-[84%] shrink-0 snap-start sm:w-[46%] lg:w-auto">
-          <CarCard car={car} />
+          <CarCard car={car} now={now} />
         </li>
       ))}
     </ul>

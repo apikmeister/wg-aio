@@ -2122,7 +2122,8 @@
       "engineCc": "Enjin (cc)",
       "powerHp": "Kuasa (hp)",
       "gears": "Gear",
-      "warrantyUntil": "Waranti hingga"
+      "warrantyUntil": "Waranti hingga",
+      "priceCutHint": "Menurunkan harga memaparkan \"Harga turun\" dan harga lama di laman awam selama {days} hari."
     },
     "enquiries": {
       "title": "Pertanyaan",
@@ -2770,7 +2771,7 @@
       "sorts": {
         "priceLow": "Harga, terendah dahulu",
         "priceHigh": "Harga, tertinggi dahulu",
-        "newest": "Terbaharu dahulu",
+        "newest": "Iklan terbaharu dahulu",
         "mileage": "Perbatuan terendah"
       },
       "seeAll": "Lihat semua kereta untuk dijual",
@@ -2803,7 +2804,34 @@
       "years": "{years} tahun",
       "loanAmount": "Pinjaman {amount}",
       "estimateNote": "Anggaran sahaja, bukan tawaran pinjaman. Pasukan jualan boleh mengira angka sebenar dengan bank anda.",
-      "done": "Selesai"
+      "done": "Selesai",
+      "badges": {
+        "new": "Baru tiba",
+        "priceDrop": "Harga turun"
+      },
+      "wasPrice": "Dahulu",
+      "droppedBy": "Turun {amount}",
+      "save": "Simpan",
+      "saved": "Disimpan",
+      "saveCar": "Simpan {car}",
+      "savedLink": "{count, plural, other {# kereta disimpan}}",
+      "similar": "Kereta serupa",
+      "similarStill": "Kereta serupa yang masih dijual",
+      "savedTitle": "Kereta disimpan",
+      "savedLead": "Disimpan di telefon ini sahaja, tanpa log masuk. Ketik hati sekali lagi untuk membuang kereta.",
+      "savedEmptyTitle": "Belum ada kereta disimpan",
+      "savedEmptyBody": "Ketik hati pada mana-mana kereta untuk menyimpannya di sini, kemudian bandingkan hingga tiga sebelah-menyebelah.",
+      "yourSaved": "{count, plural, other {# kereta yang anda simpan}}",
+      "compareTitle": "Bandingkan",
+      "compareLead": "Sebelah-menyebelah, dengan harga dan perbatuan terendah ditanda.",
+      "comparePick": "Pilih hingga tiga di bawah untuk dibandingkan.",
+      "compareOneMore": "Pilih satu lagi kereta di bawah untuk dibandingkan.",
+      "compareThis": "Bandingkan {car}",
+      "price": "Harga",
+      "lowest": "Terendah",
+      "notGiven": "Tiada maklumat",
+      "yes": "Ya",
+      "no": "Tidak"
     },
     "footer": {
       "contact": "Hubungi",

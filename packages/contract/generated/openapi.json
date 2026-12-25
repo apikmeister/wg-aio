@@ -13230,6 +13230,28 @@
           "finance": {
             "$ref": "#/components/schemas/CarFinance"
           },
+          "listedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "First time it went on this site"
+          },
+          "wasPriceSen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The price before its latest cut; null if it was never cut, or was raised since"
+          },
+          "priceCutAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "showroom": {
             "type": [
               "object",
@@ -13280,6 +13302,9 @@
           "specs",
           "photos",
           "finance",
+          "listedAt",
+          "wasPriceSen",
+          "priceCutAt",
           "showroom"
         ],
         "additionalProperties": false

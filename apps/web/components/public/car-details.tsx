@@ -245,74 +245,65 @@ export function KeyFacts({ car }: { car: PublicListing }) {
   );
 }
 
-type Row = [string, ReactNode];
+export const SPEC_GROUPS = ["car", "engine", "body", "history"] as const;
+export type SpecRow = { group: (typeof SPEC_GROUPS)[number]; label: string; value: ReactNode | null };
+
+// every spec row in the same order for any car, null where it isn't given
+export function useSpecRows() {
+  const tCar = useTranslations("car");
+  const locale = useLocale();
+  const n = (v: number) => formatCount(v, locale);
+  const given = (v: ReactNode | null | undefined) => (v === null || v === undefined || v === "" || v === 0 ? null : v);
+  return (car: PublicListing): SpecRow[] => {
+    const s = car.specs;
+    const gearbox =
+      s.gears === null
+        ? tCar(`gearboxes.${car.transmission}`)
+        : tCar("gears", { gearbox: tCar(`gearboxes.${car.transmission}`), gears: s.gears });
+    const country = s.importCountry
+      ? new Intl.DisplayNames([intlLocale(locale)], { type: "region" }).of(s.importCountry)
+      : null;
+    const warranty = s.warrantyUntil
+      ? tCar("warrantyUntil", {
+          date: new Intl.DateTimeFormat(intlLocale(locale), { month: "short", year: "numeric" }).format(
+            new Date(`${s.warrantyUntil}T00:00:00`),
+          ),
+        })
+      : null;
+    const rows: [SpecRow["group"], string, ReactNode | null | undefined][] = [
+      ["car", tCar("make"), car.make],
+      ["car", tCar("model"), car.model],
+      ["car", tCar("variant"), s.variant],
+      ["car", tCar("yearMade"), car.year],
+      ["car", tCar("registered"), s.registeredYear],
+      ["car", tCar("condition"), tCar(`conditions.${s.condition}`)],
+      ["car", tCar("importCountry"), country],
+      ["car", tCar("auctionGrade"), s.auctionGrade],
+      ["engine", tCar("engine"), s.engineCc && tCar("cc", { cc: n(s.engineCc) })],
+      ["engine", tCar("power"), s.powerHp && tCar("hp", { hp: n(s.powerHp) })],
+      ["engine", tCar("fuel"), s.fuel && tCar(`fuels.${s.fuel}`)],
+      ["engine", tCar("gearbox"), gearbox],
+      ["engine", tCar("drive"), s.drive && tCar(`drives.${s.drive}`)],
+      ["body", tCar("body"), tCar(`bodies.${car.body}`)],
+      ["body", tCar("colour"), car.colour],
+      ["body", tCar("seats"), s.seats],
+      ["body", tCar("doors"), s.doors],
+      ["history", tCar("mileage"), tCar("km", { km: n(car.mileageKm) })],
+      ["history", tCar("owners"), s.owners === null ? null : s.owners === 0 ? tCar("noOwners") : s.owners],
+      ["history", tCar("serviceHistory"), s.serviceHistory && tCar(`serviceHistories.${s.serviceHistory}`)],
+      ["history", tCar("warranty"), warranty],
+    ];
+    return rows.map(([group, label, value]) => ({ group, label, value: given(value) }));
+  };
+}
 
 function useSpecGroups(car: PublicListing) {
   const t = useTranslations("public.showroom");
-  const tCar = useTranslations("car");
-  const locale = useLocale();
-  const s = car.specs;
-  const n = (v: number) => formatCount(v, locale);
-  const row = (label: string, value: ReactNode | null | undefined): Row[] =>
-    value === null || value === undefined || value === "" ? [] : [[label, value]];
-  const gearbox =
-    s.gears === null
-      ? tCar(`gearboxes.${car.transmission}`)
-      : tCar("gears", { gearbox: tCar(`gearboxes.${car.transmission}`), gears: s.gears });
-  const country = s.importCountry
-    ? new Intl.DisplayNames([intlLocale(locale)], { type: "region" }).of(s.importCountry)
-    : null;
-  const warranty = s.warrantyUntil
-    ? tCar("warrantyUntil", {
-        date: new Intl.DateTimeFormat(intlLocale(locale), { month: "short", year: "numeric" }).format(
-          new Date(`${s.warrantyUntil}T00:00:00`),
-        ),
-      })
-    : null;
-
-  return [
-    {
-      name: t("groups.car"),
-      rows: [
-        ...row(tCar("make"), car.make),
-        ...row(tCar("model"), car.model),
-        ...row(tCar("variant"), s.variant),
-        ...row(tCar("yearMade"), car.year),
-        ...row(tCar("registered"), s.registeredYear),
-        ...row(tCar("condition"), tCar(`conditions.${s.condition}`)),
-        ...row(tCar("importCountry"), country),
-        ...row(tCar("auctionGrade"), s.auctionGrade),
-      ],
-    },
-    {
-      name: t("groups.engine"),
-      rows: [
-        ...row(tCar("engine"), s.engineCc && tCar("cc", { cc: n(s.engineCc) })),
-        ...row(tCar("power"), s.powerHp && tCar("hp", { hp: n(s.powerHp) })),
-        ...row(tCar("fuel"), s.fuel && tCar(`fuels.${s.fuel}`)),
-        ...row(tCar("gearbox"), gearbox),
-        ...row(tCar("drive"), s.drive && tCar(`drives.${s.drive}`)),
-      ],
-    },
-    {
-      name: t("groups.body"),
-      rows: [
-        ...row(tCar("body"), tCar(`bodies.${car.body}`)),
-        ...row(tCar("colour"), car.colour),
-        ...row(tCar("seats"), s.seats),
-        ...row(tCar("doors"), s.doors),
-      ],
-    },
-    {
-      name: t("groups.history"),
-      rows: [
-        ...row(tCar("mileage"), tCar("km", { km: n(car.mileageKm) })),
-        ...row(tCar("owners"), s.owners === null ? null : s.owners === 0 ? tCar("noOwners") : s.owners),
-        ...row(tCar("serviceHistory"), s.serviceHistory && tCar(`serviceHistories.${s.serviceHistory}`)),
-        ...row(tCar("warranty"), warranty),
-      ],
-    },
-  ].filter((g) => g.rows.length > 0);
+  const rows = useSpecRows()(car).filter((r) => r.value !== null);
+  return SPEC_GROUPS.map((g) => ({
+    name: t(`groups.${g}`),
+    rows: rows.filter((r) => r.group === g).map((r): [string, ReactNode] => [r.label, r.value]),
+  })).filter((g) => g.rows.length > 0);
 }
 
 export function CarSpecs({ car }: { car: PublicListing }) {

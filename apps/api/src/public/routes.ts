@@ -88,6 +88,9 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         .filter((p) => p.ownerId === l.id)
         .map((p) => ({ id: p.id, url: `/api/public/listings/${l.id}/photos/${p.id}` })),
       finance,
+      listedAt: l.listedAt?.toISOString() ?? null,
+      wasPriceSen: l.wasPriceSen,
+      priceCutAt: l.priceCutAt?.toISOString() ?? null,
       showroom: contact,
     }));
   }

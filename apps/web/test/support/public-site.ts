@@ -192,6 +192,9 @@ const car = (n: string, status: string, title: string, priceSen: number, over: R
     specs: NO_SPECS,
     photos: [],
     finance: FINANCE,
+    listedAt: myt("2026-10-01", "10:00"),
+    wasPriceSen: null,
+    priceCutAt: null,
     showroom: SHOWROOM,
     ...over,
   };
@@ -235,7 +238,11 @@ export const MACAN_SPECS = {
 export const LISTINGS_BODY = {
   listings: [
     car(LISTING.civic, "available", "2022 Honda Civic 1.5 RS", 11800000, { mileageKm: 41000, colour: "Ignite Red" }),
-    car(LISTING.hrv, "available", "2023 Honda HR-V 1.5 V", 12800000, { body: "suv" }),
+    // new on the story day's clock
+    car(LISTING.hrv, "available", "2023 Honda HR-V 1.5 V", 12800000, {
+      body: "suv",
+      listedAt: myt("2026-12-10", "10:00"),
+    }),
     car(LISTING.c200, "available", "2021 Mercedes-Benz C200 Avantgarde", 16880000, {
       photos: [photo(LISTING.c200, 8101)],
     }),
@@ -243,6 +250,8 @@ export const LISTINGS_BODY = {
       body: "suv",
       mileageKm: 12000,
       specs: MACAN_SPECS,
+      wasPriceSen: 44000000,
+      priceCutAt: myt("2026-12-05", "10:00"),
       photos: [photo(LISTING.macan, 8102), photo(LISTING.macan, 8103), photo(LISTING.macan, 8104)],
     }),
     car(LISTING.alphard, "sold", "2021 Toyota Alphard 2.5 SC", 26800000, { body: "mpv" }),
