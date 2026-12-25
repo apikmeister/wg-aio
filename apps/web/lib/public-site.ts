@@ -1,6 +1,6 @@
 import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
-import { SIZE_CLASSES } from "@wg/contract/client";
+import { NEW_ARRIVAL_DAYS, PRICE_CUT_DAYS, SIZE_CLASSES } from "@wg/contract/client";
 import type { SizeClass } from "@/lib/handoff";
 
 export type PublicCatalogue = Json<"/api/public/catalogue", "get">;
@@ -138,7 +138,7 @@ const inBand = (sen: number, band: PriceBand) =>
 const SORTERS: Record<CarSort, (a: PublicListing, b: PublicListing) => number> = {
   priceLow: (a, b) => a.priceSen - b.priceSen,
   priceHigh: (a, b) => b.priceSen - a.priceSen,
-  newest: (a, b) => (b.year ?? 0) - (a.year ?? 0) || a.priceSen - b.priceSen,
+  newest: (a, b) => (b.listedAt ?? "").localeCompare(a.listedAt ?? "") || a.priceSen - b.priceSen,
   mileage: (a, b) => a.mileageKm - b.mileageKm,
 };
 
@@ -176,6 +176,40 @@ export function filtersQuery(f: CarFilters) {
   const query = params.toString();
   return query ? `?${query}` : "";
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const within = (iso: string | null, days: number, now: string) => {
+  if (iso === null) return false;
+  const age = Date.parse(now) - Date.parse(iso);
+  return age >= 0 && age < days * DAY_MS;
+};
+
+export type CarBadge = "priceDrop" | "new";
+
+// only a car still for sale gets one, and a recent price drop beats being new; now is the Demo Clock's
+export function carBadge(car: PublicListing, now: string | null): CarBadge | null {
+  if (!now || car.status !== "available") return null;
+  if (car.wasPriceSen !== null && car.wasPriceSen > car.priceSen && within(car.priceCutAt, PRICE_CUT_DAYS, now)) {
+    return "priceDrop";
+  }
+  return within(car.listedAt, NEW_ARRIVAL_DAYS, now) ? "new" : null;
+}
+
+export const wasPriceSen = (car: PublicListing, now: string | null) =>
+  carBadge(car, now) === "priceDrop" ? car.wasPriceSen : null;
+
+// other cars still for sale: the same body first, then the nearest price
+export function similarCars(cars: PublicListing[], car: PublicListing, count = 4) {
+  return cars
+    .filter((c) => c.id !== car.id && c.status === "available")
+    .map((c) => ({ c, sameBody: c.body === car.body ? 0 : 1, gap: Math.abs(c.priceSen - car.priceSen) }))
+    .sort((a, b) => a.sameBody - b.sameBody || a.gap - b.gap)
+    .slice(0, count)
+    .map(({ c }) => c);
+}
+
+export const SAVED_HREF = "/cars/saved";
+export const clockNow = (clock: Loaded<ClockNow>) => clock.data?.now ?? null;
 
 // a car's own page on the public site; with the site's origin, the whole link to share
 export const listingHref = (id: string) => `/cars/${id}`;

@@ -1,6 +1,8 @@
+import { PRICE_CUT_DAYS } from "@wg/contract";
 import type { CarSpecs, CarSpecsBody, Translated } from "@wg/contract";
 import type { z } from "zod";
 import type { listing } from "../db/schema/index.js";
+import { DAY } from "../time.js";
 
 type Row = typeof listing.$inferSelect;
 type Specs = z.infer<typeof CarSpecs>;
@@ -34,4 +36,14 @@ export function recondProblem(was: Pick<Row, "condition" | "importCountry" | "au
     ...(now.importCountry != null ? [{ path: "specs.importCountry", message: "Only for a recond car" }] : []),
     ...(now.auctionGrade != null ? [{ path: "specs.auctionGrade", message: "Only for a recond car" }] : []),
   ];
+}
+
+type Priced = Pick<Row, "priceSen" | "wasPriceSen" | "priceCutAt">;
+
+// a lower price keeps "was" from a cut still showing, so two quick cuts read as one bigger drop; a raise ends it
+export function priceChange(was: Priced, priceSen: number | undefined, now: Date): Partial<Priced> {
+  if (priceSen === undefined || priceSen === was.priceSen) return {};
+  if (priceSen > was.priceSen) return { wasPriceSen: null, priceCutAt: null };
+  const showing = was.priceCutAt && now.getTime() - was.priceCutAt.getTime() < PRICE_CUT_DAYS * DAY;
+  return { wasPriceSen: showing && was.wasPriceSen ? was.wasPriceSen : was.priceSen, priceCutAt: now };
 }

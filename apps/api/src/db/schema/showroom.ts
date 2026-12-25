@@ -52,12 +52,18 @@ export const listing = pgTable(
     featuresOther: jsonb(),
     status: listingStatus().notNull(),
     published: boolean().notNull(),
+    // first time it went on the public site, for "New arrival"
+    listedAt: tstz(),
+    // the price before the latest cut, for "Price dropped"
+    wasPriceSen: integer(),
+    priceCutAt: tstz(),
     ...timestamps,
   },
   (t) => [
     index().on(t.status),
     notNegative("listing_price", t.priceSen),
     notNegative("listing_mileage", t.mileageKm),
+    check("listing_price_cut", sql`(${t.wasPriceSen} IS NULL) = (${t.priceCutAt} IS NULL)`),
     // where a car came from and its auction grade only mean something for a recond import
     check(
       "listing_recond_only",

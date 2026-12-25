@@ -18340,6 +18340,15 @@ export interface components {
                 url: string;
             }[];
             finance: components["schemas"]["CarFinance"];
+            /**
+             * Format: date-time
+             * @description First time it went on this site
+             */
+            listedAt: string | null;
+            /** @description The price before its latest cut; null if it was never cut, or was raised since */
+            wasPriceSen: number | null;
+            /** Format: date-time */
+            priceCutAt: string | null;
             /** @description Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address */
             showroom: {
                 /** @description The selling Company, Wheelersgate Automotives */

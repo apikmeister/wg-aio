@@ -2118,7 +2118,8 @@
       "engineCc": "发动机（cc）",
       "powerHp": "功率（马力）",
       "gears": "挡位数",
-      "warrantyUntil": "保修至"
+      "warrantyUntil": "保修至",
+      "priceCutHint": "降低价格后，公开网站会显示“已降价”和原价，为期 {days} 天。"
     },
     "enquiries": {
       "title": "咨询",
@@ -2766,7 +2767,7 @@
       "sorts": {
         "priceLow": "价格从低到高",
         "priceHigh": "价格从高到低",
-        "newest": "最新优先",
+        "newest": "最新上架优先",
         "mileage": "里程最少"
       },
       "seeAll": "查看所有在售车辆",
@@ -2799,7 +2800,34 @@
       "years": "{years} 年",
       "loanAmount": "贷款 {amount}",
       "estimateNote": "仅供估算，并非贷款报价。销售团队可与您的银行核算实际数额。",
-      "done": "完成"
+      "done": "完成",
+      "badges": {
+        "new": "新到",
+        "priceDrop": "已降价"
+      },
+      "wasPrice": "原价",
+      "droppedBy": "降价 {amount}",
+      "save": "收藏",
+      "saved": "已收藏",
+      "saveCar": "收藏 {car}",
+      "savedLink": "{count, plural, other {已收藏 # 辆车}}",
+      "similar": "类似车辆",
+      "similarStill": "仍在售的类似车辆",
+      "savedTitle": "已收藏的车辆",
+      "savedLead": "只保存在这部手机上，无需登录。再点一次爱心即可移除。",
+      "savedEmptyTitle": "还没有收藏的车辆",
+      "savedEmptyBody": "点任何车辆上的爱心即可收藏到这里，然后最多并排比较三辆。",
+      "yourSaved": "{count, plural, other {你收藏的 # 辆车}}",
+      "compareTitle": "比较",
+      "compareLead": "并排比较，最低价格和最低里程已标出。",
+      "comparePick": "在下方最多选三辆来比较。",
+      "compareOneMore": "在下方再选一辆车来比较。",
+      "compareThis": "比较 {car}",
+      "price": "价格",
+      "lowest": "最低",
+      "notGiven": "未提供",
+      "yes": "有",
+      "no": "无"
     },
     "footer": {
       "contact": "联系我们",

@@ -2121,7 +2121,8 @@
       "engineCc": "Engine (cc)",
       "powerHp": "Power (hp)",
       "gears": "Gears",
-      "warrantyUntil": "Warranty until"
+      "warrantyUntil": "Warranty until",
+      "priceCutHint": "Lowering the price shows \"Price dropped\" and the old price on the public site for {days} days."
     },
     "enquiries": {
       "title": "Enquiries",
@@ -2769,7 +2770,7 @@
       "sorts": {
         "priceLow": "Price, lowest first",
         "priceHigh": "Price, highest first",
-        "newest": "Newest first",
+        "newest": "Newest listings first",
         "mileage": "Lowest mileage"
       },
       "seeAll": "See all cars for sale",
@@ -2802,7 +2803,34 @@
       "years": "{years, plural, one {# year} other {# years}}",
       "loanAmount": "Loan of {amount}",
       "estimateNote": "An estimate only, not a loan offer. Sales can work out the real figures with your bank.",
-      "done": "Done"
+      "done": "Done",
+      "badges": {
+        "new": "New arrival",
+        "priceDrop": "Price dropped"
+      },
+      "wasPrice": "Was",
+      "droppedBy": "{amount} off",
+      "save": "Save",
+      "saved": "Saved",
+      "saveCar": "Save {car}",
+      "savedLink": "{count, plural, one {# saved car} other {# saved cars}}",
+      "similar": "Similar cars",
+      "similarStill": "Similar cars still for sale",
+      "savedTitle": "Saved cars",
+      "savedLead": "Kept on this phone only, no sign-in needed. Tap the heart again to take a car off.",
+      "savedEmptyTitle": "No saved cars yet",
+      "savedEmptyBody": "Tap the heart on any car to keep it here, then compare up to three side by side.",
+      "yourSaved": "{count, plural, one {Your saved car} other {Your # saved cars}}",
+      "compareTitle": "Compare",
+      "compareLead": "Side by side, with the lowest price and mileage marked.",
+      "comparePick": "Pick up to three below to compare.",
+      "compareOneMore": "Pick one more car below to compare.",
+      "compareThis": "Compare {car}",
+      "price": "Price",
+      "lowest": "Lowest",
+      "notGiven": "Not given",
+      "yes": "Yes",
+      "no": "No"
     },
     "footer": {
       "contact": "Contact",

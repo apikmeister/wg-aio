@@ -185,6 +185,13 @@ export const PublicListing = z
     // oldest first; lasting paths on this site that redirect to short-lived links
     photos: z.array(z.strictObject({ id: z.uuid(), url: z.string() })),
     finance: CarFinance,
+    listedAt: z.iso.datetime().nullable().openapi({ description: "First time it went on this site" }),
+    wasPriceSen: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({ description: "The price before its latest cut; null if it was never cut, or was raised since" }),
+    priceCutAt: z.iso.datetime().nullable(),
     showroom: PublicShowroom.nullable().openapi({
       description: "Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address",
     }),

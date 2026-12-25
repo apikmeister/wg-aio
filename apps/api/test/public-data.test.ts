@@ -190,6 +190,9 @@ describe("GET /api/public/listings", () => {
       specs: expect.objectContaining({ condition: "used", engineCc: 1991, drive: "awd", owners: 2 }),
       photos: [],
       finance: { rateBp: 300, downPct: 10, years: 9 },
+      listedAt: "2026-11-08T02:00:00.000Z",
+      wasPriceSen: null,
+      priceCutAt: null,
       showroom: SHOWROOM,
     });
 

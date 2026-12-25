@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { SiteHeader } from "@/components/public/site-header";
-import { CARS_HREF, handoffHref } from "@/lib/public-site";
+import { CARS_HREF, SAVED_HREF, handoffHref } from "@/lib/public-site";
 
 const OpenHandoff = createContext<(() => void) | null>(null);
 
@@ -20,8 +20,9 @@ export function useOpenHandoff() {
 export function PublicPagesShell({ clubOrigin, children }: { clubOrigin: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const openHandoff = () => setOpen(true);
-  // the list of cars needs the width for a grid
-  const wide = usePathname() === CARS_HREF;
+  // the list of cars and the compare table need the width
+  const path = usePathname();
+  const wide = path === CARS_HREF || path === SAVED_HREF;
   return (
     <OpenHandoff.Provider value={openHandoff}>
       <SiteHeader onClub={openHandoff} />

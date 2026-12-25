@@ -9,7 +9,15 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { request, resetRequest, router } from "./support/public-request";
 import type { Locale } from "./support/public-request";
-import { BRANCHES_BODY, LISTING, LISTINGS_BODY, SHOWROOM, inReadingOrder, termsBody } from "./support/public-site";
+import {
+  BRANCHES_BODY,
+  LISTING,
+  LISTINGS_BODY,
+  SHOWROOM,
+  clockAt,
+  inReadingOrder,
+  termsBody,
+} from "./support/public-site";
 import { renderInApp } from "./support/render";
 
 const stubs = vi.hoisted(() => () => import("./support/public-request"));
@@ -726,6 +734,157 @@ describe("a car's full details", () => {
     fireEvent.click(thumbs[2]!);
     expect(thumbs.map((b) => b.getAttribute("aria-current"))).toEqual(["false", "false", "true"]);
     expect(within(gallery).getByText("3 / 3")).toBeTruthy();
+  });
+});
+
+const storyClock = () => backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "10:00") });
+const cardOf = (title: string) => screen.getByRole("link", { name: title }).closest("article") as HTMLElement;
+
+describe("new arrivals, price drops and similar cars", () => {
+  beforeEach(() => {
+    listingsById();
+    backend.on("GET /api/public/listings", { status: 200, body: LISTINGS_BODY });
+    window.localStorage.clear();
+  });
+
+  it("marks a car listed in the last two weeks, and a recent price drop with the old price, by the Demo Clock", async () => {
+    storyClock();
+    await renderCars();
+    expect(within(cardOf("2023 Honda HR-V 1.5 V")).getByText("New arrival")).toBeTruthy();
+    const macan = cardOf("2023 Porsche Macan T");
+    expect(within(macan).getByText("Price dropped")).toBeTruthy();
+    expect(within(macan).getByText("RM 440,000").closest("s")).toBeTruthy();
+    expect(within(macan).getByText("Was")).toBeTruthy();
+    expect(within(cardOf("2021 Mercedes-Benz C200 Avantgarde")).queryByText(/New arrival|Price dropped/)).toBeNull();
+  });
+
+  it("shows no badges when the clock can't be read", async () => {
+    await renderCars();
+    expect(screen.queryByText(/New arrival|Price dropped/)).toBeNull();
+    expect(screen.queryByText("RM 440,000")).toBeNull();
+  });
+
+  it("sorts the newest listings first", async () => {
+    await renderCars({ sort: "newest" });
+    expect(carTitles()[0]).toBe("2023 Honda HR-V 1.5 V");
+  });
+
+  it("says how much a car's price dropped on its page", async () => {
+    storyClock();
+    await renderListing(LISTING.macan);
+    const main = screen.getByRole("main");
+    expect(within(main).getAllByText("Price dropped").length).toBeGreaterThan(0);
+    expect(within(main).getByText("RM 20,000 off")).toBeTruthy();
+  });
+
+  it("ends a car's page with similar cars still for sale: the same body first, then the nearest price", async () => {
+    await renderListing(LISTING.c200);
+    const similar = screen.getByRole("region", { name: "Similar cars" });
+    expect(
+      within(similar)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["2022 Honda Civic 1.5 RS", "2023 Honda HR-V 1.5 V", "2023 Porsche Macan T"]);
+  });
+
+  it("offers similar cars still for sale on a sold car's page", async () => {
+    await renderListing(LISTING.alphard);
+    expect(screen.getByRole("region", { name: "Similar cars still for sale" })).toBeTruthy();
+  });
+
+  it("has a share preview with the car's photo, name, price and details", async () => {
+    const { generateMetadata } = await import("@/app/root/(site)/(pages)/cars/[id]/page");
+    request.locale = "en";
+    const meta = await generateMetadata({ params: Promise.resolve({ id: LISTING.c200 }) });
+    expect(meta.openGraph).toMatchObject({
+      title: "2021 Mercedes-Benz C200 Avantgarde · RM 168,800",
+      description: "38,000 km · Automatic · Wheelersgate Automotives",
+      url: expect.stringMatching(new RegExp(`/cars/${LISTING.c200}$`)),
+      images: [{ url: expect.stringMatching(new RegExp(`^https?://.+/api/public/listings/${LISTING.c200}/photos/`)) }],
+    });
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+});
+
+async function renderSaved(saved: string[], locale: Locale = "en") {
+  window.localStorage.setItem("wg_saved_cars", JSON.stringify(saved));
+  request.locale = locale;
+  request.path = "/cars/saved";
+  backend.on("GET /api/public/listings", { status: 200, body: LISTINGS_BODY });
+  const { default: SavedRoute } = await import("@/app/root/(site)/(pages)/cars/saved/page");
+  return renderInPages(await SavedRoute(), locale);
+}
+
+describe("saved cars", () => {
+  beforeEach(() => {
+    listingsById();
+    window.localStorage.clear();
+  });
+
+  it("saves a car with the heart, on this phone only, and leads to the saved cars", async () => {
+    await renderCars();
+    const heart = within(cardOf("2021 Mercedes-Benz C200 Avantgarde")).getByRole("button", {
+      name: "Save 2021 Mercedes-Benz C200 Avantgarde",
+    });
+    expect(heart.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("link", { name: /saved car/ })).toBeNull();
+    fireEvent.click(heart);
+    expect(heart.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(window.localStorage.getItem("wg_saved_cars")!)).toEqual([LISTING.c200]);
+    expect(screen.getByRole("link", { name: "1 saved car" }).getAttribute("href")).toBe("/cars/saved");
+    fireEvent.click(heart);
+    expect(window.localStorage.getItem("wg_saved_cars")).toBe("[]");
+  });
+
+  it("saves a car from its own page too", async () => {
+    await renderListing(LISTING.macan);
+    const save = screen.getByRole("button", { name: "Save" });
+    fireEvent.click(save);
+    expect(screen.getByRole("button", { name: "Saved" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "1 saved car" })).toBeTruthy();
+  });
+
+  it("says how to save one when there are none, and leads back to the cars", async () => {
+    await renderSaved([]);
+    expect(screen.getByRole("heading", { level: 1, name: "Saved cars" })).toBeTruthy();
+    expect(screen.getByText("No saved cars yet")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See all cars for sale" }).getAttribute("href")).toBe("/cars");
+    expect(screen.getByRole("main").className).toMatch(/\bmax-w-6xl\b/);
+  });
+
+  it("compares up to three side by side, marking the lowest price and mileage", async () => {
+    storyClock();
+    await renderSaved([LISTING.macan, LISTING.c200, LISTING.civic, LISTING.hrv]);
+    const table = await screen.findByRole("table", { name: "Compare" });
+    const compared = () =>
+      [...table.querySelectorAll("thead th")].map((h) => within(h as HTMLElement).getByRole("link").textContent);
+    expect(compared()).toEqual([
+      "2023 Porsche Macan T",
+      "2021 Mercedes-Benz C200 Avantgarde",
+      "2022 Honda Civic 1.5 RS",
+    ]);
+    const row = (name: string) =>
+      within(within(table).getByRole("rowheader", { name }).closest("tr")!)
+        .getAllByRole("cell")
+        .map((c) => c.textContent);
+    expect(row("Price")).toEqual(["Was RM 440,000RM 420,000", "RM 168,800", "RM 118,000Lowest"]);
+    expect(row("Mileage")).toEqual(["12,000 kmLowest", "38,000 km", "41,000 km"]);
+    expect(row("Sunroof")).toEqual(["Yes", "—No", "—No"]);
+
+    const hrv = screen.getByRole("checkbox", { name: "Compare 2023 Honda HR-V 1.5 V" });
+    expect(hrv.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Compare 2021 Mercedes-Benz C200 Avantgarde" }));
+    expect(hrv.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(hrv);
+    expect(compared()).toEqual(["2023 Porsche Macan T", "2022 Honda Civic 1.5 RS", "2023 Honda HR-V 1.5 V"]);
+  });
+
+  it("drops a saved car that's no longer on the site", async () => {
+    const gone = "0193b6c0-0000-7000-8000-00000000dead";
+    await renderSaved([gone, LISTING.civic]);
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem("wg_saved_cars")!)).toEqual([LISTING.civic]));
+    expect(screen.getByRole("heading", { name: "Your saved car" })).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });
 

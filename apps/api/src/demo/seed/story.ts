@@ -846,6 +846,22 @@ const SPECS: Record<string, Specs> = {
   },
 };
 
+// when each car went on the site, and the price before a recent cut
+const LISTED: Record<string, { on: string; was?: number; cutOn?: string }> = {
+  x5: { on: "2025-09-20" },
+  c200: { on: "2026-10-24" },
+  civic: { on: "2026-12-08" },
+  camry: { on: "2026-11-02" },
+  macan: { on: "2026-11-14", was: 418000, cutOn: "2026-12-05" },
+  hrv: { on: "2026-12-10" },
+  vios: { on: "2026-11-21", was: 72000, cutOn: "2026-12-01" },
+  "330e": { on: "2026-10-30" },
+  glc: { on: "2026-11-08" },
+  corolla: { on: "2026-01-22" },
+  accord: { on: "2026-05-30" },
+  cayenne: { on: "2026-08-16" },
+};
+
 export const SHOWROOM_BUYERS = [
   { key: "corolla", soldAt: "2026-03-14 15:00", sales: "aisyah" },
   { key: "accord", soldAt: "2026-07-11 12:00", sales: "marcus" },
@@ -869,6 +885,7 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
             year: l.year,
           });
     stock.set(l.key, vehicle);
+    const listed = LISTED[l.key]!;
     b.rows.listing.push({
       id: listingId(l.key),
       vehicleId: vehicle.id,
@@ -884,6 +901,9 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
       ...SPECS[l.key],
       status: l.status,
       published: true,
+      listedAt: at(listed.on, "10:00"),
+      wasPriceSen: listed.was ? listed.was * 100 : null,
+      priceCutAt: listed.cutOn ? at(listed.cutOn, "10:00") : null,
     });
   }
 

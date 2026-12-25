@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ProblemState } from "@/components/problem-state";
 import { CarCard } from "@/components/public/car-card";
+import { SavedLink } from "@/components/public/save-car";
 import { EmptyState } from "@/components/states";
 import { CAR_SORTS, CAR_STATUSES, filterCars, filtersQuery, NO_FILTERS, PRICE_BANDS } from "@/lib/public-site";
 import type { CarFilters, Loaded, PublicListing, PublicListings } from "@/lib/public-site";
@@ -14,7 +15,15 @@ import type { CarFilters, Loaded, PublicListing, PublicListings } from "@/lib/pu
 const ANY = "any";
 
 // every car for sale, narrowed by what the buyer picks; the picks stay in the link
-export function CarsPage({ listings, start }: { listings: Loaded<PublicListings>; start: CarFilters }) {
+export function CarsPage({
+  listings,
+  start,
+  now,
+}: {
+  listings: Loaded<PublicListings>;
+  start: CarFilters;
+  now: string | null;
+}) {
   const t = useTranslations("public.showroom");
   const router = useRouter();
   const [filters, setFilters] = useState(start);
@@ -54,7 +63,7 @@ export function CarsPage({ listings, start }: { listings: Loaded<PublicListings>
         <ul aria-label={t("cars")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((car) => (
             <li key={car.id}>
-              <CarCard car={car} />
+              <CarCard car={car} now={now} />
             </li>
           ))}
         </ul>
@@ -71,6 +80,7 @@ function Shell({ lead, children }: { lead: string | null; children: ReactNode })
         <h1 className="wg-display text-3xl font-semibold text-balance md:text-4xl">{t("title")}</h1>
         {lead && <p className="text-sm text-muted">{lead}</p>}
         <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
+        <SavedLink />
       </div>
       {children}
     </div>
