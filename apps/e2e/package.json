@@ -6,7 +6,7 @@
   "scripts": {
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1175.0",
