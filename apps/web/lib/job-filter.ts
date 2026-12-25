@@ -33,6 +33,10 @@ export function jobFilterFrom(search: Search): JobFilter {
   };
 }
 
+// the Jobs list's query key, so the server's first page lands where the browser looks for it
+export const jobsPageKey = (branchId: string, { step, from, to, q }: JobFilter) =>
+  ["admin", "jobs", branchId, step ?? "all", from ?? "", to ?? "", q ?? ""] as const;
+
 export function jobsHref(filter: JobFilter): string {
   const query = new URLSearchParams();
   for (const k of KEYS) if (filter[k]) query.set(k, filter[k]);

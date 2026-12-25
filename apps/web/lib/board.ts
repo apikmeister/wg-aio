@@ -9,6 +9,11 @@ export type QueueEntry = Board["queue"][number];
 export type AdminBranch =
   paths["/api/admin/branches"]["get"]["responses"][200]["content"]["application/json"]["branches"][number];
 
+// the same keys on the server, which fills them before the page goes out, and in the browser
+export const BRANCHES_KEY = ["admin", "branches"] as const;
+export const CLOCK_KEY = ["clock"] as const;
+export const boardKey = (branchId: string, date: string) => ["board", branchId, date] as const;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_MIN = 24 * 60;
 const SLOT_MIN = 30;

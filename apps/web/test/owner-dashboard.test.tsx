@@ -13,7 +13,11 @@ import { refundBody } from "./support/refunds";
 import { renderInApp } from "./support/render";
 
 const signedIn = vi.hoisted(() => ({ role: "owner" }));
-vi.mock("@/lib/server/backend", () => ({ requireMe: async () => ({ staff: { role: signedIn.role } }) }));
+vi.mock("@/lib/server/backend", () => ({
+  requireMe: async () => ({ staff: { role: signedIn.role } }),
+  // the page's own reads come back empty, so the Board would ask for them itself
+  backendFor: async () => ({ GET: async () => ({}) }),
+}));
 // the Board isn't under test here; it only marks where it sits
 vi.mock("@/components/board/board-screen", () => ({ BoardScreen: () => <p>the Board</p> }));
 

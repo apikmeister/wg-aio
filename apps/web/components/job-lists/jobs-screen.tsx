@@ -20,7 +20,7 @@ import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import { FILTER_STEPS, jobsHref, rememberJobsList } from "@/lib/job-filter";
+import { FILTER_STEPS, jobsHref, jobsPageKey, rememberJobsList } from "@/lib/job-filter";
 import type { JobFilter } from "@/lib/job-filter";
 import { BranchPicker, JobRow, ListHeader, ListPage, jobHref, useBranchChoice } from "./parts";
 import type { BranchChoice, JobListItem } from "./parts";
@@ -79,7 +79,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
   const q = filter.q ?? "";
 
   const { query: jobs, items: rows } = useCursorPages(
-    ["admin", "jobs", branch.id, step, from, to, q],
+    jobsPageKey(branch.id, filter),
     (cursor) =>
       dataOrThrow(
         api.GET("/api/admin/jobs", {

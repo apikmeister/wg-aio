@@ -8,7 +8,7 @@ import { BayBoard, BoardSkeleton } from "@/components/board/bay-board";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName, isDay, mytDay, shiftDay } from "@/lib/board";
+import { BRANCHES_KEY, CLOCK_KEY, boardKey, branchName, isDay, mytDay, shiftDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 
@@ -20,10 +20,10 @@ type Asked = { branch?: string | undefined; date?: string | undefined; viewer?: 
 export function BoardScreen({ branch, date, viewer }: Asked) {
   const t = useTranslations("board");
   const branches = useQuery({
-    queryKey: ["admin", "branches"],
+    queryKey: BRANCHES_KEY,
     queryFn: () => dataOrThrow(api.GET("/api/admin/branches")),
   });
-  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
+  const clock = useQuery({ queryKey: CLOCK_KEY, queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
 
   const failed = [branches, clock].filter((q) => q.isError);
   if (failed.length > 0)
@@ -52,7 +52,7 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
   const tBooking = useTranslations("staffBooking");
   const locale = useLocale();
   const boardFor = (date: string) => ({
-    queryKey: ["board", branch.id, date],
+    queryKey: boardKey(branch.id, date),
     queryFn: () => dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId: branch.id, date } } })),
     staleTime: POLL_MS,
   });

@@ -53,6 +53,7 @@ export const GARAGE_KEY = ["club", "vehicles"] as const;
 export const TIER_KEY = ["club", "tier"] as const;
 export const REWARDS_KEY = ["club", "rewards"] as const;
 export const VOUCHERS_KEY = ["club", "vouchers"] as const;
+export const qrKey = (bookingId: string) => ["club", "qr", bookingId] as const;
 
 export const useClubHome = () =>
   useQuery({ queryKey: HOME_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
