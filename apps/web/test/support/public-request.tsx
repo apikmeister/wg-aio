@@ -10,7 +10,7 @@ export type Locale = "en" | "ms" | "zh-CN";
 const MESSAGES = { en, ms, "zh-CN": zhCN };
 
 // what the visitor's request carries
-export const request = { locale: "en" as Locale, cookies: {} as Record<string, string> };
+export const request = { locale: "en" as Locale, cookies: {} as Record<string, string>, path: "/" };
 
 // the framework's data cache, kept for the life of a test
 export const dataCache = new Map<string, unknown>();
@@ -21,6 +21,7 @@ export function resetRequest() {
   dataCache.clear();
   request.cookies = {};
   request.locale = "en";
+  request.path = "/";
 }
 
 export const nextHeaders = () => ({
@@ -65,7 +66,7 @@ export const nextCache = () => ({
 
 export const nextNavigation = () => ({
   useRouter: () => router,
-  usePathname: () => "/",
+  usePathname: () => request.path,
   notFound: () => {
     throw new Error("not found");
   },

@@ -6,10 +6,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { QueryProvider } from "@/components/query-provider";
 import { DemoBanner, SiteFooter } from "@/components/site-chrome";
 import { ThemeProvider } from "@/components/theme";
-import { themeClasses } from "@/lib/prefs";
+import { FOLLOW_PHONE_THEME, defaultTheme, themeClasses } from "@/lib/prefs";
 import { currentMe } from "@/lib/server/backend";
 import { serverEnv } from "@/lib/server/env";
-import { currentSite, currentTheme, onGate, onPublicHome } from "@/lib/server/request";
+import { currentSite, onGate, requestNonce, savedTheme } from "@/lib/server/request";
 import "./globals.css";
 
 // italic too: headlines slant like the WHEELERSGATE lettering
@@ -40,23 +40,30 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const site = await currentSite();
-  const theme = await currentTheme(site);
+  const saved = await savedTheme();
+  const theme = saved ?? defaultTheme(site);
+  // the public site goes by the phone's light or dark setting until the visitor picks one
+  const followPhone = site === "root" && saved === null;
   const locale = await getLocale();
   const { demoMode } = serverEnv();
   const gate = await onGate();
-  const shownTheme = !gate && (await onPublicHome(site)) ? "dark" : theme;
   const signedIn = (await currentMe(site)) !== null;
 
   return (
     <html
       lang={locale}
-      className={`${themeClasses(shownTheme, site)} ${archivo.variable} ${notoSc.variable}`}
+      className={`${themeClasses(theme, site)} ${archivo.variable} ${notoSc.variable}`}
       data-demo={demoMode ? "true" : undefined}
       suppressHydrationWarning
     >
+      {followPhone && (
+        <head>
+          <script nonce={await requestNonce()} dangerouslySetInnerHTML={{ __html: FOLLOW_PHONE_THEME }} />
+        </head>
+      )}
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
-          <ThemeProvider initial={theme}>
+          <ThemeProvider initial={theme} followPhone={followPhone}>
             <QueryProvider>
               {demoMode && !gate && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>

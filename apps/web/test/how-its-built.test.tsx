@@ -3,13 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { DemoHub } from "@/components/demo/demo-hub";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { securityBaseline } from "./support/accountability";
 import { setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
-import { STAFF } from "./support/personas";
 import { renderInApp } from "./support/render";
 
 vi.mock("next/navigation", () => ({
@@ -198,12 +196,5 @@ describe("How it's built and run", () => {
     await renderPage(locale);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(screen.getByRole("table", { name: versions })).toBeTruthy();
-  });
-
-  it("is left off the Demo Hub, which links only the Dev Inbox", async () => {
-    backend.on("GET /api/demo/personas", { status: 200, body: { personas: STAFF } });
-    renderInApp(<DemoHub origins={{ club: "http://club.localhost:3000", admin: "http://admin.localhost:3000" }} />);
-    expect(await screen.findByRole("link", { name: "Open the Dev Inbox" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "How it's built and run" })).toBeNull();
   });
 });

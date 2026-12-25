@@ -58,7 +58,7 @@ export function PersonaList({ site, layout = "column", picked, busyId, onUse }: 
   );
 }
 
-function PersonaCard({
+export function PersonaCard({
   persona,
   picked,
   busy,

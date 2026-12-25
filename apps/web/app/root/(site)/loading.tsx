@@ -1,15 +1,13 @@
 import { Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { homeColumn } from "@/components/public/home-section";
-import { AlwaysDark } from "@/components/theme";
 
 export default function Loading() {
   const t = useTranslations("states");
   return (
     <div role="status" aria-label={t("loading")} className="flex flex-1 flex-col">
-      <AlwaysDark />
       <div className="p-2 md:p-3">
-        <Skeleton className="h-[86svh] rounded-[22px] md:min-h-[44rem] md:rounded-[30px]" />
+        <Skeleton className="h-[34rem] rounded-[22px] md:h-[36rem] md:rounded-[30px]" />
       </div>
       <div className={`${homeColumn} grid grid-cols-2 gap-8 py-10 md:py-14 lg:grid-cols-4`}>
         {Array.from({ length: 4 }, (_, i) => (
@@ -17,7 +15,7 @@ export default function Loading() {
         ))}
       </div>
       <div className={`${homeColumn} flex flex-col gap-10 pt-20 md:pt-28`}>
-        <Skeleton className="ml-auto h-16 w-full max-w-xl rounded-xl" />
+        <Skeleton className="h-16 w-full max-w-xl rounded-xl" />
         <div className="grid grid-cols-2 gap-3 md:gap-5">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-48 rounded-[22px] md:h-72" />

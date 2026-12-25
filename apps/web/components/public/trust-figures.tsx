@@ -31,11 +31,11 @@ export function TrustFigures({
 
   return (
     <section aria-label={t("label")} className={homeColumn}>
-      <dl className="grid grid-cols-2 gap-y-8 border-b border-white/10 py-10 md:py-14 lg:flex">
+      <dl className="grid grid-cols-2 gap-y-8 border-b border-separator py-10 md:py-14 lg:flex">
         {known.map(({ key, Icon, count }) => (
           <div
             key={key}
-            className="flex flex-col-reverse justify-end gap-1.5 border-white/15 pr-4 even:border-l even:pl-4 md:even:pl-8 lg:flex-1 lg:not-first:border-l lg:not-first:pl-8"
+            className="flex flex-col-reverse justify-end gap-1.5 border-separator pr-4 even:border-l even:pl-4 md:even:pl-8 lg:flex-1 lg:not-first:border-l lg:not-first:pl-8"
           >
             <dt className="max-w-44 pl-8 text-xs leading-snug text-pretty text-muted">{t(key, { count })}</dt>
             <dd className="flex items-center gap-3 text-3xl leading-none font-light tabular-nums md:text-4xl">

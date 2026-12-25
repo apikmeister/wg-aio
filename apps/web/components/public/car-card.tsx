@@ -2,17 +2,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { coverLink } from "@/components/club/parts";
 import { CarIcon, DropIcon, GaugeIcon, GearboxIcon } from "@/components/public/icons";
-import { CarPhoto } from "@/components/public/listing";
+import { CarPhoto, StatusDot } from "@/components/public/listing";
 import { PhotoSlot } from "@/components/public/photo-slot";
 import { formatCount, formatPrice } from "@/lib/format";
 import { listingHref } from "@/lib/public-site";
 import type { PublicListing } from "@/lib/public-site";
-
-const BADGE: Record<PublicListing["status"], string> = {
-  available: "bg-accent text-accent-foreground",
-  reserved: "bg-white text-black",
-  sold: "bg-black/70 text-white ring-1 ring-white/40",
-};
 
 export function CarCard({ car }: { car: PublicListing }) {
   const t = useTranslations("public.showroom");
@@ -24,15 +18,13 @@ export function CarCard({ car }: { car: PublicListing }) {
     { Icon: DropIcon, text: car.colour },
   ];
   return (
-    <article className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-white/5 transition-colors hover:bg-surface-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-border transition-colors hover:bg-surface-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus">
       <CarPhoto car={car} alt="" fallback={<PhotoSlot what={t("photoToCome")} className="aspect-[4/3] w-full" />} />
-      <span
-        className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase ${BADGE[car.status]}`}
-      >
-        {t(`statuses.${car.status}`)}
+      <span className="absolute top-3 left-3 rounded-full bg-surface px-2.5 py-1 font-medium shadow-[0_1px_4px_rgb(0_0_0/0.16)]">
+        <StatusDot status={car.status} />
       </span>
       <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-separator pb-4">
           <h3 className="min-w-0 text-lg leading-snug">
             <Link href={listingHref(car.id)} className={coverLink}>
               {car.title}
@@ -50,7 +42,7 @@ export function CarCard({ car }: { car: PublicListing }) {
               text && (
                 <span
                   key={i}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2 py-1 text-xs text-muted"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted"
                 >
                   <Icon size={13} />
                   {text}

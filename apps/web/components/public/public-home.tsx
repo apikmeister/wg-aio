@@ -9,13 +9,12 @@ import type { EstimateLine } from "@/components/public/estimate-tray";
 import { GoAhead } from "@/components/public/go-ahead";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { Hero } from "@/components/public/hero";
-import { HomeHeader } from "@/components/public/home-header";
 import { HowItWorks } from "@/components/public/how-it-works";
 import { PriceBay, useTileName } from "@/components/public/price-bay";
 import { ServiceTiles } from "@/components/public/service-tiles";
+import { SiteHeader } from "@/components/public/site-header";
 import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
-import { AlwaysDark } from "@/components/theme";
 import { shownSize, useEstimatePicks } from "@/lib/estimate-picks";
 import { formatPrice } from "@/lib/format";
 import { handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
@@ -100,10 +99,9 @@ export function PublicHome({
 
   return (
     <div id="top" className="relative flex flex-1 flex-col">
-      <AlwaysDark />
-      <HomeHeader onClub={() => openHandoff(null)} />
+      <SiteHeader home onClub={() => openHandoff(null)} />
       <main className="flex flex-1 flex-col">
-        <Hero branches={branches} clock={clock} />
+        <Hero branches={branches} clock={clock} services={services} onSize={pickSize} />
         <TrustFigures catalogue={catalogue} branches={branches} listings={listings} />
         <ServiceTiles services={services} chosen={choice.step} onStep={(step) => setChoice({ ...choice, step })} />
         <PriceBay
@@ -114,17 +112,11 @@ export function PublicHome({
           choice={choice}
           onChoice={setChoice}
           onQuotation={openHandoff}
-          onClub={() => openHandoff(null)}
         />
         <HowItWorks />
         <Showroom listings={listings} />
         <BranchesSection branches={branches} clock={clock} />
-        <GoAhead
-          services={services}
-          branches={branches.data?.branches ?? []}
-          onClub={() => openHandoff(null)}
-          onQuotation={openHandoff}
-        />
+        <GoAhead services={services} branches={branches.data?.branches ?? []} onClub={() => openHandoff(null)} />
         <Contact />
       </main>
       {codes.length > 0 && (

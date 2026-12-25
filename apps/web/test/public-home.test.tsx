@@ -66,7 +66,7 @@ describe("the header and hero", () => {
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
-  it("leads with WG's tagline, what it does and the way down to the prices", async () => {
+  it("leads with WG's tagline, what it does and a size to tap for its prices", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1, name: "Premium care for everyday cars" })).toBeTruthy();
     expect(
@@ -74,7 +74,27 @@ describe("the header and hero", () => {
         "Washes, polish, ceramic coating and film, with the price for your car's size shown before you book.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See prices for my car" }).getAttribute("href")).toBe("#prices");
+    const sizes = screen.getByRole("navigation", { name: "Your car's size, to see its prices" });
+    expect(
+      within(sizes)
+        .getAllByRole("link")
+        .map((link) => [link.querySelector(".sr-only")?.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Small, Myvi, Axia", "#prices"],
+      ["Medium, Civic, Vios", "#prices"],
+      ["Large, CX-5, X50", "#prices"],
+      ["XL, Alphard, Vellfire", "#prices"],
+    ]);
+    expect(within(sizes).getByText(/^Premium Car Wash from RM \d+\. Same price at every Branch\.$/)).toBeTruthy();
+  });
+
+  it("picks the size tapped in the hero for the prices", async () => {
+    await renderHome();
+    expect(within(prices()).getByRole("status").textContent).toBe("Showing Medium prices. Pick your car's size above.");
+    const sizes = screen.getByRole("navigation", { name: "Your car's size, to see its prices" });
+    fireEvent.click(within(sizes).getByRole("link", { name: /Large/ }));
+    expect((within(prices()).getByRole("radio", { name: /Large/ }) as HTMLInputElement).checked).toBe(true);
+    expect(within(prices()).getByRole("status").textContent).toBe("Prices for a Large car.");
   });
 
   // Saturday: Kota Damansara opens 9:30–6 pm, the other two 10 am–9 pm; Kota Damansara is shut on Sundays
@@ -125,20 +145,13 @@ describe("the header and hero", () => {
 });
 
 const menuButton = () => within(screen.getByRole("banner")).getByRole("button", { name: "Menu" });
-async function openMenu() {
-  menuButton().focus();
-  fireEvent.click(menuButton());
-  return screen.findByRole("dialog", { name: "Menu" });
-}
-const menuIsClosed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull());
+const menu = () => screen.getByRole("navigation", { name: "Menu" });
 
-describe("the full-screen menu", () => {
-  it("holds the section links, WG Club and the language", async () => {
+describe("the menu", () => {
+  it("holds the sections of this page, WG Club and the language", async () => {
     await renderHome();
-    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
-    const menu = await openMenu();
-    const nav = within(menu).getByRole("navigation", { name: "Main" });
-    const links = within(nav).getAllByRole("link");
+    fireEvent.click(menuButton());
+    const links = within(menu()).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Prices", "#prices"],
       ["Cars (Wheelersgate)", "#showroom"],
@@ -146,36 +159,23 @@ describe("the full-screen menu", () => {
     ]);
     // the order they come in on the page
     expect(inReadingOrder(links.map((link) => document.querySelector(link.getAttribute("href")!)!))).toBe(true);
-    expect(within(nav).getByRole("button", { name: "WG Club" })).toBeTruthy();
-    expect(within(menu).getByRole("button", { name: /Language/ })).toBeTruthy();
-  });
-
-  it("takes the focus in, and gives it back to the menu button on Escape", async () => {
-    await renderHome();
-    const menu = await openMenu();
-    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await menuIsClosed();
-    await waitFor(() => expect(document.activeElement).toBe(menuButton()));
-  });
-
-  it("closes with its own button", async () => {
-    await renderHome();
-    fireEvent.click(within(await openMenu()).getByRole("button", { name: "Close menu" }));
-    await menuIsClosed();
+    expect(within(menu()).getByRole("button", { name: "WG Club" })).toBeTruthy();
+    expect(within(menu()).getByRole("button", { name: /Language/ })).toBeTruthy();
   });
 
   it("closes when a section is picked", async () => {
     await renderHome();
-    fireEvent.click(within(await openMenu()).getByRole("link", { name: "Branches" }));
-    await menuIsClosed();
+    fireEvent.click(menuButton());
+    fireEvent.click(within(menu()).getByRole("link", { name: "Branches" }));
+    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
   });
 
   it("gives way to the hand-off when WG Club is picked", async () => {
     await renderHome();
-    fireEvent.click(within(await openMenu()).getByRole("button", { name: "WG Club" }));
+    fireEvent.click(menuButton());
+    fireEvent.click(within(menu()).getByRole("button", { name: "WG Club" }));
     expect(await screen.findByRole("dialog", { name: "Continue in WG Club" })).toBeTruthy();
-    await menuIsClosed();
+    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
   });
 });
 
@@ -1012,18 +1012,16 @@ describe("the Branches", () => {
 
 const goAhead = () => screen.getByRole("region", { name: "How would you like to go ahead?" });
 const ways = () =>
-  within(within(goAhead()).getByRole("radiogroup", { name: "How to go ahead" }))
-    .getAllByRole("radio")
+  within(goAhead())
+    .getAllByRole("heading", { level: 3 })
     .map((way) => way.textContent);
-const goBy = (way: string) => fireEvent.click(within(goAhead()).getByRole("radio", { name: way }));
 
 describe("the three ways to go ahead", () => {
-  it("books in WG Club through the same hand-off, with what's picked so far", async () => {
+  it("books in WG Club in one tap, with what's picked so far", async () => {
     await renderHome();
-    expect(ways()).toEqual(["Book in WG Club", "Request a quotation", "WhatsApp us"]);
+    expect(ways()).toEqual(["Book a time", "Request a quotation", "WhatsApp us"]);
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
     pick("Premium Car Wash");
-    goBy("Book in WG Club");
     fireEvent.click(within(goAhead()).getByRole("button", { name: "Book in WG Club" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
@@ -1031,30 +1029,17 @@ describe("the three ways to go ahead", () => {
     );
   });
 
-  it("requests a quotation through the Quotation hand-off for the Service picked", async () => {
+  it("takes a quotation to the film list, where each Service asks for its own", async () => {
     await renderHome();
-    goBy("Request a quotation");
-    const requests = within(goAhead()).getAllByRole("button");
-    expect(requests.map((request) => request.textContent)).toEqual([
-      "Partial PPFfrom RM 1,599Get a quote",
-      "Full Car PPFfrom RM 2,999Get a quote",
-      "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
-      "Window FilmGet a quote",
-    ]);
-    fireEvent.click(requests[1]!);
-    const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
-    expect(within(dialog).getByRole("group", { name: "Carried over · Quotation Request" })).toBeTruthy();
-    expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
-      "http://club.localhost:3000/quotes/new?service=full_ppf",
-    );
+    expect(within(goAhead()).getByRole("link", { name: "Choose the film work" }).getAttribute("href")).toBe("#film");
+    expect(document.getElementById("film")).toBeTruthy();
   });
 
   it("messages a Branch on WhatsApp", async () => {
     await renderHome();
-    goBy("WhatsApp us");
     expect(
       within(goAhead())
-        .getAllByRole("link")
+        .getAllByRole("link", { name: /^WhatsApp / })
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       [
@@ -1076,7 +1061,7 @@ describe("the three ways to go ahead", () => {
     backend.on("GET /api/public/branches", problemReply("internal", 500));
     backend.on("GET /api/public/catalogue", problemReply("internal", 500));
     await renderHome();
-    expect(ways()).toEqual(["Book in WG Club"]);
+    expect(ways()).toEqual(["Book a time"]);
   });
 });
 

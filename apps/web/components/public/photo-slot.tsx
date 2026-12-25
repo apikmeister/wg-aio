@@ -1,25 +1,31 @@
 import { useTranslations } from "next-intl";
 
-// where a real, credited WG photo goes, saying what it should show
+const TONE =
+  "bg-[linear-gradient(135deg,var(--default),var(--surface-secondary))] ring-1 ring-border ring-inset text-[11px] leading-snug font-medium text-muted";
+
+// where a real, credited WG photo goes, saying what it should show; slim is a one-line strip
 export function PhotoSlot({
   what,
   labelAt = "start",
+  slim = false,
   className = "",
 }: {
   what: string;
   labelAt?: "start" | "end";
+  slim?: boolean;
   className?: string;
 }) {
   const label = useTranslations("public")("photo", { what });
+  if (slim) {
+    return (
+      <div role="img" aria-label={label} className={`flex min-h-11 items-center px-4 py-2 ${TONE} ${className}`}>
+        {label}
+      </div>
+    );
+  }
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className={`relative overflow-hidden bg-[linear-gradient(135deg,#3a3a3f_0%,#1d1d21_55%,#2a2a2e_100%)] ring-1 ring-white/5 ring-inset ${className}`}
-    >
-      <span
-        className={`absolute bottom-3 z-[1] max-w-[calc(100%-1.5rem)] rounded-xl bg-black/60 px-2.5 py-1 text-[11px] leading-snug font-medium text-white/85 ${labelAt === "end" ? "right-3" : "left-3"}`}
-      >
+    <div role="img" aria-label={label} className={`relative overflow-hidden ${TONE} ${className}`}>
+      <span className={`absolute bottom-3 max-w-[calc(100%-1.5rem)] ${labelAt === "end" ? "right-3" : "left-3"}`}>
         {label}
       </span>
     </div>

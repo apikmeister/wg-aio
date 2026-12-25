@@ -19,7 +19,7 @@ export function QuotationList({
           <button
             type="button"
             onClick={() => onQuotation(s.code)}
-            className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-left text-sm transition-colors hover:bg-white/[0.03]"
+            className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-4 text-left text-sm transition-colors hover:bg-foreground/[0.03]"
           >
             <span className="min-w-0 flex-1 font-medium">{localName(s.name, locale)}</span>
             {typeof s.fromSen === "number" && (

@@ -1,8 +1,8 @@
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowUpRight } from "@/components/arrow-up-right";
 import { coverLink } from "@/components/club/parts";
 import { marker } from "@/components/marker";
 import { HomeSection } from "@/components/public/home-section";
+import { ArrowDownIcon } from "@/components/public/icons";
 import { PhotoSlot } from "@/components/public/photo-slot";
 import { formatPrice } from "@/lib/format";
 import { LADDER, filmFrom, insideFrom, quotationServices, stepFrom } from "@/lib/public-site";
@@ -27,10 +27,10 @@ function useTiles(services: CatalogueService[]): Tile[] {
 }
 
 const SHAPES = [
-  "col-span-2 [--tile-h:11rem]",
+  "col-span-2 [--tile-h:8rem]",
   "md:col-span-3",
   "md:col-span-3",
-  "col-span-2 [--tile-h:11rem]",
+  "col-span-2 [--tile-h:8rem]",
   "md:col-span-2",
   "md:col-span-3",
 ];
@@ -85,7 +85,7 @@ function ServiceTile({
     <li className={`group relative ${shape}`}>
       <PhotoSlot
         what={t(`tiles.photos.${tile.leadsTo}`)}
-        className={`h-[var(--tile-h,9rem)] rounded-[22px] transition-transform duration-300 group-hover:scale-[0.985] md:h-60 ${chosen ? "outline-2 outline-offset-4 outline-accent" : ""}`}
+        className={`h-[var(--tile-h,6.5rem)] rounded-[22px] transition-transform duration-300 group-hover:scale-[0.985] md:h-48 ${chosen ? "outline-2 outline-offset-4 outline-foreground" : ""}`}
       />
       <div className="mt-3 flex items-start justify-between gap-3">
         <a
@@ -93,7 +93,7 @@ function ServiceTile({
           onClick={() => step && onStep(step)}
           className={`min-w-0 text-sm leading-snug font-bold md:text-base ${coverLink}`}
         >
-          <span className={`block ${chosen ? "text-accent" : ""}`}>{tile.name}</span>
+          <span className="block">{tile.name}</span>
           <span className="block font-semibold text-muted">
             {tile.fromSen === null
               ? t("prices.getQuote")
@@ -105,11 +105,12 @@ function ServiceTile({
           aria-hidden
           className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors ${
             chosen
-              ? "border-accent bg-accent text-accent-foreground"
-              : "border-white/40 group-hover:border-accent group-hover:text-accent"
+              ? "border-foreground bg-foreground text-background"
+              : "border-foreground/30 group-hover:border-foreground"
           }`}
         >
-          <ArrowUpRight />
+          {/* it goes down the page, to the prices */}
+          <ArrowDownIcon />
         </span>
       </div>
     </li>
