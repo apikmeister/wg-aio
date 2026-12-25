@@ -1,5 +1,17 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BAY_TYPES, LISTING_STATUSES, SERVICE_PRICING, SIZE_CLASSES } from "../enums.js";
+import {
+  BAY_TYPES,
+  CAR_BODIES,
+  CAR_CONDITIONS,
+  CAR_FEATURES,
+  DRIVES,
+  FUELS,
+  GEARBOXES,
+  LISTING_STATUSES,
+  SERVICE_HISTORIES,
+  SERVICE_PRICING,
+  SIZE_CLASSES,
+} from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { IdParams } from "../shared.js";
@@ -118,18 +130,61 @@ export const PublicShowroom = z.strictObject({
   mapUrl: z.string().nullable(),
 });
 
+const count = z.number().int().nullable();
+
+// everything a buyer reads about a car beyond its title, price and mileage; null means not given
+export const CarSpecs = z
+  .strictObject({
+    variant: z.string().nullable(),
+    condition: z.enum(CAR_CONDITIONS),
+    registeredYear: count,
+    engineCc: count,
+    powerHp: count,
+    fuel: z.enum(FUELS).nullable(),
+    gears: count,
+    drive: z.enum(DRIVES).nullable(),
+    seats: count,
+    doors: count,
+    owners: count.openapi({ description: "Owners before Wheelersgate, 0 for none" }),
+    serviceHistory: z.enum(SERVICE_HISTORIES).nullable(),
+    warrantyUntil: z.iso.date().nullable(),
+    importCountry: z
+      .string()
+      .nullable()
+      .openapi({ description: "Recond only: where it came from, as a two-letter country code" }),
+    auctionGrade: z.string().nullable().openapi({ description: "Recond only: the grade at auction, like 4.5" }),
+    features: z.array(z.enum(CAR_FEATURES)),
+    // a union, not .nullable(), so the generated type stays Translated | null
+    featuresOther: z.union([Translated, z.null()]).openapi({ description: "Anything not in the features list" }),
+  })
+  .openapi("CarSpecs");
+
+export const CarFinance = z
+  .strictObject({
+    rateBp: z.number().int().openapi({ description: "Flat yearly interest in basis points, 300 = 3.00%" }),
+    downPct: z.number().int(),
+    years: z.number().int(),
+  })
+  .openapi("CarFinance", { description: "The showroom's starting point for a monthly estimate" });
+
 export const PublicListing = z
   .strictObject({
     id: z.uuid(),
     status: PublicListingStatus,
     title: z.string(),
+    make: z.string().nullable(),
+    model: z.string().nullable(),
+    year: z.number().int().nullable(),
     priceSen: z.number().int(),
     mileageKm: z.number().int(),
-    body: z.string(),
+    body: z.enum(CAR_BODIES),
     colour: z.string().nullable(),
-    transmission: z.string(),
-    // a lasting path on this site that redirects to a short-lived link
-    photo: z.strictObject({ id: z.uuid(), url: z.string() }).nullable(),
+    transmission: z.enum(GEARBOXES),
+    description: Translated,
+    specs: CarSpecs,
+    // oldest first; lasting paths on this site that redirect to short-lived links
+    photos: z.array(z.strictObject({ id: z.uuid(), url: z.string() })),
+    finance: CarFinance,
     showroom: PublicShowroom.nullable().openapi({
       description: "Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address",
     }),

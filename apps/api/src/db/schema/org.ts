@@ -29,6 +29,10 @@ export const company = pgTable(
     phone: text(),
     address: jsonb(),
     mapUrl: text(),
+    // where a car's monthly estimate starts: flat rate in basis points, down payment and years
+    loanRateBp: smallint().notNull().default(300),
+    loanDownPct: smallint().notNull().default(10),
+    loanYears: smallint().notNull().default(9),
     ...timestamps,
   },
   (t) => [e164("company_phone_e164", t.phone)],

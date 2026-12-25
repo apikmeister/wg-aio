@@ -1482,6 +1482,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
+                /** @description An import country or auction grade on a car that isn't recond (validation, naming each field) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -10474,6 +10483,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
+                /** @description An import country or auction grade on a car that isn't recond (validation, naming each field) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
             };
         };
         trace?: never;
@@ -12486,7 +12504,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The showroom's sales number, address and map link */
+        /** The showroom's sales number, address, map link and monthly estimate */
         get: {
             parameters: {
                 query?: never;
@@ -12525,7 +12543,7 @@ export interface paths {
                 };
             };
         };
-        /** Sets the showroom's sales number, address and map link that public Listings show */
+        /** Sets the showroom's sales number, address, map link and monthly estimate that public Listings show */
         put: {
             parameters: {
                 query?: never;
@@ -15532,9 +15550,12 @@ export interface components {
             published: boolean;
             priceSen: number;
             description: components["schemas"]["Translated"];
-            body: string;
-            transmission: string;
+            /** @enum {string} */
+            body: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";
+            /** @enum {string} */
+            transmission: "automatic" | "manual";
             mileageKm: number;
+            specs: components["schemas"]["CarSpecs"];
             vehicle: {
                 /** Format: uuid */
                 id: string;
@@ -15553,6 +15574,34 @@ export interface components {
                 /** Format: date-time */
                 expiresAt: string;
             }[];
+        };
+        CarSpecs: {
+            variant: string | null;
+            /** @enum {string} */
+            condition: "used" | "recond" | "new";
+            registeredYear: number | null;
+            engineCc: number | null;
+            powerHp: number | null;
+            /** @enum {string|null} */
+            fuel: "petrol" | "diesel" | "hybrid" | "plug_in_hybrid" | "electric" | null;
+            gears: number | null;
+            /** @enum {string|null} */
+            drive: "fwd" | "rwd" | "awd" | null;
+            seats: number | null;
+            doors: number | null;
+            /** @description Owners before Wheelersgate, 0 for none */
+            owners: number | null;
+            /** @enum {string|null} */
+            serviceHistory: "full_dealer" | "full" | "partial" | "none" | null;
+            /** Format: date */
+            warrantyUntil: string | null;
+            /** @description Recond only: where it came from, as a two-letter country code */
+            importCountry: string | null;
+            /** @description Recond only: the grade at auction, like 4.5 */
+            auctionGrade: string | null;
+            features: ("reverse_camera" | "camera_360" | "parking_sensors" | "keyless_entry" | "push_start" | "cruise_control" | "adaptive_cruise" | "lane_assist" | "blind_spot" | "auto_braking" | "apple_carplay" | "android_auto" | "navigation" | "premium_audio" | "head_up_display" | "digital_cluster" | "wireless_charging" | "leather_seats" | "power_seats" | "heated_seats" | "ventilated_seats" | "memory_seats" | "dual_zone_ac" | "rear_ac" | "sunroof" | "power_tailgate" | "led_headlights" | "auto_headlights" | "rain_sensor" | "ambient_lighting" | "alloy_wheels" | "tyre_pressure")[];
+            /** @description Anything not in the features list */
+            featuresOther: components["schemas"]["Translated"] | null;
         };
         Me: {
             /** Format: uuid */
@@ -17716,9 +17765,40 @@ export interface components {
             vehicle: components["schemas"]["StockVehicleBody"];
             priceSen: number;
             description: components["schemas"]["ListingDescription"];
-            body: string;
-            transmission: string;
+            /** @enum {string} */
+            body: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";
+            /** @enum {string} */
+            transmission: "automatic" | "manual";
             mileageKm: number;
+            /** @description Left out, a Used car with nothing else given */
+            specs?: {
+                variant?: string | null;
+                /** @enum {string} */
+                condition?: "used" | "recond" | "new";
+                registeredYear?: number | null;
+                engineCc?: number | null;
+                powerHp?: number | null;
+                /** @enum {string|null} */
+                fuel?: "petrol" | "diesel" | "hybrid" | "plug_in_hybrid" | "electric" | null;
+                gears?: number | null;
+                /** @enum {string|null} */
+                drive?: "fwd" | "rwd" | "awd" | null;
+                seats?: number | null;
+                doors?: number | null;
+                owners?: number | null;
+                /** @enum {string|null} */
+                serviceHistory?: "full_dealer" | "full" | "partial" | "none" | null;
+                /** Format: date */
+                warrantyUntil?: string | null;
+                importCountry?: string | null;
+                auctionGrade?: string | null;
+                features?: ("reverse_camera" | "camera_360" | "parking_sensors" | "keyless_entry" | "push_start" | "cruise_control" | "adaptive_cruise" | "lane_assist" | "blind_spot" | "auto_braking" | "apple_carplay" | "android_auto" | "navigation" | "premium_audio" | "head_up_display" | "digital_cluster" | "wireless_charging" | "leather_seats" | "power_seats" | "heated_seats" | "ventilated_seats" | "memory_seats" | "dual_zone_ac" | "rear_ac" | "sunroof" | "power_tailgate" | "led_headlights" | "auto_headlights" | "rain_sensor" | "ambient_lighting" | "alloy_wheels" | "tyre_pressure")[];
+                featuresOther?: {
+                    en: string;
+                    ms?: string;
+                    "zh-CN"?: string;
+                } | null;
+            };
             /** @enum {string} */
             status?: "draft" | "available" | "reserved";
         };
@@ -17746,9 +17826,39 @@ export interface components {
             };
             priceSen?: number;
             description?: components["schemas"]["ListingDescription"];
-            body?: string;
-            transmission?: string;
+            /** @enum {string} */
+            body?: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";
+            /** @enum {string} */
+            transmission?: "automatic" | "manual";
             mileageKm?: number;
+            specs?: {
+                variant?: string | null;
+                /** @enum {string} */
+                condition?: "used" | "recond" | "new";
+                registeredYear?: number | null;
+                engineCc?: number | null;
+                powerHp?: number | null;
+                /** @enum {string|null} */
+                fuel?: "petrol" | "diesel" | "hybrid" | "plug_in_hybrid" | "electric" | null;
+                gears?: number | null;
+                /** @enum {string|null} */
+                drive?: "fwd" | "rwd" | "awd" | null;
+                seats?: number | null;
+                doors?: number | null;
+                owners?: number | null;
+                /** @enum {string|null} */
+                serviceHistory?: "full_dealer" | "full" | "partial" | "none" | null;
+                /** Format: date */
+                warrantyUntil?: string | null;
+                importCountry?: string | null;
+                auctionGrade?: string | null;
+                features?: ("reverse_camera" | "camera_360" | "parking_sensors" | "keyless_entry" | "push_start" | "cruise_control" | "adaptive_cruise" | "lane_assist" | "blind_spot" | "auto_braking" | "apple_carplay" | "android_auto" | "navigation" | "premium_audio" | "head_up_display" | "digital_cluster" | "wireless_charging" | "leather_seats" | "power_seats" | "heated_seats" | "ventilated_seats" | "memory_seats" | "dual_zone_ac" | "rear_ac" | "sunroof" | "power_tailgate" | "led_headlights" | "auto_headlights" | "rain_sensor" | "ambient_lighting" | "alloy_wheels" | "tyre_pressure")[];
+                featuresOther?: {
+                    en: string;
+                    ms?: string;
+                    "zh-CN"?: string;
+                } | null;
+            };
         };
         ListingStatusBody: {
             /** @enum {string} */
@@ -18212,16 +18322,24 @@ export interface components {
             /** @enum {string} */
             status: "available" | "reserved" | "sold";
             title: string;
+            make: string | null;
+            model: string | null;
+            year: number | null;
             priceSen: number;
             mileageKm: number;
-            body: string;
+            /** @enum {string} */
+            body: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";
             colour: string | null;
-            transmission: string;
-            photo: {
+            /** @enum {string} */
+            transmission: "automatic" | "manual";
+            description: components["schemas"]["Translated"];
+            specs: components["schemas"]["CarSpecs"];
+            photos: {
                 /** Format: uuid */
                 id: string;
                 url: string;
-            } | null;
+            }[];
+            finance: components["schemas"]["CarFinance"];
             /** @description Where buyers call, WhatsApp or visit; null until the selling Company has a phone and address */
             showroom: {
                 /** @description The selling Company, Wheelersgate Automotives */
@@ -18231,6 +18349,13 @@ export interface components {
                 address: components["schemas"]["Translated"];
                 mapUrl: string | null;
             } | null;
+        };
+        /** @description The showroom's starting point for a monthly estimate */
+        CarFinance: {
+            /** @description Flat yearly interest in basis points, 300 = 3.00% */
+            rateBp: number;
+            downPct: number;
+            years: number;
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];
@@ -18334,6 +18459,7 @@ export interface components {
                 "zh-CN"?: string;
             } | null;
             mapUrl: string | null;
+            finance: components["schemas"]["CarFinance"];
         };
         ShowroomContactBody: {
             /** @description A Malaysian mobile in any usual spelling, saved as +60… */
@@ -18345,6 +18471,11 @@ export interface components {
             };
             /** @description An https link, or null for none */
             mapUrl: string | null;
+            finance: {
+                rateBp: number;
+                downPct: number;
+                years: number;
+            };
         };
         RefundRequestView: {
             /** Format: uuid */

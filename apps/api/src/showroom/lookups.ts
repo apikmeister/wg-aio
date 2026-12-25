@@ -1,4 +1,4 @@
-import type { PublicShowroom, Translated } from "@wg/contract";
+import type { CarFinance, PublicShowroom, Translated } from "@wg/contract";
 import { and, asc, eq, gt, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
@@ -26,6 +26,15 @@ export async function showroomContact(db: Reader): Promise<z.infer<typeof Public
     address: seller.address as z.infer<typeof Translated>,
     mapUrl: seller.mapUrl,
   };
+}
+
+// where a car's monthly estimate starts on the public site
+export async function showroomFinance(db: Reader): Promise<z.infer<typeof CarFinance>> {
+  const [seller] = await db
+    .select({ rateBp: company.loanRateBp, downPct: company.loanDownPct, years: company.loanYears })
+    .from(company)
+    .where(eq(company.code, "wg_automotives"));
+  return seller ?? { rateBp: 300, downPct: 10, years: 9 };
 }
 
 // a value Voucher of this Customer's that Wheelersgate Automotives takes off a car, with what it's worth

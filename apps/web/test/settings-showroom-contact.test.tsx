@@ -25,15 +25,18 @@ afterAll(async () => {
 
 const READ = "GET /api/admin/settings/showroom-contact";
 const SAVE = "PUT /api/admin/settings/showroom-contact";
-const FORM = "Showroom contact";
+const FORM = "Showroom contact and estimate";
 const CONTACT = {
   phone: "+601100000505",
   address: { en: "Lot 5, Jalan Kereta, 47810 Petaling Jaya" },
   mapUrl: "https://maps.example.com/?q=Lot+5",
+  finance: { rateBp: 300, downPct: 10, years: 9 },
 };
 
 const form = () => screen.findByRole("form", { name: FORM });
 const field = (scope: HTMLElement, name: string) => within(scope).getByRole("textbox", { name }) as HTMLInputElement;
+const number = (scope: HTMLElement, name: string) =>
+  within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
 
 beforeEach(() => {
   backend.reset();
@@ -63,19 +66,51 @@ describe("Showroom contact settings", () => {
       phone: "011-0000 0606",
       address: { en: CONTACT.address.en, ms: "Lot 5, Jalan Kereta" },
       mapUrl: null,
+      finance: CONTACT.finance,
     });
     expect(field(f, "Sales mobile number").value).toBe("+601100000606");
     expect(backend.callsTo("POST /api/admin/auth/reauth")).toHaveLength(0);
   });
 
   it("starts empty before there's a contact", async () => {
-    backend.on(READ, { status: 200, body: { phone: null, address: null, mapUrl: null } });
+    backend.on(READ, { status: 200, body: { phone: null, address: null, mapUrl: null, finance: CONTACT.finance } });
     renderInApp(<ShowroomContactSettings />);
     const f = await form();
 
     expect(field(f, "Sales mobile number").value).toBe("");
     expect(field(f, "Address in English").value).toBe("");
     expect(field(f, "Map link (optional)").value).toBe("");
+  });
+
+  it("sets where each car's monthly estimate starts, with the rate as a percent", async () => {
+    backend.on(SAVE, (call) => ({ status: 200, body: call.body }));
+    renderInApp(<ShowroomContactSettings />);
+    const f = await form();
+
+    expect(number(f, "Interest rate (% a year, flat)").value).toBe("3.00");
+    expect(number(f, "Down payment (%)").value).toBe("10");
+    expect(number(f, "Loan period (years)").value).toBe("9");
+    typeInto(number(f, "Interest rate (% a year, flat)"), "2.75");
+    typeInto(number(f, "Down payment (%)"), "20");
+    typeInto(number(f, "Loan period (years)"), "7");
+    press(f, "Save changes");
+
+    expect(await screen.findByRole("status", { name: "Changes saved" })).toBeTruthy();
+    expect(backend.callsTo(SAVE)[0]?.body).toMatchObject({ finance: { rateBp: 275, downPct: 20, years: 7 } });
+  });
+
+  it("keeps a loan longer than 9 years or a rate it can't read from the server", async () => {
+    renderInApp(<ShowroomContactSettings />);
+    const f = await form();
+
+    typeInto(number(f, "Interest rate (% a year, flat)"), "3.125");
+    typeInto(number(f, "Loan period (years)"), "12");
+    press(f, "Save changes");
+
+    await vi.waitFor(() => expect(number(f, "Loan period (years)").getAttribute("aria-invalid")).toBe("true"));
+    expect(number(f, "Interest rate (% a year, flat)").getAttribute("aria-invalid")).toBe("true");
+    expect(number(f, "Down payment (%)").getAttribute("aria-invalid")).toBeNull();
+    expect(backend.callsTo(SAVE)).toHaveLength(0);
   });
 
   it("marks the fields the server refused", async () => {
@@ -103,7 +138,7 @@ describe("Showroom contact settings", () => {
 
   it("reads in 中文 too", async () => {
     renderInApp(<ShowroomContactSettings />, "zh-CN");
-    expect(await screen.findByRole("form", { name: "展厅联系方式" })).toBeTruthy();
+    expect(await screen.findByRole("form", { name: "展厅联系方式与估算" })).toBeTruthy();
   });
 
   itHoldsItsFieldsWhileSaving(
@@ -128,7 +163,7 @@ describe("the way to the Showroom contact", () => {
     const more = screen.getByRole("navigation", { name: "All settings" });
     expect(
       within(more)
-        .getByRole("link", { name: /Showroom contact/ })
+        .getByRole("link", { name: /Showroom contact and estimate/ })
         .getAttribute("href"),
     ).toBe("/settings/showroom-contact");
   });

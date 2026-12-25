@@ -44,13 +44,24 @@ test("the Contact link leads to the Booking Terms, each car has its own page, an
   await expect(page.getByRole("main")).toContainText(terms.body.en.split(/\n{2,}/)[0]!);
   await hasTheDemoChrome(page);
 
-  // from a car's card to its own page
+  // from the home page to every car for sale, narrowed in the link, then to one car's own page
   await page.goto(root());
-  const showroom = page.getByRole("region", { name: "Cars for sale" });
-  await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
-  await showroom.getByRole("link", { name: CAMRY }).click();
+  await page
+    .getByRole("region", { name: "Cars for sale" })
+    .getByRole("link", { name: "See all cars for sale" })
+    .click();
+  await expect(page).toHaveURL(root("/cars"));
+  await expect(page.getByRole("heading", { level: 1, name: "Cars for sale" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Wheelersgate Automotives" })).toBeVisible();
+  await page.getByRole("button", { name: /All makes/ }).click();
+  await page.getByRole("option", { name: "Toyota" }).click();
+  await expect(page).toHaveURL(root("/cars?make=Toyota"));
+  await hasTheDemoChrome(page);
+  await page.getByRole("list", { name: "Cars" }).getByRole("link", { name: CAMRY }).click();
   await expect(page).toHaveURL(new RegExp(`^${root("/cars/")}[0-9a-f-]{36}$`));
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Specs" })).toBeVisible();
+  await expect(page.getByText(/^About RM [\d,]+ a month$/)).toBeVisible();
   await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
   await hasTheDemoChrome(page);
   const camryPage = page.url();
@@ -77,7 +88,7 @@ test("the Contact link leads to the Booking Terms, each car has its own page, an
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: "All cars for sale" })).toHaveAttribute(
     "href",
-    "/#showroom",
+    "/cars",
   );
   const camryId = camryPage.split("/").pop()!;
   // a soft 404: the page answers 200 with the not-found page, so the 404 is checked on the API
@@ -90,6 +101,7 @@ test("the public pages fit a phone in dark mode", async ({ browser }) => {
   const [first] = await listingsOnTheSite(page);
   const pages = [
     ["/booking-terms", "Booking Terms"],
+    ["/cars", "Cars for sale"],
     [`/cars/${first!.id}`, first!.title],
   ] as const;
 

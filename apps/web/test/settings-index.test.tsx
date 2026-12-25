@@ -46,7 +46,7 @@ describe("the Settings page", () => {
           ["Care Reminder interval", "/settings/care-reminder"],
         ],
       ],
-      ["Showroom", [["Showroom contact", "/settings/showroom-contact"]]],
+      ["Showroom", [["Showroom contact and estimate", "/settings/showroom-contact"]]],
     ]);
     expect(screen.queryByRole("form")).toBeNull();
   });

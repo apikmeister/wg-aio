@@ -745,7 +745,14 @@ describe("Rewards catalogue", () => {
   });
 });
 
-type Contact = { phone: string | null; address: Record<string, string> | null; mapUrl: string | null };
+type Finance = { rateBp: number; downPct: number; years: number };
+type Contact = {
+  phone: string | null;
+  address: Record<string, string> | null;
+  mapUrl: string | null;
+  finance: Finance;
+};
+const START_FINANCE: Finance = { rateBp: 300, downPct: 10, years: 9 };
 
 const showroomContact = async () => read<Contact>("admin", "/api/admin/settings/showroom-contact", staff.owner);
 const putContact = (who: Cookie, body: unknown, site: Site = "admin") =>
@@ -755,6 +762,7 @@ const SHOWROOM = {
   phone: "011-0000 0505",
   address: { en: "Lot 5, Jalan Kereta, 47810 Petaling Jaya", ms: "Lot 5, Jalan Kereta, 47810 Petaling Jaya" },
   mapUrl: "https://maps.example.com/?q=Lot+5",
+  finance: START_FINANCE,
 };
 
 describe("Showroom contact", () => {
@@ -767,19 +775,20 @@ describe("Showroom contact", () => {
       vehicleId: car!.id,
       priceSen: 6_880_000,
       description: { en: "2022 Toyota Vios." },
-      body: "Sedan",
-      transmission: "CVT",
+      body: "sedan",
+      transmission: "automatic",
       mileageKm: 20_000,
       status: "available",
       published: true,
     });
   });
 
-  const publicShowroom = async () =>
-    (await read<{ listings: { showroom: unknown }[] }>("root", "/api/public/listings")).listings[0]!.showroom;
+  const publicCar = async () =>
+    (await read<{ listings: { showroom: unknown; finance: Finance }[] }>("root", "/api/public/listings")).listings[0]!;
+  const publicShowroom = async () => (await publicCar()).showroom;
 
   it("lets the Owner set the sales number, address and map, shown on every public Listing", async () => {
-    expect(await showroomContact()).toEqual({ phone: null, address: null, mapUrl: null });
+    expect(await showroomContact()).toEqual({ phone: null, address: null, mapUrl: null, finance: START_FINANCE });
     expect(await publicShowroom()).toBeNull();
 
     const { result: res, refreshed } = await refreshedDuring(() => putContact(staff.owner, SHOWROOM));
@@ -788,7 +797,12 @@ describe("Showroom contact", () => {
     expect(await json(res)).toEqual(saved);
     expect(await showroomContact()).toEqual(saved);
     expect(refreshed).toEqual(tags("listings"));
-    expect(await publicShowroom()).toEqual({ name: "Wheelersgate Automotives", ...saved });
+    expect(await publicShowroom()).toEqual({
+      name: "Wheelersgate Automotives",
+      phone: saved.phone,
+      address: saved.address,
+      mapUrl: saved.mapUrl,
+    });
     expect((await auditOf("settings.showroom_contact"))[0]).toMatchObject({
       actor: { id: staff.owner.id },
       before: { phone: null, address: null, mapUrl: null },
@@ -811,6 +825,20 @@ describe("Showroom contact", () => {
       before: { mapUrl: SHOWROOM.mapUrl },
       after: { mapUrl: null },
     });
+  });
+
+  it("sets where a car's monthly estimate starts, shown on every public Listing and audited", async () => {
+    const finance = { rateBp: 275, downPct: 20, years: 7 };
+    const { result: res, refreshed } = await refreshedDuring(() => putContact(staff.owner, { ...SHOWROOM, finance }));
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ finance });
+    expect(refreshed).toEqual(tags("listings"));
+    expect((await publicCar()).finance).toEqual(finance);
+    expect((await auditOf("settings.showroom_contact"))[0]).toMatchObject({
+      before: { finance: START_FINANCE },
+      after: { finance },
+    });
+    expect((await putContact(staff.owner, SHOWROOM)).status).toBe(200);
   });
 
   it("refuses a number that isn't a Malaysian mobile, a blank address and a map link that isn't https", async () => {
@@ -854,6 +882,11 @@ describe("Showroom contact", () => {
         { ...SHOWROOM, address: { ...SHOWROOM.address, ta: "x" } },
         { ...SHOWROOM, mapUrl: `https://maps.example.com/${"x".repeat(500)}` },
         { ...SHOWROOM, name: "Wheelersgate" },
+        { ...SHOWROOM, finance: undefined },
+        { ...SHOWROOM, finance: { ...START_FINANCE, years: 10 } },
+        { ...SHOWROOM, finance: { ...START_FINANCE, downPct: 95 } },
+        { ...SHOWROOM, finance: { ...START_FINANCE, rateBp: -1 } },
+        { ...SHOWROOM, finance: { ...START_FINANCE, rateBp: 2.5 } },
       ],
     );
   });

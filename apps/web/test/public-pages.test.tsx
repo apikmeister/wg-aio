@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
@@ -78,7 +78,7 @@ describe("the smaller public pages' header", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["Prices", "/#prices"],
-      ["Cars for sale", "/#showroom"],
+      ["Cars for sale", "/cars"],
       ["Branches", "/#branches"],
     ]);
     expect(within(header()).getByRole("button", { name: /Language/ })).toBeTruthy();
@@ -253,15 +253,15 @@ describe("the Listing page", () => {
     await renderListing(LISTING.c200);
     expect(screen.getByRole("heading", { level: 1, name: "2021 Mercedes-Benz C200 Avantgarde" })).toBeTruthy();
     expect(screen.getByText("Available")).toBeTruthy();
-    const photo = screen.getByRole("img", { name: "2021 Mercedes-Benz C200 Avantgarde" });
+    const photo = screen.getByRole("img", { name: "Photo 1 of 1" });
     expect(photo.getAttribute("src")).toBe(
       `/api/public/listings/${LISTING.c200}/photos/0193b6c0-0000-7000-8000-000000008101`,
     );
     expect(screen.getByText("RM 168,800")).toBeTruthy();
-    expect(screen.getByText("38,000 km")).toBeTruthy();
+    expect(screen.getAllByText("38,000 km").length).toBeGreaterThan(0);
     expect(screen.getByText("Sedan")).toBeTruthy();
     expect(screen.getByText("Obsidian Black")).toBeTruthy();
-    expect(screen.getByText("Automatic")).toBeTruthy();
+    expect(screen.getAllByText("Automatic").length).toBeGreaterThan(0);
     expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
     expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
   });
@@ -314,7 +314,7 @@ describe("the Listing page", () => {
         link("WhatsApp about this car"),
         link("Call"),
         link("Directions"),
-        within(main).getByText("Mileage"),
+        within(main).getAllByText("Mileage")[0]!,
         within(main).getByRole("form", { name: "Ask about this car" }),
       ]),
     ).toBe(true);
@@ -342,7 +342,7 @@ describe("the Listing page", () => {
         strip,
         within(main).getByText("RM 118,000"),
         within(main).getByRole("link", { name: "WhatsApp about this car" }),
-        within(main).getByText("Mileage"),
+        within(main).getAllByText("Mileage")[0]!,
       ]),
     ).toBe(true);
   });
@@ -388,7 +388,7 @@ describe("the Listing page", () => {
   it("leads back to all the cars for sale with a full tap target, under a header with no detailing Book", async () => {
     await renderListing(LISTING.civic);
     const back = within(screen.getByRole("main")).getByRole("link", { name: "All cars for sale" });
-    expect(back.getAttribute("href")).toBe("/#showroom");
+    expect(back.getAttribute("href")).toBe("/cars");
     expect(back.textContent).toMatch(/^←\sAll cars for sale$/);
     expect(back.className).toMatch(/\bmin-h-11\b/);
     expect(within(header()).getByRole("link", { name: "Wheelersgate Automotives" })).toBeTruthy();
@@ -483,7 +483,7 @@ describe("the Listing page", () => {
     expect(screen.getByText(status)).toBeTruthy();
     expect(screen.getByText(buyers)).toBeTruthy();
     expect(screen.getByRole("form", { name: ask })).toBeTruthy();
-    expect(screen.getByRole("link", { name: back }).getAttribute("href")).toBe("/#showroom");
+    expect(screen.getByRole("link", { name: back }).getAttribute("href")).toBe("/cars");
   });
 
   it("carries the Demo banner and the credit line", async () => {
@@ -500,6 +500,235 @@ describe("the Listing page", () => {
   });
 });
 
+async function renderCars(query: Record<string, string> = {}, locale: Locale = "en") {
+  request.locale = locale;
+  request.path = "/cars";
+  window.history.replaceState(null, "", "/cars");
+  backend.on("GET /api/public/listings", { status: 200, body: LISTINGS_BODY });
+  const { default: CarsRoute } = await import("@/app/root/(site)/(pages)/cars/page");
+  return renderInPages(await CarsRoute({ searchParams: Promise.resolve(query) }), locale);
+}
+
+const carTitles = () =>
+  within(screen.getByRole("list", { name: "Cars" }))
+    .getAllByRole("listitem")
+    .map((c) => within(c).getByRole("link").textContent);
+
+describe("the cars for sale page", () => {
+  it("lists the Available cars, cheapest first, under the Wheelersgate Automotives header", async () => {
+    await renderCars();
+    expect(screen.getByRole("heading", { level: 1, name: "Cars for sale" })).toBeTruthy();
+    expect(screen.getByText("4 cars at Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
+    expect(carTitles()).toEqual([
+      "2022 Honda Civic 1.5 RS",
+      "2023 Honda HR-V 1.5 V",
+      "2021 Mercedes-Benz C200 Avantgarde",
+      "2023 Porsche Macan T",
+    ]);
+    expect(within(header()).getByRole("link", { name: "Wheelersgate Automotives" }).getAttribute("href")).toBe("/cars");
+    expect(within(header()).queryByRole("button", { name: "Book" })).toBeNull();
+    expect(screen.getByRole("main").className).toMatch(/\bmax-w-6xl\b/);
+  });
+
+  it.each([
+    [{ make: "Honda" }, ["2022 Honda Civic 1.5 RS", "2023 Honda HR-V 1.5 V"]],
+    [{ body: "suv" }, ["2023 Honda HR-V 1.5 V", "2023 Porsche Macan T"]],
+    [{ price: "over200" }, ["2023 Porsche Macan T"]],
+    [{ price: "under100" }, null],
+    [{ status: "sold" }, ["2021 Toyota Alphard 2.5 SC"]],
+    [
+      { status: "all", sort: "priceHigh" },
+      [
+        "2023 Porsche Macan T",
+        "2021 Toyota Alphard 2.5 SC",
+        "2021 Mercedes-Benz C200 Avantgarde",
+        "2023 Honda HR-V 1.5 V",
+        "2022 Honda Civic 1.5 RS",
+      ],
+    ],
+    [
+      { sort: "mileage" },
+      [
+        "2023 Porsche Macan T",
+        "2023 Honda HR-V 1.5 V",
+        "2021 Mercedes-Benz C200 Avantgarde",
+        "2022 Honda Civic 1.5 RS",
+      ],
+    ],
+    [
+      { body: "tank", sort: "cheapest", status: "gone" },
+      [
+        "2022 Honda Civic 1.5 RS",
+        "2023 Honda HR-V 1.5 V",
+        "2021 Mercedes-Benz C200 Avantgarde",
+        "2023 Porsche Macan T",
+      ],
+    ],
+  ] as const)("starts from the filters in the link %j", async (query, titles) => {
+    await renderCars(query);
+    if (titles) expect(carTitles()).toEqual(titles);
+    else expect(screen.getByText("No cars match")).toBeTruthy();
+  });
+
+  it("keeps each pick in the link, so a filtered list can be shared", async () => {
+    await renderCars();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
+    expect(carTitles()).toHaveLength(5);
+    expect(window.location.search).toBe("?status=all");
+
+    fireEvent.click(screen.getByRole("button", { name: /All makes/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "Porsche" }));
+    await waitFor(() => expect(carTitles()).toEqual(["2023 Porsche Macan T"]));
+    expect(window.location.search).toBe("?status=all&make=Porsche");
+    expect(backend.calls.filter((c) => c.path === "/api/public/listings")).toHaveLength(1);
+  });
+
+  it("says so when nothing matches, and clears the filters", async () => {
+    await renderCars({ make: "Honda", price: "over200" });
+    expect(screen.getByText("No cars match")).toBeTruthy();
+    expect(screen.getByText("No cars at Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(carTitles()).toHaveLength(4);
+    expect(window.location.search).toBe("");
+  });
+
+  it("shows the problem with a retry when the cars can't be read", async () => {
+    request.path = "/cars";
+    backend.on("GET /api/public/listings", problemReply("internal", 500));
+    const { default: CarsRoute } = await import("@/app/root/(site)/(pages)/cars/page");
+    await renderInPages(await CarsRoute({ searchParams: Promise.resolve({}) }));
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Try again" }));
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("reads in Malay and Chinese", async () => {
+    await renderCars({}, "ms");
+    expect(screen.getByText("4 kereta di Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
+  });
+
+  it("loads behind a skeleton shaped like the list", async () => {
+    const { default: Loading } = await import("@/app/root/(site)/(pages)/cars/loading");
+    renderInApp(<Loading />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});
+
+describe("a car's full details", () => {
+  beforeEach(listingsById);
+  const main = () => screen.getByRole("main");
+  const group = (name: string) =>
+    within(main()).getByRole("heading", { level: 3, name }).nextElementSibling as HTMLElement;
+  const rows = (name: string) =>
+    [...group(name).querySelectorAll("div")].map((r) => [
+      r.querySelector("dt")!.textContent,
+      r.querySelector("dd")!.textContent,
+    ]);
+
+  it("lays out every spec given, in groups, and leaves out what isn't", async () => {
+    await renderListing(LISTING.macan);
+    expect(within(main()).getByText("Recond · Registered 2024")).toBeTruthy();
+    expect(rows("Car")).toEqual([
+      ["Make", "Porsche"],
+      ["Model", "Macan T"],
+      ["Variant", "T"],
+      ["Year made", "2023"],
+      ["Registered", "2024"],
+      ["Condition", "Recond"],
+      ["Imported from", "Japan"],
+      ["Auction grade", "4.5"],
+    ]);
+    expect(rows("Engine and drive")).toEqual([
+      ["Engine", "1,984 cc"],
+      ["Power", "265 hp"],
+      ["Fuel", "Petrol"],
+      ["Gearbox", "Automatic, 7-speed"],
+      ["Drive", "All-wheel"],
+    ]);
+    expect(rows("Body")).toEqual([
+      ["Body", "SUV"],
+      ["Colour", "Obsidian Black"],
+      ["Seats", "5"],
+      ["Doors", "5"],
+    ]);
+    expect(rows("History")).toEqual([
+      ["Mileage", "12,000 km"],
+      ["Previous owners", "None"],
+      ["Service record", "Full, at the dealer"],
+      ["Warranty", "Until Dec 2027"],
+    ]);
+  });
+
+  it("shows only make, model, year, condition, body and history for a car with nothing else given", async () => {
+    await renderListing(LISTING.civic);
+    expect(rows("Car")).toEqual([
+      ["Make", "Honda"],
+      ["Model", "Civic 1.5 RS"],
+      ["Year made", "2022"],
+      ["Condition", "Used"],
+    ]);
+    expect(rows("Engine and drive")).toEqual([["Gearbox", "Automatic"]]);
+    expect(within(main()).queryByRole("heading", { name: "Features" })).toBeNull();
+  });
+
+  it("lists the first eight features, then the rest and anything else on request", async () => {
+    await renderListing(LISTING.macan);
+    const features = () => within(main()).getByRole("region", { name: "Features" });
+    expect(within(features()).getAllByRole("listitem")).toHaveLength(8);
+    fireEvent.click(within(features()).getByRole("button", { name: "Show all 10 features" }));
+    expect(
+      within(features())
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toContain("Power tailgate");
+    expect(within(features()).getByText("Sport Chrono package")).toBeTruthy();
+  });
+
+  it("shows what Sales wrote about the car, in the reader's language", async () => {
+    await renderListing(LISTING.macan, "ms");
+    expect(within(main()).getByRole("region", { name: "Tentang kereta ini" }).textContent).toContain(
+      "2023 Porsche Macan T, seorang pemilik.",
+    );
+  });
+
+  it("estimates the monthly payment from the showroom's starting point, and lets the buyer change it", async () => {
+    await renderListing(LISTING.c200);
+    // RM168,800, 10% down, 3% flat over 9 years
+    expect(within(main()).getByText("About RM 1,787 a month")).toBeTruthy();
+    expect(within(main()).getByText(/9 years, 10% down, 3% flat/)).toBeTruthy();
+
+    fireEvent.click(within(main()).getByRole("button", { name: "Change" }));
+    fireEvent.change(within(main()).getByRole("slider", { name: "Down payment" }), { target: { value: "30" } });
+    fireEvent.change(within(main()).getByRole("slider", { name: "Loan period" }), { target: { value: "5" } });
+    fireEvent.change(within(main()).getByRole("textbox", { name: "Interest rate (flat, a year)" }), {
+      target: { value: "2.5" },
+    });
+    // RM118,160 loan, plus 2.5% x 5 years, over 60 months
+    expect(within(main()).getAllByText("About RM 2,216 a month").length).toBeGreaterThan(0);
+    expect(within(main()).getByText("Loan of RM 118,160")).toBeTruthy();
+    expect(
+      within(main()).getByText(
+        "An estimate only, not a loan offer. Sales can work out the real figures with your bank.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("gives no estimate for a sold car", async () => {
+    await renderListing(LISTING.alphard);
+    expect(within(main()).queryByText(/a month$/)).toBeNull();
+  });
+
+  it("shows every photo, one at a time, with a thumbnail for each", async () => {
+    await renderListing(LISTING.macan);
+    const gallery = within(main()).getByRole("region", { name: "Photos" });
+    expect(within(gallery).getAllByRole("img", { name: /^Photo \d of 3$/ })).toHaveLength(3);
+    const thumbs = within(gallery).getAllByRole("button", { name: /^Photo \d of 3$/ });
+    expect(thumbs.map((b) => b.getAttribute("aria-current"))).toEqual(["true", "false", "false"]);
+    fireEvent.click(thumbs[2]!);
+    expect(thumbs.map((b) => b.getAttribute("aria-current"))).toEqual(["false", "false", "true"]);
+    expect(within(gallery).getByText("3 / 3")).toBeTruthy();
+  });
+});
+
 async function renderCarGone(locale: Locale = "en") {
   request.locale = locale;
   const { default: CarNotFound } = await import("@/app/root/(site)/(pages)/cars/[id]/not-found");
@@ -511,7 +740,7 @@ describe("a car that's no longer listed", () => {
     await renderCarGone();
     expect(screen.getByRole("heading", { level: 1, name: "This car is no longer listed" })).toBeTruthy();
     const main = screen.getByRole("main");
-    expect(within(main).getByRole("link", { name: "All cars for sale" }).getAttribute("href")).toBe("/#showroom");
+    expect(within(main).getByRole("link", { name: "All cars for sale" }).getAttribute("href")).toBe("/cars");
     expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
     expect(backend.calls).toHaveLength(0);
   });
@@ -546,7 +775,7 @@ describe("an address the public site doesn't have", () => {
         .map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["Prices", "/#prices"],
-      ["Cars for sale", "/#showroom"],
+      ["Cars for sale", "/cars"],
       ["Branches", "/#branches"],
     ]);
     const cheras = within(main).getByRole("link", { name: "WhatsApp Cheras" });

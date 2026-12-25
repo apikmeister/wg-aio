@@ -154,11 +154,14 @@ describe("the menu", () => {
     const links = within(menu()).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Prices", "#prices"],
-      ["Cars for sale", "#showroom"],
+      ["Cars for sale", "/cars"],
       ["Branches", "#branches"],
     ]);
-    // the order they come in on the page
-    expect(inReadingOrder(links.map((link) => document.querySelector(link.getAttribute("href")!)!))).toBe(true);
+    // the sections here come in the order they're on the page; the cars have their own page
+    const here = links.flatMap((link) =>
+      link.getAttribute("href")!.startsWith("#") ? [link.getAttribute("href")!] : [],
+    );
+    expect(inReadingOrder(here.map((hash) => document.querySelector(hash)!))).toBe(true);
     expect(within(menu()).getByRole("button", { name: "WG Club" })).toBeTruthy();
     expect(within(menu()).getByRole("button", { name: /Language/ })).toBeTruthy();
   });
@@ -1052,51 +1055,38 @@ describe("the three ways to go ahead", () => {
 
 const showroom = () => screen.getByRole("region", { name: "Cars for sale" });
 const cards = () => within(within(showroom()).getByRole("list", { name: "Cars" })).getAllByRole("listitem");
-const filterTo = (status: string) =>
-  fireEvent.click(
-    within(within(showroom()).getByRole("radiogroup", { name: "Status" })).getByRole("radio", { name: status }),
-  );
 
 describe("the Showroom", () => {
-  it("shows three Available cars, then all of them on request", async () => {
+  it("shows three Available cars and leads to the full list", async () => {
     await renderHome();
     expect(within(showroom()).getByText("Wheelersgate Automotives, Kota Damansara")).toBeTruthy();
-    expect(within(showroom()).getByRole("radio", { name: "Available" }).getAttribute("aria-checked")).toBe("true");
     expect(cards().map((c) => within(c).getByRole("link").textContent)).toEqual([
       "2022 Honda Civic 1.5 RS",
       "2023 Honda HR-V 1.5 V",
       "2021 Mercedes-Benz C200 Avantgarde",
     ]);
-
-    fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 4" }));
-    expect(cards()).toHaveLength(4);
-    expect(within(showroom()).queryByRole("button", { name: /^Show / })).toBeNull();
+    expect(within(showroom()).queryByRole("radiogroup")).toBeNull();
+    expect(within(showroom()).getByRole("link", { name: "See all cars for sale" }).getAttribute("href")).toBe("/cars");
   });
 
-  it("filters by status, and says so when none match", async () => {
+  it("says so when no car is Available, still leading to the full list", async () => {
+    backend.on("GET /api/public/listings", {
+      status: 200,
+      body: { listings: LISTINGS_BODY.listings.map((l) => ({ ...l, status: "sold" })) },
+    });
     await renderHome();
-    filterTo("Sold");
-    expect(cards().map((c) => c.textContent)).toEqual([expect.stringContaining("Toyota Alphard")]);
-    filterTo("Reserved");
     expect(within(showroom()).getByText("No cars here right now")).toBeTruthy();
-    filterTo("All");
-    expect(cards()).toHaveLength(3);
-    expect(within(showroom()).getByRole("button", { name: "Show all 5" })).toBeTruthy();
+    expect(within(showroom()).getByText("Reserved and sold cars are still on the full list.")).toBeTruthy();
+    expect(within(showroom()).getByRole("link", { name: "See all cars for sale" })).toBeTruthy();
   });
 
-  it("shows each car's status, price and details, and links to its own page", async () => {
+  it("shows each car's status, price, a monthly estimate and details, and links to its own page", async () => {
     await renderHome();
-    filterTo("All");
-    fireEvent.click(within(showroom()).getByRole("button", { name: "Show all 5" }));
-    const [civic, , , macan, alphard] = cards();
+    const [civic] = cards();
     expect(within(civic!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008002");
-    for (const text of ["Available", "RM 118,000", "41,000 km", "Sedan", "Automatic", "Ignite Red"]) {
+    for (const text of ["Available", "RM 118,000", "~RM 1,249/mo", "41,000 km", "Sedan", "Automatic", "Ignite Red"]) {
       expect(within(civic!).getByText(text)).toBeTruthy();
     }
-    expect(within(macan!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008003");
-    expect(within(macan!).getByText("PDK")).toBeTruthy();
-    expect(within(alphard!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008005");
-    expect(within(alphard!).getByText("Sold")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -1197,7 +1187,9 @@ describe("the hand-off and the rest of the page", () => {
     expect(within(bay).getByRole("checkbox", { name: /真皮座椅/ })).toBeTruthy();
     const cheras = within(screen.getByRole("region", { name: "分行" })).getByRole("article", { name: "蕉赖" });
     expect(within(cheras).getByText("营业中")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "在售车辆" })).getByRole("radio", { name: "在售" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "在售车辆" })).getByRole("link", { name: "查看所有在售车辆" }),
+    ).toBeTruthy();
 
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "预约" }));
     const dialog = await screen.findByRole("dialog", { name: "在 WG Club 继续" });

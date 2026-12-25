@@ -1,11 +1,24 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { CAR_SALE_METHODS, CAR_SALE_STATUSES, ENQUIRY_STATUSES, LISTING_STATUSES, SIZE_CLASSES } from "../enums.js";
+import {
+  CAR_BODIES,
+  CAR_CONDITIONS,
+  CAR_FEATURES,
+  CAR_SALE_METHODS,
+  CAR_SALE_STATUSES,
+  DRIVES,
+  ENQUIRY_STATUSES,
+  FUELS,
+  GEARBOXES,
+  LISTING_STATUSES,
+  SERVICE_HISTORIES,
+  SIZE_CLASSES,
+} from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { Phone } from "./auth.js";
 import { PointsRule } from "./bill.js";
-import { Translated } from "./public.js";
+import { CarSpecs, Translated } from "./public.js";
 import { RefundRaiseState } from "./refunds.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
@@ -20,9 +33,10 @@ export const AdminListing = z
     published: z.boolean(),
     priceSen: z.number().int(),
     description: Translated,
-    body: z.string(),
-    transmission: z.string(),
+    body: z.enum(CAR_BODIES),
+    transmission: z.enum(GEARBOXES),
     mileageKm: z.number().int(),
+    specs: CarSpecs,
     vehicle: z.strictObject({
       id: z.uuid(),
       make: z.string().nullable(),
@@ -48,7 +62,6 @@ export const ListingStatusBody = z
   .openapi("ListingStatusBody");
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const paragraph = text(2000);
 
 export const StockVehicleBody = z
   .strictObject({
@@ -60,13 +73,45 @@ export const StockVehicleBody = z
   })
   .openapi("StockVehicleBody");
 
+const translatedText = (max: number) =>
+  z.strictObject({ en: text(max), ms: text(max).optional(), "zh-CN": text(max).optional() });
+
+const between = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
+
+export const CarSpecsBody = z
+  .strictObject({
+    variant: text(60).nullable(),
+    condition: z.enum(CAR_CONDITIONS),
+    registeredYear: between(1950, 2100),
+    engineCc: between(50, 10_000),
+    powerHp: between(1, 2_000),
+    fuel: z.enum(FUELS).nullable(),
+    gears: between(1, 12),
+    drive: z.enum(DRIVES).nullable(),
+    seats: between(1, 60),
+    doors: between(1, 6),
+    owners: between(0, 20),
+    serviceHistory: z.enum(SERVICE_HISTORIES).nullable(),
+    warrantyUntil: z.iso.date().nullable(),
+    importCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable(),
+    auctionGrade: text(10).nullable(),
+    features: z
+      .array(z.enum(CAR_FEATURES))
+      .refine((list) => new Set(list).size === list.length, { message: "A feature twice" }),
+    featuresOther: translatedText(300).nullable(),
+  })
+  .openapi("CarSpecsBody", {
+    description: "Import country and auction grade only for a recond car; the server checks that again on every save",
+  });
+
 const listingDetails = {
   priceSen: z.number().int().min(100).max(1_000_000_000),
-  description: z
-    .strictObject({ en: paragraph, ms: paragraph.optional(), "zh-CN": paragraph.optional() })
-    .openapi("ListingDescription"),
-  body: text(40),
-  transmission: text(40),
+  description: translatedText(2000).openapi("ListingDescription"),
+  body: z.enum(CAR_BODIES),
+  transmission: z.enum(GEARBOXES),
   mileageKm: z.number().int().min(0).max(2_000_000),
 };
 
@@ -74,6 +119,7 @@ export const NewListingBody = z
   .strictObject({
     vehicle: StockVehicleBody,
     ...listingDetails,
+    specs: CarSpecsBody.partial().optional().openapi({ description: "Left out, a Used car with nothing else given" }),
     // a draft unless Sales puts it straight up for sale
     status: ListingStatusBody.shape.status.optional(),
   })
@@ -87,11 +133,13 @@ export const ListingEditBody = z
     body: listingDetails.body.optional(),
     transmission: listingDetails.transmission.optional(),
     mileageKm: listingDetails.mileageKm.optional(),
+    specs: CarSpecsBody.partial().optional(),
   })
   .refine((edit) => Object.keys(edit).length > 0, { message: "Nothing to change" })
   .openapi("ListingEditBody");
 
 const showroomRefusals = adminRefusals("No such Listing");
+const notRecond = "An import country or auction grade on a car that isn't recond (validation, naming each field)";
 
 export const adminListingsRoute = createRoute({
   method: "get",
@@ -109,7 +157,11 @@ export const listingCreateRoute = createRoute({
     "Add a car to Stock with its Listing, as a draft unless it goes straight up for sale. The public Listings are refreshed.",
   security: [{ apiKey: [] }],
   request: { body: jsonBody(NewListingBody) },
-  responses: { 201: ok("The new Listing", AdminListing), ...showroomRefusals },
+  responses: {
+    201: ok("The new Listing", AdminListing),
+    ...showroomRefusals,
+    422: problemResponse(notRecond),
+  },
 });
 
 export const listingEditRoute = createRoute({
@@ -123,6 +175,7 @@ export const listingEditRoute = createRoute({
     200: ok("The Listing", AdminListing),
     ...showroomRefusals,
     409: problemResponse("The Listing is sold"),
+    422: problemResponse(notRecond),
   },
 });
 

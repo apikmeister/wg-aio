@@ -28,7 +28,7 @@ type Listing = { id: string; status: string; priceSen: number; vehicle: { make: 
 
 const publicCar = async (id: string) => {
   const res = await t.get("root", `/api/public/listings/${id}`);
-  return res.status === 200 ? json<{ status: string; priceSen: number; photo: unknown }>(res) : res.status;
+  return res.status === 200 ? json<{ status: string; priceSen: number; photos: unknown[] }>(res) : res.status;
 };
 
 const publicIds = async () =>
@@ -114,11 +114,52 @@ const newCar = (over: Record<string, unknown> = {}) => ({
     en: "2022 Honda Civic 1.5 TC, one owner, 21,000 km.",
     ms: "2022 Honda Civic 1.5 TC, seorang pemilik.",
   },
-  body: "Sedan",
-  transmission: "CVT",
+  body: "sedan",
+  transmission: "automatic",
   mileageKm: 21_000,
   ...over,
 });
+
+const NOTHING_GIVEN = {
+  variant: null,
+  condition: "used",
+  registeredYear: null,
+  engineCc: null,
+  powerHp: null,
+  fuel: null,
+  gears: null,
+  drive: null,
+  seats: null,
+  doors: null,
+  owners: null,
+  serviceHistory: null,
+  warrantyUntil: null,
+  importCountry: null,
+  auctionGrade: null,
+  features: [],
+  featuresOther: null,
+};
+
+const MACAN_SPECS = {
+  ...NOTHING_GIVEN,
+  variant: "2.0 PDK",
+  condition: "recond",
+  registeredYear: 2022,
+  engineCc: 1984,
+  powerHp: 252,
+  fuel: "petrol",
+  gears: 7,
+  drive: "awd",
+  seats: 5,
+  doors: 5,
+  owners: 0,
+  serviceHistory: "full",
+  warrantyUntil: "2027-12-31",
+  importCountry: "JP",
+  auctionGrade: "4.5",
+  features: ["reverse_camera", "sunroof", "apple_carplay"],
+  featuresOther: { en: "Sport Chrono package", ms: "Pakej Sport Chrono" },
+};
 
 const createListing = (body: unknown, who: Cookie = staff.sales) =>
   t.post("admin", "/api/admin/showroom/listings", { cookie: who.cookie, body });
@@ -144,8 +185,8 @@ describe("managing Listings", () => {
       published: false,
       priceSen: 13_880_000,
       description: newCar().description,
-      body: "Sedan",
-      transmission: "CVT",
+      body: "sedan",
+      transmission: "automatic",
       mileageKm: 21_000,
       vehicle: {
         id: expect.any(String),
@@ -155,6 +196,7 @@ describe("managing Listings", () => {
         colour: "Platinum White",
         sizeClass: "M",
       },
+      specs: NOTHING_GIVEN,
       photos: [],
     });
     expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
@@ -197,7 +239,7 @@ describe("managing Listings", () => {
       status: "available",
       priceSen: 13_580_000,
       mileageKm: 21_400,
-      transmission: "CVT",
+      transmission: "automatic",
       vehicle: { make: "Honda", colour: "Meteoroid Grey" },
     });
     expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
@@ -210,6 +252,50 @@ describe("managing Listings", () => {
       }),
     ]);
     expect((await listings(staff.sales)).find((l) => l.id === car.id)).toMatchObject({ priceSen: 13_580_000 });
+  });
+
+  it("keeps a car's full specs and shows them on the public site", async () => {
+    const res = await createListing(newCar({ status: "available", body: "suv", specs: MACAN_SPECS }));
+    expect(res.status).toBe(201);
+    const car = await json<AdminListing & { specs: unknown }>(res);
+    expect(car.specs).toEqual(MACAN_SPECS);
+    expect(await publicCar(car.id)).toMatchObject({
+      title: "2022 Honda Civic 1.5 TC 2.0 PDK",
+      make: "Honda",
+      year: 2022,
+      body: "suv",
+      description: newCar().description,
+      specs: MACAN_SPECS,
+      photos: [],
+      finance: { rateBp: expect.any(Number), downPct: expect.any(Number), years: expect.any(Number) },
+    });
+
+    const edited = await editListing(car.id, { specs: { seats: 4, features: [] } });
+    expect(edited.status).toBe(200);
+    expect((await json<{ specs: unknown }>(edited)).specs).toEqual({ ...MACAN_SPECS, seats: 4, features: [] });
+    expect(await auditFor(car.id, "listing.edit")).toEqual([
+      expect.objectContaining({ after: { specs: { seats: 4, features: [] } } }),
+    ]);
+  });
+
+  it("keeps an import country and auction grade for a recond car only", async () => {
+    for (const specs of [{ importCountry: "JP" }, { condition: "used", auctionGrade: "4" }]) {
+      const res = await createListing(newCar({ specs }));
+      expect(res.status, JSON.stringify(specs)).toBe(422);
+      expect(await problemType(res)).toBe("/problems/validation");
+    }
+    const recond = await json<AdminListing>(await createListing(newCar({ specs: MACAN_SPECS })));
+    const res = await editListing(recond.id, { specs: { condition: "used" } });
+    expect(res.status).toBe(422);
+    expect((await json<{ errors: { path: string }[] }>(res)).errors.map((e) => e.path)).toEqual([
+      "specs.importCountry",
+      "specs.auctionGrade",
+    ]);
+    const used = await editListing(recond.id, {
+      specs: { condition: "used", importCountry: null, auctionGrade: null },
+    });
+    expect(used.status).toBe(200);
+    expect((await json<{ specs: { condition: string } }>(used)).specs.condition).toBe("used");
   });
 
   it("keeps every change to a car when the public site can't be refreshed", async () => {
@@ -242,6 +328,15 @@ describe("managing Listings", () => {
       { description: { en: "" } },
       { description: { fr: "Voiture" } },
       { body: "" },
+      { body: "Sedan" },
+      { transmission: "CVT" },
+      { specs: { condition: "brand new" } },
+      { specs: { features: ["jetpack"] } },
+      { specs: { features: ["sunroof", "sunroof"] } },
+      { specs: { importCountry: "Japan" } },
+      { specs: { gears: 0 } },
+      { specs: { warrantyUntil: "next year" } },
+      { specs: { featuresOther: { en: "" } } },
     ];
     for (const body of bad) {
       const r = await editListing(car.id, body);
@@ -280,7 +375,7 @@ describe("managing Listings", () => {
     const photo = await json<{ id: string }>(done);
     expect(photo).toMatchObject({ purpose: "listing", ownerId: car.id, width: 1600, height: 800 });
     expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
-      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ photo: expect.objectContaining({ id: photo.id }) })],
+      [{ tags: LISTINGS_TAGS }, expect.objectContaining({ photos: [expect.objectContaining({ id: photo.id })] })],
     ]);
 
     const shown = (await listings(staff.owner)).find((l) => l.id === car.id) as AdminListing;
@@ -291,16 +386,16 @@ describe("managing Listings", () => {
     expect((await link(staff.desk)).status).toBe(403);
     expect((await askUpload(car.id, file.length, staff.desk)).status).toBe(403);
 
-    const onSite = await json<{ photo: { id: string; url: string } }>(
+    const onSite = await json<{ photos: { id: string; url: string }[] }>(
       await t.get("root", `/api/public/listings/${car.id}`),
     );
-    expect(onSite.photo).toEqual({ id: photo.id, url: `/api/public/listings/${car.id}/photos/${photo.id}` });
-    const sent = await t.get("root", onSite.photo.url);
+    expect(onSite.photos).toEqual([{ id: photo.id, url: `/api/public/listings/${car.id}/photos/${photo.id}` }]);
+    const sent = await t.get("root", onSite.photos[0]!.url);
     expect(sent.status).toBe(302);
     expect((await fetch(sent.headers.get("location")!)).status).toBe(200);
     expect((await t.get("root", `/api/public/listings/${car.id}/photos/${crypto.randomUUID()}`)).status).toBe(404);
     await setStatus(car.id, "draft");
-    expect((await t.get("root", onSite.photo.url)).status).toBe(404);
+    expect((await t.get("root", onSite.photos[0]!.url)).status).toBe(404);
   });
 });
 

@@ -15,11 +15,16 @@ export type PublicBookingTerms = Json<"/api/public/booking-terms", "get">;
 // a public data set as the page read it: the data, or the problem the backend sent
 export type Loaded<T> = { data: T; problem?: undefined } | { data?: undefined; problem: unknown };
 
+export const CARS_HREF = "/cars";
+
+// the cars for sale have their own page; the rest are sections of the home page
 export const HOME_SECTIONS = [
   ["#prices", "prices"],
-  ["#showroom", "cars"],
+  [CARS_HREF, "cars"],
   ["#branches", "branches"],
 ] as const;
+
+export const sectionHref = (target: string, page: "/" | "") => (target.startsWith("#") ? `${page}${target}` : target);
 
 // the Outside ladder: the names are the site's own labels, the codes are the Services a Booking stores
 export type StepId = "wash" | "seal" | "polish" | "ceramic";
@@ -110,6 +115,67 @@ export const serviceName = (services: CatalogueService[] | undefined, code: stri
 };
 
 export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string };
+
+export const CAR_STATUSES = ["available", "reserved", "sold", "all"] as const;
+export const PRICE_BANDS = ["under100", "100to200", "over200"] as const;
+export const CAR_SORTS = ["priceLow", "priceHigh", "newest", "mileage"] as const;
+export type CarStatus = (typeof CAR_STATUSES)[number];
+export type PriceBand = (typeof PRICE_BANDS)[number];
+export type CarSort = (typeof CAR_SORTS)[number];
+export type CarFilters = {
+  status: CarStatus;
+  make: string | null;
+  body: PublicListing["body"] | null;
+  price: PriceBand | null;
+  sort: CarSort;
+};
+export const NO_FILTERS: CarFilters = { status: "available", make: null, body: null, price: null, sort: "priceLow" };
+
+const RM_100K = 10_000_000;
+const inBand = (sen: number, band: PriceBand) =>
+  band === "under100" ? sen < RM_100K : band === "100to200" ? sen >= RM_100K && sen <= 2 * RM_100K : sen > 2 * RM_100K;
+
+const SORTERS: Record<CarSort, (a: PublicListing, b: PublicListing) => number> = {
+  priceLow: (a, b) => a.priceSen - b.priceSen,
+  priceHigh: (a, b) => b.priceSen - a.priceSen,
+  newest: (a, b) => (b.year ?? 0) - (a.year ?? 0) || a.priceSen - b.priceSen,
+  mileage: (a, b) => a.mileageKm - b.mileageKm,
+};
+
+export function filterCars(cars: PublicListing[], f: CarFilters) {
+  return cars
+    .filter(
+      (c) =>
+        (f.status === "all" || c.status === f.status) &&
+        (!f.make || c.make === f.make) &&
+        (!f.body || c.body === f.body) &&
+        (!f.price || inBand(c.priceSen, f.price)),
+    )
+    .sort(SORTERS[f.sort]);
+}
+
+const oneOf = <T extends string>(list: readonly T[], value: string | null) => list.find((v) => v === value) ?? null;
+
+// the filters live in the link, so a filtered list can be shared
+export function filtersFrom(params: URLSearchParams, bodies: readonly PublicListing["body"][]): CarFilters {
+  return {
+    status: oneOf(CAR_STATUSES, params.get("status")) ?? NO_FILTERS.status,
+    make: params.get("make") || null,
+    body: oneOf(bodies, params.get("body")),
+    price: oneOf(PRICE_BANDS, params.get("price")),
+    sort: oneOf(CAR_SORTS, params.get("sort")) ?? NO_FILTERS.sort,
+  };
+}
+
+export function filtersQuery(f: CarFilters) {
+  const params = new URLSearchParams();
+  for (const key of ["status", "make", "body", "price", "sort"] as const) {
+    const value = f[key];
+    if (value && value !== NO_FILTERS[key]) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
 
 // a car's own page on the public site; with the site's origin, the whole link to share
 export const listingHref = (id: string) => `/cars/${id}`;

@@ -77,17 +77,21 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   // a section link first, so Back has to return to an address with a section in it
   await tray.getByRole("link", { name: "Change size" }).click();
   await expect(page).toHaveURL(root("/#size"));
-  await showroom.getByRole("button", { name: /^Show all \d+$/ }).click();
+  // the cheapest car for sale, so it's in the home page's three
   await theVios.click();
   await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
   await expect(page.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
   await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
   await page.goBack();
   await estimateIntact();
+  // on to every car for sale, then home by the header's Prices
   await theVios.click();
   await page.getByRole("link", { name: "All cars for sale" }).click();
+  await expect(page).toHaveURL(root("/cars"));
+  await expect(page.getByRole("heading", { level: 1, name: "Cars for sale" })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Prices" }).click();
+  await expect(page).toHaveURL(root("/#prices"));
   await estimateIntact();
-  await expect(showroom).toBeInViewport();
 
   // evening on the Demo Clock: Cheras is open till 9, Kota Damansara is shut until Monday
   await setClock(page, "19:30");

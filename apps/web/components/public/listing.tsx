@@ -5,13 +5,19 @@ import type { FormEvent, ReactNode, RefObject } from "react";
 import { Button, Checkbox, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Fact, Facts } from "@/components/facts";
 import { ScreenProblem } from "@/components/problem-state";
-import { PhotoSlot } from "@/components/public/photo-slot";
+import {
+  AboutCar,
+  CarFeatures,
+  CarGallery,
+  CarSpecs,
+  KeyFacts,
+  MonthlyEstimate,
+} from "@/components/public/car-details";
 import { CallLink, DirectionsLink, WhatsAppLink } from "@/components/public/place-links";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
-import { formatCount, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { listingLink } from "@/lib/public-site";
 import type { PublicListing } from "@/lib/public-site";
 
@@ -40,9 +46,10 @@ export function CarPhoto({
   fallback: ReactNode;
   className?: string;
 }) {
-  if (!car.photo) return fallback;
+  const first = car.photos[0];
+  if (!first) return fallback;
   // eslint-disable-next-line @next/next/no-img-element -- a lasting path here that redirects to a short-lived link
-  return <img src={car.photo.url} alt={alt} className={`aspect-[4/3] w-full object-cover ${className}`} />;
+  return <img src={first.url} alt={alt} className={`aspect-[4/3] w-full object-cover ${className}`} />;
 }
 
 export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOrigin: string }) {
@@ -58,22 +65,18 @@ export function ListingDetails({ car, rootOrigin }: { car: PublicListing; rootOr
     : "";
   return (
     <>
-      <CarPhoto
-        car={car}
-        alt={car.title}
-        className="rounded-[var(--radius)]"
-        fallback={<PhotoSlot slim what={t("photoToCome")} className="rounded-[var(--radius)]" />}
-      />
+      <CarGallery car={car} />
       <div className="flex flex-col gap-3">
-        <p className="wg-display text-2xl font-semibold tabular-nums">{price}</p>
+        <div className="flex flex-col gap-1">
+          <p className="wg-display text-2xl font-semibold tabular-nums">{price}</p>
+          {car.status !== "sold" && <MonthlyEstimate car={car} />}
+        </div>
         {showroom && <ShowroomContact showroom={showroom} message={message} actions={actions} />}
       </div>
-      <Facts>
-        <Fact label={t("mileage")}>{t("km", { km: formatCount(car.mileageKm, locale) })}</Fact>
-        <Fact label={t("body")}>{car.body}</Fact>
-        {car.colour && <Fact label={t("colour")}>{car.colour}</Fact>}
-        <Fact label={t("gearbox")}>{car.transmission}</Fact>
-      </Facts>
+      <KeyFacts car={car} />
+      <CarSpecs car={car} />
+      <CarFeatures car={car} />
+      <AboutCar car={car} />
       <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
       {car.status !== "sold" && <EnquiryForm car={car} />}
       <div ref={end} aria-hidden />

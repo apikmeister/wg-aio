@@ -13,15 +13,39 @@ import type { Words } from "./area";
 import { changesOf } from "./unsaved";
 
 type Contact = Json<"/api/admin/settings/showroom-contact", "get">;
-type Draft = { phone: string; address: Words; mapUrl: string };
+type Draft = { phone: string; address: Words; mapUrl: string; rate: string; downPct: string; years: string };
 
 const KEY = ["admin", "settings", "showroom-contact"] as const;
-const FIELDS = ["phone", "mapUrl", ...LOCALES.map((l) => `address.${l}`)];
+const FIELDS = [
+  "phone",
+  "mapUrl",
+  ...LOCALES.map((l) => `address.${l}`),
+  "finance.rateBp",
+  "finance.downPct",
+  "finance.years",
+];
+const RATE = /^\d{1,2}(\.\d{1,2})?$/;
+const WHOLE = /^\d{1,2}$/;
+
+// the rate is typed as a percent, like 3.00, and kept in basis points
+const financeOf = (d: Draft) => {
+  const [rate, down, years] = [d.rate.trim(), d.downPct.trim(), d.years.trim()];
+  const wrong = [
+    ...(RATE.test(rate) ? [] : ["finance.rateBp"]),
+    ...(WHOLE.test(down) && Number(down) <= 90 ? [] : ["finance.downPct"]),
+    ...(WHOLE.test(years) && Number(years) >= 1 && Number(years) <= 9 ? [] : ["finance.years"]),
+  ];
+  if (wrong.length) return { wrong };
+  return { finance: { rateBp: Math.round(Number(rate) * 100), downPct: Number(down), years: Number(years) } };
+};
 
 const draftOf = (c: Contact): Draft => ({
   phone: c.phone ?? "",
   address: c.address ? { en: c.address.en, ms: c.address.ms ?? "", "zh-CN": c.address["zh-CN"] ?? "" } : NO_WORDS,
   mapUrl: c.mapUrl ?? "",
+  rate: (c.finance.rateBp / 100).toFixed(2),
+  downPct: String(c.finance.downPct),
+  years: String(c.finance.years),
 });
 
 export function ShowroomContactSettings() {
@@ -41,11 +65,12 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
   const tLanguage = useTranslations("language");
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => draftOf(contact));
+  const [unread, setUnread] = useState<string[]>([]);
   const save = useMutation({
-    mutationFn: (sent: Draft) =>
+    mutationFn: ({ sent, finance }: { sent: Draft; finance: Contact["finance"] }) =>
       dataOrThrow(
         api.PUT("/api/admin/settings/showroom-contact", {
-          body: { phone: sent.phone, address: textOf(sent.address), mapUrl: sent.mapUrl.trim() || null },
+          body: { phone: sent.phone, address: textOf(sent.address), mapUrl: sent.mapUrl.trim() || null, finance },
         }),
       ),
     onSuccess: (saved) => {
@@ -53,11 +78,13 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
       queryClient.setQueryData(KEY, saved);
     },
   });
-  const invalid = problemFields(save.error, FIELDS);
+  const invalid = [...unread, ...problemFields(save.error, FIELDS)];
   const change = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(draft);
+    const read = financeOf(draft);
+    setUnread("wrong" in read ? read.wrong : []);
+    if ("finance" in read) save.mutate({ sent: draft, finance: read.finance });
   };
   const was = draftOf(contact);
   const changes = changesOf(
@@ -70,6 +97,9 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
         now: draft.address[l],
       })),
       { key: "mapUrl", label: t("showroomContact.mapUrl"), was: was.mapUrl, now: draft.mapUrl },
+      { key: "finance.rateBp", label: t("showroomContact.rate"), was: was.rate, now: draft.rate },
+      { key: "finance.downPct", label: t("showroomContact.downPct"), was: was.downPct, now: draft.downPct },
+      { key: "finance.years", label: t("showroomContact.years"), was: was.years, now: draft.years },
     ],
     (v) => v.trim(),
   );
@@ -115,6 +145,47 @@ function ShowroomContactForm({ contact }: { contact: Contact }) {
           className="min-w-0"
         />
         <p className="text-sm text-muted">{t("showroomContact.mapUrlHint")}</p>
+        <fieldset className="flex min-w-0 flex-col gap-3 border-t border-separator pt-4">
+          <legend className="contents">
+            <span className="text-sm font-semibold">{t("showroomContact.financeTitle")}</span>
+          </legend>
+          <p className="text-sm text-pretty text-muted">{t("showroomContact.financeLead")}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <CellField
+              label={t("showroomContact.rate")}
+              value={draft.rate}
+              onChange={(rate) => change({ rate })}
+              type="number"
+              step={0.01}
+              invalid={invalid.includes("finance.rateBp")}
+              changed={changed("finance.rateBp")}
+              showLabel
+              className="min-w-0"
+            />
+            <CellField
+              label={t("showroomContact.downPct")}
+              value={draft.downPct}
+              onChange={(downPct) => change({ downPct })}
+              type="number"
+              step={1}
+              invalid={invalid.includes("finance.downPct")}
+              changed={changed("finance.downPct")}
+              showLabel
+              className="min-w-0"
+            />
+            <CellField
+              label={t("showroomContact.years")}
+              value={draft.years}
+              onChange={(years) => change({ years })}
+              type="number"
+              step={1}
+              invalid={invalid.includes("finance.years")}
+              changed={changed("finance.years")}
+              showLabel
+              className="min-w-0"
+            />
+          </div>
+        </fieldset>
       </HeldWhile>
       <AreaSave area="showroomContact" saving={save} changes={changes} />
     </form>

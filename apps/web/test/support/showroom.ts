@@ -14,6 +14,28 @@ export const LISTING_PHOTO = id(5501);
 export const NEW_LISTING = id(5004);
 export { myt };
 
+// a used car with nothing else given, unless a test says otherwise
+export const carSpecs = (over: Record<string, unknown> = {}) => ({
+  variant: null,
+  condition: "used",
+  registeredYear: null,
+  engineCc: null,
+  powerHp: null,
+  fuel: null,
+  gears: null,
+  drive: null,
+  seats: null,
+  doors: null,
+  owners: null,
+  serviceHistory: null,
+  warrantyUntil: null,
+  importCountry: null,
+  auctionGrade: null,
+  features: [],
+  featuresOther: null,
+  ...over,
+});
+
 export function listingBody(over: Record<string, unknown> = {}) {
   return {
     id: C200,
@@ -21,9 +43,10 @@ export function listingBody(over: Record<string, unknown> = {}) {
     published: true,
     priceSen: 16880000,
     description: { en: "One owner, full service history." },
-    body: "Sedan",
-    transmission: "Automatic",
+    body: "sedan",
+    transmission: "automatic",
     mileageKm: 38000,
+    specs: carSpecs(),
     vehicle: {
       id: id(5601),
       make: "Mercedes-Benz",
