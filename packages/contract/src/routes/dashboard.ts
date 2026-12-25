@@ -12,6 +12,7 @@ const Takings = z.array(
   z.strictObject({
     method: z.enum(PAYMENT_METHODS),
     sen: Sen,
+    paidSen: Count.openapi({ description: "Payments that stand, before refunds" }),
     refundedSen: Count,
     voidedSen: Count,
     replacementSen: Count,
@@ -31,13 +32,15 @@ const DayBranch = z.strictObject({
   bayMinutesOpen: Count,
   bayUsePercent: BayUsePercent,
   takings: Takings,
+  netSen: Sen.openapi({ description: "The day's takings at this Branch, every method together" }),
 });
 
 export const DashboardDay = z
   .strictObject({
     date: Day,
     branches: z.array(DayBranch),
-    noBranch: z.strictObject({ takings: Takings }).describe("Payments with no Branch, such as car sales"),
+    noBranch: z.strictObject({ takings: Takings, netSen: Sen }).describe("Payments with no Branch, such as car sales"),
+    netSen: Sen.openapi({ description: "Every Branch and the payments with no Branch together" }),
   })
   .openapi("DashboardDay");
 
@@ -67,6 +70,7 @@ export const Dashboard = z
       months: z.array(
         z.strictObject({
           month: Month,
+          sen: Sen.openapi({ description: "Every Branch together" }),
           branches: z.array(
             z.strictObject({
               branchId: z.uuid(),
@@ -77,6 +81,9 @@ export const Dashboard = z
           ),
         }),
       ),
+      totals: z
+        .strictObject({ sen: Sen, branches: z.array(z.strictObject({ branchId: z.uuid(), sen: Sen })) })
+        .openapi({ description: "The months above together" }),
     }),
     baysAndJobs: z.strictObject({
       month: Month,

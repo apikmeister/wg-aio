@@ -135,6 +135,7 @@ describe("the Owner dashboard at 08:00 on story day", () => {
       bayMinutesOpen: 0,
       bayUsePercent: null,
       takings: [],
+      netSen: 0,
     });
     for (const name of ["Cheras", "Old Klang Road"]) {
       const b = d.yesterday.branches.find((x) => x.branchId === branchOf(d, name))!;
@@ -142,7 +143,10 @@ describe("the Owner dashboard at 08:00 on story day", () => {
       expect(b.bayUsePercent).toBe(Math.round((100 * b.bayMinutesBooked) / b.bayMinutesOpen));
       expect(total(b.takings, (t) => t.sen)).toBeGreaterThan(0);
       for (const t of b.takings) expect(Number.isInteger(t.sen) && t.sen > 0).toBe(true);
+      expect(b.netSen).toBe(total(b.takings, (t) => t.sen));
+      for (const t of b.takings) expect(t.paidSen).toBe(t.sen + t.refundedSen);
     }
+    expect(d.yesterday.netSen).toBe(total(d.yesterday.branches, (b) => b.netSen) + d.yesterday.noBranch.netSen);
     // nothing has been paid yet this morning
     expect(d.today.branches.flatMap((b) => b.takings)).toEqual([]);
   });
@@ -198,6 +202,16 @@ describe("the Owner dashboard at 08:00 on story day", () => {
     near(share("Kota Damansara"), 0.35);
     near(share("Old Klang Road"), 0.2);
     for (const b of rows) expect(total(b.services, (s) => s.sen)).toBe(b.sen);
+    for (const m of d.revenue.months) expect(m.sen).toBe(total(m.branches, (b) => b.sen));
+    expect(d.revenue.totals.sen).toBe(total(rows, (b) => b.sen));
+    for (const b of d.revenue.totals.branches) {
+      expect(b.sen).toBe(
+        total(
+          rows.filter((r) => r.branchId === b.branchId),
+          (r) => r.sen,
+        ),
+      );
+    }
   });
 
   it("shows this month's Bay use per Branch and no Jobs open before the doors do", async () => {
@@ -449,12 +463,31 @@ describe("past days from the rollups, today live", () => {
 
     const okr = d.today.branches.find((b) => b.branchId === branchOf(d, "Old Klang Road"))!;
     expect(okr.takings).toEqual([
-      { method: "debit_card", sen: 0, refundedSen: 0, voidedSen: 200 * RM, replacementSen: 0 },
-      { method: "credit_card", sen: 200 * RM, refundedSen: 0, voidedSen: 0, replacementSen: 200 * RM },
+      { method: "debit_card", sen: 0, paidSen: 0, refundedSen: 0, voidedSen: 200 * RM, replacementSen: 0 },
+      {
+        method: "credit_card",
+        sen: 200 * RM,
+        paidSen: 200 * RM,
+        refundedSen: 0,
+        voidedSen: 0,
+        replacementSen: 200 * RM,
+      },
     ]);
-    expect(d.today.noBranch.takings).toEqual([
-      { method: "bank_transfer", sen: price - 5000 * RM, refundedSen: 5000 * RM, voidedSen: 0, replacementSen: 0 },
-    ]);
+    expect(okr.netSen).toBe(200 * RM);
+    expect(d.today.noBranch).toEqual({
+      takings: [
+        {
+          method: "bank_transfer",
+          sen: price - 5000 * RM,
+          paidSen: price,
+          refundedSen: 5000 * RM,
+          voidedSen: 0,
+          replacementSen: 0,
+        },
+      ],
+      netSen: price - 5000 * RM,
+    });
+    expect(d.today.netSen).toBe(total(d.today.branches, (b) => b.netSen) + price - 5000 * RM);
     expect(start.today.noBranch.takings).toEqual([]);
 
     // the partly refunded sale still counts, less what went back
@@ -469,7 +502,7 @@ describe("past days from the rollups, today live", () => {
     beatDay = before;
     const kd = before.today.branches.find((b) => b.branchId === branchOf(before, "Kota Damansara"))!;
     expect(kd.takings).toEqual([
-      { method: "credit_card", sen: 45 * RM, refundedSen: 0, voidedSen: 0, replacementSen: 0 },
+      { method: "credit_card", sen: 45 * RM, paidSen: 45 * RM, refundedSen: 0, voidedSen: 0, replacementSen: 0 },
     ]);
     expect(kd.jobsCollected).toBe(1);
 

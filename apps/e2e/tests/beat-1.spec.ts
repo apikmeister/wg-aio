@@ -29,19 +29,30 @@ test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) =
   await expect(cheras.getByText("24%")).toBeVisible();
   await expect(today.getByRole("group")).toHaveCount(3);
 
-  // Kota Damansara was shut for the Selangor holiday
+  // yesterday's money comes first, then today
   const yesterday = page.getByRole("region", { name: "Yesterday" });
-  await expect(
-    yesterday.getByRole("group", { name: "Kota Damansara" }).getByText("Closed", { exact: true }),
-  ).toBeVisible();
+  await expect(yesterday.getByText("Taken, all Branches")).toBeVisible();
+  // Kota Damansara was shut for the Selangor holiday
+  const byBranch = yesterday.getByRole("list", { name: "Taken by Branch" });
+  await expect(byBranch.getByRole("listitem").filter({ hasText: "Kota Damansara" })).toContainText("Closed");
+  await expect(byBranch.getByRole("listitem").filter({ hasText: "Cheras" })).toContainText(/RM\s[\d,]+\.\d{2}/);
+  await expect(yesterday.getByRole("grid", { name: "Cheras" })).toBeHidden();
+  await yesterday.getByRole("button", { name: "By payment method" }).click();
   await expect(yesterday.getByRole("grid", { name: "Cheras" })).toBeVisible();
+  await expect(yesterday.getByRole("grid", { name: "Cheras" }).getByRole("columnheader").nth(1)).toHaveText("Net");
 
   const revenue = page.getByRole("region", { name: "Revenue" });
-  await expect(revenue.getByRole("group", { name: "Revenue by month" }).getByRole("button")).toHaveCount(13);
+  await expect(revenue.getByText("Total, last 13 months")).toBeVisible();
+  const bars = revenue.getByRole("group", { name: "Revenue by month" }).getByRole("button");
+  await expect(bars).toHaveCount(13);
+  // the Demo Clock's December isn't over yet
+  await expect(bars.last()).toHaveAttribute("aria-label", /^Dec 2026 so far:/);
+  await revenue.getByRole("button", { name: "By Service, Dec 2026 so far" }).click();
+  await expect(revenue.getByRole("list", { name: "By Service, Dec 2026 so far" })).toBeVisible();
 
   const showroom = page.getByRole("region", { name: "Showroom" });
   await expect(showroom.getByRole("group", { name: "Listings" })).toContainText(
-    /Available\s*6.*Reserved\s*2.*Sold\s*4/,
+    /Available\s*6.*Reserved\s*2.*Sold, all time\s*4/,
   );
   await expect(page.getByRole("list", { name: "Customers per Tier" })).toContainText(/Black\s*4/);
 

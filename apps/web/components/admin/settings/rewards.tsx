@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button } from "@heroui/react";
+import { Button, Chip, Disclosure } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import { COMPANIES } from "@/lib/companies";
 import { numberOf, rmInput, senOf } from "@/lib/format";
@@ -23,6 +24,7 @@ import {
   TickBox,
   textOf,
   updateAt,
+  useEcho,
   useNamed,
   HeldWhile,
 } from "./area";
@@ -48,6 +50,17 @@ type Sent = components["schemas"]["RewardsSetting"]["rewards"];
 
 const KEY = ["admin", "settings", "rewards"] as const;
 const COMPANY_NAMES: Record<Company, string> = { wg_detailing: COMPANIES[0], wg_automotives: COMPANIES[1] };
+
+// what the server can refuse on each Reward
+const FIELDS = [
+  "pointsCost",
+  "company",
+  "covers.valueSen",
+  "covers.serviceId",
+  ...LOCALES.flatMap((l) => [`name.${l}`, `description.${l}`]),
+];
+const fieldsOf = (count: number) =>
+  Array.from({ length: count }, (_, i) => FIELDS.map((f) => `rewards.${i}.${f}`)).flat();
 
 const wordsOf = (text: Row["name"]): Words => ({ en: text.en, ms: text.ms ?? "", "zh-CN": text["zh-CN"] ?? "" });
 
@@ -82,10 +95,12 @@ export function RewardsSettings() {
   );
 }
 
+// one Reward open at a time; the rest stay a short line each
 function RewardsForm({ view }: { view: View }) {
   const t = useTranslations("settings");
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState(() => view.rewards.map((r) => draftOf(r, view.services)));
+  const [open, setOpen] = useState<number | null>(null);
 
   const save = useMutation({
     mutationFn: (sent: Edit[]) =>
@@ -95,21 +110,17 @@ function RewardsForm({ view }: { view: View }) {
       // whether a Voucher has been got from each comes from the server
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
+    // a refused field in a closed Reward opens it, so the field shows
+    onError: (error, sent) => {
+      const [first] = problemFields(error, fieldsOf(sent.length));
+      if (first !== undefined) setOpen(Number(first.split(".")[1]));
+    },
   });
 
-  const known = drafts.flatMap((_, i) =>
-    [
-      "pointsCost",
-      "company",
-      "covers.valueSen",
-      "covers.serviceId",
-      ...LOCALES.flatMap((l) => [`name.${l}`, `description.${l}`]),
-    ].map((f) => `rewards.${i}.${f}`),
-  );
-  const invalid = problemFields(save.error, known);
+  const invalid = problemFields(save.error, fieldsOf(drafts.length));
 
   const change = (i: number, next: Partial<Draft>) => setDrafts((all) => updateAt(all, i, next));
-  const add = () =>
+  const add = () => {
     setDrafts((all) => [
       ...all,
       {
@@ -124,6 +135,8 @@ function RewardsForm({ view }: { view: View }) {
         active: true,
       },
     ]);
+    setOpen(drafts.length);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate(drafts.map(editOf));
@@ -135,15 +148,21 @@ function RewardsForm({ view }: { view: View }) {
         {drafts.length === 0 ? (
           <EmptyState title={t("rewards.empty")} body={t("rewards.emptyBody")} />
         ) : (
-          <ol aria-label={t("rewards.list")} className="flex flex-col gap-4">
+          <ol
+            aria-label={t("rewards.list")}
+            className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface"
+          >
             {drafts.map((d, i) => (
               <li key={d.id ?? `new-${i}`}>
-                <RewardFields
+                <RewardItem
                   n={i + 1}
                   draft={d}
                   services={view.services}
+                  open={open === i}
+                  onOpen={(on) => setOpen(on ? i : null)}
                   onChange={(next) => change(i, next)}
                   invalid={(field) => invalid.includes(`rewards.${i}.${field}`)}
+                  refused={invalid.some((path) => path.startsWith(`rewards.${i}.`))}
                   locked={view.rewards.some((r) => r.id === d.id && r.issued)}
                 />
               </li>
@@ -159,29 +178,40 @@ function RewardsForm({ view }: { view: View }) {
   );
 }
 
-function RewardFields({
+// its line says what it is and what's missing; opening it shows every field
+function RewardItem({
   n,
   draft: d,
   services,
+  open,
+  onOpen,
   onChange,
   invalid,
+  refused,
   locked,
 }: {
   n: number;
   draft: Draft;
   services: View["services"];
+  open: boolean;
+  onOpen: (open: boolean) => void;
   onChange: (next: Partial<Draft>) => void;
   invalid: (field: string) => boolean;
+  refused: boolean;
   locked: boolean;
 }) {
   const t = useTranslations("settings.rewards");
   const tSettings = useTranslations("settings");
   const tLanguage = useTranslations("language");
+  const locale = useLocale();
   const named = useNamed();
+  const echo = useEcho();
   const label = (key: "nameIn" | "descriptionIn", l: Locale) => {
     const text = t(key, { language: tLanguage(l) });
     return l === "en" ? text : tSettings("optional", { label: text });
   };
+  const missing = LOCALES.filter((l) => l !== "en" && (!d.name[l].trim() || !d.description[l].trim()));
+  const points = echo.points(d.points);
   const words = (key: "name" | "description") =>
     LOCALES.map((l) => (
       <CellField
@@ -192,74 +222,118 @@ function RewardFields({
         invalid={invalid(`${key}.${l}`)}
         disabled={key === "name" && locked}
         showLabel
+        {...(key === "description" ? { rows: 3 } : {})}
         className="min-w-0"
       />
     ));
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border p-3">
-      <legend className="px-1 text-sm font-semibold">{t("reward", { n })}</legend>
-      {locked && <p className="text-sm text-muted">{t("locked")}</p>}
-      <div className="grid gap-3 sm:grid-cols-3">{words("name")}</div>
-      <div className="grid gap-3 sm:grid-cols-3">{words("description")}</div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <CellField
-          label={t("pointsCost")}
-          value={d.points}
-          onChange={(points) => onChange({ points })}
-          invalid={invalid("pointsCost")}
-          type="number"
-          step={1}
-          showLabel
-          className="min-w-0"
-        />
-        <CellSelect
-          label={t("company")}
-          value={d.company}
-          options={(Object.keys(COMPANY_NAMES) as Company[]).map((c) => ({ value: c, label: COMPANY_NAMES[c] }))}
-          onChange={(company) => onChange({ company })}
-          invalid={invalid("company")}
-          disabled={locked}
-          showLabel
-        />
-        <CellSelect
-          label={t("covers")}
-          value={d.covers}
-          options={[
-            { value: "value", label: t("coversValue") },
-            { value: "service", label: t("coversService") },
-          ]}
-          onChange={(covers) => onChange({ covers })}
-          disabled={locked}
-          showLabel
-        />
-        {d.covers === "value" ? (
-          <CellField
-            label={t("valueRm")}
-            value={d.valueRm}
-            onChange={(valueRm) => onChange({ valueRm })}
-            invalid={invalid("covers.valueSen")}
-            disabled={locked}
-            type="number"
-            step={0.01}
-            showLabel
-            className="min-w-0"
-          />
-        ) : (
-          <CellSelect
-            label={t("service")}
-            value={d.serviceId}
-            options={services.map((s) => ({ value: s.id, label: named(s) }))}
-            onChange={(serviceId) => onChange({ serviceId })}
-            invalid={invalid("covers.serviceId")}
-            disabled={locked}
-            showLabel
-          />
-        )}
-        <div className="flex items-end pb-2">
-          <TickBox label={t("active")} isSelected={d.active} onChange={(active) => onChange({ active })} showLabel />
-        </div>
-      </div>
-    </fieldset>
+    <Disclosure isExpanded={open} onExpandedChange={onOpen}>
+      <Disclosure.Heading level={2}>
+        <Disclosure.Trigger className="flex w-full items-center gap-3 px-4 py-3 text-left">
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="font-semibold break-words">
+              {d.name.en.trim() ? localName(textOf(d.name), locale) : t("newReward")}
+            </span>
+            <span className="text-sm text-muted">
+              {[COMPANY_NAMES[d.company], points, d.active ? t("active") : t("inactive")].filter(Boolean).join(" · ")}
+            </span>
+            {(missing.length > 0 || refused) && (
+              <span className="flex flex-wrap gap-1.5">
+                {refused && (
+                  <Chip size="sm" variant="soft" color="danger">
+                    {t("refused")}
+                  </Chip>
+                )}
+                {missing.map((l) => (
+                  <Chip key={l} size="sm" variant="soft" color="warning">
+                    {t("missingIn", { language: tLanguage(l) })}
+                  </Chip>
+                ))}
+              </span>
+            )}
+          </span>
+          <Disclosure.Indicator />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="px-4 pb-4">
+          <fieldset className="flex min-w-0 flex-col gap-3">
+            <legend className="sr-only">{t("reward", { n })}</legend>
+            {locked && <p className="text-sm text-muted">{t("locked")}</p>}
+            <div className="grid gap-3 sm:grid-cols-3">{words("name")}</div>
+            <div className="grid gap-3 sm:grid-cols-3">{words("description")}</div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <CellField
+                label={t("pointsCost")}
+                value={d.points}
+                onChange={(points) => onChange({ points })}
+                invalid={invalid("pointsCost")}
+                type="number"
+                step={1}
+                showLabel
+                hint={points}
+                className="min-w-0"
+              />
+              <CellSelect
+                label={t("company")}
+                value={d.company}
+                options={(Object.keys(COMPANY_NAMES) as Company[]).map((c) => ({
+                  value: c,
+                  label: COMPANY_NAMES[c],
+                }))}
+                onChange={(company) => onChange({ company })}
+                invalid={invalid("company")}
+                disabled={locked}
+                showLabel
+              />
+              <CellSelect
+                label={t("covers")}
+                value={d.covers}
+                options={[
+                  { value: "value", label: t("coversValue") },
+                  { value: "service", label: t("coversService") },
+                ]}
+                onChange={(covers) => onChange({ covers })}
+                disabled={locked}
+                showLabel
+              />
+              {d.covers === "value" ? (
+                <CellField
+                  label={t("valueRm")}
+                  value={d.valueRm}
+                  onChange={(valueRm) => onChange({ valueRm })}
+                  invalid={invalid("covers.valueSen")}
+                  disabled={locked}
+                  type="number"
+                  step={0.01}
+                  showLabel
+                  hint={echo.rm(d.valueRm)}
+                  className="min-w-0"
+                />
+              ) : (
+                <CellSelect
+                  label={t("service")}
+                  value={d.serviceId}
+                  options={services.map((s) => ({ value: s.id, label: named(s) }))}
+                  onChange={(serviceId) => onChange({ serviceId })}
+                  invalid={invalid("covers.serviceId")}
+                  disabled={locked}
+                  showLabel
+                />
+              )}
+              <div className="flex items-end pb-2">
+                <TickBox
+                  label={t("active")}
+                  isSelected={d.active}
+                  onChange={(active) => onChange({ active })}
+                  showLabel
+                />
+              </div>
+            </div>
+          </fieldset>
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }

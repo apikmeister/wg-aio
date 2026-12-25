@@ -75,6 +75,16 @@ describe("Booking Terms settings", () => {
     "Publish version 3",
   );
 
+  it("is its own page, titled once, with the way back to every setting", async () => {
+    renderInApp(<BookingTermsSettings />);
+    await versionList();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Booking Terms" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "All settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("heading", { level: 2, name: "Publish a new version" })).toBeTruthy();
+  });
+
   it("lists every version, newest first, with the one in force and who accepted each", async () => {
     renderInApp(<BookingTermsSettings />);
 

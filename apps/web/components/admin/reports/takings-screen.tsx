@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@heroui/react";
+import { Chip, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchPicker } from "@/components/admin/branch-picker";
@@ -10,7 +10,7 @@ import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName } from "@/lib/board";
+import { branchName, mytDay, shiftDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -26,7 +26,7 @@ function TakingsSkeleton() {
   return <CardsSkeleton label={t("loading")} heights={["h-24", "h-64", "h-40"]} />;
 }
 
-export function TakingsScreen({ branch }: { branch?: string | undefined }) {
+export function TakingsScreen({ branch, canPickDay = false }: { branch?: string | undefined; canPickDay?: boolean }) {
   const t = useTranslations("takings");
   const branches = useBranches();
   const list = branches.data?.branches ?? [];
@@ -38,22 +38,41 @@ export function TakingsScreen({ branch }: { branch?: string | undefined }) {
       ) : list.length === 0 ? (
         <EmptyState title={t("noBranch")} />
       ) : (
-        <BranchTakings branches={list} asked={branch} />
+        <BranchTakings branches={list} asked={branch} canPickDay={canPickDay} />
       )}
     </div>
   );
 }
 
-function BranchTakings({ branches, asked }: { branches: AdminBranch[]; asked: string | undefined }) {
+function BranchTakings({
+  branches,
+  asked,
+  canPickDay,
+}: {
+  branches: AdminBranch[];
+  asked: string | undefined;
+  canPickDay: boolean;
+}) {
   const t = useTranslations("takings");
   const locale = useLocale();
   // Branch staff only ever get their own from the server, so there's nothing to pick
   const [branchId, setBranchId] = useState(() => (branches.find((b) => b.id === asked) ?? branches[0]!).id);
-  // no date, so the server answers for today on its own clock
+  const [day, setDay] = useState<"today" | "yesterday">("today");
+  const clock = useQuery({
+    queryKey: ["clock"],
+    queryFn: () => dataOrThrow(api.GET("/api/public/clock")),
+    enabled: canPickDay,
+  });
+  const yesterday = clock.data ? shiftDay(mytDay(clock.data.now), -1) : undefined;
+  const date = day === "yesterday" ? yesterday : undefined;
+  // no date means today on the server's own clock
   const takings = useQuery({
-    queryKey: ["admin", "reports", "takings", branchId],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/reports/takings", { params: { query: { branchId } } })),
-    refetchInterval: 60_000,
+    queryKey: ["admin", "reports", "takings", branchId, date ?? "today"],
+    queryFn: () =>
+      dataOrThrow(
+        api.GET("/api/admin/reports/takings", { params: { query: { branchId, ...(date ? { date } : {}) } } }),
+      ),
+    refetchInterval: date ? false : 60_000,
   });
   const refused = problemInfo(takings.error).slug === "forbidden";
 
@@ -67,22 +86,43 @@ function BranchTakings({ branches, asked }: { branches: AdminBranch[]; asked: st
           branches={branches.map((b) => ({ id: b.id, name: branchName(b, locale) }))}
         />
       )}
-      {takings.data ? <Day takings={takings.data} /> : <QueryState query={takings} skeleton={<TakingsSkeleton />} />}
+      {canPickDay && yesterday && !refused && (
+        <ToggleButtonGroup
+          aria-label={t("day")}
+          size="sm"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[day]}
+          onSelectionChange={(keys) => {
+            const [next] = keys;
+            if (next === "today" || next === "yesterday") setDay(next);
+          }}
+          className="self-start"
+        >
+          <ToggleButton id="today">{t("today")}</ToggleButton>
+          <ToggleButton id="yesterday">{t("yesterday")}</ToggleButton>
+        </ToggleButtonGroup>
+      )}
+      {takings.data ? (
+        <Day takings={takings.data} isToday={!date} />
+      ) : (
+        <QueryState query={takings} skeleton={<TakingsSkeleton />} />
+      )}
     </>
   );
 }
 
-function Day({ takings }: { takings: Takings }) {
+function Day({ takings, isToday }: { takings: Takings; isToday: boolean }) {
   const t = useTranslations("takings");
   const tMethod = useTranslations("dashboard.methods");
   const locale = useLocale();
   const { totals } = takings;
   const byId = new Map(takings.payments.map((p) => [p.id, p]));
   const figures = (s: Sums) => [
+    formatRmOrDash(s.netSen, locale),
     formatRmOrDash(s.paidSen, locale),
     formatRmOrDash(s.refundedSen, locale),
     formatRmOrDash(s.voidedSen, locale),
-    formatRmOrDash(s.netSen, locale),
   ];
   return (
     <div className="flex flex-col gap-6">
@@ -91,19 +131,23 @@ function Day({ takings }: { takings: Takings }) {
           <p className="font-semibold">
             {branchName(takings.branch, locale)} · {formatDay(takings.date, locale)}
           </p>
-          <p className="text-xs text-muted">{t("asOf", { time: formatMyt(takings.asOf, locale) })}</p>
+          {isToday && <p className="text-xs text-muted">{t("asOf", { time: formatMyt(takings.asOf, locale) })}</p>}
         </div>
-        <dl role="group" aria-label={t("netToday")}>
-          <Stat label={t("netToday")} value={formatRm(totals.netSen, locale)} />
+        <dl role="group" aria-label={t(isToday ? "netToday" : "netYesterday")}>
+          <Stat label={t(isToday ? "netToday" : "netYesterday")} value={formatRm(totals.netSen, locale)} />
         </dl>
       </div>
       {takings.payments.length === 0 ? (
-        <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
+        isToday ? (
+          <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
+        ) : (
+          <EmptyState title={t("emptyDay")} />
+        )
       ) : (
         <>
           <FiguresTable
             label={t("byMethod")}
-            head={[t("method"), t("taken"), t("refunded"), t("voided"), t("net")]}
+            head={[t("method"), t("net"), t("taken"), t("refunded"), t("voided")]}
             rows={takings.lines.map((l) => ({
               key: `${l.channel}-${l.method}`,
               cells: [
@@ -113,6 +157,7 @@ function Day({ takings }: { takings: Takings }) {
             }))}
             total={[t("total"), ...figures(totals)]}
             minWidth="sm:min-w-[32rem]"
+            lead
           />
           <Block title={t("payments")}>
             <ul aria-label={t("payments")} className="flex flex-col gap-2">

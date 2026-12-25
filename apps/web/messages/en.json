@@ -1092,21 +1092,26 @@
     "today": {
       "title": "Today",
       "bookings": "Bookings",
-      "bayUse": "Bay use",
+      "bayUse": "Bay use today",
       "empty": "No figures for today yet."
     },
     "yesterday": {
       "title": "Yesterday",
       "closedBody": "The Branch was closed, so there's nothing to reconcile.",
       "nothingTaken": "No payments were taken.",
-      "noBranch": "No Branch (car sales)"
+      "noBranch": "No Branch (car sales)",
+      "netAll": "Taken, all Branches",
+      "netAt": "Taken at {branch}",
+      "byBranch": "Taken by Branch",
+      "byMethod": "By payment method"
     },
     "takings": {
       "method": "Method",
       "taken": "Taken",
       "refunded": "Refunded",
       "voided": "Voided",
-      "replaced": "Replaced"
+      "replaced": "Replaced",
+      "net": "Net"
     },
     "methods": {
       "duitnow_qr": "DuitNow QR",
@@ -1115,7 +1120,8 @@
       "fpx": "FPX",
       "card": "Card",
       "bank_transfer": "Bank transfer",
-      "financing": "Financing"
+      "financing": "Financing",
+      "cardOnline": "Card, online"
     },
     "revenue": {
       "title": "Revenue",
@@ -1124,26 +1130,26 @@
       "chart": "Chart",
       "table": "Table",
       "byMonth": "Revenue by month",
-      "pickHint": "Pick a month to mark it in the Service table",
+      "pickHint": "Tap a month in the chart to see it here.",
       "month": "Month",
-      "byService": "By Service, month on month",
-      "showByService": "Show by Service",
-      "hideByService": "Hide by Service",
-      "branch": "Branch",
-      "service": "Service",
-      "noServices": "No Service revenue in these months."
+      "noServices": "No Service revenue this month.",
+      "periodTotal": "Total, last {count} months",
+      "soFar": "{month} so far",
+      "runningNote": "{month} isn’t over yet, so its bar is lighter.",
+      "byServiceIn": "By Service, {month}"
     },
     "noShows": {
       "title": "No-shows this week",
       "empty": "No no-shows this week.",
       "count": "No-shows",
       "kept": "Deposits kept",
-      "refunded": "Deposits refunded"
+      "refunded": "Deposits refunded",
+      "none": "No no-shows."
     },
     "bays": {
       "title": "Bays and Jobs",
       "empty": "No Bay use this month yet.",
-      "bayUse": "Bay use",
+      "bayUse": "Bay use this month",
       "collected": "Jobs collected",
       "open": "Jobs still open",
       "noneOpen": "No Jobs open."
@@ -1162,7 +1168,8 @@
       "points": "Points",
       "inRm": "In RM",
       "flows": "Earned at one Company, spent at the other",
-      "pointsCount": "{count, plural, one {# Point} other {# Points}}"
+      "pointsCount": "{count, plural, one {# Point} other {# Points}}",
+      "now": "Right now"
     },
     "customers": {
       "title": "Customers",
@@ -1185,8 +1192,9 @@
       "spent": "Spent",
       "expired": "Expired",
       "clawedBack": "Taken back",
-      "outstanding": "Points outstanding",
-      "outstandingRm": "Still owed in RM"
+      "outstanding": "Points still owed now",
+      "outstandingRm": "Still owed now, in RM",
+      "inMonth": "In {month}"
     },
     "showroom": {
       "title": "Showroom",
@@ -1194,12 +1202,13 @@
       "draft": "Draft",
       "available": "Available",
       "reserved": "Reserved",
-      "sold": "Sold",
+      "sold": "Sold, all time",
       "stockValue": "Stock value",
       "openEnquiries": "Open Enquiries",
       "sales": "Car sales",
       "noSales": "No cars sold in these 13 months.",
-      "carsSold": "{count, plural, one {# car} other {# cars}}"
+      "carsSold": "{count, plural, one {# car} other {# cars}}",
+      "salesIn": "Car sales, {from} – {to}"
     }
   },
   "memberJob": {
@@ -2853,8 +2862,6 @@
       "unknown-branch": "One of these Branches isn't there any more. Reload the page and try again."
     },
     "terms": {
-      "title": "Booking Terms",
-      "lead": "What a Customer accepts when they book. A new version is in force as soon as it's published. Bookings already made keep the version they accepted.",
       "versions": "Booking Terms versions",
       "version": "Version {n}",
       "inForce": "In force",
@@ -2900,7 +2907,6 @@
     },
     "club": {
       "title": "WG Club numbers",
-      "lead": "How Points are earned, kept and spent, and the Deposits Customers pay. Points, Vouchers and Bookings already made keep the numbers they were made with.",
       "sections": {
         "earn": "Earning Points",
         "tiers": "Tiers",
@@ -2945,7 +2951,13 @@
       }
     },
     "back": "All settings",
-    "more": "More settings",
+    "areasNav": "All settings",
+    "groups": {
+      "bookings": "Services and Bookings",
+      "branches": "Branches",
+      "club": "WG Club",
+      "showroom": "Showroom"
+    },
     "save": "Save changes",
     "saved": "Changes saved",
     "savedBody": "They apply from now on. Bookings already made keep what they were made with.",
@@ -2986,11 +2998,20 @@
       "showroomContact": {
         "title": "Showroom contact",
         "lead": "The sales number, address and map link buyers see on every car for sale. Cars for sale show them once there's a number and an address."
+      },
+      "bookingTerms": {
+        "title": "Booking Terms",
+        "lead": "What a Customer accepts when they book. A new version is in force as soon as it's published. Bookings already made keep the version they accepted."
+      },
+      "clubNumbers": {
+        "title": "WG Club numbers",
+        "lead": "How Points are earned, kept and spent, and the Deposits Customers pay. Points, Vouchers and Bookings already made keep the numbers they were made with."
       }
     },
     "rates": {
       "service": "Service",
-      "size": "Size Class {size}",
+      "sizeIn": "Size Class {size} ({unit})",
+      "sizeShort": "{size} · {unit}",
       "notOffered": "Not priced",
       "empty": "No Service is priced by Size Class yet."
     },
@@ -2998,6 +3019,7 @@
       "table": "Prices",
       "cell": "{service}, Size Class {size} (RM)",
       "save": "Save prices",
+      "unit": "RM",
       "problems": {
         "unknown-rate": "One of these Services isn't priced by Size Class any more. Reload the page and try again."
       }
@@ -3005,6 +3027,7 @@
     "durations": {
       "table": "Durations",
       "cell": "{service}, Size Class {size} (minutes)",
+      "unit": "min",
       "problems": {
         "unknown-rate": "One of these Services isn't priced by Size Class any more. Reload the page and try again."
       }
@@ -3075,6 +3098,10 @@
       "valueRm": "Amount off (RM)",
       "service": "Service covered",
       "active": "Active",
+      "inactive": "Inactive",
+      "newReward": "New Reward",
+      "missingIn": "Not in {language} yet",
+      "refused": "Check this Reward",
       "add": "Add a Reward",
       "empty": "No Rewards yet",
       "emptyBody": "Add the first one, then save.",
@@ -3110,9 +3137,13 @@
         "past-date": "That day has gone by. Days gone by can't be added or changed. Nothing changed.",
         "not-found": "That Branch isn't there any more. Reload the page and try again."
       },
-      "removeShort": "Remove"
+      "removeShort": "Remove",
+      "noneAhead": "No closed days to come.",
+      "pastDays": "Past days ({count})",
+      "pastOf": "{title}, past days"
     },
-    "optional": "{label} (optional)"
+    "optional": "{label} (optional)",
+    "pointsEcho": "{count, plural, one {{n} Point} other {{n} Points}}"
   },
   "reports": {
     "title": "Reports",
@@ -3193,6 +3224,15 @@
       "spent": "Spent",
       "expired": "Expired",
       "clawedBack": "Taken back"
+    },
+    "presets": {
+      "label": "Quick ranges",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "last30": "Last 30 days"
     }
   },
   "takings": {
@@ -3233,7 +3273,12 @@
       "replacesElsewhere": "In place of a voided payment from another day",
       "refunds": "Refunds the {method} payment of {amount} at {time}",
       "refundsElsewhere": "Refunds a payment from another day"
-    }
+    },
+    "day": "Day",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "netYesterday": "Net yesterday",
+    "emptyDay": "No payments were taken that day."
   },
   "deposit": {
     "amountTitle": "How much",

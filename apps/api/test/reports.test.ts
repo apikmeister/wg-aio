@@ -867,7 +867,7 @@ describe("a void after its day is rolled up", () => {
       "/api/admin/dashboard",
     );
     expect(dashboard.yesterday.branches.find((b) => b.branchId === ids.otherBranch)!.takings).toEqual([
-      { method: "duitnow_qr", sen: 0, refundedSen: 0, voidedSen: 500 * RM, replacementSen: 0 },
+      { method: "duitnow_qr", sen: 0, paidSen: 0, refundedSen: 0, voidedSen: 500 * RM, replacementSen: 0 },
     ]);
 
     // the rest of the day is as it was

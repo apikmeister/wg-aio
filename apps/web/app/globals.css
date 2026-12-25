@@ -308,6 +308,60 @@ html:has(.wg-home-header) {
   }
 }
 
+/* prices and durations on a phone: the Size Classes once along the top, held under the admin bar while the Services scroll by */
+@media (width < 40rem) {
+  .wg-rates {
+    display: block;
+  }
+  .wg-rates thead {
+    display: block;
+    position: sticky;
+    /* the admin bar's height */
+    top: 3.8125rem;
+    z-index: 10;
+    /* wide enough to cover the fields' shadows as they pass under */
+    box-shadow:
+      -0.5rem 0 0 var(--background),
+      0.5rem 0 0 var(--background);
+    background: var(--background);
+    border-bottom: 1px solid var(--separator);
+  }
+  .wg-rates tbody {
+    display: block;
+  }
+  .wg-rates tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0.5rem;
+  }
+  .wg-rates :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+  .wg-rates thead th {
+    padding-block: 0.5rem;
+    color: var(--foreground);
+  }
+  .wg-rates thead th:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wg-rates tbody tr {
+    row-gap: 0.375rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--separator);
+  }
+  .wg-rates tbody th {
+    grid-column: 1 / -1;
+  }
+  .wg-rates tbody td {
+    align-self: center;
+  }
+}
+
 /* a wide table of money does the same: its name and main figure, then the rest in a line */
 @media (width < 40rem) {
   .wg-figures {
@@ -343,6 +397,15 @@ html:has(.wg-home-header) {
   .wg-figures tbody tr > :first-child:nth-last-child(5) {
     grid-column: span 2;
     align-self: center;
+  }
+  /* the row's name and its main figure, Net, share the first line */
+  .wg-figures.wg-lead tbody tr > :first-child {
+    grid-column: span 2;
+    align-self: center;
+  }
+  .surf-admin .wg-figures.wg-lead tbody tr > :nth-child(2) {
+    text-align: end;
+    font-weight: 600;
   }
   .wg-figures [data-label]::before {
     content: attr(data-label);

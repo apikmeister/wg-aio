@@ -15,12 +15,15 @@ export function takingsOf(rows: Row[], prefix = "") {
     return {
       method,
       sen: sum(METRIC.takings),
+      paidSen: sum(METRIC.takings) + sum(METRIC.refunds),
       refundedSen: sum(METRIC.refunds),
       voidedSen: sum(METRIC.voids),
       replacementSen: sum(METRIC.replacements),
     };
   }).filter((t) => t.sen || t.refundedSen || t.voidedSen || t.replacementSen);
 }
+
+export const netOf = (takings: { sen: number }[]) => takings.reduce((s, t) => s + t.sen, 0);
 
 // Points flows for the whole group, from the rows with no Branch
 export function pointsFlowsOf(rows: Row[]) {

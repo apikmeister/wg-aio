@@ -34,11 +34,15 @@ export const formatPercent = (percent: number | null, locale: string) =>
     ? "—"
     : new Intl.NumberFormat(intlLocale(locale), { style: "unit", unit: "percent" }).format(percent);
 
-// "2026-03" as a short month name
+// "2026-03" as "Mar 2026": a two-digit year reads like a day of the month
 export const formatMonth = (month: string, locale: string) =>
-  new Intl.DateTimeFormat(intlLocale(locale), { month: "short", year: "2-digit", timeZone: "UTC" }).format(
+  new Intl.DateTimeFormat(intlLocale(locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${month}-01T00:00:00Z`),
   );
+
+// a chart axis amount: "RM 40K"
+export const formatRmShort = (sen: number, locale: string) =>
+  `RM ${new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 }).format(sen / 100)}`;
 
 // a calendar date from the backend, e.g. a Warranty's last day
 export const formatDate = (day: string, locale: string) =>

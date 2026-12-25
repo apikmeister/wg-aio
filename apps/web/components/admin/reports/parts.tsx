@@ -20,18 +20,24 @@ export function FiguresTable({
   rows,
   total,
   minWidth = "sm:min-w-[26rem]",
+  lead = false,
 }: {
   label: string;
   head: string[];
   rows: FigureRow[];
   total?: string[] | undefined;
   minWidth?: "sm:min-w-[20rem]" | "sm:min-w-[26rem]" | "sm:min-w-[32rem]";
+  // the second column is the one that matters, so it leads on a phone too
+  lead?: boolean;
 }) {
   const all: FigureRow[] = total ? [...rows, { key: "total", cells: total, isTotal: true }] : rows;
   return (
     <Table variant="secondary">
       <Table.ScrollContainer>
-        <Table.Content aria-label={label} className={`${minWidth} ${head.length > 3 ? "wg-figures" : ""}`}>
+        <Table.Content
+          aria-label={label}
+          className={`${minWidth} ${head.length > 3 ? "wg-figures" : ""} ${lead && head.length > 3 ? "wg-lead" : ""}`}
+        >
           <Table.Header>
             {head.map((h, i) => (
               <Table.Column key={h} isRowHeader={i === 0} className={i === 0 ? "" : "text-end"}>
@@ -46,7 +52,7 @@ export function FiguresTable({
                   <Table.Cell
                     key={i}
                     data-label={i === 0 ? undefined : head[i]}
-                    className={i === 0 ? "whitespace-nowrap" : NUM_CELL}
+                    className={i === 0 ? "whitespace-nowrap" : `${NUM_CELL} ${lead && i === 1 ? "font-semibold" : ""}`}
                   >
                     {c}
                   </Table.Cell>

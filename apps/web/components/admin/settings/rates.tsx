@@ -10,7 +10,7 @@ import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { numberOf, rmInput, senOf } from "@/lib/format";
-import { AreaSave, AreaScreen, CellField, ScrollTable, td, th, useNamed, HeldWhile } from "./area";
+import { AreaSave, AreaScreen, CellField, td, th, useNamed, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Prices = Json<"/api/admin/settings/prices", "get">;
@@ -148,7 +148,8 @@ function Rates({ services, children }: { services: Service[]; children: ReactNod
   return services.length === 0 ? <EmptyState title={t("empty")} /> : children;
 }
 
-// Services down the side, Size Classes across; a Size Class a Service isn't priced at stays empty
+// Services down the side, Size Classes across; a Size Class a Service isn't priced at stays empty.
+// On a phone the Size Classes head the list once and stay in view, so it can't scroll sideways there
 function RateGrid({
   area,
   view,
@@ -167,49 +168,58 @@ function RateGrid({
   const t = useTranslations("settings");
   const named = useNamed();
   const field = area === "prices" ? "priceSen" : "durationMin";
+  const unit = t(`${area}.unit`);
   return (
-    <ScrollTable stack label={t(`${area}.table`)}>
-      <thead>
-        <tr>
-          <th scope="col" className={th}>
-            {t("rates.service")}
-          </th>
-          {SIZES.map((size) => (
-            <th key={size} scope="col" className={th}>
-              {t("rates.size", { size })}
+    <div className="sm:-mx-1 sm:overflow-x-auto sm:px-1">
+      <table aria-label={t(`${area}.table`)} className="wg-rates w-full border-collapse text-sm sm:min-w-max">
+        <thead>
+          <tr>
+            <th scope="col" className={th}>
+              {t("rates.service")}
             </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {view.services.map((service) => (
-          <tr key={service.id} className="grid-cols-4">
-            <th scope="row" className={`${td} col-span-4 text-left font-medium`}>
-              {named(service)}
-            </th>
-            {SIZES.map((size) => {
-              const i = view.rates.findIndex((r) => r.serviceId === service.id && r.sizeClass === size);
-              return (
-                <td key={size} data-label={t("rates.size", { size })} className={td}>
-                  {i < 0 ? (
-                    <span className="text-muted">{t("rates.notOffered")}</span>
-                  ) : (
-                    <CellField
-                      label={t(`${area}.cell`, { service: named(service), size })}
-                      value={values[i] ?? ""}
-                      onChange={(text) => onChange(values.map((v, j) => (j === i ? text : v)))}
-                      invalid={invalid.includes(`rates.${i}.${field}`)}
-                      type="number"
-                      step={step}
-                      className="min-w-0 max-sm:[&_input]:px-2 sm:w-28 [&_input]:w-full"
-                    />
-                  )}
-                </td>
-              );
-            })}
+            {SIZES.map((size) => (
+              <th key={size} scope="col" className={`${th} tabular-nums`}>
+                <span className="max-sm:hidden">{t("rates.sizeIn", { size, unit })}</span>
+                <span className="sm:hidden">{t("rates.sizeShort", { size, unit })}</span>
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </ScrollTable>
+        </thead>
+        <tbody>
+          {view.services.map((service) => (
+            <tr key={service.id}>
+              <th scope="row" className={`${td} text-left font-medium`}>
+                {named(service)}
+              </th>
+              {SIZES.map((size) => {
+                const i = view.rates.findIndex((r) => r.serviceId === service.id && r.sizeClass === size);
+                return (
+                  <td key={size} className={td}>
+                    {i < 0 ? (
+                      <span className="text-muted">
+                        <span aria-hidden className="sm:hidden">
+                          —
+                        </span>
+                        <span className="max-sm:sr-only">{t("rates.notOffered")}</span>
+                      </span>
+                    ) : (
+                      <CellField
+                        label={t(`${area}.cell`, { service: named(service), size })}
+                        value={values[i] ?? ""}
+                        onChange={(text) => onChange(values.map((v, j) => (j === i ? text : v)))}
+                        invalid={invalid.includes(`rates.${i}.${field}`)}
+                        type="number"
+                        step={step}
+                        className="min-w-0 max-sm:[&_input]:px-2 sm:w-28 [&_input]:w-full"
+                      />
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

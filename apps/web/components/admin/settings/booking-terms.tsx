@@ -6,7 +6,6 @@ import { Checkbox, Chip, Description, FieldError, Input, Label, TextArea, TextFi
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TERMS_TEXT_MAX } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
-import { Panel } from "@/components/jobs/panel";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
@@ -17,7 +16,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
 import type { Locale } from "@/lib/prefs";
-import { HeldWhile } from "./area";
+import { AreaScreen, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Versions = Json<"/api/admin/settings/booking-terms", "get">;
@@ -46,7 +45,7 @@ export function BookingTermsSettings() {
   });
 
   return (
-    <Panel title={t("title")} body={t("lead")} live={false}>
+    <AreaScreen area="bookingTerms">
       {published && (
         <SuccessBox title={t("publishedTitle", { n: published.version })}>
           <p className="text-sm">{t("publishedBody")}</p>
@@ -68,7 +67,7 @@ export function BookingTermsSettings() {
           <PublishForm latest={terms.data.versions[0]} onPublished={setPublished} />
         </>
       )}
-    </Panel>
+    </AreaScreen>
   );
 }
 
@@ -77,9 +76,9 @@ function VersionRow({ version: v }: { version: Version }) {
   const locale = useLocale();
   return (
     <li>
-      <article className="flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border border-border p-4">
+      <article className="flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="wg-display text-base font-bold">{t("version", { n: v.version })}</h3>
+          <h2 className="wg-display text-base font-bold">{t("version", { n: v.version })}</h2>
           {v.inForce && (
             <Chip size="sm" variant="soft" color="success">
               {t("inForce")}
@@ -166,7 +165,7 @@ function PublishForm({ latest, onPublished }: { latest: Version | undefined; onP
       className="flex flex-col gap-4 border-t border-separator pt-4"
     >
       <div className="flex flex-col gap-1">
-        <h3 className="wg-display text-base font-bold">{t("newTitle")}</h3>
+        <h2 className="wg-display text-lg font-bold">{t("newTitle")}</h2>
         <p className="text-sm text-muted">{t(latest ? "newLead" : "firstLead")}</p>
       </div>
       <HeldWhile saving={publish.isPending}>

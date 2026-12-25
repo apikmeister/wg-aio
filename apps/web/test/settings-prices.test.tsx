@@ -66,6 +66,22 @@ describe("Prices per Size Class settings", () => {
     expect(within(f).getByText("Not priced")).toBeTruthy();
   });
 
+  it("names the unit once, in each Size Class's column heading, not in every cell", async () => {
+    renderInApp(<PricesSettings />);
+    const f = await form();
+
+    const heads = within(within(f).getByRole("table", { name: "Prices" })).getAllByRole("columnheader");
+    // the long heading for a laptop, the short one for a phone; CSS shows one
+    expect(heads.map((h) => Array.from(h.querySelectorAll("span"), (s) => s.textContent))).toEqual([
+      [],
+      ["Size Class S (RM)", "S · RM"],
+      ["Size Class M (RM)", "M · RM"],
+      ["Size Class L (RM)", "L · RM"],
+      ["Size Class XL (RM)", "XL · RM"],
+    ]);
+    expect(f.querySelector("[data-label]")).toBeNull();
+  });
+
   it("takes the password first, then sends every price in sen", async () => {
     const order: string[] = [];
     backend.on(REAUTH, () => (order.push("reauth"), { status: 204 }));

@@ -47,6 +47,7 @@ const cells = (table: HTMLElement) =>
   within(table)
     .getAllByRole("row")
     .map((r) => [...r.querySelectorAll("th, td")].map(text));
+const stats = (el: HTMLElement) => [...el.querySelectorAll("dt")].map((dt) => [text(dt), text(dt.nextElementSibling!)]);
 
 describe("the Reports for the Owner", () => {
   it("reconciles payments per Branch and method, with the server's totals, voids and replacements", async () => {
@@ -54,10 +55,16 @@ describe("the Reports for the Owner", () => {
     const payments = await report("Payments reconciled");
     const cheras = await within(payments).findByRole("grid", { name: "Cheras" });
     expect(cells(cheras)).toEqual([
-      ["Method", "Taken", "Refunded", "Net", "Voided", "Replaced"],
-      ["DuitNow QR", "RM 1,234.56", "RM 50.00", "RM 1,184.56", "—", "—"],
-      ["Credit card", "RM 997.50", "—", "RM 997.50", "RM 400.00", "RM 400.00"],
-      ["Total", "RM 2,232.06", "RM 50.00", "RM 2,182.06", "RM 400.00", "RM 400.00"],
+      ["Method", "Net", "Taken", "Refunded", "Voided", "Replaced"],
+      ["DuitNow QR", "RM 1,184.56", "RM 1,234.56", "RM 50.00", "—", "—"],
+      ["Credit card", "RM 997.50", "RM 997.50", "—", "RM 400.00", "RM 400.00"],
+      ["Total", "RM 2,182.06", "RM 2,232.06", "RM 50.00", "RM 400.00", "RM 400.00"],
+    ]);
+    // nothing refunded, voided or replaced, so only Net
+    expect(cells(within(payments).getByRole("grid", { name: "Kota Damansara" }))).toEqual([
+      ["Method", "Net"],
+      ["Debit card", "RM 800.00"],
+      ["Total", "RM 800.00"],
     ]);
 
     const voids = within(payments).getByRole("list", { name: "Voided payments at Cheras" });
@@ -71,16 +78,31 @@ describe("the Reports for the Owner", () => {
     expect(within(quiet).getByText("Nothing taken in these days.")).toBeTruthy();
     expect(within(quiet).queryByRole("grid")).toBeNull();
 
-    const all = within(payments).getByRole("grid", { name: "All Branches" });
-    expect(cells(all).at(-1)).toEqual(["Total", "RM 3,032.06", "RM 50.00", "RM 2,982.06", "RM 400.00", "RM 400.00"]);
-    expect(cells(within(payments).getByRole("grid", { name: "No Branch (car sales)" }))[1]).toEqual([
-      "Financing",
-      "RM 158,000.00",
-      "—",
-      "RM 158,000.00",
-      "—",
-      "—",
+    const all = within(payments).getByRole("group", { name: "All Branches" });
+    expect(within(all).queryByRole("grid")).toBeNull();
+    expect(stats(all)).toEqual([
+      ["Net", "RM 2,982.06"],
+      ["Taken", "RM 3,032.06"],
+      ["Refunded", "RM 50.00"],
+      ["Voided", "RM 400.00"],
+      ["Replaced", "RM 400.00"],
     ]);
+    expect(cells(within(payments).getByRole("grid", { name: "No Branch (car sales)" }))).toEqual([
+      ["Method", "Net"],
+      ["Financing", "RM 158,000.00"],
+      ["Total", "RM 158,000.00"],
+    ]);
+  });
+
+  it("shows only Net for all Branches when nothing was refunded, voided or replaced", async () => {
+    const body = paymentsBody();
+    body.branches = body.branches.slice(1);
+    body.totals = { paidSen: 800_00, refundedSen: 0, netSen: 800_00, voidedSen: 0, replacementSen: 0 };
+    backend.on("GET /api/admin/reports/payments", { status: 200, body });
+    renderInApp(<ReportsScreen role="owner" />);
+    const payments = await report("Payments reconciled");
+    const all = await within(payments).findByRole("group", { name: "All Branches" });
+    expect(stats(all)).toEqual([["Net", "RM 800.00"]]);
   });
 
   it("shows the Points owed per Company, the flows between them, monthly Points, Points Debt and no-shows", async () => {
@@ -104,8 +126,8 @@ describe("the Reports for the Owner", () => {
     const monthly = await report("Monthly Points");
     expect(cells(await within(monthly).findByRole("grid", { name: "Monthly Points" }))).toEqual([
       ["Month", "Issued", "Spent", "Expired", "Taken back"],
-      ["Oct 26", "41,000", "12,500", "0", "0"],
-      ["Nov 26", "43,210", "15,000", "2,000", "1,050"],
+      ["Oct 2026", "41,000", "12,500", "0", "0"],
+      ["Nov 2026", "43,210", "15,000", "2,000", "1,050"],
       ["Total", "84,210", "27,500", "2,000", "1,050"],
     ]);
 
@@ -172,6 +194,46 @@ describe("the range", () => {
     expect(lastQuery("GET /api/admin/reports/payments")).toEqual({ from: "2027-03-02", to: "2027-03-31" });
     await waitFor(() => expect(backend.callsTo("GET /api/admin/reports/points-monthly")).toHaveLength(1));
     expect(lastQuery("GET /api/admin/reports/points-monthly")).toEqual({ from: "2026-04", to: "2027-03" });
+  });
+
+  it("starts on the last 30 days, and a quick range fills the days and asks again", async () => {
+    renderInApp(<ReportsScreen role="owner" />);
+    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    const range = screen.getByRole("group", { name: "Days to report on" });
+    const quick = within(range).getByRole("radiogroup", { name: "Quick ranges" });
+    expect(within(quick).getAllByRole("radio").map(text)).toEqual([
+      "Today",
+      "Yesterday",
+      "This week",
+      "This month",
+      "Last month",
+      "Last 30 days",
+    ]);
+    const checked = () =>
+      within(quick)
+        .getAllByRole("radio")
+        .filter((r) => r.getAttribute("aria-checked") === "true")
+        .map(text);
+    expect(checked()).toEqual(["Last 30 days"]);
+    // the quick ranges sit above the days
+    expect(
+      quick.compareDocumentPosition(within(range).getByLabelText("From")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(within(quick).getByRole("radio", { name: "This month" }));
+    expect(checked()).toEqual(["This month"]);
+    expect(within(range).getByLabelText<HTMLInputElement>("From").value).toBe("2026-12-01");
+    expect(within(range).getByLabelText<HTMLInputElement>("To").value).toBe("2026-12-12");
+    await waitFor(() =>
+      expect(lastQuery("GET /api/admin/reports/payments")).toEqual({ from: "2026-12-01", to: "2026-12-12" }),
+    );
+    await waitFor(() =>
+      expect(lastQuery("GET /api/admin/reports/no-shows")).toEqual({ from: "2026-12-01", to: "2026-12-12" }),
+    );
+
+    // typing a day that matches no quick range leaves none picked
+    fireEvent.change(within(range).getByLabelText("From"), { target: { value: "2026-12-02" } });
+    expect(checked()).toEqual([]);
   });
 
   it("asks again for the days and Branch picked", async () => {

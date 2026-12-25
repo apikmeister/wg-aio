@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@heroui/react";
+import { Card, Chip, Disclosure } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES as ALL, BranchPicker } from "@/components/admin/branch-picker";
@@ -10,13 +10,13 @@ import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatPercent } from "@/lib/format";
+import { formatCount, formatFullDay, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
 import { BaysAndJobs, Club, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
-import { Block, MutedText, Panel, Stat } from "./parts";
+import { Block, MutedText, Panel, Stat, StatList } from "./parts";
 import { Revenue } from "./revenue";
 import { DashboardSkeleton } from "./skeleton";
 import { TakingsTable } from "./takings-table";
-import type { Dashboard, DashboardView, ViewProps } from "./types";
+import type { Dashboard, DashboardView, Takings, ViewProps } from "./types";
 
 export function OwnerDashboard() {
   return (
@@ -71,8 +71,8 @@ function Loaded({ data }: { data: Dashboard }) {
         />
         <p className="text-xs text-muted">{t("asOf", { time: formatMyt(data.asOf, locale) })}</p>
       </div>
-      <Today view={view} />
       <Yesterday view={view} />
+      <Today view={view} />
       <Revenue view={view} />
       <div className="grid gap-8 lg:grid-cols-2">
         <NoShows view={view} />
@@ -112,10 +112,10 @@ function Today({ view }: ViewProps) {
               aside={b.closed ? <ClosedChip /> : undefined}
               href={`/board?${new URLSearchParams({ branch: b.branchId })}`}
             >
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+              <StatList>
                 <Stat label={t("bookings")} value={formatCount(b.bookings, locale)} />
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
-              </dl>
+              </StatList>
             </Panel>
           ))}
         </div>
@@ -124,27 +124,75 @@ function Today({ view }: ViewProps) {
   );
 }
 
+// the one figure first: what came in, then where, then the method-by-method detail for whoever wants it
 function Yesterday({ view }: ViewProps) {
   const t = useTranslations("dashboard.yesterday");
+  const locale = useLocale();
   const { yesterday } = view.data;
+  const rows = view.pickBranches(yesterday.branches);
+  const one = view.isAllBranches ? undefined : rows[0];
+  const noBranch = view.isAllBranches && yesterday.noBranch.takings.length > 0;
+  const detailed = rows.filter((b) => b.takings.length > 0);
   return (
-    <Block title={t("title")}>
-      <div className="grid gap-3 xl:grid-cols-2">
-        {view.pickBranches(yesterday.branches).map((b) => (
-          <Panel key={b.branchId} name={view.branchName(b.branchId)} aside={b.closed ? <ClosedChip /> : undefined}>
-            {b.takings.length > 0 ? (
-              <TakingsTable label={view.branchName(b.branchId)} takings={b.takings} />
-            ) : (
-              <MutedText>{b.closed ? t("closedBody") : t("nothingTaken")}</MutedText>
+    <Block title={t("title")} note={formatFullDay(yesterday.date, locale)}>
+      <Card className="min-w-0 gap-4 p-4">
+        <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <dt className="text-sm text-muted">
+            {view.isAllBranches ? t("netAll") : t("netAt", { branch: view.branches[0]?.name ?? "" })}
+          </dt>
+          <dd className="wg-display text-2xl font-semibold whitespace-nowrap tabular-nums sm:text-3xl">
+            {formatRm(view.isAllBranches ? yesterday.netSen : (one?.netSen ?? 0), locale)}
+          </dd>
+        </dl>
+        {one && one.takings.length === 0 && <MutedText>{one.closed ? t("closedBody") : t("nothingTaken")}</MutedText>}
+        {view.isAllBranches && (
+          <ul aria-label={t("byBranch")} className="flex flex-col divide-y divide-separator text-sm">
+            {rows.map((b) => (
+              <li key={b.branchId} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{view.branchName(b.branchId)}</span>
+                {b.closed && b.takings.length === 0 ? (
+                  <ClosedChip />
+                ) : (
+                  <span className="tabular-nums">{formatRmOrDash(b.netSen, locale)}</span>
+                )}
+              </li>
+            ))}
+            {noBranch && (
+              <li className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{t("noBranch")}</span>
+                <span className="tabular-nums">{formatRmOrDash(yesterday.noBranch.netSen, locale)}</span>
+              </li>
             )}
-          </Panel>
-        ))}
-        {view.isAllBranches && yesterday.noBranch.takings.length > 0 && (
-          <Panel name={t("noBranch")}>
-            <TakingsTable label={t("noBranch")} takings={yesterday.noBranch.takings} />
-          </Panel>
+          </ul>
         )}
-      </div>
+        {(detailed.length > 0 || noBranch) && (
+          <Disclosure className="min-w-0 border-t border-separator pt-3">
+            <Disclosure.Heading>
+              <Disclosure.Trigger className="flex items-center gap-2 text-sm font-semibold">
+                {t("byMethod")}
+                <Disclosure.Indicator />
+              </Disclosure.Trigger>
+            </Disclosure.Heading>
+            <Disclosure.Content>
+              <Disclosure.Body className="flex flex-col gap-5 pt-3">
+                {detailed.map((b) => (
+                  <MethodTable key={b.branchId} name={view.branchName(b.branchId)} takings={b.takings} />
+                ))}
+                {noBranch && <MethodTable name={t("noBranch")} takings={yesterday.noBranch.takings} noBranch />}
+              </Disclosure.Body>
+            </Disclosure.Content>
+          </Disclosure>
+        )}
+      </Card>
     </Block>
+  );
+}
+
+function MethodTable({ name, takings, noBranch = false }: { name: string; takings: Takings; noBranch?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <h3 className="text-sm font-semibold">{name}</h3>
+      <TakingsTable label={name} takings={takings} noBranch={noBranch} />
+    </div>
   );
 }

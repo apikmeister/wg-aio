@@ -1089,21 +1089,26 @@
     "today": {
       "title": "今天",
       "bookings": "预约",
-      "bayUse": "工位使用率",
+      "bayUse": "今日工位使用率",
       "empty": "今天还没有数据。"
     },
     "yesterday": {
       "title": "昨天",
       "closedBody": "该分店休息，没有需要对账的款项。",
       "nothingTaken": "没有收到付款。",
-      "noBranch": "无分店（汽车销售）"
+      "noBranch": "无分店（汽车销售）",
+      "netAll": "实收，所有分店",
+      "netAt": "{branch} 实收",
+      "byBranch": "各分店实收",
+      "byMethod": "按付款方式"
     },
     "takings": {
       "method": "方式",
       "taken": "实收",
       "refunded": "已退款",
       "voided": "已作废",
-      "replaced": "已重付"
+      "replaced": "已重付",
+      "net": "净额"
     },
     "methods": {
       "duitnow_qr": "DuitNow QR",
@@ -1112,7 +1117,8 @@
       "fpx": "FPX",
       "card": "银行卡",
       "bank_transfer": "银行转账",
-      "financing": "贷款"
+      "financing": "贷款",
+      "cardOnline": "银行卡（线上）"
     },
     "revenue": {
       "title": "营业额",
@@ -1121,26 +1127,26 @@
       "chart": "图表",
       "table": "表格",
       "byMonth": "每月营业额",
-      "pickHint": "选择月份，在服务表中标出",
+      "pickHint": "点按图表中的月份，在这里查看。",
       "month": "月份",
-      "byService": "按服务逐月",
-      "showByService": "按服务查看",
-      "hideByService": "收起按服务明细",
-      "branch": "分店",
-      "service": "服务",
-      "noServices": "这些月份没有服务营业额。"
+      "noServices": "本月没有服务收入。",
+      "periodTotal": "合计，最近 {count} 个月",
+      "soFar": "{month}（截至目前）",
+      "runningNote": "{month} 尚未结束，所以柱形颜色较浅。",
+      "byServiceIn": "按服务，{month}"
     },
     "noShows": {
       "title": "本周爽约",
       "empty": "本周没有爽约。",
       "count": "爽约",
       "kept": "保留的订金",
-      "refunded": "退还的订金"
+      "refunded": "退还的订金",
+      "none": "没有爽约。"
     },
     "bays": {
       "title": "工位与工单",
       "empty": "本月还没有工位使用记录。",
-      "bayUse": "工位使用率",
+      "bayUse": "本月工位使用率",
       "collected": "已取车工单",
       "open": "未完成的工单",
       "noneOpen": "没有未完成的工单。"
@@ -1159,7 +1165,8 @@
       "points": "积分",
       "inRm": "折合 RM",
       "flows": "在一家公司赚取，在另一家公司使用",
-      "pointsCount": "{count, plural, other {# 积分}}"
+      "pointsCount": "{count, plural, other {# 积分}}",
+      "now": "当前"
     },
     "customers": {
       "title": "客户",
@@ -1182,8 +1189,9 @@
       "spent": "使用",
       "expired": "过期",
       "clawedBack": "追回",
-      "outstanding": "未兑现积分",
-      "outstandingRm": "折合 RM 负债"
+      "outstanding": "当前仍欠积分",
+      "outstandingRm": "当前仍欠（RM）",
+      "inMonth": "{month}"
     },
     "showroom": {
       "title": "展厅",
@@ -1191,12 +1199,13 @@
       "draft": "草稿",
       "available": "在售",
       "reserved": "已预订",
-      "sold": "已售",
+      "sold": "已售出（累计）",
       "stockValue": "库存价值",
       "openEnquiries": "未结询价",
       "sales": "汽车销售",
       "noSales": "这 13 个月没有售出汽车。",
-      "carsSold": "{count, plural, other {# 辆}}"
+      "carsSold": "{count, plural, other {# 辆}}",
+      "salesIn": "汽车销售，{from} – {to}"
     }
   },
   "memberJob": {
@@ -2850,8 +2859,6 @@
       "unknown-branch": "其中一家分店已不存在。请刷新页面后重试。"
     },
     "terms": {
-      "title": "预约条款",
-      "lead": "客户预约时所接受的条款。新版本一经发布即刻生效。已有的预约保留其接受时的版本。",
       "versions": "预约条款版本",
       "version": "第 {n} 版",
       "inForce": "现行版本",
@@ -2897,7 +2904,6 @@
     },
     "club": {
       "title": "WG Club 参数",
-      "lead": "积分如何获得、保留和使用，以及客户需支付的订金。已有的积分、优惠券和预约保留其产生时的参数。",
       "sections": {
         "earn": "获得积分",
         "tiers": "等级",
@@ -2942,7 +2948,13 @@
       }
     },
     "back": "全部设置",
-    "more": "更多设置",
+    "areasNav": "全部设置",
+    "groups": {
+      "bookings": "服务与预约",
+      "branches": "分店",
+      "club": "WG Club",
+      "showroom": "展厅"
+    },
     "save": "保存更改",
     "saved": "更改已保存",
     "savedBody": "从现在起生效。已有的预约保持原样。",
@@ -2983,11 +2995,20 @@
       "showroomContact": {
         "title": "展厅联系方式",
         "lead": "买家在每辆待售车辆上看到的销售电话、地址和地图链接。填好电话和地址后，待售车辆才会显示。"
+      },
+      "bookingTerms": {
+        "title": "预约条款",
+        "lead": "客户预约时所接受的条款。新版本一经发布即刻生效。已有的预约保留其接受时的版本。"
+      },
+      "clubNumbers": {
+        "title": "WG Club 参数",
+        "lead": "积分如何获得、保留和使用，以及客户需支付的订金。已有的积分、优惠券和预约保留其产生时的参数。"
       }
     },
     "rates": {
       "service": "服务",
-      "size": "车型尺寸 {size}",
+      "sizeIn": "车型尺寸 {size}（{unit}）",
+      "sizeShort": "{size} · {unit}",
       "notOffered": "未定价",
       "empty": "目前没有按车型尺寸定价的服务。"
     },
@@ -2995,6 +3016,7 @@
       "table": "价格",
       "cell": "{service}，车型尺寸 {size}（令吉）",
       "save": "保存价格",
+      "unit": "令吉",
       "problems": {
         "unknown-rate": "其中一项服务已不再按车型尺寸定价。请刷新页面后重试。"
       }
@@ -3002,6 +3024,7 @@
     "durations": {
       "table": "时长",
       "cell": "{service}，车型尺寸 {size}（分钟）",
+      "unit": "分钟",
       "problems": {
         "unknown-rate": "其中一项服务已不再按车型尺寸定价。请刷新页面后重试。"
       }
@@ -3072,6 +3095,10 @@
       "valueRm": "减免金额（令吉）",
       "service": "涵盖的服务",
       "active": "启用",
+      "inactive": "已停用",
+      "newReward": "新奖励",
+      "missingIn": "{language}：未填写",
+      "refused": "请检查此奖励",
       "add": "添加奖励",
       "empty": "目前没有奖励",
       "emptyBody": "添加第一项，然后保存。",
@@ -3107,9 +3134,13 @@
         "past-date": "该日期已过去。已过去的日期不能添加或更改。未作任何更改。",
         "not-found": "该分店已不存在。请刷新页面后重试。"
       },
-      "removeShort": "删除"
+      "removeShort": "删除",
+      "noneAhead": "没有即将到来的休息日。",
+      "pastDays": "已过去的日期（{count}）",
+      "pastOf": "{title}（已过去）"
     },
-    "optional": "{label}（选填）"
+    "optional": "{label}（选填）",
+    "pointsEcho": "{n} 积分"
   },
   "reports": {
     "title": "报表",
@@ -3190,6 +3221,15 @@
       "spent": "使用",
       "expired": "过期",
       "clawedBack": "追回"
+    },
+    "presets": {
+      "label": "快速范围",
+      "today": "今天",
+      "yesterday": "昨天",
+      "thisWeek": "本周",
+      "thisMonth": "本月",
+      "lastMonth": "上月",
+      "last30": "最近 30 天"
     }
   },
   "takings": {
@@ -3230,7 +3270,12 @@
       "replacesElsewhere": "替代另一天作废的收款",
       "refunds": "退还 {time} 的 {method} 收款 {amount}",
       "refundsElsewhere": "退还另一天的收款"
-    }
+    },
+    "day": "日期",
+    "today": "今天",
+    "yesterday": "昨天",
+    "netYesterday": "昨日净额",
+    "emptyDay": "当天没有收款。"
   },
   "deposit": {
     "amountTitle": "金额",

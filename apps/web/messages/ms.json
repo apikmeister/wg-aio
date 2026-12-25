@@ -1093,21 +1093,26 @@
     "today": {
       "title": "Hari ini",
       "bookings": "Tempahan",
-      "bayUse": "Penggunaan Bay",
+      "bayUse": "Penggunaan Bay hari ini",
       "empty": "Belum ada angka untuk hari ini."
     },
     "yesterday": {
       "title": "Semalam",
       "closedBody": "Cawangan ini tutup, jadi tiada apa untuk disemak.",
       "nothingTaken": "Tiada bayaran diterima.",
-      "noBranch": "Tanpa Cawangan (jualan kereta)"
+      "noBranch": "Tanpa Cawangan (jualan kereta)",
+      "netAll": "Diterima, semua Cawangan",
+      "netAt": "Diterima di {branch}",
+      "byBranch": "Diterima mengikut Cawangan",
+      "byMethod": "Mengikut kaedah bayaran"
     },
     "takings": {
       "method": "Kaedah",
       "taken": "Diterima",
       "refunded": "Dipulangkan",
       "voided": "Dibatalkan",
-      "replaced": "Diganti"
+      "replaced": "Diganti",
+      "net": "Bersih"
     },
     "methods": {
       "duitnow_qr": "DuitNow QR",
@@ -1116,7 +1121,8 @@
       "fpx": "FPX",
       "card": "Kad",
       "bank_transfer": "Pindahan bank",
-      "financing": "Pembiayaan"
+      "financing": "Pembiayaan",
+      "cardOnline": "Kad, dalam talian"
     },
     "revenue": {
       "title": "Hasil",
@@ -1125,26 +1131,26 @@
       "chart": "Carta",
       "table": "Jadual",
       "byMonth": "Hasil mengikut bulan",
-      "pickHint": "Pilih bulan untuk menandanya dalam jadual Servis",
+      "pickHint": "Ketik bulan pada carta untuk melihatnya di sini.",
       "month": "Bulan",
-      "byService": "Mengikut Servis, bulan ke bulan",
-      "showByService": "Tunjuk mengikut Servis",
-      "hideByService": "Sembunyi mengikut Servis",
-      "branch": "Cawangan",
-      "service": "Servis",
-      "noServices": "Tiada hasil Servis dalam bulan-bulan ini."
+      "noServices": "Tiada hasil Servis bulan ini.",
+      "periodTotal": "Jumlah, {count} bulan lepas",
+      "soFar": "{month} setakat ini",
+      "runningNote": "{month} belum tamat, jadi barnya lebih cerah.",
+      "byServiceIn": "Mengikut Servis, {month}"
     },
     "noShows": {
       "title": "Tidak hadir minggu ini",
       "empty": "Tiada yang tidak hadir minggu ini.",
       "count": "Tidak hadir",
       "kept": "Deposit disimpan",
-      "refunded": "Deposit dipulangkan"
+      "refunded": "Deposit dipulangkan",
+      "none": "Tiada yang tidak hadir."
     },
     "bays": {
       "title": "Bay dan Kerja",
       "empty": "Belum ada penggunaan Bay bulan ini.",
-      "bayUse": "Penggunaan Bay",
+      "bayUse": "Penggunaan Bay bulan ini",
       "collected": "Kerja diambil",
       "open": "Kerja masih terbuka",
       "noneOpen": "Tiada Kerja terbuka."
@@ -1163,7 +1169,8 @@
       "points": "Mata",
       "inRm": "Dalam RM",
       "flows": "Diperoleh di satu Syarikat, dibelanjakan di syarikat lain",
-      "pointsCount": "{count, plural, other {# Mata}}"
+      "pointsCount": "{count, plural, other {# Mata}}",
+      "now": "Sekarang"
     },
     "customers": {
       "title": "Pelanggan",
@@ -1186,8 +1193,9 @@
       "spent": "Dibelanjakan",
       "expired": "Luput",
       "clawedBack": "Ditarik balik",
-      "outstanding": "Mata belum ditebus",
-      "outstandingRm": "Masih terhutang dalam RM"
+      "outstanding": "Mata yang masih terhutang sekarang",
+      "outstandingRm": "Masih terhutang sekarang, dalam RM",
+      "inMonth": "Pada {month}"
     },
     "showroom": {
       "title": "Bilik pameran",
@@ -1195,12 +1203,13 @@
       "draft": "Draf",
       "available": "Tersedia",
       "reserved": "Ditempah",
-      "sold": "Terjual",
+      "sold": "Terjual, sepanjang masa",
       "stockValue": "Nilai stok",
       "openEnquiries": "Pertanyaan terbuka",
       "sales": "Jualan kereta",
       "noSales": "Tiada kereta terjual dalam 13 bulan ini.",
-      "carsSold": "{count, plural, other {# kereta}}"
+      "carsSold": "{count, plural, other {# kereta}}",
+      "salesIn": "Jualan kereta, {from} – {to}"
     }
   },
   "memberJob": {
@@ -2854,8 +2863,6 @@
       "unknown-branch": "Salah satu Cawangan ini sudah tiada. Muat semula halaman dan cuba lagi."
     },
     "terms": {
-      "title": "Terma Tempahan",
-      "lead": "Apa yang Pelanggan terima semasa menempah. Versi baharu berkuat kuasa sebaik sahaja diterbitkan. Tempahan yang sudah dibuat kekal dengan versi yang diterima.",
       "versions": "Versi Terma Tempahan",
       "version": "Versi {n}",
       "inForce": "Berkuat kuasa",
@@ -2901,7 +2908,6 @@
     },
     "club": {
       "title": "Nombor WG Club",
-      "lead": "Cara Mata diperoleh, disimpan dan dibelanjakan, serta Deposit yang dibayar Pelanggan. Mata, Baucar dan Tempahan yang sudah dibuat kekal dengan nombor semasa ia dibuat.",
       "sections": {
         "earn": "Memperoleh Mata",
         "tiers": "Tahap",
@@ -2946,7 +2952,13 @@
       }
     },
     "back": "Semua tetapan",
-    "more": "Tetapan lain",
+    "areasNav": "Semua tetapan",
+    "groups": {
+      "bookings": "Perkhidmatan dan Tempahan",
+      "branches": "Cawangan",
+      "club": "WG Club",
+      "showroom": "Bilik pameran"
+    },
     "save": "Simpan perubahan",
     "saved": "Perubahan disimpan",
     "savedBody": "Ia berkuat kuasa mulai sekarang. Tempahan yang sudah dibuat kekal seperti semasa ia dibuat.",
@@ -2987,11 +2999,20 @@
       "showroomContact": {
         "title": "Hubungi bilik pameran",
         "lead": "Nombor jualan, alamat dan pautan peta yang pembeli lihat pada setiap kereta untuk dijual. Kereta untuk dijual menunjukkannya sebaik sahaja ada nombor dan alamat."
+      },
+      "bookingTerms": {
+        "title": "Terma Tempahan",
+        "lead": "Apa yang Pelanggan terima semasa menempah. Versi baharu berkuat kuasa sebaik sahaja diterbitkan. Tempahan yang sudah dibuat kekal dengan versi yang diterima."
+      },
+      "clubNumbers": {
+        "title": "Nombor WG Club",
+        "lead": "Cara Mata diperoleh, disimpan dan dibelanjakan, serta Deposit yang dibayar Pelanggan. Mata, Baucar dan Tempahan yang sudah dibuat kekal dengan nombor semasa ia dibuat."
       }
     },
     "rates": {
       "service": "Perkhidmatan",
-      "size": "Kelas Saiz {size}",
+      "sizeIn": "Kelas Saiz {size} ({unit})",
+      "sizeShort": "{size} · {unit}",
       "notOffered": "Tiada harga",
       "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz."
     },
@@ -2999,6 +3020,7 @@
       "table": "Harga",
       "cell": "{service}, Kelas Saiz {size} (RM)",
       "save": "Simpan harga",
+      "unit": "RM",
       "problems": {
         "unknown-rate": "Salah satu Perkhidmatan ini tidak lagi berharga mengikut Kelas Saiz. Muat semula halaman dan cuba lagi."
       }
@@ -3006,6 +3028,7 @@
     "durations": {
       "table": "Tempoh",
       "cell": "{service}, Kelas Saiz {size} (minit)",
+      "unit": "minit",
       "problems": {
         "unknown-rate": "Salah satu Perkhidmatan ini tidak lagi berharga mengikut Kelas Saiz. Muat semula halaman dan cuba lagi."
       }
@@ -3076,6 +3099,10 @@
       "valueRm": "Potongan (RM)",
       "service": "Perkhidmatan yang diliputi",
       "active": "Aktif",
+      "inactive": "Tidak aktif",
+      "newReward": "Ganjaran baharu",
+      "missingIn": "Belum ada dalam {language}",
+      "refused": "Semak Ganjaran ini",
       "add": "Tambah Ganjaran",
       "empty": "Belum ada Ganjaran",
       "emptyBody": "Tambah yang pertama, kemudian simpan.",
@@ -3111,9 +3138,13 @@
         "past-date": "Hari itu sudah berlalu. Hari yang sudah berlalu tidak boleh ditambah atau diubah. Tiada apa yang berubah.",
         "not-found": "Cawangan itu sudah tiada. Muat semula halaman dan cuba lagi."
       },
-      "removeShort": "Buang"
+      "removeShort": "Buang",
+      "noneAhead": "Tiada hari tutup akan datang.",
+      "pastDays": "Hari yang sudah berlalu ({count})",
+      "pastOf": "{title}, hari yang sudah berlalu"
     },
-    "optional": "{label} (pilihan)"
+    "optional": "{label} (pilihan)",
+    "pointsEcho": "{n} Mata"
   },
   "reports": {
     "title": "Laporan",
@@ -3194,6 +3225,15 @@
       "spent": "Dibelanjakan",
       "expired": "Luput",
       "clawedBack": "Ditarik balik"
+    },
+    "presets": {
+      "label": "Julat pantas",
+      "today": "Hari ini",
+      "yesterday": "Semalam",
+      "thisWeek": "Minggu ini",
+      "thisMonth": "Bulan ini",
+      "lastMonth": "Bulan lepas",
+      "last30": "30 hari lepas"
     }
   },
   "takings": {
@@ -3234,7 +3274,12 @@
       "replacesElsewhere": "Menggantikan bayaran yang dibatalkan dari hari lain",
       "refunds": "Bayaran balik untuk bayaran {method} sebanyak {amount} pada {time}",
       "refundsElsewhere": "Bayaran balik untuk bayaran dari hari lain"
-    }
+    },
+    "day": "Hari",
+    "today": "Hari ini",
+    "yesterday": "Semalam",
+    "netYesterday": "Bersih semalam",
+    "emptyDay": "Tiada bayaran diterima pada hari itu."
   },
   "deposit": {
     "amountTitle": "Berapa",

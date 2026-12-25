@@ -3,7 +3,18 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextField } from "@heroui/react";
+import {
+  Button,
+  Checkbox,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchPicker } from "@/components/admin/branch-picker";
 import { linkStyle } from "@/components/links";
@@ -11,20 +22,26 @@ import { ScreenProblem } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { problemFields } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
+import { formatCount, formatRm, toSen } from "@/lib/format";
 import type { Named } from "@/lib/club";
 import type { Locale } from "@/lib/prefs";
 
+// in the order the Settings page lists them, under their group's heading
 export const AREAS = [
-  { key: "prices", href: "/settings/prices" },
-  { key: "durations", href: "/settings/durations" },
-  { key: "branchHours", href: "/settings/branch-hours" },
-  { key: "closedDates", href: "/settings/closed-dates" },
-  { key: "bays", href: "/settings/bays" },
-  { key: "branchServices", href: "/settings/branch-services" },
-  { key: "careReminder", href: "/settings/care-reminder" },
-  { key: "rewards", href: "/settings/rewards" },
-  { key: "showroomContact", href: "/settings/showroom-contact" },
+  { key: "prices", href: "/settings/prices", group: "bookings" },
+  { key: "durations", href: "/settings/durations", group: "bookings" },
+  { key: "bookingTerms", href: "/settings/booking-terms", group: "bookings" },
+  { key: "branchHours", href: "/settings/branch-hours", group: "branches" },
+  { key: "closedDates", href: "/settings/closed-dates", group: "branches" },
+  { key: "bays", href: "/settings/bays", group: "branches" },
+  { key: "branchServices", href: "/settings/branch-services", group: "branches" },
+  { key: "clubNumbers", href: "/settings/club-numbers", group: "club" },
+  { key: "rewards", href: "/settings/rewards", group: "club" },
+  { key: "careReminder", href: "/settings/care-reminder", group: "club" },
+  { key: "showroomContact", href: "/settings/showroom-contact", group: "showroom" },
 ] as const;
+
+export const AREA_GROUPS = ["bookings", "branches", "club", "showroom"] as const;
 
 export type AreaKey = (typeof AREAS)[number]["key"];
 
@@ -46,6 +63,23 @@ export const updateAt = <T,>(all: T[], i: number, next: Partial<T>) =>
 export function useNamed() {
   const locale = useLocale();
   return (item: { name: Named }) => localName(item.name, locale);
+}
+
+// a typed number read back with its separators, under its field: "1,000 Points", "RM 1,200.00"
+export function useEcho() {
+  const t = useTranslations("settings");
+  const locale = useLocale();
+  return {
+    points: (text: string) => {
+      if (!/^\d{1,9}$/.test(text.trim())) return null;
+      const n = Number(text);
+      return t("pointsEcho", { count: n, n: formatCount(n, locale) });
+    },
+    rm: (text: string) => {
+      const sen = toSen(text);
+      return sen === null ? null : formatRm(sen, locale);
+    },
+  };
 }
 
 type PickableBranch = { id: string; name: Named };
@@ -139,6 +173,8 @@ export function CellField({
   step,
   showLabel = false,
   disabled = false,
+  rows,
+  hint,
   className = "min-w-24",
 }: {
   label: string;
@@ -149,16 +185,24 @@ export function CellField({
   type?: "text" | "number" | "time" | "date";
   step?: number;
   showLabel?: boolean;
+  // more than one line of text
+  rows?: number;
+  hint?: string | null | undefined;
   className?: string;
 }) {
   const t = useTranslations("settings");
   return (
     <TextField value={value} onChange={onChange} isInvalid={invalid} isDisabled={disabled} className={className}>
       <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
-      <Input
-        type={type}
-        {...(type === "number" ? { inputMode: step && step < 1 ? "decimal" : "numeric", min: 0, step } : {})}
-      />
+      {rows ? (
+        <TextArea rows={rows} />
+      ) : (
+        <Input
+          type={type}
+          {...(type === "number" ? { inputMode: step && step < 1 ? "decimal" : "numeric", min: 0, step } : {})}
+        />
+      )}
+      {hint && <Description className="tabular-nums">{hint}</Description>}
       <FieldError>{t("checkThis")}</FieldError>
     </TextField>
   );

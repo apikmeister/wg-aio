@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Disclosure, Table, ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
+import { useState } from "react";
+import { Disclosure, Table, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ToggleButton as AriaToggleButton } from "react-aria-components";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
+import { mytDay } from "@/lib/board";
+import { formatMonth, formatRm, formatRmOrDash, formatRmShort } from "@/lib/format";
 import { isLocale } from "@/lib/prefs";
 import { Block, MutedText, NUM_CELL } from "./parts";
 import type { Branch, Dashboard, ViewProps } from "./types";
@@ -19,15 +20,32 @@ const seriesOf = (all: Branch[], id: string) => String(all.findIndex((b) => b.id
 const branchIn = (m: Month, branchId: string) => m.branches.find((b) => b.branchId === branchId);
 const senOf = (m: Month, branchId: string) => branchIn(m, branchId)?.sen ?? 0;
 
+// axis steps of 1, 2 or 5 times a power of ten, three to five of them
+function axisOf(tallest: number) {
+  const rough = Math.max(1, tallest) / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((k) => k * power).find((s) => s >= rough)!;
+  const max = step * Math.max(1, Math.ceil(tallest / step));
+  return { max, ticks: Array.from({ length: Math.round(max / step) }, (_, i) => (i + 1) * step) };
+}
+
 export function Revenue({ view }: ViewProps) {
   const t = useTranslations("dashboard.revenue");
+  const tWhole = useTranslations("dashboard");
   const locale = useLocale();
   const { data, branches: shown } = view;
-  const months = data.revenue.months;
+  const { months, totals } = data.revenue;
   const [chartOrTable, setChartOrTable] = useState<"chart" | "table">("chart");
   const [picked, setPicked] = useState<string | null>(null);
-  const pickedMonth = (months.find((m) => m.month === picked) ?? months.at(-1))?.month;
+  const pickedMonth = months.find((m) => m.month === picked) ?? months.at(-1);
   const hasAny = months.some((m) => m.branches.length > 0);
+  const running = mytDay(data.asOf).slice(0, 7);
+  // the picker shows every Branch or just one, so each figure is one the server sent
+  const one = view.isAllBranches ? undefined : shown[0];
+  const monthSen = (m: Month) => (one ? senOf(m, one.id) : m.sen);
+  const periodSen = one ? (totals.branches.find((b) => b.branchId === one.id)?.sen ?? 0) : totals.sen;
+  const monthName = (m: Month) =>
+    m.month === running ? t("soFar", { month: formatMonth(m.month, locale) }) : formatMonth(m.month, locale);
   const range =
     months.length > 0 ? `${formatMonth(months[0]!.month, locale)} – ${formatMonth(months.at(-1)!.month, locale)}` : "";
 
@@ -37,8 +55,13 @@ export function Revenue({ view }: ViewProps) {
         <MutedText>{t("empty")}</MutedText>
       ) : (
         <div className="flex min-w-0 flex-col gap-5 rounded-[var(--radius)] bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Legend all={data.branches} shown={shown} />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <dl className="flex flex-col">
+              <dt className="text-xs text-muted">{t("periodTotal", { count: months.length })}</dt>
+              <dd className="wg-display text-xl font-semibold whitespace-nowrap tabular-nums sm:text-2xl">
+                {formatRm(periodSen, locale)}
+              </dd>
+            </dl>
             <ToggleButtonGroup
               aria-label={t("view")}
               size="sm"
@@ -56,27 +79,64 @@ export function Revenue({ view }: ViewProps) {
           </div>
 
           {chartOrTable === "chart" ? (
-            <Bars
-              months={months}
-              all={data.branches}
-              shown={shown}
-              picked={pickedMonth}
-              onPick={setPicked}
-              label={t("byMonth")}
-              pickHint={t("pickHint")}
-            />
+            <>
+              {shown.length > 1 && <Legend all={data.branches} shown={shown} />}
+              <Bars
+                months={months}
+                all={data.branches}
+                shown={shown}
+                running={running}
+                picked={pickedMonth?.month}
+                onPick={setPicked}
+                label={t("byMonth")}
+              />
+              {pickedMonth && (
+                <div
+                  aria-live="polite"
+                  className="flex flex-col gap-2 rounded-[var(--radius)] bg-surface-secondary p-3"
+                >
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="text-sm font-semibold">{monthName(pickedMonth)}</span>
+                    <span className="wg-display text-lg font-semibold whitespace-nowrap tabular-nums">
+                      {formatRm(monthSen(pickedMonth), locale)}
+                    </span>
+                  </p>
+                  {shown.length > 1 && (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {shown.map((b) => (
+                        <li
+                          key={b.id}
+                          data-series={seriesOf(data.branches, b.id)}
+                          className="flex justify-between gap-3"
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span aria-hidden className="wg-swatch size-2.5 shrink-0 rounded-sm" />
+                            <span className="truncate">{b.name}</span>
+                          </span>
+                          <span className="tabular-nums">{formatRmOrDash(senOf(pickedMonth, b.id), locale)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="text-xs text-muted">{t("pickHint")}</p>
+                </div>
+              )}
+            </>
           ) : (
             <Table variant="secondary">
               <Table.ScrollContainer>
                 <Table.Content
                   aria-label={t("byMonth")}
-                  className={`sm:min-w-[24rem] ${shown.length > 2 ? "wg-figures" : ""}`}
+                  className={`sm:min-w-[24rem] ${shown.length > 1 ? "wg-figures wg-lead" : ""}`}
                 >
                   <Table.Header>
                     <Table.Column isRowHeader>{t("month")}</Table.Column>
-                    {shown.map((b) => (
-                      <Table.Column key={b.id} className="text-end">
-                        {b.name}
+                    {[
+                      ...(one ? [] : [{ id: "all", name: tWhole("allBranches") }]),
+                      ...shown.map((b) => ({ id: b.id, name: b.name })),
+                    ].map((c) => (
+                      <Table.Column key={c.id} className="text-end">
+                        {c.name}
                       </Table.Column>
                     ))}
                   </Table.Header>
@@ -84,7 +144,16 @@ export function Revenue({ view }: ViewProps) {
                     {months.map((m) => (
                       <Table.Row key={m.month} id={m.month}>
                         {[
-                          <Table.Cell key="month">{formatMonth(m.month, locale)}</Table.Cell>,
+                          <Table.Cell key="month" className="whitespace-nowrap">
+                            {monthName(m)}
+                          </Table.Cell>,
+                          ...(one
+                            ? []
+                            : [
+                                <Table.Cell key="all" data-label={tWhole("allBranches")} className={NUM_CELL}>
+                                  {formatRmOrDash(m.sen, locale)}
+                                </Table.Cell>,
+                              ]),
                           ...shown.map((b) => (
                             <Table.Cell key={b.id} data-label={b.name} className={NUM_CELL}>
                               {formatRmOrDash(senOf(m, b.id), locale)}
@@ -99,7 +168,7 @@ export function Revenue({ view }: ViewProps) {
             </Table>
           )}
 
-          <ByService months={months} shown={shown} picked={pickedMonth} />
+          {pickedMonth && <ByService month={pickedMonth} name={monthName(pickedMonth)} shown={shown} />}
         </div>
       )}
     </Block>
@@ -123,75 +192,96 @@ type BarsProps = {
   months: Month[];
   all: Branch[];
   shown: Branch[];
+  running: string;
   picked: string | undefined;
   onPick: (month: string) => void;
   label: string;
-  pickHint: string;
 };
 
-function Bars({ months, all, shown, picked, onPick, label, pickHint }: BarsProps) {
+function Bars({ months, all, shown, running, picked, onPick, label }: BarsProps) {
+  const t = useTranslations("dashboard.revenue");
   const locale = useLocale();
   const segments = (m: Month) => shown.map((b) => ({ branch: b, sen: senOf(m, b.id) }));
-  // scale only: the tallest stack fills the plot
-  const tallest = Math.max(1, ...months.map((m) => segments(m).reduce((s, x) => s + Math.max(0, x.sen), 0)));
+  // scale only: how tall to draw, never a figure that's shown
+  const axis = axisOf(Math.max(...months.map((m) => segments(m).reduce((s, x) => s + Math.max(0, x.sen), 0))));
+  const height = (sen: number) => `${(Math.max(0, sen) / axis.max) * 100}%`;
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted">{pickHint}</p>
-      <div
-        role="group"
-        aria-label={label}
-        className="flex h-48 items-end gap-1 border-b border-separator bg-[linear-gradient(to_top,var(--separator)_1px,transparent_1px)] bg-[length:100%_25%] sm:gap-2"
-      >
-        {months.map((m) => {
-          const parts = segments(m);
-          const name = formatMonth(m.month, locale);
-          const detail = parts.map((p) => `${p.branch.name} ${formatRm(p.sen, locale)}`).join(", ");
-          const isPicked = m.month === picked;
-          return (
-            <Tooltip key={m.month} delay={150} closeDelay={0}>
-              <AriaToggleButton
-                aria-label={`${name}: ${detail}`}
-                isSelected={isPicked}
-                onChange={() => onPick(m.month)}
-                className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] rounded-t-[4px] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus ${isPicked ? "bg-default/70" : "hover:bg-default/40"}`}
-              >
-                {parts.map((p) => (
-                  <span
-                    key={p.branch.id}
-                    data-series={seriesOf(all, p.branch.id)}
-                    className="wg-bar block w-full first:rounded-t-[4px]"
-                    style={{ height: `${(Math.max(0, p.sen) / tallest) * 100}%` }}
-                  />
-                ))}
-              </AriaToggleButton>
-              <Tooltip.Content className="flex flex-col gap-0.5 text-xs">
-                <span className="font-semibold">{name}</span>
-                {parts.map((p) => (
-                  <span key={p.branch.id} className="tabular-nums">
-                    {p.branch.name}: {formatRm(p.sen, locale)}
-                  </span>
-                ))}
-              </Tooltip.Content>
-            </Tooltip>
-          );
-        })}
-      </div>
-      <div aria-hidden className="flex gap-1 text-[11px] text-muted sm:gap-2">
-        {months.map((m, i) => (
-          <span
-            key={m.month}
-            className={`min-w-0 flex-1 text-center max-sm:flex max-sm:justify-center max-sm:whitespace-nowrap sm:truncate ${i % 3 === 0 || i === months.length - 1 ? "" : "max-sm:invisible"}`}
+      <div className="flex gap-2">
+        <div aria-hidden className="relative h-48 w-11 shrink-0 text-[11px] text-muted tabular-nums">
+          {axis.ticks.map((tick) => (
+            <span
+              key={tick}
+              className="absolute right-0 translate-y-1/2 whitespace-nowrap"
+              style={{ bottom: height(tick) }}
+            >
+              {formatRmShort(tick, locale)}
+            </span>
+          ))}
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-48">
+            {axis.ticks.map((tick) => (
+              <span
+                key={tick}
+                className="absolute inset-x-0 border-t border-separator"
+                style={{ bottom: height(tick) }}
+              />
+            ))}
+          </div>
+          <div
+            role="group"
+            aria-label={label}
+            className="relative flex h-48 items-end gap-1 border-b border-separator sm:gap-2"
           >
-            {formatMonth(m.month, locale)}
-          </span>
-        ))}
+            {months.map((m) => {
+              const parts = segments(m);
+              const name = formatMonth(m.month, locale);
+              const detail = parts.map((p) => `${p.branch.name} ${formatRm(p.sen, locale)}`).join(", ");
+              const isPicked = m.month === picked;
+              const isRunning = m.month === running;
+              return (
+                <AriaToggleButton
+                  key={m.month}
+                  aria-label={`${isRunning ? t("soFar", { month: name }) : name}: ${detail}`}
+                  isSelected={isPicked}
+                  onChange={() => onPick(m.month)}
+                  className={`flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end gap-[2px] rounded-t-[4px] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus ${isPicked ? "bg-default/70" : "hover:bg-default/40"}`}
+                >
+                  {parts.map((p) => (
+                    <span
+                      key={p.branch.id}
+                      data-series={seriesOf(all, p.branch.id)}
+                      className={`wg-bar block w-full first:rounded-t-[4px] ${isRunning ? "opacity-45" : ""}`}
+                      style={{ height: height(p.sen) }}
+                    />
+                  ))}
+                </AriaToggleButton>
+              );
+            })}
+          </div>
+          <div aria-hidden className="mt-2 flex gap-1 text-[11px] text-muted sm:gap-2">
+            {months.map((m, i) => (
+              <span
+                key={m.month}
+                className={`min-w-0 flex-1 text-center max-sm:flex max-sm:justify-center max-sm:whitespace-nowrap sm:truncate ${i % 3 === 0 || i === months.length - 1 ? "" : "max-sm:invisible"} ${i === 0 ? "max-sm:justify-start" : ""} ${i === months.length - 1 ? "max-sm:justify-end" : ""}`}
+              >
+                {formatMonth(m.month, locale)}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
+      {months.at(-1)?.month === running && (
+        <p className="text-xs text-muted">{t("runningNote", { month: formatMonth(running, locale) })}</p>
+      )}
     </div>
   );
 }
 
-function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]; picked: string | undefined }) {
+// the picked month's Services, biggest first
+function ByService({ month, name, shown }: { month: Month; name: string; shown: Branch[] }) {
   const t = useTranslations("dashboard.revenue");
   const locale = useLocale();
   const catalogue = useQuery({
@@ -204,85 +294,38 @@ function ByService({ months, shown, picked }: { months: Month[]; shown: Branch[]
     if (!found) return code;
     return (isLocale(locale) ? found.name[locale] : undefined) ?? found.name.en;
   };
-  // a row for every Service a Branch took money for in any of the months
-  const rows = shown.flatMap((branch) =>
-    [...new Set(months.flatMap((m) => branchIn(m, branch.id)?.services.map((s) => s.code) ?? []))].map((code) => ({
-      branch,
-      code,
-    })),
-  );
-  const senFor = (m: Month, branchId: string, code: string) =>
-    branchIn(m, branchId)?.services.find((s) => s.code === code)?.sen ?? 0;
-  const pickedAt = months.findIndex((m) => m.month === picked);
-  const box = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-
-  // keep the picked month's column in sight
-  useEffect(() => {
-    const cell = box.current?.querySelectorAll<HTMLElement>("thead th")[pickedAt + 2];
-    let scroller = cell?.parentElement;
-    while (scroller && scroller !== box.current && scroller.scrollWidth <= scroller.clientWidth) {
-      scroller = scroller.parentElement;
-    }
-    if (!cell || !scroller || scroller === box.current) return;
-    const left = cell.offsetLeft;
-    const right = left + cell.offsetWidth;
-    if (right > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = right - scroller.clientWidth;
-    else if (left < scroller.scrollLeft) scroller.scrollLeft = left;
-  }, [pickedAt, rows.length, open]);
-
-  const pickedCell = (i: number) => (i === pickedAt ? "bg-default/60" : "");
+  const rows = shown
+    .flatMap((branch) => (branchIn(month, branch.id)?.services ?? []).map((s) => ({ branch, ...s })))
+    .sort((a, b) => b.sen - a.sen);
 
   return (
-    <Disclosure isExpanded={open} onExpandedChange={setOpen} className="min-w-0">
+    <Disclosure className="min-w-0">
       <Disclosure.Heading>
         <Disclosure.Trigger className="flex items-center gap-2 text-sm font-semibold">
-          {t(open ? "hideByService" : "showByService")}
+          {t("byServiceIn", { month: name })}
           <Disclosure.Indicator />
         </Disclosure.Trigger>
       </Disclosure.Heading>
       <Disclosure.Content>
-        <Disclosure.Body>
-          <div ref={box} className="flex min-w-0 flex-col gap-2 pt-3">
-            {rows.length === 0 ? (
-              <MutedText>{t("noServices")}</MutedText>
-            ) : (
-              <Table variant="secondary">
-                <Table.ScrollContainer>
-                  <Table.Content aria-label={t("byService")} className="sm:min-w-[24rem]">
-                    <Table.Header>
-                      <Table.Column isRowHeader>{t("branch")}</Table.Column>
-                      <Table.Column isRowHeader>{t("service")}</Table.Column>
-                      {months.map((m, i) => (
-                        <Table.Column key={m.month} className={`text-end whitespace-nowrap ${pickedCell(i)}`}>
-                          {formatMonth(m.month, locale)}
-                        </Table.Column>
-                      ))}
-                    </Table.Header>
-                    <Table.Body>
-                      {rows.map(({ branch, code }) => (
-                        <Table.Row key={`${branch.id}-${code}`} id={`${branch.id}-${code}`}>
-                          {[
-                            <Table.Cell key="branch" className="whitespace-nowrap">
-                              {branch.name}
-                            </Table.Cell>,
-                            <Table.Cell key="service" className="whitespace-nowrap">
-                              {serviceName(code)}
-                            </Table.Cell>,
-                            ...months.map((m, i) => (
-                              <Table.Cell key={m.month} className={`${NUM_CELL} ${pickedCell(i)}`}>
-                                {formatRmOrDash(senFor(m, branch.id, code), locale)}
-                              </Table.Cell>
-                            )),
-                          ]}
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Content>
-                </Table.ScrollContainer>
-              </Table>
-            )}
-          </div>
+        <Disclosure.Body className="pt-3">
+          {rows.length === 0 ? (
+            <MutedText>{t("noServices")}</MutedText>
+          ) : (
+            <ol
+              aria-label={t("byServiceIn", { month: name })}
+              className="flex flex-col divide-y divide-separator text-sm"
+            >
+              {rows.map((r) => (
+                <li key={`${r.branch.id}-${r.code}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <span className="flex min-w-0 flex-col">
+                    <span>{serviceName(r.code)}</span>
+                    {shown.length > 1 && <span className="text-xs text-muted">{r.branch.name}</span>}
+                  </span>
+                  <span className="shrink-0 tabular-nums">{formatRm(r.sen, locale)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </Disclosure.Body>
       </Disclosure.Content>
     </Disclosure>
