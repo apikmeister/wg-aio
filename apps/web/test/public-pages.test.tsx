@@ -78,11 +78,11 @@ describe("the smaller public pages' header", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["Prices", "/#prices"],
-      ["Cars (Wheelersgate)", "/#showroom"],
+      ["Cars for sale", "/#showroom"],
       ["Branches", "/#branches"],
     ]);
     expect(within(header()).getByRole("button", { name: /Language/ })).toBeTruthy();
-    expect(within(header()).getByRole("button", { name: "Switch to dark mode" })).toBeTruthy();
+    expect(within(header()).getByRole("button", { name: /^Theme: / })).toBeTruthy();
 
     fireEvent.click(within(header()).getByRole("button", { name: "Book" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
@@ -216,44 +216,6 @@ describe("the smaller public pages' loading screen", () => {
     const { container } = renderInApp(<Loading />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(container.querySelector(".wg-dark")).toBeNull();
-  });
-});
-
-async function renderCredits(locale: Locale = "en") {
-  request.locale = locale;
-  const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
-  return renderInApp(<CreditsPage />, locale);
-}
-
-const credits = () =>
-  within(screen.getByRole("list", { name: "Credits" }))
-    .getAllByRole("listitem")
-    .map((item) => item.textContent);
-
-describe("the Photo credits page", () => {
-  it("credits the borrowed photos, and reads nothing from the backend", async () => {
-    await renderCredits();
-    expect(screen.getByRole("heading", { level: 1, name: "Photo credits" })).toBeTruthy();
-    expect(credits()).toEqual(["Photos borrowed from WG Detailing's Instagram and website for this concept demo."]);
-    expect(screen.queryByRole("img")).toBeNull();
-    expect(backend.calls).toHaveLength(0);
-  });
-
-  it.each([
-    ["ms", "Kredit foto", "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini."],
-    ["zh-CN", "图片来源", "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。"],
-  ] as const)("reads in %s", async (locale, title, photos) => {
-    await renderCredits(locale);
-    expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
-    expect(screen.getByText(photos)).toBeTruthy();
-  });
-
-  it("carries the Demo banner and the credit line", async () => {
-    const { default: CreditsPage } = await import("@/app/root/(site)/(pages)/credits/page");
-    const text = await servedPage(async () => <CreditsPage />);
-    expect(text).toContain("Photos borrowed from WG Detailing's Instagram");
-    expect(text).toContain("Demo. Every name, phone number and booking here is made up.");
-    expect(text).toContain("Concept prototype by Fiqvis, not an official Wheelersgate system");
   });
 });
 
@@ -468,7 +430,7 @@ describe("the Listing page", () => {
     const form = screen.getByRole("form", { name: "Ask about this car" });
     fillIn(form);
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
-    expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 0000.")).toBeTruthy();
+    expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 1001.")).toBeTruthy();
   });
 
   it("has no Enquiry form for a sold car", async () => {
@@ -584,7 +546,7 @@ describe("an address the public site doesn't have", () => {
         .map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["Prices", "/#prices"],
-      ["Cars (Wheelersgate)", "/#showroom"],
+      ["Cars for sale", "/#showroom"],
       ["Branches", "/#branches"],
     ]);
     const cheras = within(main).getByRole("link", { name: "WhatsApp Cheras" });

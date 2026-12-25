@@ -78,10 +78,11 @@ test.describe("on a phone", () => {
 test.describe("in dark mode", () => {
   test.use({ colorScheme: "dark" });
 
-  // the Login's saved theme wins over the browser's, so the Owner switches
+  // picked from the sidebar, so it no longer depends on the phone
   test("the dashboard turns dark and stays dark", async ({ page }) => {
     await signInAsOwner(page);
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.getByRole("button", { name: /^Theme: / }).click();
+    await page.getByRole("menuitemradio", { name: "Dark" }).click();
     await page.reload();
     await expect(page.getByRole("region", { name: "Today" })).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);

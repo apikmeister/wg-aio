@@ -89,7 +89,7 @@ export const CUSTOMER_PERSONAS: CustomerPersona[] = [
     name: "Tan Mei Ling",
     phone: "+601100001002",
     language: "zh-CN",
-    story: "No record yet. Buys the C200 from the showroom in beat 8.",
+    story: "Buys the C200 from Marcus in the showroom, and joins WG Club through the sale.",
   },
   {
     key: "nurul",

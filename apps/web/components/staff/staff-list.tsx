@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonVariants } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/states";
+import { formatPhone } from "@/lib/phone";
 import { StaffLoadState } from "./problems";
 import { useBranches, useStaff } from "./queries";
 import { RoleLine, StatusChip } from "./widgets";
@@ -55,7 +56,7 @@ export function StaffList() {
               </div>
               <div className="flex min-w-0 flex-col gap-0.5 text-sm text-muted sm:items-end">
                 {m.email && <span className="break-all">{m.email}</span>}
-                {m.phone && <span>{m.phone}</span>}
+                {m.phone && <span className="tabular-nums">{formatPhone(m.phone)}</span>}
               </div>
               {m.status === "invited" && <StatusChip status={m.status} />}
             </li>

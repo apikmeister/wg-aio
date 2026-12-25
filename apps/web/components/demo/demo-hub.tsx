@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import type { ReactNode } from "react";
-import { Button, Chip, Disclosure, Skeleton } from "@heroui/react";
+import { Button, Disclosure, Skeleton } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -27,6 +27,12 @@ const STORY = [
 ] as const;
 
 const seedKey = (p: Persona) => (p.kind === "staff" ? p.identifier.split("@")[0] : p.phone);
+
+// the staff sign-in page lists the story's staff first, in story order
+export function storyStaffFirst(staff: Persona[]) {
+  const story = STORY.flatMap((s) => (s.site === "admin" ? staff.filter((p) => seedKey(p) === s.key) : []));
+  return { story, rest: staff.filter((p) => !story.includes(p)) };
+}
 
 type Group = { id: string; site: PersonaSite; label: string; open: boolean; personas: Persona[] };
 
@@ -220,14 +226,7 @@ function StoryRow({
         {step}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold break-words">{persona.name}</span>
-          {!enabled && (
-            <Chip size="sm" variant="soft">
-              {t("notYet")}
-            </Chip>
-          )}
-        </p>
+        <p className="font-semibold break-words">{persona.name}</p>
         <p className="text-xs text-muted">{where}</p>
         <p className="mt-1 text-sm">{line}</p>
       </div>

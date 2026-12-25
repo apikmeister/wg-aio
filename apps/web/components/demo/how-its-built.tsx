@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { Disclosure } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { QueryState } from "@/components/problem-state";
@@ -80,35 +81,45 @@ export function HowItsBuilt() {
       </Section>
 
       <Section title={t("versions")} lead={t("versionsLead")}>
-        <div className="overflow-x-auto rounded-[var(--radius)] border border-border bg-surface">
-          <table aria-labelledby={tableId} className="w-full text-left text-sm">
-            <caption id={tableId} className="sr-only">
-              {t("versions")}
-            </caption>
-            <thead className="border-b border-separator text-xs text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  {t("package")}
-                </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  {t("version")}
-                </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  {t("area")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-separator">
-              {PINNED.map((p) => (
-                <tr key={p.name}>
-                  <td className="px-4 py-2 font-mono text-xs break-all">{p.name}</td>
-                  <td className="px-4 py-2 font-mono text-xs tabular-nums">{versionOf(p)}</td>
-                  <td className="px-4 py-2 text-xs text-muted">{t(`areas.${p.area}`)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Disclosure className="rounded-[var(--radius)] border border-border bg-surface">
+          <Disclosure.Heading level={3}>
+            <Disclosure.Trigger className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold">
+              {t("versionsShow", { count: PINNED.length })}
+              <Disclosure.Indicator />
+            </Disclosure.Trigger>
+          </Disclosure.Heading>
+          <Disclosure.Content>
+            <Disclosure.Body className="overflow-x-auto border-t border-separator p-0">
+              <table aria-labelledby={tableId} className="w-full text-left text-sm">
+                <caption id={tableId} className="sr-only">
+                  {t("versions")}
+                </caption>
+                <thead className="border-b border-separator text-xs text-muted">
+                  <tr>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      {t("package")}
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      {t("version")}
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-semibold">
+                      {t("area")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-separator">
+                  {PINNED.map((p) => (
+                    <tr key={p.name}>
+                      <td className="px-4 py-2 font-mono text-xs break-all">{p.name}</td>
+                      <td className="px-4 py-2 font-mono text-xs tabular-nums">{versionOf(p)}</td>
+                      <td className="px-4 py-2 text-xs text-muted">{t(`areas.${p.area}`)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Disclosure.Body>
+          </Disclosure.Content>
+        </Disclosure>
       </Section>
     </div>
   );

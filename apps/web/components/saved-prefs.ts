@@ -8,7 +8,7 @@ import type { LoginMe } from "@/components/profile/queries";
 import { useTheme } from "@/components/theme";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { LANG_COOKIE, writePrefCookie } from "@/lib/prefs";
-import type { Locale, Theme } from "@/lib/prefs";
+import type { Locale, ThemeChoice } from "@/lib/prefs";
 import type { SignedInSite } from "@/lib/site";
 
 // a Login's saved language and theme: cookies for the next first paint, the theme now, and a refresh when the words change
@@ -16,7 +16,7 @@ export function useApplySavedPrefs() {
   const router = useRouter();
   const locale = useLocale();
   const { setTheme } = useTheme();
-  return (saved: { uiLanguage: Locale; theme: Theme }, goTo?: string) => {
+  return (saved: { uiLanguage: Locale; theme: ThemeChoice }, goTo?: string) => {
     writePrefCookie(LANG_COOKIE, saved.uiLanguage);
     setTheme(saved.theme);
     if (goTo) router.replace(goTo);
@@ -24,7 +24,7 @@ export function useApplySavedPrefs() {
   };
 }
 
-type PrefsBody = { uiLanguage: Locale } | { theme: Theme };
+type PrefsBody = { uiLanguage: Locale } | { theme: ThemeChoice };
 
 const savePrefs = (site: SignedInSite, body: PrefsBody) =>
   site === "club"

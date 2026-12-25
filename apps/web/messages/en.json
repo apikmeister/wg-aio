@@ -12,8 +12,9 @@
     "usePersona": "Use {name}",
     "personasTitle": "Demo personas",
     "staffLead": "Pick one to fill the form, then press Sign in.",
-    "customerLead": "Pick one to send a real code to the Dev Inbox and fill it in, then press Sign in.",
-    "notYet": "Not a Customer yet",
+    "customerLead": "Pick one instead of Send code. A real code goes to the Dev Inbox and fills itself in, then press Sign in.",
+    "notYet": "Available after Marcus records the sale.",
+    "showAllStaff": "Show all staff",
     "picked": "Picked",
     "codeFromInbox": "Code {code} read from the Dev Inbox.",
     "codeInInbox": "Read the code in the Dev Inbox.",
@@ -47,7 +48,7 @@
     "filterChannel": "Channel",
     "filterCustomer": "Customer",
     "filterPhone": "Customer phone",
-    "filterPhoneHint": "011-0000 1001, then Enter",
+    "filterPhoneHint": "e.g. 011-0000 1001, then Enter",
     "allChannels": "All channels",
     "allCustomers": "All Customers",
     "whatsapp": "WhatsApp",
@@ -84,10 +85,11 @@
     "companies": "Companies"
   },
   "theme": {
-    "toLight": "Switch to light mode",
-    "toDark": "Switch to dark mode",
-    "light": "Light mode",
-    "dark": "Dark mode"
+    "label": "Theme",
+    "menu": "Theme: {now}",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Match phone"
   },
   "language": {
     "label": "Language",
@@ -162,7 +164,7 @@
     "displayName": "Name",
     "email": "Email",
     "phone": "Mobile number",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "e.g. 011-0000 1001",
     "contactHint": "An email, a mobile number, or both.",
     "role": "Role",
     "branch": "Branch",
@@ -593,12 +595,12 @@
       "title": "Add a Vehicle",
       "lead": "The Branch finds your car by its plate at check-in.",
       "plate": "Plate",
-      "platePlaceholder": "WXY 8812",
+      "platePlaceholder": "e.g. ABC 1234",
       "plateHint": "As it's on the car. Spaces and capitals don't matter.",
       "make": "Make",
-      "makePlaceholder": "Honda",
+      "makePlaceholder": "e.g. Perodua",
       "model": "Model",
-      "modelPlaceholder": "Civic",
+      "modelPlaceholder": "e.g. Myvi",
       "colour": "Colour (optional)",
       "size": "Size Class",
       "sizeHint": "Every price depends on it. The Branch checks it at check-in.",
@@ -614,7 +616,7 @@
       "toGarage": "Go to Garage",
       "addAnother": "Add another",
       "fieldErrors": {
-        "plate": "Enter the plate as it's on the car, such as WXY 8812.",
+        "plate": "Enter the plate as it's on the car, such as ABC 1234.",
         "make": "Enter the make, up to 40 characters.",
         "model": "Enter the model, up to 60 characters.",
         "colour": "Keep the colour to 40 characters.",
@@ -765,7 +767,7 @@
     "withEmail": "Email",
     "country": "Country code",
     "phone": "Mobile number",
-    "phonePlaceholder": "11-0000 1001",
+    "phonePlaceholder": "e.g. 011-0000 1001",
     "sendCode": "Send code",
     "code": "6-digit code",
     "codeSent": "We sent a code to {phone}.",
@@ -778,6 +780,11 @@
     "identifier": "Email or phone",
     "submit": "Sign in",
     "working": "Signing in…",
+    "identifierMissing": "Enter your email or phone.",
+    "passwordMissing": "Enter your password.",
+    "phoneMissing": "Enter your mobile number.",
+    "emailMissing": "Enter your email.",
+    "codeMissing": "Enter all 6 digits of the code.",
     "waiting": {
       "title": "Waiting for you",
       "size": "Size: {size}",
@@ -1019,7 +1026,7 @@
     "branch": "Branch",
     "customer": "Customer",
     "phone": "Customer's mobile number",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "e.g. 011-0000 1001",
     "find": "Find",
     "finding": "Finding the Customer",
     "notFound": "No Customer has this number yet. Add their details to book for them.",
@@ -1106,7 +1113,9 @@
   "gate": {
     "title": "Private demo",
     "heading": "Private demo — enter access code",
+    "lead": "This demo is private. Ask whoever sent you the link for the code.",
     "code": "Access code",
+    "codeMissing": "Enter the access code.",
     "submit": "Enter",
     "wrong-code": "That code isn’t right.",
     "invalid-token": "This link is used or has expired. Enter the access code instead."
@@ -1327,7 +1336,7 @@
     "scanHint": "Hold the QR steady in front of the camera.",
     "search": "Or search",
     "phoneOrPlate": "Phone or plate",
-    "phoneOrPlateHint": "011-0000 1001 or WXY 8812",
+    "phoneOrPlateHint": "e.g. 011-0000 1001 or ABC 1234",
     "searchButton": "Search",
     "matches": "Bookings found",
     "arriving": "Arriving today",
@@ -1435,8 +1444,6 @@
     "waitingForCustomer": "Waiting for the Customer",
     "done": "Done",
     "asked": "Asked {date}",
-    "call": "Call {phone}",
-    "whatsapp": "WhatsApp {phone}",
     "noName": "No name yet",
     "photos": "Photos",
     "photoAlt": "Photo {n} of {count}",
@@ -1568,7 +1575,7 @@
     "formLabel": "Register a Walk-in",
     "customer": "Customer",
     "phone": "Mobile number",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "e.g. 011-0000 1001",
     "name": "Name (for a new Customer)",
     "nameHint": "A Customer already known by this number keeps their details.",
     "language": "Message language",
@@ -1619,13 +1626,14 @@
   },
   "signInHelp": {
     "inviteTitle": "Set your password",
-    "inviteLead": "Choose a password to finish joining the Admin Portal.",
+    "inviteLead": "Choose a password to finish joining WG Admin.",
     "resetTitle": "Choose a new password",
     "resetLead": "Setting a new password signs you out everywhere.",
     "forgotTitle": "Forgot your password?",
     "forgotLead": "Enter the email or phone you sign in with. If we know it, we'll send it a link to set a new password.",
     "forgotLink": "Forgot your password?",
     "newPassword": "New password",
+    "passwordMissing": "Enter a new password.",
     "setPassword": "Set password",
     "passwordSet": "Your password is set.",
     "passwordSetBody": "Sign in with it now.",
@@ -1639,6 +1647,7 @@
     "resetGoneBody": "Ask for a new link and use it within the hour.",
     "askAgain": "Ask for a new link",
     "identifier": "Email or phone",
+    "identifierMissing": "Enter the email or phone you sign in with.",
     "send": "Send the link",
     "sent": "If we know that email or phone, we've sent it a link to set a new password.",
     "sentBody": "The link works once, within the hour.",
@@ -1661,6 +1670,7 @@
     "club": {
       "forgotLead": "Enter the verified email you sign in with. If we know it, we'll send it a link to set a new password.",
       "identifier": "Email",
+      "identifierMissing": "Enter the email you sign in with.",
       "sent": "If that email signs in to WG Club, we've sent it a link to set a new password.",
       "problems": {
         "validation": "Enter the email address you sign in with."
@@ -1708,7 +1718,7 @@
       "language": "Interface language",
       "failed": "That setting didn't save. Try again.",
       "differs": "The sidebar switch changed the theme in this browser only. Your Login keeps the one marked here.",
-      "keep": "Save {theme} to your Login"
+      "keep": "Save “{theme}” to your Login"
     },
     "pin": {
       "title": "Manager PIN",
@@ -1987,7 +1997,7 @@
       "car": "Car",
       "buyer": "Buyer",
       "phone": "Buyer's phone",
-      "phonePlaceholder": "011-0000 1001",
+      "phonePlaceholder": "e.g. 011-0000 1001",
       "find": "Find buyer",
       "summary": "The sale",
       "summaryEmpty": "Pick a car and find the buyer to see the price, the discount and the Points they'll earn.",
@@ -2131,7 +2141,9 @@
   },
   "phoneLinks": {
     "call": "Call {phone}",
-    "whatsapp": "WhatsApp {phone}"
+    "whatsapp": "WhatsApp {phone}",
+    "callShort": "Call",
+    "whatsappShort": "WhatsApp"
   },
   "audit": {
     "title": "Audit log",
@@ -2399,7 +2411,7 @@
       }
     },
     "checklist": "Security checklist",
-    "checklistLead": "The minimum for every feature on every screen, Thin ones included.",
+    "checklistLead": "The minimum for every feature on every screen, even the simplest.",
     "checks": {
       "server": "The server works out every price, discount, total and Points amount. Money sent by a browser is refused.",
       "can": "Every action checks the role's permission on the server, scoped to its Branch. Hiding a button is only a courtesy.",
@@ -2420,6 +2432,7 @@
     "backupsBody": "Backups are real: daily copies of the database and the photo bucket, kept off the host for 7 days, and a restore is rehearsed before the demo.",
     "versions": "Pinned versions",
     "versionsLead": "Every dependency is pinned to an exact version.",
+    "versionsShow": "Show all {count} packages",
     "package": "Package",
     "version": "Version",
     "area": "Part",
@@ -2438,7 +2451,7 @@
       "menu": "Menu",
       "prices": "Prices",
       "branches": "Branches",
-      "cars": "Cars (Wheelersgate)",
+      "cars": "Cars for sale",
       "club": "WG Club",
       "book": "Book"
     },
@@ -2522,6 +2535,7 @@
       "filmWhere": "Cheras and Kota Damansara",
       "from": "from {price}",
       "getQuote": "Get a quote",
+      "onPhotos": "Priced from your photos",
       "fullList": "Full price list",
       "service": "Service",
       "yourSize": "your size",
@@ -2572,6 +2586,9 @@
       "emptyBody": "Branch details are on their way.",
       "directions": "Directions",
       "call": "Call",
+      "directionsTo": "Directions to {branch}",
+      "callTo": "Call {branch}",
+      "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
       "heading": "Questions? <mark>Talk to a branch.</mark>",
       "photo": "a detailer at work on a bonnet"
@@ -2602,13 +2619,14 @@
       "ask": "Ask about this car",
       "name": "Name",
       "phone": "Mobile number",
+      "phonePlaceholder": "e.g. 011-0000 1001",
       "testDrive": "I'd like a test drive",
       "send": "Send",
       "nameMissing": "Enter your name so the sales team knows who to ask for.",
-      "phoneMissing": "Enter a Malaysian mobile number, like 011-0000 0000.",
+      "phoneMissing": "Enter a Malaysian mobile number, like 011-0000 1001.",
       "thanks": "Thanks, {name}. Wheelersgate Automotives will reply on WhatsApp.",
       "problems": {
-        "invalid-phone": "Enter a Malaysian mobile number, like 011-0000 0000.",
+        "invalid-phone": "Enter a Malaysian mobile number, like 011-0000 1001.",
         "listing-not-available": "This car has just been sold.",
         "too-many-requests": "Too many messages sent. Try again in {minutes, plural, one {# minute} other {# minutes}}."
       },
@@ -2620,10 +2638,8 @@
       "photoToCome": "this car, photo to come"
     },
     "footer": {
-      "photos": "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
       "contact": "Contact",
-      "terms": "Booking Terms",
-      "credits": "Photo credits"
+      "terms": "Booking Terms"
     },
     "terms": {
       "title": "Booking Terms",
@@ -2634,16 +2650,11 @@
       "book": "Book in WG Club",
       "inFull": "The Booking Terms in full"
     },
-    "credits": {
-      "title": "Photo credits",
-      "list": "Credits"
-    },
     "figures": {
       "label": "WG in numbers",
       "branches": "{count, plural, one {Branch} other {Branches}}, one price list",
       "services": "Services, priced by car size",
-      "cars": "{count, plural, one {Car} other {Cars}} for sale now",
-      "days": "{count, plural, one {Day} other {Days}} a week a branch is open"
+      "cars": "{count, plural, one {Car} other {Cars}} for sale now"
     },
     "photo": "WG photo: {what}",
     "tiles": {

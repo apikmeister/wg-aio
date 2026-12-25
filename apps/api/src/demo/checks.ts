@@ -48,7 +48,7 @@ const AHMAD_PAYS = mytAt(STORY_DAY, "20:30");
 // story numbers come straight from the demo script
 export const SEED_CHECKS: Check[] = [
   {
-    name: "Ahmad's start",
+    name: "Ahmad starts at Gold with 3,460 Points",
     async run(q, now) {
       const row = await one<{ tier: string; q: number; bal: number; pend: number; lots_bal: number; lots_q: number }>(
         q,
@@ -66,7 +66,7 @@ export const SEED_CHECKS: Check[] = [
     },
   },
   {
-    name: "G2 at 10:00",
+    name: "Bay G2 is free for Ahmad at 10:00",
     async run(q) {
       const row = await one<{ n: number }>(
         q,
@@ -77,7 +77,7 @@ export const SEED_CHECKS: Check[] = [
     },
   },
   {
-    name: "Beat 6 bill",
+    name: "Ahmad's Civic bill and online payment",
     run: (q) =>
       storyMorning(q, async (db) => {
         const { civic, problem } = await civicAtReady(db);
@@ -97,7 +97,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Beat 7 earn",
+    name: "Ahmad earns Points and moves up to Platinum",
     run: (q) =>
       storyMorning(q, async (db) => {
         const collected = await civicCollected(db);
@@ -131,7 +131,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "+7 days",
+    name: "Ahmad's Points can be spent a week later",
     run: (q) =>
       storyMorning(q, async (db) => {
         const collected = await civicCollected(db);
@@ -150,7 +150,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "F1 no-show",
+    name: "A missed Booking in Bay F1 becomes a no-show",
     run: (q) =>
       storyMorning(q, async (_db, sweep) => {
         const vios = () =>
@@ -179,7 +179,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Overrun",
+    name: "An overrunning Job pushes the next Booking back",
     run: (q) =>
       storyMorning(q, async (db, sweep) => {
         const at = await sweep("10:40");
@@ -200,7 +200,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Walk-in Queue",
+    name: "A Walk-in moves into the freed Bay",
     run: (q) =>
       storyMorning(q, async (db, sweep) => {
         await pullHrv(db, await sweep("10:40"));
@@ -208,7 +208,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Rajesh",
+    name: "Rajesh hears his Points are about to expire",
     run: (q) =>
       throwaway(q, "rajesh", async (db) => {
         // his 400 Points expire on 20 Dec; the 30-day reminder went out in November
@@ -237,7 +237,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Farah",
+    name: "Farah's Points stay frozen during her Refund Request",
     async run(q) {
       const row = await one<{ frozen: number; refunds: number }>(
         q,
@@ -254,14 +254,14 @@ export const SEED_CHECKS: Check[] = [
     },
   },
   {
-    name: "Tan",
+    name: "Tan isn't a Customer yet",
     async run(q) {
       const row = await one<{ n: number }>(q, "SELECT count(*)::int AS n FROM customer WHERE phone = $1", [TAN]);
       return row.n === 0 ? undefined : "she already exists";
     },
   },
   {
-    name: "Tan's C200",
+    name: "Tan's C200 sale earns her Pending Points",
     run: (q, now, authSecret) =>
       throwaway(q, "tan_c200", async (db) => {
         const tan = persona("tan");
@@ -301,7 +301,7 @@ export const SEED_CHECKS: Check[] = [
       }),
   },
   {
-    name: "Liability",
+    name: "Points earned at one Company are spent at the other",
     async run(q) {
       const rows = (
         await q.query<{ from_company: string; to_company: string; points: number }>(
@@ -320,7 +320,7 @@ export const SEED_CHECKS: Check[] = [
       return a > 0 && b > 0 ? undefined : `automotives->detailing ${a}, detailing->automotives ${b}`;
     },
   },
-  { name: "Background", run: checkBackground },
+  { name: "The background history adds up", run: checkBackground },
 ];
 
 const fixedClock = (at: Date) => ({ now: async () => at, realNow: () => at });

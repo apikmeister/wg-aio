@@ -41,13 +41,6 @@ export const CarIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const ClockIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </Icon>
-);
-
 export const GaugeIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 16a8 8 0 1 1 16 0M12 16l4-5" />

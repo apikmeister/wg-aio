@@ -97,13 +97,18 @@ function BranchCard({ branch, opening }: { branch: PublicBranch; opening: Openin
 
 function BranchLinks({ branch }: { branch: PublicBranch }) {
   const t = useTranslations("public.branches");
+  const name = { branch: localName(branch.name, useLocale()) };
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      <DirectionsLink address={branch.address.en} mapUrl={branch.mapUrl}>
+      <DirectionsLink address={branch.address.en} mapUrl={branch.mapUrl} label={t("directionsTo", name)}>
         {t("directions")}
       </DirectionsLink>
-      <CallLink phone={branch.phone}>{t("call")}</CallLink>
-      <BranchWhatsApp branch={branch}>{t("whatsapp")}</BranchWhatsApp>
+      <CallLink phone={branch.phone} label={t("callTo", name)}>
+        {t("call")}
+      </CallLink>
+      <BranchWhatsApp branch={branch} label={t("whatsappTo", name)}>
+        {t("whatsapp")}
+      </BranchWhatsApp>
     </div>
   );
 }

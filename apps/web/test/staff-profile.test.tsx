@@ -247,7 +247,7 @@ describe("theme and interface language", () => {
     renderInApp(<ProfileScreen />, "ms");
     await screen.findByRole("list", { name: "Sesi aktif" });
     const prefs = region("Tema dan bahasa");
-    expect((within(prefs).getByRole("radio", { name: "Mod cerah" }) as HTMLInputElement).checked).toBe(true);
+    expect((within(prefs).getByRole("radio", { name: "Cerah" }) as HTMLInputElement).checked).toBe(true);
     expect((within(prefs).getByRole("radio", { name: "Bahasa Melayu" }) as HTMLInputElement).checked).toBe(true);
     // the screen matches the Login, so there's nothing extra to save
     expect(within(prefs).queryByRole("button")).toBeNull();
@@ -260,12 +260,12 @@ describe("theme and interface language", () => {
     renderInApp(<ProfileScreen />);
     await sessionsList();
     const prefs = region("Theme and language");
-    expect((within(prefs).getByRole("radio", { name: "Dark mode" }) as HTMLInputElement).checked).toBe(true);
+    expect((within(prefs).getByRole("radio", { name: "Dark" }) as HTMLInputElement).checked).toBe(true);
 
-    fireEvent.click(within(prefs).getByRole("button", { name: "Save Light mode to your Login" }));
+    fireEvent.click(within(prefs).getByRole("button", { name: "Save “Light” to your Login" }));
 
     await waitFor(() =>
-      expect((within(prefs).getByRole("radio", { name: "Light mode" }) as HTMLInputElement).checked).toBe(true),
+      expect((within(prefs).getByRole("radio", { name: "Light" }) as HTMLInputElement).checked).toBe(true),
     );
     expect(backend.callsTo("PUT /api/admin/profile/preferences").map((c) => c.body)).toEqual([{ theme: "light" }]);
     expect(writes()).toContain("__Host-wg_theme=light");
@@ -279,13 +279,13 @@ describe("theme and interface language", () => {
     renderInApp(<ProfileScreen />);
     await sessionsList();
 
-    fireEvent.click(within(region("Theme and language")).getByRole("radio", { name: "Dark mode" }));
+    fireEvent.click(within(region("Theme and language")).getByRole("radio", { name: "Dark" }));
 
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
     expect(backend.callsTo("PUT /api/admin/profile/preferences").map((c) => c.body)).toEqual([{ theme: "dark" }]);
     expect(writes()).toContain("__Host-wg_theme=dark");
     expect(
-      (within(region("Theme and language")).getByRole("radio", { name: "Dark mode" }) as HTMLInputElement).checked,
+      (within(region("Theme and language")).getByRole("radio", { name: "Dark" }) as HTMLInputElement).checked,
     ).toBe(true);
   });
 

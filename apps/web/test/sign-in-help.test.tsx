@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminSignIn } from "@/components/sign-in/admin-sign-in";
+import { ClubSignIn } from "@/components/sign-in/club-sign-in";
 import { ForgotPassword } from "@/components/sign-in/forgot-password";
 import { PasswordFromLink } from "@/components/sign-in/password-from-link";
 import { sendBrowserCallsTo } from "./support/browser-setup";
@@ -176,12 +177,68 @@ describe("forgot password", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
     expect(await screen.findByText("Enter the email address or phone number you sign in with.")).toBeTruthy();
   });
+});
 
-  it("keeps the button off until something is typed", async () => {
-    renderInApp(<ForgotPassword site="admin" />);
-    const button = screen.getByRole("button", { name: "Send the link" });
-    expect(button.hasAttribute("disabled") || button.getAttribute("data-disabled") === "true").toBe(true);
-    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "x" } });
-    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+// the button stays on; pressing it with a field empty says which one
+describe("a sign-in form with something missing", () => {
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const enabled = (name: string) => {
+    const button = screen.getByRole("button", { name });
+    expect(button.hasAttribute("disabled") || button.getAttribute("data-disabled") === "true").toBe(false);
+  };
+
+  it("on staff sign-in, names each empty field", async () => {
+    renderInApp(<AdminSignIn />);
+    enabled("Sign in");
+    press("Sign in");
+    expect(await screen.findByText("Enter your email or phone.")).toBeTruthy();
+    expect(screen.getByText("Enter your password.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Email or phone"), { target: { value: "owner@example.test" } });
+    await waitFor(() => expect(screen.queryByText("Enter your email or phone.")).toBeNull());
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("on WG Club, asks for the number before sending a code", async () => {
+    renderInApp(<ClubSignIn />);
+    enabled("Send code");
+    press("Send code");
+    expect(await screen.findByText("Enter your mobile number.")).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("on WG Club, asks for the whole code before checking it", async () => {
+    backend.on("POST /api/club/auth/otp", { status: 202, body: { resendInSeconds: 30 } });
+    renderInApp(<ClubSignIn />);
+    fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "11-0000 1004" } });
+    press("Send code");
+    fireEvent.change(await screen.findByLabelText("6-digit code"), { target: { value: "123" } });
+    press("Sign in");
+    expect(await screen.findByText("Enter all 6 digits of the code.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/auth/verify")).toHaveLength(0);
+  });
+
+  it("on WG Club by email, names each empty field", async () => {
+    renderInApp(<ClubSignIn />);
+    fireEvent.click(screen.getByRole("radio", { name: "Email" }));
+    press("Sign in");
+    expect(await screen.findByText("Enter your email.")).toBeTruthy();
+    expect(screen.getByText("Enter your password.")).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("asking for a reset link", async () => {
+    renderInApp(<ForgotPassword site="club" />);
+    enabled("Send the link");
+    press("Send the link");
+    expect(await screen.findByText("Enter the email you sign in with.")).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
+  });
+
+  it("setting a password from a link", async () => {
+    renderInApp(<PasswordFromLink kind="reset" site="admin" token={TOKEN} card={CARD} />);
+    enabled("Set password");
+    press("Set password");
+    expect(await screen.findByText("Enter a new password.")).toBeTruthy();
+    expect(backend.calls).toHaveLength(0);
   });
 });

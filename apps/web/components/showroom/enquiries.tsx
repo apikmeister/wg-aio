@@ -8,6 +8,7 @@ import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { formatPhone } from "@/lib/phone";
 import { ENQUIRIES_KEY } from "@/lib/showroom";
 import type { AdminEnquiry } from "@/lib/showroom";
 
@@ -69,6 +70,7 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
           <h2 id={`enquiry-${enquiry.id}`} className="wg-display text-lg font-semibold break-words">
             {enquiry.name}
           </h2>
+          <p className="text-sm text-muted tabular-nums">{formatPhone(enquiry.phone)}</p>
           <p className="font-medium break-words">{enquiry.listing.title}</p>
           <p className="text-sm text-muted">{when}</p>
         </div>
@@ -78,7 +80,7 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <PhoneLinks phone={enquiry.phone} />
+        <PhoneLinks phone={enquiry.phone} numberShown />
         {enquiry.status === "open" && (
           <Button size="sm" variant="ghost" isPending={close.isPending} onPress={() => close.mutate()}>
             {t("close")}

@@ -66,7 +66,8 @@ export const login = pgTable(
     pinFailedCount: smallint().notNull().default(0),
     pinLockedUntil: tstz(),
     uiLanguage: language().notNull(),
-    theme: theme().notNull().default("light"),
+    // null follows the phone's light or dark setting
+    theme: theme(),
     disabledAt: tstz(),
     ...timestamps,
   },

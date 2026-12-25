@@ -22,7 +22,7 @@ export const meFor = (row: LoginRow, site: "club" | "admin") => ({
       ? { role: row.staffRole, branchId: row.staffBranchId, displayName: row.staffDisplayName ?? "" }
       : null,
   uiLanguage: row.uiLanguage,
-  theme: row.theme,
+  theme: row.theme ?? ("system" as const),
 });
 
 // a merged record's phone signs in to the Login of the record it was merged into

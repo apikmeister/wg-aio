@@ -17,7 +17,7 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm, rmInput, toSen } from "@/lib/format";
-import { toIdentifier } from "@/lib/phone";
+import { formatPhone, toIdentifier } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
 import { CAR_SALE_METHODS, LISTINGS_KEY, MY_SALES_KEY, listingTitle, lookupBuyer } from "@/lib/showroom";
 import type { AdminListing, CarSaleMethod, CarSaleRecorded, SalePreview, SalesCustomer } from "@/lib/showroom";
@@ -183,7 +183,7 @@ function NewBuyer({ phone, onAdded }: { phone: string; onAdded: () => void }) {
       }}
     >
       <h3 className="wg-display text-lg font-semibold">{t("newBuyer")}</h3>
-      <p className="text-sm break-words text-muted">{t("noRecord", { phone })}</p>
+      <p className="text-sm break-words text-muted">{t("noRecord", { phone: formatPhone(phone) })}</p>
       <TextField value={name} onChange={setName} maxLength={100}>
         <Label>{t("name")}</Label>
         <Input autoComplete="off" />

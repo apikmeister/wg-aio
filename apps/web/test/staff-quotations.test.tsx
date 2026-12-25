@@ -81,10 +81,13 @@ describe("the Quotations inbox", () => {
     expect(within(request).getByText("Honda Civic FE · WXY 8812 · Medium")).toBeTruthy();
     expect(within(request).getByText("Full front PPF")).toBeTruthy();
     expect(within(request).getByText("New")).toBeTruthy();
-    expect(within(request).getByRole("link", { name: "Call +601100001001" }).getAttribute("href")).toBe(
+    expect(within(request).getByText("011-0000 1001")).toBeTruthy();
+    expect(within(request).getByRole("link", { name: "Call 011-0000 1001" }).textContent).toBe("Call");
+    expect(within(request).getByRole("link", { name: "WhatsApp 011-0000 1001" }).textContent).toBe("WhatsApp");
+    expect(within(request).getByRole("link", { name: "Call 011-0000 1001" }).getAttribute("href")).toBe(
       "tel:+601100001001",
     );
-    expect(within(request).getByRole("link", { name: "WhatsApp +601100001001" }).getAttribute("href")).toBe(
+    expect(within(request).getByRole("link", { name: "WhatsApp 011-0000 1001" }).getAttribute("href")).toBe(
       "https://wa.me/601100001001",
     );
     const first = await within(request).findByRole("img", { name: "Photo 1 of 2" });

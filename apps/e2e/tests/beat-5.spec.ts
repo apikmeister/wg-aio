@@ -73,7 +73,7 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   await phone.press("Enter");
   const messages = hub.getByRole("list", { name: "Dev Inbox" }).getByRole("listitem");
   await expect(messages.filter({ hasText: /has moved to Bay F1\. The time stays the same\./ })).toHaveCount(1);
-  await expect(messages.filter({ hasNotText: "+601100004006" })).toHaveCount(0);
+  await expect(messages.filter({ hasNotText: CX5_OWNER_PHONE })).toHaveCount(0);
 
   // on a phone the timeline scrolls inside its own box; the queue and the Walk-in screen fit the width
   await manager.setViewportSize(PHONE.viewport);

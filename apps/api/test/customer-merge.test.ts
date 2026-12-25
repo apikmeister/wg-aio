@@ -101,8 +101,8 @@ describe("previewing a merge", () => {
     await giveVoucher(other.customerId, { covers: { valueSen: 2000 } });
 
     expect(await previewed(kept.customerId, other.customerId)).toEqual({
-      survivor: { id: kept.customerId, name: "", phone: `+60 11-•••• ${kept.phone.slice(-4)}`, tier: "silver" },
-      other: { id: other.customerId, name: "", phone: `+60 11-•••• ${other.phone.slice(-4)}`, tier: "silver" },
+      survivor: { id: kept.customerId, name: "", phone: `011-•••• ${kept.phone.slice(-4)}`, tier: "silver" },
+      other: { id: other.customerId, name: "", phone: `011-•••• ${other.phone.slice(-4)}`, tier: "silver" },
       moves: {
         vehicles: 1,
         bookings: 1,

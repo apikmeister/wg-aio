@@ -154,7 +154,7 @@ describe("the menu", () => {
     const links = within(menu()).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Prices", "#prices"],
-      ["Cars (Wheelersgate)", "#showroom"],
+      ["Cars for sale", "#showroom"],
       ["Branches", "#branches"],
     ]);
     // the order they come in on the page
@@ -188,29 +188,14 @@ const counted = () => {
 };
 
 describe("the trust figures", () => {
-  it("counts the Branches, the Services priced by size, the cars for sale and the days a Branch is open", async () => {
+  it("counts the Branches, the Services priced by size and the cars for sale", async () => {
     await renderHome();
-    expect(counted()).toEqual([
-      "3 Branches, one price list",
-      "11 Services, priced by car size",
-      "4 Cars for sale now",
-      "7 Days a week a branch is open",
-    ]);
+    expect(counted()).toEqual(["3 Branches, one price list", "11 Services, priced by car size", "4 Cars for sale now"]);
   });
 
-  it("follows the data: a day counts when any Branch opens, and only Available cars are for sale", async () => {
+  it("follows the data: only Available cars are for sale", async () => {
     const [cheras, kd] = BRANCHES_BODY.branches;
-    const closedOn = (days: number[]) =>
-      cheras!.hours.map((h) => (days.includes(h.weekday) ? { ...h, opensAt: null, closesAt: null } : h));
-    backend.on("GET /api/public/branches", {
-      status: 200,
-      body: {
-        branches: [
-          { ...cheras, hours: closedOn([0, 1]) },
-          { ...kd, hours: closedOn([0, 2]) },
-        ],
-      },
-    });
+    backend.on("GET /api/public/branches", { status: 200, body: { branches: [cheras, kd] } });
     backend.on("GET /api/public/catalogue", {
       status: 200,
       body: catalogueBody(CATALOGUE_SERVICES.filter((s) => s.code !== "hydro_sealant")),
@@ -221,18 +206,13 @@ describe("the trust figures", () => {
       body: { listings: [first, { ...second, status: "reserved" }, ...others.map((l) => ({ ...l, status: "sold" }))] },
     });
     await renderHome();
-    expect(counted()).toEqual([
-      "2 Branches, one price list",
-      "10 Services, priced by car size",
-      "1 Car for sale now",
-      "6 Days a week a branch is open",
-    ]);
+    expect(counted()).toEqual(["2 Branches, one price list", "10 Services, priced by car size", "1 Car for sale now"]);
   });
 
   it.each([
     ["branches", ["11 Services, priced by car size", "4 Cars for sale now"]],
-    ["catalogue", ["3 Branches, one price list", "4 Cars for sale now", "7 Days a week a branch is open"]],
-    ["listings", ["3 Branches, one price list", "11 Services, priced by car size", "7 Days a week a branch is open"]],
+    ["catalogue", ["3 Branches, one price list", "4 Cars for sale now"]],
+    ["listings", ["3 Branches, one price list", "11 Services, priced by car size"]],
   ])("leaves out what it can't count when the %s can't be read", async (read, left) => {
     backend.on(`GET /api/public/${read}`, problemReply("internal", 500));
     await renderHome();
@@ -398,7 +378,7 @@ describe("the estimate tray", () => {
 
   it("names each line by the tile picked, with the catalogue's Services in small text under it", async () => {
     await renderHome();
-    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Fine Polish Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     // 1,052 + 581
     expect(within(tray()).getByText("RM 1,633")).toBeTruthy();
@@ -410,7 +390,7 @@ describe("the estimate tray", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const [lasting, leather, ...rest] = within(tray()).getAllByRole("listitem");
     expect(rest).toEqual([]);
-    expect(within(lasting!).getByText("Ceramic Coating · Deep swirls")).toBeTruthy();
+    expect(within(lasting!).getByText("Ceramic Coating · Fine Polish")).toBeTruthy();
     expect(within(lasting!).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
     expect(within(lasting!).getByText("RM 1,052")).toBeTruthy();
     expect(within(leather!).getByText("Leather seats")).toBeTruthy();
@@ -459,7 +439,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
   it("comes back with the size and every pick, priced from the catalogue just loaded", async () => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
-    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Fine Polish Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     // 621 + 631 + 631
     expect(within(tray()).getByText("RM 1,883")).toBeTruthy();
@@ -651,7 +631,7 @@ describe("the prices", () => {
     expect(within(step("Wash + Hydro Sealant")).getByText("Wash, plus Hydro Sealant")).toBeTruthy();
     expect(within(step("Ceramic Coating")).getByText("Polish, plus Ceramic Coating")).toBeTruthy();
 
-    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Fine Polish Deep swirls" }));
     expect(priced("Ceramic Coating", "RM 1,052")).toBeTruthy();
 
     fireEvent.click(within(prices()).getByRole("radio", { name: /^XL/ }));
@@ -667,13 +647,13 @@ describe("the prices", () => {
         .getAttribute("aria-pressed");
     expect(within(step("Polish")).getByText("Not sure? We check at Inspect.")).toBeTruthy();
 
-    fireEvent.click(within(step("Polish")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Polish")).getByRole("radio", { name: "Fine Polish Deep swirls" }));
     expect(chosen("Polish")).toBe("true");
     expect(priced("Polish", "RM 521")).toBeTruthy();
     expect(priced("Ceramic Coating", "RM 792")).toBeTruthy();
 
     // the level already lit picks the card too
-    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Light swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Basic Polish Light swirls" }));
     expect(chosen("Ceramic Coating")).toBe("true");
     expect(chosen("Polish")).toBe("false");
     expect(priced("Polish", "RM 521")).toBeTruthy();
@@ -691,10 +671,10 @@ describe("the prices", () => {
   it.each([
     ["Premium Car Wash", null, "premium_car_wash"],
     ["Wash + Hydro Sealant", null, "premium_car_wash,hydro_sealant"],
-    ["Polish", "Light swirls", "basic_polish"],
-    ["Polish", "Deep swirls", "fine_polish"],
-    ["Ceramic Coating", "Light swirls", "basic_polish,ceramic_coating"],
-    ["Ceramic Coating", "Deep swirls", "fine_polish,ceramic_coating"],
+    ["Polish", "Basic Polish Light swirls", "basic_polish"],
+    ["Polish", "Fine Polish Deep swirls", "fine_polish"],
+    ["Ceramic Coating", "Basic Polish Light swirls", "basic_polish,ceramic_coating"],
+    ["Ceramic Coating", "Fine Polish Deep swirls", "fine_polish,ceramic_coating"],
   ])("hands %s (%s) over to WG Club as its Services and the size, never a price", async (name, swirls, services) => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Large/ }));
@@ -774,7 +754,7 @@ describe("the prices", () => {
       "Partial PPFfrom RM 1,599Get a quote",
       "Full Car PPFfrom RM 2,999Get a quote",
       "Headlights & Side Mirrors PPFfrom RM 399Get a quote",
-      "Window FilmGet a quote",
+      "Window FilmPriced from your photosGet a quote",
     ]);
 
     fireEvent.click(within(film).getByRole("button", { name: /^Window Film/ }));
@@ -895,18 +875,19 @@ describe("the Branches", () => {
     expect(within(branch("Cheras")).queryByText("No film work")).toBeNull();
   });
 
-  it("gives each Branch Directions, Call and WhatsApp buttons, each a full tap target", async () => {
+  it("gives each Branch Directions, Call and WhatsApp buttons named for it, each a full tap target", async () => {
     await renderHome();
     const kd = branch("Kota Damansara");
     const link = (name: string) => within(kd).getByRole("link", { name });
-    expect(link("Directions").getAttribute("href")).toBe("https://maps.example/kd");
-    expect(link("Call").getAttribute("href")).toBe("tel:+601100000101");
-    const whatsApp = new URL(link("WhatsApp").getAttribute("href")!);
+    expect(link("Directions to Kota Damansara").getAttribute("href")).toBe("https://maps.example/kd");
+    expect(link("Call Kota Damansara").getAttribute("href")).toBe("tel:+601100000101");
+    const whatsApp = new URL(link("WhatsApp Kota Damansara").getAttribute("href")!);
     expect(`${whatsApp.origin}${whatsApp.pathname}`).toBe("https://wa.me/601100000101");
     expect(whatsApp.searchParams.get("text")).toBe(
       "Hi WG Detailing Kota Damansara, I'd like to ask about detailing my car.",
     );
-    for (const name of ["Directions", "Call", "WhatsApp"]) expect(link(name).className).toMatch(/\bmin-h-11\b/);
+    for (const name of ["Directions to", "Call", "WhatsApp"])
+      expect(link(`${name} Kota Damansara`).className).toMatch(/\bmin-h-11\b/);
   });
 
   it("lists every Branch on the contact card, each with its address, hours, status and links", async () => {
@@ -961,7 +942,7 @@ describe("the Branches", () => {
 
   it("searches Maps for the address when a Branch has no map link", async () => {
     await renderHome();
-    const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions" });
+    const directions = within(branch("Old Klang Road")).getByRole("link", { name: "Directions to Old Klang Road" });
     expect(directions.getAttribute("href")).toBe(
       "https://www.google.com/maps/search/?api=1&query=Inside%20Shell%203rd%20Mile%2C%20Jalan%20Klang%20Lama",
     );
@@ -971,17 +952,21 @@ describe("the Branches", () => {
     [
       "ms",
       "Cawangan",
-      "Arah",
-      "Telefon",
+      "Arah ke Cheras",
+      "Telefon Cheras",
       "Hai WG Detailing Cheras, saya ingin bertanya tentang detailing kereta saya.",
     ],
-    ["zh-CN", "分行", "导航", "致电", "您好，WG Detailing 蕉赖，我想咨询汽车美容服务。"],
+    ["zh-CN", "分行", "导航到蕉赖", "致电蕉赖", "您好，WG Detailing 蕉赖，我想咨询汽车美容服务。"],
   ] as const)("names the Branch buttons in %s", async (locale, title, directions, call, message) => {
     await renderHome(locale);
     const cheras = within(screen.getByRole("region", { name: title })).getAllByRole("article")[0]!;
     expect(within(cheras).getByRole("link", { name: directions })).toBeTruthy();
     expect(within(cheras).getByRole("link", { name: call })).toBeTruthy();
-    const whatsApp = new URL(within(cheras).getByRole("link", { name: "WhatsApp" }).getAttribute("href")!);
+    const whatsApp = new URL(
+      within(cheras)
+        .getByRole("link", { name: /^WhatsApp / })
+        .getAttribute("href")!,
+    );
     expect(whatsApp.searchParams.get("text")).toBe(message);
   });
 
@@ -1137,7 +1122,7 @@ describe("the hand-off and the rest of the page", () => {
   it("explains WG Club and shows what it carries over, priced again there", async () => {
     await renderHome();
     fireEvent.click(within(prices()).getByRole("radio", { name: /Medium/ }));
-    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Deep swirls" }));
+    fireEvent.click(within(step("Ceramic Coating")).getByRole("radio", { name: "Fine Polish Deep swirls" }));
     fireEvent.click(within(prices()).getByRole("checkbox", { name: /Leather seats/ }));
     fireEvent.click(within(tray()).getByRole("button", { name: "Book in WG Club" }));
 
@@ -1153,7 +1138,7 @@ describe("the hand-off and the rest of the page", () => {
       ),
     ).toBeTruthy();
     const carried = within(dialog).getByRole("group", { name: "Carried over · Medium" });
-    expect(within(carried).getByText("Ceramic Coating · Deep swirls")).toBeTruthy();
+    expect(within(carried).getByText("Ceramic Coating · Fine Polish")).toBeTruthy();
     expect(within(carried).getByText("Fine Polish + Ceramic Coating")).toBeTruthy();
     expect(within(carried).getByText("Leather seats")).toBeTruthy();
     expect(within(carried).getByText("Leather Cleaning & Treatment")).toBeTruthy();
@@ -1181,17 +1166,14 @@ describe("the hand-off and the rest of the page", () => {
     );
   });
 
-  it("ends with the Booking Terms, Photo credits and the photo line, without the Branches over again", async () => {
+  it("ends with the Booking Terms, without the Branches over again", async () => {
     await renderHome();
     const contact = screen.getByRole("region", { name: "Contact" });
     expect(within(contact).queryByText("Cheras")).toBeNull();
     expect(within(contact).queryByRole("link", { name: "WhatsApp" })).toBeNull();
-    expect(screen.getAllByRole("link", { name: "WhatsApp" })).toHaveLength(3);
+    expect(within(branches()).getAllByRole("link", { name: /^WhatsApp / })).toHaveLength(3);
     expect(within(contact).getByRole("link", { name: "Booking Terms" }).getAttribute("href")).toBe("/booking-terms");
-    expect(within(contact).getByRole("link", { name: "Photo credits" }).getAttribute("href")).toBe("/credits");
-    expect(
-      within(contact).getByText("Photos borrowed from WG Detailing's Instagram and website for this concept demo."),
-    ).toBeTruthy();
+    expect(within(contact).queryByRole("link", { name: "Photo credits" })).toBeNull();
   });
 
   it("loads behind a skeleton shaped like the page", async () => {

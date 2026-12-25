@@ -1,5 +1,13 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { BOOKING_STATUSES, HELD_POINTS_REASONS, JOB_STEPS, LANGUAGES, SIZE_CLASSES, THEMES, TIERS } from "../enums.js";
+import {
+  BOOKING_STATUSES,
+  HELD_POINTS_REASONS,
+  JOB_STEPS,
+  LANGUAGES,
+  SIZE_CLASSES,
+  THEME_CHOICES,
+  TIERS,
+} from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { Me } from "./auth.js";
@@ -207,7 +215,10 @@ export const clubHomeRoute = createRoute({
   },
 });
 
-const preferences = z.strictObject({ uiLanguage: z.enum(LANGUAGES).optional(), theme: z.enum(THEMES).optional() });
+const preferences = z.strictObject({
+  uiLanguage: z.enum(LANGUAGES).optional(),
+  theme: z.enum(THEME_CHOICES).optional(),
+});
 
 export const PREFERENCE_FIELDS = preferences.keyof().options;
 

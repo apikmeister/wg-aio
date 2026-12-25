@@ -18,8 +18,8 @@ const at = (hhmm: string) => `${DATE}T${hhmm}:00+08:00`;
 
 type Who = { name: string; phone: string | null };
 type Vehicle = { make: string | null; model: string | null; plate: string | null };
-const AHMAD: Who = { name: "Ahmad Rizal", phone: "+60 11-•••• 1001" };
-const LIM: Who = { name: "Lim Wei", phone: "+60 11-•••• 1002" };
+const AHMAD: Who = { name: "Ahmad Rizal", phone: "011-•••• 1001" };
+const LIM: Who = { name: "Lim Wei", phone: "011-•••• 1002" };
 
 const booking = (from: string, to: string, plate: string, who: Who = LIM, status = "confirmed") => ({
   kind: "booking" as const,
@@ -272,7 +272,7 @@ describe("the Bay board", () => {
       fireEvent.click(await screen.findByRole("button", { name: /WXY 8812/ }));
       const sheet = await screen.findByRole("dialog", { name: /WXY 8812/ });
       expect(within(sheet).getByText("Ahmad Rizal")).toBeTruthy();
-      expect(within(sheet).getByText("+60 11-•••• 1001")).toBeTruthy();
+      expect(within(sheet).getByText("011-•••• 1001")).toBeTruthy();
       expect(within(sheet).getByText("10:00–20:30")).toBeTruthy();
       expect(within(sheet).getByText("G2")).toBeTruthy();
       expect(within(sheet).getByText("Confirmed")).toBeTruthy();
@@ -294,7 +294,7 @@ describe("the Bay board", () => {
       const sheet = await screen.findByRole("dialog", { name: /WXY 8812/ });
       expect(within(sheet).getByText("Ahmad")).toBeTruthy();
       expect(within(sheet).queryByText("Phone")).toBeNull();
-      expect(within(sheet).queryByText(/\+60/)).toBeNull();
+      expect(within(sheet).queryByText(/••••|011-/)).toBeNull();
       expect(within(sheet).getByText("Premium Car Wash")).toBeTruthy();
       expect(within(sheet).queryByText("Price list total")).toBeNull();
       expect(within(sheet).queryByText(/RM/)).toBeNull();

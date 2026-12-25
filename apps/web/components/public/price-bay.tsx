@@ -33,6 +33,7 @@ import {
   polishOf,
   priceOf,
   quotationServices,
+  serviceName,
   stepOffered,
 } from "@/lib/public-site";
 import type {
@@ -56,14 +57,22 @@ type Props = {
   onQuotation: (code: string) => void;
 };
 
-// a picked tile by the name it has on the site, with its swirl level when it has one
-export function useTileName() {
+// the polish by its name in the price list, so the picker and the list agree
+function usePolishName(services: CatalogueService[] | undefined) {
   const t = useTranslations("public.prices");
+  const locale = useLocale();
+  return (polish: Polish) => serviceName(services, polish, locale) ?? t(polish === "fine_polish" ? "deep" : "light");
+}
+
+// a picked tile by the name it has on the site, with its polish when it has one
+export function useTileName(services: CatalogueService[] | undefined) {
+  const t = useTranslations("public.prices");
+  const polishName = usePolishName(services);
   return (tile: TilePick) => {
     if (tile.kind === "extra") return t(`extras.${tile.id}`);
-    const step = t(`steps.${tile.id}.name`);
-    if (!tile.polish) return step;
-    return t("withSwirls", { step, swirls: t(tile.polish === "fine_polish" ? "deep" : "light") });
+    if (!tile.polish) return t(`steps.${tile.id}.name`);
+    if (tile.id === "polish") return polishName(tile.polish);
+    return t("withSwirls", { step: t(`steps.${tile.id}.name`), swirls: polishName(tile.polish) });
   };
 }
 
@@ -128,6 +137,7 @@ function Menu({
           {LADDER.filter((step) => stepOffered(services, step, size)).map((step) => (
             <LadderStep
               key={step.id}
+              services={services}
               step={step}
               amount={listTotal(services, step.codes(polishOf(choice, step.id)), size)}
               polish={polishOf(choice, step.id)}
@@ -241,6 +251,7 @@ function SizeTiles({
 }
 
 function LadderStep({
+  services,
   step,
   amount,
   polish,
@@ -248,6 +259,7 @@ function LadderStep({
   onToggle,
   onPolish,
 }: {
+  services: CatalogueService[];
   step: Step;
   amount: number;
   polish: Polish;
@@ -260,6 +272,7 @@ function LadderStep({
   const id = useId();
   const priceId = useId();
   const name = t(`steps.${step.id}.name`);
+  const polishName = usePolishName(services);
   return (
     // the whole card is the target; Choose is there for the keyboard, and is the round tick on a phone
     <div
@@ -316,11 +329,21 @@ function LadderStep({
               if (picked === "basic_polish" || picked === "fine_polish") onPolish(picked);
             }}
           >
-            <ToggleButton id="basic_polish" onPress={() => onPolish("basic_polish")} className="max-md:h-11">
-              {t("light")}
+            <ToggleButton
+              id="basic_polish"
+              onPress={() => onPolish("basic_polish")}
+              className="h-auto flex-col gap-0 py-1.5"
+            >
+              <span>{polishName("basic_polish")}</span>{" "}
+              <span className="text-[0.7rem] font-normal opacity-75">{t("light")}</span>
             </ToggleButton>
-            <ToggleButton id="fine_polish" onPress={() => onPolish("fine_polish")} className="max-md:h-11">
-              {t("deep")}
+            <ToggleButton
+              id="fine_polish"
+              onPress={() => onPolish("fine_polish")}
+              className="h-auto flex-col gap-0 py-1.5"
+            >
+              <span>{polishName("fine_polish")}</span>{" "}
+              <span className="text-[0.7rem] font-normal opacity-75">{t("deep")}</span>
             </ToggleButton>
           </ToggleButtonGroup>
           <p className={`text-xs text-muted ${chosen ? "" : "max-md:hidden"}`}>{t("notSure")}</p>

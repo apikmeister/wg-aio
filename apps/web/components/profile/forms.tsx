@@ -16,7 +16,7 @@ import { useTheme } from "@/components/theme";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import { SIX_DIGITS } from "@/lib/format";
 import { LOCALES } from "@/lib/prefs";
-import type { Locale, Theme } from "@/lib/prefs";
+import type { Locale, ThemeChoice } from "@/lib/prefs";
 import type { SignedInSite } from "@/lib/site";
 import { PROFILE_KEY } from "./queries";
 import type { LoginMe } from "./queries";
@@ -89,33 +89,33 @@ export function PasswordChange({
   );
 }
 
-// marks what the Login has saved; on admin the sidebar switch may have painted this browser the other way
+// marks what the Login has saved; on admin the sidebar switch may have set this browser differently
 export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: LoginMe; profileKey: QueryKey }) {
   const t = useTranslations("profile.prefs");
   const tTheme = useTranslations("theme");
   const tLanguage = useTranslations("language");
-  const { theme: painted } = useTheme();
+  const { choice } = useTheme();
   const save = useSavePrefs(site, profileKey);
 
   return (
     <Panel title={t("title")} live={false}>
-      <Choice<Theme>
+      <Choice<ThemeChoice>
         label={t("theme")}
         value={me.theme}
         isDisabled={save.isPending}
         onChange={(theme) => save.mutate({ theme })}
-        options={(["light", "dark"] as const).map((v) => ({ value: v, label: tTheme(v) }))}
+        options={(["light", "dark", "system"] as const).map((v) => ({ value: v, label: tTheme(v) }))}
       />
-      {site === "admin" && painted !== me.theme && (
+      {site === "admin" && choice !== me.theme && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted">{t("differs")}</p>
           <Button
             variant="secondary"
             size="sm"
             isDisabled={save.isPending}
-            onPress={() => save.mutate({ theme: painted })}
+            onPress={() => save.mutate({ theme: choice })}
           >
-            {t("keep", { theme: tTheme(painted) })}
+            {t("keep", { theme: tTheme(choice) })}
           </Button>
         </div>
       )}

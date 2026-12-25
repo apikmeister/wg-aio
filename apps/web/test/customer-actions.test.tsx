@@ -92,7 +92,7 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
     const pickNurul = async () => {
       backend.on("GET /api/admin/customers", {
         status: 200,
-        body: { customers: [searchItem(), searchItem({ id: NURUL, name: "Nurul Huda", phone: "+60 11-•••• 1003" })] },
+        body: { customers: [searchItem(), searchItem({ id: NURUL, name: "Nurul Huda", phone: "011-•••• 1003" })] },
       });
       const merge = region("Customer Merge");
       fireEvent.change(within(merge).getByRole("searchbox", { name: "Find the other record" }), {
@@ -118,8 +118,8 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       const preview = await within(merge).findByRole("region", { name: "What moves to Rajesh Kumar" });
       const [asked] = backend.callsTo("GET /api/admin/customers/merge-preview");
       expect(Object.fromEntries(asked!.query)).toEqual({ survivorId: RAJESH, otherId: NURUL });
-      expect(within(preview).getByText("Rajesh Kumar · +60 11-•••• 1004 · Silver")).toBeTruthy();
-      expect(within(preview).getByText("Nurul Huda · +60 11-•••• 1003 · Silver")).toBeTruthy();
+      expect(within(preview).getByText("Rajesh Kumar · 011-•••• 1004 · Silver")).toBeTruthy();
+      expect(within(preview).getByText("Nurul Huda · 011-•••• 1003 · Silver")).toBeTruthy();
       const facts = Object.fromEntries(
         within(preview)
           .getAllByRole("term")

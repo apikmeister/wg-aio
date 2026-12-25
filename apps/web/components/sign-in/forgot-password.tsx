@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -24,7 +24,8 @@ export function ForgotPassword({ site, inboxHref = null }: { site: SignedInSite;
   const t = useTranslations("signInHelp");
   const tClub = useTranslations("signInHelp.club");
   const [identifier, setIdentifier] = useState("");
-  const words = (key: "identifier" | "sent") => (site === "club" ? tClub(key) : t(key));
+  const [checked, setChecked] = useState(false);
+  const words = (key: "identifier" | "identifierMissing" | "sent") => (site === "club" ? tClub(key) : t(key));
 
   const send = useMutation({
     mutationFn: () => dataOrThrow(askForLink(site, identifier)),
@@ -53,17 +54,19 @@ export function ForgotPassword({ site, inboxHref = null }: { site: SignedInSite;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    send.mutate();
+    setChecked(true);
+    if (identifier.trim()) send.mutate();
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <TextField value={identifier} onChange={setIdentifier}>
+      <TextField value={identifier} onChange={setIdentifier} isInvalid={checked && !identifier.trim()}>
         <Label>{words("identifier")}</Label>
         <Input {...(site === "club" ? { type: "email", inputMode: "email" as const } : {})} autoComplete="username" />
+        <FieldError>{words("identifierMissing")}</FieldError>
       </TextField>
       <ScreenProblem error={send.error} messages={site === "club" ? ["signInHelp.club", "signInHelp"] : "signInHelp"} />
-      <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!identifier.trim()}>
+      <Button type="submit" variant="primary" fullWidth isPending={send.isPending}>
         {t("send")}
       </Button>
       {back}

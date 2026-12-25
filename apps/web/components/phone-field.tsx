@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Input, ListBox, Select, TextField } from "@heroui/react";
+import { FieldError, Input, ListBox, Select, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { COUNTRY_CODES } from "@/lib/phone";
 
@@ -12,12 +12,15 @@ export function PhoneField({
   onCountryCode,
   local,
   onLocal,
+  error,
 }: {
   label: string;
   countryCode: string;
   onCountryCode: (code: string) => void;
   local: string;
   onLocal: (local: string) => void;
+  // shown under the number, e.g. when it was left empty
+  error?: string | undefined;
 }) {
   const t = useTranslations("signIn");
   const id = useId();
@@ -26,7 +29,7 @@ export function PhoneField({
       <span id={id} className="text-sm font-medium">
         {label}
       </span>
-      <div className="flex gap-2">
+      <div className="flex items-start gap-2">
         <Select
           aria-label={t("country")}
           className="w-28 shrink-0"
@@ -50,8 +53,9 @@ export function PhoneField({
             </ListBox>
           </Select.Popover>
         </Select>
-        <TextField aria-labelledby={id} className="min-w-0 flex-1" value={local} onChange={onLocal}>
+        <TextField aria-labelledby={id} className="min-w-0 flex-1" value={local} onChange={onLocal} isInvalid={!!error}>
           <Input type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t("phonePlaceholder")} />
+          <FieldError>{error}</FieldError>
         </TextField>
       </div>
     </div>

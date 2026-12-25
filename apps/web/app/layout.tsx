@@ -40,10 +40,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const site = await currentSite();
-  const saved = await savedTheme();
-  const theme = saved ?? defaultTheme(site);
-  // the public site goes by the phone's light or dark setting until the visitor picks one
-  const followPhone = site === "root" && saved === null;
+  const choice = await savedTheme();
+  // until someone picks, every site goes by the phone's light or dark setting
+  const followPhone = choice === "system";
+  const theme = followPhone ? defaultTheme(site) : choice;
   const locale = await getLocale();
   const { demoMode } = serverEnv();
   const gate = await onGate();
@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       )}
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
-          <ThemeProvider initial={theme} followPhone={followPhone}>
+          <ThemeProvider initial={theme} choice={choice}>
             <QueryProvider>
               {demoMode && !gate && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>

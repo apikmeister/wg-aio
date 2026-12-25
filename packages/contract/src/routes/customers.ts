@@ -74,7 +74,7 @@ export const CustomerSearchItem = z
   .strictObject({
     id: z.uuid(),
     name: z.string(),
-    phone: z.string().openapi({ description: "Always masked, like +60 11-•••• 1001" }),
+    phone: z.string().openapi({ description: "Always masked, like 011-•••• 1001" }),
     tier: z.enum(TIERS),
     plates: z.array(z.string()).openapi({ description: "The plates in their Garage" }),
     mergedInto: Named.nullable().openapi({ description: "The record this one was merged into" }),

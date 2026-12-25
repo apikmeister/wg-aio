@@ -1,12 +1,15 @@
-import type { LANGUAGES, THEMES } from "@wg/contract";
+import type { LANGUAGES, THEME_CHOICES, THEMES } from "@wg/contract";
 import type { Site } from "@/lib/site";
 
 export type Theme = (typeof THEMES)[number];
+// "system" follows the phone's light or dark setting
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
 export type Locale = (typeof LANGUAGES)[number];
 
 export const LOCALES = ["en", "ms", "zh-CN"] as const satisfies typeof LANGUAGES;
 export const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
 export const isTheme = (v: unknown): v is Theme => v === "light" || v === "dark";
+export const isThemeChoice = (v: unknown): v is ThemeChoice => isTheme(v) || v === "system";
 
 // not HttpOnly: the first paint and the switches read them, and they carry no authority
 export const THEME_COOKIE = "__Host-wg_theme";
@@ -21,9 +24,11 @@ export function writePrefCookie(name: typeof THEME_COOKIE | typeof LANG_COOKIE, 
   document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
 }
 
-// runs before first paint, so a dark phone never flashes the light page
+// runs before first paint, so the page never flashes the wrong way for the phone
 export const FOLLOW_PHONE_THEME =
-  'if(matchMedia("(prefers-color-scheme: dark)").matches){var c=document.documentElement.classList;c.replace("light","dark");c.replace("wg-light","wg-dark")}';
+  'var d=matchMedia("(prefers-color-scheme: dark)").matches,c=document.documentElement.classList,a=d?"light":"dark",b=d?"dark":"light";c.replace(a,b);c.replace("wg-"+a,"wg-"+b)';
+
+export const phoneTheme = (): Theme => (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
 export function showTheme(theme: Theme) {
   const html = document.documentElement;
@@ -33,7 +38,7 @@ export function showTheme(theme: Theme) {
   }
 }
 
-export function applyTheme(theme: Theme) {
-  showTheme(theme);
-  writePrefCookie(THEME_COOKIE, theme);
+export function applyTheme(choice: ThemeChoice) {
+  showTheme(choice === "system" ? phoneTheme() : choice);
+  writePrefCookie(THEME_COOKIE, choice);
 }

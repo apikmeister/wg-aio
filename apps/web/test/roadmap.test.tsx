@@ -18,7 +18,7 @@ async function renderPage(locale: "en" | "ms" | "zh-CN" = "en") {
 }
 
 describe("the Roadmap", () => {
-  it("names the Phase 2 work, then the credit line", async () => {
+  it("names the Phase 2 work, leaving the credit line to the site footer", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Roadmap" })).toBeTruthy();
     const phase2 = screen.getByRole("region", { name: "Phase 2" });
@@ -38,8 +38,7 @@ describe("the Roadmap", () => {
     ]) {
       expect(items).toContain(item);
     }
-    const credit = screen.getByText("Concept prototype by Fiqvis, not an official Wheelersgate system");
-    expect(phase2.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Concept prototype by Fiqvis, not an official Wheelersgate system")).toBeNull();
   });
 
   it("exists only in Demo Mode", async () => {

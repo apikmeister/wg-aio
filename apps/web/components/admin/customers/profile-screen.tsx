@@ -27,6 +27,7 @@ import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatSignedCount } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
+import { formatPhone } from "@/lib/phone";
 
 type Category =
   CustomerProfile["points"]["movements"][number]["category"] | CustomerProfile["points"]["lots"][number]["category"];
@@ -125,7 +126,7 @@ function Contact({ profile: p }: { profile: CustomerProfile }) {
     <Panel title={t("contact")} live={false}>
       <Facts>
         <Fact label={t("phone")}>
-          <span className="tabular-nums">{p.phone}</span>
+          <span className="tabular-nums">{formatPhone(p.phone)}</span>
         </Fact>
         <Fact label={t("messageLanguage")}>{tLanguage(p.messageLanguage)}</Fact>
         <Fact label={t("login")}>
@@ -140,7 +141,7 @@ function Contact({ profile: p }: { profile: CustomerProfile }) {
         </Fact>
       </Facts>
       <div className="flex flex-wrap gap-2">
-        <PhoneLinks phone={p.phone} />
+        <PhoneLinks phone={p.phone} numberShown />
       </div>
     </Panel>
   );

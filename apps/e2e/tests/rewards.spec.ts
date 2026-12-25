@@ -61,10 +61,10 @@ test("a Member gets a Reward with their Points and finds the Voucher with its QR
 
   // once more in dark mode and BM
   await lim.getByRole("banner").getByRole("link", { name: "Profile" }).click();
-  await lim.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await lim.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(lim.locator("html")).toHaveClass(/\bdark\b/);
   await lim.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
-  await expect(lim.getByRole("radio", { name: "Mod gelap" })).toBeChecked();
+  await expect(lim.getByRole("radio", { name: "Gelap" })).toBeChecked();
   await lim.goto(club("/vouchers"));
   await expect(lim.getByRole("heading", { level: 1, name: "Baucar anda" })).toBeVisible();
   await expect(

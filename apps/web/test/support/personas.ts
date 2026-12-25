@@ -40,7 +40,7 @@ export const CUSTOMERS = [
     name: "Tan Mei Ling",
     phone: "+601100001002",
     language: "zh-CN",
-    story: "Buys a car in beat 8.",
+    story: "Buys a car from Sales.",
     enabled: false,
   },
 ] as const;

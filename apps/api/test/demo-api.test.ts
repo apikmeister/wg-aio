@@ -333,8 +333,8 @@ describe("the Reset demo route", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { now: string; checks: { name: string; status: string }[] };
     expect(body.now).toBe(STORY_START);
-    expect(body.checks).toContainEqual({ name: "Ahmad's start", status: "passed" });
-    expect(body.checks).toContainEqual({ name: "Rajesh", status: "passed" });
+    expect(body.checks).toContainEqual({ name: "Ahmad starts at Gold with 3,460 Points", status: "passed" });
+    expect(body.checks).toContainEqual({ name: "Rajesh hears his Points are about to expire", status: "passed" });
     expect(await clockNow()).toBe(STORY_START);
     expect(web.calls.slice(refreshes).map((c) => [c.body, c.seen])).toEqual([[{ tags: ALL_CACHE_TAGS }, STORY_START]]);
     expect(bucket.objects.has(stray)).toBe(false);
@@ -347,11 +347,14 @@ describe("the Reset demo route", () => {
   it("answers 500 naming the failed seed check", async () => {
     t.advance(60_000);
     const real = resetService;
-    resetService = async () => ({ ok: false, failedCheck: "Ahmad's start" });
+    resetService = async () => ({ ok: false, failedCheck: "Ahmad starts at Gold with 3,460 Points" });
     try {
       const res = await t.post("root", "/api/demo/reset", { body: { confirm: "RESET" }, cookie: root });
       expect(res.status).toBe(500);
-      expect(await res.json()).toMatchObject({ type: "/problems/seed-check-failed", check: "Ahmad's start" });
+      expect(await res.json()).toMatchObject({
+        type: "/problems/seed-check-failed",
+        check: "Ahmad starts at Gold with 3,460 Points",
+      });
     } finally {
       resetService = real;
     }

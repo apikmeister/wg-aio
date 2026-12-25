@@ -43,6 +43,19 @@ describe("the gate form", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
+  it("says it's private and who to ask, without naming whose demo it is", () => {
+    renderInApp(<AccessGate initialError={null} />);
+    expect(screen.getByText("This demo is private. Ask whoever sent you the link for the code.")).toBeTruthy();
+    expect(screen.queryByText(/Wheelersgate|WG/)).toBeNull();
+  });
+
+  it("asks for the code when it's left empty, without sending anything", async () => {
+    renderInApp(<AccessGate initialError={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enter" }));
+    expect(await screen.findByText("Enter the access code.")).toBeTruthy();
+    expect(backend.callsTo("POST /api/demo/enter")).toHaveLength(0);
+  });
+
   it("shows how long a lockout lasts", async () => {
     backend.on("POST /api/demo/enter", problemReply("locked", 429, { retryAfterSeconds: 1800 }));
     renderInApp(<AccessGate initialError={null} />);

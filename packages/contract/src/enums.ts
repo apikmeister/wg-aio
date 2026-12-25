@@ -1,6 +1,8 @@
 export const LANGUAGES = ["en", "ms", "zh-CN"] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const THEMES = ["light", "dark"] as const;
+// what a person picks: a theme, or whatever their phone is set to
+export const THEME_CHOICES = [...THEMES, "system"] as const;
 export const SIZE_CLASSES = ["S", "M", "L", "XL"] as const;
 export const TIERS = ["silver", "gold", "platinum", "black"] as const;
 export type Tier = (typeof TIERS)[number];

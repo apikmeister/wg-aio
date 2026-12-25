@@ -221,10 +221,10 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     });
     await open();
     const panel = screen.getByRole("region", { name: "Too close to the visit to change here" });
-    expect(within(panel).getByRole("link", { name: "Call +601100009901" }).getAttribute("href")).toBe(
+    expect(within(panel).getByRole("link", { name: "Call 011-0000 9901" }).getAttribute("href")).toBe(
       "tel:+601100009901",
     );
-    expect(within(panel).getByRole("link", { name: "WhatsApp +601100009902" }).getAttribute("href")).toBe(
+    expect(within(panel).getByRole("link", { name: "WhatsApp 011-0000 9902" }).getAttribute("href")).toBe(
       "https://wa.me/601100009902",
     );
   });
@@ -237,8 +237,8 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     await open();
     fireEvent.click(button("Cancel Booking"));
     const panel = await screen.findByRole("region", { name: "Cancel this Booking?" });
-    expect(await within(panel).findByRole("link", { name: "Call +601100009901" })).toBeTruthy();
-    expect(within(panel).getByRole("link", { name: "WhatsApp +601100009902" })).toBeTruthy();
+    expect(await within(panel).findByRole("link", { name: "Call 011-0000 9901" })).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "WhatsApp 011-0000 9902" })).toBeTruthy();
   });
 
   it("has no Branch numbers while the Booking can still be changed here", async () => {

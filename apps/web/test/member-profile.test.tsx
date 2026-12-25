@@ -78,7 +78,7 @@ describe("the Member Profile", () => {
     const details = region("Your details");
     expect((within(details).getByLabelText("Name") as HTMLInputElement).value).toBe("Demo Driver");
     expect((within(details).getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
-    expect(within(region("Phone")).getByText("+601100002001")).toBeTruthy();
+    expect(within(region("Phone")).getByText("011-0000 2001")).toBeTruthy();
     expect(within(region("Email")).getByText("No email yet.")).toBeTruthy();
   });
 
@@ -187,7 +187,7 @@ describe("theme and interface language", () => {
     renderInApp(<MemberProfileScreen />);
     await loaded();
 
-    fireEvent.click(within(region("Theme and language")).getByRole("radio", { name: "Dark mode" }));
+    fireEvent.click(within(region("Theme and language")).getByRole("radio", { name: "Dark" }));
 
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
     expect(backend.callsTo("PUT /api/club/profile/preferences").map((c) => c.body)).toEqual([{ theme: "dark" }]);
@@ -224,18 +224,18 @@ describe("changing the phone", () => {
     renderInApp(<MemberProfileScreen />);
 
     await askForCode();
-    expect(await within(region("Phone")).findByText("We sent a code to +601100002002.")).toBeTruthy();
+    expect(await within(region("Phone")).findByText("We sent a code to 011-0000 2002.")).toBeTruthy();
     await enterCode();
 
     expect(
-      await within(region("Phone")).findByText("Your phone is now +601100002002. Your other sessions were signed out."),
+      await within(region("Phone")).findByText("Your phone is now 011-0000 2002. Your other sessions were signed out."),
     ).toBeTruthy();
     expect(backend.callsTo("POST /api/club/profile/phone/code")[0]?.body).toEqual({ phone: "+601100002002" });
     expect(backend.callsTo("PUT /api/club/profile/phone")[0]?.body).toEqual({
       phone: "+601100002002",
       code: "424242",
     });
-    expect(within(region("Phone")).getByText("+601100002002")).toBeTruthy();
+    expect(within(region("Phone")).getByText("011-0000 2002")).toBeTruthy();
   });
 
   it("says when the number is already theirs", async () => {
@@ -272,7 +272,7 @@ describe("changing the phone", () => {
         "That number belongs to another WG Club record. Contact a branch and they'll sort it out.",
       ),
     ).toBeTruthy();
-    expect(within(region("Phone")).getByText("+601100002001")).toBeTruthy();
+    expect(within(region("Phone")).getByText("011-0000 2001")).toBeTruthy();
   });
 });
 

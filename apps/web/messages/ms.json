@@ -13,8 +13,9 @@
     "usePersona": "Guna {name}",
     "personasTitle": "Persona demo",
     "staffLead": "Pilih satu untuk mengisi borang, kemudian tekan Log masuk.",
-    "customerLead": "Pilih satu untuk menghantar kod sebenar ke Peti Dev dan mengisinya, kemudian tekan Log masuk.",
-    "notYet": "Belum menjadi Pelanggan",
+    "customerLead": "Pilih satu dan bukannya Hantar kod. Kod sebenar dihantar ke Peti Dev dan diisi sendiri, kemudian tekan Log masuk.",
+    "notYet": "Boleh digunakan selepas Marcus merekodkan jualan itu.",
+    "showAllStaff": "Tunjukkan semua kakitangan",
     "picked": "Dipilih",
     "codeFromInbox": "Kod {code} dibaca dari Peti Dev.",
     "codeInInbox": "Baca kod dalam Peti Dev.",
@@ -48,7 +49,7 @@
     "filterChannel": "Saluran",
     "filterCustomer": "Pelanggan",
     "filterPhone": "Telefon pelanggan",
-    "filterPhoneHint": "011-0000 1001, kemudian Enter",
+    "filterPhoneHint": "cth. 011-0000 1001, kemudian Enter",
     "allChannels": "Semua saluran",
     "allCustomers": "Semua Pelanggan",
     "whatsapp": "WhatsApp",
@@ -85,10 +86,11 @@
     "companies": "Syarikat"
   },
   "theme": {
-    "toLight": "Tukar ke mod cerah",
-    "toDark": "Tukar ke mod gelap",
-    "light": "Mod cerah",
-    "dark": "Mod gelap"
+    "label": "Tema",
+    "menu": "Tema: {now}",
+    "light": "Cerah",
+    "dark": "Gelap",
+    "system": "Ikut telefon"
   },
   "language": {
     "label": "Bahasa",
@@ -163,7 +165,7 @@
     "displayName": "Nama",
     "email": "E-mel",
     "phone": "Nombor telefon bimbit",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "cth. 011-0000 1001",
     "contactHint": "E-mel, nombor telefon bimbit, atau kedua-duanya.",
     "role": "Peranan",
     "branch": "Cawangan",
@@ -594,12 +596,12 @@
       "title": "Tambah Kenderaan",
       "lead": "Cawangan mencari kereta anda melalui nombor plat semasa daftar masuk.",
       "plate": "Nombor plat",
-      "platePlaceholder": "WXY 8812",
+      "platePlaceholder": "cth. ABC 1234",
       "plateHint": "Seperti pada kereta. Jarak dan huruf besar tidak penting.",
       "make": "Jenama",
-      "makePlaceholder": "Honda",
+      "makePlaceholder": "cth. Perodua",
       "model": "Model",
-      "modelPlaceholder": "Civic",
+      "modelPlaceholder": "cth. Myvi",
       "colour": "Warna (pilihan)",
       "size": "Kelas Saiz",
       "sizeHint": "Setiap harga bergantung padanya. Cawangan menyemaknya semasa daftar masuk.",
@@ -615,7 +617,7 @@
       "toGarage": "Pergi ke Garaj",
       "addAnother": "Tambah lagi",
       "fieldErrors": {
-        "plate": "Masukkan nombor plat seperti pada kereta, contohnya WXY 8812.",
+        "plate": "Masukkan nombor plat seperti pada kereta, contohnya ABC 1234.",
         "make": "Masukkan jenama, hingga 40 aksara.",
         "model": "Masukkan model, hingga 60 aksara.",
         "colour": "Hadkan warna kepada 40 aksara.",
@@ -766,7 +768,7 @@
     "withEmail": "E-mel",
     "country": "Kod negara",
     "phone": "Nombor telefon bimbit",
-    "phonePlaceholder": "11-0000 1001",
+    "phonePlaceholder": "cth. 011-0000 1001",
     "sendCode": "Hantar kod",
     "code": "Kod 6 digit",
     "codeSent": "Kami telah menghantar kod ke {phone}.",
@@ -779,6 +781,11 @@
     "identifier": "E-mel atau telefon",
     "submit": "Log masuk",
     "working": "Sedang log masuk…",
+    "identifierMissing": "Masukkan e-mel atau telefon anda.",
+    "passwordMissing": "Masukkan kata laluan anda.",
+    "phoneMissing": "Masukkan nombor telefon bimbit anda.",
+    "emailMissing": "Masukkan e-mel anda.",
+    "codeMissing": "Masukkan kesemua 6 digit kod.",
     "waiting": {
       "title": "Menanti anda",
       "size": "Saiz: {size}",
@@ -1020,7 +1027,7 @@
     "branch": "Cawangan",
     "customer": "Pelanggan",
     "phone": "Nombor telefon bimbit Pelanggan",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "cth. 011-0000 1001",
     "find": "Cari",
     "finding": "Mencari Pelanggan",
     "notFound": "Belum ada Pelanggan dengan nombor ini. Isikan butiran mereka untuk membuat tempahan.",
@@ -1107,7 +1114,9 @@
   "gate": {
     "title": "Demo peribadi",
     "heading": "Demo peribadi — masukkan kod akses",
+    "lead": "Demo ini peribadi. Minta kod daripada orang yang menghantar pautan kepada anda.",
     "code": "Kod akses",
+    "codeMissing": "Masukkan kod akses.",
     "submit": "Masuk",
     "wrong-code": "Kod itu tidak betul.",
     "invalid-token": "Pautan ini sudah digunakan atau tamat tempoh. Masukkan kod akses."
@@ -1328,7 +1337,7 @@
     "scanHint": "Pegang QR dengan stabil di hadapan kamera.",
     "search": "Atau cari",
     "phoneOrPlate": "Telefon atau nombor plat",
-    "phoneOrPlateHint": "011-0000 1001 atau WXY 8812",
+    "phoneOrPlateHint": "cth. 011-0000 1001 atau ABC 1234",
     "searchButton": "Cari",
     "matches": "Tempahan ditemui",
     "arriving": "Tiba hari ini",
@@ -1436,8 +1445,6 @@
     "waitingForCustomer": "Menunggu Pelanggan",
     "done": "Selesai",
     "asked": "Diminta {date}",
-    "call": "Telefon {phone}",
-    "whatsapp": "WhatsApp {phone}",
     "noName": "Belum ada nama",
     "photos": "Gambar",
     "photoAlt": "Gambar {n} daripada {count}",
@@ -1569,7 +1576,7 @@
     "formLabel": "Daftar Walk-in",
     "customer": "Pelanggan",
     "phone": "Nombor telefon bimbit",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "cth. 011-0000 1001",
     "name": "Nama (untuk Pelanggan baharu)",
     "nameHint": "Pelanggan yang sudah dikenali melalui nombor ini mengekalkan butirannya.",
     "language": "Bahasa mesej",
@@ -1620,13 +1627,14 @@
   },
   "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",
-    "inviteLead": "Pilih kata laluan untuk selesai menyertai Portal Admin.",
+    "inviteLead": "Pilih kata laluan untuk selesai menyertai WG Admin.",
     "resetTitle": "Pilih kata laluan baharu",
     "resetLead": "Menetapkan kata laluan baharu akan mendaftar keluar anda di semua tempat.",
     "forgotTitle": "Lupa kata laluan?",
     "forgotLead": "Masukkan e-mel atau telefon yang anda guna untuk log masuk. Jika kami mengenalinya, kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
     "forgotLink": "Lupa kata laluan?",
     "newPassword": "Kata laluan baharu",
+    "passwordMissing": "Masukkan kata laluan baharu.",
     "setPassword": "Tetapkan kata laluan",
     "passwordSet": "Kata laluan anda sudah ditetapkan.",
     "passwordSetBody": "Log masuk dengannya sekarang.",
@@ -1640,6 +1648,7 @@
     "resetGoneBody": "Minta pautan baharu dan gunakannya dalam masa sejam.",
     "askAgain": "Minta pautan baharu",
     "identifier": "E-mel atau telefon",
+    "identifierMissing": "Masukkan e-mel atau telefon yang anda guna untuk log masuk.",
     "send": "Hantar pautan",
     "sent": "Jika kami mengenali e-mel atau telefon itu, kami telah menghantar pautan untuk menetapkan kata laluan baharu.",
     "sentBody": "Pautan itu boleh digunakan sekali, dalam masa sejam.",
@@ -1662,6 +1671,7 @@
     "club": {
       "forgotLead": "Masukkan e-mel disahkan yang anda gunakan untuk log masuk. Jika kami mengenalinya, kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
       "identifier": "E-mel",
+      "identifierMissing": "Masukkan e-mel yang anda guna untuk log masuk.",
       "sent": "Jika e-mel itu digunakan untuk log masuk ke WG Club, kami telah menghantar pautan untuk menetapkan kata laluan baharu.",
       "problems": {
         "validation": "Masukkan alamat e-mel yang anda gunakan untuk log masuk."
@@ -1709,7 +1719,7 @@
       "language": "Bahasa antara muka",
       "failed": "Tetapan itu tidak disimpan. Cuba lagi.",
       "differs": "Suis di bar sisi hanya menukar tema dalam pelayar ini. Login anda menyimpan tema yang ditanda di sini.",
-      "keep": "Simpan {theme} pada Login anda"
+      "keep": "Simpan “{theme}” pada Login anda"
     },
     "pin": {
       "title": "PIN Pengurus",
@@ -1988,7 +1998,7 @@
       "car": "Kereta",
       "buyer": "Pembeli",
       "phone": "Telefon pembeli",
-      "phonePlaceholder": "011-0000 1001",
+      "phonePlaceholder": "cth. 011-0000 1001",
       "find": "Cari pembeli",
       "summary": "Jualan",
       "summaryEmpty": "Pilih kereta dan cari pembeli untuk melihat harga, diskaun dan Mata yang akan mereka peroleh.",
@@ -2132,7 +2142,9 @@
   },
   "phoneLinks": {
     "call": "Hubungi {phone}",
-    "whatsapp": "WhatsApp {phone}"
+    "whatsapp": "WhatsApp {phone}",
+    "callShort": "Hubungi",
+    "whatsappShort": "WhatsApp"
   },
   "audit": {
     "title": "Log audit",
@@ -2400,7 +2412,7 @@
       }
     },
     "checklist": "Senarai semak keselamatan",
-    "checklistLead": "Minimum untuk setiap ciri pada setiap skrin, termasuk yang Nipis.",
+    "checklistLead": "Minimum untuk setiap ciri pada setiap skrin, termasuk yang paling ringkas.",
     "checks": {
       "server": "Pelayan mengira setiap harga, diskaun, jumlah dan amaun Mata. Wang yang dihantar oleh pelayar ditolak.",
       "can": "Setiap tindakan menyemak kebenaran peranan di pelayan, terhad kepada Cawangannya. Menyembunyikan butang hanyalah ihsan.",
@@ -2421,6 +2433,7 @@
     "backupsBody": "Sandaran adalah nyata: salinan harian pangkalan data dan baldi foto, disimpan di luar hos selama 7 hari, dan pemulihan dilatih sebelum demo.",
     "versions": "Versi yang dipin",
     "versionsLead": "Setiap kebergantungan dipin pada versi yang tepat.",
+    "versionsShow": "Tunjukkan kesemua {count} pakej",
     "package": "Pakej",
     "version": "Versi",
     "area": "Bahagian",
@@ -2439,7 +2452,7 @@
       "menu": "Menu",
       "prices": "Harga",
       "branches": "Cawangan",
-      "cars": "Kereta (Wheelersgate)",
+      "cars": "Kereta untuk dijual",
       "club": "WG Club",
       "book": "Tempah"
     },
@@ -2523,6 +2536,7 @@
       "filmWhere": "Cheras dan Kota Damansara",
       "from": "dari {price}",
       "getQuote": "Dapatkan sebut harga",
+      "onPhotos": "Harga ikut foto anda",
       "fullList": "Senarai harga penuh",
       "service": "Servis",
       "yourSize": "saiz anda",
@@ -2573,6 +2587,9 @@
       "emptyBody": "Butiran cawangan akan tiba.",
       "directions": "Arah",
       "call": "Telefon",
+      "directionsTo": "Arah ke {branch}",
+      "callTo": "Telefon {branch}",
+      "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya.",
       "heading": "Ada soalan? <mark>Hubungi cawangan.</mark>",
       "photo": "pekerja sedang menggilap bonet"
@@ -2603,13 +2620,14 @@
       "ask": "Tanya tentang kereta ini",
       "name": "Nama",
       "phone": "Nombor telefon bimbit",
+      "phonePlaceholder": "cth. 011-0000 1001",
       "testDrive": "Saya mahu pandu uji",
       "send": "Hantar",
       "nameMissing": "Masukkan nama anda supaya pasukan jualan tahu siapa yang perlu dihubungi.",
-      "phoneMissing": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 0000.",
+      "phoneMissing": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 1001.",
       "thanks": "Terima kasih, {name}. Wheelersgate Automotives akan membalas di WhatsApp.",
       "problems": {
-        "invalid-phone": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 0000.",
+        "invalid-phone": "Masukkan nombor telefon bimbit Malaysia, seperti 011-0000 1001.",
         "listing-not-available": "Kereta ini baru sahaja terjual.",
         "too-many-requests": "Terlalu banyak mesej dihantar. Cuba lagi dalam {minutes} minit."
       },
@@ -2621,10 +2639,8 @@
       "photoToCome": "kereta ini, foto akan menyusul"
     },
     "footer": {
-      "photos": "Foto dipinjam dari Instagram dan laman web WG Detailing untuk demo konsep ini.",
       "contact": "Hubungi",
-      "terms": "Terma Tempahan",
-      "credits": "Kredit foto"
+      "terms": "Terma Tempahan"
     },
     "terms": {
       "title": "Terma Tempahan",
@@ -2635,16 +2651,11 @@
       "book": "Tempah dalam WG Club",
       "inFull": "Terma Tempahan sepenuhnya"
     },
-    "credits": {
-      "title": "Kredit foto",
-      "list": "Kredit"
-    },
     "figures": {
       "label": "WG dalam angka",
       "branches": "Cawangan, satu senarai harga",
       "services": "Servis, harga ikut saiz kereta",
-      "cars": "Kereta untuk dijual sekarang",
-      "days": "Hari seminggu ada cawangan yang buka"
+      "cars": "Kereta untuk dijual sekarang"
     },
     "photo": "Foto WG: {what}",
     "tiles": {

@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Button, Input, Label, TextField } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
+import { formatPhone } from "@/lib/phone";
 
 // the second step after a code goes to a phone: type it, send it again, or use another number
 export function CodeStep({
@@ -35,22 +37,30 @@ export function CodeStep({
   onChangeNumber: () => void;
 }) {
   const t = useTranslations("signIn");
+  const [checked, setChecked] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit();
+    setChecked(true);
+    if (code.length === 6) onSubmit();
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <p className="text-sm text-muted" role="status">
-        {t("codeSent", { phone: sentTo })}
+        {t("codeSent", { phone: formatPhone(sentTo) })}
         {hint && ` ${hint}`}
       </p>
-      <TextField value={code} onChange={(v) => onCode(v.replace(/\D/g, "").slice(0, 6))} isDisabled={locked}>
+      <TextField
+        value={code}
+        onChange={(v) => onCode(v.replace(/\D/g, "").slice(0, 6))}
+        isDisabled={locked}
+        isInvalid={checked && code.length !== 6}
+      >
         <Label>{t("code")}</Label>
         <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-[0.4em]" />
+        <FieldError>{t("codeMissing")}</FieldError>
       </TextField>
       {problem}
-      <Button type="submit" variant="primary" fullWidth isPending={pending} isDisabled={code.length !== 6 || locked}>
+      <Button type="submit" variant="primary" fullWidth isPending={pending} isDisabled={locked}>
         {submitLabel}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2">

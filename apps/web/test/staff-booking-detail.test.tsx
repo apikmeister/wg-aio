@@ -51,7 +51,7 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     expect(backend.callsTo("GET /api/admin/bookings/{id}")[0]!.path).toBe(`/api/admin/bookings/${BOOKING}`);
     expect(screen.getByText("Cheras · Bay G2")).toBeTruthy();
     expect(screen.getByText("Siti Test")).toBeTruthy();
-    expect(screen.getByText(/\+601100001001/)).toBeTruthy();
+    expect(screen.getByText(/· 011-0000 1001$/)).toBeTruthy();
     expect(screen.getByText("To be accepted at check-in, with the Customer there")).toBeTruthy();
     const payments = screen.getByRole("region", { name: "Payments" });
     expect(within(payments).getByText(/Deposit · FPX/)).toBeTruthy();

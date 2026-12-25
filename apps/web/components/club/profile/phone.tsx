@@ -13,7 +13,7 @@ import { Done } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { CLUB_PROFILE_KEY } from "@/lib/club";
 import { useCountdown } from "@/lib/countdown";
-import { COUNTRY_CODES, toE164 } from "@/lib/phone";
+import { COUNTRY_CODES, formatPhone, toE164 } from "@/lib/phone";
 
 // a code goes to the new number; whether it's someone else's is only said once the code is right
 export function PhoneChange({ phone }: { phone: string }) {
@@ -61,9 +61,9 @@ export function PhoneChange({ phone }: { phone: string }) {
 
   return (
     <Panel title={t("title")} live={false}>
-      <p className="wg-display text-lg font-semibold break-all">{phone}</p>
+      <p className="wg-display text-lg font-semibold break-all tabular-nums">{formatPhone(phone)}</p>
       <p className="text-sm text-muted">{t("lead")}</p>
-      {change.data && <Done>{t("moved", { phone: change.data.phone })}</Done>}
+      {change.data && <Done>{t("moved", { phone: formatPhone(change.data.phone) })}</Done>}
       {sentTo ? (
         <CodeStep
           sentTo={sentTo}

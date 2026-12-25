@@ -15571,7 +15571,7 @@ export interface components {
             /** @enum {string} */
             uiLanguage: "en" | "ms" | "zh-CN";
             /** @enum {string} */
-            theme: "light" | "dark";
+            theme: "light" | "dark" | "system";
         };
         Quotation: {
             /** Format: uuid */
@@ -16671,7 +16671,7 @@ export interface components {
             /** @enum {string} */
             uiLanguage?: "en" | "ms" | "zh-CN";
             /** @enum {string} */
-            theme?: "light" | "dark";
+            theme?: "light" | "dark" | "system";
         };
         ClubProfileBody: {
             name?: string;
@@ -17267,7 +17267,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description Always masked, like +60 11-•••• 1001 */
+            /** @description Always masked, like 011-•••• 1001 */
             phone: string;
             /** @enum {string} */
             tier: "silver" | "gold" | "platinum" | "black";

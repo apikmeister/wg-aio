@@ -31,7 +31,7 @@ const queued = (position: number, make: string, model: string, plate: string, st
   id: uuid(),
   position,
   vehicle: { make, model, plate },
-  customer: { name: "Lim Wei", phone: "+60 11-•••• 1005" },
+  customer: { name: "Lim Wei", phone: "011-•••• 1005" },
   bayType: "general" as const,
   durationMin: 90,
   estimatedStart: start ? at(start) : null,

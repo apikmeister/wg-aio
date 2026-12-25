@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Alert, Button, Input, Label, TextField } from "@heroui/react";
+import { Alert, Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
   const problemText = useProblemText();
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState<ProblemInfo | null>(initialError);
 
   const enter = useMutation({
@@ -31,7 +32,8 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    enter.mutate();
+    setChecked(true);
+    if (code.trim()) enter.mutate();
   };
 
   let message: string | null = null;
@@ -48,10 +50,15 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4" noValidate>
-        <h1 className="wg-display text-2xl font-bold">{t("heading")}</h1>
-        <TextField value={code} onChange={setCode}>
+        {/* no name or logo here: the gate shouldn't say whose demo it is */}
+        <div className="flex flex-col gap-2">
+          <h1 className="wg-display text-2xl font-bold text-balance">{t("heading")}</h1>
+          <p className="text-sm text-muted">{t("lead")}</p>
+        </div>
+        <TextField value={code} onChange={setCode} isInvalid={checked && !code.trim()}>
           <Label>{t("code")}</Label>
           <Input autoComplete="off" autoCapitalize="off" spellCheck={false} />
+          <FieldError>{t("codeMissing")}</FieldError>
         </TextField>
         {message && (
           <Alert status="danger">
@@ -61,7 +68,7 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
             </Alert.Content>
           </Alert>
         )}
-        <Button type="submit" variant="primary" fullWidth isPending={enter.isPending} isDisabled={!code.trim()}>
+        <Button type="submit" variant="primary" fullWidth isPending={enter.isPending}>
           {t("submit")}
         </Button>
       </form>

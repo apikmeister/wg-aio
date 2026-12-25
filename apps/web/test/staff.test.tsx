@@ -49,7 +49,7 @@ const FARID = {
   role: "front_desk",
   branchId: CHERAS,
   email: "farid@example.test",
-  phone: "+60 11-•••• 3001",
+  phone: "011-•••• 3001",
   status: "active",
   actions: EVERYTHING,
 };
@@ -59,7 +59,7 @@ const AINA = {
   role: "detailer",
   branchId: CHERAS,
   email: null,
-  phone: "+60 11-•••• 3002",
+  phone: "011-•••• 3002",
   status: "invited",
   actions: EVERYTHING,
 };
@@ -103,7 +103,7 @@ describe("the Staff list", () => {
     expect(within(rows[0]!).getByText("farid@example.test")).toBeTruthy();
     expect(within(rows[1]!).getByText("Detailer · Cheras")).toBeTruthy();
     expect(within(rows[1]!).getByText("Invited")).toBeTruthy();
-    expect(within(rows[1]!).getByText("+60 11-•••• 3002")).toBeTruthy();
+    expect(within(rows[1]!).getByText("011-•••• 3002")).toBeTruthy();
     expect(screen.queryByText(CHERAS)).toBeNull();
   });
 
@@ -345,7 +345,7 @@ describe("a Staff member's page", () => {
     expect(backend.callsTo("GET /api/admin/staff/{id}")[0]?.path).toBe(`/api/admin/staff/${FARID.id}`);
     expect(backend.callsTo("GET /api/admin/staff")).toHaveLength(0);
     expect(screen.getByText("farid@example.test")).toBeTruthy();
-    expect(screen.getByText("+60 11-•••• 3001")).toBeTruthy();
+    expect(screen.getByText("011-•••• 3001")).toBeTruthy();
     expect(screen.getByText("Active")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Details" })).getByText("Cheras")).toBeTruthy();
     expect(screen.getByText("Front Desk · Cheras")).toBeTruthy();

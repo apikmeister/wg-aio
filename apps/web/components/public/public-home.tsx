@@ -67,7 +67,7 @@ export function PublicHome({
   useLandOnSection();
   useBackToSection();
   const t = useTranslations("public.prices");
-  const tileName = useTileName();
+  const tileName = useTileName(catalogue.data?.services);
   const locale = useLocale();
   // only a picked size goes to WG Club
   const { size: picked, choice, pickSize, setChoice } = useEstimatePicks(catalogue.data?.services);

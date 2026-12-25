@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
+import { formatPhone } from "@/lib/phone";
 import { StaffLoadState, StaffProblem, useFieldErrors } from "./problems";
 import { STAFF_KEY, useBranchName, useBranches, useStaffMember } from "./queries";
 import type { AssignableRole, Branch, Role, StaffMember } from "./queries";
@@ -89,7 +90,7 @@ function Member({
           {member.phone && (
             <>
               <dt className="text-muted">{t("phone")}</dt>
-              <dd>{member.phone}</dd>
+              <dd className="tabular-nums">{formatPhone(member.phone)}</dd>
             </>
           )}
           {branch && (

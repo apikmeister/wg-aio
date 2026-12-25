@@ -14,7 +14,7 @@ const at = (hhmm: string) => `${DATE}T${hhmm}:00+08:00`;
 let n = 100;
 const uuid = () => `0193b6c0-0000-7000-8000-${String(++n).padStart(12, "0")}`;
 
-const WHO = { name: "Lim Wei", phone: "+60 11-•••• 1005" };
+const WHO = { name: "Lim Wei", phone: "011-•••• 1005" };
 const vehicle = (make: string, model: string, plate: string) => ({ make, model, plate });
 
 const booking = (from: string, to: string, v: ReturnType<typeof vehicle>, over: Record<string, unknown> = {}) => ({

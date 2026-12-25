@@ -2,9 +2,9 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
-import { THEME_COOKIE, isLocale, isTheme } from "@/lib/prefs";
+import { THEME_COOKIE, isLocale, isThemeChoice } from "@/lib/prefs";
 import { safeReturnTo } from "@/lib/return-to";
-import type { Locale, Theme } from "@/lib/prefs";
+import type { Locale, ThemeChoice } from "@/lib/prefs";
 import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
@@ -42,10 +42,10 @@ export async function linkToken({ searchParams }: LinkSearch) {
   return typeof t === "string" && t ? t : null;
 }
 
-// null until the visitor picks one
-export async function savedTheme(): Promise<Theme | null> {
+// "system" until someone picks a theme
+export async function savedTheme(): Promise<ThemeChoice> {
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
-  return isTheme(saved) ? saved : null;
+  return isThemeChoice(saved) ? saved : "system";
 }
 
 export const NONCE_HEADER = "x-nonce";

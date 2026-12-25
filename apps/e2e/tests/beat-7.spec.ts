@@ -94,10 +94,10 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
 
   // once more on the phone, in dark mode and BM
   await ahmad.goto(club("/profile"));
-  await ahmad.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await ahmad.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(ahmad.locator("html")).toHaveClass(/\bdark\b/);
   await ahmad.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
-  await expect(ahmad.getByRole("radio", { name: "Mod gelap" })).toBeChecked();
+  await expect(ahmad.getByRole("radio", { name: "Gelap" })).toBeChecked();
   await ahmad.goto(club("/"));
   await expect(ahmad.getByRole("heading", { level: 1, name: "Selamat kembali" })).toBeVisible();
   await fitsThePhone(ahmad);

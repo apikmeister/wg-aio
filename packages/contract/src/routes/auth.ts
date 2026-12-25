@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { LANGUAGES, REFERRAL_OUTCOMES, SESSION_SITES, STAFF_ROLES, THEMES } from "../enums.js";
+import { LANGUAGES, REFERRAL_OUTCOMES, SESSION_SITES, STAFF_ROLES, THEME_CHOICES } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 
@@ -21,7 +21,7 @@ export const Me = z
       .strictObject({ role: z.enum(STAFF_ROLES), branchId: z.uuid().nullable(), displayName: z.string() })
       .nullable(),
     uiLanguage: z.enum(LANGUAGES),
-    theme: z.enum(THEMES),
+    theme: z.enum(THEME_CHOICES),
   })
   .openapi("Me");
 

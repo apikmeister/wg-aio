@@ -27,7 +27,7 @@ import type { AdminBranch, Board, BoardItem } from "@/lib/board";
 import { vehicleName } from "@/lib/club";
 import { formatMyt, formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
-import { toIdentifier } from "@/lib/phone";
+import { formatPhone, toIdentifier } from "@/lib/phone";
 import { CheckedInJob, CheckInSteps } from "./checked-in-job";
 import { QrScanner } from "./qr-scanner";
 
@@ -307,7 +307,7 @@ function BookingFound({ match }: { match: CheckInMatch }) {
           href={`tel:${match.customer.phone}`}
           className="inline-flex items-center font-medium tabular-nums underline-offset-4 hover:underline pointer-coarse:min-h-11"
         >
-          {match.customer.phone}
+          {formatPhone(match.customer.phone)}
         </a>
       </div>
       <Facts>
