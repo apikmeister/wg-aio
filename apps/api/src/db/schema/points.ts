@@ -154,6 +154,9 @@ export const pointsLot = pgTable(
     index().on(t.referralId),
     index().on(t.voucherId),
     index().on(t.originLotId),
+    index("points_lot_qualifying")
+      .on(t.customerId, t.earnedAt)
+      .where(sql`${t.qualifying}`),
     positive("points_lot_amount", t.amount),
     check("points_lot_remaining", sql`${t.remaining} BETWEEN 0 AND ${t.amount}`),
     check("points_lot_expiry_reminded", sql`${t.expiryRemindedDays} IN (30, 7)`),
@@ -190,7 +193,7 @@ export const pointsMovement = pgTable(
     ...created,
   },
   (t) => [
-    index().on(t.customerId, t.at.desc()),
+    index().on(t.customerId, t.at.desc().nullsFirst(), t.id.desc().nullsFirst()),
     index().on(t.type, t.at),
     index().on(t.companyId),
     check("points_movement_points", sql`${t.points} <> 0`),

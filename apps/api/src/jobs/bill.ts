@@ -1,5 +1,5 @@
 import type { Translated } from "@wg/contract";
-import { and, asc, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { lotLive } from "../club/schedule.js";
 import type { Db } from "../db/client.js";
@@ -221,7 +221,16 @@ export async function loadBill(db: Reader, row: JobRow, now: Date): Promise<Bill
     .select({ voucher, name: reward.name })
     .from(voucher)
     .leftJoin(reward, eq(reward.id, voucher.rewardId))
-    .where(eq(voucher.customerId, row.customerId))
+    .where(
+      and(
+        eq(voucher.customerId, row.customerId),
+        // only the one used here and the ones that could still be
+        or(
+          eq(voucher.usedOnJobId, row.id),
+          and(eq(voucher.status, "active"), gt(voucher.expiresAt, now), eq(voucher.companyId, companyId)),
+        ),
+      ),
+    )
     .orderBy(asc(voucher.expiresAt), asc(voucher.id));
   const used = vouchers.find((v) => v.voucher.usedOnJobId === row.id);
   const usedCovers = used && parseCovers(used.voucher.covers);

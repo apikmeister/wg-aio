@@ -524,6 +524,18 @@ describe("choosing Points and a Voucher", () => {
     expect(await openCheckouts(job.id)).toEqual([]);
   });
 
+  it("still shows the Voucher used on this Job once it has run out or come from another Company", async () => {
+    const { m, job } = await goldPolishAndCoating();
+    await giveVoucher(m.customerId, {
+      covers: { valueSen: 2000 },
+      status: "used",
+      usedOnJobId: job.id,
+      companyId: ids.automotives,
+      expiresAt: new Date(myt("2026-11-01 12:00")),
+    });
+    expect(await billOf(job.id, m)).toMatchObject({ vouchers: [], voucherUsed: { valueSen: 2000 } });
+  });
+
   it("refuses a Voucher that can't be used here", async () => {
     const { m, job } = await goldPolishAndCoating();
     const other = await makeClubCustomer();

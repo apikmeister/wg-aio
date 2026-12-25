@@ -34,7 +34,7 @@ export const auditLog = pgTable(
     demoAt: tstz().notNull(),
   },
   (t) => [
-    index().on(t.demoAt.desc()),
+    index().on(t.demoAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
     index().on(t.actorLoginId, t.demoAt),
     index().on(t.customerId, t.demoAt),
     index().on(t.action, t.demoAt),
@@ -55,7 +55,7 @@ export const notification = pgTable(
     readAt: tstz(),
     ...timestamps,
   },
-  (t) => [index().on(t.customerId)],
+  (t) => [index().on(t.customerId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst())],
 );
 
 export const devInboxMessage = pgTable(
