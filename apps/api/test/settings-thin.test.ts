@@ -1,6 +1,5 @@
 import { v7 as uuid } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createCacheRefresher } from "../src/cache.js";
 import * as s from "../src/db/schema/index.js";
 import { json } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
@@ -16,7 +15,7 @@ import { config } from "./support.js";
 const pg = useDb();
 const web = await startFakeWeb();
 afterAll(() => web.stop());
-const t = gatedApp(pg, () => ({ cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }) }));
+const t = gatedApp(pg, () => ({ cache: web.refresher(config.cacheRefreshKey) }));
 const world = billingWorld(pg, t);
 const { ids, bays, staff, SERVICE, makeClubCustomer } = world;
 const { read, reauth, auditOf, refusedToAllButOwner } = settingsHelpers(t, world);
@@ -35,9 +34,9 @@ beforeAll(async () => {
 
 // what changed on the public site, and that nothing else did
 async function refreshedDuring<T>(change: () => T | Promise<T>) {
-  const since = web.calls.length;
+  const since = (await web.settled()).length;
   const result = await change();
-  return { result, refreshed: web.calls.slice(since).map((c) => c.body) };
+  return { result, refreshed: (await web.settled()).slice(since).map((c) => c.body) };
 }
 
 async function rejectsAll(call: (body: unknown) => Response | Promise<Response>, bad: unknown[]) {

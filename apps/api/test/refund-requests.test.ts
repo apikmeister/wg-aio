@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { RefundRequestView } from "@wg/contract";
 import { dueJobs } from "../src/bootstrap.js";
-import { createCacheRefresher } from "../src/cache.js";
 import { hashPassword } from "../src/auth/password.js";
 import { sha256 } from "../src/auth/tokens.js";
 import { createDueRunner } from "../src/due/runner.js";
@@ -24,7 +23,7 @@ const web = await startFakeWeb();
 afterAll(() => web.stop());
 const bucket = memoryStorage();
 const t = gatedApp(pg, (d) => ({
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
 }));
 const { ids, staff, ownManager, giveLots, giveVoucher, goldPolishAndCoating, lockedRace, makeClubCustomer, makeJob } =
@@ -277,7 +276,7 @@ describe("the Owner approving a car sale's refund", () => {
     const raised = await json<Refund>(
       await raise({ carSaleId: sale.id, amountSen: 16_770_000, reason: "Buyer found a fault" }, staff.sales),
     );
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
 
     const res = await web.lookDuring(
       () => publicCar(car.id),
@@ -294,7 +293,7 @@ describe("the Owner approving a car sale's refund", () => {
       pointsReturned: 2000,
       lot: { remaining: 0, status: "closed" },
     });
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([[{ tags: LISTINGS_TAGS }, 404]]);
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([[{ tags: LISTINGS_TAGS }, 404]]);
 
     expect(await pointsOf(m)).toMatchObject({ balance: 3460, pendingTotal: 0, frozen: 0, debt: 0 });
     // the sale had moved her up to Gold; the clawback leaves that to the monthly check

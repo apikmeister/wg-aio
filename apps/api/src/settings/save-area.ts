@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { AppEnv, Deps } from "../app.js";
 import { recentlyReauthed } from "../auth/sessions.js";
+import { refreshAfterAnswer } from "../cache.js";
 import type { DataSet } from "../cache.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
@@ -51,6 +52,6 @@ export async function saveArea<T>(c: Context<AppEnv>, deps: Deps, area: Area, ch
     "conflict",
   );
   if ("refused" in result) return { refused: problem(c, 422, result.refused) };
-  if (result.done.changed && area.refreshes.length) await deps.cache.refresh(area.refreshes);
+  if (result.done.changed && area.refreshes.length) refreshAfterAnswer(c, deps.cache.refresh(area.refreshes));
   return { saved: result.done.saved };
 }

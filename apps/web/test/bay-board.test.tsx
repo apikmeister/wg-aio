@@ -600,7 +600,7 @@ describe("the Bay board", () => {
 
       backend.on("GET /api/admin/board", problemReply("internal", 500));
       await vi.advanceTimersByTimeAsync(3000);
-      expect(await screen.findByText(/Couldn’t refresh the board/)).toBeTruthy();
+      expect(await screen.findByText(/Couldn’t refresh the board. Showing it as of \d{1,2}:\d{2}/)).toBeTruthy();
       expect(screen.getByRole("button", { name: /WXY 8812/ })).toBeTruthy();
     });
 

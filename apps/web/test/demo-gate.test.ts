@@ -110,10 +110,25 @@ describe("the Access Code gate", () => {
     expect(backend.callsTo("POST /api/demo/access-check").map((c) => c.headers["x-wg-site"])).toEqual(["root", "club"]);
   });
 
-  it("shows the gate when the backend can't be reached", async () => {
+  it("flags the gate as unreachable, not refused, when the backend can't be reached", async () => {
     setTestEnv({ BACKEND_URL: "http://127.0.0.1:9", DEMO_MODE: "true" });
     const res = await proxy(fakeRequest("http://localhost:3000/", withCookie(token())));
     expect(rewrittenTo(res)).toBe("/gate");
+    expect(gateFlag(res)).toBe("unreachable");
+  });
+
+  it("treats a backend error as unreachable and asks again next time", async () => {
+    backend.on("POST /api/demo/access-check", problemReply("internal", 500));
+    const res = await proxy(fakeRequest("http://localhost:3000/", withCookie(valid)));
+    expect(gateFlag(res)).toBe("unreachable");
+    backend.on("POST /api/demo/access-check", { status: 204 });
+    const later = await proxy(fakeRequest("http://localhost:3000/", withCookie(valid)));
+    expect(rewrittenTo(later)).toBe("/root");
+  });
+
+  it("still shows the plain gate when the backend says no", async () => {
+    const res = await proxy(fakeRequest("http://localhost:3000/", withCookie(token())));
+    expect(gateFlag(res)).toBe("1");
   });
 
   it("ignores a gate flag the visitor sends", async () => {

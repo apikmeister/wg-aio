@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ALL_CACHE_TAGS } from "@wg/contract";
-import { createCacheRefresher } from "../src/cache.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
 import { DAY, freshIp, meOf, sessionCookie } from "./auth-support.js";
@@ -24,7 +23,7 @@ const t = demoApp(pg, {}, () => ({
     return "done";
   },
   demoReset: (ctx) => resetService(ctx),
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
   storage: bucket.storage,
 }));
 const publicClock = async () => {

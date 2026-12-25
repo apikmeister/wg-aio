@@ -11,6 +11,7 @@ import {
   photoLinkRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
+import { refreshAfterAnswer } from "../cache.js";
 import type { DataSet } from "../cache.js";
 import { can } from "../auth/permissions.js";
 import type { Login as Actor, Permission, Target } from "../auth/permissions.js";
@@ -186,7 +187,7 @@ function uploadHandlers(deps: Deps) {
         const { id, purpose, ownerId, width, height } = saved!;
         return c.json({ id, purpose, ownerId, width, height }, 201);
       });
-      if (refreshes) await cache.refresh(refreshes);
+      if (refreshes) refreshAfterAnswer(c, cache.refresh(refreshes));
       return res;
     } catch (err) {
       if (cleaning) await discard(uploadId, [key, objectKey]);

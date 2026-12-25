@@ -98,7 +98,8 @@ export function QueryState({
 }
 
 // failures worth trying again as they are; refusals and bad input aren't
-export const isRetryable = ({ slug }: ProblemInfo) => ["internal", "bad-gateway", "network", "unknown"].includes(slug);
+export const isRetryable = ({ slug }: ProblemInfo) =>
+  ["internal", "bad-gateway", "gateway-timeout", "network", "unknown"].includes(slug);
 
 export function ProblemAlert({
   problem,

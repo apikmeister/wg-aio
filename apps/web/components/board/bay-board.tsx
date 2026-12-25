@@ -108,8 +108,8 @@ const HATCH =
 const INACTIVE_HATCH =
   "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted) 14%, transparent) 0 6px, transparent 6px 12px)";
 
-// stale: the last poll failed, so this is the answer from before
-type BayBoardProps = { board: Board; stale: boolean; branchId: string; viewer: string | null };
+// stale: when the board on screen was fetched, once a later poll has failed
+type BayBoardProps = { board: Board; stale: number | null; branchId: string; viewer: string | null };
 
 export function BayBoard({ board, stale, branchId, viewer }: BayBoardProps) {
   const t = useTranslations("board");
@@ -131,13 +131,14 @@ export function BayBoard({ board, stale, branchId, viewer }: BayBoardProps) {
   );
 }
 
-function BoardBody({ board, stale, empty }: { board: Board; stale: boolean; empty: boolean }) {
+function BoardBody({ board, stale, empty }: { board: Board; stale: number | null; empty: boolean }) {
   const t = useTranslations("board");
+  const locale = useLocale();
   return (
     <>
-      {stale && (
-        <p role="status" className="text-sm text-danger">
-          {t("stale")}
+      {stale !== null && (
+        <p role="status" className="text-sm text-muted">
+          {t("stale", { time: formatMyt(new Date(stale).toISOString(), locale, "time") })}
         </p>
       )}
       {!board.hours && (

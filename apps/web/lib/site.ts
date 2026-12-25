@@ -19,3 +19,5 @@ export const SITE_HEADER = "x-wg-site";
 export const PATH_HEADER = "x-wg-path";
 // set by proxy.ts when a Demo Mode visitor has no access yet, so the page is the bare gate
 export const GATE_HEADER = "x-wg-gate";
+// set instead of "1" when the access check couldn't reach the backend
+export const GATE_UNREACHABLE = "unreachable";

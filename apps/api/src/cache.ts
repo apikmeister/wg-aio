@@ -1,5 +1,6 @@
 import { ALL_CACHE_TAGS, cacheTag, LANGUAGES } from "@wg/contract";
 import type { CACHE_DATA_SETS } from "@wg/contract";
+import type { Context } from "hono";
 
 export type DataSet = (typeof CACHE_DATA_SETS)[number];
 
@@ -28,4 +29,13 @@ export function createCacheRefresher(opts: { webUrl: string; key: string }): Cac
     refreshAll: () => send(ALL_CACHE_TAGS),
     refresh: (sets) => send(sets.flatMap((set) => LANGUAGES.map((language) => cacheTag(set, language)))),
   };
+}
+
+// the write is already saved, so the answer doesn't wait for the public pages to catch up
+export function refreshAfterAnswer(c: Context, refresh: Promise<void>) {
+  try {
+    c.executionCtx.waitUntil(refresh);
+  } catch {
+    // no execution context on Node, where the refresh carries on by itself
+  }
 }

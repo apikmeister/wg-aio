@@ -123,6 +123,7 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
       auditCtx(c),
     );
     await runDue();
+    // the panel refreshes the page as soon as we answer, so the public pages must be fresh first
     await cache.refreshAll();
     return c.json({ now: target.toISOString() }, 200);
   });
@@ -187,6 +188,7 @@ export function panelRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit, demo: DemoCo
     await limiter.hit("demo:reset", RESET_RULE, now);
     const outcome = await reset(auditCtx(c));
     if (!outcome.ok) return problem(c, 500, "seed-check-failed", { check: outcome.failedCheck });
+    // awaited for the same reason as a clock move
     await cache.refreshAll();
     return c.json({ now: outcome.now.toISOString(), checks: outcome.checks }, 200);
   });

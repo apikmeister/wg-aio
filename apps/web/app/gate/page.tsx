@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AccessGate } from "@/components/demo/access-gate";
 import type { GateError } from "@/components/demo/access-gate";
-import { onGate } from "@/lib/server/request";
+import { gateUnreachable, onGate } from "@/lib/server/request";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -18,5 +18,7 @@ function gateError(search: Search): GateError | null {
 
 export default async function GatePage({ searchParams }: { searchParams: Promise<Search> }) {
   if (!(await onGate())) notFound();
+  // the error page, not the code form, so a signed-in visitor isn't asked for the code again
+  if (await gateUnreachable()) throw new Error("demo access check couldn't reach the backend");
   return <AccessGate initialError={gateError(await searchParams)} />;
 }

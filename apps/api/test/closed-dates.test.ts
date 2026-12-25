@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createCacheRefresher } from "../src/cache.js";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
@@ -24,7 +23,7 @@ let resetService: DemoReset;
 const t = gatedApp(pg, () => ({
   demoReset: (ctx) => resetService(ctx),
   storage: memoryStorage().storage,
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
 }));
 
 const CHERAS = BRANCHES.chr.id;
@@ -95,7 +94,7 @@ const putBranchDates = (who: Cookie, branchId: string, body: unknown, site: Site
 const branchDatesOf = async (branchId: string) =>
   (await closedDates()).filter((d) => d.kind === "branch" && d.branch?.id === branchId).map((d) => d.date);
 
-const refreshed = (since: number) => web.calls.slice(since).map((c) => c.body);
+const refreshed = async (since: number) => (await web.settled()).slice(since).map((c) => c.body);
 const CLOSED_TAGS = [{ tags: ["closed-dates:en", "closed-dates:ms", "closed-dates:zh-CN"] }];
 
 describe("the seeded public holidays", () => {
@@ -117,12 +116,12 @@ describe("the seeded public holidays", () => {
     const christmas = was.find((h) => h.date === "2026-12-25" && !h.branchId)!;
     const eve = { date: "2026-12-24", branchId: null, reason: { en: "Christmas Eve", ms: "Malam Krismas" } };
     const reworded = { ...christmas, reason: { en: "Christmas Day (Hari Krismas)" } };
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     const res = await putHolidays(staff.owner, {
       holidays: [...was.map((h) => (h === christmas ? reworded : h)), eve],
     });
     expect(res.status).toBe(200);
-    expect(refreshed(since)).toEqual(CLOSED_TAGS);
+    expect(await refreshed(since)).toEqual(CLOSED_TAGS);
     const now = await holidaysNow();
     expect(now).toHaveLength(was.length + 1);
     expect(now).toContainEqual(eve);
@@ -168,12 +167,12 @@ describe("a Branch's own closed dates", () => {
     const open = await washStarts("2026-12-22");
     expect(open.starts.length).toBeGreaterThan(0);
 
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     const res = await putBranchDates(staff.manager, CHERAS, {
       dates: [{ date: "2026-12-22", reason: { en: "Staff training" } }],
     });
     expect(res.status).toBe(200);
-    expect(refreshed(since)).toEqual(CLOSED_TAGS);
+    expect(await refreshed(since)).toEqual(CLOSED_TAGS);
     expect(await washStarts("2026-12-22")).toMatchObject({ hours: null, starts: [] });
     expect(await washStarts("2026-12-23")).toMatchObject({ starts: expect.arrayContaining([expect.anything()]) });
 

@@ -58,6 +58,16 @@ function bareIp(value: string): string | null {
 
 export type ForwardTo = { backendUrl: string; apiKey: string; site: Site; clientIp: string };
 
+export const BACKEND_TIMEOUT_MS = 10_000;
+// these do real work before answering; a demo reset reseeds the whole database
+const SLOW_ROUTES: [RegExp, number][] = [
+  [/^\/api\/demo\/(reset|clock)$/, 90_000],
+  [/^\/api\/(admin|club)\/uploads\/[^/]+\/complete$/, 30_000],
+  [/^\/api\/admin\/reports\//, 30_000],
+];
+
+export const timeoutFor = (path: string) => SLOW_ROUTES.find(([route]) => route.test(path))?.[1] ?? BACKEND_TIMEOUT_MS;
+
 export async function forwardToBackend(request: Request, to: ForwardTo): Promise<Response> {
   const headers = withoutVisitorHeaders(request.headers, notForBackend);
   headers.set("x-wg-key", to.apiKey);
@@ -69,16 +79,26 @@ export async function forwardToBackend(request: Request, to: ForwardTo): Promise
   const target = `${to.backendUrl}${url.pathname}${url.search}`;
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
+  // only until the answer starts, so a photo going out to a slow phone isn't cut off
+  const abort = new AbortController();
+  const timer = setTimeout(
+    () => abort.abort(new DOMException("backend too slow", "TimeoutError")),
+    timeoutFor(url.pathname),
+  );
   let upstream: Response;
   try {
     upstream = await fetch(target, {
       method: request.method,
       headers,
       redirect: "manual",
+      signal: abort.signal,
       ...(hasBody ? { body: request.body, duplex: "half" } : {}),
     } as RequestInit);
   } catch {
+    if (abort.signal.aborted) return problem(504, "gateway-timeout", "errors.gatewayTimeout");
     return problem(502, "bad-gateway", "errors.badGateway");
+  } finally {
+    clearTimeout(timer);
   }
 
   const out = new Headers();

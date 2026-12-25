@@ -39,7 +39,7 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
   let message: string | null = null;
   if (error?.slug === "invalid-token") {
     message = t("invalid-token");
-  } else if (error && ["locked", "network", "bad-gateway"].includes(error.slug)) {
+  } else if (error && ["locked", "network", "bad-gateway", "gateway-timeout"].includes(error.slug)) {
     // a lockout lasts the hour unless the backend says otherwise
     message = problemText({ retryAfterSeconds: 3600, ...error });
   } else if (error) {

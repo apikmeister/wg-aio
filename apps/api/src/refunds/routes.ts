@@ -6,6 +6,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { createAuthKit } from "../auth/kit.js";
 import { refusePassword } from "../auth/password-check.js";
 import { can, holdsPermission } from "../auth/permissions.js";
+import { refreshAfterAnswer } from "../cache.js";
 import type { Config } from "../config.js";
 import { lockCustomer } from "../customers.js";
 import { carSale, job, refundRequest } from "../db/schema/index.js";
@@ -146,7 +147,7 @@ export function refundRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Dep
       "request-closed",
     );
     if (refused) return problem(c, 409, refused);
-    if (carTakenBack) await cache.refresh(["listings"]);
+    if (carTakenBack) refreshAfterAnswer(c, cache.refresh(["listings"]));
     return c.json(await oneRefund(db, actor, id), 200);
   });
 

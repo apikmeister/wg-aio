@@ -841,7 +841,7 @@
     "closedWithWork": "The Branch is closed, but this work is still on its Bays.",
     "noBays": "No Bays at this Branch yet",
     "noBaysBody": "Bays are set up in Settings.",
-    "stale": "Couldn’t refresh the board. Showing the last update; trying again.",
+    "stale": "Couldn’t refresh the board. Showing it as of {time}; trying again.",
     "close": "Close",
     "detail": {
       "bay": "Bay",
@@ -1090,6 +1090,7 @@
     "invalid-token": "This link is used or has expired.",
     "weak-password": "Choose a longer, less common password.",
     "badGateway": "We can't reach the server right now.",
+    "gateway-timeout": "The server is taking too long to answer. Try again in a moment.",
     "network": "You seem to be offline. Check your connection and try again.",
     "unknown": "Something went wrong. Try again.",
     "clock-in-past": "That time is in the past. The Demo Clock only moves forward; Reset demo goes back to the start.",

@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { THEME_COOKIE, isLocale, isThemeChoice } from "@/lib/prefs";
 import { safeReturnTo } from "@/lib/return-to";
 import type { Locale, ThemeChoice } from "@/lib/prefs";
-import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
+import { GATE_HEADER, GATE_UNREACHABLE, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 // proxy.ts always sets this from the host, after removing any visitor-sent copy
@@ -15,7 +15,12 @@ export async function currentSite(): Promise<Site> {
   return site;
 }
 
-export const onGate = async () => (await headers()).get(GATE_HEADER) === "1";
+export const onGate = async () => {
+  const gate = (await headers()).get(GATE_HEADER);
+  return gate === "1" || gate === GATE_UNREACHABLE;
+};
+
+export const gateUnreachable = async () => (await headers()).get(GATE_HEADER) === GATE_UNREACHABLE;
 
 // the language this request is read in, English if it isn't one of ours
 export async function requestLocale(): Promise<Locale> {

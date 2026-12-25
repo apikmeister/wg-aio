@@ -842,7 +842,7 @@
     "closedWithWork": "Cawangan ditutup, tetapi kerja ini masih di Baynya.",
     "noBays": "Belum ada Bay di Cawangan ini",
     "noBaysBody": "Bay ditetapkan dalam Tetapan.",
-    "stale": "Papan tidak dapat dikemas kini. Memaparkan kemas kini terakhir; mencuba lagi.",
+    "stale": "Papan tidak dapat dikemas kini. Memaparkan papan setakat {time}; mencuba lagi.",
     "close": "Tutup",
     "detail": {
       "bay": "Bay",
@@ -1091,6 +1091,7 @@
     "invalid-token": "Pautan ini telah digunakan atau tamat tempoh.",
     "weak-password": "Pilih kata laluan yang lebih panjang dan jarang digunakan.",
     "badGateway": "Kami tidak dapat menghubungi pelayan sekarang.",
+    "gateway-timeout": "Pelayan mengambil masa terlalu lama untuk menjawab. Cuba lagi sebentar lagi.",
     "network": "Anda kelihatan di luar talian. Semak sambungan dan cuba lagi.",
     "unknown": "Ada sesuatu yang tidak kena. Cuba lagi.",
     "clock-in-past": "Masa itu sudah berlalu. Jam Demo hanya bergerak ke hadapan; Set semula demo kembali ke permulaan.",

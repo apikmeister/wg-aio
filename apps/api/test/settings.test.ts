@@ -1,7 +1,6 @@
 import { v7 as uuid } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dueJobs } from "../src/bootstrap.js";
-import { createCacheRefresher } from "../src/cache.js";
 import * as s from "../src/db/schema/index.js";
 import { createDueRunner } from "../src/due/runner.js";
 import { json, makeStaff, MINUTE, overHttp, signInStaff } from "./auth-support.js";
@@ -22,7 +21,7 @@ const web = await startFakeWeb();
 afterAll(() => web.stop());
 const bucket = memoryStorage();
 const t = gatedApp(pg, (d) => ({
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
   runDue: createDueRunner(pg.appPool, dueJobs({ ...d, storage: bucket.storage })),
 }));
 const world = billingWorld(pg, t);
@@ -118,7 +117,7 @@ describe("Booking Terms versions", () => {
     const was = await latestVersion();
     const next = was.version + 1;
     await reauth(staff.owner);
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     const res = await web.lookDuring(
       () => read<{ version: number }>("root", "/api/public/booking-terms"),
       () => publishTerms(staff.owner, { ...NEW_TERMS, replaces: was.version }),
@@ -148,7 +147,7 @@ describe("Booking Terms versions", () => {
       deposit: { fixedSen: expect.any(Number), minBookingSen: expect.any(Number) },
       holdMinutes: 15,
     });
-    expect(web.calls.slice(since).map((c) => [c.body, (c.seen as { version: number }).version])).toEqual([
+    expect((await web.settled()).slice(since).map((c) => [c.body, (c.seen as { version: number }).version])).toEqual([
       [{ tags: ["booking-terms:en", "booking-terms:ms", "booking-terms:zh-CN"] }, next],
     ]);
     expect((await auditOf("settings.booking_terms"))[0]).toMatchObject({
@@ -344,13 +343,13 @@ describe("WG Club numbers", () => {
       expect(earned.friend.pending).toEqual([{ points: 300, availableAt: myt("2026-12-19 08:00") }]);
 
       await reauth(staff.owner);
-      const since = web.calls.length;
+      const since = (await web.settled()).length;
       const res = await putClub(staff.owner, CLUB_NEXT);
       expect(res.status).toBe(200);
       expect(await json(res)).toEqual(CLUB_NEXT);
       expect(await clubNumbers()).toEqual(CLUB_NEXT);
       // the Deposit amounts show on the public Booking Terms
-      expect(web.calls.slice(since).map((c) => c.body)).toEqual([
+      expect((await web.settled()).slice(since).map((c) => c.body)).toEqual([
         { tags: ["booking-terms:en", "booking-terms:ms", "booking-terms:zh-CN"] },
       ]);
 
@@ -527,8 +526,8 @@ async function ownerSession() {
 
 async function nothingPublished(attempt: () => Promise<void>) {
   const before = await termsVersions();
-  const since = web.calls.length;
+  const since = (await web.settled()).length;
   await attempt();
   expect(await termsVersions()).toEqual(before);
-  expect(web.calls.slice(since)).toEqual([]);
+  expect((await web.settled()).slice(since)).toEqual([]);
 }

@@ -1,4 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
+import type { ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { timeoutFor } from "@/lib/server/forward";
 import { proxy } from "@/proxy";
 import type { Echo } from "./support/echo-server";
 import { startEchoServer } from "./support/echo-server";
@@ -126,5 +130,66 @@ describe("the /api forwarder", () => {
     const res = await proxy(fakeRequest("http://club.localhost:3000/api/public/clock"));
     expect(res.status).toBe(502);
     expect(res.headers.get("content-type")).toBe("application/problem+json");
+  });
+});
+
+// answers nothing until told to, or sends the headers and holds the body
+async function slowBackend(mode: "silent" | "headersFirst") {
+  const open: ServerResponse[] = [];
+  const server = createServer((_req, res) => {
+    open.push(res);
+    if (mode === "headersFirst") res.writeHead(200, { "content-type": "image/webp" }).flushHeaders();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    finish: () => open.forEach((res) => res.end("photo")),
+    close: () => {
+      server.closeAllConnections();
+      return new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}
+
+describe("a backend that hangs", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("answers 504 after 10 seconds instead of waiting for ever", async () => {
+    const slow = await slowBackend("silent");
+    try {
+      setTestEnv({ BACKEND_URL: slow.url });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const answer = proxy(fakeRequest("http://admin.localhost:3000/api/admin/board"));
+      await vi.advanceTimersByTimeAsync(10_000);
+      const res = await answer;
+      expect(res.status).toBe(504);
+      expect(await res.json()).toMatchObject({ type: "gateway-timeout", title: "errors.gatewayTimeout" });
+    } finally {
+      await slow.close();
+    }
+  });
+
+  it("doesn't cut off an answer that has started, however long the rest takes", async () => {
+    const slow = await slowBackend("headersFirst");
+    try {
+      setTestEnv({ BACKEND_URL: slow.url });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const res = await proxy(fakeRequest("http://localhost:3000/api/public/listings/x/photos/y"));
+      await vi.advanceTimersByTimeAsync(60_000);
+      slow.finish();
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("photo");
+    } finally {
+      await slow.close();
+    }
+  });
+
+  it("gives the slow routes longer", () => {
+    expect(timeoutFor("/api/admin/board")).toBe(10_000);
+    expect(timeoutFor("/api/demo/reset")).toBe(90_000);
+    expect(timeoutFor("/api/demo/clock")).toBe(90_000);
+    expect(timeoutFor("/api/club/uploads/0190a/complete")).toBe(30_000);
+    expect(timeoutFor("/api/admin/reports/takings")).toBe(30_000);
+    expect(timeoutFor("/api/demo/reset/../../admin/board")).toBe(10_000);
   });
 });

@@ -78,6 +78,12 @@ describe("the gate page", () => {
     expect(meta.robots).toEqual({ index: false, follow: false });
   });
 
+  it("fails to the error page, not the code form, when the access check couldn't reach the backend", async () => {
+    request.headers.set("x-wg-gate", "unreachable");
+    const { default: GatePage } = await import("@/app/gate/page");
+    await expect(GatePage({ searchParams: Promise.resolve({}) })).rejects.toThrow(/couldn't reach the backend/);
+  });
+
   it("shows the banner, credit and Demo Panel once past the gate", async () => {
     const { text } = await renderPage(false);
     expect(text).toContain(en.demo.banner);

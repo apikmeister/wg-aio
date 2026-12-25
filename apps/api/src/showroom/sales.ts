@@ -4,6 +4,7 @@ import { mySalesRoute, salePreviewRoute, saleRecordRoute } from "@wg/contract";
 import { desc, eq } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
+import { refreshAfterAnswer } from "../cache.js";
 import type { Config } from "../config.js";
 import { carSale, customer, listing, login, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -60,7 +61,7 @@ export function saleRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
       "listing-not-available",
     );
     if ("refused" in result) return problem(c, 422, result.refused);
-    await cache.refresh(["listings"]);
+    refreshAfterAnswer(c, cache.refresh(["listings"]));
     const s = result.done;
     return c.json(
       {

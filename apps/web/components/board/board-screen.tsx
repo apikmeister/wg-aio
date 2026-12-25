@@ -129,7 +129,12 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
       </div>
 
       {shown.data ? (
-        <BayBoard board={shown.data} stale={shown.isError} branchId={branch.id} viewer={viewer} />
+        <BayBoard
+          board={shown.data}
+          stale={shown.isError ? shown.dataUpdatedAt : null}
+          branchId={branch.id}
+          viewer={viewer}
+        />
       ) : shown.isError ? (
         <Failure error={shown.error} onRetry={() => void shown.refetch()} />
       ) : (

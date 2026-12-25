@@ -4,6 +4,7 @@ import { adminListingsRoute, listingCreateRoute, listingEditRoute, listingStatus
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { AppEnv, Deps } from "../app.js";
+import { refreshAfterAnswer } from "../cache.js";
 import type { Db } from "../db/client.js";
 import { listing, photo, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
@@ -106,7 +107,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       );
       return { listing: row!, vehicle: stock! };
     });
-    await cache.refresh(["listings"]);
+    refreshAfterAnswer(c, cache.refresh(["listings"]));
     return c.json(listingView(made, []), 201);
   });
 
@@ -153,7 +154,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     if (edited === "missing") return problem(c, 404, "not-found");
     if (edited === "sold") return problem(c, 409, "listing-sold");
     if ("wrong" in edited) return problem(c, 422, "validation", { errors: edited.wrong });
-    await cache.refresh(["listings"]);
+    refreshAfterAnswer(c, cache.refresh(["listings"]));
     return c.json((await views([edited]))[0]!, 200);
   });
 
@@ -186,7 +187,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return row;
     });
     if (!changed) return problem(c, 409, "listing-sold");
-    await cache.refresh(["listings"]);
+    refreshAfterAnswer(c, cache.refresh(["listings"]));
     return c.json((await views([{ listing: changed, vehicle: found.vehicle }]))[0]!, 200);
   });
 }

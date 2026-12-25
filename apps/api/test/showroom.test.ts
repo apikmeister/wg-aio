@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
 import * as s from "../src/db/schema/index.js";
-import { createCacheRefresher } from "../src/cache.js";
 import { freshIp, json, makeStaff, overHttp, signInByOtp, signInStaff } from "./auth-support.js";
 import type { Cookie } from "./auth-support.js";
 import { billingWorld, myt, problemType } from "./billing.js";
@@ -20,7 +19,7 @@ const web = await startFakeWeb();
 afterAll(() => web.stop());
 const bucket = useStorage();
 const t = gatedApp(pg, () => ({
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
   storage: bucket.storage,
 }));
 const { ids, staff, auditFor, giveLots, giveVoucher, makeClubCustomer } = billingWorld(pg, t);
@@ -62,7 +61,7 @@ describe("Listings", () => {
 
   it("lets Sales reserve a car and put it back, refreshing the public Listings each time", async () => {
     const car = await makeListing(pg.db);
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
     const res = await web.lookDuring(
       () => publicCar(car.id),
       () => setStatus(car.id, "reserved"),
@@ -75,7 +74,7 @@ describe("Listings", () => {
       () => setStatus(car.id, "draft"),
     );
     expect(drafted.status).toBe(200);
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([
       [{ tags: LISTINGS_TAGS }, expect.objectContaining({ status: "reserved" })],
       [{ tags: LISTINGS_TAGS }, 404],
     ]);
@@ -177,7 +176,7 @@ const askUpload = (ownerId: string, bytes: number, who: Cookie = staff.sales) =>
 
 describe("managing Listings", () => {
   it("adds a car as a draft, off the public site, audited, and refreshes the public Listings", async () => {
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
     const res = await createListing(newCar());
     expect(res.status).toBe(201);
     const made = await json<AdminListing>(res);
@@ -201,7 +200,7 @@ describe("managing Listings", () => {
       specs: NOTHING_GIVEN,
       photos: [],
     });
-    expect(web.calls.slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
+    expect((await web.settled()).slice(before).map((c) => c.body)).toEqual([{ tags: LISTINGS_TAGS }]);
     expect((await listings(staff.sales, "?status=draft")).map((l) => l.id)).toContain(made.id);
     expect(await auditFor(made.id, "listing.create")).toEqual([
       expect.objectContaining({ actor_login_id: staff.sales.id, after: expect.objectContaining({ status: "draft" }) }),
@@ -211,12 +210,12 @@ describe("managing Listings", () => {
   });
 
   it("can put a new car straight up for sale", async () => {
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
     const res = await web.lookDuring(publicIds, () => createListing(newCar({ status: "available" }), staff.owner));
     expect(res.status).toBe(201);
     const made = await json<AdminListing>(res);
     expect(made).toMatchObject({ status: "available", published: true });
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([
       [{ tags: LISTINGS_TAGS }, expect.arrayContaining([made.id])],
     ]);
     const ask = { listingId: made.id, name: "Nurul", phone: fakePhone(), wantsTestDrive: false };
@@ -225,7 +224,7 @@ describe("managing Listings", () => {
 
   it("edits a car's price and details, audited with what changed, and refreshes the public Listings", async () => {
     const car = await json<AdminListing>(await createListing(newCar({ status: "available" })));
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
     const res = await web.lookDuring(
       () => publicCar(car.id),
       () =>
@@ -244,7 +243,7 @@ describe("managing Listings", () => {
       transmission: "automatic",
       vehicle: { make: "Honda", colour: "Meteoroid Grey" },
     });
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([
       [{ tags: LISTINGS_TAGS }, expect.objectContaining({ priceSen: 13_580_000, colour: "Meteoroid Grey" })],
     ]);
     expect(await auditFor(car.id, "listing.edit")).toEqual([
@@ -404,7 +403,7 @@ describe("managing Listings", () => {
     expect(asked.status).toBe(201);
     const presigned = await json<{ uploadId: string; url: string; fields: Record<string, string> }>(asked);
     expect((await postToBucket(presigned, file)).status).toBe(204);
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
     const done = await web.lookDuring(
       () => publicCar(car.id),
       () => t.post("admin", `/api/admin/uploads/${presigned.uploadId}/complete`, { cookie: staff.sales.cookie }),
@@ -412,7 +411,7 @@ describe("managing Listings", () => {
     expect(done.status).toBe(201);
     const photo = await json<{ id: string }>(done);
     expect(photo).toMatchObject({ purpose: "listing", ownerId: car.id, width: 1600, height: 800 });
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([
       [{ tags: LISTINGS_TAGS }, expect.objectContaining({ photos: [expect.objectContaining({ id: photo.id })] })],
     ]);
 
@@ -664,7 +663,7 @@ describe("recording a car sale", () => {
     const phone = fakePhone();
     const made = await createCustomer({ phone, name: "Tan Mei Ling", messageLanguage: "zh-CN" });
     const tan = await json<{ id: string }>(made);
-    const before = web.calls.length;
+    const before = (await web.settled()).length;
 
     const quote = await preview({ listingId: car.id, buyerCustomerId: tan.id, points: 0 });
     expect(quote.status).toBe(200);
@@ -685,7 +684,7 @@ describe("recording a car sale", () => {
       payments: C200_PAID,
       welcomeVoucher: { expiresAt: myt("2027-06-12 08:00") },
     });
-    expect(web.calls.slice(before).map((c) => [c.body, c.seen])).toEqual([
+    expect((await web.settled()).slice(before).map((c) => [c.body, c.seen])).toEqual([
       [{ tags: LISTINGS_TAGS }, expect.objectContaining({ status: "sold" })],
     ]);
     expect((await listings(staff.sales, "?status=sold")).map((l) => l.id)).toContain(car.id);

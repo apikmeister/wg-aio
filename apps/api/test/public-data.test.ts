@@ -1,6 +1,5 @@
 import { v7 as uuid } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createCacheRefresher } from "../src/cache.js";
 import * as s from "../src/db/schema/index.js";
 import { createDemoReset } from "../src/demo/reset.js";
 import type { DemoReset } from "../src/demo/reset.js";
@@ -24,7 +23,7 @@ const bucket = memoryStorage();
 const t = demoApp(pg, {}, () => ({
   demoReset: (ctx) => resetService(ctx),
   storage: { ...bucket.storage, presignGet: async (key) => `https://bucket.test/${key}?expires=300` },
-  cache: createCacheRefresher({ webUrl: web.url, key: config.cacheRefreshKey }),
+  cache: web.refresher(config.cacheRefreshKey),
 }));
 
 const access = {} as Record<Site, string>;
@@ -395,7 +394,7 @@ describe("PUT /api/admin/settings/prices", () => {
   it("lets the Owner change a price, shows it on the public site and refreshes the prices once it's saved", async () => {
     const owner = await persona("owner");
     await reauth(owner);
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     const body = await priceTable({ "fine_polish:M": 55_000 });
     const res = await web.lookDuring(
       () => priceOf("fine_polish", "M"),
@@ -404,7 +403,7 @@ describe("PUT /api/admin/settings/prices", () => {
     expect(res.status).toBe(200);
     expect(await priceOf("fine_polish", "M")).toBe(55_000);
     expect(await priceOf("fine_polish", "L")).toBe(62_000);
-    expect(web.calls.slice(since).map((c) => [c.body, c.seen])).toEqual([[{ tags: PRICES_TAGS }, 55_000]]);
+    expect((await web.settled()).slice(since).map((c) => [c.body, c.seen])).toEqual([[{ tags: PRICES_TAGS }, 55_000]]);
   });
 
   it("audits what changed, before and after, and leaves Bookings already made at their price", async () => {
@@ -429,11 +428,11 @@ describe("PUT /api/admin/settings/prices", () => {
     const owner = await persona("owner");
     await reauth(owner);
     const audited = (await pricesAudit(owner)).length;
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     const res = await putPrices(owner, await priceTable());
     expect(res.status).toBe(200);
     expect(await pricesAudit(owner)).toHaveLength(audited);
-    expect(web.calls.slice(since)).toEqual([]);
+    expect((await web.settled()).slice(since)).toEqual([]);
   });
 
   it("keeps the new price when the public site can't be refreshed", async () => {
@@ -445,12 +444,24 @@ describe("PUT /api/admin/settings/prices", () => {
     expect(await priceOf("hydro_sealant", "L")).toBe(4_800);
   });
 
+  it("answers without waiting for the public site to take the refresh", async () => {
+    const owner = await persona("owner");
+    await reauth(owner);
+    const body = await priceTable({ "hydro_sealant:L": 5_000 });
+    const since = (await web.settled()).length;
+    await web.stalled(async () => {
+      expect((await putPrices(owner, body)).status).toBe(200);
+      expect(await priceOf("hydro_sealant", "L")).toBe(5_000);
+    });
+    expect((await web.settled()).slice(since).map((c) => c.body)).toEqual([{ tags: PRICES_TAGS }]);
+  });
+
   async function unchanged(attempt: () => Promise<void>) {
     const price = await priceOf("basic_polish", "S");
-    const since = web.calls.length;
+    const since = (await web.settled()).length;
     await attempt();
     expect(await priceOf("basic_polish", "S")).toBe(price);
-    expect(web.calls.slice(since)).toEqual([]);
+    expect((await web.settled()).slice(since)).toEqual([]);
   }
 
   it("needs the password re-entered in the last 5 minutes", async () => {

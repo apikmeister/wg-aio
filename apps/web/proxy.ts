@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { usesCamera } from "@/lib/camera";
-import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
+import { ACCESS_COOKIE, demoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
 import { contentSecurityPolicy, newNonce, withSecurityHeaders } from "@/lib/server/security";
-import { GATE_HEADER, PATH_HEADER, SITE_HEADER } from "@/lib/site";
+import { GATE_HEADER, GATE_UNREACHABLE, PATH_HEADER, SITE_HEADER } from "@/lib/site";
 import type { Site } from "@/lib/site";
 
 const REVALIDATE_PATH = "/_internal/revalidate";
@@ -78,8 +78,11 @@ export async function proxy(request: NextRequest): Promise<Response> {
 
   if (env.demoMode && !opensTheGate(site, path)) {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
-    if (sentBackFromEnter(path, request.nextUrl.searchParams) || !(await hasDemoAccess(token, { env, site, ip }))) {
-      headers.set(GATE_HEADER, "1");
+    const access = sentBackFromEnter(path, request.nextUrl.searchParams)
+      ? "no"
+      : await demoAccess(token, { env, site, ip });
+    if (access !== "yes") {
+      headers.set(GATE_HEADER, access === "unreachable" ? GATE_UNREACHABLE : "1");
       const gate = new URL(`/gate${search}`, request.url);
       return withSecurityHeaders(NextResponse.rewrite(gate, { request: { headers } }), csp);
     }
