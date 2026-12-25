@@ -8,6 +8,8 @@ COPY . .
 RUN pnpm dlx turbo@2.11.13 prune @wg/web --docker
 
 FROM base AS build
+# keep the packages inside /repo
+ENV pnpm_config_enable_global_virtual_store=false
 COPY --from=prune /repo/out/json/ .
 RUN pnpm install --frozen-lockfile
 COPY --from=prune /repo/out/full/ .

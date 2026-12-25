@@ -18,3 +18,19 @@ peerDependencyRules:
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.25.12
   "archiver-utils>glob": 14.0.7
+# worktrees link to one shared copy of the packages, so an install in a new one takes seconds
+enableGlobalVirtualStore: true
+# these use React's types without saying so
+packageExtensions:
+  "@heroui/react":
+    { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  "@react-types/shared":
+    { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  input-otp: { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  next: { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  react-aria:
+    { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  react-aria-components:
+    { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
+  react-stately:
+    { peerDependencies: { "@types/react": "*" }, peerDependenciesMeta: { "@types/react": { optional: true } } }
