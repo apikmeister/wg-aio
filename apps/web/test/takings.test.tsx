@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import TakingsPage from "@/app/admin/(shell)/takings/page";
 import { TakingsScreen } from "@/components/admin/reports/takings-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
-import { BRANCH, BRANCHES, noTakingsBody, takingsBody } from "./support/reports";
+import { BRANCH, BRANCHES, CLOCK, noTakingsBody, takingsBody } from "./support/reports";
+
+const signedIn = vi.hoisted(() => ({ role: "owner" }));
+vi.mock("@/lib/server/backend", () => ({ requireMe: async () => ({ staff: { role: signedIn.role } }) }));
 
 let backend: FakeBackend;
 beforeAll(async () => {
@@ -24,9 +28,10 @@ const everyBranch = () => backend.on("GET /api/admin/branches", { status: 200, b
 beforeEach(() => {
   backend.reset();
   ownBranch();
+  backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   backend.on("GET /api/admin/reports/takings", (call) => {
     const branch = BRANCHES.find((b) => b.id === call.query.get("branchId")) ?? BRANCHES[0]!;
-    return { status: 200, body: takingsBody(branch) };
+    return { status: 200, body: { ...takingsBody(branch), date: call.query.get("date") ?? "2026-12-12" } };
   });
 });
 
@@ -47,14 +52,14 @@ describe("Today's takings", () => {
 
     const table = await screen.findByRole("grid", { name: "By method" });
     expect(cells(table)).toEqual([
-      ["Method", "Taken", "Refunded", "Voided", "Net"],
-      ["Counter · DuitNow QR", "RM 1,234.56", "—", "—", "RM 1,234.56"],
+      ["Method", "Net", "Taken", "Refunded", "Voided"],
+      ["Counter · DuitNow QR", "RM 1,234.56", "RM 1,234.56", "—", "—"],
       ["Counter · Debit card", "—", "—", "—", "—"],
-      ["Counter · Credit card", "RM 400.00", "—", "RM 400.00", "RM 400.00"],
+      ["Counter · Credit card", "RM 400.00", "RM 400.00", "—", "RM 400.00"],
       ["Online · DuitNow QR", "—", "—", "—", "—"],
-      ["Online · FPX", "RM 100.00", "RM 30.00", "—", "RM 70.00"],
+      ["Online · FPX", "RM 70.00", "RM 100.00", "RM 30.00", "—"],
       ["Online · Card", "—", "—", "—", "—"],
-      ["Total", "RM 9,999.99", "RM 11.11", "RM 22.22", "RM 9,988.88"],
+      ["Total", "RM 9,988.88", "RM 9,999.99", "RM 11.11", "RM 22.22"],
     ]);
     expect(text(screen.getByRole("group", { name: "Net today" }))).toContain("RM 9,988.88");
   });
@@ -102,6 +107,55 @@ describe("Today's takings", () => {
     expect(screen.queryByRole("radio")).toBeNull();
     expect(lastQuery()).toEqual({ branchId: BRANCH.chr });
     expect(screen.getByText(/Cheras · Sat,? 12 Dec/)).toBeTruthy();
+    expect(screen.getByText(/^As of /)).toBeTruthy();
+  });
+
+  it("lets the Owner or a Branch Manager look back at yesterday on the Demo Clock", async () => {
+    renderInApp(<TakingsScreen canPickDay />);
+    await screen.findByRole("grid", { name: "By method" });
+    const day = await screen.findByRole("radiogroup", { name: "Day" });
+    expect(within(day).getByRole("radio", { name: "Today" }).getAttribute("aria-checked")).toBe("true");
+    expect(lastQuery()).toEqual({ branchId: BRANCH.chr });
+
+    fireEvent.click(within(day).getByRole("radio", { name: "Yesterday" }));
+    // the Demo Clock says 12 Dec, so yesterday is the 11th
+    await waitFor(() => expect(lastQuery()).toEqual({ branchId: BRANCH.chr, date: "2026-12-11" }));
+    expect(await screen.findByText(/Cheras · Fri,? 11 Dec/)).toBeTruthy();
+    expect(text(screen.getByRole("group", { name: "Net yesterday" }))).toContain("RM 1,704.56");
+    expect(screen.queryByRole("group", { name: "Net today" })).toBeNull();
+    // a finished day, so no live time
+    expect(screen.queryByText(/^As of /)).toBeNull();
+
+    fireEvent.click(within(day).getByRole("radio", { name: "Today" }));
+    expect(await screen.findByRole("group", { name: "Net today" })).toBeTruthy();
+    expect(screen.getByText(/^As of /)).toBeTruthy();
+  });
+
+  it("says so when nothing was taken yesterday", async () => {
+    backend.on("GET /api/admin/reports/takings", (call) => ({
+      status: 200,
+      body: call.query.get("date") ? { ...noTakingsBody(), date: "2026-12-11" } : takingsBody(),
+    }));
+    renderInApp(<TakingsScreen canPickDay />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Yesterday" }));
+    expect(await screen.findByRole("heading", { name: "No payments were taken that day." })).toBeTruthy();
+  });
+
+  it.each([
+    ["owner", true],
+    ["branch_manager", true],
+    ["front_desk", false],
+  ] as const)("gives %s the day switch: %s", async (role, switches) => {
+    signedIn.role = role;
+    renderInApp(await TakingsPage({ searchParams: Promise.resolve({}) }));
+    await screen.findByRole("grid", { name: "By method" });
+    if (switches) {
+      expect(await screen.findByRole("radio", { name: "Yesterday" })).toBeTruthy();
+    } else {
+      expect(screen.queryByRole("radiogroup", { name: "Day" })).toBeNull();
+      // Front Desk only ever sees today, so the clock isn't asked
+      expect(backend.callsTo("GET /api/public/clock")).toHaveLength(0);
+    }
   });
 
   it("lets the Owner or a Branch Manager with more Branches pick one", async () => {

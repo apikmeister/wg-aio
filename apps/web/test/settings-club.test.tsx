@@ -80,6 +80,31 @@ describe("WG Club numbers settings", () => {
     expect(field(form, "Vouchers last (months)").value).toBe("6");
   });
 
+  it("is its own page, titled once, with the way back to every setting", async () => {
+    renderInApp(<ClubNumbersSettings />);
+    await clubForm();
+
+    expect(screen.getByRole("heading", { level: 1, name: "WG Club numbers" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "WG Club numbers" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "All settings" }).getAttribute("href")).toBe("/settings");
+  });
+
+  it("reads big numbers back with their separators as they're typed", async () => {
+    renderInApp(<ClubNumbersSettings />);
+    const form = await clubForm();
+
+    expect(within(tier(form, "Gold")).getByText("3,000 Points")).toBeTruthy();
+    expect(within(form).getByText("RM 2,000.00")).toBeTruthy();
+    type(field(tier(form, "Black"), "Points to reach"), "45000");
+    expect(within(tier(form, "Black")).getByText("45,000 Points")).toBeTruthy();
+    expect(field(tier(form, "Black"), "Points to reach").getAttribute("aria-describedby")).toBeTruthy();
+    type(field(form, "Most Points can take off a car (RM)"), "12500.5");
+    expect(within(form).getByText("RM 12,500.50")).toBeTruthy();
+    // nothing read back while the field doesn't hold a number
+    type(field(form, "Referral Points"), "");
+    expect(within(form).queryByText(/^300 Points$/)).toBeNull();
+  });
+
   it("saves every number with the password first, and shows what the server kept", async () => {
     const order: string[] = [];
     backend.on("POST /api/admin/auth/reauth", () => (order.push("reauth"), { status: 204 }));

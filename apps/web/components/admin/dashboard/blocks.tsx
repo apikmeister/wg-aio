@@ -2,8 +2,8 @@
 
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCount, formatDay, formatMonth, formatPercent, formatRm } from "@/lib/format";
-import { Block, MutedText, Panel, Stat } from "./parts";
+import { formatCount, formatDay, formatMonth, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
+import { Block, MutedText, Panel, Stat, StatList } from "./parts";
 import type { Dashboard, ViewProps } from "./types";
 
 const TIERS = ["silver", "gold", "platinum", "black"] as const;
@@ -21,11 +21,15 @@ export function NoShows({ view }: ViewProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
             <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
-                <Stat label={t("count")} value={formatCount(b.noShows, locale)} />
-                <Stat label={t("kept")} value={formatRm(b.depositsKeptSen, locale)} />
-                <Stat label={t("refunded")} value={formatRm(b.depositsRefundedSen, locale)} />
-              </dl>
+              {b.noShows === 0 && b.depositsKeptSen === 0 && b.depositsRefundedSen === 0 ? (
+                <MutedText>{t("none")}</MutedText>
+              ) : (
+                <StatList>
+                  <Stat label={t("count")} value={formatCount(b.noShows, locale)} />
+                  <Stat label={t("kept")} value={formatRmOrDash(b.depositsKeptSen, locale)} />
+                  <Stat label={t("refunded")} value={formatRmOrDash(b.depositsRefundedSen, locale)} />
+                </StatList>
+              )}
             </Panel>
           ))}
         </div>
@@ -47,10 +51,10 @@ export function BaysAndJobs({ view }: ViewProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((b) => (
             <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+              <StatList>
                 <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
                 <Stat label={t("collected")} value={formatCount(b.jobsCollected, locale)} />
-              </dl>
+              </StatList>
               {b.open.length === 0 ? (
                 <MutedText>{t("noneOpen")}</MutedText>
               ) : (
@@ -79,7 +83,10 @@ export function PointsOwed({ view }: ViewProps) {
   const { companies, flows } = view.data.pointsOwed;
   const company = (code: string) => companies.find((c) => c.code === code)?.name ?? code;
   return (
-    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
+    <Block
+      title={t("title")}
+      note={[t("now"), view.isAllBranches ? null : tWhole("wholeBusiness")].filter(Boolean).join(" · ")}
+    >
       {companies.length === 0 ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
@@ -87,10 +94,10 @@ export function PointsOwed({ view }: ViewProps) {
           <div className="grid gap-3 sm:grid-cols-2">
             {companies.map((c) => (
               <Panel key={c.companyId} name={c.name}>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+                <StatList>
                   <Stat label={t("points")} value={formatCount(c.points, locale)} />
                   <Stat label={t("inRm")} value={formatRm(c.sen, locale)} />
-                </dl>
+                </StatList>
               </Panel>
             ))}
           </div>
@@ -129,10 +136,10 @@ export function Customers({ view }: ViewProps) {
         .join(" · ")}
     >
       <div className="flex flex-col gap-4 rounded-[var(--radius)] bg-surface p-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+        <StatList>
           <Stat label={t("new")} value={formatCount(c.new, locale)} />
           <Stat label={t("returning")} value={formatCount(c.returning, locale)} />
-        </dl>
+        </StatList>
         <ul aria-label={t("perTier")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TIERS.map((tier) => (
             <li key={tier} className="flex flex-col rounded-[calc(var(--radius)*0.75)] bg-surface-secondary px-3 py-2">
@@ -175,12 +182,12 @@ function PointsMovedPanel({ label, moved }: { label: string; moved: PointsMoved 
   const locale = useLocale();
   return (
     <Panel name={label}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+      <StatList>
         <Stat label={t("issued")} value={formatCount(moved.issued, locale)} />
         <Stat label={t("spent")} value={formatCount(moved.spent, locale)} />
         <Stat label={t("expired")} value={formatCount(moved.expired, locale)} />
         <Stat label={t("clawedBack")} value={formatCount(moved.clawedBack, locale)} />
-      </dl>
+      </StatList>
     </Panel>
   );
 }
@@ -193,13 +200,13 @@ export function Club({ view }: ViewProps) {
   return (
     <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <PointsMovedPanel label={formatMonth(month, locale)} moved={thisMonth} />
+        <PointsMovedPanel label={t("inMonth", { month: formatMonth(month, locale) })} moved={thisMonth} />
         <PointsMovedPanel label={t("sinceStart")} moved={sinceStart} />
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6 rounded-[var(--radius)] bg-surface p-4">
+      <StatList className="rounded-[var(--radius)] bg-surface p-4">
         <Stat label={t("outstanding")} value={formatCount(outstanding.points, locale)} />
         <Stat label={t("outstandingRm")} value={formatRm(outstanding.sen, locale)} />
-      </dl>
+      </StatList>
     </Block>
   );
 }
@@ -213,19 +220,26 @@ export function Showroom({ view }: ViewProps) {
   return (
     <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
       <Panel name={t("listings")}>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+        <StatList>
           <Stat label={t("draft")} value={formatCount(s.listings.draft, locale)} />
           <Stat label={t("available")} value={formatCount(s.listings.available, locale)} />
           <Stat label={t("reserved")} value={formatCount(s.listings.reserved, locale)} />
           <Stat label={t("sold")} value={formatCount(s.listings.sold, locale)} />
-        </dl>
+        </StatList>
       </Panel>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6 rounded-[var(--radius)] bg-surface p-4">
+      <StatList className="rounded-[var(--radius)] bg-surface p-4">
         <Stat label={t("stockValue")} value={formatRm(s.stockValueSen, locale)} />
         <Stat label={t("openEnquiries")} value={formatCount(s.openEnquiries, locale)} />
-      </dl>
+      </StatList>
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold">{t("sales")}</h3>
+        <h3 className="text-sm font-semibold">
+          {s.months.length > 0
+            ? t("salesIn", {
+                from: formatMonth(s.months[0]!.month, locale),
+                to: formatMonth(s.months.at(-1)!.month, locale),
+              })
+            : t("sales")}
+        </h3>
         {sold.length === 0 ? (
           <MutedText>{t("noSales")}</MutedText>
         ) : (

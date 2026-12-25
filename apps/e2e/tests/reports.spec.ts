@@ -19,10 +19,12 @@ test("the Owner reads the Reports and Today's takings on the seed's numbers", as
   expect(clock.status).toBe(200);
   const days = owner.getByRole("group", { name: "Days to report on" });
   await expect(days.getByLabel("To")).toHaveValue(yesterdayOf(clock.body.now));
+  await expect(days.getByRole("radio", { name: "Last 30 days" })).toBeChecked();
 
   const payments = owner.getByRole("region", { name: "Payments reconciled" });
   await expect(payments.getByRole("grid", { name: "Cheras" })).toContainText(RM);
-  await expect(payments.getByRole("grid", { name: "All Branches" })).toContainText(RM);
+  await expect(payments.getByRole("grid", { name: "Cheras" }).getByRole("columnheader").nth(1)).toHaveText("Net");
+  await expect(payments.getByRole("group", { name: "All Branches" })).toContainText(RM);
   await expect(payments.getByRole("button", { name: "Export Payments reconciled as CSV" })).toBeVisible();
 
   const liability = owner.getByRole("region", { name: "Points liability per Company" });
@@ -38,11 +40,16 @@ test("the Owner reads the Reports and Today's takings on the seed's numbers", as
 
   await main.getByRole("link", { name: "Today's takings" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: "Today's takings" })).toBeVisible();
-  await expect(owner.getByRole("radio")).toHaveCount(3);
+  await expect(owner.getByRole("radiogroup", { name: "Branch" }).getByRole("radio")).toHaveCount(3);
   await expect(owner.getByRole("group", { name: "Net today" })).toContainText(RM);
   await expect(
     owner.getByRole("grid", { name: "By method" }).or(owner.getByRole("heading", { name: "No payments yet" })),
   ).toBeVisible();
+
+  // the Owner can look back at yesterday, a finished day with no live time
+  await owner.getByRole("radiogroup", { name: "Day" }).getByRole("radio", { name: "Yesterday" }).click();
+  await expect(owner.getByRole("group", { name: "Net yesterday" })).toContainText(RM);
+  await expect(owner.getByRole("main").getByText(/^As of /)).toHaveCount(0);
 
   await owner.context().close();
 });

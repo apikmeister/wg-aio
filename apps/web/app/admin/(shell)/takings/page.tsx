@@ -16,5 +16,11 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   if (!me.staff || !SEES_TAKINGS.includes(me.staff.role)) {
     return <EmptyState title={(await getTranslations("states"))("refused")} />;
   }
-  return <TakingsScreen branch={typeof branch === "string" ? branch : undefined} />;
+  return (
+    <TakingsScreen
+      branch={typeof branch === "string" ? branch : undefined}
+      // Front Desk may only see today
+      canPickDay={me.staff.role !== "front_desk"}
+    />
+  );
 }

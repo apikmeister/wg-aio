@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { Alert, Button } from "@heroui/react";
+import { Alert, Button, Disclosure } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES } from "@/components/admin/branch-picker";
@@ -10,6 +10,7 @@ import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
 import type { Branch } from "@/components/staff/queries";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
+import { mytDay } from "@/lib/board";
 import { localName } from "@/lib/club";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
@@ -43,6 +44,7 @@ const KEY = ["admin", "settings", "closed-dates"] as const;
 
 const dayOf = (r: Row): Day => ({ date: r.date, branchId: r.branch?.id ?? null, reason: r.reason, added: false });
 const byDate = (a: Line, b: Line) => a.date.localeCompare(b.date) || (a.branchId ?? "").localeCompare(b.branchId ?? "");
+const newestFirst = (a: Line, b: Line) => byDate(b, a);
 
 // a Branch Manager reads the public holidays and edits only their own Branch's days
 export function ClosedDatesSettings({ owner }: { owner: boolean }) {
@@ -51,20 +53,29 @@ export function ClosedDatesSettings({ owner }: { owner: boolean }) {
     queryFn: () => dataOrThrow(api.GET("/api/admin/settings/closed-dates")),
   });
   const branches = useBranches();
+  // "today" is the Demo Clock's
+  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
   return (
     <AreaScreen area="closedDates" back={owner}>
       {!query.data ? (
         <QueryState query={query} />
       ) : !branches.data ? (
         <QueryState query={branches} />
+      ) : !clock.data ? (
+        <QueryState query={clock} />
       ) : (
-        <Scopes rows={query.data.closedDates as Row[]} branches={branches.data.branches} owner={owner} />
+        <Scopes
+          rows={query.data.closedDates as Row[]}
+          branches={branches.data.branches}
+          owner={owner}
+          today={mytDay(clock.data.now)}
+        />
       )}
     </AreaScreen>
   );
 }
 
-function Scopes({ rows, branches, owner }: { rows: Row[]; branches: Branch[]; owner: boolean }) {
+function Scopes({ rows, branches, owner, today }: { rows: Row[]; branches: Branch[]; owner: boolean; today: string }) {
   const t = useTranslations("settings.closedDates");
   const named = useNamed();
   const holidays = rows.filter((r) => r.kind === "public_holiday");
@@ -78,14 +89,16 @@ function Scopes({ rows, branches, owner }: { rows: Row[]; branches: Branch[]; ow
           saveLabel={t("saveHolidays")}
           rows={holidays}
           branches={branches}
+          today={today}
         />
       ) : (
         <section className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-5">
           <h2 className="wg-display text-lg font-bold">{t("holidays")}</h2>
           <p className="text-sm text-muted">{t("holidaysReadOnly")}</p>
-          <DayTable
+          <DayList
             label={t("holidays")}
-            lines={holidays.map((r): Line => ({ ...dayOf(r), fixed: true })).sort(byDate)}
+            lines={holidays.map((r): Line => ({ ...dayOf(r), fixed: true }))}
+            today={today}
             branches={branches}
             withBranch
           />
@@ -99,6 +112,7 @@ function Scopes({ rows, branches, owner }: { rows: Row[]; branches: Branch[]; ow
           saveLabel={t("saveBranch", { branch: named(b) })}
           rows={rows.filter((r) => r.kind === "branch" && r.branch?.id === b.id)}
           branches={branches}
+          today={today}
         />
       ))}
     </div>
@@ -113,6 +127,7 @@ function ScopeForm({
   saveLabel,
   rows,
   branches,
+  today,
 }: {
   scope: Scope;
   title: string;
@@ -120,6 +135,7 @@ function ScopeForm({
   saveLabel: string;
   rows: Row[];
   branches: Branch[];
+  today: string;
 }) {
   const t = useTranslations("settings");
   const named = useNamed();
@@ -154,7 +170,7 @@ function ScopeForm({
   const lines: Line[] = [
     ...rows.filter((r) => !r.editable).map((r): Line => ({ ...dayOf(r), fixed: true })),
     ...days.map((d, i): Line => ({ ...d, fixed: false, i })),
-  ].sort(byDate);
+  ];
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate(days);
@@ -172,9 +188,10 @@ function ScopeForm({
       </h2>
       {lead && <p className="text-sm text-muted">{lead}</p>}
       <HeldWhile saving={save.isPending}>
-        <DayTable
+        <DayList
           label={title}
           lines={lines}
+          today={today}
           branches={branches}
           withBranch={scope.kind === "holidays"}
           invalid={(i) => invalid.some((path) => path.startsWith(`${list}.${i}.`))}
@@ -200,9 +217,58 @@ function ScopeForm({
   );
 }
 
+// the days to come, soonest first; the days gone by folded away under them, newest first
+function DayList({
+  label,
+  lines,
+  today,
+  ...table
+}: {
+  label: string;
+  lines: Line[];
+  today: string;
+  branches: Branch[];
+  withBranch: boolean;
+  invalid?: (i: number) => boolean;
+  onRemove?: (i: number) => void;
+}) {
+  const t = useTranslations("settings.closedDates");
+  // a day still being changed stays in view, even one that's gone by, so the server's answer shows
+  const gone = (line: Line) => line.fixed && line.date < today;
+  const ahead = lines.filter((line) => !gone(line)).sort(byDate);
+  const past = lines.filter(gone).sort(newestFirst);
+  return (
+    <>
+      <DayTable label={label} lines={ahead} empty={t(past.length ? "noneAhead" : "empty")} {...table} />
+      {past.length > 0 && (
+        <Disclosure>
+          <Disclosure.Heading level={3}>
+            <Disclosure.Trigger className="flex items-center gap-2 py-1 text-sm font-semibold">
+              {t("pastDays", { count: past.length })}
+              <Disclosure.Indicator />
+            </Disclosure.Trigger>
+          </Disclosure.Heading>
+          <Disclosure.Content>
+            <Disclosure.Body className="p-0 pt-1 text-muted">
+              <DayTable
+                label={t("pastOf", { title: label })}
+                lines={past}
+                empty=""
+                branches={table.branches}
+                withBranch={table.withBranch}
+              />
+            </Disclosure.Body>
+          </Disclosure.Content>
+        </Disclosure>
+      )}
+    </>
+  );
+}
+
 function DayTable({
   label,
   lines,
+  empty,
   branches,
   withBranch,
   invalid = () => false,
@@ -210,6 +276,7 @@ function DayTable({
 }: {
   label: string;
   lines: Line[];
+  empty: string;
   branches: Branch[];
   withBranch: boolean;
   invalid?: (i: number) => boolean;
@@ -218,7 +285,7 @@ function DayTable({
   const t = useTranslations("settings.closedDates");
   const locale = useLocale();
   const named = useNamed();
-  if (lines.length === 0) return <p className="text-sm text-muted">{t("empty")}</p>;
+  if (lines.length === 0) return <p className="text-sm text-muted">{empty}</p>;
   const where = (branchId: string | null) => {
     const b = branchId && branches.find((x) => x.id === branchId);
     return b ? named(b) : t("everyBranch");

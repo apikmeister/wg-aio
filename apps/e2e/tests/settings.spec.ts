@@ -27,13 +27,19 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await expect(owner).toHaveURL(admin("/settings"));
   await expect(owner.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 
-  const terms = owner.getByRole("region", { name: "Booking Terms", exact: true });
-  const versions = terms.getByRole("list", { name: "Booking Terms versions" }).getByRole("article");
+  // each has its own page now
+  await owner
+    .getByRole("navigation", { name: "All settings" })
+    .getByRole("link", { name: /^Booking Terms/ })
+    .click();
+  await expect(owner).toHaveURL(admin("/settings/booking-terms"));
+  await expect(owner.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
+  const versions = owner.getByRole("list", { name: "Booking Terms versions" }).getByRole("article");
   await expect(versions).toHaveCount(2);
   await expect(versions.first()).toContainText("Version 2");
   await expect(versions.first()).toContainText("In force");
 
-  const publish = terms.getByRole("form", { name: "Publish a new version" });
+  const publish = owner.getByRole("form", { name: "Publish a new version" });
   await publish.getByRole("textbox", { name: "Terms in English" }).fill(EN);
   await publish.getByRole("textbox", { name: "Terms in Bahasa Melayu" }).fill(MS);
   await publish.getByRole("textbox", { name: "Terms in 中文" }).fill(ZH);
@@ -58,8 +64,15 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   });
 
   // the WG Club numbers, money shown in ringgit
+  await owner.getByRole("link", { name: "All settings" }).click();
+  await owner
+    .getByRole("navigation", { name: "All settings" })
+    .getByRole("link", { name: /^WG Club numbers/ })
+    .click();
+  await expect(owner).toHaveURL(admin("/settings/club-numbers"));
   const club = owner.getByRole("form", { name: "WG Club numbers" });
   await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveValue("100.00");
+  await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveAccessibleDescription("RM 100.00");
   await expect(club.getByRole("spinbutton", { name: "Referral Points" })).toHaveValue("300");
   await club.getByRole("spinbutton", { name: "Referral Points" }).fill("350");
   await club.getByLabel("Your password").fill(PERSONA_PASSWORD);
@@ -81,9 +94,14 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
 
   await owner.goto(admin("/settings"));
   await expect(owner.getByRole("heading", { level: 1, name: "Tetapan" })).toBeVisible();
+  await fitsThePhone(owner);
+  await owner.goto(admin("/settings/booking-terms"));
+  await expect(owner.getByRole("heading", { level: 1, name: "Terma Tempahan" })).toBeVisible();
   const senarai = owner.getByRole("list", { name: "Versi Terma Tempahan" }).getByRole("article");
   await expect(senarai.first()).toContainText("Versi 3");
   await expect(senarai.first()).toContainText(MS);
+  await fitsThePhone(owner);
+  await owner.goto(admin("/settings/club-numbers"));
   await expect(
     owner.getByRole("form", { name: "Nombor WG Club" }).getByRole("spinbutton", { name: "Mata Rujukan" }),
   ).toHaveValue("350");

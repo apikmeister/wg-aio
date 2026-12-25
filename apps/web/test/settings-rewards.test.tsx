@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RewardsSettings } from "@/components/admin/settings/rewards";
 import { sendBrowserCallsTo } from "./support/browser-setup";
@@ -63,7 +63,13 @@ const LOCKED =
   "A Voucher has been got from this Reward, so its name, what it covers and where it's used stay as they are. Deactivate it and add a new Reward instead.";
 
 const form = () => screen.findByRole("form", { name: FORM });
-const reward = (f: HTMLElement, n: number) => within(f).getByRole("group", { name: `Reward ${n}` });
+const items = (f: HTMLElement) => within(within(f).getByRole("list", { name: "Rewards" })).getAllByRole("listitem");
+const toggle = (f: HTMLElement, n: number) => items(f)[n - 1]!.querySelector("button[aria-expanded]")!;
+// one Reward is open at a time: this opens the nth, closing the one before
+const reward = (f: HTMLElement, n: number) => {
+  if (toggle(f, n).getAttribute("aria-expanded") !== "true") fireEvent.click(toggle(f, n));
+  return within(f).getByRole("group", { name: `Reward ${n}` });
+};
 const text = (scope: HTMLElement, name: string) => within(scope).getByRole("textbox", { name }) as HTMLInputElement;
 const number = (scope: HTMLElement, name: string) =>
   within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
@@ -74,6 +80,52 @@ beforeEach(() => {
 });
 
 describe("Rewards catalogue settings", () => {
+  it("lists each Reward on one line, flags the ones missing a language, and opens one at a time", async () => {
+    renderInApp(<RewardsSettings />);
+    const f = await form();
+
+    expect(within(f).queryByRole("group")).toBeNull();
+    const [first, second] = items(f);
+    expect(first!.textContent).toContain("RM20 off");
+    expect(first!.textContent).toContain("WG Detailing Sdn Bhd · 500 Points · Active");
+    // its name is in every language, its description only in English
+    expect(within(first!).getByText("Not in Bahasa Melayu yet")).toBeTruthy();
+    expect(second!.textContent).toContain("Ceramic top-up");
+    expect(within(second!).getByText("Not in 中文 yet")).toBeTruthy();
+
+    reward(f, 1);
+    expect(toggle(f, 1).getAttribute("aria-expanded")).toBe("true");
+    reward(f, 2);
+    expect(toggle(f, 1).getAttribute("aria-expanded")).toBe("false");
+    expect(within(f).queryByRole("group", { name: "Reward 1" })).toBeNull();
+    expect(within(f).getByRole("group", { name: "Reward 2" })).toBeTruthy();
+  });
+
+  it("reads typed Points and ringgit back with their separators, and takes a description on several lines", async () => {
+    renderInApp(<RewardsSettings />);
+    const f = await form();
+
+    const first = reward(f, 1);
+    typeInto(number(first, "Points"), "12000");
+    typeInto(number(first, "Amount off (RM)"), "1500");
+    expect(within(first).getByText("12,000 Points")).toBeTruthy();
+    expect(within(first).getByText("RM 1,500.00")).toBeTruthy();
+    expect(toggle(f, 1).textContent).toContain("12,000 Points");
+    expect(text(first, "Description in English").tagName).toBe("TEXTAREA");
+  });
+
+  it("opens a new Reward as it's added", async () => {
+    renderInApp(<RewardsSettings />);
+    const f = await form();
+
+    reward(f, 1);
+    press(f, "Add a Reward");
+    expect(toggle(f, 1).getAttribute("aria-expanded")).toBe("false");
+    expect(toggle(f, 3).getAttribute("aria-expanded")).toBe("true");
+    expect(toggle(f, 3).textContent).toContain("New Reward");
+    expect(text(within(f).getByRole("group", { name: "Reward 3" }), "Name in English").value).toBe("");
+  });
+
   it("shows each Reward with what its Voucher covers", async () => {
     renderInApp(<RewardsSettings />);
     const f = await form();
@@ -141,11 +193,16 @@ describe("Rewards catalogue settings", () => {
 
     await choose(reward(f, 2), "The Voucher covers", "An amount off the bill");
     typeInto(number(reward(f, 2), "Amount off (RM)"), "0");
+    // another Reward is open when it saves; the refused one opens so its field shows
+    reward(f, 1);
     press(f, "Save changes");
 
     expect(await within(f).findByText("Check the highlighted details.")).toBeTruthy();
-    expect(number(reward(f, 2), "Amount off (RM)").getAttribute("aria-invalid")).toBe("true");
-    expect(number(reward(f, 2), "Points").getAttribute("aria-invalid")).toBeNull();
+    await waitFor(() => expect(toggle(f, 2).getAttribute("aria-expanded")).toBe("true"));
+    const refused = within(f).getByRole("group", { name: "Reward 2" });
+    expect(number(refused, "Amount off (RM)").getAttribute("aria-invalid")).toBe("true");
+    expect(number(refused, "Points").getAttribute("aria-invalid")).toBeNull();
+    expect(within(items(f)[1]!).getByText("Check this Reward")).toBeTruthy();
   });
 
   it("keeps an issued Reward's name, cover and company fixed, while an unissued one can change them", async () => {
@@ -163,10 +220,10 @@ describe("Rewards catalogue settings", () => {
     expect(number(issued, "Amount off (RM)").disabled).toBe(true);
     expect(number(issued, "Points").disabled).toBe(false);
     expect(text(issued, "Description in English").disabled).toBe(false);
+    typeInto(number(issued, "Points"), "600");
 
     const open = reward(f, 2);
     expect(within(open).queryByText(LOCKED)).toBeNull();
-    typeInto(number(issued, "Points"), "600");
     typeInto(text(open, "Name in English"), "Ceramic top-up, big cars");
     await choose(open, "The Voucher covers", "An amount off the bill");
     typeInto(number(open, "Amount off (RM)"), "150");

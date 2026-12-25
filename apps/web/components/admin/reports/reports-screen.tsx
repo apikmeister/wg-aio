@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Input, Label, TextField } from "@heroui/react";
+import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
-import { MutedText, Panel, Stat } from "@/components/admin/dashboard/parts";
+import { MutedText, Panel, Stat, StatList, useMethodName } from "@/components/admin/dashboard/parts";
 import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
 import { CardsSkeleton, EmptyState } from "@/components/states";
@@ -15,7 +15,7 @@ import type { AdminBranch } from "@/lib/board";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDay, formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
-import { defaultDays, defaultMonths, isMonth } from "@/lib/reports";
+import { DAY_PRESETS, defaultDays, defaultMonths, isMonth, presetDays } from "@/lib/reports";
 import type { DayRange, MonthRange } from "@/lib/reports";
 import { ExportButton, FiguresTable, ReportBlock, useReport } from "./parts";
 
@@ -56,13 +56,39 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
   const t = useTranslations("reports");
   const locale = useLocale();
   const [days, setDays] = useState<DayRange>(() => defaultDays(today));
+  // a preset replaces what's typed in the fields, so they start again from it
+  const [picks, setPicks] = useState(0);
+  const presets = presetDays(today);
+  const preset = DAY_PRESETS.find((p) => presets[p].from === days.from && presets[p].to === days.to);
   const [branch, setBranch] = useState<string>(owner ? ALL_BRANCHES : branches[0]!.id);
   const branchQuery: BranchQuery = branch === ALL_BRANCHES ? {} : { branchId: branch };
 
   return (
     <>
       <div role="group" aria-label={t("range")} className="flex flex-col gap-3">
+        <ToggleButtonGroup
+          aria-label={t("presets.label")}
+          size="sm"
+          selectionMode="single"
+          isDetached
+          selectedKeys={preset ? [preset] : []}
+          onSelectionChange={(keys) => {
+            const [next] = keys;
+            const found = DAY_PRESETS.find((p) => p === next);
+            if (!found) return;
+            setDays(presets[found]);
+            setPicks((n) => n + 1);
+          }}
+          className="flex-wrap justify-start gap-2"
+        >
+          {DAY_PRESETS.map((p) => (
+            <ToggleButton key={p} id={p}>
+              {t(`presets.${p}`)}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
         <RangeFields
+          key={picks}
           kind="date"
           range={days}
           onChange={setDays}
@@ -148,21 +174,35 @@ const csvName = (report: string, range: { from: string; to: string }, branchQuer
 const isQuiet = (s: Reconciled, voids: Void[] = []) =>
   s.paidSen === 0 && s.refundedSen === 0 && s.voidedSen === 0 && s.replacementSen === 0 && voids.length === 0;
 
+type Column = "net" | "taken" | "refunded" | "voided" | "replaced";
+
+// the same columns as the dashboard and Today's takings: Net first, and a column that's empty all the way down left out
 function useReconciledRows() {
-  const tMethod = useTranslations("dashboard.methods");
+  const methodName = useMethodName();
   const t = useTranslations("reports");
   const locale = useLocale();
-  const figures = (s: Reconciled) => [
-    formatRm(s.paidSen, locale),
-    formatRmOrDash(s.refundedSen, locale),
-    formatRm(s.netSen, locale),
-    formatRmOrDash(s.voidedSen, locale),
-    formatRmOrDash(s.replacementSen, locale),
-  ];
-  return {
-    head: [t("method"), t("taken"), t("refunded"), t("net"), t("voided"), t("replaced")],
-    rows: (methods: Method[]) => methods.map((m) => ({ key: m.method, cells: [tMethod(m.method), ...figures(m)] })),
-    total: (s: Reconciled) => [t("total"), ...figures(s)],
+  const figure: Record<Column, (s: Reconciled) => string> = {
+    net: (s) => formatRm(s.netSen, locale),
+    taken: (s) => formatRm(s.paidSen, locale),
+    refunded: (s) => formatRmOrDash(s.refundedSen, locale),
+    voided: (s) => formatRmOrDash(s.voidedSen, locale),
+    replaced: (s) => formatRmOrDash(s.replacementSen, locale),
+  };
+  return (methods: Method[], totals: Reconciled, noBranch = false) => {
+    const all = [...methods, totals];
+    const any = (pick: (s: Reconciled) => number) => all.some((s) => pick(s) !== 0);
+    const columns: Column[] = [
+      "net",
+      ...(any((s) => s.refundedSen) ? (["taken", "refunded"] as const) : []),
+      ...(any((s) => s.voidedSen) ? (["voided"] as const) : []),
+      ...(any((s) => s.replacementSen) ? (["replaced"] as const) : []),
+    ];
+    const cells = (s: Reconciled) => columns.map((c) => figure[c](s));
+    return {
+      head: [t("method"), ...columns.map((c) => t(c))],
+      rows: methods.map((m) => ({ key: m.method, cells: [methodName(m.method, noBranch), ...cells(m)] })),
+      total: [t("total"), ...cells(totals)],
+    };
   };
 }
 
@@ -170,19 +210,23 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
   const t = useTranslations("reports");
   const locale = useLocale();
   const rangeNote = useRangeNote();
-  const table = useReconciledRows();
+  const tableOf = useReconciledRows();
   const query = { ...days, ...branchQuery };
   const report = useReport(["payments", query], () => api.GET("/api/admin/reports/payments", { params: { query } }));
   const title = t("payments.title");
-  const reconciled = (label: string, methods: Method[], totals: Reconciled) => (
-    <FiguresTable
-      label={label}
-      head={table.head}
-      rows={table.rows(methods)}
-      total={table.total(totals)}
-      minWidth="sm:min-w-[32rem]"
-    />
-  );
+  const reconciled = (label: string, methods: Method[], totals: Reconciled, noBranch = false) => {
+    const table = tableOf(methods, totals, noBranch);
+    return (
+      <FiguresTable
+        label={label}
+        head={table.head}
+        rows={table.rows}
+        total={table.total}
+        minWidth="sm:min-w-[32rem]"
+        lead
+      />
+    );
+  };
   return (
     <ReportBlock
       title={title}
@@ -210,7 +254,7 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
           return <MutedText>{t("payments.empty")}</MutedText>;
         }
         return (
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="flex flex-col gap-3">
             {data.branches.map((b) => {
               const name = branchName(b.branch, locale);
               return (
@@ -226,10 +270,14 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
             })}
             {noBranch && (
               <Panel name={t("payments.noBranch")}>
-                {reconciled(t("payments.noBranch"), noBranch.methods, noBranch.totals)}
+                {reconciled(t("payments.noBranch"), noBranch.methods, noBranch.totals, true)}
               </Panel>
             )}
-            {!query.branchId && <Panel name={t("allBranches")}>{reconciled(t("allBranches"), [], data.totals)}</Panel>}
+            {!query.branchId && (
+              <Panel name={t("allBranches")}>
+                <AllBranches totals={tableOf([], data.totals)} />
+              </Panel>
+            )}
           </div>
         );
       }}
@@ -237,10 +285,21 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
   );
 }
 
+// the Branches together: one line of figures, no table for a single row
+function AllBranches({ totals }: { totals: { head: string[]; total: string[] } }) {
+  return (
+    <StatList>
+      {totals.head.slice(1).map((label, i) => (
+        <Stat key={label} label={label} value={totals.total[i + 1]!} />
+      ))}
+    </StatList>
+  );
+}
+
 // each voided payment next to the one taken again for it
 function Voids({ label, voids }: { label: string; voids: Void[] }) {
   const t = useTranslations("reports.payments");
-  const tMethod = useTranslations("dashboard.methods");
+  const tMethod = useMethodName();
   const locale = useLocale();
   return (
     <ul aria-label={label} className="flex flex-col gap-2 border-t border-separator pt-3">
@@ -393,11 +452,11 @@ function PointsDebtReport() {
     <ReportBlock title={t("debt.title")} report={report} note={asOfNote}>
       {(debt) => (
         <Panel name={t("debt.outstanding")}>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-6">
+          <StatList>
             <Stat label={t("debt.customers")} value={formatCount(debt.customers, locale)} />
             <Stat label={t("points")} value={formatCount(debt.points, locale)} />
             <Stat label={t("inRm")} value={formatRm(debt.sen, locale)} />
-          </dl>
+          </StatList>
         </Panel>
       )}
     </ReportBlock>

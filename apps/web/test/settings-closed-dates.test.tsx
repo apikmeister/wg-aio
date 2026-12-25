@@ -77,8 +77,12 @@ const addDay = (form: HTMLElement, date: string, reason: string) => {
   press(form, "Add this day");
 };
 
+// the Demo Clock's today is Sat 12 Dec 2026
+const CLOCK = { now: "2026-12-12T02:40:00.000Z" };
+
 const serve = (rows: unknown[], branches: (typeof CHERAS)[]) => {
   backend.on(READ, { status: 200, body: { closedDates: rows } });
+  backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   backend.on("GET /api/admin/branches", { status: 200, body: { branches: branches.map(adminBranch) } });
 };
 const savesFine = () => {
@@ -138,18 +142,39 @@ describe("Closed dates for the Owner", () => {
     await waitFor(() => expect(backend.callsTo(READ).length).toBeGreaterThan(1));
   });
 
-  it("can't edit or remove a day the server marks fixed, past days included", async () => {
+  it("lists the days to come first, soonest first, with the days gone by folded away", async () => {
+    serve([...OWNER_VIEW, day(7, "2026-10-20", "public_holiday", null, "Earlier holiday", false)], [CHERAS, KD]);
     renderInApp(<ClosedDatesSettings owner />);
 
     const holidays = await table("Public holidays");
-    expect(within(row(holidays, /Deepavali/)).queryByRole("button")).toBeNull();
-    expect(within(row(holidays, /Deepavali/)).getByText("Fixed")).toBeTruthy();
+    const reasons = (scope: HTMLElement) =>
+      within(scope)
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.querySelectorAll("td")[2]?.textContent);
+    expect(reasons(holidays)).toEqual(["Christmas Day", "Federal Territory Day"]);
     expect(within(row(holidays, /Christmas Day/)).getByRole("button", { name: /^Remove/ })).toBeTruthy();
     expect(within(row(holidays, /Federal Territory Day/)).getByText("Kota Damansara")).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Public holidays, past days" })).toBeNull();
 
-    const cheras = await table("Cheras closed dates");
-    expect(within(row(cheras, /Staff training/)).queryByRole("button")).toBeNull();
-    expect(within(row(cheras, /Floor resurfacing/)).getByRole("button", { name: /^Remove/ })).toBeTruthy();
+    const form = await scopeForm("Public holidays");
+    fireEvent.click(within(form).getByRole("button", { name: /Past days \(2\)/ }));
+    const past = await table("Public holidays, past days");
+    expect(reasons(past)).toEqual(["Deepavali", "Earlier holiday"]);
+    expect(within(past).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("can't edit or remove a day gone by", async () => {
+    renderInApp(<ClosedDatesSettings owner />);
+    const cheras = await scopeForm("Cheras closed dates");
+    expect(within(await table("Cheras closed dates")).queryByText(/Staff training/)).toBeNull();
+    expect(
+      within(row(await table("Cheras closed dates"), /Floor resurfacing/)).getByRole("button", { name: /^Remove/ }),
+    ).toBeTruthy();
+
+    fireEvent.click(within(cheras).getByRole("button", { name: /Past days \(1\)/ }));
+    const past = await table("Cheras closed dates, past days");
+    expect(within(row(past, /Staff training/)).queryByRole("button")).toBeNull();
   });
 
   it.each([

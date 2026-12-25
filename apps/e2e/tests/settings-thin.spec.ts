@@ -24,7 +24,7 @@ test("the Owner changes one Branch's hours", async ({ browser }) => {
   await expect(owner).toHaveURL(admin("/settings"));
 
   await owner
-    .getByRole("navigation", { name: "More settings" })
+    .getByRole("navigation", { name: "All settings" })
     .getByRole("link", { name: /^Branch hours/ })
     .click();
   await expect(owner).toHaveURL(admin("/settings/branch-hours"));
@@ -63,7 +63,7 @@ test("the Owner changes the showroom's sales number", async ({ browser }) => {
   const owner = await signInStaff(browser, "Owner (demo)", "/");
   await owner.goto(admin("/settings"));
   await owner
-    .getByRole("navigation", { name: "More settings" })
+    .getByRole("navigation", { name: "All settings" })
     .getByRole("link", { name: /^Showroom contact/ })
     .click();
   await expect(owner).toHaveURL(admin("/settings/showroom-contact"));

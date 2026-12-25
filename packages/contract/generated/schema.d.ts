@@ -17322,6 +17322,8 @@ export interface components {
             revenue: {
                 months: {
                     month: string;
+                    /** @description Every Branch together */
+                    sen: number;
                     branches: {
                         /** Format: uuid */
                         branchId: string;
@@ -17333,6 +17335,15 @@ export interface components {
                         }[];
                     }[];
                 }[];
+                /** @description The months above together */
+                totals: {
+                    sen: number;
+                    branches: {
+                        /** Format: uuid */
+                        branchId: string;
+                        sen: number;
+                    }[];
+                };
             };
             baysAndJobs: {
                 month: string;
@@ -17424,10 +17435,14 @@ export interface components {
                     /** @enum {string} */
                     method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
                     sen: number;
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
                     refundedSen: number;
                     voidedSen: number;
                     replacementSen: number;
                 }[];
+                /** @description The day's takings at this Branch, every method together */
+                netSen: number;
             }[];
             /** @description Payments with no Branch, such as car sales */
             noBranch: {
@@ -17435,11 +17450,16 @@ export interface components {
                     /** @enum {string} */
                     method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
                     sen: number;
+                    /** @description Payments that stand, before refunds */
+                    paidSen: number;
                     refundedSen: number;
                     voidedSen: number;
                     replacementSen: number;
                 }[];
+                netSen: number;
             };
+            /** @description Every Branch and the payments with no Branch together */
+            netSen: number;
         };
         DemoClock: {
             /** Format: date-time */

@@ -8,7 +8,7 @@ import { SEN_PER_POINT } from "../points.js";
 import { addDays, monthsUpTo, mytAt, mytDay } from "../time.js";
 import { crossCompanySpends, liveDay, METRIC, pointsFlow, signedSen } from "./rollups.js";
 import type { SqlRunner } from "./rollups.js";
-import { pointsFlowsOf, takingsOf, total, unspentPoints } from "./sums.js";
+import { netOf, pointsFlowsOf, takingsOf, total, unspentPoints } from "./sums.js";
 import type { Row } from "./sums.js";
 
 type DashboardData = z.infer<typeof Dashboard>;
@@ -143,11 +143,11 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
   const branchRows = branches.rows;
   const liveRows: Row[] = live.map((r) => ({ ...r, month }));
 
-  const dayOf = (date: string, rows: Row[]) => ({
-    date,
-    branches: branchRows.map((b) => {
+  const dayOf = (date: string, rows: Row[]) => {
+    const branches = branchRows.map((b) => {
       const here = atBranch(rows, b.id);
       const sum = (metric: string) => total(here, (r) => r.metric === metric);
+      const takings = takingsOf(here);
       return {
         branchId: b.id,
         closed: closedDays.rows.some((r) => r.branch_id === b.id && r.day === date),
@@ -156,11 +156,18 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
         bayMinutesBooked: sum(METRIC.bayMinutesBooked),
         bayMinutesOpen: sum(METRIC.bayMinutesOpen),
         bayUsePercent: bayUse(sum(METRIC.bayMinutesBooked), sum(METRIC.bayMinutesOpen)),
-        takings: takingsOf(here),
+        takings,
+        netSen: netOf(takings),
       };
-    }),
-    noBranch: { takings: takingsOf(rows.filter(groupWide), METRIC.noBranch) },
-  });
+    });
+    const noBranch = takingsOf(rows.filter(groupWide), METRIC.noBranch);
+    return {
+      date,
+      branches,
+      noBranch: { takings: noBranch, netSen: netOf(noBranch) },
+      netSen: branches.reduce((s, b) => s + b.netSen, 0) + netOf(noBranch),
+    };
+  };
 
   const weekRows = [...week, ...liveRows.filter((r) => !groupWide(r))];
   const monthly = [...byMonth, ...liveRows];
@@ -170,6 +177,27 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
   const outstanding = [...unspent.values()].reduce((s, p) => s + p, 0);
   const tierCount = Object.fromEntries(tiers.rows.map((r) => [r.tier, r.n]));
   const listing = Object.fromEntries(listings.rows.map((r) => [r.status, r]));
+
+  const revenueMonths = months.map((m) => {
+    const rows = inMonth(m);
+    const perBranch = branchRows.map((b) => {
+      const here = atBranch(rows, b.id);
+      const services = new Map<string, number>();
+      for (const r of here.filter((r) => r.metric.startsWith(METRIC.serviceRevenue))) {
+        const code = r.metric.slice(METRIC.serviceRevenue.length);
+        services.set(code, (services.get(code) ?? 0) + r.value);
+      }
+      return {
+        branchId: b.id,
+        sen: [...services.values()].reduce((s, v) => s + v, 0),
+        jobs: total(here, (r) => r.metric === METRIC.jobs),
+        services: [...services]
+          .map(([code, sen]) => ({ code, sen }))
+          .sort((a, b) => b.sen - a.sen || (a.code < b.code ? -1 : 1)),
+      };
+    });
+    return { month: m, sen: perBranch.reduce((s, b) => s + b.sen, 0), branches: perBranch };
+  });
 
   return {
     asOf: now.toISOString(),
@@ -198,28 +226,14 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
       flows: flowsSinceStart.rows.map((f) => ({ from: f.from, to: f.to, points: Number(f.points) })),
     },
     revenue: {
-      months: months.map((m) => {
-        const rows = inMonth(m);
-        return {
-          month: m,
-          branches: branchRows.map((b) => {
-            const here = atBranch(rows, b.id);
-            const services = new Map<string, number>();
-            for (const r of here.filter((r) => r.metric.startsWith(METRIC.serviceRevenue))) {
-              const code = r.metric.slice(METRIC.serviceRevenue.length);
-              services.set(code, (services.get(code) ?? 0) + r.value);
-            }
-            return {
-              branchId: b.id,
-              sen: [...services.values()].reduce((s, v) => s + v, 0),
-              jobs: total(here, (r) => r.metric === METRIC.jobs),
-              services: [...services]
-                .map(([code, sen]) => ({ code, sen }))
-                .sort((a, b) => b.sen - a.sen || (a.code < b.code ? -1 : 1)),
-            };
-          }),
-        };
-      }),
+      months: revenueMonths,
+      totals: {
+        sen: revenueMonths.reduce((s, m) => s + m.sen, 0),
+        branches: branchRows.map((b) => ({
+          branchId: b.id,
+          sen: revenueMonths.reduce((s, m) => s + (m.branches.find((x) => x.branchId === b.id)?.sen ?? 0), 0),
+        })),
+      },
     },
     baysAndJobs: {
       month,

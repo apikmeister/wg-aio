@@ -15,7 +15,8 @@ const months = Array.from({ length: 13 }, (_, i) => {
 const emptyDay = (date: string): Dashboard["today"] => ({
   date,
   branches: [],
-  noBranch: { takings: [] },
+  noBranch: { takings: [], netSen: 0 },
+  netSen: 0,
 });
 
 export function dashboardBody(): Dashboard {
@@ -38,6 +39,7 @@ export function dashboardBody(): Dashboard {
           bayMinutesOpen: 3300,
           bayUsePercent: 24,
           takings: [],
+          netSen: 0,
         },
         {
           branchId: BRANCH.kd,
@@ -48,6 +50,7 @@ export function dashboardBody(): Dashboard {
           bayMinutesOpen: 3000,
           bayUsePercent: 20,
           takings: [],
+          netSen: 0,
         },
         {
           branchId: BRANCH.okr,
@@ -58,9 +61,11 @@ export function dashboardBody(): Dashboard {
           bayMinutesOpen: 2640,
           bayUsePercent: 13,
           takings: [],
+          netSen: 0,
         },
       ],
-      noBranch: { takings: [] },
+      noBranch: { takings: [], netSen: 0 },
+      netSen: 0,
     },
     yesterday: {
       date: "2026-12-11",
@@ -74,9 +79,17 @@ export function dashboardBody(): Dashboard {
           bayMinutesOpen: 3300,
           bayUsePercent: 45,
           takings: [
-            { method: "duitnow_qr", sen: 123456, refundedSen: 5000, voidedSen: 0, replacementSen: 0 },
-            { method: "credit_card", sen: 99750, refundedSen: 0, voidedSen: 40000, replacementSen: 40000 },
+            { method: "duitnow_qr", sen: 123456, paidSen: 128456, refundedSen: 5000, voidedSen: 0, replacementSen: 0 },
+            {
+              method: "credit_card",
+              sen: 99750,
+              paidSen: 99750,
+              refundedSen: 0,
+              voidedSen: 40000,
+              replacementSen: 40000,
+            },
           ],
+          netSen: 223206,
         },
         {
           branchId: BRANCH.kd,
@@ -87,6 +100,7 @@ export function dashboardBody(): Dashboard {
           bayMinutesOpen: 0,
           bayUsePercent: null,
           takings: [],
+          netSen: 0,
         },
         {
           branchId: BRANCH.okr,
@@ -96,12 +110,17 @@ export function dashboardBody(): Dashboard {
           bayMinutesBooked: 720,
           bayMinutesOpen: 2640,
           bayUsePercent: 27,
-          takings: [{ method: "fpx", sen: 61000, refundedSen: 0, voidedSen: 0, replacementSen: 0 }],
+          takings: [{ method: "fpx", sen: 61000, paidSen: 61000, refundedSen: 0, voidedSen: 0, replacementSen: 0 }],
+          netSen: 61000,
         },
       ],
       noBranch: {
-        takings: [{ method: "financing", sen: 15800000, refundedSen: 0, voidedSen: 0, replacementSen: 0 }],
+        takings: [
+          { method: "financing", sen: 15800000, paidSen: 15800000, refundedSen: 0, voidedSen: 0, replacementSen: 0 },
+        ],
+        netSen: 15800000,
       },
+      netSen: 16084206,
     },
     noShows: {
       from: "2026-12-07",
@@ -137,6 +156,7 @@ export function dashboardBody(): Dashboard {
     revenue: {
       months: months.map((month, i) => ({
         month,
+        sen: 8_800_000 + i * 10_000,
         branches: [
           {
             branchId: BRANCH.chr,
@@ -151,6 +171,14 @@ export function dashboardBody(): Dashboard {
           { branchId: BRANCH.okr, sen: 1_800_000, jobs: 70, services: [{ code: "car_wash", sen: 1_800_000 }] },
         ],
       })),
+      totals: {
+        sen: 115_180_000,
+        branches: [
+          { branchId: BRANCH.chr, sen: 52_780_000 },
+          { branchId: BRANCH.kd, sen: 39_000_000 },
+          { branchId: BRANCH.okr, sen: 23_400_000 },
+        ],
+      },
     },
     baysAndJobs: {
       month: "2026-12",
@@ -231,7 +259,7 @@ export function emptyDashboardBody(): Dashboard {
     yesterday: emptyDay("2026-12-11"),
     noShows: { from: "2026-12-07", to: "2026-12-12", branches: [] },
     pointsOwed: { companies: [], flows: [] },
-    revenue: { months: months.map((month) => ({ month, branches: [] })) },
+    revenue: { months: months.map((month) => ({ month, sen: 0, branches: [] })), totals: { sen: 0, branches: [] } },
     baysAndJobs: { month: "2026-12", branches: [] },
     customers: {
       month: "2026-12",

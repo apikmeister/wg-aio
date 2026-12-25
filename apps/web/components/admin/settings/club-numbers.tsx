@@ -2,41 +2,46 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { FieldError, Input, Label, TextField } from "@heroui/react";
+import { Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Panel } from "@/components/jobs/panel";
 import { QueryState } from "@/components/problem-state";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemFields } from "@/lib/api/browser";
 import type { Json } from "@/lib/club";
 import { numberOf, rmInput, senOf } from "@/lib/format";
-import { HeldWhile } from "./area";
+import { AreaScreen, HeldWhile, useEcho } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 
 type Club = Json<"/api/admin/settings/club", "get">;
 type Nested = Record<string, unknown>;
 // sen fields are typed and shown in ringgit; the rest as they come
 type Kind = "count" | "decimal" | "rm";
-type Field = { path: string; kind: Kind };
+// what a number is read back as under its field; none for small ones like days and percents
+type Echo = "points" | "rm";
+type Field = { path: string; kind: Kind; echo?: Echo | undefined };
 type Values = Record<string, string>;
 
 const CLUB_KEY = ["admin", "settings", "club"] as const;
 
 const TIERS = ["silver", "gold", "platinum", "black"] as const;
 
-const f = (path: string, kind: Kind = "count"): Field => ({ path, kind });
+const f = (path: string, kind: Kind = "count", echo?: Echo): Field => ({ path, kind, echo });
 const tierFields = (tier: string) => [
-  f(`tiers.${tier}.threshold`),
+  f(`tiers.${tier}.threshold`, "count", "points"),
   f(`tiers.${tier}.discountPct`),
   f(`tiers.${tier}.multiplier`, "decimal"),
 ];
 
 const SECTIONS = {
-  earn: [f("earn.detailingPointsPerRm"), f("earn.carRmPerPoint")],
-  points: [f("pendingDays.job"), f("pendingDays.car"), f("expiryMonths"), f("referralPoints")],
-  deposits: [f("deposits.bookingFixedSen", "rm"), f("deposits.bookingMinSen", "rm"), f("deposits.quotationPct")],
-  cars: [f("carDiscountCapSen", "rm"), f("vouchers.months"), f("vouchers.cancelledReturnDays")],
+  earn: [f("earn.detailingPointsPerRm"), f("earn.carRmPerPoint", "count", "rm")],
+  points: [f("pendingDays.job"), f("pendingDays.car"), f("expiryMonths"), f("referralPoints", "count", "points")],
+  deposits: [
+    f("deposits.bookingFixedSen", "rm", "rm"),
+    f("deposits.bookingMinSen", "rm", "rm"),
+    f("deposits.quotationPct"),
+  ],
+  cars: [f("carDiscountCapSen", "rm", "rm"), f("vouchers.months"), f("vouchers.cancelledReturnDays")],
 } as const;
 
 const FIELDS: Field[] = [...Object.values(SECTIONS).flat(), ...TIERS.flatMap(tierFields)];
@@ -65,16 +70,15 @@ function clubFrom(values: Values): Club {
 }
 
 export function ClubNumbersSettings() {
-  const t = useTranslations("settings.club");
   const club = useQuery({
     queryKey: CLUB_KEY,
     queryFn: () => dataOrThrow(api.GET("/api/admin/settings/club")),
   });
 
   return (
-    <Panel title={t("title")} body={t("lead")} live={false}>
+    <AreaScreen area="clubNumbers">
       {club.data ? <ClubForm club={club.data} /> : <QueryState query={club} rows={3} />}
-    </Panel>
+    </AreaScreen>
   );
 }
 
@@ -82,6 +86,7 @@ function ClubForm({ club }: { club: Club }) {
   const t = useTranslations("settings.club");
   const tTiers = useTranslations("club.tiers");
   const queryClient = useQueryClient();
+  const echo = useEcho();
   const [values, setValues] = useState(() => valuesFrom(club));
 
   const save = useSaveWithPassword({
@@ -93,23 +98,27 @@ function ClubForm({ club }: { club: Club }) {
   });
 
   const invalid = problemFields(save.error, ["tiers", ...FIELDS.map((x) => x.path)]);
-  const input = ({ path, kind }: Field) => (
-    <TextField
-      key={path}
-      value={values[path] ?? ""}
-      onChange={(text) => setValues((v) => ({ ...v, [path]: text }))}
-      isInvalid={invalid.includes(path)}
-    >
-      <Label>{t(`fields.${path.startsWith("tiers.") ? `tier.${path.split(".").at(-1)}` : path}`)}</Label>
-      <Input
-        type="number"
-        inputMode={kind === "count" ? "numeric" : "decimal"}
-        step={kind === "count" ? 1 : 0.01}
-        min={0}
-      />
-      <FieldError>{t("checkNumber")}</FieldError>
-    </TextField>
-  );
+  const input = ({ path, kind, echo: as }: Field) => {
+    const said = as ? echo[as](values[path] ?? "") : null;
+    return (
+      <TextField
+        key={path}
+        value={values[path] ?? ""}
+        onChange={(text) => setValues((v) => ({ ...v, [path]: text }))}
+        isInvalid={invalid.includes(path)}
+      >
+        <Label>{t(`fields.${path.startsWith("tiers.") ? `tier.${path.split(".").at(-1)}` : path}`)}</Label>
+        <Input
+          type="number"
+          inputMode={kind === "count" ? "numeric" : "decimal"}
+          step={kind === "count" ? 1 : 0.01}
+          min={0}
+        />
+        {said && <Description className="tabular-nums">{said}</Description>}
+        <FieldError>{t("checkNumber")}</FieldError>
+      </TextField>
+    );
+  };
   const section = (name: keyof typeof SECTIONS) => (
     <fieldset key={name} className="flex min-w-0 flex-col gap-3">
       <legend className="wg-display mb-2 text-base font-bold">{t(`sections.${name}`)}</legend>

@@ -122,10 +122,9 @@ describe("Showroom contact settings", () => {
 });
 
 describe("the way to the Showroom contact", () => {
-  it("is a card on the Settings page", () => {
-    backend.on("GET /api/admin/settings/booking-terms", { status: 200, body: { versions: [] } });
+  it("is listed on the Settings page", () => {
     renderInApp(<SettingsScreen />);
-    const more = screen.getByRole("navigation", { name: "More settings" });
+    const more = screen.getByRole("navigation", { name: "All settings" });
     expect(
       within(more)
         .getByRole("link", { name: /Showroom contact/ })
