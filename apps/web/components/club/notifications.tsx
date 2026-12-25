@@ -64,7 +64,7 @@ export function NotificationsScreen() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-          {query.data && (
+          {query.data && (query.data.pages[0]?.notifications.length ?? 0) > 0 && (
             <p className="text-sm text-muted">
               {unread > 0 ? t("unreadCount", { count: formatCount(unread, locale) }) : t("allRead")}
             </p>

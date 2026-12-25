@@ -120,6 +120,17 @@ describe("New Booking", () => {
     );
   });
 
+  it("gives the picked Branch's phone and WhatsApp, and none before a Branch is picked", async () => {
+    renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
+    const branches = await screen.findByRole("radiogroup", { name: "Branch" });
+    expect(screen.queryByText(/^Questions\? Ask/)).toBeNull();
+    fireEvent.click(within(branches).getByRole("radio", { name: /Cheras/ }));
+    expect(await screen.findByText("Questions? Ask Cheras.")).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+    expect(hrefs).toContain("tel:+601100009901");
+    expect(hrefs).toContain("https://wa.me/601100009902");
+  });
+
   it("lets the Member pick the Branch when there's no last one, without calling it a problem", async () => {
     renderInApp(<NewBooking search={{ vehicle: CIVIC }} />);
     await waitFor(() => expect(optionCalls()).toEqual([null]));
@@ -302,7 +313,7 @@ describe("New Booking", () => {
     expect(screen.getByText("Held: confirm it at a Branch")).toBeTruthy();
   });
 
-  it("shows every start in the day's opening hours, with only the server's times open", async () => {
+  it("shows only the starts the server offers, under the part of the day they fall in", async () => {
     renderInApp(<NewBooking search={civicAtCheras} />);
     expect(await screen.findByText("Pick a Service to see the times and the total.")).toBeTruthy();
     await tick("Fine Polish");
@@ -310,10 +321,9 @@ describe("New Booking", () => {
     const times = await screen.findByRole("radiogroup", { name: "Start time" });
     expect(availabilityCalls()).toEqual([{ serviceIds: [SERVICE.finePolish], date: "2026-12-12" }]);
     const radios = within(times).getAllByRole("radio");
-    // 10:00 to 20:30, every half hour
-    expect(radios).toHaveLength(22);
-    expect([radios[0]!.textContent, radios.at(-1)!.textContent]).toEqual(["10:00", "20:30"]);
-    expect(radios.filter((r) => !r.hasAttribute("disabled")).map((r) => r.textContent)).toEqual(["10:00", "11:00"]);
+    expect(radios.map((r) => r.textContent)).toEqual(["10:00", "11:00"]);
+    expect(within(times).getByText("Morning")).toBeTruthy();
+    expect(within(times).queryByText("Afternoon")).toBeNull();
 
     const total = screen.getByRole("region", { name: "Total" });
     expect(within(total).getByText("RM 1,050.00")).toBeTruthy();
@@ -435,18 +445,28 @@ describe("New Booking", () => {
     ]);
   });
 
-  it("opens the Booking Terms over the form, loading them only when asked", async () => {
+  it("asks for the Booking Terms only once a time is picked", async () => {
     renderInApp(<NewBooking search={civicAtCheras} />);
     const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    await tick("Fine Polish");
+    await screen.findByRole("radiogroup", { name: "Start time" });
+    expect(within(bar).queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "10:00" }));
+    expect(await within(bar).findByRole("checkbox", { name: "I accept the Booking Terms" })).toBeTruthy();
+  });
+
+  it("opens the Booking Terms over the form", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    const bar = await screen.findByRole("group", { name: "Finish your Booking" });
+    await tick("Fine Polish");
+    fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     await within(bar).findByRole("checkbox", { name: "I accept the Booking Terms" });
-    expect(backend.callsTo("GET /api/public/booking-terms")).toHaveLength(0);
 
     fireEvent.click(within(bar).getByRole("button", { name: "Read the Booking Terms" }));
     const sheet = await screen.findByRole("dialog", { name: "Booking Terms" });
     expect(await within(sheet).findByText("How much")).toBeTruthy();
     expect(within(sheet).getByText("If you don't come")).toBeTruthy();
     expect(within(sheet).getByText(/^Your Deposit is refunded if you cancel/)).toBeTruthy();
-    expect(backend.callsTo("GET /api/public/booking-terms")).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RewardsScreen } from "@/components/club/rewards";
+import { VouchersScreen } from "@/components/club/vouchers";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { REWARD, homeBody, redeemedBody, rewardsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -178,9 +179,30 @@ describe("the Rewards page", () => {
       rewards: rewardsBody().rewards.map((r) => ({ ...r, pointsShort: r.pointsCost, canGet: false })),
     });
     renderInApp(<RewardsScreen />);
-    const debt = await screen.findByRole("region", { name: "Points Debt" });
-    expect(within(debt).getByText("You owe 137 Points, so no Reward can be got until it's repaid.")).toBeTruthy();
+    const balance = await screen.findByRole("region", { name: "Ready to spend" });
+    expect(within(balance).getByText(/You owe 137 Points/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Get this Reward" })).toBeNull();
+  });
+
+  it("is the way in to Vouchers, Points, Tier and Referrals", async () => {
+    const held = redeemedBody().voucher;
+    backend.on("GET /api/club/vouchers", {
+      status: 200,
+      body: { vouchers: [held, { ...held, id: REWARD.wash, status: "used", qrSvg: null }] },
+    });
+    renderInApp(<RewardsScreen />);
+    const more = await screen.findByRole("navigation", { name: "More in Rewards" });
+    const links = within(more).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/vouchers", "/points", "/tier", "/referral"]);
+    expect(await within(more).findByText("1 ready to use")).toBeTruthy();
+  });
+
+  it("keeps Get as a quiet button on each card, so the page has no wall of main actions", async () => {
+    renderInApp(<RewardsScreen />);
+    await screen.findByRole("region", { name: "Ready to spend" });
+    const gets = screen.getAllByRole("button", { name: "Get this Reward" });
+    expect(gets.length).toBeGreaterThan(0);
+    expect(gets.every((b) => !b.className.includes("button--primary"))).toBe(true);
   });
 
   it("says when no Rewards are offered", async () => {
@@ -231,5 +253,20 @@ describe("the Rewards page", () => {
     expect(within(before).getByText("优惠券过期未使用将不予退还。")).toBeTruthy();
     expect(within(before).getByText("现在将扣除 800 积分，优惠券有效期为 6 个月。")).toBeTruthy();
     expect(within(before).getByRole("button", { name: "用 800 积分兑换" })).toBeTruthy();
+  });
+});
+
+describe("the Vouchers page", () => {
+  it("says when nothing is ready to use, with a way to Rewards, above the used ones", async () => {
+    const held = redeemedBody().voucher;
+    backend.on("GET /api/club/vouchers", {
+      status: 200,
+      body: { vouchers: [{ ...held, status: "used", qrSvg: null }] },
+    });
+    renderInApp(<VouchersScreen />);
+    const ready = await screen.findByRole("region", { name: "Ready to use" });
+    expect(within(ready).getByText("Nothing ready to use")).toBeTruthy();
+    expect(within(ready).getByRole("link", { name: "See Rewards" }).getAttribute("href")).toBe("/rewards");
+    expect(screen.getByRole("region", { name: "Used, expired and cancelled" })).toBeTruthy();
   });
 });

@@ -6,7 +6,7 @@ import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import type { Permission } from "../auth/permissions.js";
 import type { Db } from "../db/client.js";
-import { bayClaim, booking, branch, job, onlineCheckout, payment, quotation } from "../db/schema/index.js";
+import { booking, branch, job, onlineCheckout, payment, quotation } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { expireCheckout, settleOnline } from "../jobs/checkout.js";
 import type { Outbox } from "../messages/outbox.js";
@@ -120,35 +120,7 @@ async function confirmDeposit(tx: Tx, outbox: Outbox, { found, now, record }: Se
   await sendBookingConfirmed(tx, outbox, confirmed.id);
 }
 
-// the Bay time goes back, and the Customer can pick a time again
-async function releaseUnpaid(tx: Tx, { found, now, record }: Settling) {
-  const [released] = await tx
-    .update(booking)
-    .set({ status: "released" })
-    .where(stillHeld(found.booking.id, now))
-    .returning();
-  if (!released) throw new AlreadySettled();
-  await tx.delete(bayClaim).where(eq(bayClaim.bookingId, released.id));
-  const [closed] = await tx
-    .update(onlineCheckout)
-    .set({ status: "failed" })
-    .where(stillOpen(found.checkout.id))
-    .returning();
-  if (!closed) throw new AlreadySettled();
-  await record(
-    {
-      action: "booking.release",
-      targetType: "booking",
-      targetId: released.id,
-      before: { status: "tentative" },
-      after: { status: "released" },
-      reason: "deposit_failed",
-    },
-    tx,
-  );
-}
-
-// a settled checkout always gives the same answer
+// a settled checkout always gives the same answer; failed only on checkouts from before a decline kept the hold
 const outcomeOf = ({ checkout }: Pick<Found, "checkout">) =>
   checkout.status === "succeeded" || checkout.status === "failed" ? checkout.status : undefined;
 
@@ -214,18 +186,17 @@ export function checkoutRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return problem(c, 409, "checkout-expired");
     }
 
+    // a declined payment changes nothing: the Bay time and any Points stay held until the hold runs out
+    if (settle.outcome === "failure") return answer(found, "failed");
+
     if (found.purpose === "job_balance") {
       const acting = { actorId: c.get("member").id, record: actorAudit(c, audit, found.job), now };
-      const refused = await settleOnline(db, found.checkout, settle, acting);
+      const refused = await settleOnline(db, found.checkout, settle.method, acting);
       if (refused) return problem(c, 409, refused);
     } else {
       const settling = { found, now, record: actorAudit(c, audit, found.booking) };
       await db
-        .transaction((tx) =>
-          settle.outcome === "success"
-            ? confirmDeposit(tx, outbox, settling, settle.method)
-            : releaseUnpaid(tx, settling),
-        )
+        .transaction((tx) => confirmDeposit(tx, outbox, settling, settle.method))
         .catch((e: unknown) => {
           if (!(e instanceof AlreadySettled)) throw e;
         });

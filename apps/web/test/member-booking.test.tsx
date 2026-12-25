@@ -273,6 +273,14 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     expect(within(heading.parentElement!).getByText("Cancelled")).toBeTruthy();
   });
 
+  it("sends a checked-in Booking on to its Job, where the work is followed", async () => {
+    const jobId = "0193b6c0-0000-7000-8000-000000001001";
+    detail({ status: "checked_in", canReschedule: false, canCancel: false, jobId });
+    await open();
+    expect(screen.getByText("Your car is checked in. Follow the work step by step on its Job page.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Follow your Job" }).getAttribute("href")).toBe(`/jobs/${jobId}`);
+  });
+
   it("leads a held Booking to the Deposit payment", async () => {
     detail({
       status: "tentative",

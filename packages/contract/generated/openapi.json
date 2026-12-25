@@ -852,6 +852,13 @@
           },
           "canCancel": {
             "type": "boolean"
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
@@ -870,7 +877,8 @@
           "termsVersion",
           "cutoff",
           "canReschedule",
-          "canCancel"
+          "canCancel",
+          "jobId"
         ],
         "additionalProperties": false
       },
@@ -5577,6 +5585,9 @@
       "ClubHome": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string"
+          },
           "tier": {
             "type": "string",
             "enum": [
@@ -5620,6 +5631,7 @@
           }
         },
         "required": [
+          "name",
           "tier",
           "points",
           "nextVisit",
@@ -6027,7 +6039,27 @@
             ]
           },
           "branch": {
-            "$ref": "#/components/schemas/BranchRef"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "whatsapp": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "whatsapp"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "vehicle": {
             "type": "object",
@@ -6132,6 +6164,31 @@
             "items": {
               "$ref": "#/components/schemas/JobPhoto"
             }
+          },
+          "serviceCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "receipt": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "paidSen": {
+                "type": "integer"
+              },
+              "pointsEarned": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "paidSen",
+              "pointsEarned"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -6144,7 +6201,9 @@
           "steps",
           "detailerName",
           "agreedWork",
-          "photos"
+          "photos",
+          "serviceCodes",
+          "receipt"
         ],
         "additionalProperties": false
       },
@@ -7789,6 +7848,12 @@
             "items": {
               "$ref": "#/components/schemas/LocalText"
             }
+          },
+          "serviceCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -7798,7 +7863,8 @@
           "branch",
           "start",
           "collectedAt",
-          "services"
+          "services",
+          "serviceCodes"
         ],
         "additionalProperties": false
       },
@@ -20901,7 +20967,7 @@
     },
     "/api/club/checkouts/{id}/simulate": {
       "post": {
-        "summary": "Simulate the payment. For a Deposit, success confirms the Booking and failure releases it and its Bay time. For a Job's balance, success spends the held Points, uses the Voucher and records the payment; failure releases the Points. A repeat gives the first result.",
+        "summary": "Simulate the payment. For a Deposit, success confirms the Booking. For a Job's balance, success spends the held Points, uses the Voucher and records the payment. A failure changes nothing: the checkout stays open, with its Bay time or Points held, until it runs out, so another method can be tried. A repeat after a success gives the first result.",
         "security": [
           {
             "apiKey": []

@@ -38,9 +38,9 @@ beforeEach(() => {
 });
 
 describe("the Points page", () => {
-  it("leads back Home", () => {
+  it("leads back to Rewards, the tab it sits under", () => {
     renderInApp(<ClubBackLink />);
-    expect(screen.getByRole("link", { name: /Back to Home/ }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: /Back to Rewards/ }).getAttribute("href")).toBe("/rewards");
   });
 
   it("shows what can be spent now and the balance, both from the server", async () => {

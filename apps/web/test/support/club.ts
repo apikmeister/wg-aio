@@ -70,6 +70,7 @@ export const VEHICLES = [civic, x5, held];
 
 export function homeBody(over: Record<string, unknown> = {}) {
   return {
+    name: "Ahmad Faizal",
     tier: "gold",
     points: {
       spendable: 2350,
@@ -221,6 +222,7 @@ const job = (jid: string, code: string, step: string, start: string, done: strin
   start,
   collectedAt: done,
   services: services.map((en) => ({ en })),
+  serviceCodes: services.map((en) => en.toLowerCase().replaceAll(" ", "_")),
 });
 
 export function vehicleDetailBody(over: Record<string, unknown> = {}) {

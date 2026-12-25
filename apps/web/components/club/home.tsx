@@ -2,16 +2,16 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { GarageList } from "@/components/club/garage";
 import {
   BookCareLink,
-  ExpiryLine,
+  ExpiryText,
   HeldLines,
   Section,
-  TierProgress,
+  TierBadge,
+  coverLink,
   heroCard,
   panelCard,
 } from "@/components/club/parts";
@@ -21,7 +21,7 @@ import { PageSkeleton } from "@/components/states";
 import { isOwned, localName, useClubHome, useReadNotification, useTier, vehicleName } from "@/lib/club";
 import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount, formatDate, formatPercent } from "@/lib/format";
 
 export function MemberHome() {
   const t = useTranslations("club.home");
@@ -33,10 +33,11 @@ export function MemberHome() {
 
   return (
     <>
-      <h1 className="wg-display text-2xl font-bold">{t(home.data.claim ? "welcomeNew" : "welcome")}</h1>
+      <h1 className="wg-display text-2xl font-bold break-words">
+        {t(home.data.claim ? "welcomeNew" : "welcome", { name: home.data.name })}
+      </h1>
       {home.data.claim && <ClaimMoment claim={home.data.claim} />}
       <TierMoment />
-      <PointsCard home={home.data} />
       {home.data.vehicles
         .filter(isOwned)
         .filter((v) => v.careReminder?.overdue)
@@ -44,6 +45,7 @@ export function MemberHome() {
           <CareDue key={v.id} vehicle={v} />
         ))}
       <NextVisitCard visit={home.data.nextVisit} />
+      <PointsRow home={home.data} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
       </Section>
@@ -129,34 +131,37 @@ function CareDue({ vehicle }: { vehicle: OwnedVehicle }) {
   );
 }
 
-function PointsCard({ home }: { home: ClubHome }) {
+// a line, not a hero: the next visit comes first on Home, and the whole row opens Rewards
+function PointsRow({ home }: { home: ClubHome }) {
   const t = useTranslations("club.home");
-  const tTiers = useTranslations("club.tiers");
+  const tTier = useTranslations("club.tier");
   const locale = useLocale();
   const id = useId();
+  const rule = useTier().data?.tiers.find((r) => r.tier === home.tier);
   const { points } = home;
-  const next = points.nextTier;
 
   return (
-    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={id} className="text-sm font-semibold text-muted">
-          {t("points")}
-        </h2>
-        <Link href="/tier" className="-my-2.5 shrink-0 py-2.5">
-          <Chip size="sm" color="accent">
-            {tTiers(home.tier)}
-          </Chip>
-          <span className="sr-only">, {t("seeTier")}</span>
-        </Link>
+    <section aria-labelledby={id} className={`${panelCard} relative border border-border`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h2 id={id} className="text-sm font-semibold text-muted">
+            {t("points")}
+          </h2>
+          <Link href="/rewards" className={`wg-display self-start text-3xl font-bold tabular-nums ${coverLink}`}>
+            {formatCount(points.spendable, locale)}
+            <span className="sr-only"> {t("seeRewards")}</span>
+          </Link>
+          <p className="text-sm text-muted">{t("readyToSpend")}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1 text-right">
+          <TierBadge tier={home.tier} />
+          {rule && rule.discountPct > 0 && (
+            <span className="text-xs text-muted">
+              {tTier("discount", { discount: formatPercent(rule.discountPct, locale) })}
+            </span>
+          )}
+        </div>
       </div>
-      <Link
-        href="/points"
-        className="wg-display self-start text-4xl font-bold tabular-nums underline-offset-4 hover:underline"
-      >
-        {formatCount(points.spendable, locale)}
-        <span className="sr-only"> {t("seePoints")}</span>
-      </Link>
       <HeldLines held={points.held} />
       {points.pending > 0 && (
         <p className="text-sm text-muted">
@@ -168,21 +173,11 @@ function PointsCard({ home }: { home: ClubHome }) {
             : t("pending", { points: formatCount(points.pending, locale) })}
         </p>
       )}
-      {points.soonestExpiry && <ExpiryLine expiry={points.soonestExpiry} href="/rewards" />}
-      {next ? (
-        <TierProgress value={points.qualifying} max={next.qualifying} tier={next.tier}>
-          {t("qualifying", {
-            have: formatCount(points.qualifying, locale),
-            need: formatCount(next.qualifying, locale),
-            tier: tTiers(next.tier),
-          })}
-        </TierProgress>
-      ) : (
-        <p className="text-xs text-muted">{t("topTier")}</p>
+      {points.soonestExpiry && (
+        <p className="text-sm font-semibold">
+          <ExpiryText expiry={points.soonestExpiry} />
+        </p>
       )}
-      <Link href="/rewards" className={`${buttonVariants({ variant: "primary", size: "sm" })} self-start`}>
-        {t("getRewards")}
-      </Link>
     </section>
   );
 }

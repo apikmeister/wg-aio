@@ -142,6 +142,7 @@ describe("the Notifications page", () => {
     renderInApp(<NotificationsScreen />);
     expect(await screen.findByText("No messages yet")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mark all as read" })).toBeNull();
+    expect(screen.queryByText("All read")).toBeNull();
   });
 
   it("shows a skeleton while loading", async () => {

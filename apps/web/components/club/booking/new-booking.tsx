@@ -17,7 +17,7 @@ import {
   useDayNav,
   useStartChoice,
 } from "@/components/start-times";
-import { BottomBar, Section, firstMissing } from "@/components/club/parts";
+import { BottomBar, BranchContact, Section, firstMissing } from "@/components/club/parts";
 import { TermsLink, useBookingTerms, useDepositWords } from "@/components/deposit-rules";
 import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
@@ -213,7 +213,8 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   };
 
   const vehicle = vehicles.find((v) => v.id === vehicleId);
-  const branch = branches.find((b) => b.id === branchId) ?? options?.branch;
+  const pickedBranch = branches.find((b) => b.id === branchId);
+  const branch = pickedBranch ?? options?.branch;
   const deposit = availability.data?.depositSen ?? 0;
   const addOn = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
   const next = firstMissing([
@@ -395,8 +396,11 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
         />
       )}
 
+      {pickedBranch && <BranchContact branch={pickedBranch} />}
+
       <BottomBar label={t("finish")} next={next ?? (availability.data ? dueNow(availability.data) : null)}>
-        {needsTerms && (
+        {/* the Terms come once there's a time to agree to, so the bar stays small while choosing */}
+        {needsTerms && chosen && (
           <div className="flex flex-col">
             <Checkbox isSelected={termsOk} onChange={setTermsOk}>
               <Checkbox.Content>

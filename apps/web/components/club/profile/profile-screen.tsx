@@ -10,7 +10,7 @@ import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { CLUB_PROFILE_KEY } from "@/lib/club";
 import type { ClubProfile } from "@/lib/club";
-import { Details } from "./details";
+import { Details, MessageLanguage } from "./details";
 import { EmailChange } from "./email";
 import { PhoneChange } from "./phone";
 
@@ -41,7 +41,9 @@ function Loaded({ profile }: { profile: ClubProfile }) {
   return (
     <>
       <Details profile={profile} />
-      <Preferences site="club" me={profile.me} profileKey={CLUB_PROFILE_KEY} />
+      <Preferences site="club" me={profile.me} profileKey={CLUB_PROFILE_KEY}>
+        <MessageLanguage profile={profile} />
+      </Preferences>
       <PhoneChange phone={profile.phone} />
       <EmailChange profile={profile} />
       <PasswordChange site="club" hasPassword={profile.hasPassword} profileKey={CLUB_PROFILE_KEY} />

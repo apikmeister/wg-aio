@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Chip, ProgressBar } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
-import type { ClubHome, ClubTier, OwnedVehicle } from "@/lib/club";
+import { PhoneLinks } from "@/components/phone-links";
+import { localName } from "@/lib/club";
+import type { ClubHome, ClubTier, Named, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 
@@ -131,6 +133,74 @@ export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
   ));
 }
 
+// each Tier wears its own paint, the same in light and dark, so Gold and Black never look alike
+const TIER_PAINT: Record<ClubTier["tier"], string> = {
+  silver: "bg-[#d5d8de] text-[#1f2329]",
+  gold: "bg-[var(--wg-gold)] text-[#2b1d00]",
+  platinum: "bg-[var(--wg-cream)] text-[var(--wg-navy)]",
+  black: "bg-[#0d0d0d] text-[var(--wg-cream)] ring-1 ring-[var(--wg-cream)]/40 ring-inset",
+};
+
+export function TierBadge({ tier, large = false }: { tier: ClubTier["tier"]; large?: boolean }) {
+  const t = useTranslations("club.tiers");
+  const size = large ? "px-3 py-1 text-base" : "px-2.5 py-0.5 text-xs";
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full font-bold ${size} ${TIER_PAINT[tier]}`}>
+      {t(tier)}
+    </span>
+  );
+}
+
+// the balance card Rewards and Points share; each page adds its own lines under it
+export function PointsSummary({
+  spendable,
+  expiry,
+  debt,
+  spendLink = true,
+  children,
+}: {
+  spendable: number;
+  expiry: Expiry | null | undefined;
+  debt: number;
+  // off where the Rewards are already on the page
+  spendLink?: boolean;
+  children?: ReactNode;
+}) {
+  const t = useTranslations("club.points");
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
+      <h2 id={id} className="text-sm font-semibold text-muted">
+        {t("ready")}
+      </h2>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="wg-display text-5xl leading-none font-bold tabular-nums">
+          {formatCount(spendable, locale)}
+        </span>
+        <span className="font-semibold">{t("title")}</span>
+      </p>
+      {expiry && (
+        <p className="text-sm font-semibold">
+          <ExpiryText expiry={expiry} />
+          {spendLink && (
+            <>
+              {" · "}
+              <SpendThem />
+            </>
+          )}
+        </p>
+      )}
+      {debt > 0 && (
+        <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-soft-foreground">
+          {t("debtLine", { points: formatCount(debt, locale) })}
+        </p>
+      )}
+      {children}
+    </section>
+  );
+}
+
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
   "wg-choice w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
@@ -145,7 +215,7 @@ export function BottomBar({ label, next, children }: { label?: string; next?: st
     <div
       role={label ? "group" : undefined}
       aria-label={label}
-      className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background/95 px-4 py-3 backdrop-blur"
+      className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background px-4 py-3"
     >
       {next && <p className="text-sm font-semibold text-muted">{next}</p>}
       {children}
@@ -196,6 +266,20 @@ export function HeldNotice({ plate }: { plate: string | null }) {
         {t("garage.held")}
       </Chip>
       <p className="text-sm text-muted">{t("vehicle.heldBody", { plate: plate ?? t("garage.noPlate") })}</p>
+    </div>
+  );
+}
+
+// a way to ask the Branch, wherever a Member might get stuck
+export function BranchContact({ branch }: { branch: { name: Named; phone: string; whatsapp: string } }) {
+  const t = useTranslations("club");
+  const locale = useLocale();
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted">{t("askBranch", { branch: localName(branch.name, locale) })}</p>
+      <div className="flex flex-wrap gap-2">
+        <PhoneLinks phone={branch.phone} whatsapp={branch.whatsapp} />
+      </div>
     </div>
   );
 }

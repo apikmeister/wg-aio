@@ -29,6 +29,7 @@ import {
   bookingTermsVersion,
   branch,
   customer,
+  job,
   onlineCheckout,
   payment,
   quotationLine,
@@ -132,7 +133,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
 
   async function memberView(found: FoundBooking, mayChangeInsideCutoff: boolean, now: Date) {
     const { row, start, end } = found;
-    const [[place], [booked], lines, [checkout], [terms], outcome] = await Promise.all([
+    const [[place], [booked], lines, [checkout], [terms], outcome, [started]] = await Promise.all([
       db
         .select({ id: branch.id, code: branch.code, name: branch.name, phone: branch.phone })
         .from(branch)
@@ -162,6 +163,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
             .where(eq(bookingTermsVersion.id, row.termsVersionId))
         : Promise.resolve([]),
       cancelOutcome(db, found, now),
+      db.select({ id: job.id }).from(job).where(eq(job.bookingId, row.id)),
     ]);
     const open = isOpen(row, now);
     const mayChange = mayChangeInsideCutoff || !outcome.insideCutoff;
@@ -192,6 +194,7 @@ export function bookingChangeRoutes(app: OpenAPIHono<AppEnv>, config: Config, de
       cutoff: { at: outcome.cutoffAt.toISOString(), hours: outcome.cutoffHours, passed: outcome.insideCutoff },
       canReschedule: row.status === "confirmed" && mayChange,
       canCancel: open && mayChange,
+      jobId: started?.id ?? null,
     };
   }
 

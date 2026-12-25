@@ -390,9 +390,9 @@ describe("one Quotation", () => {
     expect(backend.callsTo("GET /api/club/quotations/{id}")[0]?.path).toBe(`/api/club/quotations/${QUOTATION}`);
   });
 
-  it("leads back to all Quotations with a tap target at least 44 px tall", async () => {
+  it("leads back to Quotations with a tap target at least 44 px tall", async () => {
     renderInApp(<QuotationDetail id={REQUEST} />);
-    const back = await screen.findByRole("link", { name: /All Quotations/ });
+    const back = await screen.findByRole("link", { name: /Back to Quotations/ });
     expect(back.getAttribute("href")).toBe("/quotes");
     expect(back.className).toMatch(/\bmin-h-11\b/);
   });

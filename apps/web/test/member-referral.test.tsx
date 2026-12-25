@@ -48,6 +48,21 @@ describe("the Referral page", () => {
     expect(writeText).toHaveBeenCalledWith("https://root.example.test/?ref=K7RW2MPA");
   });
 
+  it("sends the code and link through WhatsApp, and through the phone's share sheet where there is one", async () => {
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    renderInApp(<ReferralScreen />);
+    const card = await screen.findByRole("region", { name: "Your code" });
+    const text =
+      "Join WG Club with my code K7RW2MPA and we both earn Points after your first visit: https://root.example.test/?ref=K7RW2MPA";
+
+    const whatsapp = within(card).getByRole("link", { name: "Send on WhatsApp" });
+    expect(whatsapp.getAttribute("href")).toBe(`https://wa.me/?text=${encodeURIComponent(text)}`);
+    fireEvent.click(within(card).getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ text }));
+    Reflect.deleteProperty(navigator, "share");
+  });
+
   it("shows the Points earned as the server totals them, and who joined", async () => {
     renderInApp(<ReferralScreen />);
     const earned = await screen.findByRole("region", { name: "Points earned" });

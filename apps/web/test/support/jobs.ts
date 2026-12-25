@@ -145,7 +145,13 @@ export function clubJobBody(over: Record<string, unknown> = {}) {
     id: JOB,
     code: "JQ7K2M9X",
     step: "in_progress",
-    branch: { id: CHERAS, code: "chr", name: names("Cheras", "Cheras", "蕉赖") },
+    branch: {
+      id: CHERAS,
+      code: "chr",
+      name: names("Cheras", "Cheras", "蕉赖"),
+      phone: "+60390001002",
+      whatsapp: "+60390001002",
+    },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
     readyAround: myt("2026-12-12", "20:30"),
     steps: [
@@ -155,6 +161,8 @@ export function clubJobBody(over: Record<string, unknown> = {}) {
     detailerName: "Amir",
     agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
     photos: [photoBody(0), photoBody(1), photoBody(2)],
+    serviceCodes: ["polish_fine"],
+    receipt: null,
     ...over,
   };
 }

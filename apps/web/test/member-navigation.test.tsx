@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClubBackLink, ClubHeader } from "@/components/club/nav";
+import { ClubBackLink, ClubBottomNav, ClubHeader } from "@/components/club/nav";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { X5, notificationsBody } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -111,7 +111,7 @@ describe("the Back link", () => {
 
   it("goes back to the Vehicle a Booking was started from", () => {
     const link = back("/book", `vehicle=${X5}`);
-    expect(link.textContent).toBe("← Back to your Vehicle");
+    expect(link.textContent).toBe("← Back to your car");
     expect(link.getAttribute("href")).toBe(`/garage/${X5}`);
   });
 
@@ -121,8 +121,46 @@ describe("the Back link", () => {
     expect(back("/book", "vehicle=not-a-car").getAttribute("href")).toBe("/");
   });
 
+  it("goes up to the Garage from a Job, which belongs to a car", () => {
+    const link = back("/jobs/0193a000-0000-7000-8000-000000000001");
+    expect(link.textContent).toBe("← Back to Garage");
+    expect(link.getAttribute("href")).toBe("/garage");
+  });
+
+  it("goes up to Rewards from Points, Tier, Vouchers and Referrals", () => {
+    for (const path of ["/points", "/tier", "/vouchers", "/referral"]) {
+      const link = back(path);
+      expect(link.textContent).toBe("← Back to Rewards");
+      expect(link.getAttribute("href")).toBe("/rewards");
+    }
+  });
+
   it("speaks the reader's language", () => {
     expect(back("/quotes/new", "", "ms").textContent).toBe("← Kembali ke Sebut Harga");
     expect(back("/book", `vehicle=${X5}`, "zh-CN").textContent).toBe("← 返回您的车辆");
+  });
+});
+
+describe("the tab bar", () => {
+  const current = (path: string) => {
+    cleanup();
+    at.path = path;
+    renderInApp(<ClubBottomNav />);
+    const tabs = within(screen.getByRole("navigation", { name: "WG Club" })).getAllByRole("link");
+    return tabs.filter((tab) => tab.getAttribute("aria-current") === "page").map((tab) => tab.textContent);
+  };
+
+  it("has the five tabs, each with its name", () => {
+    renderInApp(<ClubBottomNav />);
+    const tabs = within(screen.getByRole("navigation", { name: "WG Club" })).getAllByRole("link");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Home", "Book", "Garage", "Rewards", "Quotations"]);
+    expect(tabs.every((tab) => tab.querySelector("svg"))).toBe(true);
+  });
+
+  it("marks Rewards on every page about Points, and Garage on a Job", () => {
+    for (const path of ["/rewards", "/points", "/tier", "/vouchers", "/referral"])
+      expect(current(path)).toEqual(["Rewards"]);
+    expect(current("/jobs/0193a000-0000-7000-8000-000000000001")).toEqual(["Garage"]);
+    expect(current("/")).toEqual(["Home"]);
   });
 });

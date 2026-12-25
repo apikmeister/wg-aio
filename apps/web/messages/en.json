@@ -251,7 +251,7 @@
       "rewards": "Rewards",
       "backToRewards": "Back to Rewards",
       "backToQuotations": "Back to Quotations",
-      "backToVehicle": "Back to your Vehicle",
+      "backToVehicle": "Back to your car",
       "profile": "Profile"
     },
     "tiers": {
@@ -267,7 +267,7 @@
       "XL": "XL"
     },
     "home": {
-      "welcome": "Welcome back",
+      "welcome": "Welcome back, {name}",
       "points": "Points",
       "pending": "{points} Points pending",
       "pendingUntil": "{points} Points pending, available {date}",
@@ -290,10 +290,12 @@
       "referralBody": "When someone joins with your code and finishes their first visit, you both earn Points.",
       "referralLink": "Share your code",
       "careDue": "{car} is due for care",
-      "welcomeNew": "Welcome to WG Club",
+      "welcomeNew": "Welcome to WG Club, {name}",
       "claimTitle": "Your {points} Points are here",
       "claimBody": "They're from your visits before you joined. See what they can get you.",
-      "claimLink": "See Rewards"
+      "claimLink": "See Rewards",
+      "readyToSpend": "Points ready to spend",
+      "seeRewards": "Points, see Rewards"
     },
     "points": {
       "title": "Points",
@@ -324,7 +326,8 @@
         "spendBody": "On a Reward, or toward your bill",
         "redeem": "Redeem",
         "redeemBody": "Show your Reward's Voucher at the counter"
-      }
+      },
+      "ready": "Ready to spend"
     },
     "tier": {
       "title": "Tier",
@@ -466,7 +469,10 @@
       "failedJobBody": "Your Points were released. Go back to your Job to pay again.",
       "expiredJobBody": "Your Points were released. Go back to your Job to pay again.",
       "when": "When",
-      "rest": "The rest is paid when you collect your car."
+      "rest": "The rest is paid when you collect your car.",
+      "declinedTitle": "That payment didn't go through",
+      "declinedBody": "Nothing was taken. Your time is still held until the timer runs out, so try again or pick another way to pay.",
+      "declinedJobBody": "Nothing was taken. Your Points stay held until the timer runs out, so try again or pick another way to pay."
     },
     "lostLink": {
       "askBranch": "Need help? WhatsApp a Branch",
@@ -524,7 +530,7 @@
         "expired": "Expired",
         "closed": "Closed"
       },
-      "back": "All Quotations",
+      "back": "Back to Quotations",
       "notFound": "We couldn't find this Quotation Request",
       "notFoundBody": "The link may be mistyped, or the request may belong to another account.",
       "seeAll": "See your Quotations",
@@ -650,7 +656,19 @@
         "not-found": "This Reward isn't offered any more."
       },
       "left": "{points} Points left to spend",
-      "shortHeld": "{points} more Points needed, not counting Points on hold"
+      "shortHeld": "{points} more Points needed, not counting Points on hold",
+      "links": {
+        "label": "More in Rewards",
+        "vouchers": "Your Vouchers",
+        "vouchersReady": "{count, plural, one {# ready to use} other {# ready to use}}",
+        "vouchersNone": "None ready to use",
+        "points": "Points history",
+        "pointsNote": "What you earned and spent, and what's coming",
+        "tier": "Tier and benefits",
+        "tierNote": "What your Tier gets you, and the next one",
+        "referral": "Referrals",
+        "referralNote": "Share your code and you both earn Points"
+      }
     },
     "vouchers": {
       "title": "Your Vouchers",
@@ -672,7 +690,9 @@
       "howToUse": "Show this at the counter when you pay",
       "emptyTitle": "No Vouchers yet",
       "emptyBody": "Get one from Rewards with your Points.",
-      "seeRewards": "See Rewards"
+      "seeRewards": "See Rewards",
+      "noneUsableTitle": "Nothing ready to use",
+      "noneUsableBody": "Get a Voucher from Rewards with your Points."
     },
     "notifications": {
       "title": "Notifications",
@@ -708,7 +728,10 @@
         "rewarded": "Rewarded"
       },
       "emptyTitle": "No one has joined with your code yet",
-      "emptyBody": "Send your link to someone who looks after their car. It opens sign-up with your code filled in."
+      "emptyBody": "Send your link to someone who looks after their car. It opens sign-up with your code filled in.",
+      "share": "Share",
+      "whatsapp": "Send on WhatsApp",
+      "shareText": "Join WG Club with my code {code} and we both earn Points after your first visit: {link}"
     },
     "profile": {
       "title": "Profile",
@@ -755,7 +778,8 @@
           "validation": "Enter a full email address."
         }
       }
-    }
+    },
+    "askBranch": "Questions? Ask {branch}."
   },
   "signIn": {
     "clubTitle": "Sign in to WG Club",
@@ -927,7 +951,12 @@
     "gone": "The time you picked isn't free any more. Pick another.",
     "dropOff": "Drop off {start} · Ready around {ready}",
     "readyOn": "ready {day}",
-    "overnight": "A time with “ready” and a day under it keeps your car with us until then."
+    "overnight": "A time with “ready” and a day under it keeps your car with us until then.",
+    "parts": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    }
   },
   "bookingDetail": {
     "pageTitle": "Booking",
@@ -959,7 +988,7 @@
     },
     "released": "The time was let go because the Deposit wasn't paid in time.",
     "noShow": "Marked a no-show: the Vehicle wasn't checked in in time.",
-    "checkedIn": "Checked in. The work is followed on its Job now.",
+    "checkedIn": "Checked in. The work carries on in its Job.",
     "tentativeClub": "Pay the Deposit to confirm this Booking. The time is held until then.",
     "tentativeStaff": "Waiting for the Customer to pay the Deposit through the link.",
     "payDeposit": "Pay the Deposit",
@@ -1015,7 +1044,10 @@
         "booking-not-held": "The hold on this time has ended, so the Deposit can't be taken. Make a new Booking.",
         "not-found": "We couldn't find this Booking."
       }
-    }
+    },
+    "checkedInClub": "Your car is checked in. Follow the work step by step on its Job page.",
+    "followJob": "Follow your Job",
+    "openJob": "Open the Job"
   },
   "staffBooking": {
     "title": "New Booking",
@@ -1255,7 +1287,12 @@
   "memberJob": {
     "job": "Job {code}",
     "notFound": "We couldn't find this Job.",
-    "approvalTitle": "Your Agreed Work changed",
+    "approvalTitle": {
+      "waiting": "The Branch wants to change the work",
+      "agreed": "You agreed to the change",
+      "declined": "You kept the work you booked",
+      "notSent": "The work may change"
+    },
     "approvalLead": "The Branch checked your car and changed the work. Nothing starts until you decide.",
     "why": "Why",
     "foundAtCheckIn": "Found at check-in",
@@ -1297,7 +1334,6 @@
     "trackerTitle": "Your Job",
     "refreshFailed": "Couldn't refresh just now. This is the last update; we'll keep trying.",
     "readyNow": "Your car is ready.",
-    "collectedNow": "Collected. Thanks for coming in!",
     "paidTitle": "Paid, waiting for collection",
     "paidBody": "Show this screen at the counter when you pick up your car.",
     "voucher": "Voucher",
@@ -1315,7 +1351,18 @@
       "voucher-already-used": "A Voucher is already used on this Job.",
       "nothing-due": "There's nothing left to pay.",
       "job-not-ready": "Your car isn't ready yet."
-    }
+    },
+    "approvalPage": "Change to your work",
+    "repriced": "New price",
+    "was": "Was",
+    "noLineChanged": "The same Services as booked.",
+    "unchanged": "Staying the same: {lines}",
+    "collectedTitle": "Collected. Thanks for coming in!",
+    "collectedAt": "Collected {time}",
+    "paid": "Paid",
+    "pointsEarned": "Points earned",
+    "bookAgain": "Book this again",
+    "seePoints": "See your Points"
   },
   "approval": {
     "in_app": "{who, select, you {You agreed in the app. Work can start now.} other {{name} agreed in the app.}}",
@@ -1718,7 +1765,8 @@
       "language": "Interface language",
       "failed": "That setting didn't save. Try again.",
       "differs": "The sidebar switch changed the theme in this browser only. Your Login keeps the one marked here.",
-      "keep": "Save “{theme}” to your Login"
+      "keep": "Save “{theme}” to your Login",
+      "saved": "Saved."
     },
     "pin": {
       "title": "Manager PIN",

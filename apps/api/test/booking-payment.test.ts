@@ -262,36 +262,29 @@ describe("POST /api/club/checkouts/{id}/simulate", () => {
     expect(audit.rows.map((r) => r.action)).toEqual(["booking.confirm", "booking.create", "payment.create"]);
   });
 
-  it("on failure releases the Booking and its Bay time, and audits the release", async () => {
+  it("on failure keeps the Booking and its Bay time held, so another way to pay can be tried", async () => {
     const m = await makeMember();
     const b = await booked(m, "polish_310");
     const res = await simulate(m.cookie, b.checkoutId!, fail);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({
-      outcome: "failed",
-      checkout: { status: "failed", secondsLeft: 0, booking: { status: "released" } },
-    });
+    const body = (await res.json()) as { outcome: string; checkout: Checkout };
+    expect(body).toMatchObject({ outcome: "failed", checkout: { status: "open", booking: { status: "tentative" } } });
+    expect(body.checkout.secondsLeft).toBeGreaterThan(0);
     expect(await deposits(b.id)).toEqual([]);
-    expect(await claims(b.id)).toEqual([]);
+    expect(await claims(b.id)).toHaveLength(1);
     expect(await bell(m.customerId)).toEqual([]);
-
-    const audit = await pg.owner.query(
-      "SELECT action, actor_login_id, branch_id, customer_id, before, after FROM audit_log WHERE target_id = $1 AND action = 'booking.release'",
+    const released = await pg.owner.query(
+      "SELECT 1 FROM audit_log WHERE target_id = $1 AND action = 'booking.release'",
       [b.id],
     );
-    expect(audit.rows).toEqual([
-      {
-        action: "booking.release",
-        actor_login_id: expect.any(String),
-        branch_id: branchId,
-        customer_id: m.customerId,
-        before: { status: "tentative" },
-        after: { status: "released" },
-      },
-    ]);
+    expect(released.rowCount).toBe(0);
+
+    const paid = await simulate(m.cookie, b.checkoutId!, succeed);
+    expect(await paid.json()).toMatchObject({ outcome: "succeeded", checkout: { booking: { status: "confirmed" } } });
+    expect(await deposits(b.id)).toHaveLength(1);
   });
 
-  it("on failure frees the Bay time for someone else", async () => {
+  it("on failure keeps the Bay time from anyone else while the hold lasts", async () => {
     const tight = await makeBranch(1);
     const [first, second] = await Promise.all([makeMember(), makeMember()]);
     const body = (m: Member) => ({
@@ -303,48 +296,38 @@ describe("POST /api/club/checkouts/{id}/simulate", () => {
     });
     const held = await t.post("club", "/api/club/bookings", { body: body(first), cookie: first.cookie });
     expect(held.status).toBe(201);
-    const taken = await t.post("club", "/api/club/bookings", { body: body(second), cookie: second.cookie });
-    expect(taken.status).toBe(409);
 
     await simulate(first.cookie, ((await held.json()) as Booked).checkoutId!, fail);
-    const retry = await t.post("club", "/api/club/bookings", { body: body(second), cookie: second.cookie });
-    expect(retry.status).toBe(201);
+    const taken = await t.post("club", "/api/club/bookings", { body: body(second), cookie: second.cookie });
+    expect(taken.status).toBe(409);
   });
 
-  it("after a failure gives the failure again, and a later success pays nothing", async () => {
+  it("after a success gives the success again, whatever is sent", async () => {
     const m = await makeMember();
     const b = await booked(m, "polish_310");
-    const firstBody = await (await simulate(m.cookie, b.checkoutId!, fail)).json();
+    await simulate(m.cookie, b.checkoutId!, fail);
+    const firstBody = await (await simulate(m.cookie, b.checkoutId!, succeed)).json();
+    expect(firstBody).toMatchObject({ outcome: "succeeded" });
     for (const body of [succeed, fail]) {
       const res = await simulate(m.cookie, b.checkoutId!, body);
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual(firstBody);
     }
-    const racing = await Promise.all([succeed, fail, succeed].map((body) => simulate(m.cookie, b.checkoutId!, body)));
-    expect(racing.map((r) => r.status)).toEqual([200, 200, 200]);
-    expect(await deposits(b.id)).toEqual([]);
-    expect(await checkoutNow(m.cookie, b.checkoutId!)).toMatchObject({
-      status: "failed",
-      booking: { status: "released" },
-    });
-    const released = await pg.owner.query(
-      "SELECT 1 FROM audit_log WHERE target_id = $1 AND action = 'booking.release'",
-      [b.id],
-    );
-    expect(released.rowCount).toBe(1);
-    expect((await inbox(pg.db, m.phone)).filter((msg) => msg.event === "booking.confirmed")).toEqual([]);
+    expect(await deposits(b.id)).toHaveLength(1);
+    expect((await inbox(pg.db, m.phone)).filter((msg) => msg.event === "booking.confirmed")).toHaveLength(1);
   });
 
-  it("settles a success and a failure racing each other on one outcome", async () => {
+  it("takes the Deposit once when a success and a failure race each other", async () => {
     const m = await makeMember();
     const b = await booked(m, "polish_310");
     const results = await Promise.all([succeed, fail].map((body) => simulate(m.cookie, b.checkoutId!, body)));
-    const [a, z] = (await Promise.all(results.map((r) => r.json()))) as { outcome: string }[];
-    expect(a).toEqual(z);
-    const after = await checkoutNow(m.cookie, b.checkoutId!);
-    expect(after.status).toBe(a!.outcome);
-    expect(await deposits(b.id)).toHaveLength(a!.outcome === "succeeded" ? 1 : 0);
-    expect(await claims(b.id)).toHaveLength(a!.outcome === "succeeded" ? 1 : 0);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(await checkoutNow(m.cookie, b.checkoutId!)).toMatchObject({
+      status: "succeeded",
+      booking: { status: "confirmed" },
+    });
+    expect(await deposits(b.id)).toHaveLength(1);
+    expect(await claims(b.id)).toHaveLength(1);
   });
 
   it("gives the first result when repeated, and takes the Deposit once", async () => {

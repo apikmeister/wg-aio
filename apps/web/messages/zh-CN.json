@@ -268,7 +268,7 @@
       "XL": "特大型"
     },
     "home": {
-      "welcome": "欢迎回来",
+      "welcome": "欢迎回来，{name}",
       "points": "积分",
       "pending": "{points} 积分待生效",
       "pendingUntil": "{points} 积分待生效，{date} 起可用",
@@ -291,10 +291,12 @@
       "referralBody": "有人用你的推荐码加入并完成首次到店后，你们双方都能获得积分。",
       "referralLink": "分享你的推荐码",
       "careDue": "{car} 该保养了",
-      "welcomeNew": "欢迎加入 WG Club",
+      "welcomeNew": "欢迎加入 WG Club，{name}",
       "claimTitle": "您的 {points} 积分已到账",
       "claimBody": "这些积分来自您加入前的到店消费。看看能兑换什么吧。",
-      "claimLink": "查看奖励"
+      "claimLink": "查看奖励",
+      "readyToSpend": "可用积分",
+      "seeRewards": "积分，查看奖励"
     },
     "points": {
       "title": "积分",
@@ -325,7 +327,8 @@
         "spendBody": "兑换奖励，或抵扣账单",
         "redeem": "核销",
         "redeemBody": "到柜台出示奖励优惠券"
-      }
+      },
+      "ready": "可用积分"
     },
     "tier": {
       "title": "等级",
@@ -467,7 +470,10 @@
       "failedJobBody": "您的积分已释放。请返回工单重新支付。",
       "expiredJobBody": "您的积分已释放。请返回工单重新支付。",
       "when": "时间",
-      "rest": "余款在取车时支付。"
+      "rest": "余款在取车时支付。",
+      "declinedTitle": "该付款未成功",
+      "declinedBody": "未扣任何款项。在倒计时结束前，您的时段仍为您保留，请重试或选择其他付款方式。",
+      "declinedJobBody": "未扣任何款项。在倒计时结束前，您的积分仍被保留，请重试或选择其他付款方式。"
     },
     "lostLink": {
       "askBranch": "需要帮助？通过 WhatsApp 联系分店",
@@ -521,7 +527,7 @@
         "expired": "已过期",
         "closed": "已关闭"
       },
-      "back": "全部报价",
+      "back": "返回报价",
       "notFound": "找不到这个报价申请",
       "notFoundBody": "链接可能输错了，或者该申请属于另一个账户。",
       "seeAll": "查看您的报价",
@@ -647,7 +653,19 @@
         "not-found": "此奖励已不再提供。"
       },
       "left": "剩余可用积分：{points}",
-      "shortHeld": "还需 {points} 积分（不含暂扣积分）"
+      "shortHeld": "还需 {points} 积分（不含暂扣积分）",
+      "links": {
+        "label": "更多奖励内容",
+        "vouchers": "您的优惠券",
+        "vouchersReady": "{count} 张可用",
+        "vouchersNone": "暂无可用优惠券",
+        "points": "积分记录",
+        "pointsNote": "已获得、已使用和即将到账的积分",
+        "tier": "等级与权益",
+        "tierNote": "您的等级权益和下一等级",
+        "referral": "推荐",
+        "referralNote": "分享推荐码，双方都能获得积分"
+      }
     },
     "vouchers": {
       "title": "我的优惠券",
@@ -669,7 +687,9 @@
       "howToUse": "付款时在柜台出示此码",
       "emptyTitle": "还没有优惠券",
       "emptyBody": "用积分在奖励中兑换一张吧。",
-      "seeRewards": "查看奖励"
+      "seeRewards": "查看奖励",
+      "noneUsableTitle": "暂无可用优惠券",
+      "noneUsableBody": "用积分在奖励中兑换优惠券。"
     },
     "notifications": {
       "title": "通知",
@@ -705,7 +725,10 @@
         "rewarded": "已发放奖励"
       },
       "emptyTitle": "还没有人用你的推荐码加入",
-      "emptyBody": "把链接发给爱护爱车的人。打开后会进入注册页，并已填好你的推荐码。"
+      "emptyBody": "把链接发给爱护爱车的人。打开后会进入注册页，并已填好你的推荐码。",
+      "share": "分享",
+      "whatsapp": "通过 WhatsApp 发送",
+      "shareText": "用我的推荐码 {code} 加入 WG Club，您首次到店后我们都能获得积分：{link}"
     },
     "profile": {
       "title": "个人资料",
@@ -752,7 +775,8 @@
           "validation": "请输入完整的邮箱地址。"
         }
       }
-    }
+    },
+    "askBranch": "有疑问？请联系{branch}。"
   },
   "signIn": {
     "clubTitle": "登录 WG Club",
@@ -924,7 +948,12 @@
     "gone": "你选的时间已不再空闲，请另选时间。",
     "dropOff": "{start} 送车 · 约 {ready} 完成",
     "readyOn": "{day} 完成",
-    "overnight": "下方标有“完成”和日期的时段，车辆会留在店里直到那时。"
+    "overnight": "下方标有“完成”和日期的时段，车辆会留在店里直到那时。",
+    "parts": {
+      "morning": "上午",
+      "afternoon": "下午",
+      "evening": "傍晚"
+    }
   },
   "bookingDetail": {
     "pageTitle": "预约",
@@ -956,7 +985,7 @@
     },
     "released": "订金未按时支付，该时间已释放。",
     "noShow": "已标记为未到店：车辆未按时登记。",
-    "checkedIn": "已登记，工作进度请看对应的工单。",
+    "checkedIn": "已登记，工作在对应工单中进行。",
     "tentativeClub": "支付订金即可确认此预约，在此之前时间为你保留。",
     "tentativeStaff": "等待客户通过链接支付订金。",
     "payDeposit": "支付订金",
@@ -1012,7 +1041,10 @@
         "booking-not-held": "此时间的保留已结束，无法收取订金。请重新预约。",
         "not-found": "找不到此预约。"
       }
-    }
+    },
+    "checkedInClub": "您的车辆已登记。可在工单页面逐步跟进工作进度。",
+    "followJob": "跟进您的工单",
+    "openJob": "打开工单"
   },
   "staffBooking": {
     "title": "新预约",
@@ -1252,7 +1284,12 @@
   "memberJob": {
     "job": "工单 {code}",
     "notFound": "找不到这个工单。",
-    "approvalTitle": "您的确认工作有变动",
+    "approvalTitle": {
+      "waiting": "分店希望更改工作内容",
+      "agreed": "您已同意变更",
+      "declined": "您保留了原预约的工作",
+      "notSent": "工作内容可能会变更"
+    },
     "approvalLead": "分店检查了您的车并调整了工作内容。在您决定之前不会开工。",
     "why": "原因",
     "foundAtCheckIn": "登记时发现",
@@ -1294,7 +1331,6 @@
     "trackerTitle": "您的工单",
     "refreshFailed": "暂时无法刷新。这是上次的信息，我们会继续尝试。",
     "readyNow": "您的车已可取车。",
-    "collectedNow": "已取车。感谢您的光临！",
     "paidTitle": "已付款，等待取车",
     "paidBody": "取车时请在柜台出示此页面。",
     "voucher": "优惠券",
@@ -1312,7 +1348,18 @@
       "voucher-already-used": "此工单已使用过一张优惠券。",
       "nothing-due": "已没有需要支付的金额。",
       "job-not-ready": "您的车尚未完工。"
-    }
+    },
+    "approvalPage": "工作变更",
+    "repriced": "新价格",
+    "was": "原价",
+    "noLineChanged": "与预约相同的服务。",
+    "unchanged": "保持不变：{lines}",
+    "collectedTitle": "已取车。感谢您的光临！",
+    "collectedAt": "取车时间 {time}",
+    "paid": "已付",
+    "pointsEarned": "获得积分",
+    "bookAgain": "再次预约",
+    "seePoints": "查看积分"
   },
   "approval": {
     "in_app": "{who, select, you {您已在应用中同意。现在可以开工了。} other {{name} 已在应用中同意。}}",
@@ -1715,7 +1762,8 @@
       "language": "界面语言",
       "failed": "该设置未能保存，请重试。",
       "differs": "侧边栏开关只更改了此浏览器的主题。您的登录资料保存的是这里选中的主题。",
-      "keep": "将“{theme}”保存到您的登录资料"
+      "keep": "将“{theme}”保存到您的登录资料",
+      "saved": "已保存。"
     },
     "pin": {
       "title": "经理 PIN",

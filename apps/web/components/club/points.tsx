@@ -7,9 +7,8 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight } from "@/components/arrow-up-right";
-import { ExpiryText, SpendThem, TierOutlook, coverLink, heroCard, panelCard } from "@/components/club/parts";
+import { PointsSummary, TierBadge, TierOutlook, coverLink, panelCard } from "@/components/club/parts";
 import { PointsHistory } from "@/components/club/points-history";
-import { marker } from "@/components/marker";
 import { QueryState, isRetryable, useProblemText } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -29,9 +28,9 @@ export function PointsScreen() {
       {points.data ? (
         <>
           <Balance points={points.data} />
+          <HowPointsWork />
           <TierCard query={tier} />
           <PointsHistory points={points.data} />
-          <HowPointsWork />
         </>
       ) : (
         <QueryState
@@ -44,40 +43,14 @@ export function PointsScreen() {
 }
 
 function Balance({ points }: { points: ClubPoints }) {
-  const t = useTranslations("club.points");
   const tHome = useTranslations("club.home");
-  const locale = useLocale();
-  const id = useId();
-  const soonest = points.expiringSoon[0];
   return (
-    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
-      <h2 id={id} className="wg-display font-semibold">
-        {t.rich("spendable", marker)}
-      </h2>
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="wg-display text-5xl leading-none font-bold tabular-nums">
-          {formatCount(points.spendable, locale)}
-        </span>
-        <span className="font-semibold">{t("title")}</span>
-      </p>
-      {soonest && (
-        <p className="text-sm text-muted">
-          <ExpiryText expiry={soonest} />
-          {" · "}
-          <SpendThem />
-        </p>
-      )}
+    <PointsSummary spendable={points.spendable} expiry={points.expiringSoon[0]} debt={points.debt}>
       <BalanceChips points={points} />
-      {points.debt > 0 && (
-        <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-soft-foreground">
-          {t("debtLine", { points: formatCount(points.debt, locale) })}
-        </p>
-      )}
       <Link href="/rewards" className={`${buttonVariants({ variant: "primary" })} w-full`}>
         {tHome("getRewards")}
-        <ArrowUpRight />
       </Link>
-    </section>
+    </PointsSummary>
   );
 }
 
@@ -117,7 +90,7 @@ function TierCard({ query }: { query: ReturnType<typeof useTier> }) {
         </h2>
         {tier && (
           <>
-            <Chip>{t(`tiers.${tier.tier}`)}</Chip>
+            <TierBadge tier={tier.tier} />
             <p className="min-w-0 text-xs text-muted">
               {t("tier.qualifying", { points: formatCount(tier.qualifying, locale) })}
             </p>

@@ -92,6 +92,7 @@ export const NextVisit = z
 
 export const ClubHome = z
   .strictObject({
+    name: z.string(),
     tier: z.enum(TIERS),
     points: PointsSummary,
     nextVisit: NextVisit.nullable(),
@@ -110,6 +111,8 @@ export const GarageJob = z
     start: z.iso.datetime(),
     collectedAt: z.iso.datetime().nullable(),
     services: z.array(LocalText),
+    // the agreed Services that can be booked again, by code
+    serviceCodes: z.array(z.string()),
   })
   .openapi("GarageJob");
 

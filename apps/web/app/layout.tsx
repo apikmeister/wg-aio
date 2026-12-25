@@ -67,7 +67,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <QueryProvider>
               {demoMode && !gate && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>
-              {!gate && <SiteFooter languageMenu={!signedIn} />}
+              {!gate && <SiteFooter languageMenu={!signedIn} narrow={site === "club"} />}
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

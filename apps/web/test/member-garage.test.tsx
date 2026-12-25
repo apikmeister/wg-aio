@@ -82,6 +82,20 @@ describe("a Vehicle's page", () => {
     );
   });
 
+  it("offers a collected visit again, with the same Branch and Services, above the row's own link", async () => {
+    detail(vehicleDetailBody());
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const history = await screen.findByRole("region", { name: "Job history" });
+    const [now, past] = within(history).getAllByRole("listitem");
+    expect(within(now!).queryByRole("link", { name: "Book this again" })).toBeNull();
+    const again = within(past!).getByRole("link", { name: "Book this again" });
+    const href = new URL(again.getAttribute("href")!, "http://club.test");
+    expect(href.pathname).toBe("/book");
+    expect(href.searchParams.get("vehicle")).toBe(X5);
+    expect(href.searchParams.get("services")).toBeTruthy();
+    expect(again.className).toMatch(/\brelative\b/);
+  });
+
   it("says when Care Reminders are paused", async () => {
     detail(vehicleDetailBody({ careReminder: { dueOn: "2027-01-12", paused: true, overdue: false } }));
     renderInApp(<VehicleDetailScreen id={X5} />);

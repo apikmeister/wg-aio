@@ -102,7 +102,7 @@ export function MockPayment({ id }: { id: string }) {
 }
 
 type Outcome = "success" | "failure";
-type Simulate = UseMutationResult<unknown, unknown, { method: OnlineMethod; outcome: Outcome }>;
+type Simulate = UseMutationResult<{ outcome: string } | undefined, unknown, { method: OnlineMethod; outcome: Outcome }>;
 
 function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: number; simulate: Simulate }) {
   const t = useTranslations("club.pay");
@@ -157,6 +157,16 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
       </RadioGroup>
 
       {simulate.isError && <ProblemAlert problem={problemInfo(simulate.error)} />}
+      {/* a decline keeps the hold, so the same page takes another try */}
+      {!simulate.isPending && simulate.data?.outcome === "failed" && (
+        <Alert status="danger" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("declinedTitle")}</Alert.Title>
+            <Alert.Description>{t(checkout.job ? "declinedJobBody" : "declinedBody")}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
 
       <BottomBar>
         <Button

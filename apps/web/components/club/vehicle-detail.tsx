@@ -97,7 +97,7 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
         ) : (
           <ul className="flex flex-col gap-2">
             {vehicle.jobs.map((job) => (
-              <JobRow key={job.id} job={job} />
+              <JobRow key={job.id} job={job} vehicleId={vehicle.id} />
             ))}
           </ul>
         )}
@@ -106,10 +106,13 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
   );
 }
 
-function JobRow({ job }: { job: GarageJob }) {
+function JobRow({ job, vehicleId }: { job: GarageJob; vehicleId: string }) {
+  const t = useTranslations("memberJob");
   const tSteps = useTranslations("memberJob.step");
   const locale = useLocale();
   const services = job.services.map((s) => localName(s, locale)).join(", ");
+  const again = new URLSearchParams({ vehicle: vehicleId, branch: job.branch.id });
+  if (job.serviceCodes.length > 0) again.set("services", job.serviceCodes.join(","));
   return (
     <li className="relative flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
@@ -124,6 +127,15 @@ function JobRow({ job }: { job: GarageJob }) {
         {formatMyt(job.start, locale, "date")} · {localName(job.branch.name, locale)}
       </p>
       <p className="font-mono text-xs text-muted">{job.code}</p>
+      {job.step === "collected" && (
+        // above the card's own link, so it can be tapped
+        <Link
+          href={`/book?${again.toString()}`}
+          className={`${buttonVariants({ variant: "secondary", size: "sm" })} relative z-1 mt-1 self-start`}
+        >
+          {t("bookAgain")}
+        </Link>
+      )}
     </li>
   );
 }

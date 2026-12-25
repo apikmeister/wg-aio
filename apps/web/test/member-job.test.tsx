@@ -47,7 +47,7 @@ describe("Agreed Work approval", () => {
   it("shows what changed, the old and new totals from the server, and why", async () => {
     work();
     renderInApp(<AgreedWorkApproval id={JOB} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Your Agreed Work changed" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "The Branch wants to change the work" })).toBeTruthy();
 
     const why = screen.getByRole("region", { name: "Why" });
     expect(within(why).getByText("Scratch on the rear bumper")).toBeTruthy();
@@ -55,7 +55,9 @@ describe("Agreed Work approval", () => {
     const added = within(changes).getByRole("listitem", { name: /Bumper scratch touch-up/ });
     expect(within(added).getByText("Added")).toBeTruthy();
     expect(within(added).getByText("RM 81.00")).toBeTruthy();
-    expect(within(changes).getByRole("listitem", { name: /Fine Polish/ })).toBeTruthy();
+    // what stays the same is one line, not a row each
+    expect(within(changes).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(changes).getByText(/^Staying the same: Fine Polish/)).toBeTruthy();
 
     const totals = screen.getByRole("region", { name: "Totals" });
     expect(within(totals).getByText("RM 1,050.00")).toBeTruthy();
@@ -162,11 +164,27 @@ describe("Agreed Work approval", () => {
     work();
     const { unmount } = renderInApp(<AgreedWorkApproval id={JOB} />, "ms");
     expect(await screen.findByRole("button", { name: "Setuju" })).toBeTruthy();
-    expect(screen.getByText("Pengilatan Halus")).toBeTruthy();
+    expect(screen.getByText(/Pengilatan Halus/)).toBeTruthy();
     unmount();
     renderInApp(<AgreedWorkApproval id={JOB} />, "zh-CN");
     expect(await screen.findByRole("button", { name: "同意" })).toBeTruthy();
-    expect(screen.getByText("精细抛光")).toBeTruthy();
+    expect(screen.getByText(/精细抛光/)).toBeTruthy();
+  });
+
+  it("marks a Service whose price changed, with the booked price", async () => {
+    const [polish, coating] = clubAgreedWorkBody().bookedLines;
+    work({ lines: [{ ...polish!, priceSen: polish!.priceSen + 5000 }, coating] });
+    renderInApp(<AgreedWorkApproval id={JOB} />);
+    const changes = await screen.findByRole("region", { name: "What changed" });
+    const repriced = within(changes).getByRole("listitem", { name: /Fine Polish/ });
+    expect(within(repriced).getByText("New price")).toBeTruthy();
+    expect(within(repriced).getByText(/Was/)).toBeTruthy();
+  });
+
+  it("titles the page by where the change stands", async () => {
+    work({ status: "declined", awaitingCustomer: false });
+    renderInApp(<AgreedWorkApproval id={JOB} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "You kept the work you booked" })).toBeTruthy();
   });
 });
 
@@ -430,6 +448,43 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
     renderInApp(<JobTracker id={JOB} />);
     expect(await screen.findByText("Collected. Thanks for coming in!")).toBeTruthy();
     expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(0);
+  });
+
+  it("ends a Collected visit with what it came to, the Points earned, and the same visit again in one tap", async () => {
+    ready({
+      step: "collected",
+      steps: [...clubJobBody().steps, { step: "collected", at: myt("2026-12-12", "21:05") }],
+      serviceCodes: ["polish_fine", "ceramic_coating"],
+      receipt: { paidSen: 89750, pointsEarned: 897 },
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByText("Collected. Thanks for coming in!")).toBeTruthy();
+    expect(screen.getByText(/^Collected .*21:05/)).toBeTruthy();
+    expect(screen.getByText("Paid").nextElementSibling?.textContent).toMatch(/^RM\s897\.50$/);
+    expect(screen.getByText("Points earned").nextElementSibling?.textContent).toBe("897");
+    expect(screen.getByRole("link", { name: "Book this again" }).getAttribute("href")).toBe(
+      `/book?vehicle=${clubJobBody().vehicle.id}&branch=${clubJobBody().branch.id}&services=polish_fine%2Cceramic_coating`,
+    );
+    expect(screen.getByRole("link", { name: "See your Points" }).getAttribute("href")).toBe("/points");
+    // the Branch's numbers are for while the car is there
+    expect(screen.queryByText("Questions? Ask Cheras.")).toBeNull();
+  });
+
+  it("leaves out the receipt and Points link when there's nothing to show", async () => {
+    ready({ step: "collected" });
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByRole("link", { name: "Book this again" })).toBeTruthy();
+    expect(screen.queryByText("Paid")).toBeNull();
+    expect(screen.queryByRole("link", { name: "See your Points" })).toBeNull();
+  });
+
+  it("gives the Branch's phone and WhatsApp while the car is there", async () => {
+    job();
+    renderInApp(<JobTracker id={JOB} />);
+    expect(await screen.findByText("Questions? Ask Cheras.")).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+    expect(hrefs).toContain("tel:+60390001002");
+    expect(hrefs.some((h) => h?.startsWith("https://wa.me/60390001002"))).toBe(true);
   });
 
   it("shows a skeleton while the bill loads, and a retry if it fails", async () => {

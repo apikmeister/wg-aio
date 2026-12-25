@@ -47,6 +47,51 @@ const clock = (d: Date) => new Date(d.getTime() + MYT_OFFSET).toISOString().slic
 const shortDay = (d: Date) =>
   new Date(d.getTime() + MYT_OFFSET).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+const BELL_DAYS = 30;
+
+// the bell for Members who have signed in: the last month's confirmations and cars ready, read but for the last day
+function addBell(b: Builder, rows: Rows, story: ReturnType<typeof addStory>) {
+  const now = b.now;
+  const from = plus(now, -BELL_DAYS * DAY);
+  const branchName = new Map(rows.branch.map((x) => [x.id, x.name]));
+  const bookingById = new Map(rows.booking.map((x) => [x.id, x]));
+  const jobCode = new Map(rows.job.map((x) => [x.id, x.code]));
+  type Bell = Omit<Rows["notification"][number], "id">;
+  const bell: Bell[] = [];
+  const ring = (c: Customer, event: string, at: Date, params: Record<string, unknown>) =>
+    bell.push({
+      customerId: c.id,
+      event,
+      params,
+      createdAt: at,
+      readAt: at > plus(now, -DAY) ? null : plus(at, 30 * MINUTE),
+    });
+  for (const h of b.happenings) {
+    if (!h.customer.loginId || !h.plan || !h.targetId || h.at < from || h.at > now) continue;
+    if (h.kind === "booking.created") {
+      const booked = bookingById.get(h.targetId);
+      if (!booked) continue;
+      ring(h.customer, "booking.confirmed", h.at, {
+        bookingId: h.targetId,
+        code: booked.code,
+        branch: branchName.get(BRANCHES[h.plan.branch].id),
+        start: h.plan.start.toISOString(),
+        readyAt: h.plan.end.toISOString(),
+      });
+    }
+    if (h.kind === "job.ready")
+      ring(h.customer, "job.ready", h.at, { jobId: h.targetId, code: jobCode.get(h.targetId) });
+  }
+  const rajeshLot = rows.pointsLot.find((l) => l.customerId === story.rajesh.id && l.amount === 400)!;
+  ring(story.rajesh, "points.expiring", reminderAt(rajeshLot.expiresAt, 30), {
+    points: 400,
+    expiresAt: rajeshLot.expiresAt.toISOString(),
+    daysBefore: 30,
+  });
+  bell.sort((x, y) => x.createdAt!.getTime() - y.createdAt!.getTime() || (x.customerId < y.customerId ? -1 : 1));
+  bell.forEach((n, i) => rows.notification.push({ ...n, id: seedId(`bell:${i}`) }));
+}
+
 // the last few days' Dev Inbox, audit log and the waiting Adjustment Request
 export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof addStory>) {
   const now = b.now;
@@ -122,6 +167,7 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
   }
   inbox.sort((x, y) => x.sentAt.getTime() - y.sentAt.getTime() || (x.toAddress < y.toAddress ? -1 : 1));
   inbox.forEach((m, i) => rows.devInboxMessage.push({ ...m, id: seedId(`inbox:${i}`) }));
+  addBell(b, rows, story);
 
   const lastCheras = rows.job
     .filter((j) => j.branchId === BRANCHES.chr.id && j.collectedAt! < now)

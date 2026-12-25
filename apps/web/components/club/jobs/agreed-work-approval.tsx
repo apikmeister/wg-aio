@@ -11,12 +11,12 @@ import { Panel } from "@/components/jobs/panel";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { formatRm } from "@/lib/format";
+import { formatRm, intlLocale } from "@/lib/format";
 import { approvalOf, clubJobKey, lineName, POLL_MS, trackerKey } from "@/lib/jobs";
 import type { ClubAgreedWork, WorkLine } from "@/lib/jobs";
 
-type Change = "added" | "removed" | "kept";
-type Row = { key: string; line: WorkLine; change: Change };
+type Change = "added" | "removed" | "repriced" | "kept";
+type Row = { key: string; line: WorkLine; change: Change; wasSen?: number };
 
 const sameLine = (a: WorkLine, b: WorkLine) =>
   (a.serviceId !== null && a.serviceId === b.serviceId) ||
@@ -24,19 +24,31 @@ const sameLine = (a: WorkLine, b: WorkLine) =>
 
 // lines in the new version, marked against what was booked, then what was taken out
 function changes(work: ClubAgreedWork): Row[] {
-  const now = work.lines.map((line, i) => ({
-    key: `n${i}`,
-    line,
-    change: (work.bookedLines.some((b) => sameLine(b, line)) ? "kept" : "added") as Change,
-  }));
+  const now = work.lines.map((line, i): Row => {
+    const booked = work.bookedLines.find((b) => sameLine(b, line));
+    if (!booked) return { key: `n${i}`, line, change: "added" };
+    if (booked.priceSen !== line.priceSen) return { key: `n${i}`, line, change: "repriced", wasSen: booked.priceSen };
+    return { key: `n${i}`, line, change: "kept" };
+  });
   const gone = work.bookedLines
     .filter((b) => !work.lines.some((l) => sameLine(b, l)))
     .map((line, i) => ({ key: `r${i}`, line, change: "removed" as Change }));
   return [...now, ...gone];
 }
 
+// the heading says where the change stands, not just that there is one
+const titleOf = (work: ClubAgreedWork) =>
+  work.status === "agreed"
+    ? "agreed"
+    : work.status === "declined"
+      ? "declined"
+      : work.awaitingCustomer
+        ? "waiting"
+        : "notSent";
+
 export function AgreedWorkApproval({ id }: { id: string }) {
   const t = useTranslations("memberJob");
+  const locale = useLocale();
   const tStates = useTranslations("states");
   const queryClient = useQueryClient();
   const key = [...clubJobKey(id), "agreed-work"];
@@ -77,6 +89,10 @@ export function AgreedWorkApproval({ id }: { id: string }) {
   }
 
   const data = work.data;
+  const rows = changes(data);
+  // only what's different is listed; the rest is one line
+  const changed = rows.filter((r) => r.change !== "kept");
+  const kept = rows.filter((r) => r.change === "kept").map((r) => lineName(r.line, locale));
   const open = data.status === "proposed" && data.awaitingCustomer;
   const replaced = open && seen !== null && seen !== data.version;
   const run = (decision: "agree" | "decline") => {
@@ -88,7 +104,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
     <>
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted">{t("job", { code: data.jobCode })}</p>
-        <h1 className="wg-display text-2xl font-bold">{t("approvalTitle")}</h1>
+        <h1 className="wg-display text-2xl font-bold">{t(`approvalTitle.${titleOf(data)}`)}</h1>
       </div>
 
       <Outcome work={data} />
@@ -111,11 +127,20 @@ export function AgreedWorkApproval({ id }: { id: string }) {
       )}
 
       <Section title={t("whatChanged")}>
-        <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
-          {changes(data).map((row) => (
-            <ChangeRow key={row.key} row={row} />
-          ))}
-        </ul>
+        {changed.length > 0 ? (
+          <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
+            {changed.map((row) => (
+              <ChangeRow key={row.key} row={row} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">{t("noLineChanged")}</p>
+        )}
+        {kept.length > 0 && (
+          <p className="text-sm text-muted">
+            {t("unchanged", { lines: new Intl.ListFormat(intlLocale(locale)).format(kept) })}
+          </p>
+        )}
       </Section>
 
       <Section title={t("totals")}>
@@ -186,12 +211,20 @@ function ChangeRow({ row }: { row: Row }) {
           {name}
         </span>
         {row.change !== "kept" && (
-          <Chip size="sm" color={row.change === "added" ? "accent" : "default"}>
+          <Chip size="sm" color={row.change === "removed" ? "default" : "accent"}>
             {t(row.change)}
           </Chip>
         )}
       </div>
-      <span className="shrink-0 tabular-nums">{formatRm(row.line.priceSen, locale)}</span>
+      <span className="flex shrink-0 flex-col items-end tabular-nums">
+        {row.wasSen !== undefined && (
+          <s className="text-sm text-muted">
+            <span className="sr-only">{t("was")} </span>
+            {formatRm(row.wasSen, locale)}
+          </s>
+        )}
+        {formatRm(row.line.priceSen, locale)}
+      </span>
     </li>
   );
 }

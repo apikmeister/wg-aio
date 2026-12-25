@@ -105,6 +105,27 @@ describe("the mock payment page", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(booking), { timeout: 4000 });
   });
 
+  it("keeps the form after a declined payment while the server still holds the time, so another way can be tried", async () => {
+    backend.on("POST /api/club/checkouts/{id}/simulate", (call) =>
+      (call.body as { outcome: string }).outcome === "failure"
+        ? { status: 200, body: { outcome: "failed", checkout: checkoutBody() } }
+        : settled("succeeded"),
+    );
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate failure" }));
+
+    const declined = await screen.findByRole("alert");
+    expect(within(declined).getByText("That payment didn't go through")).toBeTruthy();
+    expect(within(declined).getByText(/Nothing was taken. Your time is still held/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "FPX online banking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
+    expect(await screen.findByRole("link", { name: "See your Booking" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/club/checkouts/{id}/simulate").map((c) => c.body)).toEqual([
+      { method: "duitnow_qr", outcome: "failure" },
+      { method: "fpx", outcome: "success" },
+    ]);
+  });
+
   it("simulates a failure, says no money was taken, and books the same time again in one tap", async () => {
     const next = { booking: "0193b6c0-0000-7000-8000-000000000611", checkout: "0193b6c0-0000-7000-8000-000000000612" };
     backend.on("POST /api/club/checkouts/{id}/simulate", settled("failed"));
@@ -310,6 +331,21 @@ describe("paying a Job's bill on the mock page", () => {
     expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(1);
     fireEvent.click(await screen.findByRole("button", { name: "Simulate success" }));
     await waitFor(() => expect(backend.callsTo("GET /api/club/jobs/{id}/bill")).toHaveLength(2));
+  });
+
+  it("keeps the bill form after a declined payment, saying the Points stay held", async () => {
+    checkout(jobBalance());
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "failed", checkout: jobBalance() },
+    });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate failure" }));
+
+    const declined = await screen.findByRole("alert");
+    expect(within(declined).getByText(/Your Points stay held until the timer runs out/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Pay the bill" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Simulate success" })).toBeTruthy();
   });
 
   it("leads back to the Job to try again after a failure", async () => {

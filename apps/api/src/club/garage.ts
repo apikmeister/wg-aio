@@ -94,13 +94,14 @@ export async function listGarage(db: Db, customerId: string, now: Date, vehicleI
 }
 
 // what was agreed on each Job, from its latest agreed version
-async function agreedServices(db: Db, jobIds: string[]) {
+export async function agreedServices(db: Db, jobIds: string[]) {
   const lines = jobIds.length
     ? await db
         .select({
           jobId: agreedWork.jobId,
           version: agreedWork.version,
           name: sql<LocalText>`coalesce(${service.name}, ${quotationLine.description}, jsonb_build_object('en', ${agreedWorkLine.customDescription}))`,
+          code: service.code,
         })
         .from(agreedWork)
         .innerJoin(agreedWorkLine, eq(agreedWorkLine.agreedWorkId, agreedWork.id))
@@ -111,8 +112,11 @@ async function agreedServices(db: Db, jobIds: string[]) {
     : [];
   const latest = new Map<string, number>();
   for (const l of lines) if (!latest.has(l.jobId)) latest.set(l.jobId, l.version);
-  return (jobId: string) =>
-    lines.filter((l) => l.jobId === jobId && l.version === latest.get(jobId)).map((l) => l.name);
+  const of = (jobId: string) => lines.filter((l) => l.jobId === jobId && l.version === latest.get(jobId));
+  return {
+    names: (jobId: string) => of(jobId).map((l) => l.name),
+    codes: (jobId: string) => of(jobId).flatMap((l) => l.code ?? []),
+  };
 }
 
 export async function vehicleDetail(db: Db, customerId: string, vehicleId: string, now: Date) {
@@ -144,7 +148,8 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
       branch: branchRef(b),
       start: iso(start),
       collectedAt: j.collectedAt?.toISOString() ?? null,
-      services: servicesOf(j.id),
+      services: servicesOf.names(j.id),
+      serviceCodes: servicesOf.codes(j.id),
     })),
   };
 }

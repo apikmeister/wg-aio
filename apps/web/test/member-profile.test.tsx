@@ -77,7 +77,8 @@ describe("the Member Profile", () => {
     await loaded();
     const details = region("Your details");
     expect((within(details).getByLabelText("Name") as HTMLInputElement).value).toBe("Demo Driver");
-    expect((within(details).getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
+    const messages = within(region("Theme and language")).getByRole("radiogroup", { name: "Message language" });
+    expect((within(messages).getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
     expect(within(region("Phone")).getByText("011-0000 2001")).toBeTruthy();
     expect(within(region("Email")).getByText("No email yet.")).toBeTruthy();
   });
@@ -140,7 +141,7 @@ describe("the Member Profile", () => {
 });
 
 describe("name and message language", () => {
-  it("saves both and shows what the server kept", async () => {
+  it("saves the name and shows what the server kept", async () => {
     backend.on("PUT /api/club/profile", (call) => ({
       status: 200,
       body: profileBody(call.body as Record<string, unknown>),
@@ -150,16 +151,31 @@ describe("name and message language", () => {
     const details = region("Your details");
 
     fireEvent.change(within(details).getByLabelText("Name"), { target: { value: "Demo Driver Two" } });
-    fireEvent.click(within(details).getByRole("radio", { name: "Bahasa Melayu" }));
     fireEvent.click(within(details).getByRole("button", { name: "Save" }));
 
     expect(await within(details).findByText("Saved.")).toBeTruthy();
     expect(backend.callsTo("PUT /api/club/profile")[0]?.body).toEqual({
       name: "Demo Driver Two",
-      messageLanguage: "ms",
+      messageLanguage: "en",
     });
     expect(backend.callsTo("PUT /api/club/profile")[0]?.headers["x-requested-with"]).toBe("wg-web");
-    expect((within(details).getByRole("radio", { name: "Bahasa Melayu" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("saves the message language at once, beside the screen language", async () => {
+    backend.on("PUT /api/club/profile", (call) => ({
+      status: 200,
+      body: profileBody(call.body as Record<string, unknown>),
+    }));
+    renderInApp(<MemberProfileScreen />);
+    await loaded();
+    const prefs = region("Theme and language");
+    const messages = within(prefs).getByRole("radiogroup", { name: "Message language" });
+
+    fireEvent.click(within(messages).getByRole("radio", { name: "Bahasa Melayu" }));
+
+    expect(await within(prefs).findByText("Saved.")).toBeTruthy();
+    expect(backend.callsTo("PUT /api/club/profile")[0]?.body).toEqual({ name: "Demo Driver", messageLanguage: "ms" });
+    expect((within(messages).getByRole("radio", { name: "Bahasa Melayu" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("says when the name is refused", async () => {
@@ -198,7 +214,8 @@ describe("theme and interface language", () => {
     renderInApp(<MemberProfileScreen />);
     await loaded();
 
-    fireEvent.click(within(region("Theme and language")).getByRole("radio", { name: "中文" }));
+    const screenLanguage = within(region("Theme and language")).getByRole("radiogroup", { name: "Interface language" });
+    fireEvent.click(within(screenLanguage).getByRole("radio", { name: "中文" }));
 
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     expect(backend.callsTo("PUT /api/club/profile/preferences").map((c) => c.body)).toEqual([{ uiLanguage: "zh-CN" }]);

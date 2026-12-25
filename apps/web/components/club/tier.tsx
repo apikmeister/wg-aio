@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Section, TierOutlook, dividedList, heroCard, panelCard } from "@/components/club/parts";
+import { Section, TierBadge, TierOutlook, dividedList, heroCard, panelCard } from "@/components/club/parts";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -105,7 +105,6 @@ function MyTier({ tier }: { tier: ClubTier }) {
 
 function Benefits({ tier }: { tier: ClubTier }) {
   const t = useTranslations("club.tier");
-  const tTiers = useTranslations("club.tiers");
   const locale = useLocale();
   return (
     <Section title={t("benefitsTitle")}>
@@ -119,7 +118,7 @@ function Benefits({ tier }: { tier: ClubTier }) {
               className={`${panelCard} border border-border aria-[current=true]:border-accent`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="wg-display text-lg font-bold">{tTiers(rule.tier)}</span>
+                <TierBadge tier={rule.tier} large />
                 {mine && (
                   <Chip size="sm" color="accent">
                     {t("yours")}

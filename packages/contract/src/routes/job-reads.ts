@@ -64,7 +64,8 @@ export const ClubJob = z
     id: z.uuid(),
     code: z.string(),
     step: z.enum(JOB_STEPS),
-    branch: BranchRef,
+    // with its contact, for Call and WhatsApp
+    branch: BranchRef.extend({ phone: z.string(), whatsapp: z.string() }),
     vehicle: JobVehicle,
     readyAround: z.iso.datetime(),
     // each step reached so far, oldest first
@@ -77,6 +78,10 @@ export const ClubJob = z
     }),
     // before and after photos
     photos: z.array(JobPhoto),
+    // the agreed Services that can be booked again, by code
+    serviceCodes: z.array(z.string()),
+    // once collected: what was paid, net of refunds, and the Points it earned
+    receipt: z.strictObject({ paidSen: z.number().int(), pointsEarned: z.number().int() }).nullable(),
   })
   .openapi("ClubJob");
 

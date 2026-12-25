@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
@@ -90,7 +90,18 @@ export function PasswordChange({
 }
 
 // marks what the Login has saved; on admin the sidebar switch may have set this browser differently
-export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: LoginMe; profileKey: QueryKey }) {
+// children: more settings that belong with these, such as WG Club's message language
+export function Preferences({
+  site,
+  me,
+  profileKey,
+  children,
+}: {
+  site: SignedInSite;
+  me: LoginMe;
+  profileKey: QueryKey;
+  children?: ReactNode;
+}) {
   const t = useTranslations("profile.prefs");
   const tTheme = useTranslations("theme");
   const tLanguage = useTranslations("language");
@@ -131,6 +142,8 @@ export function Preferences({ site, me, profileKey }: { site: SignedInSite; me: 
           {t("failed")}
         </p>
       )}
+      {save.isSuccess && <Done>{t("saved")}</Done>}
+      {children}
     </Panel>
   );
 }

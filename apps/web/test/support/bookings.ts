@@ -44,6 +44,7 @@ export function detailBody(over: Record<string, unknown> = {}) {
     cutoff: { at: myt("2026-12-15", "10:00"), hours: 24, passed: false },
     canReschedule: true,
     canCancel: true,
+    jobId: null,
     ...over,
   };
 }

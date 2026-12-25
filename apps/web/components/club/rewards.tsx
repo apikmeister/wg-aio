@@ -6,13 +6,21 @@ import { Button } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ExpiryLine, HeldLines, Section, heroCard, panelCard } from "@/components/club/parts";
+import {
+  HeldLines,
+  PointsSummary,
+  Section,
+  TierBadge,
+  coverLink,
+  dividedList,
+  panelCard,
+} from "@/components/club/parts";
 import { VoucherCard } from "@/components/club/voucher-card";
 import { Panel } from "@/components/jobs/panel";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { localName, REWARDS_KEY, useClubHome, VOUCHERS_KEY } from "@/lib/club";
+import { HOME_KEY, localName, REWARDS_KEY, useClubHome, useTier, VOUCHERS_KEY } from "@/lib/club";
 import type { ClubReward, ClubRewards } from "@/lib/club";
 import { formatCount } from "@/lib/format";
 
@@ -33,6 +41,7 @@ export function RewardsScreen() {
       setPicked(null);
       void queryClient.invalidateQueries({ queryKey: REWARDS_KEY });
       void queryClient.invalidateQueries({ queryKey: VOUCHERS_KEY });
+      void queryClient.invalidateQueries({ queryKey: HOME_KEY });
     },
     // the Points moved since the page loaded, so show where they stand now
     onError: () => void queryClient.invalidateQueries({ queryKey: REWARDS_KEY }),
@@ -88,33 +97,51 @@ function byCompany(rewards: ClubReward[]) {
 }
 
 function Spendable({ data }: { data: ClubRewards }) {
-  const t = useTranslations("club.rewards");
-  const locale = useLocale();
   const expiry = useClubHome().data?.points.soonestExpiry;
-  const id = useId();
   return (
-    <section aria-labelledby={id} className={`${heroCard} border border-border`}>
-      <h2 id={id} className="text-sm font-semibold text-muted">
-        {t("spendable")}
-      </h2>
-      <p className="wg-display text-4xl font-bold tabular-nums">{formatCount(data.spendable, locale)}</p>
+    <PointsSummary spendable={data.spendable} expiry={expiry} debt={data.debt} spendLink={false}>
       <HeldLines held={data.held} />
-      {expiry && <ExpiryLine expiry={expiry} />}
-      <Link href="/vouchers" className={`${buttonVariants({ variant: "secondary", size: "sm" })} self-start`}>
-        {t("wallet")}
-      </Link>
-    </section>
+    </PointsSummary>
   );
 }
 
-function Debt({ data }: { data: ClubRewards }) {
-  const t = useTranslations("club.rewards");
-  const locale = useLocale();
-  if (data.debt === 0) return null;
+// everything about Points lives under this tab, so the Rewards page is the way in
+function MoreInRewards() {
+  const t = useTranslations("club.rewards.links");
+  const vouchers = useQuery({ queryKey: VOUCHERS_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/vouchers")) });
+  const tier = useTier().data?.tier;
+  const ready = vouchers.data?.vouchers.filter((v) => v.status === "active").length;
+  const links = [
+    {
+      href: "/vouchers",
+      label: t("vouchers"),
+      note: ready === undefined ? null : ready > 0 ? t("vouchersReady", { count: ready }) : t("vouchersNone"),
+    },
+    { href: "/points", label: t("points"), note: t("pointsNote") },
+    { href: "/tier", label: t("tier"), note: t("tierNote") },
+    { href: "/referral", label: t("referral"), note: t("referralNote") },
+  ];
   return (
-    <Panel title={t("debtTitle")} tone="danger" live={false}>
-      <p className="text-sm">{t("debt", { points: formatCount(data.debt, locale) })}</p>
-    </Panel>
+    <nav aria-label={t("label")}>
+      <ul className={dividedList}>
+        {links.map((l) => (
+          <li key={l.href} className="relative flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+            <span className="flex min-w-0 flex-col">
+              <Link href={l.href} className={`font-semibold ${coverLink}`}>
+                {l.label}
+              </Link>
+              {l.note && <span className="text-sm text-muted">{l.note}</span>}
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              {l.href === "/tier" && tier && <TierBadge tier={tier} />}
+              <span aria-hidden className="text-lg text-muted">
+                ›
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -123,7 +150,7 @@ function Catalogue({ data, flow }: { data: ClubRewards; flow: RedeemFlow }) {
   return (
     <>
       <Spendable data={data} />
-      <Debt data={data} />
+      <MoreInRewards />
       {data.rewards.length === 0 && <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
       {byCompany(data.rewards).map(({ company, rewards }) => (
         <Section key={company.id} title={company.name}>
@@ -164,7 +191,7 @@ function RewardCard({ reward, data, flow }: { reward: ClubReward; data: ClubRewa
           reward.canGet &&
           !confirming &&
           !done && (
-            <Button variant="primary" size="sm" className="self-start" onPress={() => flow.pick(reward.id)}>
+            <Button variant="secondary" size="sm" className="self-start" onPress={() => flow.pick(reward.id)}>
               {t("get")}
             </Button>
           )
