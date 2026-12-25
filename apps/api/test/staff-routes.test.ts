@@ -46,7 +46,7 @@ describe("GET /api/admin/staff", () => {
       role: "front_desk",
       branchId: org.branch.id,
       email: desk.email,
-      phone: "+60 11-•••• 1001",
+      phone: "011-•••• 1001",
       status: "active",
       actions: { changeRole: true, changeBranch: true, resetPassword: true, deactivate: true },
     });
@@ -136,7 +136,7 @@ describe("GET /api/admin/staff/{id}", () => {
       role: "front_desk",
       branchId: org.branch.id,
       email: desk.email,
-      phone: "+60 11-•••• 1002",
+      phone: "011-•••• 1002",
       status: "active",
       actions: { changeRole: true, changeBranch: true, resetPassword: true, deactivate: true },
     });

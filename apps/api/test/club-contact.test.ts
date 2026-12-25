@@ -16,7 +16,7 @@ const changePhone = (cookie: string | undefined, phone: string, code: string, si
   t.put(site, "/api/club/profile/phone", { cookie, body: { phone, code } });
 
 // +601100001001 as the audit log keeps it
-const masked = (phone: string) => `+60 11-•••• ${phone.slice(-4)}`;
+const masked = (phone: string) => `011-•••• ${phone.slice(-4)}`;
 
 describe("changing the phone", () => {
   it("moves the Customer and their Login to a new phone with a code sent to it, ending other sessions", async () => {

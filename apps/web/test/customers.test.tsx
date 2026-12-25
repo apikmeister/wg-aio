@@ -48,7 +48,7 @@ const search = (q: string) => {
 
 describe("Customer search", () => {
   it("finds Customers by name, phone or plate, with masked phones", async () => {
-    found([searchItem(), searchItem({ id: NURUL, name: "Nurul Huda", phone: "+60 11-•••• 1003", plates: [] })]);
+    found([searchItem(), searchItem({ id: NURUL, name: "Nurul Huda", phone: "011-•••• 1003", plates: [] })]);
     renderInApp(<CustomersScreen />);
     search("011-0000 100");
 
@@ -57,10 +57,10 @@ describe("Customer search", () => {
     expect(within(rajesh!).getByRole("link", { name: "Rajesh Kumar" }).getAttribute("href")).toBe(
       `/customers/${RAJESH}`,
     );
-    expect(within(rajesh!).getByText("+60 11-•••• 1004")).toBeTruthy();
+    expect(within(rajesh!).getByText("011-•••• 1004")).toBeTruthy();
     expect(within(rajesh!).getByText("Silver")).toBeTruthy();
     expect(within(rajesh!).getByText("VBN 1234")).toBeTruthy();
-    expect(within(nurul!).getByText("+60 11-•••• 1003")).toBeTruthy();
+    expect(within(nurul!).getByText("011-•••• 1003")).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/customers")[0]?.query.get("q")).toBe("011-0000 100");
     expect(router.replace).toHaveBeenCalledWith("/customers?q=011-0000+100");
   });
@@ -141,11 +141,13 @@ describe("Customer profile", () => {
     expect(backend.callsTo("GET /api/admin/customers/{id}")[0]?.path).toBe(`/api/admin/customers/${RAJESH}`);
 
     const contact = region("Contact");
-    expect(within(contact).getByText("+601100001004")).toBeTruthy();
-    expect(within(contact).getByRole("link", { name: "Call +601100001004" }).getAttribute("href")).toBe(
+    expect(within(contact).getByText("011-0000 1004")).toBeTruthy();
+    expect(within(contact).getByRole("link", { name: "Call 011-0000 1004" }).textContent).toBe("Call");
+    expect(within(contact).getByRole("link", { name: "WhatsApp 011-0000 1004" }).textContent).toBe("WhatsApp");
+    expect(within(contact).getByRole("link", { name: "Call 011-0000 1004" }).getAttribute("href")).toBe(
       "tel:+601100001004",
     );
-    expect(within(contact).getByRole("link", { name: "WhatsApp +601100001004" }).getAttribute("href")).toBe(
+    expect(within(contact).getByRole("link", { name: "WhatsApp 011-0000 1004" }).getAttribute("href")).toBe(
       "https://wa.me/601100001004",
     );
     expect(within(contact).getByText("Active")).toBeTruthy();
@@ -275,7 +277,7 @@ describe("Customer profile", () => {
   it("reads in 中文", async () => {
     profile();
     await openProfile(RAJESH, "zh-CN");
-    expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp +601100001004" })).toBeTruthy();
+    expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp 011-0000 1004" })).toBeTruthy();
     expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("工单");
     expect(within(region("工单")).getByText("只读")).toBeTruthy();
     expect(within(region("即将到来的预约")).getByRole("link", { name: "预约 BK7M2Q4N" })).toBeTruthy();

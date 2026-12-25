@@ -163,11 +163,12 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await expect(owner.getByRole("region", { name: "Security checklist" })).toContainText(
     "Sign-in locks after 5 wrong passwords for one sign-in name, or 20 from one network address",
   );
+  await owner.getByRole("button", { name: /^Show all \d+ packages$/ }).click();
   await expect(owner.getByRole("table", { name: "Pinned versions" })).toContainText("drizzle-orm");
 
   // once more on a phone, in dark mode and BM
   await owner.goto(admin("/profile"));
-  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(owner.locator("html")).toHaveClass(/\bdark\b/);
   await owner.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
   await expect(owner.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
@@ -195,9 +196,10 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await owner.getByRole("button", { name: /Language/ }).click();
   await owner.getByRole("option", { name: "Bahasa Melayu" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: "Cara ia dibina dan dijalankan" })).toBeVisible();
-  const toDark = owner.getByRole("button", { name: "Tukar ke mod gelap" });
-  if (await toDark.isVisible()) await toDark.click();
+  await owner.getByRole("button", { name: /^Tema: / }).click();
+  await owner.getByRole("menuitemradio", { name: "Gelap" }).click();
   await expect(owner.locator("html")).toHaveClass(/\bdark\b/);
+  await owner.getByRole("button", { name: /^Tunjukkan kesemua \d+ pakej$/ }).click();
   await expect(owner.getByRole("table", { name: "Versi yang dipin" })).toBeVisible();
   await fitsThePhone(owner);
 

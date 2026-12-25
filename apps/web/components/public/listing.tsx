@@ -208,7 +208,7 @@ function EnquiryForm({ car }: { car: PublicListing }) {
       </TextField>
       <TextField value={phone} onChange={setPhone} isInvalid={phoneWrong} className="flex flex-col gap-1">
         <Label>{t("phone")}</Label>
-        <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="011-0000 0000" />
+        <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t("phonePlaceholder")} />
         <FieldError>{t("phoneMissing")}</FieldError>
       </TextField>
       <Checkbox isSelected={testDrive} onChange={setTestDrive}>

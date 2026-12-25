@@ -56,6 +56,41 @@ describe("staff persona cards on the Admin sign-in page", () => {
     await waitFor(() => expect(field("Email or phone").value).toBe("owner@example.test"));
   });
 
+  it("show the story's staff first, in story order, and fold everyone else away", async () => {
+    const hafiz = {
+      ...STAFF[1],
+      id: "0193b6c0-0000-7000-8000-000000000103",
+      name: "Hafiz",
+      role: "detailer",
+      story: "Cheras Detailer.",
+      identifier: "hafiz@example.test",
+    };
+    backend.on("GET /api/demo/personas", { status: 200, body: { personas: [hafiz, STAFF[1], STAFF[0]] } });
+    renderInApp(<AdminSignIn demo />);
+
+    await screen.findByRole("button", { name: /Use Owner/ });
+    const shown = screen.getAllByRole("button", { name: /^Use / }).map((b) => b.textContent);
+    expect(shown).toEqual(["Use Owner (demo)", "Use Siew Ling"]);
+    expect(screen.queryByRole("button", { name: "Use Hafiz" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Show all staff/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use Hafiz" }));
+    expect(field("Email or phone").value).toBe("hafiz@example.test");
+  });
+
+  it("open the rest when a hop picked someone outside the story", async () => {
+    const hafiz = {
+      ...STAFF[1],
+      id: "0193b6c0-0000-7000-8000-000000000103",
+      name: "Hafiz",
+      identifier: "hafiz@example.test",
+    };
+    backend.on("GET /api/demo/personas", { status: 200, body: { personas: [...STAFF, hafiz] } });
+    renderInApp(<AdminSignIn demo persona={hafiz.id} />);
+    expect(await screen.findByRole("button", { name: "Use Hafiz" })).toBeTruthy();
+    expect(field("Email or phone").value).toBe("hafiz@example.test");
+  });
+
   it("aren't there outside Demo Mode", async () => {
     renderInApp(<AdminSignIn />);
     expect(screen.queryByRole("button", { name: /Use / })).toBeNull();
@@ -107,6 +142,7 @@ describe("Customer persona cards on the Member sign-in page", () => {
     renderInApp(<ClubSignIn demo />);
     const tan = await screen.findByRole("button", { name: /Use Tan Mei Ling/ });
     expect(tan.hasAttribute("disabled") || tan.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.getByText("Available after Marcus records the sale.")).toBeTruthy();
     fireEvent.click(tan);
     await new Promise((r) => setTimeout(r, 50));
     expect(backend.callsTo("POST /api/club/auth/otp")).toHaveLength(0);
@@ -220,7 +256,7 @@ describe("the Demo Hub's story", () => {
     expect(within(rows[2]!).getByText("WG Admin · Branch Manager · Cheras")).toBeTruthy();
     const tan = within(rows[3]!).getByRole("button");
     expect(tan.hasAttribute("disabled") || tan.getAttribute("aria-disabled") === "true").toBe(true);
-    expect(within(rows[3]!).getByText("Not a Customer yet")).toBeTruthy();
+    expect(within(rows[3]!).getByText("Joins WG Club through that sale. Her card works after it.")).toBeTruthy();
   });
 
   it("keeps everyone else in groups, WG Club open and staff folded by Branch", async () => {

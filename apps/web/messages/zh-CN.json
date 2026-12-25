@@ -13,8 +13,9 @@
     "usePersona": "使用 {name}",
     "personasTitle": "演示角色",
     "staffLead": "选择一个角色填写表单，然后点击登录。",
-    "customerLead": "选择一个角色，向开发收件箱发送真实验证码并自动填写，然后点击登录。",
-    "notYet": "尚未成为客户",
+    "customerLead": "选择一个角色，无需点击“发送验证码”。真实验证码会发到开发收件箱并自动填写，然后点击“登录”。",
+    "notYet": "Marcus 记录这笔销售后即可使用。",
+    "showAllStaff": "显示所有员工",
     "picked": "已选择",
     "codeFromInbox": "已从开发收件箱读取验证码 {code}。",
     "codeInInbox": "请在开发收件箱查看验证码。",
@@ -48,7 +49,7 @@
     "filterChannel": "渠道",
     "filterCustomer": "客户",
     "filterPhone": "客户电话",
-    "filterPhoneHint": "011-0000 1001，然后按回车",
+    "filterPhoneHint": "例如 011-0000 1001，然后按回车",
     "allChannels": "所有渠道",
     "allCustomers": "所有客户",
     "whatsapp": "WhatsApp",
@@ -85,10 +86,11 @@
     "companies": "公司"
   },
   "theme": {
-    "toLight": "切换到浅色模式",
-    "toDark": "切换到深色模式",
-    "light": "浅色模式",
-    "dark": "深色模式"
+    "label": "主题",
+    "menu": "主题：{now}",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随手机"
   },
   "language": {
     "label": "语言",
@@ -163,7 +165,7 @@
     "displayName": "姓名",
     "email": "电子邮件",
     "phone": "手机号码",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "例如 011-0000 1001",
     "contactHint": "电子邮件、手机号码，或两者都填。",
     "role": "角色",
     "branch": "分店",
@@ -590,12 +592,12 @@
       "title": "添加车辆",
       "lead": "分店在登记时会按车牌找到您的车。",
       "plate": "车牌",
-      "platePlaceholder": "WXY 8812",
+      "platePlaceholder": "例如 ABC 1234",
       "plateHint": "按车上的写法填写，空格和大小写都没关系。",
       "make": "品牌",
-      "makePlaceholder": "Honda",
+      "makePlaceholder": "例如 Perodua",
       "model": "型号",
-      "modelPlaceholder": "Civic",
+      "modelPlaceholder": "例如 Myvi",
       "colour": "颜色（选填）",
       "size": "车型尺寸",
       "sizeHint": "所有价格都按尺寸计算，分店会在登记时核对。",
@@ -611,7 +613,7 @@
       "toGarage": "前往车库",
       "addAnother": "再添加一辆",
       "fieldErrors": {
-        "plate": "请按车上的写法输入车牌，例如 WXY 8812。",
+        "plate": "请按车上的写法输入车牌，例如 ABC 1234。",
         "make": "请输入品牌，最多 40 个字符。",
         "model": "请输入型号，最多 60 个字符。",
         "colour": "颜色最多 40 个字符。",
@@ -762,7 +764,7 @@
     "withEmail": "邮箱",
     "country": "国家代码",
     "phone": "手机号码",
-    "phonePlaceholder": "11-0000 1001",
+    "phonePlaceholder": "例如 011-0000 1001",
     "sendCode": "发送验证码",
     "code": "6 位验证码",
     "codeSent": "我们已将验证码发送至 {phone}。",
@@ -775,6 +777,11 @@
     "identifier": "邮箱或手机号码",
     "submit": "登录",
     "working": "正在登录…",
+    "identifierMissing": "请输入邮箱或手机号码。",
+    "passwordMissing": "请输入密码。",
+    "phoneMissing": "请输入手机号码。",
+    "emailMissing": "请输入邮箱。",
+    "codeMissing": "请输入完整的 6 位验证码。",
     "waiting": {
       "title": "等着您",
       "size": "车型：{size}",
@@ -1016,7 +1023,7 @@
     "branch": "分店",
     "customer": "客户",
     "phone": "客户手机号码",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "例如 011-0000 1001",
     "find": "查找",
     "finding": "正在查找客户",
     "notFound": "暂无使用此号码的客户。填写客户资料即可为其预约。",
@@ -1103,7 +1110,9 @@
   "gate": {
     "title": "私人演示",
     "heading": "私人演示 — 请输入访问码",
+    "lead": "这是私人演示。请向发送链接给您的人索取访问码。",
     "code": "访问码",
+    "codeMissing": "请输入访问码。",
     "submit": "进入",
     "wrong-code": "访问码不正确。",
     "invalid-token": "此链接已使用或已过期，请输入访问码。"
@@ -1324,7 +1333,7 @@
     "scanHint": "请将二维码稳定地对准摄像头。",
     "search": "或搜索",
     "phoneOrPlate": "电话或车牌",
-    "phoneOrPlateHint": "011-0000 1001 或 WXY 8812",
+    "phoneOrPlateHint": "例如 011-0000 1001 或 ABC 1234",
     "searchButton": "搜索",
     "matches": "找到的预约",
     "arriving": "今天到店",
@@ -1432,8 +1441,6 @@
     "waitingForCustomer": "等待客户回复",
     "done": "已完成",
     "asked": "申请于 {date}",
-    "call": "致电 {phone}",
-    "whatsapp": "WhatsApp {phone}",
     "noName": "尚无姓名",
     "photos": "照片",
     "photoAlt": "第 {n} 张，共 {count} 张",
@@ -1565,7 +1572,7 @@
     "formLabel": "登记临时到店",
     "customer": "客户",
     "phone": "手机号码",
-    "phonePlaceholder": "011-0000 1001",
+    "phonePlaceholder": "例如 011-0000 1001",
     "name": "姓名（新客户）",
     "nameHint": "已用此号码登记的客户会保留其原有资料。",
     "language": "消息语言",
@@ -1623,6 +1630,7 @@
     "forgotLead": "请输入您用于登录的邮箱或手机号码。如果我们认得它，会向其发送设置新密码的链接。",
     "forgotLink": "忘记密码？",
     "newPassword": "新密码",
+    "passwordMissing": "请输入新密码。",
     "setPassword": "设置密码",
     "passwordSet": "您的密码已设置。",
     "passwordSetBody": "现在就用它登录吧。",
@@ -1636,6 +1644,7 @@
     "resetGoneBody": "请申请新的链接，并在一小时内使用。",
     "askAgain": "申请新的链接",
     "identifier": "邮箱或手机号码",
+    "identifierMissing": "请输入您登录时使用的邮箱或手机号码。",
     "send": "发送链接",
     "sent": "如果我们认得这个邮箱或手机号码，已向其发送设置新密码的链接。",
     "sentBody": "该链接只能在一小时内使用一次。",
@@ -1658,6 +1667,7 @@
     "club": {
       "forgotLead": "输入你用于登录的已验证邮箱。如果我们认得它，会向其发送设置新密码的链接。",
       "identifier": "邮箱",
+      "identifierMissing": "请输入您登录时使用的邮箱。",
       "sent": "如果该邮箱可登录 WG Club，我们已向其发送设置新密码的链接。",
       "problems": {
         "validation": "请输入你用于登录的邮箱地址。"
@@ -1705,7 +1715,7 @@
       "language": "界面语言",
       "failed": "该设置未能保存，请重试。",
       "differs": "侧边栏开关只更改了此浏览器的主题。您的登录资料保存的是这里选中的主题。",
-      "keep": "将{theme}保存到您的登录资料"
+      "keep": "将“{theme}”保存到您的登录资料"
     },
     "pin": {
       "title": "经理 PIN",
@@ -1984,7 +1994,7 @@
       "car": "车辆",
       "buyer": "买家",
       "phone": "买家电话",
-      "phonePlaceholder": "011-0000 1001",
+      "phonePlaceholder": "例如 011-0000 1001",
       "find": "查找买家",
       "summary": "本次销售",
       "summaryEmpty": "选择车辆并找到买家，即可查看价格、折扣和买家将获得的积分。",
@@ -2128,7 +2138,9 @@
   },
   "phoneLinks": {
     "call": "致电 {phone}",
-    "whatsapp": "WhatsApp {phone}"
+    "whatsapp": "WhatsApp {phone}",
+    "callShort": "致电",
+    "whatsappShort": "WhatsApp"
   },
   "audit": {
     "title": "审计日志",
@@ -2396,7 +2408,7 @@
       }
     },
     "checklist": "安全检查清单",
-    "checklistLead": "每个页面上每项功能的最低要求，简易页面也不例外。",
+    "checklistLead": "每个页面上每项功能的最低要求，最简单的页面也不例外。",
     "checks": {
       "server": "服务器计算每一个价格、折扣、总额和积分数。浏览器发送的金额会被拒绝。",
       "can": "每个操作都在服务器上检查角色权限，并限定在其分店范围内。隐藏按钮只是一种礼貌。",
@@ -2417,6 +2429,7 @@
     "backupsBody": "备份是真实的：每天复制数据库和照片存储桶，在主机之外保留 7 天，并在演示前演练恢复。",
     "versions": "固定版本",
     "versionsLead": "每个依赖都固定在确切的版本。",
+    "versionsShow": "显示全部 {count} 个软件包",
     "package": "软件包",
     "version": "版本",
     "area": "部分",
@@ -2435,7 +2448,7 @@
       "menu": "菜单",
       "prices": "价格",
       "branches": "分行",
-      "cars": "二手车（Wheelersgate）",
+      "cars": "二手车出售",
       "club": "WG Club",
       "book": "预约"
     },
@@ -2519,6 +2532,7 @@
       "filmWhere": "蕉赖和哥打白沙罗",
       "from": "{price} 起",
       "getQuote": "获取报价",
+      "onPhotos": "根据您的照片报价",
       "fullList": "完整价目表",
       "service": "服务",
       "yourSize": "您的车型",
@@ -2569,6 +2583,9 @@
       "emptyBody": "分行详情即将上线。",
       "directions": "导航",
       "call": "致电",
+      "directionsTo": "导航到{branch}",
+      "callTo": "致电{branch}",
+      "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。",
       "heading": "有疑问？<mark>联系分行。</mark>",
       "photo": "技师正在处理引擎盖"
@@ -2599,13 +2616,14 @@
       "ask": "咨询这辆车",
       "name": "姓名",
       "phone": "手机号码",
+      "phonePlaceholder": "例如 011-0000 1001",
       "testDrive": "我想试驾",
       "send": "发送",
       "nameMissing": "请输入您的姓名，方便销售团队联系您。",
-      "phoneMissing": "请输入马来西亚手机号码，例如 011-0000 0000。",
+      "phoneMissing": "请输入马来西亚手机号码，例如 011-0000 1001。",
       "thanks": "谢谢，{name}。Wheelersgate Automotives 会通过 WhatsApp 回复您。",
       "problems": {
-        "invalid-phone": "请输入马来西亚手机号码，例如 011-0000 0000。",
+        "invalid-phone": "请输入马来西亚手机号码，例如 011-0000 1001。",
         "listing-not-available": "这辆车刚刚售出。",
         "too-many-requests": "发送次数过多。请 {minutes} 分钟后再试。"
       },
@@ -2617,10 +2635,8 @@
       "photoToCome": "这辆车，照片待上传"
     },
     "footer": {
-      "photos": "图片借自 WG Detailing 的 Instagram 和网站，仅用于本概念演示。",
       "contact": "联系我们",
-      "terms": "预约条款",
-      "credits": "图片来源"
+      "terms": "预约条款"
     },
     "terms": {
       "title": "预约条款",
@@ -2631,16 +2647,11 @@
       "book": "在 WG Club 预约",
       "inFull": "预约条款全文"
     },
-    "credits": {
-      "title": "图片来源",
-      "list": "来源"
-    },
     "figures": {
       "label": "WG 数据一览",
       "branches": "家分行，一份价目表",
       "services": "项服务，按车型大小定价",
-      "cars": "辆车正在出售",
-      "days": "每周有分行营业的天数"
+      "cars": "辆车正在出售"
     },
     "photo": "WG 照片：{what}",
     "tiles": {

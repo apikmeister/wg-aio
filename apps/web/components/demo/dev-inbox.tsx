@@ -9,7 +9,7 @@ import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
-import { toIdentifier } from "@/lib/phone";
+import { formatPhone, toIdentifier } from "@/lib/phone";
 
 const CHANNELS = ["whatsapp", "sms", "email"] as const;
 type Channel = (typeof CHANNELS)[number];
@@ -143,7 +143,7 @@ export function DevInbox() {
                   <Chip size="sm" variant="soft">
                     {t(m.channel)}
                   </Chip>
-                  <span className="min-w-0 break-all">{t("to", { address: m.toAddress })}</span>
+                  <span className="min-w-0 break-all">{t("to", { address: formatPhone(m.toAddress) })}</span>
                   <span lang={m.language} className="uppercase">
                     {m.language}
                   </span>

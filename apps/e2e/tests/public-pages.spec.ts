@@ -27,7 +27,7 @@ test.afterAll(async ({ browser }) => {
   await backToTheSeed(browser);
 });
 
-test("the Contact links lead to the Booking Terms and Photo credits, each car has its own page, and a draft has none", async ({
+test("the Contact link leads to the Booking Terms, each car has its own page, and a draft has none", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -42,15 +42,6 @@ test("the Contact links lead to the Booking Terms and Photo credits, each car ha
   const { body: terms } = await readFromPage<Terms>(page, root("/api/public/booking-terms"));
   await expect(page.getByText(new RegExp(`^Version ${terms.version} · in force since `))).toBeVisible();
   await expect(page.getByRole("main")).toContainText(terms.body.en.split(/\n{2,}/)[0]!);
-  await hasTheDemoChrome(page);
-
-  await page.goto(root());
-  await page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Photo credits" }).click();
-  await expect(page).toHaveURL(root("/credits"));
-  await expect(page.getByRole("heading", { level: 1, name: "Photo credits" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Credits" })).toContainText(
-    "Photos borrowed from WG Detailing's Instagram and website for this concept demo.",
-  );
   await hasTheDemoChrome(page);
 
   // from a car's card to its own page
@@ -99,16 +90,18 @@ test("the public pages fit a phone in dark mode", async ({ browser }) => {
   const [first] = await listingsOnTheSite(page);
   const pages = [
     ["/booking-terms", "Booking Terms"],
-    ["/credits", "Photo credits"],
     [`/cars/${first!.id}`, first!.title],
   ] as const;
 
-  const darkMode = page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" });
+  const theme = page.getByRole("banner").getByRole("button", { name: "Theme: Match phone" });
   for (const [i, [path, heading]] of pages.entries()) {
     await page.goto(root(path));
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     // switched once on the first page, then remembered
-    if (i === 0) await darkMode.click();
+    if (i === 0) {
+      await theme.click();
+      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    }
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await fitsThePhone(page);
   }

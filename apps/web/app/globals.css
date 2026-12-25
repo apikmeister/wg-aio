@@ -50,6 +50,8 @@
   --separator: #232326;
   --accent: #e8b65a;
   --accent-foreground: #0b0b0c;
+  /* secondary buttons stay neutral, not gold text */
+  --accent-soft-foreground: var(--foreground);
   --focus: #e8b65a;
   --field-background: #1c1c1f;
   --field-foreground: #efebe2;
@@ -121,6 +123,14 @@ body {
   overflow-x: clip;
 }
 
+/* no lone word on a heading's or a short paragraph's last line */
+:is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+:is(p, li, dd, figcaption) {
+  text-wrap: pretty;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--accent) 55%, transparent);
   color: var(--foreground);
@@ -188,6 +198,10 @@ html:has(.wg-site-header) {
 :is(.wg-light, .wg-dark) :is(.checkbox__control, .radio__control) {
   border-width: 1.5px;
   border-color: var(--field-border);
+}
+/* square, so a checkbox never reads as a radio */
+:is(.wg-light, .wg-dark) .checkbox__control {
+  border-radius: 0.3rem;
 }
 :is(.wg-light, .wg-dark)
   :is(.checkbox[data-selected="true"] .checkbox__control, .radio[data-selected="true"] .radio__control) {

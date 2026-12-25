@@ -54,7 +54,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(sizes.getByRole("radio", { name: /Medium/ })).toBeChecked();
   const lasting = prices.getByRole("group", { name: "Ceramic Coating" });
   // the swirl level picks the card
-  await lasting.getByRole("radio", { name: "Deep swirls" }).click();
+  await lasting.getByRole("radio", { name: "Fine Polish Deep swirls" }).click();
   const { body: catalogue } = await readFromPage<Catalogue>(page, root("/api/public/catalogue"));
   const listed = (code: string) =>
     catalogue.services.find((s) => s.code === code)!.rates.find((r) => r.sizeClass === "M")!.priceSen;
@@ -98,7 +98,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await tray.getByRole("button", { name: "Book in WG Club" }).click();
   const dialog = page.getByRole("dialog", { name: "Continue in WG Club" });
   const carried = dialog.getByRole("group", { name: "Carried over · Medium" });
-  await expect(carried).toContainText("Ceramic Coating · Deep swirls");
+  await expect(carried).toContainText("Ceramic Coating · Fine Polish");
   await expect(carried).toContainText("Fine Polish + Ceramic Coating");
   const link = new URL((await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href"))!);
   expect(link.origin + link.pathname).toBe(club("/book"));
@@ -131,7 +131,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(page.getByRole("region", { name: "Total" })).toContainText(new RegExp(`RM\\s${rm}\\.00`));
   await page.context().close();
 
-  // the Owner's dashboard again, then the Roadmap and the credit line
+  // the Owner's dashboard again, then the Roadmap, with the credit line in the footer
   const owner = await signInStaff(browser, "Owner (demo)", "/");
   await expect(owner.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await owner.getByRole("navigation", { name: "Demo" }).getByRole("link", { name: "Roadmap" }).click();
@@ -139,7 +139,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await expect(owner.getByRole("heading", { level: 1, name: "Roadmap" })).toBeVisible();
   await expect(owner.getByRole("region", { name: "Phase 2" }).getByRole("listitem")).toHaveCount(12);
   await expect(
-    owner.getByRole("main").getByText("Concept prototype by Fiqvis, not an official Wheelersgate system"),
+    owner.getByRole("contentinfo").getByText("Concept prototype by Fiqvis, not an official Wheelersgate system"),
   ).toBeVisible();
   await owner.context().close();
 });
@@ -164,7 +164,8 @@ test("the public site follows the phone's light or dark until picked, and fits a
   await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
   await expect(html).toHaveClass(/light/);
 
-  await page.getByRole("banner").getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Theme: Match phone" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   // links from the smaller pages land on their section
   for (const [hash, name] of [
     ["prices", "What does your car need?"],
@@ -179,7 +180,7 @@ test("the public site follows the phone's light or dark until picked, and fits a
   // the dark she picked stays hers, on the home page too
   await page.goto(root());
   await expect(html).toHaveClass(/dark/);
-  await expect(page.getByRole("banner").getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Theme: Dark" })).toBeVisible();
 
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("navigation", { name: "Menu" });

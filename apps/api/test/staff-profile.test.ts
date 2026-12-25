@@ -93,7 +93,7 @@ describe("GET /api/admin/profile", () => {
     await signIn(someoneElse.email!, "Their browser");
 
     const shown = await profileOf(phone);
-    expect(shown.me).toMatchObject({ id: desk.id, uiLanguage: "en", theme: "light" });
+    expect(shown.me).toMatchObject({ id: desk.id, uiLanguage: "en", theme: "system" });
     expect(shown.managerPin).toBeNull();
     expect(shown.sessions).toEqual([
       {
@@ -415,7 +415,7 @@ describe("PUT /api/admin/profile/preferences", () => {
         branch_id: branchId,
         target_type: "login",
         target_id: manager.id,
-        before: { uiLanguage: "en", theme: "light" },
+        before: { uiLanguage: "en", theme: null },
         after: { uiLanguage: "ms", theme: "dark" },
       },
     ]);
@@ -436,7 +436,7 @@ describe("PUT /api/admin/profile/preferences", () => {
       expect((await savePreferences(cookie, body)).status, JSON.stringify(body)).toBe(400);
     }
     const { rows } = await pg.owner.query("SELECT theme FROM login WHERE id = ANY($1)", [[desk.id, other.id]]);
-    expect(rows).toEqual([{ theme: "light" }, { theme: "light" }]);
+    expect(rows).toEqual([{ theme: null }, { theme: null }]);
   });
 
   it("is refused with no session, a club session, and on the club site", async () => {
@@ -446,6 +446,6 @@ describe("PUT /api/admin/profile/preferences", () => {
     expect((await savePreferences(both.club, { theme: "dark" })).status).toBe(401);
     expect((await savePreferences(admin, { theme: "dark" }, "club")).status).toBe(403);
     const { rows } = await pg.owner.query("SELECT theme FROM login WHERE id = $1", [both.id]);
-    expect(rows).toEqual([{ theme: "light" }]);
+    expect(rows).toEqual([{ theme: null }]);
   });
 });

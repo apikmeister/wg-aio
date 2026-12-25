@@ -1,6 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { homeColumn } from "@/components/public/home-section";
-import { CarIcon, ClockIcon, ListIcon, PinIcon } from "@/components/public/icons";
+import { CarIcon, ListIcon, PinIcon } from "@/components/public/icons";
 import { formatCount } from "@/lib/format";
 import type { Loaded, PublicBranches, PublicCatalogue, PublicListings } from "@/lib/public-site";
 
@@ -15,7 +15,6 @@ export function TrustFigures({
 }) {
   const t = useTranslations("public.figures");
   const locale = useLocale();
-  const openWeekdays = branches.data?.branches.flatMap((b) => b.hours.filter((h) => h.opensAt).map((h) => h.weekday));
   const figures = [
     { key: "branches", Icon: PinIcon, count: branches.data?.branches.length },
     {
@@ -24,22 +23,21 @@ export function TrustFigures({
       count: catalogue.data?.services.filter((s) => s.pricing === "size_class").length,
     },
     { key: "cars", Icon: CarIcon, count: listings.data?.listings.filter((l) => l.status === "available").length },
-    { key: "days", Icon: ClockIcon, count: new Set(openWeekdays).size },
   ] as const;
   const known = figures.flatMap(({ count, ...figure }) => (count ? [{ ...figure, count }] : []));
   if (known.length === 0) return null;
 
   return (
     <section aria-label={t("label")} className={homeColumn}>
-      <dl className="grid grid-cols-2 gap-y-8 border-b border-separator py-10 md:py-14 lg:flex">
+      <dl className="grid grid-cols-3 border-b border-separator py-10 md:py-14">
         {known.map(({ key, Icon, count }) => (
           <div
             key={key}
-            className="flex flex-col-reverse justify-end gap-1.5 border-separator pr-4 even:border-l even:pl-4 md:even:pl-8 lg:flex-1 lg:not-first:border-l lg:not-first:pl-8"
+            className="flex flex-col-reverse justify-end gap-1.5 border-separator pr-2 not-first:border-l not-first:pl-3 md:pr-4 md:not-first:pl-8"
           >
-            <dt className="max-w-44 pl-8 text-xs leading-snug text-pretty text-muted">{t(key, { count })}</dt>
-            <dd className="flex items-center gap-3 text-3xl leading-none font-light tabular-nums md:text-4xl">
-              <span className="text-muted">
+            <dt className="max-w-44 text-xs leading-snug text-pretty text-muted md:pl-8">{t(key, { count })}</dt>
+            <dd className="flex items-center gap-2 text-3xl leading-none font-light tabular-nums md:text-4xl">
+              <span className="text-muted md:me-1">
                 <Icon size={20} />
               </span>
               {formatCount(count, locale)}

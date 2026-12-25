@@ -131,7 +131,7 @@ describe("Record a sale", () => {
     await findBuyer();
 
     const form = await screen.findByRole("form", { name: "New buyer" });
-    expect(within(form).getByText("No Customer has +601100001077 yet. Add them to sell them the car.")).toBeTruthy();
+    expect(within(form).getByText("No Customer has 011-0000 1077 yet. Add them to sell them the car.")).toBeTruthy();
     fireEvent.change(within(form).getByRole("textbox", { name: "Name" }), {
       target: { value: "Ng Siew Pheng (demo)" },
     });
@@ -279,10 +279,13 @@ describe("Record a sale", () => {
     expect(within(vouchers).getByRole("listitem").textContent).toMatch(
       /^Voucher · RM\s1,000\.00 · until .*1 Mar 2027$/,
     );
-    expect(within(buyer).getByRole("link", { name: "Call +601100001077" }).getAttribute("href")).toBe(
+    expect(within(buyer).getAllByText("011-0000 1077")).toHaveLength(1);
+    expect(within(buyer).getByRole("link", { name: "Call 011-0000 1077" }).textContent).toBe("Call");
+    expect(within(buyer).getByRole("link", { name: "WhatsApp 011-0000 1077" }).textContent).toBe("WhatsApp");
+    expect(within(buyer).getByRole("link", { name: "Call 011-0000 1077" }).getAttribute("href")).toBe(
       "tel:+601100001077",
     );
-    expect(within(buyer).getByRole("link", { name: "WhatsApp +601100001077" }).getAttribute("href")).toBe(
+    expect(within(buyer).getByRole("link", { name: "WhatsApp 011-0000 1077" }).getAttribute("href")).toBe(
       "https://wa.me/601100001077",
     );
   });

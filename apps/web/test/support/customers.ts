@@ -31,7 +31,7 @@ export function searchItem(over: Record<string, unknown> = {}) {
   return {
     id: RAJESH,
     name: "Rajesh Kumar",
-    phone: "+60 11-•••• 1004",
+    phone: "011-•••• 1004",
     tier: "silver",
     plates: ["VBN 1234"],
     mergedInto: null,
@@ -184,8 +184,8 @@ export const MANAGER_CAN = { ...OWNER_CAN, inviteBlack: false, qualifyingAdjustm
 
 export function mergePreviewBody(over: Record<string, unknown> = {}) {
   return {
-    survivor: { id: RAJESH, name: "Rajesh Kumar", phone: "+60 11-•••• 1004", tier: "silver" },
-    other: { id: NURUL, name: "Nurul Huda", phone: "+60 11-•••• 1003", tier: "silver" },
+    survivor: { id: RAJESH, name: "Rajesh Kumar", phone: "011-•••• 1004", tier: "silver" },
+    other: { id: NURUL, name: "Nurul Huda", phone: "011-•••• 1003", tier: "silver" },
     moves: {
       vehicles: 1,
       bookings: 0,

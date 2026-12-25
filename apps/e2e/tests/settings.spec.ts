@@ -105,7 +105,7 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
 
   // once more on a phone, in dark mode and BM
   await owner.goto(admin("/profile"));
-  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(owner.locator("html")).toHaveClass(/\bdark\b/);
   await owner.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
   await expect(owner.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();

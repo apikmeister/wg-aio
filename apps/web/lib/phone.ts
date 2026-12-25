@@ -6,6 +6,18 @@ export function toE164(countryCode: string, local: string): string {
   return `${countryCode}${digits}`;
 }
 
+// +601100001001 -> 011-0000 1001, +60312345678 -> 03-1234 5678; anything not Malaysian stays as it is
+export function formatPhone(e164: string): string {
+  const n = /^\+60(\d{8,10})$/.exec(e164)?.[1];
+  if (!n) return e164;
+  if (/^1[38]00\d{6}$/.test(n)) return `${n.slice(0, 4)}-${n.slice(4, 6)} ${n.slice(6)}`;
+  // mobiles (01x) and Sabah and Sarawak (08x) have a 3-digit prefix, the rest of the landlines 2
+  const prefix = /^[18]/.test(n) ? 2 : 1;
+  const rest = n.slice(prefix);
+  const tail = rest.length === 6 ? 3 : 4;
+  return `0${n.slice(0, prefix)}-${rest.slice(0, -tail)} ${rest.slice(-tail)}`;
+}
+
 // staff may type an email, a +60 number, or a local 01x number
 export function toIdentifier(raw: string): string {
   const value = raw.trim();

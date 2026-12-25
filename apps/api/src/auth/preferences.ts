@@ -7,15 +7,18 @@ import { login } from "../db/schema/index.js";
 import type { LoginRow } from "./logins.js";
 
 type Preferences = { [K in (typeof PREFERENCE_FIELDS)[number]]?: LoginRow[K] | undefined };
+type Sent = Omit<Preferences, "theme"> & { theme?: LoginRow["theme"] | "system" | undefined };
 
 // saves the theme and language to the signed-in Login, auditing only a real change
 export async function savePreferences(
   { db, audit }: Pick<Deps, "db" | "audit">,
   c: Context<AppEnv>,
   current: LoginRow,
-  body: Preferences,
+  sent: Sent,
   scope: Pick<AuditEntry, "branchId" | "customerId">,
 ): Promise<LoginRow> {
+  // "follow the phone" is kept as no theme
+  const body: Preferences = { ...sent, theme: sent.theme === "system" ? null : sent.theme };
   const changed = PREFERENCE_FIELDS.filter((k) => body[k] !== undefined && body[k] !== current[k]);
   if (!changed.length) return current;
   const pick = (from: Preferences) => Object.fromEntries(changed.map((k) => [k, from[k]]));

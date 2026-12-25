@@ -42,7 +42,7 @@ describe("searching Customers", () => {
     const expected = {
       id: c.id,
       name,
-      phone: `+60 11-•••• ${last4}`,
+      phone: `011-•••• ${last4}`,
       tier: "silver",
       plates: ["QAA 7311"],
       mergedInto: null,

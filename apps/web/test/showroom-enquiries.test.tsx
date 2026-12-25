@@ -40,10 +40,13 @@ describe("the Enquiries page", () => {
     expect(within(enquiry).getByText("2021 Mercedes-Benz C200 Avantgarde")).toBeTruthy();
     expect(within(enquiry).getByText(/^Asked .*11 Dec 2026.*16:45 · wants a test drive$/)).toBeTruthy();
     expect(within(enquiry).getByText("Open")).toBeTruthy();
-    expect(within(enquiry).getByRole("link", { name: "Call +601100001088" }).getAttribute("href")).toBe(
+    expect(within(enquiry).getByText("011-0000 1088")).toBeTruthy();
+    expect(within(enquiry).getByRole("link", { name: "Call 011-0000 1088" }).textContent).toBe("Call");
+    expect(within(enquiry).getByRole("link", { name: "WhatsApp 011-0000 1088" }).textContent).toBe("WhatsApp");
+    expect(within(enquiry).getByRole("link", { name: "Call 011-0000 1088" }).getAttribute("href")).toBe(
       "tel:+601100001088",
     );
-    expect(within(enquiry).getByRole("link", { name: "WhatsApp +601100001088" }).getAttribute("href")).toBe(
+    expect(within(enquiry).getByRole("link", { name: "WhatsApp 011-0000 1088" }).getAttribute("href")).toBe(
       "https://wa.me/601100001088",
     );
   });

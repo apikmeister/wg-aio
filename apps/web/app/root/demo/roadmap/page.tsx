@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { COMPANIES } from "@/lib/companies";
 import { serverEnv } from "@/lib/server/env";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +16,6 @@ export default function RoadmapPage() {
 
 function Roadmap() {
   const t = useTranslations("roadmap");
-  const tFooter = useTranslations("footer");
   const id = useId();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10">
@@ -38,10 +36,6 @@ function Roadmap() {
           ))}
         </ul>
       </section>
-      <div className="flex flex-col gap-1 border-t border-separator pt-6">
-        <p className="wg-display text-lg font-semibold">{tFooter("credit")}</p>
-        <p className="text-sm text-muted">{COMPANIES.join(" · ")}</p>
-      </div>
     </main>
   );
 }

@@ -31,6 +31,7 @@ export function PasswordFromLink({ kind, site, token, card }: Props) {
   const t = useTranslations("signInHelp");
   const passwordFailure = usePasswordFailure();
   const [password, setPassword] = useState("");
+  const [checked, setChecked] = useState(false);
 
   const save = useMutation({
     mutationFn: (body: Body) => dataOrThrow(savePassword(kind, site, body)),
@@ -53,10 +54,11 @@ export function PasswordFromLink({ kind, site, token, card }: Props) {
     );
   }
 
-  const failure = passwordFailure(save.error, "password");
+  const failure = checked && !password ? t("passwordMissing") : passwordFailure(save.error, "password");
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (token) save.mutate({ token, password });
+    setChecked(true);
+    if (token && password) save.mutate({ token, password });
   };
 
   return (
@@ -64,7 +66,7 @@ export function PasswordFromLink({ kind, site, token, card }: Props) {
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <NewPasswordField label={t("newPassword")} value={password} onChange={setPassword} failure={failure} />
         {save.isError && !failure && <ProblemAlert problem={problemInfo(save.error)} />}
-        <Button type="submit" variant="primary" fullWidth isPending={save.isPending} isDisabled={!password}>
+        <Button type="submit" variant="primary" fullWidth isPending={save.isPending}>
           {t("setPassword")}
         </Button>
       </form>

@@ -24,6 +24,15 @@ describe("PUT /api/club/profile/preferences", () => {
     expect(await me(member.cookie)).toEqual(updated);
   });
 
+  it('follows the phone until a theme is picked, and goes back to it on "system"', async () => {
+    const someone = await signInByOtp(t, pg.db);
+    expect(someone.me.theme).toBe("system");
+    expect((await meOf(await save(someone.cookie, { theme: "dark" }))).theme).toBe("dark");
+    expect((await meOf(await save(someone.cookie, { theme: "system" }))).theme).toBe("system");
+    const { rows } = await pg.owner.query("SELECT theme FROM login WHERE id = $1", [someone.me.id]);
+    expect(rows).toEqual([{ theme: null }]);
+  });
+
   it("audits what changed, from what, against the Member's own Login", async () => {
     const someone = await signInByOtp(t, pg.db);
     expect((await save(someone.cookie, { uiLanguage: "ms" })).status).toBe(200);
@@ -62,7 +71,7 @@ describe("PUT /api/club/profile/preferences", () => {
 
   it("audits nothing when nothing changes", async () => {
     const someone = await signInByOtp(t, pg.db);
-    const res = await save(someone.cookie, { uiLanguage: "en", theme: "light" });
+    const res = await save(someone.cookie, { uiLanguage: "en", theme: "system" });
     expect(res.status).toBe(200);
     expect(await meOf(res)).toEqual(someone.me);
     const { rows } = await pg.owner.query(

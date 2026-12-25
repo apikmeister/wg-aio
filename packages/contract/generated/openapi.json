@@ -2167,7 +2167,8 @@
             "type": "string",
             "enum": [
               "light",
-              "dark"
+              "dark",
+              "system"
             ]
           }
         },
@@ -6442,7 +6443,8 @@
             "type": "string",
             "enum": [
               "light",
-              "dark"
+              "dark",
+              "system"
             ]
           }
         },
@@ -8752,7 +8754,7 @@
           },
           "phone": {
             "type": "string",
-            "description": "Always masked, like +60 11-•••• 1001"
+            "description": "Always masked, like 011-•••• 1001"
           },
           "tier": {
             "type": "string",

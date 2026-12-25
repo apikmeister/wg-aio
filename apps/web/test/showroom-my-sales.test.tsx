@@ -40,7 +40,7 @@ describe("My sales", () => {
     const sale = await card();
     expect(within(sale).getByRole("heading", { name: "2021 Honda Accord 1.5 TC-P" })).toBeTruthy();
     expect(term(sale, "Sold")).toMatch(/10 Oct 2026.*16:00/);
-    expect(term(sale, "Buyer")).toBe("Chong Wai Mun (demo) · +601100001077");
+    expect(term(sale, "Buyer")).toBe("Chong Wai Mun (demo) · 011-0000 1077");
     expect(term(sale, "Net amount")).toMatch(/^RM\s133,777\.77$/);
     expect(term(sale, "Points given")).toBe("1,337");
   });
@@ -82,10 +82,13 @@ describe("My sales", () => {
     expect(within(vouchers).getByRole("listitem").textContent).toMatch(
       /^Trade-in bonus · RM\s500\.00 · until .*1 Mar 2027$/,
     );
-    expect(within(buyer).getByRole("link", { name: "Call +601100001077" }).getAttribute("href")).toBe(
+    expect(within(buyer).getAllByText("011-0000 1077")).toHaveLength(1);
+    expect(within(buyer).getByRole("link", { name: "Call 011-0000 1077" }).textContent).toBe("Call");
+    expect(within(buyer).getByRole("link", { name: "WhatsApp 011-0000 1077" }).textContent).toBe("WhatsApp");
+    expect(within(buyer).getByRole("link", { name: "Call 011-0000 1077" }).getAttribute("href")).toBe(
       "tel:+601100001077",
     );
-    expect(within(buyer).getByRole("link", { name: "WhatsApp +601100001077" }).getAttribute("href")).toBe(
+    expect(within(buyer).getByRole("link", { name: "WhatsApp 011-0000 1077" }).getAttribute("href")).toBe(
       "https://wa.me/601100001077",
     );
     expect(backend.callsTo("POST /api/admin/showroom/buyer-lookup").map((c) => c.body)).toEqual([

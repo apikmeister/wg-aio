@@ -320,7 +320,7 @@ describe("adding a Vehicle", () => {
     renderInApp(<AddVehicle />);
     fillIn({ plate: "--" });
     save();
-    expect(await screen.findByText("Enter the plate as it's on the car, such as WXY 8812.")).toBeTruthy();
+    expect(await screen.findByText("Enter the plate as it's on the car, such as ABC 1234.")).toBeTruthy();
     expect(screen.getByText("Enter the model, up to 60 characters.")).toBeTruthy();
     expect(screen.queryByText(/Enter the make/)).toBeNull();
     expect(router.push).not.toHaveBeenCalled();

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { formatPhone } from "@/lib/phone";
 
 export type PersonaSite = "club" | "admin";
 
@@ -26,10 +27,12 @@ type Props = {
   layout?: "column" | "grid";
   picked?: string | null | undefined;
   busyId?: string | null | undefined;
+  // which of the loaded personas to show, and in what order
+  pick?: (all: Persona[]) => Persona[];
   onUse: (persona: Persona) => void;
 };
 
-export function PersonaList({ site, layout = "column", picked, busyId, onUse }: Props) {
+export function PersonaList({ site, layout = "column", picked, busyId, pick = (all) => all, onUse }: Props) {
   const t = useTranslations("demo");
   const tStates = useTranslations("states");
   const personas = usePersonas(site);
@@ -49,7 +52,7 @@ export function PersonaList({ site, layout = "column", picked, busyId, onUse }: 
 
   return (
     <ul className={grid}>
-      {personas.data.personas.map((p) => (
+      {pick(personas.data.personas).map((p) => (
         <li key={p.id} className="min-w-0">
           <PersonaCard persona={p} picked={picked === p.id} busy={busyId === p.id} onUse={() => onUse(p)} />
         </li>
@@ -73,37 +76,23 @@ export function PersonaCard({
   const tRoles = useTranslations("roles");
   const enabled = persona.kind === "staff" || persona.enabled;
   const detail =
-    persona.kind === "staff" ? [tRoles(persona.role), persona.branch?.name].filter(Boolean).join(" · ") : persona.phone;
+    persona.kind === "staff"
+      ? [tRoles(persona.role), persona.branch?.name].filter(Boolean).join(" · ")
+      : formatPhone(persona.phone);
 
   return (
-    <Card
-      className={`h-full gap-2 border border-border p-3 ${picked ? "ring-2 ring-accent" : ""} ${enabled ? "" : "opacity-70"}`}
-    >
+    <Card className={`h-full gap-2 border border-border p-3 ${picked ? "ring-2 ring-foreground" : ""}`}>
       <Card.Header className="flex-row items-start justify-between gap-2">
         <div className="min-w-0">
           <Card.Title className="truncate text-sm font-semibold">{persona.name}</Card.Title>
           <p className="truncate text-xs text-muted">{detail}</p>
         </div>
-        {picked && (
-          <Chip size="sm" color="accent">
-            {t("picked")}
-          </Chip>
-        )}
-        {!enabled && (
-          <Chip size="sm" variant="soft">
-            {t("notYet")}
-          </Chip>
-        )}
+        {picked && <Chip size="sm">{t("picked")}</Chip>}
       </Card.Header>
       <Card.Description className="text-xs break-words">{persona.story}</Card.Description>
+      {!enabled && <p className="text-xs font-medium">{t("notYet")}</p>}
       <Card.Footer>
-        <Button
-          size="sm"
-          variant={picked ? "primary" : "secondary"}
-          isDisabled={!enabled}
-          isPending={busy}
-          onPress={onUse}
-        >
+        <Button size="sm" variant="secondary" isDisabled={!enabled} isPending={busy} onPress={onUse}>
           {t("usePersona", { name: persona.name })}
         </Button>
       </Card.Footer>

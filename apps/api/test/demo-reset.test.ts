@@ -62,20 +62,20 @@ describe("Reset demo", () => {
     expect(first.now).toEqual(STORY_START);
     const status = Object.fromEntries(first.checks.map((c) => [c.name, c.status]));
     expect(status).toEqual({
-      "Ahmad's start": "passed",
-      "G2 at 10:00": "passed",
-      "Beat 6 bill": "passed",
-      "Beat 7 earn": "passed",
-      "+7 days": "passed",
-      "F1 no-show": "passed",
-      Overrun: "passed",
-      "Walk-in Queue": "passed",
-      Rajesh: "passed",
-      Farah: "passed",
-      Tan: "passed",
-      "Tan's C200": "passed",
-      Liability: "passed",
-      Background: "passed",
+      "Ahmad starts at Gold with 3,460 Points": "passed",
+      "Bay G2 is free for Ahmad at 10:00": "passed",
+      "Ahmad's Civic bill and online payment": "passed",
+      "Ahmad earns Points and moves up to Platinum": "passed",
+      "Ahmad's Points can be spent a week later": "passed",
+      "A missed Booking in Bay F1 becomes a no-show": "passed",
+      "An overrunning Job pushes the next Booking back": "passed",
+      "A Walk-in moves into the freed Bay": "passed",
+      "Rajesh hears his Points are about to expire": "passed",
+      "Farah's Points stay frozen during her Refund Request": "passed",
+      "Tan isn't a Customer yet": "passed",
+      "Tan's C200 sale earns her Pending Points": "passed",
+      "Points earned at one Company are spent at the other": "passed",
+      "The background history adds up": "passed",
     });
   });
 
@@ -352,7 +352,7 @@ describe("Reset demo with a wrong seed number", () => {
       `CREATE TRIGGER spoil BEFORE INSERT ON customer FOR EACH ROW WHEN (NEW.phone = '${AHMAD}') EXECUTE FUNCTION spoil()`,
     );
     try {
-      expect(await reset()({})).toEqual({ ok: false, failedCheck: "Ahmad's start" });
+      expect(await reset()({})).toEqual({ ok: false, failedCheck: "Ahmad starts at Gold with 3,460 Points" });
     } finally {
       await pg.owner.query("DROP TRIGGER spoil ON customer");
       await pg.owner.query("DROP FUNCTION spoil()");

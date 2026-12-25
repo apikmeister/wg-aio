@@ -13,23 +13,25 @@ const tapTarget = (primary = false) =>
 const mapsSearch = (address: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
-type PlaceLinkProps = { children: ReactNode };
+// label names the place too, where several sets of these links share a page
+type PlaceLinkProps = { children: ReactNode; label?: string | undefined };
 
 export function DirectionsLink({
   address,
   mapUrl,
+  label,
   children,
 }: PlaceLinkProps & { address: string; mapUrl: string | null }) {
   return (
-    <a href={mapUrl ?? mapsSearch(address)} target="_blank" rel="noreferrer" className={tapTarget()}>
+    <a href={mapUrl ?? mapsSearch(address)} target="_blank" rel="noreferrer" aria-label={label} className={tapTarget()}>
       {children}
     </a>
   );
 }
 
-export function CallLink({ phone, children }: PlaceLinkProps & { phone: string }) {
+export function CallLink({ phone, label, children }: PlaceLinkProps & { phone: string }) {
   return (
-    <a href={`tel:${phone}`} className={tapTarget()}>
+    <a href={`tel:${phone}`} aria-label={label} className={tapTarget()}>
       {children}
     </a>
   );
@@ -39,10 +41,17 @@ export function WhatsAppLink({
   phone,
   text,
   primary = false,
+  label,
   children,
 }: PlaceLinkProps & { phone: string; text: string; primary?: boolean }) {
   return (
-    <a href={whatsAppHref(phone, text)} target="_blank" rel="noreferrer" className={tapTarget(primary)}>
+    <a
+      href={whatsAppHref(phone, text)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      className={tapTarget(primary)}
+    >
       {children}
     </a>
   );
@@ -51,12 +60,13 @@ export function WhatsAppLink({
 export function BranchWhatsApp({
   branch,
   primary = false,
+  label,
   children,
 }: PlaceLinkProps & { branch: PublicBranch; primary?: boolean }) {
   const t = useTranslations("public.branches");
   const message = t("whatsappMessage", { branch: localName(branch.name, useLocale()) });
   return (
-    <WhatsAppLink phone={branch.phone} text={message} primary={primary}>
+    <WhatsAppLink phone={branch.phone} text={message} primary={primary} label={label}>
       {children}
     </WhatsAppLink>
   );

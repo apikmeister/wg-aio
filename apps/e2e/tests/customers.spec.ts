@@ -25,13 +25,15 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
   await owner.getByRole("button", { name: "Search", exact: true }).click();
   const rajesh = owner.getByRole("list", { name: "Customers found" }).getByRole("listitem");
   await expect(rajesh).toHaveCount(1);
-  await expect(rajesh).toContainText("+60 11-•••• 1004");
+  await expect(rajesh).toContainText("011-•••• 1004");
   await rajesh.getByRole("link", { name: "Rajesh Kumar" }).click();
 
   // the profile has the full phone, and the 400 Points expiring on 20 Dec
   await expect(owner.getByRole("heading", { level: 1, name: "Rajesh Kumar" })).toBeVisible();
   const rajeshUrl = owner.url();
-  await expect(owner.getByRole("region", { name: "Contact" }).getByRole("link", { name: /^Call \+60/ })).toBeVisible();
+  await expect(
+    owner.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Call 011-0000 1004" }),
+  ).toBeVisible();
   await expect(owner.getByRole("list", { name: "Points Lots" })).toContainText("expires Sun, 20 Dec 2026");
 
   // Nurul's Walk-in record merged into Rajesh's, after the preview and the warning
@@ -41,7 +43,7 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
   await merge.getByRole("button", { name: "Search", exact: true }).click();
   await merge.getByRole("button", { name: "Merge Nurul Huda into this one" }).click();
   const preview = merge.getByRole("region", { name: "What moves to Rajesh Kumar" });
-  await expect(preview).toContainText("Nurul Huda · +60 11-•••• 1003");
+  await expect(preview).toContainText("Nurul Huda · 011-•••• 1003");
   await expect(preview.getByRole("definition").first()).toBeVisible();
   await expect(merge.getByText("This can't be undone")).toBeVisible();
   await merge.getByLabel("Your password").fill(PERSONA_PASSWORD);
@@ -62,7 +64,7 @@ test("the Owner finds a Customer, merges a duplicate record into them, and the m
 
   // once more on a phone, in dark mode and BM
   await owner.goto(admin("/profile"));
-  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await owner.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(owner.locator("html")).toHaveClass(/\bdark\b/);
   await owner.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
   await expect(owner.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();

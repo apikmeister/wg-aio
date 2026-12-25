@@ -129,8 +129,8 @@ describe("Reset demo", () => {
       body: {
         now: "2026-12-12T00:00:00.000Z",
         checks: [
-          { name: "Ahmad's start", status: "passed" },
-          { name: "Beat 6 bill", status: "not-built-yet" },
+          { name: "Ahmad starts at Gold with 3,460 Points", status: "passed" },
+          { name: "Ahmad's Civic bill and online payment", status: "not-built-yet" },
         ],
       },
     });
@@ -139,15 +139,22 @@ describe("Reset demo", () => {
     expect(await screen.findByText(/Reset\. The Demo Clock reads .*12 Dec 2026, 08:00/)).toBeTruthy();
     expect(backend.callsTo("POST /api/demo/reset")[0]?.body).toEqual({ confirm: "RESET" });
     const checks = screen.getByRole("list", { name: "Seed checks" });
-    expect(within(checks).getByText(/Ahmad's start/).textContent).toMatch(/passed/);
-    expect(within(checks).getByText(/Beat 6 bill/).textContent).toMatch(/not built yet/);
+    expect(within(checks).getByText(/Ahmad starts at Gold/).textContent).toMatch(/passed/);
+    expect(within(checks).getByText(/Ahmad's Civic bill/).textContent).toMatch(/not built yet/);
     expect(router.refresh).toHaveBeenCalled();
   });
 
   it("names the seed check that failed", async () => {
-    backend.on("POST /api/demo/reset", problemReply("seed-check-failed", 500, { check: "Farah" }));
+    backend.on(
+      "POST /api/demo/reset",
+      problemReply("seed-check-failed", 500, { check: "Farah's Points stay frozen during her Refund Request" }),
+    );
     fireEvent.click(await confirm("RESET"));
-    expect(await screen.findByText("Reset failed on the seed check “Farah”. Nothing changed.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Reset failed on the seed check “Farah's Points stay frozen during her Refund Request”. Nothing changed.",
+      ),
+    ).toBeTruthy();
     expect(router.refresh).not.toHaveBeenCalled();
   });
 

@@ -104,8 +104,15 @@ function realPins() {
   return { pins, node: /\d+/.exec(root.engines!.node!)![0], postgres };
 }
 
-const versionRows = () =>
-  within(screen.getByRole("table", { name: "Pinned versions" }))
+// the table is folded away until asked for
+const openVersions = (name = /^Show all \d+ packages$/) => {
+  const trigger = screen.getByRole("button", { name });
+  if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
+};
+
+const versionRows = () => {
+  openVersions();
+  return within(screen.getByRole("table", { name: "Pinned versions" }))
     .getAllByRole("row")
     .slice(1)
     .map((r) =>
@@ -113,6 +120,7 @@ const versionRows = () =>
         .getAllByRole("cell")
         .map((c) => c.textContent ?? ""),
     );
+};
 
 describe("How it's built and run", () => {
   it("draws the architecture: three sites, two apps, Postgres, S3-compatible storage and the run-due endpoint", async () => {
@@ -164,6 +172,13 @@ describe("How it's built and run", () => {
     ).toBeTruthy();
   });
 
+  it("keeps the version table folded until asked for", async () => {
+    await renderPage();
+    expect(screen.queryByRole("table", { name: "Pinned versions" })).toBeNull();
+    openVersions();
+    expect(screen.getByRole("table", { name: "Pinned versions" })).toBeTruthy();
+  });
+
   it("shows the versions the repo really pins", async () => {
     await renderPage();
     const { pins, node, postgres } = realPins();
@@ -195,6 +210,7 @@ describe("How it's built and run", () => {
   ] as const)("reads in %s too", async (locale, title, versions) => {
     await renderPage(locale);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+    openVersions(/pakej|软件包/);
     expect(screen.getByRole("table", { name: versions })).toBeTruthy();
   });
 });

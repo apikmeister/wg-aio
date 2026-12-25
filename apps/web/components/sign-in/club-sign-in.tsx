@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Button, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, FieldError, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { CodeStep } from "@/components/code-step";
@@ -173,6 +173,7 @@ function PhoneFlow({
   const { problem, locked, clear, fail } = useProblem();
   const [countryCode, setCountryCode] = useState<string>(COUNTRY_CODES[0]);
   const [local, setLocal] = useState("");
+  const [checked, setChecked] = useState(false);
   const [code, setCode] = useState(prefill?.code ?? "");
   const [sentTo, setSentTo] = useState<string | null>(prefill?.phone ?? null);
   const [resendAt, setResendAt] = useState<number | null>(() =>
@@ -209,7 +210,8 @@ function PhoneFlow({
   if (!sentTo) {
     const submit = (e: FormEvent) => {
       e.preventDefault();
-      send.mutate(toE164(countryCode, local));
+      setChecked(true);
+      if (local.trim()) send.mutate(toE164(countryCode, local));
     };
     return (
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -219,9 +221,10 @@ function PhoneFlow({
           onCountryCode={setCountryCode}
           local={local}
           onLocal={setLocal}
+          error={checked && !local.trim() ? t("phoneMissing") : undefined}
         />
         <ProblemAlert problem={problem} />
-        <Button type="submit" variant="primary" fullWidth isPending={send.isPending} isDisabled={!local.trim()}>
+        <Button type="submit" variant="primary" fullWidth isPending={send.isPending}>
           {t("sendCode")}
         </Button>
       </form>
@@ -264,6 +267,7 @@ function EmailForm({ returnTo }: { returnTo: string | null }) {
   const { problem, locked, clear, fail } = useProblem();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [checked, setChecked] = useState(false);
 
   const signIn = useMutation({
     mutationFn: () => dataOrThrow(api.POST("/api/club/auth/sign-in", { body: { email: email.trim(), password } })),
@@ -274,26 +278,23 @@ function EmailForm({ returnTo }: { returnTo: string | null }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    signIn.mutate();
+    setChecked(true);
+    if (email.trim() && password) signIn.mutate();
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <TextField value={email} onChange={setEmail}>
+      <TextField value={email} onChange={setEmail} isInvalid={checked && !email.trim()}>
         <Label>{t("email")}</Label>
         <Input type="email" autoComplete="email" inputMode="email" />
+        <FieldError>{t("emailMissing")}</FieldError>
       </TextField>
-      <TextField value={password} onChange={setPassword}>
+      <TextField value={password} onChange={setPassword} isInvalid={checked && !password}>
         <Label>{t("password")}</Label>
         <Input type="password" autoComplete="current-password" />
+        <FieldError>{t("passwordMissing")}</FieldError>
       </TextField>
       <ProblemAlert problem={problem} />
-      <Button
-        type="submit"
-        variant="primary"
-        fullWidth
-        isPending={signIn.isPending}
-        isDisabled={!email.trim() || !password || locked}
-      >
+      <Button type="submit" variant="primary" fullWidth isPending={signIn.isPending} isDisabled={locked}>
         {t("submit")}
       </Button>
       <Link href="/forgot" className={`self-center ${linkStyle}`}>

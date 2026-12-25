@@ -101,7 +101,7 @@ describe("finding the Booking", () => {
     const booking = await screen.findByRole("region", { name: "Booking found" });
     expect(lookups()[0]).toEqual({ branchId: CHERAS, qrToken: QR_TOKEN });
     expect(within(booking).getByText("Ahmad Rizal")).toBeTruthy();
-    expect(within(booking).getByText("+601100001001")).toBeTruthy();
+    expect(within(booking).getByText("011-0000 1001")).toBeTruthy();
     expect(within(booking).getByText(/Honda Civic FE/)).toBeTruthy();
     expect(within(booking).getByText("WXY 8812")).toBeTruthy();
     expect(within(booking).getByText(/BK7Q2M/)).toBeTruthy();
@@ -194,7 +194,7 @@ const item = (n: number, start: string, plate: string | null, make: string, mode
   start: myt("2026-12-12", start),
   end: myt("2026-12-12", "20:30"),
   vehicle: { make, model, plate },
-  customer: { name, phone: "+60 11-•••• 1001" },
+  customer: { name, phone: "011-•••• 1001" },
   clash: false,
   services: [{ en: "Premium Car Wash" }],
   totalSen: 6000,

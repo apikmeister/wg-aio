@@ -19,11 +19,7 @@ export function Contact() {
           <Link href="/booking-terms" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
             {t("terms")}
           </Link>
-          <Link href="/credits" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
-            {t("credits")}
-          </Link>
         </div>
-        <p className="text-xs text-pretty text-muted">{t("photos")}</p>
       </div>
     </section>
   );

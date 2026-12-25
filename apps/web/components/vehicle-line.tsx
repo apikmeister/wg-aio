@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { vehicleName } from "@/lib/club";
+import { formatPhone } from "@/lib/phone";
 
 type Vehicle = {
   plate: string | null;
@@ -27,7 +28,7 @@ export function NamePhone({ name, phone }: { name: string; phone: string }) {
   return (
     <p className="break-words">
       <span className="font-semibold">{name}</span>
-      <span className="text-sm text-muted"> · {phone}</span>
+      <span className="text-sm text-muted tabular-nums"> · {formatPhone(phone)}</span>
     </p>
   );
 }

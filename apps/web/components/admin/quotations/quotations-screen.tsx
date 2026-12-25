@@ -7,6 +7,7 @@ import { Button, Chip, Disclosure } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { PhoneLinks } from "@/components/phone-links";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { StatusTabs } from "@/components/status-tabs";
@@ -15,6 +16,7 @@ import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 import { photoLinkQuery } from "@/lib/photo-links";
 import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
 import { coverageLine } from "@/lib/quotations";
@@ -238,7 +240,6 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
   ]
     .filter(Boolean)
     .join(" · ");
-  const digits = customer.phone.replace(/\D/g, "");
   const label = { write: t("write"), revise: t("revise"), visit: t("bookVisit") };
   const finish = (message: string) => {
     setMode(null);
@@ -255,6 +256,7 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
           <h2 id={`request-${request.id}`} className="wg-display text-lg font-semibold break-words">
             {name}
           </h2>
+          <p className="text-sm text-muted tabular-nums">{formatPhone(customer.phone)}</p>
           <p className="text-sm text-muted">{t("asked", { date: formatMyt(request.createdAt, locale) })}</p>
         </div>
         <Chip size="sm" variant="soft" color={TONE[state]}>
@@ -263,17 +265,7 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <a href={`tel:${customer.phone}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-          {t("call", { phone: customer.phone })}
-        </a>
-        <a
-          href={`https://wa.me/${digits}`}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
-        >
-          {t("whatsapp", { phone: customer.phone })}
-        </a>
+        <PhoneLinks phone={customer.phone} numberShown />
       </div>
 
       <div className="flex flex-col gap-1">

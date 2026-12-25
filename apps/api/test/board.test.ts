@@ -123,7 +123,7 @@ describe("GET /api/admin/board", () => {
       expect(i.start).toMatch(/\+08:00$/);
       expect(i.vehicle.plate).toMatch(/^[A-Z]+ \d+$/);
       expect(i.customer.name).toMatch(/^\S+ \S+/);
-      expect(i.customer.phone).toMatch(/^\+60 11-•••• \d{4}$/);
+      expect(i.customer.phone).toMatch(/^011-•••• \d{4}$/);
     }
     expect(JSON.stringify(body)).not.toMatch(/\+60110000/);
 

@@ -25,7 +25,7 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Pendi
   await sales.getByRole("textbox", { name: "Buyer's phone" }).fill(TAN_PHONE);
   await sales.getByRole("button", { name: "Find buyer" }).click();
   const newBuyer = sales.getByRole("form", { name: "New buyer" });
-  await expect(newBuyer).toContainText("No Customer has +601100001002 yet.");
+  await expect(newBuyer).toContainText(`No Customer has ${TAN_PHONE} yet.`);
   await newBuyer.getByRole("textbox", { name: "Name" }).fill("Tan Mei Ling");
   await newBuyer.getByText("中文", { exact: true }).click();
   await newBuyer.getByRole("button", { name: "Add buyer" }).click();
@@ -54,7 +54,7 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Pendi
 
   await sales.goto(admin("/showroom/my-sales"));
   const sale = listing(sales, C200);
-  await expect(sale).toContainText("Tan Mei Ling · +601100001002");
+  await expect(sale).toContainText(`Tan Mei Ling · ${TAN_PHONE}`);
   await expect(sale).toContainText(/Points given\s*1,688/);
   await sales.context().close();
 
@@ -81,10 +81,10 @@ test("beat 8: Sales sells the C200 to Tan Mei Ling, who joins WG Club with Pendi
   // once more on a phone, in dark mode and BM
   const phone = await signInStaff(browser, "Marcus", "/showroom/listings", PHONE);
   await phone.goto(admin("/profile"));
-  await phone.getByRole("radiogroup", { name: "Theme" }).getByText("Dark mode", { exact: true }).click();
+  await phone.getByRole("radiogroup", { name: "Theme" }).getByText("Dark", { exact: true }).click();
   await expect(phone.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
   await phone.getByRole("radiogroup", { name: "Interface language" }).getByText("Bahasa Melayu").click();
-  await expect(phone.getByRole("radio", { name: "Mod gelap" })).toBeChecked();
+  await expect(phone.getByRole("radio", { name: "Gelap" })).toBeChecked();
 
   await phone.goto(admin("/showroom/listings"));
   await expect(phone.getByRole("heading", { level: 1, name: "Senarai kereta" })).toBeVisible();

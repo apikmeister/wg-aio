@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 import { MY_SALES_KEY, lookupBuyer } from "@/lib/showroom";
 import type { MySale } from "@/lib/showroom";
 import { BuyerCard } from "./buyer-card";
@@ -65,7 +66,7 @@ function SaleCard({ sale }: { sale: MySale }) {
       </h2>
       <Facts>
         <Fact label={t("sold")}>{formatMyt(sale.soldAt, locale)}</Fact>
-        <Fact label={t("buyer")}>{`${sale.buyer.name} · ${sale.buyer.phone}`}</Fact>
+        <Fact label={t("buyer")}>{`${sale.buyer.name} · ${formatPhone(sale.buyer.phone)}`}</Fact>
         <Fact label={t("net")}>{formatRm(sale.netSen, locale)}</Fact>
         <Fact label={t("pointsGiven")}>{formatCount(sale.pointsGiven, locale)}</Fact>
       </Facts>
