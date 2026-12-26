@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { LocalText as LocalTextSchema, OwnedVehicle, VehicleSummary } from "@wg/contract";
 import type { Db } from "../db/client.js";
@@ -93,6 +94,8 @@ export async function listGarage(db: Db, customerId: string, now: Date, vehicleI
   );
 }
 
+const quotedService = alias(service, "quoted_service");
+
 // what was agreed on each Job, from its latest agreed version
 export async function agreedServices(db: Db, jobIds: string[]) {
   const lines = jobIds.length
@@ -102,11 +105,14 @@ export async function agreedServices(db: Db, jobIds: string[]) {
           version: agreedWork.version,
           name: sql<LocalText>`coalesce(${service.name}, ${quotationLine.description}, jsonb_build_object('en', ${agreedWorkLine.customDescription}))`,
           code: service.code,
+          pricing: service.pricing,
+          quoted: quotedService.code,
         })
         .from(agreedWork)
         .innerJoin(agreedWorkLine, eq(agreedWorkLine.agreedWorkId, agreedWork.id))
         .leftJoin(service, eq(service.id, agreedWorkLine.serviceId))
         .leftJoin(quotationLine, eq(quotationLine.id, agreedWorkLine.quotationLineId))
+        .leftJoin(quotedService, eq(quotedService.id, quotationLine.serviceId))
         .where(and(inArray(agreedWork.jobId, jobIds), eq(agreedWork.status, "agreed")))
         .orderBy(desc(agreedWork.version), asc(sql`coalesce(${service.sort}, 32767)`), asc(agreedWorkLine.id))
     : [];
@@ -115,7 +121,10 @@ export async function agreedServices(db: Db, jobIds: string[]) {
   const of = (jobId: string) => lines.filter((l) => l.jobId === jobId && l.version === latest.get(jobId));
   return {
     names: (jobId: string) => of(jobId).map((l) => l.name),
-    codes: (jobId: string) => of(jobId).flatMap((l) => l.code ?? []),
+    again: (jobId: string) => ({
+      serviceCodes: of(jobId).flatMap((l) => l.code ?? []),
+      quotedCode: of(jobId).flatMap((l) => l.quoted ?? (l.pricing === "quotation" ? (l.code ?? []) : []))[0] ?? null,
+    }),
   };
 }
 
@@ -149,7 +158,7 @@ export async function vehicleDetail(db: Db, customerId: string, vehicleId: strin
       start: iso(start),
       collectedAt: j.collectedAt?.toISOString() ?? null,
       services: servicesOf.names(j.id),
-      serviceCodes: servicesOf.codes(j.id),
+      ...servicesOf.again(j.id),
     })),
   };
 }

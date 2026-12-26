@@ -214,6 +214,7 @@ function StoryRow({
   const t = useTranslations("demo");
   const tApp = useTranslations("app");
   const tRoles = useTranslations("roles");
+  const first = step === 1;
   const enabled = persona.kind === "staff" || persona.enabled;
   const where =
     persona.kind === "staff"
@@ -232,13 +233,13 @@ function StoryRow({
       </div>
       <Button
         size="sm"
-        variant="secondary"
-        aria-label={t("usePersona", { name: persona.name })}
+        variant={first ? "primary" : "secondary"}
+        {...(first ? {} : { "aria-label": t("usePersona", { name: persona.name }) })}
         isDisabled={!enabled}
         isPending={busy}
         onPress={onUse}
       >
-        {t("use")}
+        {first ? t("startAs", { name: persona.kind === "staff" ? tRoles(persona.role) : persona.name }) : t("use")}
       </Button>
     </li>
   );

@@ -144,6 +144,7 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     await fillIn();
     fireEvent.click(screen.getByRole("radio", { name: "Take it at the counter now" }));
     expect(book().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Still needed: the payment method.")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Debit card" }));
     fireEvent.click(book());
 
@@ -218,11 +219,15 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     backend.on("POST /api/admin/bookings", problemReply("plate-taken", 409));
     await findPhone("011-0000 9999");
     await screen.findByText("No Customer has this number yet. Add their details to book for them.");
+    expect(
+      screen.getByText("Still needed: the name, the plate, the make, the model, the Size Class, a Service and a time."),
+    ).toBeTruthy();
     type("Name", "Nur Test");
     fireEvent.click(await screen.findByRole("radio", { name: "Medium" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Fine Polish" }));
     fireEvent.click(await screen.findByRole("radio", { name: "10:00" }));
     expect(book().hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Still needed: the plate, the make and the model.")).toBeTruthy();
 
     type("Plate", "WXY 8812");
     type("Make", "Honda");
@@ -233,6 +238,18 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
         "This plate is in another Customer's Garage. Book on that account, or sort out the transfer at check-in.",
       ),
     ).toBeTruthy();
+  });
+
+  it.each(["abc", "0123", "03-1234 5678"])("asks for a mobile number when it gets %j", async (typed) => {
+    await findPhone(typed);
+    expect(await screen.findByText("Enter a Malaysian mobile number, like 011-0000 1001")).toBeTruthy();
+    expect(lookups()).toHaveLength(0);
+  });
+
+  it("groups the Services, with Add-ons under what they go with", async () => {
+    await findPhone("011-0000 1001");
+    fireEvent.click(await screen.findByRole("radio", { name: /Honda Civic FE/ }));
+    expect(await screen.findByRole("group", { name: /^Add-ons for .*Wash/ })).toBeTruthy();
   });
 
   it("shows the server's refusals in its own words", async () => {

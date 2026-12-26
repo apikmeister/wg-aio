@@ -1,79 +1,68 @@
 "use client";
 
 import { useId } from "react";
-import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
-import { buttonVariants } from "@heroui/styles";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { SizeLine } from "@/components/public/estimate-tray";
+import type { CarriedOver } from "@/components/public/handoff-dialog";
 import { homeColumn } from "@/components/public/home-section";
-import { ArrowDownIcon, CalendarIcon, ChatIcon, FilmIcon } from "@/components/public/icons";
-import { BranchWhatsApp } from "@/components/public/place-links";
-import { localName } from "@/lib/club";
+import { ArrowUpIcon } from "@/components/public/icons";
 import { quotationServices } from "@/lib/public-site";
-import type { CatalogueService, PublicBranch } from "@/lib/public-site";
+import type { CatalogueService } from "@/lib/public-site";
 
-// every way on is one tap: book, go to the film list, or message a Branch
+// the page ends on booking, with what's been picked so far
 export function GoAhead({
   services,
-  branches,
+  estimate,
   onClub,
 }: {
   services: CatalogueService[];
-  branches: PublicBranch[];
+  estimate: CarriedOver | null;
   onClub: () => void;
 }) {
   const t = useTranslations("public.goAhead");
-  const locale = useLocale();
+  const tHandoff = useTranslations("public.handoff");
   const id = useId();
-  const byQuotation = quotationServices(services).length > 0;
+  const picks = estimate?.kind === "booking" ? estimate : null;
 
   return (
     <section aria-labelledby={id} className={`${homeColumn} pt-20 md:pt-28`}>
-      <div>
-        <h2 id={id} className="wg-display text-2xl leading-tight font-semibold text-balance">
-          {t("title")}
-        </h2>
-        <p className="mt-2 max-w-md text-sm text-pretty text-muted">{t("lead")}</p>
-        <ul className="mt-6 grid gap-3 md:grid-cols-3">
-          <Way icon={<CalendarIcon />} title={t("clubTitle")} body={t("clubBody")}>
-            <Button variant="primary" className="min-h-11 w-full" onPress={onClub}>
-              {t("club")}
-            </Button>
-          </Way>
-          {byQuotation && (
-            <Way icon={<FilmIcon />} title={t("quotation")} body={t("quotationBody")}>
-              <a href="#film" className={`${buttonVariants({ variant: "secondary" })} min-h-11 w-full`}>
-                {t("quotationGo")}
-                <ArrowDownIcon />
-              </a>
-            </Way>
-          )}
-          {branches.length > 0 && (
-            <Way icon={<ChatIcon />} title={t("whatsapp")} body={t("whatsappBody")}>
-              <div className="flex flex-col gap-2 [&>a]:w-full">
-                {branches.map((branch) => (
-                  <BranchWhatsApp key={branch.id} branch={branch}>
-                    {t("whatsappBranch", { branch: localName(branch.name, locale) })}
-                  </BranchWhatsApp>
+      <div className="flex flex-col gap-8 rounded-[22px] bg-surface p-6 ring-1 ring-border md:flex-row md:items-end md:justify-between md:p-10">
+        <div className="min-w-0">
+          <h2 id={id} className="wg-display text-2xl leading-tight font-semibold text-balance md:text-4xl">
+            {t("title")}
+          </h2>
+          {picks ? (
+            <div className="mt-4 flex flex-col gap-1">
+              <SizeLine size={picks.size} />
+              <ul>
+                {picks.lines.map((line) => (
+                  <li key={line.key}>{line.name}</li>
                 ))}
-              </div>
-            </Way>
+              </ul>
+              <p className="wg-display mt-1 text-xl font-semibold tabular-nums">
+                {tHandoff("estimate", { total: picks.estimate })}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 max-w-md text-pretty text-muted">{t("body")}</p>
           )}
-        </ul>
+        </div>
+        <div className="flex shrink-0 flex-col items-start gap-2">
+          <Button variant="primary" size="lg" className="min-h-12 max-md:w-full" onPress={onClub}>
+            {t("club")}
+          </Button>
+          {quotationServices(services).length > 0 && (
+            <a
+              href="#film"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+            >
+              {t("quotation")}
+              <ArrowUpIcon size={16} />
+            </a>
+          )}
+        </div>
       </div>
     </section>
-  );
-}
-
-function Way({ icon, title, body, children }: { icon: ReactNode; title: string; body: string; children: ReactNode }) {
-  return (
-    <li className="flex flex-col gap-2 rounded-[22px] bg-surface p-5 ring-1 ring-border">
-      <span aria-hidden className="text-muted">
-        {icon}
-      </span>
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-pretty text-muted">{body}</p>
-      <div className="mt-auto pt-2">{children}</div>
-    </li>
   );
 }

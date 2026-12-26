@@ -147,6 +147,16 @@ describe("Agreed Work approval", () => {
     expect(backend.callsTo("POST /api/club/jobs/{id}/agreed-work/{version}/decide")).toHaveLength(0);
   });
 
+  it("says the work is as booked, with nothing to thank for, when it never changed", async () => {
+    const booked = clubAgreedWorkBody().bookedLines;
+    const sum = clubAgreedWorkBody().bookedTotalSen;
+    work({ status: "agreed", approval: "price_down", awaitingCustomer: false, lines: booked, totalSen: sum });
+    renderInApp(<AgreedWorkApproval id={JOB} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "The work is as you booked" })).toBeTruthy();
+    expect(screen.queryByText(/Thanks|nothing to approve|What changed/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Follow your Job" })).toBeTruthy();
+  });
+
   it("says when the Job isn't there", async () => {
     backend.on("GET /api/club/jobs/{id}/agreed-work", problemReply("not-found", 404));
     renderInApp(<AgreedWorkApproval id={JOB} />);
@@ -441,6 +451,27 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Pay RM\s897\.50 online$/ }));
     expect(await screen.findByText("That's more Points than the bill needs.")).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("gives the day of the first step and of each step on a new day", async () => {
+    backend.on("GET /api/club/jobs/{id}", {
+      status: 200,
+      body: clubJobBody({
+        step: "qc",
+        steps: [
+          { step: "checked_in", at: myt("2026-12-12", "09:30") },
+          { step: "in_progress", at: myt("2026-12-12", "10:00") },
+          { step: "qc", at: myt("2026-12-14", "16:00") },
+        ],
+        readyAround: myt("2026-12-15", "18:00"),
+      }),
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    const rows = within(await screen.findByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(rows[0]!.textContent).toContain("Sat, 12 Dec 2026, 09:30");
+    expect(rows[1]!.textContent).toMatch(/In progress10:00$/);
+    expect(rows[2]!.textContent).toContain("Mon, 14 Dec 2026, 16:00");
+    expect(screen.getByText("Ready around Tue, 15 Dec 2026, 18:00")).toBeTruthy();
   });
 
   it("says when the car is Collected, without a bill", async () => {

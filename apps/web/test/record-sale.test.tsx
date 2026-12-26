@@ -365,7 +365,7 @@ describe("Record a sale", () => {
     fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0003" } });
     fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
     expect(await screen.findByText("That's more Points than the car discount cap allows.")).toBeTruthy();
-    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.queryByText(/trace-0000/)).toBeNull();
   });
 
   it("starts from the car picked on the Listings page", async () => {
@@ -375,13 +375,16 @@ describe("Record a sale", () => {
     expect((within(cars).getByRole("radio", { name: C200_NAME }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it("offers only the cars on sale, not reserved ones", async () => {
+  it("offers the cars on sale and the reserved ones, marked so", async () => {
     listingsOf([civicListing({ status: "reserved" }), listingBody(), accordListing()]);
     renderInApp(<RecordSaleScreen />);
     const cars = await screen.findByRole("radiogroup", { name: "Car" });
-    expect(within(cars).getAllByRole("radio")).toHaveLength(1);
+    expect(within(cars).getAllByRole("radio")).toHaveLength(2);
     expect(within(cars).getByRole("radio", { name: C200_NAME })).toBeTruthy();
-    expect(backend.callsTo("GET /api/admin/showroom/listings")[0]?.query.get("status")).toBe("available");
+    const note = "This car is reserved. Check that it's reserved for this buyer.";
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.click(within(cars).getByRole("radio", { name: /Civic.*Reserved/ }));
+    expect(screen.getByText(note)).toBeTruthy();
   });
 
   it("says so when the car asked for isn't for sale any more", async () => {

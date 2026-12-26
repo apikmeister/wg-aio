@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowUpRight } from "@/components/arrow-up-right";
+import { ProblemTag } from "@/components/jobs/problem-tag";
 import { StepChip } from "@/components/jobs/step-chip";
 import { Plate } from "@/components/plate";
 import { mytDay } from "@/lib/board";
@@ -48,7 +49,10 @@ export function JobCard({ job, today, href }: { job: JobListItem; today: string;
         ) : (
           <DashedTag>{t("noPlate")}</DashedTag>
         )}
-        <StepChip step={job.step} label={tStep(job.step)} />
+        <span className="flex flex-wrap justify-end gap-1">
+          {job.openProblem && <ProblemTag />}
+          <StepChip step={job.step} label={tStep(job.step)} />
+        </span>
       </div>
       <div className="flex flex-col">
         <span className="font-semibold break-words">{vehicleLabel({ ...job.vehicle, plate: null })}</span>

@@ -18,6 +18,7 @@ vi.mock("next/font/google", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {}, replace: () => {}, push: () => {} }),
+  useSelectedLayoutSegments: () => [],
   usePathname: () => "/",
   notFound: () => {
     throw new Error("not found");

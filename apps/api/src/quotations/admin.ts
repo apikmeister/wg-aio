@@ -12,6 +12,7 @@ import { can } from "../auth/permissions.js";
 import { booking, customer, photo, quotation, quotationRequest, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import {
+  bookingsMade,
   insertQuotation,
   latestQuotations,
   linesPriceable,
@@ -60,6 +61,10 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           .orderBy(asc(photo.id))
       : [];
     const latest = await latestQuotations(db, ids, await clock.now());
+    const made = await bookingsMade(
+      db,
+      [...latest.values()].filter((q) => q.status === "accepted").map((q) => q.id),
+    );
     const serviceOf = await requestedServices(
       db,
       rows.map(({ r }) => r.serviceId),
@@ -75,6 +80,7 @@ export function adminQuotationRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       vehicle,
       photoIds: photos.filter((p) => p.ownerId === r.id).map((p) => p.id),
       quotation: latest.get(r.id) ?? null,
+      booking: made.get(latest.get(r.id)?.id ?? "") ?? null,
     }));
     return c.json({ requests }, 200);
   });

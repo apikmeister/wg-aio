@@ -11,6 +11,7 @@ import type { Login as Actor } from "../auth/permissions.js";
 import { recentlyReauthed } from "../auth/sessions.js";
 import { branchRef } from "../club/branch-ref.js";
 import type { Config } from "../config.js";
+import { factColumns, factsFor } from "../customers/facts.js";
 import { adjustmentRequest, branch, customer, login } from "../db/schema/index.js";
 import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cursor.js";
 import { problem } from "../http/problem.js";
@@ -30,6 +31,7 @@ function selectAdjustments(db: Deps["db"], where: (SQL | undefined)[]) {
     .select({
       r: adjustmentRequest,
       customerName: customer.name,
+      facts: factColumns(),
       requesterName: requester.staffDisplayName,
       branch: { id: branch.id, code: branch.code, name: branch.name },
       deciderName: decider.staffDisplayName,
@@ -50,6 +52,7 @@ const viewFor = (actor: Actor) => (row: Row) => {
   return {
     id: r.id,
     customer: { id: r.customerId, name: row.customerName },
+    facts: factsFor(actor, row.facts),
     points: r.points,
     category: r.category,
     qualifying: r.qualifying,

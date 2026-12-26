@@ -1,6 +1,4 @@
 import type { Language, NOTIFICATION_TARGETS, Tier } from "@wg/contract";
-import { dayAndTime } from "../bookings/confirmed.js";
-import { dayOnly } from "../club/messages.js";
 import { TIER_NAMES } from "../club/tiers.js";
 import { ringgit } from "../jobs/messages.js";
 import { inLanguage } from "./customer.js";
@@ -8,6 +6,50 @@ import { inLanguage } from "./customer.js";
 type Params = Record<string, unknown>;
 type Lines = Record<Language, string>;
 type Target = { type: (typeof NOTIFICATION_TARGETS)[number]; id: string | null };
+
+// a message about a car names the car; its code only stands in when the car isn't known
+const CAR_LINES: Record<string, Lines> = {
+  "booking.confirmed": {
+    en: "Your {car} is booked in for {start} at {branch}.",
+    ms: "{car} anda telah ditempah untuk {start} di {branch}.",
+    "zh-CN": "您的 {car} 已预约：{start}，{branch}。",
+  },
+  "booking.moved": {
+    en: "The Booking for your {car} on {start} has moved to Bay {bay}. The time stays the same.",
+    ms: "Tempahan {car} anda pada {start} dipindahkan ke Bay {bay}. Masanya kekal sama.",
+    "zh-CN": "您的 {car} 在 {start} 的预约已改到 {bay} 号工位，时间不变。",
+  },
+  "booking.delay": {
+    en: "The Booking for your {car} on {start} may start late.",
+    ms: "Tempahan {car} anda pada {start} mungkin bermula lewat.",
+    "zh-CN": "您的 {car} 在 {start} 的预约可能会延迟开始。",
+  },
+  "walk_in.your_turn": {
+    en: "It's your turn at {branch}. Please bring your {car} to Bay {bay}.",
+    ms: "Giliran anda di {branch}. Sila bawa {car} anda ke Bay {bay}.",
+    "zh-CN": "轮到您了！请将您的 {car} 开到 {branch} 的 {bay} 号工位。",
+  },
+  "agreed_work.changed": {
+    en: "The work on your {car} has changed: the new total is {total}, down from {booked}.",
+    ms: "Kerja untuk {car} anda telah berubah: jumlah baharu ialah {total}, turun daripada {booked}.",
+    "zh-CN": "您的 {car} 的工作已更改：新总额为 {total}，原为 {booked}。",
+  },
+  "agreed_work.approve": {
+    en: "The work on your {car} needs your approval: the new total is {total}, up from {booked}.",
+    ms: "Kerja untuk {car} anda memerlukan kelulusan anda: jumlah baharu ialah {total}, naik daripada {booked}.",
+    "zh-CN": "您的 {car} 的工作需要您确认：新总额为 {total}，原为 {booked}。",
+  },
+  "job.ready": {
+    en: "Your {car} is ready to collect at {branch}.",
+    ms: "{car} anda sedia untuk diambil di {branch}.",
+    "zh-CN": "您的 {car} 已完成，可到 {branch} 取车。",
+  },
+  "care_reminder.due": {
+    en: "It's time for a coating care wash for your {car}.",
+    ms: "Sudah tiba masa cucian penjagaan salutan untuk {car} anda.",
+    "zh-CN": "您的 {car} 该做镀膜养护洗车了。",
+  },
+};
 
 const BELL: Record<string, Lines> = {
   "booking.confirmed": {
@@ -79,19 +121,39 @@ const BELL: Record<string, Lines> = {
 
 const UNKNOWN: Lines = { en: "You have a new update.", ms: "Anda ada kemas kini baharu.", "zh-CN": "您有一条新消息。" };
 
+const INTL: Record<Language, string> = { en: "en-GB", ms: "ms-MY", "zh-CN": "zh-CN" };
+
+// dates read as they do in the rest of WG Club: "Sun, 20 Dec 2026", with the time after it
+const date = (at: Date, language: Language, time = false) =>
+  new Intl.DateTimeFormat(INTL[language], {
+    timeZone: "Asia/Kuala_Lumpur",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(time ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}),
+  }).format(at);
+
 const text = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
 const when = (v: unknown, as: (d: Date) => string) => (typeof v === "string" ? as(new Date(v)) : "");
 const sen = (v: unknown) => (typeof v === "number" ? ringgit(v) : "");
 const id = (v: unknown) => (typeof v === "string" ? v : null);
 
-function values(p: Params, language: Language): Record<string, string> {
+// the car a message is about, and the Branch it's at
+export type BellCar = { name: string; branch?: unknown };
+
+function values(p: Params, language: Language, car: BellCar | undefined): Record<string, string> {
+  const branch = p.branch ?? car?.branch;
   return {
     code: text(p.code),
+    car: car?.name ?? "",
     bay: text(p.bay),
-    branch: p.branch && typeof p.branch === "object" ? inLanguage(p.branch, language) : "",
-    start: when(p.start, dayAndTime),
+    branch: branch && typeof branch === "object" ? inLanguage(branch, language) : "",
+    start: when(p.start, (d) => date(d, language, true)),
     // a Lot's availability carries its time; an expiry is a whole day
-    date: p.availableAt ? when(p.availableAt, dayAndTime) : when(p.expiresAt, dayOnly),
+    date: p.availableAt
+      ? when(p.availableAt, (d) => date(d, language, true))
+      : when(p.expiresAt, (d) => date(d, language)),
     points: typeof p.points === "number" ? p.points.toLocaleString("en-US") : "",
     total: sen(p.totalSen),
     booked: sen(p.bookedTotalSen),
@@ -100,9 +162,9 @@ function values(p: Params, language: Language): Record<string, string> {
 }
 
 // the bell's line, written in the reader's language from what was saved with the message
-export function bellText(event: string, params: Params, language: Language) {
-  const line = (BELL[event] ?? UNKNOWN)[language];
-  const v = values(params, language);
+export function bellText(event: string, params: Params, language: Language, car?: BellCar) {
+  const line = ((car?.name ? CAR_LINES[event] : undefined) ?? BELL[event] ?? UNKNOWN)[language];
+  const v = values(params, language, car);
   return line.replace(/\{(\w+)\}/g, (_, key: string) => v[key] ?? "");
 }
 

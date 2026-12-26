@@ -25,6 +25,18 @@ export function takingsOf(rows: Row[], prefix = "") {
 
 export const netOf = (takings: { sen: number }[]) => takings.reduce((s, t) => s + t.sen, 0);
 
+// revenue by Service, biggest first
+export function servicesOf(rows: Row[]) {
+  const services = new Map<string, number>();
+  for (const r of rows.filter((r) => r.metric.startsWith(METRIC.serviceRevenue))) {
+    const code = r.metric.slice(METRIC.serviceRevenue.length);
+    services.set(code, (services.get(code) ?? 0) + r.value);
+  }
+  return [...services]
+    .map(([code, sen]) => ({ code, sen }))
+    .sort((a, b) => b.sen - a.sen || (a.code < b.code ? -1 : 1));
+}
+
 // Points flows for the whole group, from the rows with no Branch
 export function pointsFlowsOf(rows: Row[]) {
   const sum = (metric: string) => total(rows, (r) => r.branchId === null && r.metric === metric);

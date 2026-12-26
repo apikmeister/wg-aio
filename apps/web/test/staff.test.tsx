@@ -289,9 +289,7 @@ describe("the invite form", () => {
     expect(await screen.findByText("Check the highlighted details.")).toBeTruthy();
     expect(screen.getByText("Enter a name of up to 80 characters.")).toBeTruthy();
     expect(screen.getByText("Enter a valid email, or a mobile number instead.")).toBeTruthy();
-    expect(screen.getAllByText("This role needs a Branch, or the Branch isn't right for it.").length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText("Choose a Branch for this role.").length).toBeGreaterThan(0);
     expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByRole("textbox", { name: "Mobile number" }).getAttribute("aria-invalid")).toBeNull();
   });
@@ -303,7 +301,7 @@ describe("the invite form", () => {
     ["unknown-branch", 400, "That Branch no longer exists. Pick another."],
     ["unauthorized", 401, "Please sign in again."],
     ["internal", 500, "Something went wrong on our side."],
-  ])("says what %s means, with the trace id", async (slug, status, text) => {
+  ])("says what %s means", async (slug, status, text) => {
     backend.on("POST /api/admin/staff", problemReply(slug, status));
     renderInApp(<StaffInvite inboxHref={null} />);
     await screen.findByRole("textbox", { name: "Name" });
@@ -311,7 +309,8 @@ describe("the invite form", () => {
     fill("Email", "hafiz@example.test");
     fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
     expect(await screen.findByText(new RegExp(`^${text.replace(/[.()]/g, "\\$&")}`))).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    // only our own failures come with one
+    expect(screen.queryAllByText("Trace ID: trace-0000")).toHaveLength(slug === "internal" ? 1 : 0);
     expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
   });
 
@@ -524,9 +523,9 @@ describe("a Staff member's page", () => {
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
     await changeRoleTo("Sales");
 
-    expect(await screen.findByText("This role needs a Branch, or the Branch isn't right for it.")).toBeTruthy();
+    expect(await screen.findByText("Choose a Branch for this role.")).toBeTruthy();
     expect(screen.getByText("Check the highlighted details.")).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
   });
 
   it("moves the person to another Branch without asking for a password", async () => {
@@ -627,7 +626,7 @@ describe("a Staff member's page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Deactivate…" }));
     fireEvent.click(screen.getByRole("button", { name: "Deactivate Farid (demo)" }));
     expect(await screen.findByText(text)).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

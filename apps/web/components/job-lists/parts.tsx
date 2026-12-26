@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
+import { ProblemTag } from "@/components/jobs/problem-tag";
 import { StepChip } from "@/components/jobs/step-chip";
 import { linkStyle } from "@/components/links";
 import { Plate } from "@/components/plate";
@@ -63,7 +64,10 @@ export function JobRow({ job, href }: { job: JobListItem; href: string }) {
           {formatMyt(job.start, locale, "date")} · {formatMytRange(job.start, job.end, locale)} ·{" "}
           {t("bay", { code: job.bay.code })}
         </span>
-        <StepChip step={job.step} label={tStep(job.step)} />
+        <span className="flex flex-wrap justify-end gap-1">
+          {job.openProblem && <ProblemTag />}
+          <StepChip step={job.step} label={tStep(job.step)} />
+        </span>
       </span>
       <span className="flex flex-wrap items-center gap-2">
         {job.vehicle.plate && <Plate size="full">{job.vehicle.plate}</Plate>}

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { v7 as uuid } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { CustomerProfile, CustomerSearchResult } from "@wg/contract";
@@ -177,6 +178,63 @@ describe("a Customer's profile", () => {
       cancelVoucher: true,
       qualifyingAdjustment: false,
     });
+  });
+
+  it("shows each Job's work and what was paid, the last 12 months' total and what was Pending at each movement", async () => {
+    const m = await makeClubCustomer();
+    const job = await makeJob({ customerId: m.customerId, step: "collected" });
+    const pay = (amountSen: number, paidAt: string, status: "succeeded" | "voided" = "succeeded") =>
+      pg.db.insert(s.payment).values({
+        jobId: job.id,
+        companyId: ids.detailing,
+        branchId: ids.branch,
+        kind: "balance",
+        channel: "counter",
+        method: "duitnow_qr",
+        amountSen,
+        status,
+        ...(status === "voided"
+          ? { voidByLoginId: staff.desk.id, voidApproverLoginId: staff.manager.id, voidReason: "Typed twice" }
+          : {}),
+        paidAt: new Date(myt(paidAt)),
+        sourceKey: `test:${uuid()}`,
+      });
+    await pay(100000, "2026-12-01 10:00");
+    await pay(70000, "2025-06-01 10:00");
+    await pay(5000, "2026-12-01 10:00", "voided");
+    // makeJob paid a RM100 Deposit too; the Lot is Pending for a week
+    const [lot] = await giveLots(m.customerId, [{ points: 900, expires: "2028-12-01" }]);
+    await pg.db
+      .update(s.pointsLot)
+      .set({ availableAt: new Date(myt("2026-12-08 10:00")) })
+      .where(eq(s.pointsLot.id, lot!));
+    const move = async (at: string, points: number, balanceAfter: number, lots: string[]) => {
+      const [row] = await pg.db
+        .insert(s.pointsMovement)
+        .values({
+          customerId: m.customerId,
+          type: points > 0 ? "earn" : "spend",
+          category: points > 0 ? "job_payment" : "detailing_checkout",
+          points,
+          balanceAfter,
+          companyId: ids.detailing,
+          at: new Date(myt(at)),
+          sourceKey: `test:${uuid()}`,
+        })
+        .returning();
+      for (const lotId of lots) await pg.db.insert(s.pointsMovementLot).values({ movementId: row!.id, lotId, points });
+    };
+    await move("2026-12-01 10:00", 900, 0, [lot!]);
+    await move("2026-12-09 10:00", -100, 800, [lot!]);
+
+    const p = await opened(m.customerId);
+    expect(p.jobs[0]).toMatchObject({ paidSen: 180000, workSen: 105000 });
+    expect(p.jobs[0]!.services).toHaveLength(2);
+    expect(p.paid12m).toEqual({ jobsSen: 110000, carsSen: 0 });
+    expect(p.points.movements.slice(0, 2).map((x) => [x.points, x.balanceAfter, x.pendingAfter])).toEqual([
+      [-100, 800, 0],
+      [900, 0, 900],
+    ]);
   });
 
   it("lists the Bookings from today on at every Branch, soonest first, read-only outside the actor's own", async () => {

@@ -27,6 +27,10 @@ const draftOf = (lines: WorkLine[]): Draft => ({
   ),
 });
 
+// ticking a Service and unticking it again leaves nothing to save
+const keyOf = (d: Draft) =>
+  JSON.stringify([[...d.serviceIds].sort(), d.quoted.map((l) => l.quotationLineId).sort(), d.otherWork]);
+
 const NO_OTHER_WORK = { description: "", price: "", minutes: "" };
 const amount = (v: string) => v.replace(/[^\d.]/g, "");
 
@@ -49,13 +53,12 @@ export function AgreedWorkEditor({
   const heading = useFocusWhen(current);
   const work = data.job.agreedWork;
   const [draft, setDraftState] = useState<Draft>(() => draftOf(work.lines));
-  const [dirty, setDirtyState] = useState(false);
+  const dirty = keyOf(draft) !== keyOf(draftOf(work.lines));
   const [newOtherWork, setNewOtherWork] = useState(NO_OTHER_WORK);
 
   const setDraft = (next: Draft) => {
     setDraftState(next);
-    setDirtyState(true);
-    onDirty(true);
+    onDirty(keyOf(next) !== keyOf(draftOf(work.lines)));
   };
 
   const save = useMutation({
@@ -76,7 +79,6 @@ export function AgreedWorkEditor({
       const job = saved as AdminJob;
       queryClient.setQueryData<CheckInJob>(checkInKey(data.job.id), (old) => (old ? { ...old, job } : old));
       setDraftState(draftOf(job.agreedWork.lines));
-      setDirtyState(false);
       onDirty(false);
     },
   });
@@ -114,6 +116,11 @@ export function AgreedWorkEditor({
     })),
   ];
 
+  // what the server will make of it: catalogue Services at this Size Class's price, the rest as listed
+  const servicePrice = (id: string) =>
+    data.services.find((s) => s.id === id)?.priceSen ?? work.lines.find((l) => l.serviceId === id)?.priceSen ?? 0;
+  const newTotal = [...draft.serviceIds.map(servicePrice), ...lines.map((l) => l.priceSen)].reduce((a, b) => a + b, 0);
+
   const editable = work.status === "proposed" && data.job.step === "checked_in";
   // a new version starts the list again, so a change made mid-save would be lost
   const locked = !editable || save.isPending;
@@ -131,47 +138,56 @@ export function AgreedWorkEditor({
         <span className="text-sm text-muted">{t("version", { version: work.version })}</span>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold">{t("services")}</span>
+      {editable ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">{t("services")}</span>
+          <ul className="flex flex-col gap-2">
+            {data.services.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3">
+                <Checkbox
+                  isSelected={draft.serviceIds.includes(s.id)}
+                  isDisabled={locked}
+                  onChange={(on) => toggle(s.id, on)}
+                >
+                  <Checkbox.Content>
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                    <Label>{localName(s.name, locale)}</Label>
+                  </Checkbox.Content>
+                </Checkbox>
+                <span className="text-sm tabular-nums text-muted">{formatRm(s.priceSen, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
         <ul className="flex flex-col gap-2">
-          {data.services.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3">
-              <Checkbox
-                isSelected={draft.serviceIds.includes(s.id)}
-                isDisabled={locked}
-                onChange={(on) => toggle(s.id, on)}
-              >
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Label>{localName(s.name, locale)}</Label>
-                </Checkbox.Content>
-              </Checkbox>
-              <span className="text-sm tabular-nums text-muted">{formatRm(s.priceSen, locale)}</span>
+          {work.lines.map((l, i) => (
+            <li key={i} className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 break-words">{lineName(l, locale)}</span>
+              <span className="shrink-0 tabular-nums">{formatRm(l.priceSen, locale)}</span>
             </li>
           ))}
         </ul>
-      </div>
+      )}
 
-      {lines.length > 0 && (
+      {editable && lines.length > 0 && (
         <ul className="flex flex-col gap-2">
           {lines.map((l) => (
             <li key={l.key} className="flex items-center justify-between gap-3">
               <span className="min-w-0 break-words">{l.name}</span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className="tabular-nums">{formatRm(l.priceSen, locale)}</span>
-                {editable && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("removeLine", { line: l.name })}
-                    isDisabled={locked}
-                    onPress={l.remove}
-                  >
-                    {t("remove")}
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t("removeLine", { line: l.name })}
+                  isDisabled={locked}
+                  onPress={l.remove}
+                >
+                  {t("remove")}
+                </Button>
               </span>
             </li>
           ))}
@@ -216,8 +232,10 @@ export function AgreedWorkEditor({
           <span className="tabular-nums">{formatRm(work.bookedTotalSen, locale)}</span>
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <span className="font-semibold">{t("total")}</span>
-          <span className="wg-display text-2xl font-bold tabular-nums">{formatRm(work.totalSen, locale)}</span>
+          <span className="font-semibold">{t(dirty ? "newTotal" : "total")}</span>
+          <span className="wg-display text-2xl font-bold tabular-nums">
+            {formatRm(dirty ? newTotal : work.totalSen, locale)}
+          </span>
         </div>
         {dirty && <p className="text-sm text-muted">{t("unsaved")}</p>}
       </div>

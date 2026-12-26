@@ -50,7 +50,7 @@ describe("the bell", () => {
         {
           id: expect.any(String),
           event: "points.earned",
-          text: "Anda memperoleh 1,050 Mata, boleh digunakan mulai 19/12/2026 08:00.",
+          text: "Anda memperoleh 1,050 Mata, boleh digunakan mulai Sab, 19 Dis 2026, 08:00.",
           target: { type: "points", id: null },
           createdAt: expect.any(String),
           readAt: null,
@@ -98,10 +98,25 @@ describe("the bell", () => {
       ],
       [
         "booking.confirmed",
-        "Booking B1234 is confirmed for 20/12/2026 10:00 at Cheras.",
+        "Booking B1234 is confirmed for Sun, 20 Dec 2026, 10:00 at Cheras.",
         { type: "booking", id: bookingId },
       ],
     ]);
+  });
+
+  it("names the car and the Branch, not a code, once the Job is known", async () => {
+    const m = await makeClubCustomer();
+    const { id: jobId } = await collectReadyJob(m.customerId);
+    const [row] = await pg.db
+      .select({ make: s.vehicle.make, model: s.vehicle.model, plate: s.vehicle.plate, branch: s.branch.name })
+      .from(s.job)
+      .innerJoin(s.vehicle, eq(s.vehicle.id, s.job.vehicleId))
+      .innerJoin(s.branch, eq(s.branch.id, s.job.branchId))
+      .where(eq(s.job.id, jobId));
+    await notify(m, { event: "job.ready", params: { jobId, code: "J1" } });
+    const [note] = (await bell(m)).notifications;
+    const { en } = row!.branch as { en: string };
+    expect(note!.text).toBe(`Your ${row!.make} ${row!.model} (${row!.plate}) is ready to collect at ${en}.`);
   });
 
   it("pages newest first, the unread count always covering them all", async () => {

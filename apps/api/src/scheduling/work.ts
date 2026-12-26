@@ -27,6 +27,21 @@ export async function bookingWork(db: Reader, bookingId: string): Promise<Work> 
   };
 }
 
+// the lightest Bay type each Booking's work fits, for a whole board at once
+export async function bayNeeds(db: Reader, bookingIds: string[]) {
+  const rows = bookingIds.length
+    ? await db
+        .select({ bookingId: bookingLine.bookingId, bayType: service.bayType })
+        .from(bookingLine)
+        .leftJoin(quotationLine, eq(quotationLine.id, bookingLine.quotationLineId))
+        .leftJoin(service, eq(service.id, sql`coalesce(${bookingLine.serviceId}, ${quotationLine.serviceId})`))
+        .where(inArray(bookingLine.bookingId, bookingIds))
+    : [];
+  const needs = new Map<string, BayType[]>();
+  for (const r of rows) needs.set(r.bookingId, [...(needs.get(r.bookingId) ?? []), r.bayType ?? "film"]);
+  return (bookingId: string) => heaviest(needs.get(bookingId) ?? []);
+}
+
 // a Walk-in's Services at the car's Size Class, in the order they run
 export async function walkInWork(
   db: Reader,

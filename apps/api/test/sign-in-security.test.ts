@@ -158,7 +158,7 @@ describe("sign-in security", () => {
     const later = t.now();
     await pg.db.insert(auditLog).values(
       Array.from({ length: 60 }, () => ({
-        action: "auth.sign_in",
+        action: "auth.sign_in" as const,
         after: { site: "admin" },
         realAt: later,
         demoAt: later,

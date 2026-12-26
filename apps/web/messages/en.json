@@ -4,7 +4,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "<mark>Premium</mark> care for everyday cars",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "Skip to content"
   },
   "demo": {
     "banner": "Demo. Every name, phone number and booking here is made up.",
@@ -78,7 +79,9 @@
     "checkNotBuilt": "not built yet",
     "resetFailed": "Reset failed on the seed check “{check}”. Nothing changed.",
     "resetTooSoon": "One reset per 30 seconds. Try again in {seconds}s.",
-    "seedChecks": "Seed checks"
+    "seedChecks": "Seed checks",
+    "brand": "WG Platform demo",
+    "startAs": "Start as {name}"
   },
   "footer": {
     "credit": "Concept prototype by Fiqvis, not an official Wheelersgate system",
@@ -89,7 +92,7 @@
     "menu": "Theme: {now}",
     "light": "Light",
     "dark": "Dark",
-    "system": "Match phone"
+    "system": "Match device"
   },
   "language": {
     "label": "Language",
@@ -180,7 +183,7 @@
       "phone": "Enter a valid mobile number, such as 011-0000 1001.",
       "role": "Pick a role.",
       "language": "Pick a language.",
-      "branchId": "This role needs a Branch, or the Branch isn't right for it."
+      "branchId": "Choose a Branch for this role."
     },
     "problems": {
       "forbidden": "You don't have access to this",
@@ -229,7 +232,8 @@
     "adjustments": "Adjustment Requests",
     "qc": "Jobs at QC · {branch}",
     "points": "{points} Points",
-    "oldest": "oldest {age}"
+    "oldest": "oldest {age}",
+    "problems": "Problems reported · {branch}"
   },
   "states": {
     "loading": "Loading",
@@ -244,7 +248,8 @@
     "askBranch": "Or ask a Branch on WhatsApp",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
-    "refused": "You don't have access to this"
+    "refused": "You don't have access to this",
+    "stillNeeded": "Still needed: {list}."
   },
   "club": {
     "signedInAs": "Signed in",
@@ -283,7 +288,7 @@
       "qualifying": "{have} of {need} Qualifying Points to {tier}",
       "topTier": "You're at the top Tier.",
       "nextVisit": "Next visit",
-      "noBooking": "No Booking yet",
+      "noBooking": "Nothing booked",
       "noBookingBody": "Pick a car, a Branch and a time. It takes a minute.",
       "bookVisit": "Book a visit",
       "qrAlt": "Check-in QR for {code}",
@@ -303,7 +308,16 @@
       "claimBody": "They're from your visits before you joined. See what they can get you.",
       "claimLink": "See Rewards",
       "readyToSpend": "Points ready to spend",
-      "seeRewards": "Points, see Rewards"
+      "seeRewards": "Points, see Rewards",
+      "withUs": "With us now",
+      "readyToCollect": "Ready to collect",
+      "leftToPay": "{amount} left to pay",
+      "allPaid": "All paid. Show your Job at the counter to collect it.",
+      "payBill": "See the bill and pay",
+      "laterVisits": "Later visits",
+      "lastVisit": "Last time: {services} for your {car}.",
+      "sameAgain": "Book the same again",
+      "askAgain": "Ask for the same again"
     },
     "points": {
       "title": "Points",
@@ -345,10 +359,7 @@
       "topTier": "You're at the top Tier.",
       "heldUntil": "Held by invitation until {date}",
       "benefitsTitle": "Benefits",
-      "from": "From {points} Qualifying Points",
-      "discount": "{discount} off detailing",
-      "noDiscount": "No detailing discount",
-      "multiplier": "Earn Points ×{multiplier}",
+      "noDiscount": "None",
       "yours": "Your Tier",
       "historyTitle": "Tier history",
       "reasons": {
@@ -359,7 +370,15 @@
       },
       "momentTitle": "You're {tier}",
       "momentBody": "Your Qualifying Points took you from {from} to {to}. From now on you get {discount} off detailing and earn Points ×{multiplier}.",
-      "momentDone": "Got it"
+      "momentDone": "Got it",
+      "qualifyingNote": "Every Point you earned in those 12 months counts. Spending Points doesn't lower it.",
+      "columns": {
+        "tier": "Tier",
+        "from": "Qualifying Points",
+        "discount": "Off detailing",
+        "rate": "Points earned"
+      },
+      "discount": "{discount} off detailing"
     },
     "garage": {
       "title": "Garage",
@@ -410,9 +429,9 @@
         "car": "Next: pick a car",
         "branch": "Next: pick a Branch",
         "service": "Next: pick a Service",
-        "addOn": "Next: add the Service {service} needs",
         "time": "Next: pick a time",
-        "terms": "Next: accept the Booking Terms"
+        "terms": "Next: accept the Booking Terms",
+        "addOn": "Next: add {options}"
       },
       "problems": {
         "vehicle-held": "This car is held: confirm it at a Branch first.",
@@ -434,7 +453,8 @@
       },
       "changePart": "Change {part}",
       "payNow": "Estimated total {total} · pay {deposit} now",
-      "totalOnly": "Estimated total {total} · nothing to pay now"
+      "totalOnly": "Estimated total {total} · nothing to pay now",
+      "add": "Add"
     },
     "pay": {
       "deposit": "Pay the Deposit",
@@ -603,7 +623,10 @@
       "heldBody": "{plate} is in someone else's Garage. Bring the registration card to any Branch and the counter moves it to yours.",
       "notFound": "This Vehicle isn't in your Garage.",
       "overdueSince": "Overdue since {date}",
-      "bookCare": "Book a care visit"
+      "bookCare": "Book a care visit",
+      "notFoundBody": "The link may be mistyped, or it may belong to another account.",
+      "seeGarage": "See your Garage",
+      "seeAllJobs": "See all {count} Jobs"
     },
     "addVehicle": {
       "title": "Add a Vehicle",
@@ -618,15 +641,14 @@
       "colour": "Colour (optional)",
       "size": "Size Class",
       "sizeHint": "Every price depends on it. The Branch checks it at check-in.",
-      "sizeExamples": {
-        "S": "Myvi, Axia, City",
-        "M": "Civic, Camry, Model 3",
-        "L": "X5, Macan, CR-V",
-        "XL": "Vellfire, Alphard, Hilux"
-      },
       "save": "Add to Garage",
       "finish": "Add your Vehicle",
-      "next": "Next: pick a Size Class",
+      "next": {
+        "plate": "Next: enter the plate",
+        "make": "Next: enter the make",
+        "model": "Next: enter the model",
+        "size": "Next: pick a Size Class"
+      },
       "toGarage": "Go to Garage",
       "addAnother": "Add another",
       "fieldErrors": {
@@ -700,7 +722,8 @@
       "emptyBody": "Get one from Rewards with your Points.",
       "seeRewards": "See Rewards",
       "noneUsableTitle": "Nothing ready to use",
-      "noneUsableBody": "Get a Voucher from Rewards with your Points."
+      "noneUsableBody": "Get a Voucher from Rewards with your Points.",
+      "howToUseCars": "Show this to the Sales team at {company} when you buy your car"
     },
     "notifications": {
       "title": "Notifications",
@@ -763,7 +786,7 @@
         "moved": "Your phone is now {phone}. Your other sessions were signed out.",
         "problems": {
           "same-phone": "That's already your phone number.",
-          "phone-taken": "That number belongs to another WG Club record. Contact a branch and they'll sort it out.",
+          "phone-taken": "That number belongs to another WG Club record. Contact a Branch and they'll sort it out.",
           "validation": "Enter a full mobile number."
         }
       },
@@ -824,6 +847,21 @@
       "bookingEmpty": "Sign in, and booking opens next.",
       "quotation": "Sign in, and your Quotation Request opens with this picked.",
       "quotationEmpty": "Sign in, and your Quotation Request opens next."
+    },
+    "referral": {
+      "label": "Referral code",
+      "hint": "Only counts when you first join WG Club.",
+      "wrong": "A Referral code has 8 letters and numbers.",
+      "ask": "Have a Referral code?",
+      "notUsed": "You're signed in, but Referral code {code} wasn't used.",
+      "continue": "Continue",
+      "why": {
+        "not-at-signup": "A Referral code only counts when you first join, and you're already a Member.",
+        "unknown-code": "We don't know this code. Ask your friend to check it.",
+        "own-code": "This is your own code.",
+        "already-referred": "You already joined with a Referral code.",
+        "after-first-job": "A Referral code only counts before your first visit."
+      }
     }
   },
   "installHint": {
@@ -880,8 +918,6 @@
       "time": "Time",
       "customer": "Customer",
       "phone": "Phone",
-      "vehicle": "Vehicle",
-      "plate": "Plate",
       "detailer": "Detailer",
       "services": "Services",
       "total": "Price list total",
@@ -917,7 +953,7 @@
       "moveToggle": "Move…",
       "bay": "Bay",
       "start": "Start",
-      "moveHint": "Drag the card on the board, or pick here. A Bay that doesn't suit the work, or isn't free for all of it, is refused.",
+      "moveHint": "Or drag the card on the board. Greyed-out starts are taken, already past or would finish after closing.",
       "extend": "Extend",
       "extendHint": "Adds time in 30-minute steps, counted in opening hours. A Booking in the way moves to another free Bay at the same time.",
       "lessTime": "Take off 30 minutes",
@@ -934,7 +970,14 @@
       "openJob": "Open Job",
       "checkIn": "Check in",
       "finishCheckIn": "Finish check-in",
-      "checkout": "Checkout"
+      "checkout": "Checkout",
+      "noStart": "{bay} has no free start for this work on this day.",
+      "problem": {
+        "unsuitable": "Can't take this work",
+        "past": "Already past",
+        "late": "Finishes after closing",
+        "busy": "Bay is taken"
+      }
     },
     "queue": {
       "title": "Walk-in Queue",
@@ -946,7 +989,20 @@
       "pull": "Put in a Bay",
       "pullLabel": "Put {vehicle} in a Bay",
       "pullHint": "The Vehicle needs a Bay that suits it and is free now for all of its work. The earliest waiting Vehicle a Bay suits goes first.",
-      "nextFree": "Next free Bay"
+      "nextFree": "Next free Bay",
+      "busyUntil": "Busy until {time}",
+      "freeUntil": "Free until {time}",
+      "freeRest": "Free for the rest of the day",
+      "unsuitable": "Can't take this work: {bays}"
+    },
+    "problemLabel": "Problem reported",
+    "pickDay": "Go to a day",
+    "shortcutHint": "On the board, C opens Check-in, N a new Booking, T today and / finds a plate.",
+    "find": {
+      "label": "Find a plate on this day",
+      "found": "Cars found",
+      "none": "No car with that plate on this day.",
+      "checkIn": "Look in Check-in"
     }
   },
   "times": {
@@ -960,7 +1016,7 @@
     "gone": "The time you picked isn't free any more. Pick another.",
     "dropOff": "Drop off {start} · Ready around {ready}",
     "readyOn": "ready {day}",
-    "overnight": "A time with “ready” and a day under it keeps your car with us until then.",
+    "overnight": "Where a day is given, your car stays with us until then.",
     "parts": {
       "morning": "Morning",
       "afternoon": "Afternoon",
@@ -1056,7 +1112,17 @@
     },
     "checkedInClub": "Your car is checked in. Follow the work step by step on its Job page.",
     "followJob": "Follow your Job",
-    "openJob": "Open the Job"
+    "openJob": "Open the Job",
+    "backHome": "Go to Home",
+    "completed": "Completed",
+    "completedBody": "The work is done and the car has been collected.",
+    "seeJob": "See the finished Job",
+    "total": "Total",
+    "servicesTotal": "Services",
+    "tierDiscount": "Tier discount ({pct})",
+    "estimated": "Estimated total",
+    "depositPaidLabel": "Deposit paid",
+    "balance": "Left to pay at collection"
   },
   "staffBooking": {
     "title": "New Booking",
@@ -1111,7 +1177,19 @@
     "plate": "Plate",
     "make": "Make",
     "model": "Model",
-    "sizeClass": "Size Class"
+    "sizeClass": "Size Class",
+    "badPhone": "Enter a Malaysian mobile number, like 011-0000 1001",
+    "needs": {
+      "vehicle": "the Vehicle",
+      "name": "the name",
+      "plate": "the plate",
+      "make": "the make",
+      "model": "the model",
+      "size": "the Size Class",
+      "service": "a Service",
+      "time": "a time",
+      "method": "the payment method"
+    }
   },
   "errors": {
     "unauthorized": "Please sign in again.",
@@ -1216,7 +1294,7 @@
       "chart": "Chart",
       "table": "Table",
       "byMonth": "Branch revenue by month",
-      "pickHint": "Tap a month in the chart to see it here.",
+      "pickHint": "Pick a month in the chart to see it here.",
       "month": "Month",
       "noServices": "No Service revenue this month.",
       "periodTotal": "{branch}, last {count} months",
@@ -1232,8 +1310,7 @@
       "empty": "No no-shows this week.",
       "count": "No-shows",
       "kept": "Deposits kept",
-      "refunded": "Deposits refunded",
-      "none": "No no-shows."
+      "refunded": "Deposits refunded"
     },
     "bays": {
       "title": "Bays and Jobs",
@@ -1241,8 +1318,8 @@
       "bayUse": "Bay use this month",
       "collected": "Jobs collected",
       "open": "Jobs still open",
-      "noneOpen": "No Jobs open.",
-      "lastMonth": "{percent} in {month}"
+      "lastMonth": "{percent} in {month}",
+      "openAt": "{count} {step}"
     },
     "steps": {
       "checked_in": "Checked in",
@@ -1308,7 +1385,8 @@
       "waiting": "The Branch wants to change the work",
       "agreed": "You agreed to the change",
       "declined": "You kept the work you booked",
-      "notSent": "The work may change"
+      "notSent": "The work may change",
+      "asBooked": "The work is as you booked"
     },
     "approvalLead": "The Branch checked your car and changed the work. Nothing starts until you decide.",
     "why": "Why",
@@ -1379,7 +1457,11 @@
     "paid": "Paid",
     "pointsEarned": "Points earned",
     "bookAgain": "Book this again",
-    "seePoints": "See your Points"
+    "seePoints": "See your Points",
+    "askAgain": "Ask for this again",
+    "notFoundBody": "The link may be mistyped, or it may belong to another account.",
+    "seeGarage": "See your Garage",
+    "yourWork": "Your work"
   },
   "approval": {
     "in_app": "{who, select, you {You agreed in the app. Work can start now.} other {{name} agreed in the app.}}",
@@ -1429,7 +1511,7 @@
     "sizeClass": "Size Class",
     "booking": "Booking",
     "mileage": "Mileage (km)",
-    "mileageWhole": "Whole kilometres only, in digits, like 48210.",
+    "mileageWhole": "Whole kilometres only, like 48210 or 48,210.",
     "damageNotes": "Damage notes",
     "damageNotesHint": "Scratches, dents or chips seen on the walk-round",
     "confirmTransfer": "Confirm the transfer to {name}: the registration card was checked",
@@ -1458,7 +1540,7 @@
     "removeLine": "Remove {line}",
     "bookedTotal": "Booked total",
     "total": "Agreed Work total",
-    "unsaved": "Changed here but not saved yet. The total updates when you save.",
+    "unsaved": "Save the changes to use this total.",
     "save": "Save changes",
     "sendTitle": "Send the Agreed Work",
     "sendBody": "If the total goes up, the Customer approves it in WG Club, or tells you yes at the counter.",
@@ -1474,7 +1556,7 @@
     "detailer": "Detailer",
     "noDetailers": "No active Detailer at this Branch.",
     "assign": "Assign",
-    "inProgressWith": "In progress with {name}.",
+    "inProgressWith": "In progress with {name} in Bay {bay}.",
     "cancelledDone": "Cancelled. The Deposit is refunded in full.",
     "next": "Check in the next car",
     "problems": {
@@ -1493,16 +1575,29 @@
       "job-changed": "Someone changed this Job just now. Try again."
     },
     "noneTodayWalkIn": "Register a Walk-in",
-    "noneTodayCustomer": "Look up the Customer"
+    "noneTodayCustomer": "Look up the Customer",
+    "bay": "Bay",
+    "searchOnly": "Find the Booking",
+    "editCheckIn": "Edit mileage and notes",
+    "saveCheckIn": "Save",
+    "undoCheckIn": "Undo check-in",
+    "keepAsIs": "Keep it as it is",
+    "undoTitle": "Undo this check-in?",
+    "undoBody": "The car goes back to being a confirmed Booking on the same Bay and time. Before photos, notes and Agreed Work changes added here are deleted.",
+    "newTotal": "New total, not saved yet",
+    "carryOnTitle": "Nothing to approve",
+    "carryOnSame": "The total is what {name} booked.",
+    "carryOnLower": "The total is less than {name} booked. We'll tell them the new total.",
+    "carryOn": "Carry on"
   },
   "quotations": {
     "title": "Quotations",
-    "lead": "PPF and window film requests from Members, newest first.",
+    "lead": "PPF and window film requests from Customers, newest first.",
     "loading": "Loading Quotation Requests",
     "branches": "Branches",
     "refused": "You don't have access to this",
     "emptyTitle": "No Quotation Requests yet",
-    "emptyBody": "Members ask from the Member App. Their requests show here.",
+    "emptyBody": "Customers ask from the Member App. Their requests show here.",
     "status": "Status",
     "all": "All",
     "needsReply": "Needs a reply",
@@ -1569,7 +1664,12 @@
       "XL": "XL"
     },
     "noFilmBranch": "None of your Branches does PPF or window film.",
-    "showMore": "Show {count} more ({left} left)"
+    "showMore": "Show {count} more ({left} left)",
+    "search": "Name, phone, plate or car",
+    "found": "Requests found",
+    "noMatch": "No request matches",
+    "noMatchBody": "Nothing here for “{q}”. Try part of the name, phone or plate.",
+    "openBooking": "Open Booking {code}"
   },
   "myJobs": {
     "title": "My Jobs",
@@ -1589,12 +1689,10 @@
       "collected": "Collected",
       "cancelled": "Cancelled"
     },
-    "next": "Done, next step",
+    "next": "Send to QC",
     "photo": "Photo",
     "problem": "Problem",
     "customer": "Customer",
-    "vehicle": "Vehicle",
-    "plate": "Plate",
     "agreedWork": "Agreed Work",
     "minutes": "{n} min",
     "damageNotes": "Damage notes",
@@ -1631,7 +1729,17 @@
       "upload-rejected": "That file isn't a photo we can use. Take it again.",
       "validation": "That report wasn't accepted. Check the note isn't too long and there aren't too many photos."
     },
-    "seeBoard": "See what's booked in on the board"
+    "seeBoard": "See what's booked in on the board",
+    "sendingToQc": "Sending to QC…",
+    "undo": "Undo",
+    "undoHint": "Tapped by mistake? You have a few seconds.",
+    "problemDetails": "Add details (optional)",
+    "reasons": {
+      "damage": "Damage found",
+      "time": "Needs more time",
+      "supplies": "Out of supplies",
+      "equipment": "Equipment not working"
+    }
   },
   "walkIns": {
     "title": "Walk-ins",
@@ -1654,7 +1762,7 @@
     "model": "Model",
     "sizeClass": "Size Class",
     "mileage": "Mileage (km)",
-    "mileageHint": "Whole kilometres only, in digits, like 61000.",
+    "mileageHint": "Whole kilometres, like 61,000.",
     "services": "Services",
     "noServices": "No Services to offer at this Branch",
     "noServicesBody": "Walk-ins take Services with a list price. PPF and window film need a Quotation.",
@@ -1681,7 +1789,6 @@
     "newNumber": "No Customer has this number yet, so they'll be added.",
     "theirCars": "Their cars",
     "anotherCar": "Another car",
-    "stillNeeded": "Still needed: {list}.",
     "needs": {
       "phone": "the mobile number",
       "plate": "the plate",
@@ -1689,8 +1796,11 @@
       "service": "a Service",
       "terms": "the Booking Terms tick",
       "placement": "where the Vehicle goes",
-      "bay": "a Bay"
-    }
+      "bay": "a Bay",
+      "size": "the Size Class"
+    },
+    "pickSize": "Pick the Vehicle's Size Class to see the Services and prices.",
+    "total": "Total at list price"
   },
   "signInHelp": {
     "inviteTitle": "Set your password",
@@ -1756,14 +1866,16 @@
       "signedInAt": "Signed in {time}",
       "lastActive": "Last active {time}",
       "end": "End session",
-      "signOut": "Sign out",
       "everywhere": "Sign out everywhere",
       "everywhereLead": "Ends every session you have, here and in WG Club, this one included.",
       "problems": {
         "not-found": "That session has already ended."
       },
       "clubLead": "Every browser signed in to WG Club as you.",
-      "clubEverywhereLead": "Ends every session you have, this one included. You'll sign in again with your phone."
+      "clubEverywhereLead": "Ends every session you have, this one included. You'll sign in again with your phone.",
+      "everywhereAsk": "Sign out of every device?",
+      "everywhereYes": "Yes, sign out everywhere",
+      "everywhereNo": "Stay signed in"
     },
     "password": {
       "title": "Password",
@@ -1807,7 +1919,7 @@
   },
   "jobLists": {
     "todayTitle": "Today",
-    "todayAt": "Today at <mark>{branch}</mark>",
+    "todayAt": "Today at {branch}",
     "figures": "Today in numbers",
     "figureToday": "Jobs today",
     "figureInBays": "In the bays",
@@ -1846,7 +1958,9 @@
     "stillToCome": "{count, plural, =0 {Nobody else booked in} one {# car still to arrive} other {# cars still to arrive}}",
     "inQueue": "{count} in the {queue}",
     "detailerIs": "Detailer: {name}",
-    "moreFilters": "Dates"
+    "moreFilters": "Dates",
+    "openProblems": "Open problems",
+    "problemReported": "Problem reported"
   },
   "passwords": {
     "rule": "At least 10 characters, and not a common password.",
@@ -1948,7 +2062,9 @@
         "sent": "{who} sent Agreed Work v{version} to the Customer",
         "agree": "{who} agreed to Agreed Work v{version}",
         "decline": "{who} declined Agreed Work v{version}",
-        "other": "{who} updated Agreed Work v{version}"
+        "other": "{who} updated Agreed Work v{version}",
+        "in_person": "{customer} agreed to Agreed Work v{version} in person, recorded by {who}",
+        "price_down": "{who} confirmed Agreed Work v{version}. The total didn't go up, so {customer} wasn't asked to approve it."
       },
       "photo": {
         "job_before": "{who} added a before photo",
@@ -1961,7 +2077,8 @@
       "qc_pass": "{who} passed QC",
       "qc_send_back": "{who} sent it back",
       "problem": "{who} raised a problem",
-      "payment": "{who} took a payment"
+      "payment": "{who} took a payment",
+      "problem_handled": "{who} marked the problem as handled"
     },
     "awaitingApproval": "Waiting for {name} to approve Agreed Work v{version}.",
     "atCheckIn": "Still at check-in",
@@ -2000,7 +2117,11 @@
       "agreed-work-not-agreed": "The Customer hasn't agreed to the Agreed Work yet.",
       "not-a-detailer": "Pick a Detailer from this Branch."
     },
-    "collectBlocked": "{amount} still to pay. Take payment at the counter first."
+    "collectBlocked": "{amount} still to pay. Take payment at the counter first.",
+    "openProblems": "{count, plural, one {Problem reported} other {# problems reported}}",
+    "reportedBy": "Reported by {who}, {time}",
+    "markHandled": "Mark as handled",
+    "photoOnly": "Sent as a photo. See Problem photos below."
   },
   "counter": {
     "title": "Counter checkout",
@@ -2063,7 +2184,11 @@
     "total": "Total",
     "taken": "Taken now",
     "printReceipt": "Print receipt",
-    "receiptInClub": "Once the car is collected, the Customer also sees what they paid on the Job in WG Club."
+    "receiptInClub": "Once the car is collected, the Customer also sees what they paid on the Job in WG Club.",
+    "overpaid": "{amount} more was paid than the bill comes to. Once the car is handed back, a Branch Manager can send a Refund Request for it.",
+    "toTake": "To take: {amount}",
+    "enterAmounts": "Enter an amount for each payment, or remove the one you don't need.",
+    "mustAddUp": "The payments have to add up to {amount} before you can take them."
   },
   "showroom": {
     "sell": {
@@ -2131,11 +2256,13 @@
       "notForSale": "The {car} isn't for sale any more. Pick another car.",
       "pickedNotForSale": "The car you picked isn't for sale any more. Pick another car.",
       "buyerVouchers": "Vouchers at Wheelersgate Automotives",
-      "noBuyerVouchers": "No Vouchers to use at Wheelersgate Automotives."
+      "noBuyerVouchers": "No Vouchers to use at Wheelersgate Automotives.",
+      "reserved": "Reserved",
+      "reservedNote": "This car is reserved. Check that it's reserved for this buyer."
     },
     "listings": {
       "title": "Listings",
-      "lead": "Wheelersgate Automotives' cars, cheapest first. Drafts stay off the public site.",
+      "lead": "Wheelersgate Automotives' cars. Drafts stay off the public site.",
       "emptyTitle": "No cars listed yet",
       "emptyBody": "Add a car and it shows here as a draft until you put it up for sale.",
       "km": "{km} km",
@@ -2199,7 +2326,18 @@
       "warrantyUntil": "Warranty until",
       "priceCutHint": "Lowering the price shows \"Price dropped\" and the old price on the public site for {days} days.",
       "noPhoto": "No photo yet",
-      "morePhotos": "More photos"
+      "search": "Make, model, year or colour",
+      "sort": "Sort by",
+      "sorts": {
+        "cheapest": "Cheapest first",
+        "dearest": "Dearest first",
+        "longest": "Listed longest",
+        "newest": "Newest first"
+      },
+      "daysListed": "{count, plural, =0 {Listed today} one {Listed # day ago} other {Listed # days ago}}",
+      "priceCut": "cut from {was} on {day}",
+      "noMatch": "No car matches",
+      "noMatchBody": "Nothing here for “{q}”. Try the make or the model on its own."
     },
     "enquiries": {
       "title": "Enquiries",
@@ -2254,7 +2392,10 @@
         "available": "Points ready to spend",
         "adjust": "Points adjusted",
         "adjustment_request": "Adjustment requested",
-        "adjustment_reject": "Adjustment rejected"
+        "adjustment_reject": "Adjustment rejected",
+        "clawback": "Points taken back",
+        "debt_repay": "Points Debt repaid",
+        "return": "Points returned"
       },
       "booking": {
         "create": "Booking made",
@@ -2262,36 +2403,147 @@
         "auto_move": "Booking moved automatically",
         "reschedule": "Booking rescheduled",
         "no_show": "No-show",
-        "cancel": "Booking cancelled"
+        "cancel": "Booking cancelled",
+        "clash": "Bookings clash after an overrun",
+        "confirm": "Booking confirmed",
+        "deposit_link_sent": "Deposit link sent",
+        "release": "Unpaid Booking released",
+        "undo_no_show": "No-show undone"
       },
       "job": {
-        "check_in": "Checked in",
         "assign": "Detailer assigned",
-        "step": "Job step",
         "extend": "Job extended",
         "qc": "QC",
-        "collect": "Collected"
+        "collect": "Collected",
+        "problem": "Problem reported",
+        "problem_handled": "Problem handled",
+        "advance": "Job moved to its next step",
+        "cancel": "Job cancelled",
+        "checkin": "Checked in",
+        "checkin_edit": "Check-in details changed",
+        "checkin_undo": "Check-in undone"
       },
       "payment": {
-        "record": "Payment recorded",
         "void": "Payment voided",
-        "refund": "Refund"
+        "refund": "Refund",
+        "create": "Payment taken"
       },
       "customer": {
-        "view": "Customer profile opened"
+        "view": "Customer profile opened",
+        "create": "Customer added",
+        "merge": "Customers merged"
       },
       "auth": {
         "sign_in": "Signed in",
         "sign_in_failed": "Sign-in failed",
         "locked": "Locked out",
-        "sessions_revoked": "Sessions ended"
+        "sessions_revoked": "Sessions ended",
+        "email_verified": "Email confirmed",
+        "invite_accepted": "Staff invite accepted",
+        "password_change_failed": "Password change failed",
+        "password_changed": "Password changed",
+        "password_reset": "Password reset",
+        "password_set": "Password set",
+        "phone_changed": "Phone number changed",
+        "pin_locked": "PIN locked",
+        "pin_set": "PIN set",
+        "reauth_failed": "Password check failed",
+        "sign_out": "Signed out"
       },
       "staff": {
-        "role_changed": "Role changed"
+        "role_changed": "Role changed",
+        "branch_changed": "Staff Branch changed",
+        "deactivated": "Staff Login turned off",
+        "invited": "Staff invited",
+        "password_reset_forced": "Staff password reset"
       },
       "demo": {
         "reset": "Demo reset",
         "clock_move": "Demo Clock moved"
+      },
+      "agreed_work": {
+        "agree": "Agreed Work agreed at the counter",
+        "approve": "Agreed Work approved",
+        "decline": "Agreed Work declined",
+        "send": "Agreed Work sent to the Customer"
+      },
+      "car_sale": {
+        "create": "Car sale recorded"
+      },
+      "checkout": {
+        "start": "Payment page opened"
+      },
+      "enquiry": {
+        "close": "Enquiry closed",
+        "reopen": "Enquiry reopened"
+      },
+      "listing": {
+        "create": "Car listed",
+        "edit": "Listing changed",
+        "status": "Listing status changed"
+      },
+      "ownership": {
+        "cancel": "Ownership transfer refused",
+        "confirm": "Ownership transfer confirmed",
+        "transfer": "Car passed to its buyer"
+      },
+      "profile": {
+        "update": "Profile changed"
+      },
+      "quotation": {
+        "accept": "Quotation accepted",
+        "decline": "Quotation declined",
+        "issue": "Quotation sent"
+      },
+      "referral": {
+        "captured": "Referral code used at sign-up"
+      },
+      "refund": {
+        "approve": "Refund approved",
+        "raise": "Refund asked for",
+        "reject": "Refund rejected"
+      },
+      "report": {
+        "export": "Report exported"
+      },
+      "settings": {
+        "bays": "Bays changed",
+        "booking_terms": "Booking Terms published",
+        "branch_hours": "Opening hours changed",
+        "branch_services": "Services at a Branch changed",
+        "care_reminder": "Care reminder changed",
+        "closed_dates": "Closed dates changed",
+        "club": "Club numbers changed",
+        "durations": "Durations changed",
+        "prices": "Prices changed",
+        "public_holidays": "Public holidays changed",
+        "rewards": "Rewards changed",
+        "showroom_contact": "Showroom contact changed"
+      },
+      "terms": {
+        "accept": "Booking Terms accepted"
+      },
+      "tier": {
+        "black_invite": "Black invitation sent",
+        "change": "Tier changed"
+      },
+      "vehicle": {
+        "add": "Vehicle added",
+        "transfer": {
+          "hold": "Plate claimed, waiting for proof",
+          "reverse": "Car returned to stock"
+        }
+      },
+      "voucher": {
+        "cancel": "Voucher cancelled",
+        "expire": "Voucher expired",
+        "issue": "Voucher issued",
+        "restore": "Voucher given back",
+        "use": "Voucher used"
+      },
+      "walk_in": {
+        "assign": "Walk-in put in a Bay",
+        "register": "Walk-in registered"
       }
     },
     "showDetails": "Show details",
@@ -2321,8 +2573,8 @@
   },
   "adjustments": {
     "title": "Adjustment Requests",
-    "lead": "Points changes a Branch Manager asked for that are over their limit. Approving or rejecting one needs your password.",
-    "waiting": "Waiting for a decision",
+    "lead": "Points changes that are over a Branch Manager's limit. The Owner approves or rejects each one.",
+    "waiting": "Waiting for the Owner",
     "unnamed": "Unnamed Customer",
     "points": "{points} Points",
     "askedBy": "Asked by {name}, {branch} · {time}",
@@ -2359,7 +2611,9 @@
     "emptyBody": "When a Branch Manager asks for more Points than they may give, the request waits here.",
     "older": "Load older requests",
     "approvedTitle": "Approved",
-    "rejectedTitle": "Rejected"
+    "rejectedTitle": "Rejected",
+    "waitingForYou": "Waiting for you",
+    "leadOwner": "Points changes your Branch Managers asked for that are over their limit. Approve or reject each one with your password."
   },
   "refunds": {
     "title": "Refund Requests",
@@ -2405,7 +2659,9 @@
     },
     "emptyTitle": "No Refund Requests yet",
     "emptyBody": "When a Branch Manager asks to refund a collected Job, or Sales a car sale, the request waits here.",
-    "older": "Load older requests"
+    "older": "Load older requests",
+    "waitingForYou": "Waiting for you",
+    "leadOwner": "Refunds asked for on collected Jobs and completed car sales. Approve or reject each one with your password."
   },
   "refundRaise": {
     "title": "Refund",
@@ -2485,14 +2741,14 @@
   },
   "howBuilt": {
     "title": "How it's built and run",
-    "lead": "One repo, two apps and three sites, with the security rules every screen follows and the exact versions it runs on.",
+    "lead": "What the system promises your business, then how it's built for whoever looks after your IT.",
     "architecture": "Architecture",
     "architectureLead": "Every change goes from the browser through the web app to the backend, which alone holds the rules and the data.",
     "flow": "Browser → web app (/api/*) → backend → PostgreSQL and the photo bucket",
     "parts": {
       "sites": {
         "title": "Three sites",
-        "body": "The root site for the public pages and these demo screens, WG Club for Members, and WG Admin for staff. Each has its own cookies and its own sign-in."
+        "body": "The root site for the public pages and these demo screens, WG Club for Customers, and WG Admin for staff. Each has its own cookies and its own sign-in."
       },
       "apps": {
         "title": "Two apps",
@@ -2544,7 +2800,27 @@
       "frontend": "Web app",
       "tests": "Tests"
     },
-    "either": "{a} or {b}"
+    "either": "{a} or {b}",
+    "promisesTitle": "What it means for you",
+    "promises": {
+      "prices": {
+        "title": "Nobody can change a price from their phone",
+        "body": "The system works out every price, discount and Points amount itself."
+      },
+      "people": {
+        "title": "Staff only do what their role allows",
+        "body": "A Detailer can't give a refund, and a Branch only works on its own Jobs."
+      },
+      "record": {
+        "title": "Actions leave a record",
+        "body": "The audit log shows who did what and when, and nobody can edit it."
+      },
+      "safe": {
+        "title": "Your data is copied every day",
+        "body": "Copies are kept somewhere else for 7 days, and photos stay private."
+      }
+    },
+    "technicalNote": "The rest of this page is the technical detail."
   },
   "car": {
     "make": "Make",
@@ -2663,8 +2939,7 @@
     "hero": {
       "places": "Kota Damansara, Cheras and Old Klang Road.",
       "pickSize": "Your car's size, to see its prices",
-      "washFrom": "Premium Car Wash from {price}. Same price at every Branch.",
-      "placeNames": "Kota Damansara, Cheras and Old Klang Road",
+      "washFrom": "{service} from {price}. Same price at every Branch.",
       "openNow": "{places} · open now",
       "opensToday": "{places} · opens today at {time}",
       "opensTomorrow": "{places} · opens tomorrow at {time}",
@@ -2673,24 +2948,20 @@
     },
     "prices": {
       "title": "What does your car need?",
-      "lead": "Pick a size. Same price at every branch.",
+      "lead": "Pick a size. Same price at every Branch.",
       "size": "Car size",
       "sizes": {
         "S": {
-          "name": "Small",
-          "examples": "Myvi, Axia"
+          "name": "Small"
         },
         "M": {
-          "name": "Medium",
-          "examples": "Civic, Vios"
+          "name": "Medium"
         },
         "L": {
-          "name": "Large",
-          "examples": "CX-5, X50"
+          "name": "Large"
         },
         "XL": {
-          "name": "XL",
-          "examples": "Alphard, Vellfire"
+          "name": "XL"
         }
       },
       "outside": "Outside",
@@ -2724,7 +2995,7 @@
       "swirls": "Swirls for {step}",
       "light": "Light swirls",
       "deep": "Deep swirls",
-      "notSure": "Not sure? We check at Inspect.",
+      "notSure": "Not sure? We'll check when you bring the car in.",
       "withSwirls": "{step} · {swirls}",
       "inside": "Inside",
       "fix": "Fix a problem",
@@ -2745,9 +3016,14 @@
       "service": "Service",
       "yourSize": "your size",
       "pricesFor": "Prices for a {size} car.",
-      "showingUntilPicked": "Showing {size} prices. Pick your car's size above.",
+      "showingUntilPicked": "Lowest prices shown. Pick your car's size above to see yours.",
       "emptyTitle": "Prices are being updated",
-      "emptyBody": "Ask any branch on WhatsApp in the meantime."
+      "emptyBody": "Ask any Branch on WhatsApp in the meantime.",
+      "findCar": "Not sure? Find your car",
+      "findCarNote": "Not on the list? Pick the closest in size. The Branch confirms the size when you bring the car in.",
+      "fromBig": "<small>from</small> {price}",
+      "shineLabel": "Shine",
+      "bothSeats": "Both kinds of seat? Most cars have one."
     },
     "tray": {
       "label": "Estimate",
@@ -2755,14 +3031,14 @@
       "confirmed": "Final price agreed when we inspect your car, before we start",
       "book": "Book in WG Club",
       "size": "Size: <plate>{size}</plate>",
-      "sizeNotPicked": "Size: not picked yet · prices shown for {size}",
+      "sizeNotPicked": "Size: not picked yet · lowest prices shown",
       "change": "change",
       "changeSize": "Change size",
       "remove": "Remove {name}"
     },
     "handoff": {
       "title": "Continue in WG Club",
-      "body": "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
+      "body": "WG Club is WG Detailing's free member app, where you pick a Branch and a time and every visit earns Points.",
       "next": "Next, sign in with your mobile number. One code also signs you up, and your picks come with you.",
       "nextEmpty": "Next, sign in with your mobile number. One code also signs you up.",
       "carried": "Carried over · {size}",
@@ -2773,7 +3049,8 @@
       "continue": "Continue to WG Club",
       "notNow": "Not now",
       "deposit": "Bookings of {min} or more take a {amount} Deposit.",
-      "depositAll": "Bookings take a {amount} Deposit."
+      "depositAll": "Bookings take a {amount} Deposit.",
+      "terms": "Booking Terms"
     },
     "branches": {
       "title": "Branches",
@@ -2783,11 +3060,11 @@
       "opensOn": "Opens {day} {time}",
       "closed": "Closed",
       "daily": "Daily",
-      "appointment": "Appointment recommended",
+      "appointment": "Booking recommended",
       "walkIns": "Walk-ins welcome",
       "noFilm": "No film work",
       "whatsapp": "WhatsApp",
-      "emptyTitle": "No branches to show",
+      "emptyTitle": "No Branches to show",
       "emptyBody": "Branch details are on their way.",
       "directions": "Directions",
       "call": "Call",
@@ -2795,7 +3072,7 @@
       "callTo": "Call {branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
-      "heading": "Questions? <mark>Talk to a branch.</mark>",
+      "heading": "Questions? Talk to a Branch.",
       "photo": "a detailer at work on a bonnet"
     },
     "showroom": {
@@ -2821,7 +3098,7 @@
       "colour": "Colour",
       "gearbox": "Gearbox",
       "buyers": "Buyers join WG Club with Points and a Ceramic Coating Voucher.",
-      "ask": "Ask about this car",
+      "ask": "Ask us to WhatsApp you",
       "name": "Name",
       "phone": "Mobile number",
       "phonePlaceholder": "e.g. 011-0000 1001",
@@ -2839,7 +3116,7 @@
       "allCars": "All cars for sale",
       "goneTitle": "This car is no longer listed",
       "goneBody": "It may have been sold or taken off the site. See the cars for sale now.",
-      "heading": "At Wheelersgate Automotives, <mark>cars for sale</mark>",
+      "heading": "At Wheelersgate Automotives, cars for sale",
       "photoToCome": "this car, photo to come",
       "allLead": "{count, plural, =0 {No cars} one {# car} other {# cars}} at Wheelersgate Automotives, Kota Damansara",
       "makeFilter": "Make",
@@ -2917,7 +3194,8 @@
       "lowest": "Lowest",
       "notGiven": "Not given",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "onlyDifferent": "Only show differences"
     },
     "footer": {
       "contact": "Contact",
@@ -2927,7 +3205,7 @@
       "title": "Booking Terms",
       "version": "Version {version} · in force since {date}",
       "emptyTitle": "No Booking Terms published yet",
-      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking.",
+      "emptyBody": "Ask any Branch on WhatsApp about Deposits and changing a Booking.",
       "seePrices": "See prices",
       "book": "Book in WG Club",
       "inFull": "The Booking Terms in full"
@@ -2941,7 +3219,7 @@
     "photo": "WG photo: {what}",
     "tiles": {
       "label": "Services",
-      "title": "From a hand wash <mark>to ceramic and film,</mark> priced by car size",
+      "title": "From a hand wash to ceramic and film, priced by car size",
       "inside": "Seats, carpet and sanitising",
       "photos": {
         "wash": "a hand wash",
@@ -2953,28 +3231,21 @@
       }
     },
     "goAhead": {
-      "title": "How would you like to go ahead?",
-      "lead": "Pick one. Each takes you straight to the right place.",
-      "clubTitle": "Book a time",
-      "quotationGo": "Choose the film work",
+      "title": "Book a time",
+      "body": "The free member app: pick a Branch and a time, and follow the work.",
       "club": "Book in WG Club",
-      "quotation": "Request a quotation",
-      "whatsapp": "WhatsApp us",
-      "clubBody": "The free member app: pick a branch and a time, and follow the work.",
-      "quotationBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
-      "whatsappBody": "Message a branch directly.",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "Want PPF or window film? Ask for a quotation"
     },
     "howItWorks": {
       "name": "How it works",
-      "title": "How it works: <mark>three steps</mark> to a clean car",
+      "title": "How it works: three steps to a clean car",
       "price": {
         "title": "Price it here",
-        "body": "Pick your car's size and what it needs. The price is the same at every branch."
+        "body": "Pick your car's size and what it needs. The price is the same at every Branch."
       },
       "book": {
         "title": "Book in WG Club",
-        "body": "Choose a branch and a time in WG Club, our free member app. Every visit earns Points."
+        "body": "Choose a Branch and a time in WG Club, our free member app. Every visit earns Points."
       },
       "inspect": {
         "title": "Inspect, then detail",
@@ -2983,7 +3254,7 @@
     },
     "sharedPoints": {
       "name": "Points at both companies",
-      "heading": "Earn at one, <mark>spend at the other</mark>",
+      "heading": "Earn at one, spend at the other",
       "lead": "WG Detailing and Wheelersgate Automotives share one club. Looking after your car takes money off your next one, and buying a car takes money off its care.",
       "care": "{size} car, {price}",
       "bought": "Bought for {price}",
@@ -2993,26 +3264,87 @@
       "at": "At {company}",
       "rules": "Detailing earns {perRm, plural, one {# Point} other {# Points}} for every RM 1 you pay, and a car 1 Point for every RM {rmPerPoint}. {step} Points are worth {stepWorth}. Points can take up to {cap} off a car.",
       "club": "See WG Club"
+    },
+    "referral": {
+      "title": "A friend invited you.",
+      "body": "Join WG Club with their code {code}, and you both earn Points after your first visit.",
+      "join": "Join WG Club"
     }
   },
   "roadmap": {
     "title": "Roadmap",
     "lead": "This demo covers detailing, WG Club and the Showroom. These come next.",
     "phase2": "Phase 2",
-    "items": [
-      "Events",
-      "Partner perks",
-      "Wash subscriptions",
-      "An IT asset and vendor tracker",
-      "A real payment gateway",
-      "Real WhatsApp, SMS and email sending",
-      "A public API for third parties",
-      "Redis caching, only if the Postgres rollups prove too slow",
-      "Exports of Customer lists",
-      "Two-factor sign-in for the Owner",
-      "An Admin IP allowlist",
-      "A permissions screen the Owner can edit"
-    ]
+    "groups": {
+      "return": {
+        "title": "Bring Customers back",
+        "items": [
+          {
+            "name": "Events",
+            "gain": "Invite WG Club Customers to a day at a Branch."
+          },
+          {
+            "name": "Partner perks",
+            "gain": "Give Customers offers from other businesses, with their card."
+          },
+          {
+            "name": "Wash subscriptions",
+            "gain": "Income every month, not only when a car is dirty."
+          }
+        ]
+      },
+      "real": {
+        "title": "Take real payments and send real messages",
+        "items": [
+          {
+            "name": "A real payment gateway",
+            "gain": "Deposits and bills paid for real, not in demo mode."
+          },
+          {
+            "name": "Real WhatsApp, SMS and email sending",
+            "gain": "Codes, confirmations and reminders reach the Customer."
+          }
+        ]
+      },
+      "control": {
+        "title": "More control for the Owner",
+        "items": [
+          {
+            "name": "A permissions screen the Owner can edit",
+            "gain": "Change what each role can do without asking a developer."
+          },
+          {
+            "name": "Two-factor sign-in for the Owner",
+            "gain": "A stolen password is not enough to get in."
+          },
+          {
+            "name": "Exports of Customer lists",
+            "gain": "Take your own list out whenever you need it."
+          },
+          {
+            "name": "An IT asset and vendor tracker",
+            "gain": "One list of your equipment and who looks after it."
+          }
+        ]
+      },
+      "technical": {
+        "title": "Behind the scenes",
+        "items": [
+          {
+            "name": "A public API for third parties",
+            "gain": "Other systems can connect to WG Platform."
+          },
+          {
+            "name": "An Admin IP allowlist",
+            "gain": "WG Admin opens only from networks you trust."
+          },
+          {
+            "name": "Redis caching",
+            "gain": "Only if reports get slow as records grow."
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "Customers",
@@ -3157,7 +3489,8 @@
     "blockers": {
       "points_on_hold": "{name} has Points on hold for a payment in progress.",
       "refund_open": "{name} has an open Refund Request.",
-      "already_merged": "{name} was already merged into another record."
+      "already_merged": "{name} was already merged into another record.",
+      "staff_login": "{name} is also Staff, and this would lock them out of WG Admin. Open {name}'s record and merge the other one into it."
     },
     "warningTitle": "This can't be undone",
     "warning": "{other} is merged into {survivor} for good. Its Points, Vehicles and history move across, and {other} points to {survivor} from then on.",
@@ -3174,7 +3507,14 @@
     },
     "todayAt": "In today at {branch}",
     "waiting": "Waiting",
-    "nothingYet": "Nothing yet in: {sections}."
+    "nothingYet": "Nothing yet in: {sections}.",
+    "paid12m": "Paid in the last 12 months",
+    "paidCars12m": "On cars, last 12 months",
+    "lastVisit": "Last visit",
+    "noVisits": "No visits yet",
+    "hereNow": "here now",
+    "jobPaid": "{amount} paid",
+    "pendingAfter": "Pending: {points}"
   },
   "managerApproval": {
     "approver": "Manager",
@@ -3356,7 +3696,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "Not priced",
       "empty": "No Service is priced by Size Class yet.",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "byQuotation": "PPF and Window Film aren't here: they're priced for each car in <link>Quotations</link>."
     },
     "prices": {
       "table": "Prices",
@@ -3512,14 +3853,15 @@
       "leaveBody": "Your changes on this page aren’t saved yet. If you leave now, they’re lost.",
       "stay": "Keep editing",
       "leave": "Leave and lose them",
-      "branchMark": "(has changes not saved)"
+      "branchMark": "(has changes not saved)",
+      "bad": "{count, plural, one {Fix the number marked in red to save.} other {Fix the # numbers marked in red to save.}}"
     },
     "needsPassword": "Asks for your password"
   },
   "reports": {
     "title": "Reports",
-    "leadOwner": "Every Branch and both Companies. Past days come from the nightly rollups; a range that reaches today is live.",
-    "leadManager": "Your Branch's payments and no-shows. Past days come from the nightly rollups; a range that reaches today is live.",
+    "leadOwner": "Money and Points for every Branch and both Companies.",
+    "leadManager": "Your Branch's payments and no-shows.",
     "loading": "Loading the Reports",
     "loadingReport": "Loading {report}",
     "noBranch": "You aren't linked to a Branch yet.",
@@ -3552,7 +3894,7 @@
       "validation": "Check the range: the start can't be after the end, and it can cover a year at most."
     },
     "payments": {
-      "title": "Payments reconciled",
+      "title": "Payments taken",
       "empty": "No payments in these days.",
       "noBranch": "No Branch (car sales)",
       "voidsAt": "Voided payments at {branch}",
@@ -3562,8 +3904,7 @@
       "someone": "someone",
       "replacement": "Taken again: {method}, {amount}, {time}",
       "replacementVoided": "Taken again and voided too: {method}, {amount}, {time}",
-      "notReplaced": "Not taken again yet",
-      "nothingAtBranch": "Nothing taken in these days."
+      "notReplaced": "Not taken again yet"
     },
     "noShows": {
       "title": "No-shows and Deposits kept",
@@ -3573,11 +3914,11 @@
       "refunded": "Deposits refunded"
     },
     "liability": {
-      "title": "Points liability per Company",
+      "title": "Points owed",
       "empty": "No Points are owed."
     },
     "flows": {
-      "title": "Cross-company flows",
+      "title": "Points across both Companies",
       "empty": "No Points were spent across Companies in these days.",
       "from": "Earned at",
       "to": "Spent at"
@@ -3597,18 +3938,18 @@
       "clawedBack": "Taken back"
     },
     "presets": {
-      "label": "Quick ranges",
+      "label": "Dates",
       "today": "Today",
       "yesterday": "Yesterday",
       "thisWeek": "This week",
       "thisMonth": "This month",
       "lastMonth": "Last month",
       "last30": "Last 30 days",
-      "last12Months": "Last 12 months"
+      "last12Months": "Last 12 months",
+      "custom": "Your own dates"
     },
     "jumpTo": "Go to a Report",
-    "rangeAppliesOwner": "These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows. Points liability and Points Debt are as of now, and Monthly Points has months of its own.",
-    "rangeAppliesManager": "These dates set Payments reconciled, and No-shows and Deposits kept."
+    "rightNow": "Right now, whatever the dates above"
   },
   "takings": {
     "title": "Today's takings",
@@ -3676,5 +4017,10 @@
     "read": "Read the Booking Terms",
     "sheetTitle": "Booking Terms",
     "close": "Close"
+  },
+  "customerFacts": {
+    "visits": "{count, plural, one {# visit} other {# visits}}",
+    "refunds": "{count, plural, one {# earlier refund} other {# earlier refunds}}, {amount}",
+    "noRefunds": "no earlier refunds"
   }
 }

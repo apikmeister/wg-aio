@@ -46,8 +46,8 @@ export function ProblemState({
       <Button variant="secondary" size="sm" onPress={onRetry}>
         {tStates("retry")}
       </Button>
-      {problem.traceId && (
-        <p className="font-mono text-xs break-all text-muted">{t("traceId", { id: problem.traceId })}</p>
+      {showsTrace(problem) && (
+        <p className="font-mono text-xs break-all text-muted">{t("traceId", { id: problem.traceId! })}</p>
       )}
     </div>
   );
@@ -100,6 +100,9 @@ export function QueryState({
 // failures worth trying again as they are; refusals and bad input aren't
 export const isRetryable = ({ slug }: ProblemInfo) => ["internal", "bad-gateway", "network", "unknown"].includes(slug);
 
+// only our own failures: a typo in a form isn't something to look up in the logs
+const showsTrace = (problem: ProblemInfo) => !!problem.traceId && isRetryable(problem);
+
 export function ProblemAlert({
   problem,
   text,
@@ -123,9 +126,9 @@ export function ProblemAlert({
         {details.map((d) => (
           <Alert.Description key={d}>{d}</Alert.Description>
         ))}
-        {problem.traceId && (
+        {showsTrace(problem) && (
           <Alert.Description className="font-mono text-xs break-all">
-            {t("traceId", { id: problem.traceId })}
+            {t("traceId", { id: problem.traceId! })}
           </Alert.Description>
         )}
         {onRetry && (

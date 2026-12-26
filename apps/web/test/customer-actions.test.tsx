@@ -179,7 +179,7 @@ describe("Customer profile actions", { timeout: 20_000 }, () => {
       fireEvent.change(await within(merge).findByLabelText("Your password"), { target: { value: "wrong-wrong" } });
       fireEvent.click(within(merge).getByRole("button", { name: "Merge the records" }));
       expect(await within(merge).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
-      expect(within(merge).getByText("Trace ID: trace-0000")).toBeTruthy();
+      expect(within(merge).queryByText("Trace ID: trace-0000")).toBeNull();
       expect(screen.queryByRole("status", { name: "Records merged" })).toBeNull();
     });
 

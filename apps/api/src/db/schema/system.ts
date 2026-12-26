@@ -1,3 +1,4 @@
+import type { AuditAction } from "@wg/contract";
 import { sql } from "drizzle-orm";
 import { bigint, check, date, index, integer, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import { created, id, timestamps, tstz } from "./columns.js";
@@ -19,7 +20,7 @@ export const auditLog = pgTable(
   "audit_log",
   {
     id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    action: text().notNull(),
+    action: text().$type<AuditAction>().notNull(),
     actorLoginId: uuid(),
     approverLoginId: uuid(),
     branchId: uuid(),

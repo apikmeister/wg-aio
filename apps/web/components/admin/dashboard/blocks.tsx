@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card, Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { FiguresTable } from "@/components/admin/reports/parts";
 import { PointsLane } from "@/components/points-lane";
 import type { Mark } from "@/components/wordmark";
 import { formatCount, formatDay, formatMonth, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
@@ -13,6 +14,7 @@ const TIERS = ["silver", "gold", "platinum", "black"] as const;
 
 export function NoShows({ view }: ViewProps) {
   const t = useTranslations("dashboard.noShows");
+  const tWhole = useTranslations("dashboard");
   const locale = useLocale();
   const { from, to, branches } = view.data.noShows;
   const rows = view.pickBranches(branches);
@@ -22,23 +24,23 @@ export function NoShows({ view }: ViewProps) {
       href="/reports#report-noShows"
       note={`${formatDay(from, locale)} – ${formatDay(to, locale)}`}
     >
-      {rows.length === 0 ? (
+      {rows.every((b) => b.noShows === 0 && b.depositsKeptSen === 0 && b.depositsRefundedSen === 0) ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {rows.map((b) => (
-            <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              {b.noShows === 0 && b.depositsKeptSen === 0 && b.depositsRefundedSen === 0 ? (
-                <MutedText>{t("none")}</MutedText>
-              ) : (
-                <StatList>
-                  <Stat label={t("count")} value={formatCount(b.noShows, locale)} />
-                  <Stat label={t("kept")} value={formatRmOrDash(b.depositsKeptSen, locale)} />
-                  <Stat label={t("refunded")} value={formatRmOrDash(b.depositsRefundedSen, locale)} />
-                </StatList>
-              )}
-            </Panel>
-          ))}
+        <div className="rounded-[var(--radius)] bg-surface p-4">
+          <FiguresTable
+            label={t("title")}
+            head={[tWhole("branch"), t("count"), t("kept"), t("refunded")]}
+            rows={rows.map((b) => ({
+              key: b.branchId,
+              cells: [
+                view.branchName(b.branchId),
+                formatCount(b.noShows, locale),
+                formatRmOrDash(b.depositsKeptSen, locale),
+                formatRmOrDash(b.depositsRefundedSen, locale),
+              ],
+            }))}
+          />
         </div>
       )}
     </Block>
@@ -47,6 +49,7 @@ export function NoShows({ view }: ViewProps) {
 
 export function BaysAndJobs({ view }: ViewProps) {
   const t = useTranslations("dashboard.bays");
+  const tWhole = useTranslations("dashboard");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
   const { month, lastMonth, branches } = view.data.baysAndJobs;
@@ -56,42 +59,49 @@ export function BaysAndJobs({ view }: ViewProps) {
       {rows.length === 0 ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {rows.map((b) => (
-            <Panel key={b.branchId} name={view.branchName(b.branchId)}>
-              <StatList>
-                <Stat
-                  label={t("bayUse")}
-                  value={formatPercent(b.bayUsePercent, locale)}
-                  {...(b.lastMonthBayUsePercent !== null && {
-                    note: t("lastMonth", {
+        <div className="rounded-[var(--radius)] bg-surface p-4">
+          <FiguresTable
+            label={t("title")}
+            head={[tWhole("branch"), t("bayUse"), t("collected"), t("open")]}
+            rows={rows.map((b) => ({
+              key: b.branchId,
+              cells: [
+                view.branchName(b.branchId),
+                <Under
+                  key="use"
+                  note={
+                    b.lastMonthBayUsePercent !== null &&
+                    t("lastMonth", {
                       percent: formatPercent(b.lastMonthBayUsePercent, locale),
                       month: formatMonth(lastMonth, locale),
-                    }),
-                  })}
-                />
-                <Stat label={t("collected")} value={formatCount(b.jobsCollected, locale)} />
-              </StatList>
-              {b.open.length === 0 ? (
-                <MutedText>{t("noneOpen")}</MutedText>
-              ) : (
-                <ul aria-label={t("open")} className="flex flex-wrap gap-1.5">
-                  {b.open.map((o) => (
-                    <li key={o.step}>
-                      <Chip size="sm" variant="soft">
-                        {tStep(o.step)} · {formatCount(o.jobs, locale)}
-                      </Chip>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          ))}
+                    })
+                  }
+                >
+                  {formatPercent(b.bayUsePercent, locale)}
+                </Under>,
+                formatCount(b.jobsCollected, locale),
+                b.open.length === 0
+                  ? "—"
+                  : b.open.map((o) => (
+                      <span key={o.step} className="block">
+                        {t("openAt", { step: tStep(o.step), count: o.jobs })}
+                      </span>
+                    )),
+              ],
+            }))}
+          />
         </div>
       )}
     </Block>
   );
 }
+
+const Under = ({ note, children }: { note: string | false; children: string }) => (
+  <>
+    {children}
+    {note && <span className="block text-xs font-normal text-muted">{note}</span>}
+  </>
+);
 
 const markOf = (code: string): Mark => (code === "wg_automotives" ? "wheelersgate" : "detailing");
 

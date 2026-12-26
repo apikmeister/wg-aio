@@ -17,7 +17,7 @@ export function ProfileScreen() {
   });
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
       {profile.data ? <Loaded profile={profile.data} /> : <QueryState query={profile} />}
     </div>

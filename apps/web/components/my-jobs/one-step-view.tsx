@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Alert, Button, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
@@ -9,11 +9,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { Fact, Facts } from "@/components/facts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
+import { Plate } from "@/components/plate";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
 import { formatMyt, formatMytRange } from "@/lib/demo-time";
+import { useFocusWhen } from "@/lib/focus";
 import { useDuration } from "@/lib/labels";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob, DetailerStage } from "@/lib/jobs";
@@ -65,22 +67,32 @@ function JobView({ job }: { job: DetailerJob }) {
   const locale = useLocale();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
+  const [sent, setSent] = useState(false);
   const photo = useJobUpload(job.id, "job_progress");
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-5">
       <div className="flex flex-col gap-3">
         <BackLink />
-        <p className="text-sm text-muted tabular-nums">
-          {t("job", { code: job.code })} · {t("bay", { code: job.bay.code })} · {formatMyt(job.start, locale, "date")} ·{" "}
-          {formatMytRange(job.start, job.end, locale)}
-        </p>
-        <h1 className="wg-display text-4xl font-bold break-words">{t(`step.${job.stage}`)}</h1>
+        {/* which car, and where it stands */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="wg-display text-3xl font-bold break-words">
+            {job.vehicle.plate ? <Plate size="hero">{job.vehicle.plate}</Plate> : vehicleLine(job.vehicle)}
+          </h1>
+          <p className="wg-display text-3xl font-bold tabular-nums">{t("bay", { code: job.bay.code })}</p>
+        </div>
+        <div className="flex flex-col">
+          {job.vehicle.plate && <p className="font-medium break-words">{vehicleLine(job.vehicle)}</p>}
+          <p className="text-sm text-muted tabular-nums">
+            {t("job", { code: job.code })} · {formatMyt(job.start, locale, "date")} ·{" "}
+            {formatMytRange(job.start, job.end, locale)}
+          </p>
+        </div>
         <StepDots stage={job.stage} />
       </div>
 
-      {job.step === "in_progress" && <NextStep jobId={job.id} />}
-      <StageState stage={job.stage} />
+      {job.step === "in_progress" && <NextStep jobId={job.id} onSent={() => setSent(true)} />}
+      <StageState stage={job.stage} arrived={sent} />
 
       {!CLOSED.includes(job.step) && (
         <div className="flex flex-col gap-3">
@@ -100,6 +112,7 @@ function JobView({ job }: { job: DetailerJob }) {
             </Button>
           </div>
           <UploadNotes upload={photo.upload} wrongType={photo.wrongType} />
+          <AddedPhotos ids={photo.added} />
           {reporting && (
             <ProblemForm
               jobId={job.id}
@@ -127,22 +140,42 @@ function JobView({ job }: { job: DetailerJob }) {
   );
 }
 
-function NextStep({ jobId }: { jobId: string }) {
+const UNDO_MS = 5000;
+
+// a wet or gloved tap can be taken back for a few seconds; nothing is sent until then
+function NextStep({ jobId, onSent }: { jobId: string; onSent: () => void }) {
   const t = useTranslations("myJobs");
   const queryClient = useQueryClient();
-  // a second tap before the first one lands sends nothing
-  const sending = useRef(false);
-  const advance = useMutation({
-    mutationFn: () => dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: jobId } } })),
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: myJobsKey });
-      sending.current = false;
-    },
+  const [waiting, setWaiting] = useState(false);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: jobId } }, keepalive: true })),
+    onSuccess: onSent,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: myJobsKey }),
   });
-  const press = () => {
-    if (sending.current) return;
-    sending.current = true;
-    advance.mutate();
+  const unsent = useRef(false);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const send = () => {
+      if (!unsent.current) return;
+      unsent.current = false;
+      mutate();
+      setWaiting(false);
+    };
+    const timer = setTimeout(send, UNDO_MS);
+    // leaving the page isn't an undo
+    window.addEventListener("pagehide", send);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", send);
+      send();
+    };
+  }, [waiting, mutate]);
+
+  const undo = () => {
+    unsent.current = false;
+    setWaiting(false);
   };
   return (
     <>
@@ -150,20 +183,34 @@ function NextStep({ jobId }: { jobId: string }) {
         variant="primary"
         size="lg"
         fullWidth
-        isPending={advance.isPending}
-        onPress={press}
+        isPending={waiting || isPending}
+        onPress={() => {
+          unsent.current = true;
+          setWaiting(true);
+        }}
         className="h-14 text-lg"
       >
-        {t("next")}
+        {t(waiting || isPending ? "sendingToQc" : "next")}
       </Button>
-      <ScreenProblem messages="myJobs" error={advance.error} />
+      {waiting && (
+        <div role="status" className="flex items-center justify-between gap-3">
+          <p className="text-sm">{t("undoHint")}</p>
+          <Button variant="secondary" size="lg" className="shrink-0" onPress={undo}>
+            {t("undo")}
+          </Button>
+        </div>
+      )}
+      <ScreenProblem messages="myJobs" error={error} />
     </>
   );
 }
 
-function StageState({ stage }: { stage: DetailerStage }) {
+function StageState({ stage, arrived }: { stage: DetailerStage; arrived: boolean }) {
   const t = useTranslations("myJobs");
-  if (stage === "qc") return <Panel title={t("waitingTitle")} body={t("waitingBody")} tone="good" />;
+  const heading = useFocusWhen(arrived && stage === "qc", false);
+  if (stage === "qc") {
+    return <Panel title={t("waitingTitle")} body={t("waitingBody")} tone="good" headingRef={heading} />;
+  }
   if (stage === "check_in" || stage === "agreed_work") {
     return <Panel title={t("notStartedTitle")} body={t("notStartedBody")} />;
   }
@@ -173,25 +220,27 @@ function StageState({ stage }: { stage: DetailerStage }) {
   return null;
 }
 
-// a job_progress or job_problem upload, one file after another; gives back the recorded photo ids
+// a job_progress or job_problem upload, one file after another; keeps the ids of the photos recorded
 function useJobUpload(jobId: string, purpose: "job_progress" | "job_problem") {
   const queryClient = useQueryClient();
   const [wrongType, setWrongType] = useState(false);
+  const [added, setAdded] = useState<string[]>([]);
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
-      const ids: string[] = [];
-      for (const file of files) ids.push((await uploadPhoto(jobId, file, purpose)).id);
-      return ids;
+      for (const file of files) {
+        const { id } = await uploadPhoto(jobId, file, purpose);
+        setAdded((had) => [...had, id]);
+      }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: jobKey(jobId) }),
   });
-  const picked = (e: ChangeEvent<HTMLInputElement>, then?: (ids: string[]) => void) => {
+  const picked = (e: ChangeEvent<HTMLInputElement>) => {
     const { files, allPhotos } = takePicked(e);
     if (files.length === 0) return;
     setWrongType(!allPhotos);
-    if (allPhotos) upload.mutate(files, then ? { onSuccess: then } : {});
+    if (allPhotos) upload.mutate(files);
   };
-  return { upload, wrongType, picked };
+  return { upload, wrongType, added, picked };
 }
 
 function UploadNotes({ upload, wrongType }: Pick<ReturnType<typeof useJobUpload>, "upload" | "wrongType">) {
@@ -213,6 +262,22 @@ function UploadNotes({ upload, wrongType }: Pick<ReturnType<typeof useJobUpload>
       )}
       <ScreenProblem messages="myJobs" error={upload.error} />
     </>
+  );
+}
+
+// proof the photo went through, next to the button that took it
+function AddedPhotos({ ids }: { ids: string[] }) {
+  const t = useTranslations("myJobs");
+  const shown = usePhotoLinks(ids.map((id) => ({ id })));
+  if (ids.length === 0) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2">
+      {shown.slice(-4).map((p) => (
+        // eslint-disable-next-line @next/next/no-img-element -- a presigned link straight from the bucket
+        <img key={p.id} src={p.url} alt="" className="size-12 rounded-[6px] border border-border object-cover" />
+      ))}
+      <span className="text-sm font-medium">{t("photosAdded", { count: ids.length })}</span>
+    </div>
   );
 }
 
@@ -241,25 +306,30 @@ function PhotoButton({ photo }: { photo: ReturnType<typeof useJobUpload> }) {
   );
 }
 
+const REASONS = ["damage", "time", "supplies", "equipment"] as const;
+
 function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () => void; onSent: () => void }) {
   const t = useTranslations("myJobs");
   const inputId = useId();
-  const [note, setNote] = useState("");
-  const [photoIds, setPhotoIds] = useState<string[]>([]);
-  const { upload, wrongType, picked } = useJobUpload(jobId, "job_problem");
+  const [reason, setReason] = useState<string | null>(null);
+  const [details, setDetails] = useState("");
+  const { upload, wrongType, added: photoIds, picked } = useJobUpload(jobId, "job_problem");
+  // a wet hand can tap a reason or send a photo; typing is extra
+  const note = [reason, details.trim()].filter(Boolean).join(": ");
+  const ready = note !== "" || photoIds.length > 0;
   const send = useMutation({
     mutationFn: () =>
       dataOrThrow(
         api.POST("/api/admin/jobs/{id}/problems", {
           params: { path: { id: jobId } },
-          body: { note: note.trim(), ...(photoIds.length ? { photoIds } : {}) },
+          body: { ...(note ? { note } : {}), ...(photoIds.length ? { photoIds } : {}) },
         }),
       ),
     onSuccess: onSent,
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (note.trim()) send.mutate();
+    if (ready) send.mutate();
   };
 
   return (
@@ -269,9 +339,28 @@ function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () 
       className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
     >
       <h2 className="wg-display text-base font-bold">{t("problemTitle")}</h2>
-      <TextField value={note} onChange={setNote} isRequired>
-        <Label>{t("problemNote")}</Label>
-        <TextArea rows={3} />
+      <div role="group" aria-label={t("problemNote")} className="flex flex-wrap gap-2">
+        {REASONS.map((r) => {
+          const text = t(`reasons.${r}`);
+          const on = reason === text;
+          return (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setReason(on ? null : text)}
+              className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm font-medium ${
+                on ? "border-foreground bg-foreground text-background" : "border-border hover:bg-default"
+              }`}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+      <TextField value={details} onChange={setDetails}>
+        <Label>{t("problemDetails")}</Label>
+        <TextArea rows={2} />
       </TextField>
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={inputId} className={`${buttonVariants({ variant: "tertiary", size: "sm" })} cursor-pointer`}>
@@ -285,21 +374,14 @@ function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () 
           multiple
           className="sr-only"
           disabled={upload.isPending}
-          onChange={(e) => picked(e, (ids) => setPhotoIds((had) => [...had, ...ids]))}
+          onChange={(e) => picked(e)}
         />
-        {photoIds.length > 0 && (
-          <span className="text-sm text-muted">{t("photosAdded", { count: photoIds.length })}</span>
-        )}
+        <AddedPhotos ids={photoIds} />
       </div>
       <UploadNotes upload={upload} wrongType={wrongType} />
       <ScreenProblem messages="myJobs" error={send.error} />
       <div className="flex gap-3">
-        <Button
-          type="submit"
-          variant="primary"
-          isDisabled={!note.trim() || upload.isPending}
-          isPending={send.isPending}
-        >
+        <Button type="submit" variant="primary" isDisabled={!ready || upload.isPending} isPending={send.isPending}>
           {t("send")}
         </Button>
         <Button variant="ghost" onPress={onCancel}>
@@ -319,12 +401,6 @@ function JobDetails({ job }: { job: DetailerJob }) {
       <section className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4">
         <Facts>
           <Fact label={t("customer")}>{job.customer.firstName}</Fact>
-          <Fact label={t("plate")}>
-            <span className="wg-display tracking-wide">{job.vehicle.plate ?? "—"}</span>
-          </Fact>
-          <div className="col-span-2">
-            <Fact label={t("vehicle")}>{vehicleLine(job.vehicle)}</Fact>
-          </div>
         </Facts>
         {job.damageNotes && (
           <div className="flex flex-col">

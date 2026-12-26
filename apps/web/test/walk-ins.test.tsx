@@ -121,10 +121,15 @@ const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole("radi
 const registerButton = () => screen.getByRole("button", { name: "Register Walk-in" });
 const registered = () => backend.callsTo("POST /api/admin/walk-ins");
 
+async function pickSize(size = "Medium") {
+  fireEvent.click(await screen.findByRole("radio", { name: size }));
+  await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+}
+
 // a new Customer's Honda HR-V for headlights, as Front Desk would type it
 async function fillIn() {
   renderInApp(<WalkInScreen />);
-  await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+  await pickSize();
   type("Mobile number", "011-0000 3001");
   type(/^Name/, "Siti Walk-in");
   choose("Bahasa Melayu");
@@ -224,7 +229,7 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     backend.on("GET /api/admin/walk-ins/options", { status: 200, body: options("M", 3) });
     backend.on("POST /api/admin/walk-ins", { status: 201, body: walkIn() });
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    await pickSize();
     type("Mobile number", "011-0000 3001");
     type("Plate", "WKN 4410");
     type("Mileage (km)", "61000");
@@ -254,13 +259,15 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
   it("waits for everything it needs before it can be sent, and says what that still is", async () => {
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    await screen.findByText("Pick the Vehicle's Size Class to see the Services and prices.");
+    expect(screen.queryByRole("checkbox", { name: /Headlight Restoration/ })).toBeNull();
     expect(registerButton()).toHaveProperty("disabled", true);
     expect(
       screen.getByText(
-        "Still needed: the mobile number, the plate, the mileage, a Service, the Booking Terms tick and where the Vehicle goes.",
+        "Still needed: the mobile number, the plate, the Size Class, the mileage, a Service, the Booking Terms tick and where the Vehicle goes.",
       ),
     ).toBeTruthy();
+    await pickSize();
     type("Mobile number", "011-0000 3001");
     type("Plate", "WKN 4410");
     type("Mileage (km)", "61000");
@@ -273,6 +280,8 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     tick(/Booking Terms/);
     expect(registerButton()).toHaveProperty("disabled", false);
     expect(screen.queryByText(/^Still needed/)).toBeNull();
+    type("Mileage (km)", "61,000");
+    expect(registerButton()).toHaveProperty("disabled", false);
     type("Mileage (km)", "61,000 km");
     expect(registerButton()).toHaveProperty("disabled", true);
   });
@@ -292,8 +301,8 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     });
     backend.on("POST /api/admin/walk-ins", { status: 201, body: walkIn() });
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Premium Car Wash/ });
-    expect(screen.getByText("RM 30.00")).toBeTruthy();
+    await screen.findByRole("textbox", { name: "Mobile number" });
+    expect(screen.getByRole("radio", { name: "Medium" })).toHaveProperty("checked", false);
 
     const phone = screen.getByRole("textbox", { name: "Mobile number" });
     fireEvent.change(phone, { target: { value: "011-0000 1005" } });
@@ -304,6 +313,9 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
       phone: "+601100001005",
     });
     expect(screen.getByText("Existing Customer: Lim Wei")).toBeTruthy();
+    // their own details are kept, so there's nothing to fill in
+    expect(screen.queryByRole("textbox", { name: /^Name/ })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Message language" })).toBeNull();
     expect(
       within(cars)
         .getAllByRole("radio")
@@ -343,7 +355,7 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
       return { status: 200, body: size === "S" ? { ...body, services: [{ ...WASH, priceSen: 2300 }] } : body };
     });
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Premium Car Wash/ });
+    await screen.findByRole("textbox", { name: "Mobile number" });
     const phone = screen.getByRole("textbox", { name: "Mobile number" });
     const plate = () => (screen.getByRole("textbox", { name: "Plate" }) as HTMLInputElement).value;
 
@@ -355,16 +367,16 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     fireEvent.change(phone, { target: { value: "011-0000 1006" } });
     expect(plate()).toBe("");
     expect((screen.getByRole("combobox", { name: "Make" }) as HTMLInputElement).value).toBe("");
-    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
-    expect(await screen.findByText("RM 30.00")).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Small" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("Pick the Vehicle's Size Class to see the Services and prices.")).toBeTruthy();
 
     fireEvent.change(phone, { target: { value: "011-0000 1005" } });
     fireEvent.blur(phone);
     await waitFor(() => expect(plate()).toBe("VBN 2201"));
     fireEvent.click(screen.getByRole("radio", { name: "Another car" }));
     expect(plate()).toBe("");
-    expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
-    expect(await screen.findByText("RM 30.00")).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Small" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("Pick the Vehicle's Size Class to see the Services and prices.")).toBeTruthy();
   });
 
   it("can't be sent with the old Size Class's prices while the new ones load", async () => {
@@ -389,6 +401,7 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
   it("groups the Services the way the Club does, with add-ons under what they go with", async () => {
     renderInApp(<WalkInScreen />);
+    await pickSize();
     const wash = await screen.findByRole("group", { name: "Wash" });
     expect(within(wash).getByRole("checkbox", { name: /Premium Car Wash/ })).toBeTruthy();
     const addOns = within(wash).getByRole("group", { name: "Add-ons for Premium Car Wash" });
@@ -420,8 +433,12 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
   it("prices the Services for the Size Class picked, and lists only Bays in use", async () => {
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    await pickSize();
     expect(screen.getByText("RM 240.00")).toBeTruthy();
+    // what to quote the Customer, beside Register
+    tick(/Headlight Restoration/);
+    tick(/Premium Car Wash/);
+    expect(screen.getByText("Total at list price").parentElement?.textContent).toMatch(/RM\s270\.00 · 2 h/);
     choose("Large");
     await waitFor(() =>
       expect(backend.callsTo("GET /api/admin/walk-ins/options").map((c) => c.query.get("sizeClass"))).toContain("L"),
@@ -447,7 +464,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     expect(await screen.findByRole("status", { name: "Loading" })).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/admin/walk-ins/options")).toHaveLength(1));
     release();
-    expect(await screen.findByRole("checkbox", { name: /Headlight Restoration/ })).toBeTruthy();
+    expect(await screen.findByRole("form", { name: "Register a Walk-in" })).toBeTruthy();
   });
 
   it("shows the problem with its trace id and a retry", async () => {
@@ -457,7 +474,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     expect(screen.getByText(/trace-0000/)).toBeTruthy();
     backend.on("GET /api/admin/walk-ins/options", { status: 200, body: options() });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("checkbox", { name: /Headlight Restoration/ })).toBeTruthy();
+    expect(await screen.findByRole("form", { name: "Register a Walk-in" })).toBeTruthy();
   });
 
   it("says so when the screen is refused", async () => {
@@ -477,7 +494,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
   it("can't register anyone until Booking Terms are published", async () => {
     backend.on("GET /api/admin/walk-ins/options", { status: 200, body: options("M", null) });
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    await pickSize();
     expect(screen.queryByRole("checkbox", { name: /Booking Terms/ })).toBeNull();
     expect(screen.getByText("Walk-ins can be registered once Booking Terms are published.")).toBeTruthy();
     type("Mobile number", "011-0000 3001");
@@ -490,7 +507,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
 
   it("keeps the last update on screen when a refresh fails, and says so", async () => {
     renderInApp(<WalkInScreen />);
-    await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+    await screen.findByRole("form", { name: "Register a Walk-in" });
     backend.on("GET /api/admin/board", problemReply("internal", 500));
     expect(
       await screen.findByText("Couldn’t refresh. Showing the last update; trying again.", {}, { timeout: 8000 }),
@@ -508,7 +525,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
     fireEvent.click(within(queue).getByRole("button", { name: /Put Perodua Bezza/ }));
     const pick = await screen.findByRole("dialog", { name: /Put Perodua Bezza/ });
-    fireEvent.click(within(pick).getByRole("button", { name: "G1, General Bay" }));
+    fireEvent.click(within(pick).getByRole("button", { name: /^G1, General Bay/ }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first.",
     );
@@ -521,7 +538,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     ] as const) {
       const { unmount } = renderInApp(<WalkInScreen />, locale);
       expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
-      await screen.findByRole("checkbox", { name: /Headlight Restoration/ });
+      expect(await screen.findByRole("form")).toBeTruthy();
       unmount();
     }
   });

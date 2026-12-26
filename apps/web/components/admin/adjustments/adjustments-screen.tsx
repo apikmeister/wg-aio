@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { Button, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { CustomerHeading } from "@/components/admin/customer-facts";
 import { Panel } from "@/components/jobs/panel";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
@@ -23,7 +24,7 @@ type Decided = Pick<Adjustment, "status" | "points" | "customer">;
 
 const STATUS_COLOR = { pending: "warning", applied: "success", rejected: "danger" } as const;
 
-export function AdjustmentsScreen() {
+export function AdjustmentsScreen({ owner }: { owner: boolean }) {
   const t = useTranslations("adjustments");
   const tStates = useTranslations("states");
   const locale = useLocale();
@@ -51,7 +52,7 @@ export function AdjustmentsScreen() {
     <div className="flex w-full max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-muted">{t("lead")}</p>
+        <p className="text-sm text-muted">{t(owner ? "leadOwner" : "lead")}</p>
       </div>
       {done && (
         <SuccessBox title={done.title}>
@@ -64,7 +65,7 @@ export function AdjustmentsScreen() {
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
         <>
-          <Panel title={t("waiting")} live={false}>
+          <Panel title={t(owner ? "waitingForYou" : "waiting")} live={false}>
             {pending.length === 0 ? (
               <p className="text-sm text-muted">{t("nothingWaiting")}</p>
             ) : (
@@ -91,7 +92,7 @@ function Request({ adjustment: a, onDecided }: { adjustment: Adjustment; onDecid
   return (
     <article className="flex flex-col gap-2 rounded-[var(--radius)] border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="wg-display text-lg font-bold break-words">{a.customer.name ?? t("unnamed")}</h3>
+        <CustomerHeading id={a.customer.id} name={a.customer.name ?? t("unnamed")} facts={a.facts} />
         <Chip size="sm" variant="soft" color={STATUS_COLOR[a.status]}>
           {t(`status.${a.status}`)}
         </Chip>

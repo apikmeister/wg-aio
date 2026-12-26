@@ -114,11 +114,7 @@ function StepFilter({
         }}
       >
         {choices.map(({ id, label, count }) => (
-          <ToggleButton
-            key={id}
-            id={id}
-            className="shrink-0 [--toggle-button-bg-selected-hover:var(--accent)] [--toggle-button-bg-selected:var(--accent)] [--toggle-button-fg-selected:var(--accent-foreground)]"
-          >
+          <ToggleButton key={id} id={id} className="shrink-0">
             <span>
               {label} <span className="ml-0.5 font-normal tabular-nums">{formatCount(count, locale)}</span>
             </span>

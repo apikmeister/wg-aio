@@ -64,17 +64,23 @@ describe("the Tier page", () => {
   it("lists every Tier's threshold, detailing discount and Points rate, marking the Member's own", async () => {
     renderInApp(<TierScreen />);
     const benefits = await screen.findByRole("region", { name: "Benefits" });
-    const [silver, gold, platinum, black] = within(benefits).getAllByRole("listitem");
-    expect(within(silver!).getByText("No detailing discount")).toBeTruthy();
-    expect(within(silver!).getByText("Earn Points ×1")).toBeTruthy();
-    expect(within(gold!).getByText("Gold")).toBeTruthy();
-    expect(within(gold!).getByText("From 3,000 Qualifying Points")).toBeTruthy();
-    expect(within(gold!).getByText("5% off detailing")).toBeTruthy();
-    expect(within(gold!).getByText("Earn Points ×1.25")).toBeTruthy();
+    const [, silver, gold, platinum, black] = within(benefits).getAllByRole("row");
+    expect(
+      within(benefits)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Tier", "Qualifying Points", "Off detailing", "Points earned"]);
+    const cells = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((c) => c.textContent);
+    expect(cells(silver!).slice(1)).toEqual(["None", "×1"]);
+    expect(within(gold!).getByRole("rowheader", { name: "Gold" })).toBeTruthy();
+    expect(cells(gold!)).toEqual(["3,000", "5%", "×1.25"]);
     expect(platinum!.getAttribute("aria-current")).toBe("true");
     expect(within(platinum!).getByText("Your Tier")).toBeTruthy();
     expect(black!.getAttribute("aria-current")).toBeNull();
-    expect(within(black!).getByText("From 25,000 Qualifying Points")).toBeTruthy();
+    expect(cells(black!)[0]).toBe("25,000");
   });
 
   it("celebrates a move up with the new benefits, and marks it seen only once the Member closes it", async () => {
@@ -144,7 +150,8 @@ describe("the Tier page", () => {
     expect(within(mine).getByText("白金卡")).toBeTruthy();
     expect(within(mine).getByText("再获得 14,733 定级积分即可升级至黑卡")).toBeTruthy();
     const benefits = screen.getByRole("region", { name: "各等级权益" });
-    expect(within(benefits).getByText("美容服务享 5% 优惠")).toBeTruthy();
+    expect(within(benefits).getByRole("cell", { name: "5%" })).toBeTruthy();
+    expect(within(benefits).getByRole("columnheader", { name: "美容服务优惠" })).toBeTruthy();
   });
 
   it("says the Member can't see this when the server refuses, with nothing to retry", async () => {

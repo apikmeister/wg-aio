@@ -83,7 +83,7 @@ export function securityRoutes(app: OpenAPIHono<AppEnv>, kit: AuthKit) {
       .from(auditLog)
       .leftJoin(login, eq(login.id, auditLog.actorLoginId))
       .leftJoin(customer, eq(customer.id, login.customerId))
-      .where(inArray(auditLog.action, Object.keys(EVENTS)))
+      .where(inArray(auditLog.action, Object.keys(EVENTS) as Action[]))
       .orderBy(desc(auditLog.realAt), desc(auditLog.id))
       .limit(RECENT);
     const locks = await db

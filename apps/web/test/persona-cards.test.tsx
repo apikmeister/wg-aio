@@ -246,11 +246,12 @@ describe("the Demo Hub's story", () => {
     renderInApp(<DemoHub origins={origins} />);
     const rows = await story();
     expect(rows.map((r) => within(r).getByRole("button").getAttribute("aria-label"))).toEqual([
-      "Use Owner (demo)",
+      null,
       "Use Ahmad Rizal",
       "Use Siew Ling",
       "Use Tan Mei Ling",
     ]);
+    expect(within(rows[0]!).getByRole("button", { name: "Start as Owner" })).toBeTruthy();
     expect(within(rows[0]!).getByText("Starts the morning on the dashboard, across all three Branches.")).toBeTruthy();
     expect(within(rows[1]!).getByText("WG Club")).toBeTruthy();
     expect(within(rows[2]!).getByText("WG Admin · Branch Manager · Cheras")).toBeTruthy();

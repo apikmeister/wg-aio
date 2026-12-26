@@ -263,6 +263,7 @@ describe("GET /api/club/jobs/{id}", () => {
       agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
       photos: [{ id: before, purpose: "job_before", url: expect.any(String), expiresAt: "2026-12-12T00:05:00.000Z" }],
       serviceCodes: ["polish"],
+      quotedCode: null,
       receipt: null,
     });
     const image = await fetch(body.photos[0]!.url);
@@ -297,6 +298,7 @@ describe("GET /api/club/jobs/{id}", () => {
     expect(await res.json()).toMatchObject({
       step: "collected",
       serviceCodes: ["polish"],
+      quotedCode: null,
       receipt: { paidSen: deposit!.amountSen, pointsEarned: 300 },
     });
   });
@@ -378,6 +380,7 @@ describe("GET /api/admin/jobs/{id}/check-in", () => {
         bookingCode: booked.code,
         customer: { id: m.customerId, name: "Ahmad Test" },
         vehicle: { id: booked.vehicleId, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+        bay: { id: expect.any(String), code: expect.any(String) },
         photos: [{ id: before, purpose: "job_before", url: expect.any(String), expiresAt: expect.any(String) }],
         services: [
           expect.objectContaining({ id: SERVICE.polish, name: { en: "Basic Polish", ms: "Basic Polish (ms)" } }),

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { Button, Description, ToggleButton, ToggleButtonGroup } from "@heroui/react";
@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useBoardActions } from "@/components/board/actions";
 import { BayRadios } from "@/components/board/bay-radios";
 import { ExtendSteps } from "@/components/board/extend-steps";
-import { checkInPath, openStarts } from "@/lib/board";
+import { checkInPath, moveProblem, openStarts, suits } from "@/lib/board";
 import type { Board, BoardBay, BoardItem } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { STEP_MIN } from "@/lib/jobs";
@@ -44,16 +44,10 @@ export const SheetContext = createContext<{ branchId: string; viewer: string | n
 
 export function SheetActions(props: Props) {
   const actions = useBoardActions();
-  const { viewer } = useContext(SheetContext);
   const { item } = props;
-  if (!actions) {
-    // a Detailer can only open the Jobs given to them
-    if (item.kind !== "job" || !viewer || item.detailer?.id !== viewer) return null;
-    return <Steps steps={[{ label: "open", href: `/my-jobs/${item.id}`, page: true, quiet: true }]} />;
-  }
+  if (!actions) return null;
   return (
     <>
-      <NextSteps {...props} />
       {item.kind === "booking" ? (
         item.status === "no_show" ? (
           <UndoNoShow {...props} />
@@ -79,8 +73,14 @@ type Step = {
 };
 
 // the first is what the item needs next; reschedule, cancel and the payments live on its own page
-function NextSteps({ item }: Props) {
-  const { branchId } = useContext(SheetContext);
+export function NextSteps({ item }: { item: BoardItem }) {
+  const { branchId, viewer } = useContext(SheetContext);
+  const actions = useBoardActions();
+  if (!actions) {
+    // a Detailer can only open the Jobs given to them
+    if (item.kind !== "job" || !viewer || item.detailer?.id !== viewer) return null;
+    return <Steps steps={[{ label: "open", href: `/my-jobs/${item.id}`, page: true, quiet: true }]} />;
+  }
   const steps: Step[] = [];
   if (item.kind === "booking") {
     if (item.canCheckIn) {
@@ -172,48 +172,74 @@ function MoveForm({ board, bay, item, onDone, id }: Props & { id: string }) {
   const label = useVehicleLabel();
   const [bayId, setBayId] = useState(bay.id);
   const starts = openStarts(board);
-  const [start, setStart] = useState(starts.includes(item.start) ? item.start : (starts[0] ?? null));
+  const [picked, setPicked] = useState(item.start);
+  const target = board.bays.find((b) => b.id === bayId) ?? bay;
+  const problemAt = (s: string) => moveProblem(board, target, item, s);
+  const start = starts.includes(picked) && !problemAt(picked) ? picked : null;
+
+  // it opens under the details, often below the screen
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "start" });
+    box.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
-    <Section
-      id={id}
-      label={t("move")}
-      onSubmit={() => {
-        if (!start) return;
-        actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start }, { undoable: true });
-        onDone();
-      }}
-    >
-      <BayRadios bays={board.bays} label={t("bay")} value={bayId} onChange={setBayId} />
-      <div className="flex flex-col gap-2">
-        <p id={`start-${item.id}`} className="text-sm font-medium">
-          {t("start")}
-        </p>
-        <ToggleButtonGroup
-          aria-labelledby={`start-${item.id}`}
-          selectionMode="single"
-          disallowEmptySelection
-          isDetached
-          fullWidth
-          className="grid grid-cols-4 gap-2 sm:grid-cols-6"
-          selectedKeys={start ? [start] : []}
-          onSelectionChange={(keys) => {
-            const [picked] = keys;
-            if (typeof picked === "string") setStart(picked);
-          }}
-        >
-          {starts.map((s) => (
-            <ToggleButton key={s} id={s} size="sm" className="min-w-0 tabular-nums">
-              {formatMyt(s, locale, "time")}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-        <Description>{t("moveHint")}</Description>
-      </div>
-      <Button type="submit" variant="primary" size="sm" className="self-start" isDisabled={!start || actions.busy}>
-        {t("move")}
-      </Button>
-    </Section>
+    <div ref={box} tabIndex={-1} className="scroll-mt-4 outline-none">
+      <Section
+        id={id}
+        label={t("move")}
+        onSubmit={() => {
+          if (!start) return;
+          actions.move({ bookingId: item.id, label: label(item.vehicle), bayId, start }, { undoable: true });
+          onDone();
+        }}
+      >
+        <BayRadios
+          bays={board.bays}
+          label={t("bay")}
+          value={bayId}
+          onChange={setBayId}
+          refuse={(b) => (item.kind === "booking" && !suits(b.type, item.bayType) ? t("problem.unsuitable") : null)}
+        />
+        <div className="flex flex-col gap-2">
+          <p id={`start-${item.id}`} className="text-sm font-medium">
+            {t("start")}
+          </p>
+          <ToggleButtonGroup
+            aria-labelledby={`start-${item.id}`}
+            selectionMode="single"
+            disallowEmptySelection
+            isDetached
+            fullWidth
+            className="grid grid-cols-4 gap-2 sm:grid-cols-6"
+            selectedKeys={start ? [start] : []}
+            onSelectionChange={(keys) => {
+              const [key] = keys;
+              if (typeof key === "string") setPicked(key);
+            }}
+          >
+            {starts.map((s) => (
+              <ToggleButton
+                key={s}
+                id={s}
+                size="sm"
+                isDisabled={problemAt(s) !== null}
+                className="min-w-0 tabular-nums"
+              >
+                {formatMyt(s, locale, "time")}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+          <Description>
+            {starts.some((s) => !problemAt(s)) ? t("moveHint") : t("noStart", { bay: target.code })}
+          </Description>
+        </div>
+        <Button type="submit" variant="primary" size="sm" className="self-start" isDisabled={!start || actions.busy}>
+          {t("move")}
+        </Button>
+      </Section>
+    </div>
   );
 }
 

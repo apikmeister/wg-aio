@@ -2595,7 +2595,7 @@ export interface paths {
                     /** @description The person who acted or approved */
                     actorId?: string;
                     customerId?: string;
-                    action?: string;
+                    action?: "agreed_work.agree" | "agreed_work.approve" | "agreed_work.decline" | "agreed_work.send" | "auth.email_verified" | "auth.invite_accepted" | "auth.locked" | "auth.password_change_failed" | "auth.password_changed" | "auth.password_reset" | "auth.password_set" | "auth.phone_changed" | "auth.pin_locked" | "auth.pin_set" | "auth.reauth_failed" | "auth.sessions_revoked" | "auth.sign_in" | "auth.sign_in_failed" | "auth.sign_out" | "booking.auto_move" | "booking.cancel" | "booking.clash" | "booking.confirm" | "booking.create" | "booking.deposit_link_sent" | "booking.move" | "booking.no_show" | "booking.release" | "booking.reschedule" | "booking.undo_no_show" | "car_sale.create" | "checkout.start" | "customer.create" | "customer.merge" | "customer.view" | "demo.clock_move" | "demo.reset" | "enquiry.close" | "enquiry.reopen" | "job.advance" | "job.assign" | "job.cancel" | "job.checkin" | "job.checkin_edit" | "job.checkin_undo" | "job.collect" | "job.extend" | "job.problem" | "job.problem_handled" | "job.qc" | "listing.create" | "listing.edit" | "listing.status" | "ownership.cancel" | "ownership.confirm" | "ownership.transfer" | "payment.create" | "payment.refund" | "payment.void" | "points.adjust" | "points.adjustment_reject" | "points.adjustment_request" | "points.available" | "points.clawback" | "points.debt_repay" | "points.earn" | "points.expire" | "points.return" | "points.spend" | "profile.update" | "quotation.accept" | "quotation.decline" | "quotation.issue" | "referral.captured" | "refund.approve" | "refund.raise" | "refund.reject" | "report.export" | "settings.bays" | "settings.booking_terms" | "settings.branch_hours" | "settings.branch_services" | "settings.care_reminder" | "settings.closed_dates" | "settings.club" | "settings.durations" | "settings.prices" | "settings.public_holidays" | "settings.rewards" | "settings.showroom_contact" | "staff.branch_changed" | "staff.deactivated" | "staff.invited" | "staff.password_reset_forced" | "staff.role_changed" | "terms.accept" | "tier.black_invite" | "tier.change" | "vehicle.add" | "vehicle.transfer.hold" | "vehicle.transfer.reverse" | "voucher.cancel" | "voucher.expire" | "voucher.issue" | "voucher.restore" | "voucher.use" | "walk_in.assign" | "walk_in.register";
                     /** @description The Owner may pick a Branch; a Branch Manager only their own */
                     branchId?: string;
                     cursor?: string;
@@ -3897,7 +3897,78 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /** Correct the mileage or damage notes taken at check-in, before work starts */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckInEditBody"];
+                };
+            };
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job is past check-in */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -4053,6 +4124,92 @@ export interface paths {
                 };
                 /** @description The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/check-in/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a wrong check-in before its Agreed Work is sent. The Job and its photos go, and the Booking is confirmed again with its Bay time. Not for a Walk-in, which has no Booking. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Booking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            bookingId: string;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Agreed Work was sent, the Job is past check-in, or it's a Walk-in */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5135,7 +5292,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in Customer's Tier, Points summary, next visit and Garage */
+        /** The signed-in Customer's Tier, Points summary, cars at a Branch, visits to come and Garage */
         get: {
             parameters: {
                 query?: never;
@@ -10220,6 +10377,8 @@ export interface paths {
                 query: {
                     branchId: string;
                     step?: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+                    /** @description Only Jobs with a Problem still open */
+                    problem?: "open";
                     /** @description First MYT day the Job starts on */
                     from?: string;
                     /** @description Last MYT day the Job starts on */
@@ -10285,6 +10444,93 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/problems/{problemId}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a reported Problem as handled. Marking it again changes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    problemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Handled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job, or no such Problem on it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job is collected or cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -15186,6 +15432,7 @@ export interface components {
                 id: string;
                 name: string | null;
             };
+            facts: components["schemas"]["CustomerFacts"] | null;
             /** @description Signed: below zero takes Points away */
             points: number;
             /** @enum {string} */
@@ -15213,6 +15460,18 @@ export interface components {
             canApprove: boolean;
             /** @description Whether the signed-in Login may reject it now; the Owner can for their own linked Customer */
             canReject: boolean;
+        };
+        /** @description Who the request is for, at a glance; null for a role that can't open the full profile */
+        CustomerFacts: {
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            /** @description Jobs collected, at any Branch */
+            visits: number;
+            /** @description Refund Requests approved for them, not counting this one */
+            refunds: {
+                count: number;
+                sen: number;
+            };
         };
         AdjustmentPerson: {
             /** Format: uuid */
@@ -15255,7 +15514,7 @@ export interface components {
         };
         MergeBlocker: {
             /** @enum {string} */
-            reason: "points_on_hold" | "refund_open" | "already_merged";
+            reason: "points_on_hold" | "refund_open" | "already_merged" | "staff_login";
             /** Format: uuid */
             customerId: string;
         };
@@ -15396,8 +15655,15 @@ export interface components {
             };
             canReschedule: boolean;
             canCancel: boolean;
+            estimate: {
+                totalSen: number;
+                tierDiscountPct: number;
+                estimatedTotalSen: number;
+            };
             /** Format: uuid */
             jobId: string | null;
+            /** @enum {string|null} */
+            jobStep: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled" | null;
         };
         StaffBookingCustomer: {
             customer: {
@@ -15670,6 +15936,12 @@ export interface components {
             status: "draft" | "available" | "reserved" | "sold";
             published: boolean;
             priceSen: number;
+            /** @description The price before the last cut */
+            wasPriceSen: number | null;
+            /** Format: date */
+            priceCutOn: string | null;
+            /** @description Days on the public site, from the day it was first put up; null for a draft or a sold car */
+            daysListed: number | null;
             description: components["schemas"]["Translated"];
             /** @enum {string} */
             body: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";
@@ -15828,6 +16100,12 @@ export interface components {
             };
             photoIds: string[];
             quotation: components["schemas"]["QuotationSummary"];
+            /** @description The Booking an accepted Quotation became */
+            booking: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            } | null;
         };
         QuotationSummary: {
             /** Format: uuid */
@@ -16103,6 +16381,11 @@ export interface components {
                  */
                 start: string;
             } | null;
+            /**
+             * @description The lightest Bay type its work fits
+             * @enum {string}
+             */
+            bayType: "wash" | "general" | "film";
             /** @description Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch */
             canCheckIn: boolean;
         } | {
@@ -16164,6 +16447,8 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description A Problem was reported that nobody has marked as handled */
+            openProblem: boolean;
         };
         WalkInQueueEntry: {
             /** Format: uuid */
@@ -16397,6 +16682,10 @@ export interface components {
         CareReminderSetting: {
             months: number;
         };
+        CheckInEditBody: {
+            mileageKm: number;
+            damageNotes: string | null;
+        };
         CheckInJob: {
             job: components["schemas"]["AdminJob"];
             bookingCode: string | null;
@@ -16411,6 +16700,11 @@ export interface components {
                 plate: string | null;
                 make: string | null;
                 model: string | null;
+            };
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
             };
             photos: components["schemas"]["JobPhoto"][];
             services: components["schemas"]["BookableService"][];
@@ -16460,6 +16754,11 @@ export interface components {
                 model: string | null;
                 /** @enum {string} */
                 sizeClass: "S" | "M" | "L" | "XL";
+            };
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
             };
             /** @description What the car is booked in for, in the Booking's order */
             services: components["schemas"]["Translated"][];
@@ -16599,8 +16898,10 @@ export interface components {
             /** @enum {string} */
             tier: "silver" | "gold" | "platinum" | "black";
             points: components["schemas"]["PointsSummary"];
-            nextVisit: components["schemas"]["NextVisit"];
+            jobs: components["schemas"]["HomeJob"][];
+            visits: components["schemas"]["UpcomingVisit"][];
             vehicles: components["schemas"]["VehicleSummary"][];
+            lastVisit: components["schemas"]["LastVisit"];
             claim: {
                 points: number;
                 /** Format: uuid */
@@ -16636,7 +16937,28 @@ export interface components {
             /** Format: date-time */
             until: string | null;
         };
-        NextVisit: {
+        HomeJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            readyAround: string;
+            awaitingCustomer: boolean;
+            amountDueSen: number | null;
+        };
+        UpcomingVisit: {
             /** Format: uuid */
             id: string;
             code: string;
@@ -16654,7 +16976,7 @@ export interface components {
                 make: string | null;
                 model: string | null;
             };
-        } | null;
+        };
         VehicleSummary: components["schemas"]["OwnedVehicle"] | components["schemas"]["HeldVehicle"];
         OwnedVehicle: {
             /** Format: uuid */
@@ -16697,6 +17019,19 @@ export interface components {
              */
             ownership: "held";
         };
+        LastVisit: {
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            services: components["schemas"]["LocalText"][];
+            serviceCodes: string[];
+            quotedCode: string | null;
+        } | null;
         ClubJob: {
             /** Format: uuid */
             id: string;
@@ -16731,6 +17066,7 @@ export interface components {
             };
             photos: components["schemas"]["JobPhoto"][];
             serviceCodes: string[];
+            quotedCode: string | null;
             receipt: {
                 paidSen: number;
                 pointsEarned: number;
@@ -17153,6 +17489,7 @@ export interface components {
             collectedAt: string | null;
             services: components["schemas"]["LocalText"][];
             serviceCodes: string[];
+            quotedCode: string | null;
         };
         Garage: {
             vehicles: components["schemas"]["VehicleSummary"][];
@@ -17282,6 +17619,11 @@ export interface components {
             }[];
             /** @description Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out. */
             bookings: components["schemas"]["CustomerBooking"][];
+            /** @description Paid in the last 12 months, less refunds: at the Branches, and on cars bought */
+            paid12m: {
+                jobsSen: number;
+                carsSen: number;
+            };
             /** @description Every Branch's, latest first */
             jobs: components["schemas"]["CustomerJob"][];
             points: {
@@ -17384,6 +17726,11 @@ export interface components {
              * @description MYT, written with its +08:00 offset
              */
             collectedAt: string | null;
+            services: components["schemas"]["Translated"][];
+            /** @description The work's price, before any discount */
+            workSen: number;
+            /** @description Paid on it so far, the Deposit included, less refunds */
+            paidSen: number;
             /** @description True at a Branch the actor can't act on */
             readOnly: boolean;
         };
@@ -17433,6 +17780,8 @@ export interface components {
             category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new" | "detailing_checkout" | "car_purchase_discount" | "reward_redemption" | "scheduled_expiry" | "job_refund" | "car_sale_cancellation" | "goodwill" | "correction" | "compensation" | "data_migration" | "voucher_cancelled" | "refund_return" | "merge_out" | "merge_in" | "debt_repayment";
             points: number;
             balanceAfter: number;
+            /** @description Earned by then, but not in the balance yet */
+            pendingAfter: number;
             /**
              * Format: date-time
              * @description MYT, written with its +08:00 offset
@@ -17554,6 +17903,11 @@ export interface components {
                     month: string;
                     /** @description Every Branch together */
                     sen: number;
+                    /** @description Every Branch together, biggest first */
+                    services: {
+                        code: string;
+                        sen: number;
+                    }[];
                     branches: {
                         /** Format: uuid */
                         branchId: string;
@@ -17932,6 +18286,8 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description A Problem was reported that nobody has marked as handled */
+            openProblem: boolean;
         };
         JobProblem: {
             /** Format: uuid */
@@ -17942,7 +18298,7 @@ export interface components {
             at: string;
         };
         JobProblemBody: {
-            note: string;
+            note?: string;
             photoIds?: string[];
         };
         JobQcBody: {
@@ -18285,6 +18641,20 @@ export interface components {
                 };
                 /** @description Oldest first, each next to its replacement */
                 voids: components["schemas"]["VoidedPayment"][];
+            }[];
+            /** @description The Branches above together, by method */
+            methods: {
+                /** @enum {string} */
+                method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                /** @description Payments that stand, before refunds */
+                paidSen: number;
+                refundedSen: number;
+                /** @description paidSen less refundedSen */
+                netSen: number;
+                /** @description Voided payments; never part of the money */
+                voidedSen: number;
+                /** @description Payments taken again after a void; already in paidSen */
+                replacementSen: number;
             }[];
             /** @description The Branches above together */
             totals: {
@@ -18702,6 +19072,9 @@ export interface components {
                 id: string;
                 name: string;
             };
+            facts: components["schemas"]["CustomerFacts"] | null;
+            /** @description The work on the Job; empty for a car sale */
+            services: components["schemas"]["Translated"][];
             /** @description The Job's Branch; null for a car sale */
             branch: components["schemas"]["BranchRef"] | null;
             amountSen: number;
@@ -19096,7 +19469,9 @@ export interface components {
             agreedWork: components["schemas"]["AgreedWork"][];
             payments: components["schemas"]["JobPayment"][];
             amountDueSen: number | null;
+            overpaidSen: number;
             timeline: components["schemas"]["StaffJobEvent"][];
+            openProblems: components["schemas"]["StaffJobProblem"][];
             detailers: {
                 /** Format: uuid */
                 id: string;
@@ -19111,6 +19486,7 @@ export interface components {
                 qc: boolean;
                 assign: boolean;
                 extend: boolean;
+                handleProblem: boolean;
                 checkout: boolean;
                 voidPayment: boolean;
                 collect: boolean;
@@ -19119,7 +19495,7 @@ export interface components {
         };
         StaffJobEvent: {
             /** @enum {string} */
-            kind: "step" | "extend" | "assign" | "qc_pass" | "qc_send_back" | "problem" | "photo" | "agreed_work" | "payment";
+            kind: "step" | "extend" | "assign" | "qc_pass" | "qc_send_back" | "problem" | "problem_handled" | "photo" | "agreed_work" | "payment";
             /** Format: date-time */
             at: string;
             by: {
@@ -19138,11 +19514,25 @@ export interface components {
             agreedWork: {
                 action: string;
                 version: number;
+                /** @enum {string|null} */
+                approval: "in_app" | "in_person" | "price_down" | null;
             } | null;
             /** Format: date-time */
             extendedTo: string | null;
             /** @enum {string|null} */
             photo: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing" | null;
+        };
+        StaffJobProblem: {
+            /** Format: uuid */
+            id: string;
+            note: string;
+            /** Format: date-time */
+            at: string;
+            by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
         };
         StaffList: {
             staff: components["schemas"]["StaffMember"][];

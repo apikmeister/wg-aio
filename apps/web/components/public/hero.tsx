@@ -1,10 +1,12 @@
 import { SIZE_CLASSES } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { marker } from "@/components/marker";
-import { formatPrice } from "@/lib/format";
+import { localName } from "@/lib/club";
+import { formatPrice, intlLocale } from "@/lib/format";
 import type { SizeClass } from "@/lib/handoff";
+import { SIZE_GUIDE } from "@/lib/size-guide";
 import { formatClockTime, formatWeekday, soonestOpening } from "@/lib/opening";
-import { LADDER, stepFrom } from "@/lib/public-site";
+import { LADDER, serviceName, stepFrom } from "@/lib/public-site";
 import type { CatalogueService, ClockNow, Loaded, PublicBranches } from "@/lib/public-site";
 
 type Props = { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> };
@@ -13,11 +15,11 @@ type Props = { branches: Loaded<PublicBranches>; clock: Loaded<ClockNow> };
 function usePlacesLine({ branches, clock }: Props) {
   const t = useTranslations("public.hero");
   const locale = useLocale();
-  const places = t("placeNames");
   const all = branches.data?.branches ?? [];
-  if (all.length === 0 || !clock.data) return t("places");
-  const next = soonestOpening(all, clock.data.now);
-  if (!next) return t("places");
+  if (all.length === 0) return t("places");
+  const places = new Intl.ListFormat(intlLocale(locale)).format(all.map((b) => localName(b.name, locale)));
+  const next = clock.data && soonestOpening(all, clock.data.now);
+  if (!next) return places;
   if (next.open) return t("openNow", { places });
   const time = formatClockTime(next.at, locale);
   if (next.inDays === 0) return t("opensToday", { places, time });
@@ -28,16 +30,19 @@ function usePlacesLine({ branches, clock }: Props) {
 export function Hero({
   services,
   onSize,
+  onFindCar,
   ...props
-}: Props & { services: CatalogueService[]; onSize: (size: SizeClass) => void }) {
+}: Props & { services: CatalogueService[]; onSize: (size: SizeClass) => void; onFindCar: () => void }) {
   const t = useTranslations("public");
   const tApp = useTranslations("app");
   const locale = useLocale();
   const places = usePlacesLine(props);
   const washFrom = stepFrom(services, LADDER[0]!);
+  const wash = serviceName(services, "premium_car_wash", locale);
+  const examples = (size: SizeClass) => SIZE_GUIDE[size].slice(0, 2).join(", ");
   return (
     <section aria-labelledby="hero-title" className="p-2 md:p-3">
-      <div className="relative flex flex-col justify-end overflow-hidden rounded-[22px] bg-[#0f0f11] pt-10 md:min-h-[36rem] md:rounded-[30px] md:pt-24">
+      <div className="relative flex flex-col justify-end overflow-hidden rounded-[22px] bg-[#0f0f11] [--focus:#e8b65a] pt-10 md:min-h-[36rem] md:rounded-[30px] md:pt-24">
         <div className="relative p-5 md:max-w-4xl md:px-12">
           <h1
             id="hero-title"
@@ -62,19 +67,26 @@ export function Hero({
                     >
                       {size}
                     </span>
-                    <span aria-hidden className="text-center text-[11px] leading-tight text-balance text-white/70">
-                      {t(`prices.sizes.${size}.examples`)}
+                    <span aria-hidden className="text-center text-xs leading-tight text-balance text-white/70">
+                      {examples(size)}
                     </span>
                     <span className="sr-only">
-                      {t(`prices.sizes.${size}.name`)}, {t(`prices.sizes.${size}.examples`)}
+                      {t(`prices.sizes.${size}.name`)}, {examples(size)}
                     </span>
                   </a>
                 </li>
               ))}
             </ul>
-            {washFrom !== null && (
-              <p className="mt-3 text-sm text-white/75">
-                {t("hero.washFrom", { price: formatPrice(washFrom, locale) })}
+            <a
+              href="#find-car"
+              onClick={onFindCar}
+              className="mt-1 inline-flex min-h-11 items-center text-sm text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white"
+            >
+              {t("prices.findCar")}
+            </a>
+            {washFrom !== null && wash && (
+              <p className="mt-1 text-sm text-white/75">
+                {t("hero.washFrom", { service: wash, price: formatPrice(washFrom, locale) })}
               </p>
             )}
           </nav>

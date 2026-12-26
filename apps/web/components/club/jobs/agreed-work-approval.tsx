@@ -6,10 +6,11 @@ import { Alert, Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { LostLink } from "@/components/club/lost-link";
 import { BottomBar, Section } from "@/components/club/parts";
 import { Panel } from "@/components/jobs/panel";
 import { ProblemAlert, ProblemState } from "@/components/problem-state";
-import { EmptyState, PageSkeleton } from "@/components/states";
+import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatRm, intlLocale } from "@/lib/format";
 import { approvalOf, clubJobKey, lineName, POLL_MS, trackerKey } from "@/lib/jobs";
@@ -84,7 +85,11 @@ export function AgreedWorkApproval({ id }: { id: string }) {
 
   if (work.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
   if (work.isError) {
-    if (problemInfo(work.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
+    if (problemInfo(work.error).slug === "not-found") {
+      return (
+        <LostLink title={t("notFound")} body={t("notFoundBody")} to={{ href: "/garage", label: t("seeGarage") }} />
+      );
+    }
     return <ProblemState error={work.error} onRetry={() => void work.refetch()} />;
   }
 
@@ -93,6 +98,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
   // only what's different is listed; the rest is one line
   const changed = rows.filter((r) => r.change !== "kept");
   const kept = rows.filter((r) => r.change === "kept").map((r) => lineName(r.line, locale));
+  const asBooked = data.status === "agreed" && changed.length === 0 && data.totalSen === data.bookedTotalSen;
   const open = data.status === "proposed" && data.awaitingCustomer;
   const replaced = open && seen !== null && seen !== data.version;
   const run = (decision: "agree" | "decline") => {
@@ -104,10 +110,16 @@ export function AgreedWorkApproval({ id }: { id: string }) {
     <>
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted">{t("job", { code: data.jobCode })}</p>
-        <h1 className="wg-display text-2xl font-bold">{t(`approvalTitle.${titleOf(data)}`)}</h1>
+        <h1 className="wg-display text-2xl font-bold">{t(`approvalTitle.${asBooked ? "asBooked" : titleOf(data)}`)}</h1>
       </div>
 
-      <Outcome work={data} />
+      {asBooked ? (
+        <Link href={`/jobs/${data.jobId}`} className={`${buttonVariants({ variant: "primary" })} self-start`}>
+          {t("follow")}
+        </Link>
+      ) : (
+        <Outcome work={data} />
+      )}
       {replaced && (
         <Alert status="warning">
           <Alert.Indicator />
@@ -118,16 +130,22 @@ export function AgreedWorkApproval({ id }: { id: string }) {
       )}
 
       {data.damageNotes && (
-        <Section title={t("why")}>
+        <Section title={t(asBooked ? "foundAtCheckIn" : "why")}>
           <div className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
-            <span className="text-xs text-muted">{t("foundAtCheckIn")}</span>
+            {!asBooked && <span className="text-xs text-muted">{t("foundAtCheckIn")}</span>}
             <p className="font-medium break-words">{data.damageNotes}</p>
           </div>
         </Section>
       )}
 
-      <Section title={t("whatChanged")}>
-        {changed.length > 0 ? (
+      <Section title={t(asBooked ? "yourWork" : "whatChanged")}>
+        {asBooked ? (
+          <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
+            {rows.map((row) => (
+              <ChangeRow key={row.key} row={row} />
+            ))}
+          </ul>
+        ) : changed.length > 0 ? (
           <ul className="flex flex-col divide-y divide-separator rounded-[var(--radius)] border border-border bg-surface">
             {changed.map((row) => (
               <ChangeRow key={row.key} row={row} />
@@ -136,7 +154,7 @@ export function AgreedWorkApproval({ id }: { id: string }) {
         ) : (
           <p className="text-sm text-muted">{t("noLineChanged")}</p>
         )}
-        {kept.length > 0 && (
+        {!asBooked && kept.length > 0 && (
           <p className="text-sm text-muted">
             {t("unchanged", { lines: new Intl.ListFormat(intlLocale(locale)).format(kept) })}
           </p>
@@ -145,8 +163,8 @@ export function AgreedWorkApproval({ id }: { id: string }) {
 
       <Section title={t("totals")}>
         <div className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface p-4">
-          <Amount label={t("bookedTotal")} sen={data.bookedTotalSen} muted />
-          <Amount label={t("newTotal")} sen={data.totalSen} />
+          {!asBooked && <Amount label={t("bookedTotal")} sen={data.bookedTotalSen} muted />}
+          <Amount label={t(asBooked ? "bookedTotal" : "newTotal")} sen={data.totalSen} />
           <p className="text-xs text-muted">{t("beforeTier")}</p>
         </div>
       </Section>

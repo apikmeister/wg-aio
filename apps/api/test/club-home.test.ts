@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { ClubHome, Garage, OwnedVehicleDetail, Problem, VehicleDetail } from "@wg/contract";
@@ -54,7 +54,7 @@ describe("GET /api/club/home", () => {
     expect(body.points).toMatchObject({ qualifying: 9140, spendable: 3460, pending: 0, soonestAvailable: null });
     expect(body.points.soonestExpiry?.expiresAt).toMatch(/^2028-01-/);
     expect(body.points.nextTier).toEqual({ tier: "platinum", qualifying: 10000 });
-    expect(body.nextVisit).toBeNull();
+    expect(body).toMatchObject({ jobs: [], visits: [] });
     expect(body.vehicles).toHaveLength(2);
     const cars = ownedCars(body.vehicles).map((v) => [v.make, v.model, v.sizeClass, v.plate, v.ownership]);
     expect(cars).toEqual(
@@ -100,7 +100,7 @@ describe("the check-in QR", () => {
   });
 
   it("shows the Booking as the next visit on the home page", async () => {
-    expect((await home(visitor.cookie)).nextVisit).toMatchObject({ id: bookingId, status: "confirmed" });
+    expect((await home(visitor.cookie)).visits[0]).toMatchObject({ id: bookingId, status: "confirmed" });
   });
 
   it("is an SVG of an opaque token that resolves back to the Booking and its Customer", async () => {
@@ -253,8 +253,29 @@ describe("the Garage", () => {
         start: expect.stringMatching(/^2026-06-02T02:00/),
         branch: expect.objectContaining({ code: "chr" }),
         services: [expect.objectContaining({ en: "Basic Polish" }), expect.objectContaining({ en: "Ceramic Coating" })],
+        quotedCode: null,
       }),
     ]);
+  });
+
+  it("offers the last visit again on Home, and names the film a Job was quoted for", async () => {
+    const [myvi] = await garageOf(rajesh);
+    expect((await home(rajesh)).lastVisit).toMatchObject({
+      branch: { code: "chr" },
+      vehicle: { id: myvi!.id },
+      serviceCodes: ["basic_polish", "ceramic_coating"],
+      quotedCode: null,
+    });
+    const { rows } = await pg.owner.query<{ phone: string; vehicle: string; code: string }>(
+      `SELECT c.phone, j.vehicle_id AS vehicle, s.code FROM agreed_work_line l
+         JOIN agreed_work a ON a.id = l.agreed_work_id JOIN job j ON j.id = a.job_id
+         JOIN quotation_line q ON q.id = l.quotation_line_id JOIN service s ON s.id = q.service_id
+         JOIN vehicle v ON v.id = j.vehicle_id JOIN customer c ON c.id = v.owner_customer_id
+        WHERE a.status = 'agreed' LIMIT 1`,
+    );
+    const { cookie } = await signInByOtp(t, pg.db, rows[0]!.phone);
+    const film = (await (await vehicle(cookie, rows[0]!.vehicle)).json()) as z.infer<typeof OwnedVehicleDetail>;
+    expect(film.jobs.map((j) => j.quotedCode)).toContain(rows[0]!.code);
   });
 
   it("shows a plate held from someone else's Garage as held, and nothing else about the car", async () => {
@@ -365,6 +386,67 @@ describe("the Garage", () => {
       return { type, title, status };
     };
     expect(await shape(theirs)).toEqual(await shape(missing));
+  });
+});
+
+describe("cars at a Branch now, and visits still to come", () => {
+  const person = async (sqlText: string) => {
+    const { rows } = await pg.owner.query<{ id: string; phone: string }>(sqlText);
+    return { id: rows[0]!.id, cookie: (await signInByOtp(t, pg.db, rows[0]!.phone)).cookie };
+  };
+
+  it("shows a Job from check-in until it's collected, with what's left to pay once it's ready", async () => {
+    // a finished Job put back a few steps, as if it were here today
+    const { id, cookie } = await person(
+      `SELECT j.id, c.phone FROM job j JOIN customer c ON c.id = j.customer_id
+        WHERE c.phone IS NOT NULL ORDER BY j.code LIMIT 1`,
+    );
+    await pg.db.update(s.job).set({ step: "in_progress", collectedAt: null }).where(eq(s.job.id, id));
+    const shown = async () => (await home(cookie)).jobs.find((j) => j.id === id);
+    const step = (to: "ready" | "collected") => pg.db.update(s.job).set({ step: to }).where(eq(s.job.id, id));
+
+    const working = (await shown())!;
+    expect(working).toMatchObject({ step: "in_progress", awaitingCustomer: false, amountDueSen: null });
+    expect(Date.parse(working.readyAround)).toBeGreaterThan(Date.parse(working.start));
+
+    // it was paid in full, so add to the work to leave something owing
+    await pg.owner.query(
+      `UPDATE agreed_work_line SET price_sen = price_sen + 10000 WHERE id IN (
+        SELECT l.id FROM agreed_work_line l JOIN agreed_work w ON w.id = l.agreed_work_id WHERE w.job_id = $1)`,
+      [id],
+    );
+    await step("ready");
+    const bill = await t.get("club", `/api/club/jobs/${id}/bill`, { cookie });
+    const { amountDueSen } = (await bill.json()) as { amountDueSen: number };
+    expect(amountDueSen).toBeGreaterThan(0);
+    expect(await shown()).toMatchObject({ step: "ready", amountDueSen });
+
+    await step("collected");
+    expect(await shown()).toBeUndefined();
+  });
+
+  it("lists every confirmed Booking still to come, soonest first", async () => {
+    const { id, cookie } = await person(
+      `SELECT c.id, c.phone FROM booking b JOIN customer c ON c.id = b.customer_id
+        WHERE b.status = 'confirmed' AND lower(b.time_range) >= '2026-12-12T00:00Z' AND c.phone IS NOT NULL
+        GROUP BY c.id, c.phone ORDER BY count(*) DESC, c.id LIMIT 1`,
+    );
+    const [soonest] = await pg.db
+      .select()
+      .from(s.booking)
+      .where(and(eq(s.booking.customerId, id), eq(s.booking.status, "confirmed")))
+      .limit(1);
+    await pg.owner.query(
+      `INSERT INTO booking SELECT (jsonb_populate_record(b, jsonb_build_object(
+          'id', gen_random_uuid(), 'code', 'LATERVIS', 'qr_token_hash', sha256(b.qr_token_hash), 'time_range', '[2027-03-02T02:00Z,2027-03-02T03:00Z)'))).*
+        FROM booking b WHERE b.id = $1`,
+      [soonest!.id],
+    );
+    const { visits } = await home(cookie);
+    expect(visits.length).toBeGreaterThan(1);
+    expect(visits.at(-1)).toMatchObject({ code: "LATERVIS", start: "2027-03-02T02:00:00.000Z" });
+    const starts = visits.map((v) => v.start);
+    expect(starts).toEqual([...starts].sort());
   });
 });
 

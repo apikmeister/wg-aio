@@ -23,6 +23,8 @@ export function refundBody(over: Record<string, unknown> = {}) {
     job: { id: FARAH_JOB, code: "JF4R4H01" },
     carSale: null,
     customer: { id: FARAH, name: "Farah Aziz" },
+    facts: { tier: "gold", visits: 4, refunds: { count: 1, sen: 9800 } },
+    services: [{ en: "Ceramic Coating", ms: "Salutan Seramik", "zh-CN": "陶瓷镀膜" }],
     branch: CHERAS_REF,
     amountSen: 105000,
     isFull: true,

@@ -1,15 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Chip } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { BookCareLink, HeldNotice, Section, VehicleFacts, coverLink } from "@/components/club/parts";
+import { LostLink } from "@/components/club/lost-link";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { GARAGE_KEY, localName, vehicleName } from "@/lib/club";
+import { GARAGE_KEY, againHref, localName, vehicleName } from "@/lib/club";
 import type { GarageJob, OwnedVehicleDetail } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatDate } from "@/lib/format";
@@ -23,7 +25,9 @@ export function VehicleDetailScreen({ id }: { id: string }) {
   });
 
   if (found.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
-  if (found.isError && problemInfo(found.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
+  if (found.isError && problemInfo(found.error).slug === "not-found") {
+    return <LostLink title={t("notFound")} body={t("notFoundBody")} to={{ href: "/garage", label: t("seeGarage") }} />;
+  }
   if (found.isError) return <ProblemState error={found.error} onRetry={() => void found.refetch()} />;
   if (found.data.ownership === "held") return <HeldVehicle plate={found.data.plate} />;
   return <OwnedVehicle vehicle={found.data} />;
@@ -39,10 +43,15 @@ function HeldVehicle({ plate }: { plate: string | null }) {
   );
 }
 
+const FIRST_JOBS = 3;
+
 function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
   const t = useTranslations("club.vehicle");
   const locale = useLocale();
   const care = vehicle.careReminder;
+  const [all, setAll] = useState(false);
+  const jobs = all ? vehicle.jobs : vehicle.jobs.slice(0, FIRST_JOBS);
+  const latest = vehicle.jobs.find((j) => j.step === "collected")?.id;
 
   return (
     <>
@@ -95,24 +104,29 @@ function OwnedVehicle({ vehicle }: { vehicle: OwnedVehicleDetail }) {
         {vehicle.jobs.length === 0 ? (
           <EmptyState title={t("noJobs")} body={t("noJobsBody")} />
         ) : (
-          <ul className="flex flex-col gap-2">
-            {vehicle.jobs.map((job) => (
-              <JobRow key={job.id} job={job} vehicleId={vehicle.id} />
-            ))}
-          </ul>
+          <>
+            <ul className="flex flex-col gap-2">
+              {jobs.map((job) => (
+                <JobRow key={job.id} job={job} vehicleId={vehicle.id} again={job.id === latest} />
+              ))}
+            </ul>
+            {jobs.length < vehicle.jobs.length && (
+              <Button variant="secondary" className="min-h-11" onPress={() => setAll(true)}>
+                {t("seeAllJobs", { count: vehicle.jobs.length })}
+              </Button>
+            )}
+          </>
         )}
       </Section>
     </>
   );
 }
 
-function JobRow({ job, vehicleId }: { job: GarageJob; vehicleId: string }) {
+function JobRow({ job, vehicleId, again }: { job: GarageJob; vehicleId: string; again: boolean }) {
   const t = useTranslations("memberJob");
   const tSteps = useTranslations("memberJob.step");
   const locale = useLocale();
   const services = job.services.map((s) => localName(s, locale)).join(", ");
-  const again = new URLSearchParams({ vehicle: vehicleId, branch: job.branch.id });
-  if (job.serviceCodes.length > 0) again.set("services", job.serviceCodes.join(","));
   return (
     <li className="relative flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
@@ -127,13 +141,13 @@ function JobRow({ job, vehicleId }: { job: GarageJob; vehicleId: string }) {
         {formatMyt(job.start, locale, "date")} · {localName(job.branch.name, locale)}
       </p>
       <p className="font-mono text-xs text-muted">{job.code}</p>
-      {job.step === "collected" && (
+      {again && (
         // above the card's own link, so it can be tapped
         <Link
-          href={`/book?${again.toString()}`}
+          href={againHref({ ...job, vehicle: vehicleId, branch: job.branch.id })}
           className={`${buttonVariants({ variant: "secondary", size: "sm" })} relative z-1 mt-1 self-start`}
         >
-          {t("bookAgain")}
+          {t(job.quotedCode ? "askAgain" : "bookAgain")}
         </Link>
       )}
     </li>

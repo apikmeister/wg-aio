@@ -5,7 +5,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "日常用车的<mark>高端</mark>护理",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "跳到正文"
   },
   "demo": {
     "banner": "演示版。这里的所有姓名、电话号码和预约都是虚构的。",
@@ -79,7 +80,9 @@
     "checkNotBuilt": "尚未构建",
     "resetFailed": "重置在种子检查“{check}”时失败，未做任何更改。",
     "resetTooSoon": "每 30 秒只能重置一次。请在 {seconds} 秒后重试。",
-    "seedChecks": "种子检查"
+    "seedChecks": "种子检查",
+    "brand": "WG Platform 演示",
+    "startAs": "以{name}身份开始"
   },
   "footer": {
     "credit": "Fiqvis 制作的概念原型，并非 Wheelersgate 官方系统",
@@ -90,7 +93,7 @@
     "menu": "主题：{now}",
     "light": "浅色",
     "dark": "深色",
-    "system": "跟随手机"
+    "system": "跟随设备"
   },
   "language": {
     "label": "语言",
@@ -181,7 +184,7 @@
       "phone": "请输入有效的手机号码，例如 011-0000 1001。",
       "role": "请选择角色。",
       "language": "请选择语言。",
-      "branchId": "此角色需要分店，或该分店不适用于此角色。"
+      "branchId": "请为此职位选择分店。"
     },
     "problems": {
       "forbidden": "您无权访问此内容",
@@ -230,7 +233,8 @@
     "adjustments": "调整申请",
     "qc": "待质检工单 · {branch}",
     "points": "{points} 积分",
-    "oldest": "最久 {age}"
+    "oldest": "最久 {age}",
+    "problems": "已报告的问题 · {branch}"
   },
   "states": {
     "loading": "加载中",
@@ -245,7 +249,8 @@
     "askBranch": "或通过 WhatsApp 联系分店",
     "emptyTitle": "这里还没有内容",
     "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
-    "refused": "你无权访问此内容"
+    "refused": "你无权访问此内容",
+    "stillNeeded": "还需要：{list}。"
   },
   "club": {
     "signedInAs": "已登录",
@@ -284,7 +289,7 @@
       "qualifying": "定级积分 {have} / {need}，即可升级至{tier}",
       "topTier": "您已是最高等级。",
       "nextVisit": "下次到店",
-      "noBooking": "还没有预约",
+      "noBooking": "暂无预约",
       "noBookingBody": "选择车辆、分店和时间，一分钟即可完成。",
       "bookVisit": "预约到店",
       "qrAlt": "{code} 的登记二维码",
@@ -304,7 +309,16 @@
       "claimBody": "这些积分来自您加入前的到店消费。看看能兑换什么吧。",
       "claimLink": "查看奖励",
       "readyToSpend": "可用积分",
-      "seeRewards": "积分，查看奖励"
+      "seeRewards": "积分，查看奖励",
+      "withUs": "正在店内",
+      "readyToCollect": "可以取车了",
+      "leftToPay": "还需支付 {amount}",
+      "allPaid": "已全部付清。到柜台出示您的工单即可取车。",
+      "payBill": "查看账单并付款",
+      "laterVisits": "之后的到店",
+      "lastVisit": "上次：{car} 做了{services}。",
+      "sameAgain": "再次预约相同服务",
+      "askAgain": "再次询价相同服务"
     },
     "points": {
       "title": "积分",
@@ -346,10 +360,7 @@
       "topTier": "您已是最高等级。",
       "heldUntil": "受邀保级至 {date}",
       "benefitsTitle": "各等级权益",
-      "from": "定级积分达 {points}",
-      "discount": "美容服务享 {discount} 优惠",
-      "noDiscount": "无美容服务优惠",
-      "multiplier": "积分 ×{multiplier}",
+      "noDiscount": "无",
       "yours": "您的等级",
       "historyTitle": "等级记录",
       "reasons": {
@@ -360,7 +371,15 @@
       },
       "momentTitle": "恭喜升级为{tier}",
       "momentBody": "您的定级积分让您从{from}升级至{to}。从现在起，美容服务享 {discount} 优惠，积分 ×{multiplier}。",
-      "momentDone": "知道了"
+      "momentDone": "知道了",
+      "qualifyingNote": "这 12 个月内获得的每一分都计入，使用积分不会减少它。",
+      "columns": {
+        "tier": "等级",
+        "from": "定级积分",
+        "discount": "美容服务优惠",
+        "rate": "积分倍数"
+      },
+      "discount": "美容服务享 {discount} 优惠"
     },
     "garage": {
       "title": "车库",
@@ -411,9 +430,9 @@
         "car": "下一步：选择车辆",
         "branch": "下一步：选择分店",
         "service": "下一步：选择服务",
-        "addOn": "下一步：添加{service}所需的服务",
         "time": "下一步：选择时间",
-        "terms": "下一步：接受预约条款"
+        "terms": "下一步：接受预约条款",
+        "addOn": "下一步：添加{options}"
       },
       "problems": {
         "vehicle-held": "此车辆待确认：请先到分店确认。",
@@ -435,7 +454,8 @@
       },
       "changePart": "更改{part}",
       "payNow": "预计总价 {total} · 现在支付 {deposit}",
-      "totalOnly": "预计总价 {total} · 现在无需付款"
+      "totalOnly": "预计总价 {total} · 现在无需付款",
+      "add": "添加"
     },
     "pay": {
       "deposit": "支付订金",
@@ -600,7 +620,10 @@
       "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
       "notFound": "这辆车不在您的车库里。",
       "overdueSince": "自 {date} 起已逾期",
-      "bookCare": "预约保养"
+      "bookCare": "预约保养",
+      "notFoundBody": "链接可能输入有误，或属于另一个账户。",
+      "seeGarage": "查看您的车库",
+      "seeAllJobs": "查看全部 {count} 个工单"
     },
     "addVehicle": {
       "title": "添加车辆",
@@ -615,15 +638,14 @@
       "colour": "颜色（选填）",
       "size": "车型尺寸",
       "sizeHint": "所有价格都按尺寸计算，分店会在登记时核对。",
-      "sizeExamples": {
-        "S": "Myvi、Axia、City",
-        "M": "Civic、Camry、Model 3",
-        "L": "X5、Macan、CR-V",
-        "XL": "Vellfire、Alphard、Hilux"
-      },
       "save": "加入车库",
       "finish": "添加您的车辆",
-      "next": "下一步：选择车型尺寸",
+      "next": {
+        "plate": "下一步：填写车牌",
+        "make": "下一步：填写品牌",
+        "model": "下一步：填写车型",
+        "size": "下一步：选择车型尺寸"
+      },
       "toGarage": "前往车库",
       "addAnother": "再添加一辆",
       "fieldErrors": {
@@ -697,7 +719,8 @@
       "emptyBody": "用积分在奖励中兑换一张吧。",
       "seeRewards": "查看奖励",
       "noneUsableTitle": "暂无可用优惠券",
-      "noneUsableBody": "用积分在奖励中兑换优惠券。"
+      "noneUsableBody": "用积分在奖励中兑换优惠券。",
+      "howToUseCars": "购车时向 {company} 的销售人员出示此码"
     },
     "notifications": {
       "title": "通知",
@@ -821,6 +844,21 @@
       "bookingEmpty": "登录后，接着就是预约。",
       "quotation": "登录后，报价申请会带着这项选择打开。",
       "quotationEmpty": "登录后，接着就是报价申请。"
+    },
+    "referral": {
+      "label": "推荐码",
+      "hint": "仅在首次加入 WG Club 时有效。",
+      "wrong": "推荐码由 8 个字母和数字组成。",
+      "ask": "有推荐码吗？",
+      "notUsed": "您已登录，但推荐码 {code} 未被使用。",
+      "continue": "继续",
+      "why": {
+        "not-at-signup": "推荐码仅在首次加入时有效，而您已经是会员。",
+        "unknown-code": "我们找不到这个推荐码。请让朋友核对一下。",
+        "own-code": "这是您自己的推荐码。",
+        "already-referred": "您已经用推荐码加入了。",
+        "after-first-job": "推荐码仅在首次到店之前有效。"
+      }
     }
   },
   "installHint": {
@@ -877,8 +915,6 @@
       "time": "时间",
       "customer": "客户",
       "phone": "电话",
-      "vehicle": "车辆",
-      "plate": "车牌",
       "detailer": "技师",
       "services": "服务",
       "total": "价目表合计",
@@ -914,7 +950,7 @@
       "moveToggle": "移动…",
       "bay": "车位",
       "start": "开始时间",
-      "moveHint": "在看板上拖动卡片，或在此选择。不适合该工作或整个时段不空闲的车位会被拒绝。",
+      "moveHint": "也可在看板上拖动卡片。灰色的开始时间已被占用、已过去，或会在打烊后才完成。",
       "extend": "延长",
       "extendHint": "按 30 分钟递增，只计营业时间。挡住的预约会在同一时间移到另一个空闲车位。",
       "lessTime": "减少 30 分钟",
@@ -931,7 +967,14 @@
       "openJob": "打开工单",
       "checkIn": "登记",
       "finishCheckIn": "完成登记",
-      "checkout": "结账"
+      "checkout": "结账",
+      "noStart": "{bay} 当天没有适合此工作的空闲开始时间。",
+      "problem": {
+        "unsuitable": "无法做此工作",
+        "past": "已过去",
+        "late": "打烊后才完成",
+        "busy": "车位已被占用"
+      }
     },
     "queue": {
       "title": "临时到店排队",
@@ -943,7 +986,20 @@
       "pull": "安排进车位",
       "pullLabel": "安排 {vehicle} 进入车位",
       "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。排队中最早且适合该车位的车辆优先。",
-      "nextFree": "下一个空闲车位"
+      "nextFree": "下一个空闲车位",
+      "busyUntil": "占用至 {time}",
+      "freeUntil": "空闲至 {time}",
+      "freeRest": "当天余下时间空闲",
+      "unsuitable": "无法做此工作：{bays}"
+    },
+    "problemLabel": "已报告问题",
+    "pickDay": "选择日期",
+    "shortcutHint": "在看板上，按 C 打开登记，N 新建预约，T 回到今天，/ 查找车牌。",
+    "find": {
+      "label": "查找当天的车牌",
+      "found": "找到的车辆",
+      "none": "当天没有该车牌的车辆。",
+      "checkIn": "到登记中查找"
     }
   },
   "times": {
@@ -954,10 +1010,10 @@
     "justTaken": "该时间刚刚被别人预约了。",
     "nextFree": "以下时间仍有空档：",
     "notOffered": "该时间已不可预约，请另选时间。",
-    "gone": "你选的时间已不再空闲，请另选时间。",
+    "gone": "您选的时间已不再空闲，请另选时间。",
     "dropOff": "{start} 送车 · 约 {ready} 完成",
     "readyOn": "{day} 完成",
-    "overnight": "下方标有“完成”和日期的时段，车辆会留在店里直到那时。",
+    "overnight": "标明日期的时段，车辆会留在店里直到那天。",
     "parts": {
       "morning": "上午",
       "afternoon": "下午",
@@ -969,7 +1025,7 @@
     "title": "预约 {code}",
     "backToBoard": "返回工位看板",
     "notFound": "找不到此预约",
-    "notFoundBody": "链接可能有误，或你无权查看此预约。",
+    "notFoundBody": "链接可能有误，或您无权查看此预约。",
     "refused": "你无权访问此内容",
     "bayCode": "车位 {bay}",
     "status": {
@@ -1053,7 +1109,17 @@
     },
     "checkedInClub": "您的车辆已登记。可在工单页面逐步跟进工作进度。",
     "followJob": "跟进您的工单",
-    "openJob": "打开工单"
+    "openJob": "打开工单",
+    "backHome": "前往首页",
+    "completed": "已完成",
+    "completedBody": "工作已完成，车辆已取走。",
+    "seeJob": "查看已完成的工单",
+    "total": "总价",
+    "servicesTotal": "服务",
+    "tierDiscount": "会员等级折扣（{pct}）",
+    "estimated": "预计总价",
+    "depositPaidLabel": "已付订金",
+    "balance": "取车时应付余额"
   },
   "staffBooking": {
     "title": "新预约",
@@ -1108,7 +1174,19 @@
     "plate": "车牌",
     "make": "品牌",
     "model": "型号",
-    "sizeClass": "车型尺寸"
+    "sizeClass": "车型尺寸",
+    "badPhone": "请输入马来西亚手机号码，例如 011-0000 1001",
+    "needs": {
+      "vehicle": "车辆",
+      "name": "姓名",
+      "plate": "车牌",
+      "make": "品牌",
+      "model": "型号",
+      "size": "车型尺寸",
+      "service": "一项服务",
+      "time": "时间",
+      "method": "付款方式"
+    }
   },
   "errors": {
     "unauthorized": "请重新登录。",
@@ -1213,7 +1291,7 @@
       "chart": "图表",
       "table": "表格",
       "byMonth": "每月分店营业额",
-      "pickHint": "点按图表中的月份，在这里查看。",
+      "pickHint": "选择图表中的月份，在这里查看。",
       "month": "月份",
       "noServices": "本月没有服务收入。",
       "periodTotal": "{branch}，最近 {count} 个月",
@@ -1229,8 +1307,7 @@
       "empty": "本周没有爽约。",
       "count": "爽约",
       "kept": "保留的订金",
-      "refunded": "退还的订金",
-      "none": "没有爽约。"
+      "refunded": "退还的订金"
     },
     "bays": {
       "title": "工位与工单",
@@ -1238,8 +1315,8 @@
       "bayUse": "本月工位使用率",
       "collected": "已取车工单",
       "open": "未完成的工单",
-      "noneOpen": "没有未完成的工单。",
-      "lastMonth": "{month}为 {percent}"
+      "lastMonth": "{month}为 {percent}",
+      "openAt": "{step} {count}"
     },
     "steps": {
       "checked_in": "已登记",
@@ -1250,12 +1327,12 @@
       "cancelled": "已取消"
     },
     "points": {
-      "title": "积分负债",
+      "title": "未兑现积分",
       "empty": "没有未兑现的积分。",
       "pointsCount": "{count, plural, other {# 积分}}",
       "now": "当前",
       "owed": "欠客户的金额",
-      "byCompany": "各公司积分负债"
+      "byCompany": "各公司未兑现积分"
     },
     "customers": {
       "title": "客户",
@@ -1305,7 +1382,8 @@
       "waiting": "分店希望更改工作内容",
       "agreed": "您已同意变更",
       "declined": "您保留了原预约的工作",
-      "notSent": "工作内容可能会变更"
+      "notSent": "工作内容可能会变更",
+      "asBooked": "工作内容与您的预约一致"
     },
     "approvalLead": "分店检查了您的车并调整了工作内容。在您决定之前不会开工。",
     "why": "原因",
@@ -1376,7 +1454,11 @@
     "paid": "已付",
     "pointsEarned": "获得积分",
     "bookAgain": "再次预约",
-    "seePoints": "查看积分"
+    "seePoints": "查看积分",
+    "askAgain": "再次询价",
+    "notFoundBody": "链接可能输入有误，或属于另一个账户。",
+    "seeGarage": "查看您的车库",
+    "yourWork": "您的工作内容"
   },
   "approval": {
     "in_app": "{who, select, you {您已在应用中同意。现在可以开工了。} other {{name} 已在应用中同意。}}",
@@ -1426,7 +1508,7 @@
     "sizeClass": "车型尺寸",
     "booking": "预约",
     "mileage": "里程 (km)",
-    "mileageWhole": "只填整公里数，用数字，例如 48210。",
+    "mileageWhole": "只填整公里数，例如 48210 或 48,210。",
     "damageNotes": "损伤记录",
     "damageNotesHint": "绕车检查时看到的刮痕、凹痕或掉漆",
     "confirmTransfer": "确认过户给 {name}：已核对车辆注册卡",
@@ -1455,7 +1537,7 @@
     "removeLine": "移除 {line}",
     "bookedTotal": "预约总额",
     "total": "确认工作总额",
-    "unsaved": "已修改但尚未保存。保存后总额会更新。",
+    "unsaved": "保存修改后才会采用这个总额。",
     "save": "保存修改",
     "sendTitle": "发送确认工作",
     "sendBody": "如果总额提高，顾客需在 WG Club 里批准，或在柜台当面同意。",
@@ -1471,7 +1553,7 @@
     "detailer": "美容技师",
     "noDetailers": "本分店没有在职的美容技师。",
     "assign": "指派",
-    "inProgressWith": "{name} 正在施工。",
+    "inProgressWith": "{name} 正在 {bay} 号工位施工。",
     "cancelledDone": "已取消，订金已全额退还。",
     "next": "登记下一辆车",
     "problems": {
@@ -1490,16 +1572,29 @@
       "job-changed": "有人刚修改了这个工单，请重试。"
     },
     "noneTodayWalkIn": "登记临时到店",
-    "noneTodayCustomer": "查找客户"
+    "noneTodayCustomer": "查找客户",
+    "bay": "工位",
+    "searchOnly": "查找预约",
+    "editCheckIn": "修改里程和损伤记录",
+    "saveCheckIn": "保存",
+    "undoCheckIn": "撤销登记",
+    "keepAsIs": "保持不变",
+    "undoTitle": "要撤销这次登记吗？",
+    "undoBody": "这辆车会恢复为已确认的预约，工位和时间不变。在这里添加的施工前照片、记录和确认工作的修改都会删除。",
+    "newTotal": "新总额（尚未保存）",
+    "carryOnTitle": "无需批准",
+    "carryOnSame": "总额与 {name} 预约时相同。",
+    "carryOnLower": "总额比 {name} 预约时低，我们会通知顾客新的总额。",
+    "carryOn": "继续"
   },
   "quotations": {
     "title": "报价",
-    "lead": "会员的 PPF 和车窗膜申请，最新的在前。",
+    "lead": "客户的 PPF 和车窗膜申请，最新的在前。",
     "loading": "正在加载报价申请",
     "branches": "分店",
     "refused": "您无权访问此页面",
     "emptyTitle": "还没有报价申请",
-    "emptyBody": "会员在会员应用中申请，申请会显示在这里。",
+    "emptyBody": "客户在会员应用中申请，申请会显示在这里。",
     "status": "状态",
     "all": "全部",
     "needsReply": "待回复",
@@ -1566,7 +1661,12 @@
       "XL": "特大型"
     },
     "noFilmBranch": "您的分店都不提供 PPF 或车窗膜。",
-    "showMore": "再显示 {count} 条（还剩 {left} 条）"
+    "showMore": "再显示 {count} 条（还剩 {left} 条）",
+    "search": "姓名、电话、车牌或车型",
+    "found": "找到的申请",
+    "noMatch": "没有符合的申请",
+    "noMatchBody": "找不到“{q}”。可以只输入姓名、电话或车牌的一部分。",
+    "openBooking": "打开预约 {code}"
   },
   "myJobs": {
     "title": "我的工单",
@@ -1586,12 +1686,10 @@
       "collected": "已取车",
       "cancelled": "已取消"
     },
-    "next": "完成，下一步",
+    "next": "送去质检",
     "photo": "拍照",
     "problem": "问题",
     "customer": "客户",
-    "vehicle": "车辆",
-    "plate": "车牌",
     "agreedWork": "确认工作",
     "minutes": "{n} 分钟",
     "damageNotes": "损伤记录",
@@ -1628,7 +1726,17 @@
       "upload-rejected": "该文件不是可用的照片，请重新拍摄。",
       "validation": "此报告未被接受。请检查备注是否过长、照片是否过多。"
     },
-    "seeBoard": "在看板上查看预约"
+    "seeBoard": "在看板上查看预约",
+    "sendingToQc": "正在送去质检…",
+    "undo": "撤销",
+    "undoHint": "按错了？您有几秒钟可以撤销。",
+    "problemDetails": "补充说明（可选）",
+    "reasons": {
+      "damage": "发现损伤",
+      "time": "需要更多时间",
+      "supplies": "用品不够",
+      "equipment": "设备故障"
+    }
   },
   "walkIns": {
     "title": "临时到店",
@@ -1651,7 +1759,7 @@
     "model": "型号",
     "sizeClass": "车型尺寸",
     "mileage": "里程（公里）",
-    "mileageHint": "只填整数公里，例如 61000。",
+    "mileageHint": "只填整数公里，例如 61,000。",
     "services": "服务",
     "noServices": "该分店没有可提供的服务",
     "noServicesBody": "临时到店只接受有标价的服务。漆面保护膜和车窗膜需要报价。",
@@ -1678,7 +1786,6 @@
     "newNumber": "还没有客户使用这个号码，登记时会新增客户。",
     "theirCars": "客户的车辆",
     "anotherCar": "其他车辆",
-    "stillNeeded": "还需要：{list}。",
     "needs": {
       "phone": "手机号码",
       "plate": "车牌",
@@ -1686,8 +1793,11 @@
       "service": "一项服务",
       "terms": "勾选预约条款",
       "placement": "车辆安排",
-      "bay": "一个车位"
-    }
+      "bay": "一个车位",
+      "size": "车型尺寸"
+    },
+    "pickSize": "请先选择车型尺寸，再查看服务和价格。",
+    "total": "按标价合计"
   },
   "signInHelp": {
     "inviteTitle": "设置密码",
@@ -1753,14 +1863,16 @@
       "signedInAt": "登录于 {time}",
       "lastActive": "最后活跃 {time}",
       "end": "结束会话",
-      "signOut": "退出登录",
       "everywhere": "在所有设备上退出",
       "everywhereLead": "结束您的所有会话，包括这里、WG Club 以及当前会话。",
       "problems": {
         "not-found": "该会话已经结束。"
       },
       "clubLead": "以你的身份登录 WG Club 的所有浏览器。",
-      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。"
+      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。",
+      "everywhereAsk": "要在所有设备上退出吗？",
+      "everywhereYes": "是，全部退出",
+      "everywhereNo": "保持登录"
     },
     "password": {
       "title": "密码",
@@ -1804,7 +1916,7 @@
   },
   "jobLists": {
     "todayTitle": "今天",
-    "todayAt": "<mark>{branch}</mark> · 今天",
+    "todayAt": "{branch} · 今天",
     "figures": "今日数据",
     "figureToday": "今日工单",
     "figureInBays": "在工位中",
@@ -1843,7 +1955,9 @@
     "stillToCome": "{count, plural, =0 {没有其他预约} other {还有 # 辆车未到}}",
     "inQueue": "{queue}中有 {count} 辆",
     "detailerIs": "技师：{name}",
-    "moreFilters": "日期"
+    "moreFilters": "日期",
+    "openProblems": "未处理的问题",
+    "problemReported": "已报告问题"
   },
   "passwords": {
     "rule": "至少 10 个字符，且不能是常见密码。",
@@ -1945,7 +2059,9 @@
         "sent": "{who} 把确认工作 v{version} 发给客户",
         "agree": "{who} 确认了确认工作 v{version}",
         "decline": "{who} 拒绝了确认工作 v{version}",
-        "other": "{who} 更新了确认工作 v{version}"
+        "other": "{who} 更新了确认工作 v{version}",
+        "in_person": "{customer} 当面同意了确认工作 v{version}，由 {who} 记录",
+        "price_down": "{who} 确认了确认工作 v{version}。总额没有增加，因此无需 {customer} 批准。"
       },
       "photo": {
         "job_before": "{who} 添加了施工前照片",
@@ -1958,7 +2074,8 @@
       "qc_pass": "{who} 通过了质检",
       "qc_send_back": "{who} 退回返工",
       "problem": "{who} 报告了问题",
-      "payment": "{who} 收了一笔款"
+      "payment": "{who} 收了一笔款",
+      "problem_handled": "{who} 将问题标记为已处理"
     },
     "awaitingApproval": "等待 {name} 确认确认工作 v{version}。",
     "atCheckIn": "仍在登记中",
@@ -1997,7 +2114,11 @@
       "agreed-work-not-agreed": "客户还没有确认确认工作。",
       "not-a-detailer": "请选择这家分店的美容技师。"
     },
-    "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。"
+    "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。",
+    "openProblems": "{count, plural, other {已报告 # 个问题}}",
+    "reportedBy": "{who} 于 {time} 报告",
+    "markHandled": "标记为已处理",
+    "photoOnly": "只发了照片，请看下方的问题照片。"
   },
   "counter": {
     "title": "柜台结账",
@@ -2060,7 +2181,11 @@
     "total": "合计",
     "taken": "本次收款",
     "printReceipt": "打印收据",
-    "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。"
+    "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。",
+    "overpaid": "多付了 {amount}。交车后，分店经理可以为这笔钱提交退款申请。",
+    "toTake": "应收：{amount}",
+    "enterAmounts": "请填写每笔付款的金额，或移除不需要的那笔。",
+    "mustAddUp": "各笔付款合计须为 {amount} 才能收款。"
   },
   "showroom": {
     "sell": {
@@ -2128,11 +2253,13 @@
       "notForSale": "{car} 已不再出售。请选择另一辆车。",
       "pickedNotForSale": "您选择的车辆已不再出售。请选择另一辆车。",
       "buyerVouchers": "Wheelersgate Automotives 可用的优惠券",
-      "noBuyerVouchers": "没有可在 Wheelersgate Automotives 使用的优惠券。"
+      "noBuyerVouchers": "没有可在 Wheelersgate Automotives 使用的优惠券。",
+      "reserved": "已预订",
+      "reservedNote": "这辆车已被预订。请确认是为这位买家预订的。"
     },
     "listings": {
       "title": "在售车辆",
-      "lead": "Wheelersgate Automotives 的车辆，价格从低到高。草稿不会显示在公开网站上。",
+      "lead": "Wheelersgate Automotives 的车辆。草稿不会显示在公开网站上。",
       "emptyTitle": "还没有上架车辆",
       "emptyBody": "添加车辆后，它会以草稿显示在这里，直到您将其上架出售。",
       "km": "{km} 公里",
@@ -2196,7 +2323,18 @@
       "warrantyUntil": "保修至",
       "priceCutHint": "降低价格后，公开网站会显示“已降价”和原价，为期 {days} 天。",
       "noPhoto": "暂无照片",
-      "morePhotos": "更多照片"
+      "search": "品牌、车型、年份或颜色",
+      "sort": "排序",
+      "sorts": {
+        "cheapest": "价格从低到高",
+        "dearest": "价格从高到低",
+        "longest": "上架最久",
+        "newest": "最新上架"
+      },
+      "daysListed": "{count, plural, =0 {今天上架} other {已上架 # 天}}",
+      "priceCut": "{day}从 {was} 降价",
+      "noMatch": "没有符合的车辆",
+      "noMatchBody": "找不到“{q}”。可以只输入品牌或车型。"
     },
     "enquiries": {
       "title": "咨询",
@@ -2251,7 +2389,10 @@
         "available": "积分可用",
         "adjust": "积分调整",
         "adjustment_request": "申请积分调整",
-        "adjustment_reject": "积分调整被拒"
+        "adjustment_reject": "积分调整被拒",
+        "clawback": "积分已收回",
+        "debt_repay": "积分欠额已偿还",
+        "return": "积分已退还"
       },
       "booking": {
         "create": "新预约",
@@ -2259,36 +2400,147 @@
         "auto_move": "预约自动移动",
         "reschedule": "预约已改期",
         "no_show": "未到场",
-        "cancel": "预约已取消"
+        "cancel": "预约已取消",
+        "clash": "超时后预约冲突",
+        "confirm": "预约已确认",
+        "deposit_link_sent": "订金链接已发送",
+        "release": "未付订金的预约已释放",
+        "undo_no_show": "已撤销未到店"
       },
       "job": {
-        "check_in": "已登记",
         "assign": "已指派美容师",
-        "step": "工单步骤",
         "extend": "工单延长",
         "qc": "质检",
-        "collect": "已取车"
+        "collect": "已取车",
+        "problem": "报告问题",
+        "problem_handled": "问题已处理",
+        "advance": "工单进入下一步",
+        "cancel": "工单已取消",
+        "checkin": "已登记",
+        "checkin_edit": "登记资料已修改",
+        "checkin_undo": "已撤销登记"
       },
       "payment": {
-        "record": "已记录付款",
         "void": "付款已作废",
-        "refund": "退款"
+        "refund": "退款",
+        "create": "已收款"
       },
       "customer": {
-        "view": "查看客户资料"
+        "view": "查看客户资料",
+        "create": "客户已添加",
+        "merge": "客户已合并"
       },
       "auth": {
         "sign_in": "登录",
         "sign_in_failed": "登录失败",
         "locked": "已锁定",
-        "sessions_revoked": "会话已结束"
+        "sessions_revoked": "会话已结束",
+        "email_verified": "邮箱已验证",
+        "invite_accepted": "员工邀请已接受",
+        "password_change_failed": "更改密码失败",
+        "password_changed": "密码已更改",
+        "password_reset": "密码已重置",
+        "password_set": "密码已设置",
+        "phone_changed": "手机号码已更改",
+        "pin_locked": "PIN 已锁定",
+        "pin_set": "PIN 已设置",
+        "reauth_failed": "密码核对失败",
+        "sign_out": "已退出"
       },
       "staff": {
-        "role_changed": "角色已更改"
+        "role_changed": "角色已更改",
+        "branch_changed": "员工分店已更改",
+        "deactivated": "员工账户已停用",
+        "invited": "已邀请员工",
+        "password_reset_forced": "员工密码已重置"
       },
       "demo": {
         "reset": "演示已重置",
         "clock_move": "演示时钟已调整"
+      },
+      "agreed_work": {
+        "agree": "在柜台确认工作内容",
+        "approve": "客户同意工作内容",
+        "decline": "客户拒绝工作内容",
+        "send": "工作内容已发给客户"
+      },
+      "car_sale": {
+        "create": "车辆销售已登记"
+      },
+      "checkout": {
+        "start": "付款页面已打开"
+      },
+      "enquiry": {
+        "close": "咨询已关闭",
+        "reopen": "咨询已重新打开"
+      },
+      "listing": {
+        "create": "车辆已上架",
+        "edit": "车辆资料已修改",
+        "status": "车辆状态已更改"
+      },
+      "ownership": {
+        "cancel": "过户已拒绝",
+        "confirm": "过户已确认",
+        "transfer": "车辆已过户给买家"
+      },
+      "profile": {
+        "update": "个人资料已修改"
+      },
+      "quotation": {
+        "accept": "报价已接受",
+        "decline": "报价已拒绝",
+        "issue": "报价已发送"
+      },
+      "referral": {
+        "captured": "注册时使用了推荐码"
+      },
+      "refund": {
+        "approve": "退款已批准",
+        "raise": "已申请退款",
+        "reject": "退款已拒绝"
+      },
+      "report": {
+        "export": "报表已导出"
+      },
+      "settings": {
+        "bays": "车位设置已修改",
+        "booking_terms": "预约条款已发布",
+        "branch_hours": "营业时间已修改",
+        "branch_services": "分店服务已修改",
+        "care_reminder": "保养提醒已修改",
+        "closed_dates": "休息日已修改",
+        "club": "会员数值已修改",
+        "durations": "服务时长已修改",
+        "prices": "价格已修改",
+        "public_holidays": "公共假期已修改",
+        "rewards": "奖励已修改",
+        "showroom_contact": "展厅联系方式已修改"
+      },
+      "terms": {
+        "accept": "已接受预约条款"
+      },
+      "tier": {
+        "black_invite": "已发送 Black 邀请",
+        "change": "会员等级已变更"
+      },
+      "vehicle": {
+        "add": "车辆已添加",
+        "transfer": {
+          "hold": "车牌被申领，等待证明",
+          "reverse": "车辆已退回库存"
+        }
+      },
+      "voucher": {
+        "cancel": "优惠券已取消",
+        "expire": "优惠券已过期",
+        "issue": "优惠券已发放",
+        "restore": "优惠券已恢复",
+        "use": "优惠券已使用"
+      },
+      "walk_in": {
+        "assign": "临时到店已安排车位",
+        "register": "临时到店已登记"
       }
     },
     "showDetails": "显示详情",
@@ -2318,8 +2570,8 @@
   },
   "adjustments": {
     "title": "调整申请",
-    "lead": "分店经理申请的、超出其权限的积分调整。批准或拒绝都需要输入您的密码。",
-    "waiting": "等待决定",
+    "lead": "超出分店经理权限的积分调整，由老板批准或拒绝。",
+    "waiting": "等待老板处理",
     "unnamed": "未命名客户",
     "points": "{points} 积分",
     "askedBy": "{name}（{branch}）申请 · {time}",
@@ -2356,12 +2608,14 @@
     "emptyBody": "分店经理申请超出其权限的积分时，申请会在这里等待。",
     "older": "加载更早的申请",
     "approvedTitle": "已批准",
-    "rejectedTitle": "已拒绝"
+    "rejectedTitle": "已拒绝",
+    "waitingForYou": "等待您处理",
+    "leadOwner": "分店经理申请的、超出其权限的积分调整。请用您的密码批准或拒绝每一项。"
   },
   "refunds": {
     "title": "退款申请",
     "lead": "针对已取车的工单和已完成的售车提出的退款。老板输入密码后批准或拒绝每一项。",
-    "waiting": "等待老板决定",
+    "waiting": "等待老板处理",
     "nothingWaiting": "没有等待中的申请",
     "decided": "已决定",
     "status": {
@@ -2402,7 +2656,9 @@
     },
     "emptyTitle": "暂无退款申请",
     "emptyBody": "分店经理为已取车的工单申请退款，或销售为售车申请退款时，申请会在这里等待。",
-    "older": "加载更早的申请"
+    "older": "加载更早的申请",
+    "waitingForYou": "等待您处理",
+    "leadOwner": "已取车工单和已完成车辆销售的退款申请。请用您的密码批准或拒绝每一项。"
   },
   "refundRaise": {
     "title": "退款",
@@ -2416,7 +2672,7 @@
     "notAmount": "请输入令吉金额，例如 300.00。",
     "overLeft": "超出可退的 {amount}。",
     "openTitle": "退款申请待处理",
-    "open": "{amount} 的退款正在等待老板决定。",
+    "open": "{amount} 的退款正在等待老板处理。",
     "frozen": "在此之前 {points} 积分已冻结。",
     "seeQueue": "查看退款申请",
     "problems": {
@@ -2482,14 +2738,14 @@
   },
   "howBuilt": {
     "title": "构建与运行方式",
-    "lead": "一个代码库、两个应用、三个站点，以及每个页面遵循的安全规则和所用的确切版本。",
+    "lead": "先看系统对您生意的承诺，再看构建方式，供负责 IT 的人参考。",
     "architecture": "架构",
     "architectureLead": "每一次更改都从浏览器经由网页应用到达后端，只有后端掌握规则和数据。",
     "flow": "浏览器 → 网页应用 (/api/*) → 后端 → PostgreSQL 与照片存储桶",
     "parts": {
       "sites": {
         "title": "三个站点",
-        "body": "根站点提供公开页面和这些演示页面，WG Club 面向会员，WG Admin 面向员工。每个站点有自己的 Cookie 和登录。"
+        "body": "根站点提供公开页面和这些演示页面，WG Club 面向客户，WG Admin 面向员工。每个站点有自己的 Cookie 和登录。"
       },
       "apps": {
         "title": "两个应用",
@@ -2541,7 +2797,27 @@
       "frontend": "网页应用",
       "tests": "测试"
     },
-    "either": "{a} 或 {b}"
+    "either": "{a} 或 {b}",
+    "promisesTitle": "这对您意味着什么",
+    "promises": {
+      "prices": {
+        "title": "没有人能在手机上改价格",
+        "body": "每一个价格、折扣和积分都由系统自己计算。"
+      },
+      "people": {
+        "title": "员工只能做角色允许的事",
+        "body": "美容师不能退款，分行也只处理自己的工单。"
+      },
+      "record": {
+        "title": "操作都会留下记录",
+        "body": "审计日志显示谁在何时做了什么，没有人能修改。"
+      },
+      "safe": {
+        "title": "您的数据每天备份",
+        "body": "副本在别处保留 7 天，照片保持私密。"
+      }
+    },
+    "technicalNote": "本页其余部分是技术细节。"
   },
   "car": {
     "make": "品牌",
@@ -2660,8 +2936,7 @@
     "hero": {
       "places": "哥打白沙罗、蕉赖和旧巴生路。",
       "pickSize": "选择车型尺寸，查看价格",
-      "washFrom": "Premium Car Wash {price} 起，各分店同价。",
-      "placeNames": "哥打白沙罗、蕉赖和旧巴生路",
+      "washFrom": "{service} {price} 起，各分行同价。",
       "openNow": "{places} · 营业中",
       "opensToday": "{places} · 今天{time}开门",
       "opensTomorrow": "{places} · 明天{time}开门",
@@ -2674,20 +2949,16 @@
       "size": "车型大小",
       "sizes": {
         "S": {
-          "name": "小型",
-          "examples": "Myvi、Axia"
+          "name": "小型"
         },
         "M": {
-          "name": "中型",
-          "examples": "Civic、Vios"
+          "name": "中型"
         },
         "L": {
-          "name": "大型",
-          "examples": "CX-5、X50"
+          "name": "大型"
         },
         "XL": {
-          "name": "特大型",
-          "examples": "Alphard、Vellfire"
+          "name": "特大型"
         }
       },
       "outside": "车身外部",
@@ -2721,7 +2992,7 @@
       "swirls": "{step}的漩涡纹程度",
       "light": "轻微漩涡纹",
       "deep": "严重漩涡纹",
-      "notSure": "不确定？我们到店检查时会看。",
+      "notSure": "不确定？您把车开来时我们会检查。",
       "withSwirls": "{step} · {swirls}",
       "inside": "车内",
       "fix": "解决问题",
@@ -2742,9 +3013,14 @@
       "service": "服务",
       "yourSize": "您的车型",
       "pricesFor": "{size}车型的价格。",
-      "showingUntilPicked": "目前显示{size}车型的价格。请在上方选择您的车型尺寸。",
+      "showingUntilPicked": "目前显示最低价格。请在上方选择您的车型大小，查看对应价格。",
       "emptyTitle": "价格正在更新",
-      "emptyBody": "可先通过 WhatsApp 咨询任意分行。"
+      "emptyBody": "可先通过 WhatsApp 咨询任意分行。",
+      "findCar": "不确定？查找您的车",
+      "findCarNote": "不在列表中？请选择最接近的大小，分行会在您到店时确认。",
+      "fromBig": "{price} <small>起</small>",
+      "shineLabel": "光泽",
+      "bothSeats": "两种座椅都选？大多数车只有一种。"
     },
     "tray": {
       "label": "估价",
@@ -2752,7 +3028,7 @@
       "confirmed": "检查车辆时与您确认最终价格，确认后才开工",
       "book": "在 WG Club 预约",
       "size": "车型：<plate>{size}</plate>",
-      "sizeNotPicked": "车型：尚未选择 · 显示的是{size}的价格",
+      "sizeNotPicked": "车型：尚未选择 · 显示的是最低价格",
       "change": "更改",
       "changeSize": "更改车型",
       "remove": "移除{name}"
@@ -2770,7 +3046,8 @@
       "continue": "前往 WG Club",
       "notNow": "暂不",
       "deposit": "{min} 或以上的预约需支付 {amount} 订金。",
-      "depositAll": "预约需支付 {amount} 订金。"
+      "depositAll": "预约需支付 {amount} 订金。",
+      "terms": "预约条款"
     },
     "branches": {
       "title": "分行",
@@ -2792,7 +3069,7 @@
       "callTo": "致电{branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。",
-      "heading": "有疑问？<mark>联系分行。</mark>",
+      "heading": "有疑问？联系分行。",
       "photo": "技师正在处理引擎盖"
     },
     "showroom": {
@@ -2818,7 +3095,7 @@
       "colour": "颜色",
       "gearbox": "变速箱",
       "buyers": "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。",
-      "ask": "咨询这辆车",
+      "ask": "让我们用 WhatsApp 联系您",
       "name": "姓名",
       "phone": "手机号码",
       "phonePlaceholder": "例如 011-0000 1001",
@@ -2836,7 +3113,7 @@
       "allCars": "全部在售车辆",
       "goneTitle": "这辆车已下架",
       "goneBody": "这辆车可能已售出或已从网站撤下。看看目前在售的车辆。",
-      "heading": "Wheelersgate Automotives <mark>在售车辆</mark>",
+      "heading": "Wheelersgate Automotives 在售车辆",
       "photoToCome": "这辆车，照片待上传",
       "allLead": "Wheelersgate Automotives（Kota Damansara）共有 {count} 辆车",
       "makeFilter": "品牌",
@@ -2914,7 +3191,8 @@
       "lowest": "最低",
       "notGiven": "未提供",
       "yes": "有",
-      "no": "无"
+      "no": "无",
+      "onlyDifferent": "只显示不同之处"
     },
     "footer": {
       "contact": "联系我们",
@@ -2938,7 +3216,7 @@
     "photo": "WG 照片：{what}",
     "tiles": {
       "label": "服务项目",
-      "title": "从手工洗车<mark>到陶瓷镀膜和贴膜，</mark>按车型大小定价",
+      "title": "从手工洗车到陶瓷镀膜和贴膜，按车型大小定价",
       "inside": "座椅、地毯与杀菌",
       "photos": {
         "wash": "手工洗车",
@@ -2950,21 +3228,14 @@
       }
     },
     "goAhead": {
-      "title": "您想怎样继续？",
-      "lead": "选一项，直接带您到对应的地方。",
-      "clubTitle": "预约时间",
-      "quotationGo": "选择贴膜项目",
+      "title": "预约时间",
+      "body": "免费会员应用：选择分行和时间，并跟进施工进度。",
       "club": "在 WG Club 预约",
-      "quotation": "申请报价",
-      "whatsapp": "WhatsApp 联系我们",
-      "clubBody": "免费会员应用：选择分行和时间，并跟进施工进度。",
-      "quotationBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
-      "whatsappBody": "直接给分行发消息。",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "想做漆面保护膜或车窗膜？申请报价"
     },
     "howItWorks": {
       "name": "服务流程",
-      "title": "服务流程：<mark>三步</mark>让爱车焕然一新",
+      "title": "服务流程：三步让爱车焕然一新",
       "price": {
         "title": "在这里查价",
         "body": "选择车型大小和所需服务。每家分行价格相同。"
@@ -2980,7 +3251,7 @@
     },
     "sharedPoints": {
       "name": "两家公司通用积分",
-      "heading": "在一家赚积分，<mark>在另一家使用</mark>",
+      "heading": "在一家赚积分，在另一家使用",
       "lead": "WG Detailing 和 Wheelersgate Automotives 共用一个会员俱乐部。保养爱车，下一辆车更省；购买车辆，日后保养更省。",
       "care": "{size}车，{price}",
       "bought": "购车价 {price}",
@@ -2990,26 +3261,87 @@
       "at": "{company}",
       "rules": "汽车美容每付 RM 1 赚 {perRm, plural, other {# 积分}}，购车每 RM {rmPerPoint} 赚 1 积分。{step} 积分价值 {stepWorth}。每辆车最多可用积分抵扣 {cap}。",
       "club": "了解 WG Club"
+    },
+    "referral": {
+      "title": "朋友邀请了您。",
+      "body": "用朋友的推荐码 {code} 加入 WG Club，您首次到店后双方都能获得积分。",
+      "join": "加入 WG Club"
     }
   },
   "roadmap": {
     "title": "路线图",
     "lead": "本演示涵盖美容、WG Club 和展厅。接下来是这些。",
     "phase2": "第二阶段",
-    "items": [
-      "活动",
-      "合作伙伴优惠",
-      "洗车订阅",
-      "IT 资产与供应商管理",
-      "真实的支付网关",
-      "真实发送 WhatsApp、短信和电子邮件",
-      "面向第三方的公开 API",
-      "Redis 缓存，仅在 Postgres 汇总太慢时启用",
-      "导出客户名单",
-      "店主双重验证登录",
-      "管理后台 IP 白名单",
-      "店主可编辑的权限页面"
-    ]
+    "groups": {
+      "return": {
+        "title": "让客户再回来",
+        "items": [
+          {
+            "name": "活动",
+            "gain": "邀请 WG Club 客户到分行参加活动。"
+          },
+          {
+            "name": "合作伙伴优惠",
+            "gain": "客户凭会员卡享受其他商家的优惠。"
+          },
+          {
+            "name": "洗车订阅",
+            "gain": "每个月都有收入，而不只是车脏的时候。"
+          }
+        ]
+      },
+      "real": {
+        "title": "真实收款，真实发送信息",
+        "items": [
+          {
+            "name": "真实的支付网关",
+            "gain": "订金和账单真实支付，而不是演示模式。"
+          },
+          {
+            "name": "真实发送 WhatsApp、短信和电子邮件",
+            "gain": "验证码、确认和提醒会送到客户手中。"
+          }
+        ]
+      },
+      "control": {
+        "title": "店主掌握更多",
+        "items": [
+          {
+            "name": "店主可编辑的权限页面",
+            "gain": "不必找开发人员，就能更改每个角色的权限。"
+          },
+          {
+            "name": "店主双重验证登录",
+            "gain": "只凭被盗的密码无法登录。"
+          },
+          {
+            "name": "导出客户名单",
+            "gain": "需要时随时导出您自己的名单。"
+          },
+          {
+            "name": "IT 资产与供应商管理",
+            "gain": "一份清单，列明您的设备和负责维护的人。"
+          }
+        ]
+      },
+      "technical": {
+        "title": "幕后技术",
+        "items": [
+          {
+            "name": "面向第三方的公开 API",
+            "gain": "其他系统可以与 WG Platform 连接。"
+          },
+          {
+            "name": "管理后台 IP 白名单",
+            "gain": "WG Admin 只能从您信任的网络打开。"
+          },
+          {
+            "name": "Redis 缓存",
+            "gain": "仅在记录增多、报表变慢时启用。"
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "顾客",
@@ -3154,7 +3486,8 @@
     "blockers": {
       "points_on_hold": "{name}有积分因付款进行中而冻结。",
       "refund_open": "{name}有未处理的退款申请。",
-      "already_merged": "{name}已合并到另一条记录。"
+      "already_merged": "{name}已合并到另一条记录。",
+      "staff_login": "{name}也是员工，这样合并会让其无法登录 WG Admin。请打开{name}的记录，把另一条记录合并进来。"
     },
     "warningTitle": "此操作无法撤销",
     "warning": "{other}将永久合并到{survivor}。其积分、车辆和记录都会转移过去，此后{other}指向{survivor}。",
@@ -3171,7 +3504,14 @@
     },
     "todayAt": "今天到 {branch} 的客户",
     "waiting": "排队中",
-    "nothingYet": "暂无内容：{sections}。"
+    "nothingYet": "暂无内容：{sections}。",
+    "paid12m": "过去12个月已付",
+    "paidCars12m": "购车，过去12个月",
+    "lastVisit": "上次到店",
+    "noVisits": "还没来过",
+    "hereNow": "现在在店",
+    "jobPaid": "已付 {amount}",
+    "pendingAfter": "待生效：{points}"
   },
   "managerApproval": {
     "approver": "经理",
@@ -3353,7 +3693,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "未定价",
       "empty": "目前没有按车型尺寸定价的服务。",
-      "minutes": "{n} 分钟"
+      "minutes": "{n} 分钟",
+      "byQuotation": "PPF 和车窗隔热膜不在此列：在<link>报价</link>中按每辆车定价。"
     },
     "prices": {
       "table": "价格",
@@ -3509,14 +3850,15 @@
       "leaveBody": "此页面的更改尚未保存。现在离开，这些更改将会丢失。",
       "stay": "继续编辑",
       "leave": "离开并放弃更改",
-      "branchMark": "（有未保存的更改）"
+      "branchMark": "（有未保存的更改）",
+      "bad": "{count, plural, other {请先更正 # 个标红的数字，再保存。}}"
     },
     "needsPassword": "需要输入密码"
   },
   "reports": {
     "title": "报表",
-    "leadOwner": "所有分店和两家公司。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
-    "leadManager": "您分店的收款和爽约。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
+    "leadOwner": "所有分店和两家公司的收款与积分。",
+    "leadManager": "您分店的收款和爽约。",
     "loading": "正在加载报表",
     "loadingReport": "正在加载{report}",
     "noBranch": "您还没有关联分店。",
@@ -3549,7 +3891,7 @@
       "validation": "请检查范围：开始不能晚于结束，且最长一年。"
     },
     "payments": {
-      "title": "收款对账",
+      "title": "收款",
       "empty": "这些日子没有收款。",
       "noBranch": "无分店（汽车销售）",
       "voidsAt": "{branch}的作废收款",
@@ -3559,8 +3901,7 @@
       "someone": "某人",
       "replacement": "已重新收款：{method}，{amount}，{time}",
       "replacementVoided": "已重新收款但也已作废：{method}，{amount}，{time}",
-      "notReplaced": "尚未重新收款",
-      "nothingAtBranch": "这些日子没有收款。"
+      "notReplaced": "尚未重新收款"
     },
     "noShows": {
       "title": "爽约与保留的订金",
@@ -3570,11 +3911,11 @@
       "refunded": "退还的订金"
     },
     "liability": {
-      "title": "各公司积分负债",
+      "title": "未兑现积分",
       "empty": "没有未兑现的积分。"
     },
     "flows": {
-      "title": "跨公司积分流动",
+      "title": "两家公司通用积分",
       "empty": "这些日子没有跨公司使用的积分。",
       "from": "赚取于",
       "to": "使用于"
@@ -3594,18 +3935,18 @@
       "clawedBack": "追回"
     },
     "presets": {
-      "label": "快速范围",
+      "label": "日期",
       "today": "今天",
       "yesterday": "昨天",
       "thisWeek": "本周",
       "thisMonth": "本月",
       "lastMonth": "上月",
       "last30": "最近 30 天",
-      "last12Months": "过去 12 个月"
+      "last12Months": "过去 12 个月",
+      "custom": "自选日期"
     },
     "jumpTo": "跳到报表",
-    "rangeAppliesOwner": "这些日期适用于“收款对账”“爽约与保留的订金”和“跨公司积分流动”。积分负债和积分欠款为当前数据，“每月积分”另有月份范围。",
-    "rangeAppliesManager": "这些日期适用于“收款对账”和“爽约与保留的订金”。"
+    "rightNow": "当前数据，不受上方日期影响"
   },
   "takings": {
     "title": "今日收款",
@@ -3673,5 +4014,10 @@
     "read": "阅读预约条款",
     "sheetTitle": "预约条款",
     "close": "关闭"
+  },
+  "customerFacts": {
+    "visits": "到店 {count} 次",
+    "refunds": "以往退款 {count} 次，共 {amount}",
+    "noRefunds": "以往没有退款"
   }
 }

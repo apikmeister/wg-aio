@@ -2,29 +2,27 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, CloseButton } from "@heroui/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Plate } from "@/components/plate";
-import { formatPrice } from "@/lib/format";
 
 // a tile picked, with the catalogue names of the Services it stands for
-export type EstimateLine = { key: string; name: string; services: string; priceSen: number };
+export type EstimateLine = { key: string; name: string; services: string; price: string };
 
 // what's ticked so far; the total is a display sum and WG Club prices it again
 export function EstimateTray({
   size,
   lines,
-  totalSen,
+  total,
   onRemove,
   onBook,
 }: {
   size: ShownSize;
   lines: EstimateLine[];
-  totalSen: number;
+  total: string;
   onRemove: (key: string) => void;
   onBook: () => void;
 }) {
   const t = useTranslations("public.tray");
-  const locale = useLocale();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -58,7 +56,7 @@ export function EstimateTray({
                   <p>{line.name}</p>
                   <p className="text-xs text-muted">{line.services}</p>
                 </div>
-                <span className="text-muted tabular-nums">{formatPrice(line.priceSen, locale)}</span>
+                <span className="text-muted tabular-nums">{line.price}</span>
                 <CloseButton aria-label={t("remove", { name: line.name })} onPress={() => onRemove(line.key)} />
               </li>
             ))}
@@ -78,7 +76,7 @@ export function EstimateTray({
               <Chevron open={open} />
             </button>
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <p className="wg-display text-xl font-semibold tabular-nums">{formatPrice(totalSen, locale)}</p>
+              <p className="wg-display text-xl font-semibold tabular-nums">{total}</p>
               <p className="text-xs text-muted">{t("confirmed")}</p>
             </div>
           </div>
@@ -109,7 +107,7 @@ export function SizeLine({
       <span>
         {size.picked
           ? t.rich("size", { size: size.name, plate: (chunks) => <Plate>{chunks}</Plate> })
-          : t("sizeNotPicked", { size: size.name })}
+          : t("sizeNotPicked")}
       </span>
       {" · "}
       <a

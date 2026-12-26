@@ -3,14 +3,14 @@
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Checkbox, Label } from "@heroui/react";
+import { Checkbox, Label, Switch } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { CAR_FEATURES } from "@wg/contract/client";
 import { BackLink } from "@/components/back-link";
 import { ProblemState } from "@/components/problem-state";
-import { CarCard } from "@/components/public/car-card";
+import { CarCard, CarTitle } from "@/components/public/car-card";
 import { SPEC_GROUPS, useSpecRows } from "@/components/public/car-details";
 import { CarPhoto, StatusDot } from "@/components/public/listing";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -137,37 +137,48 @@ const lowestAt = (values: (number | null)[]) => {
   return values.indexOf(Math.min(...given));
 };
 
+const differ = (cells: ReactNode[]) => new Set(cells.map((c) => c ?? null)).size > 1;
+const onPhone = () => !window.matchMedia?.("(min-width: 768px)").matches;
+
 function CompareTable({ cars, now }: { cars: PublicListing[]; now: string | null }) {
   const t = useTranslations("public.showroom");
   const tCar = useTranslations("car");
   const locale = useLocale();
   const specRows = useSpecRows();
+  // three screens of rows on a phone, so it starts with the ones that matter
+  const [onlyDifferent, setOnlyDifferent] = useState(onPhone);
   const lists = cars.map(specRows);
   // the title already names these
   const named = new Set([tCar("make"), tCar("model"), tCar("variant"), tCar("mileage")]);
   const forSale = (c: PublicListing) => c.status !== "sold";
   const cheapest = lowestAt(cars.map((c) => (forSale(c) ? c.priceSen : null)));
   const leastDriven = lowestAt(cars.map((c) => c.mileageKm));
-  const features = CAR_FEATURES.filter((f) => cars.some((c) => c.specs.features.includes(f)));
+  const features = CAR_FEATURES.filter((f) => {
+    const has = cars.filter((c) => c.specs.features.includes(f)).length;
+    return has > 0 && (!onlyDifferent || has < cars.length);
+  });
   const n = cars.length;
   const tableId = useId();
   const colId = (car: string) => `${tableId}-${car}`;
 
   return (
-    <div className="rounded-[var(--radius)] border border-border bg-surface p-3 md:p-4">
+    <div className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-3 md:p-4">
+      <Switch isSelected={onlyDifferent} onChange={setOnlyDifferent} className="min-h-11 self-start">
+        <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Label>{t("onlyDifferent")}</Label>
+        </Switch.Content>
+      </Switch>
       <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">{t("compareTitle")}</caption>
         <thead>
           <tr>
             <td className="hidden md:table-cell md:w-40" />
             {cars.map((c) => (
-              <th
-                key={c.id}
-                id={colId(c.id)}
-                scope="col"
-                className="px-1.5 pb-3 align-top font-normal first-of-type:pl-0 md:px-2"
-              >
-                <div className="relative flex flex-col gap-1.5">
+              <td key={c.id} className="px-1.5 pb-1.5 align-top md:px-2">
+                <div className="flex flex-col gap-1.5">
                   <CarPhoto
                     car={c}
                     alt=""
@@ -175,13 +186,28 @@ function CompareTable({ cars, now }: { cars: PublicListing[]; now: string | null
                     fallback={<div className="aspect-[4/3] w-full rounded-lg bg-default" />}
                   />
                   <StatusDot status={c.status} />
-                  <Link
-                    href={listingHref(c.id)}
-                    className="text-sm leading-snug font-semibold underline-offset-4 hover:underline"
-                  >
-                    {c.title}
-                  </Link>
                 </div>
+              </td>
+            ))}
+          </tr>
+          {/* the names stay in view under the site header while the rows scroll */}
+          <tr>
+            <td className="sticky top-16 z-10 hidden bg-surface md:table-cell" />
+            {cars.map((c) => (
+              <th
+                key={c.id}
+                id={colId(c.id)}
+                scope="col"
+                className="sticky top-16 z-10 bg-surface px-1.5 align-top font-normal shadow-[0_1px_0_var(--separator)] md:px-2"
+              >
+                <Link
+                  href={listingHref(c.id)}
+                  className="flex min-h-11 py-2 text-sm leading-snug font-semibold underline-offset-4 hover:underline"
+                >
+                  <span className="min-w-0">
+                    <CarTitle title={c.title} />
+                  </span>
+                </Link>
               </th>
             ))}
           </tr>
@@ -192,13 +218,13 @@ function CompareTable({ cars, now }: { cars: PublicListing[]; now: string | null
               const was = wasPriceSen(c, now);
               return (
                 <Cell key={c.id} col={colId(c.id)} best={i === cheapest}>
+                  {formatPrice(c.priceSen, locale)}
                   {was !== null && (
                     <s className="block text-xs font-normal text-muted">
                       <span className="sr-only">{t("wasPrice")} </span>
                       {formatPrice(was, locale)}
                     </s>
                   )}
-                  {formatPrice(c.priceSen, locale)}
                 </Cell>
               );
             })}
@@ -221,7 +247,12 @@ function CompareTable({ cars, now }: { cars: PublicListing[]; now: string | null
         {SPEC_GROUPS.map((g) => {
           const rows = lists[0]!
             .map((r, i) => ({ label: r.label, group: r.group, cells: lists.map((l) => l[i]!.value) }))
-            .filter((r) => r.group === g && !named.has(r.label) && r.cells.some((v) => v !== null));
+            .filter(
+              (r) =>
+                r.group === g &&
+                !named.has(r.label) &&
+                (onlyDifferent ? differ(r.cells) : r.cells.some((v) => v !== null)),
+            );
           if (rows.length === 0) return null;
           return (
             <tbody key={g}>
@@ -261,7 +292,7 @@ function GroupRow({ n, children }: { n: number; children: ReactNode }) {
   return (
     <tr>
       {/* no label column on a phone, so one cell fewer to span */}
-      <th scope="colgroup" colSpan={n} className="pt-5 pb-1 text-xs font-semibold text-muted md:hidden">
+      <th scope="colgroup" colSpan={n} className="px-1.5 pt-5 pb-1 text-xs font-semibold text-muted md:hidden">
         {children}
       </th>
       <th scope="colgroup" colSpan={n + 1} className="hidden pt-5 pb-1 text-xs font-semibold text-muted md:table-cell">
@@ -279,7 +310,7 @@ function Row({ label, n, children }: { label: string; n: number; children: React
   return (
     <RowHeaders.Provider value={`${id}-phone ${id}-row`}>
       <tr className="md:hidden">
-        <th id={`${id}-phone`} colSpan={n} className="pt-2.5 text-xs font-normal text-muted">
+        <th id={`${id}-phone`} colSpan={n} className="px-1.5 pt-2.5 text-xs font-normal text-muted">
           {label}
         </th>
       </tr>
@@ -314,7 +345,7 @@ function Cell({
   return (
     <td
       headers={`${row} ${col}`}
-      className="px-1.5 pt-0.5 pb-2.5 align-top text-sm font-medium break-words tabular-nums first-of-type:pl-0 md:px-2 md:py-2.5"
+      className="px-1.5 pt-0.5 pb-2.5 align-top text-sm font-medium break-words tabular-nums md:px-2 md:py-2.5"
     >
       {empty ? (
         <>

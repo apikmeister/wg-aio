@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, notInArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { CustomerProfile, Translated } from "@wg/contract";
 import { can, holdsPermission } from "../auth/permissions.js";
@@ -10,28 +10,93 @@ import { qualifyingAt } from "../club/tiers.js";
 import { counterTarget, shownStatus } from "../club/vouchers.js";
 import { garageOf } from "../customers.js";
 import type { Db } from "../db/client.js";
+import { workOf } from "../jobs/work.js";
 import {
   booking,
   branch,
+  carSale,
   company,
   customer,
   job,
   login,
+  payment,
   pointsLot,
+  pointsMovement,
+  pointsMovementLot,
   reward,
   vehicle,
   voucher,
 } from "../db/schema/index.js";
-import { mytAt, mytDay, mytIso } from "../time.js";
+import { addDays, mytAt, mytDay, mytIso } from "../time.js";
 import type { CustomerRow } from "./merge.js";
 
-type Reader = Pick<Db, "select">;
+type Reader = Pick<Db, "select" | "selectDistinctOn">;
 type Profile = z.infer<typeof CustomerProfile>;
 
 async function loginStatus(db: Reader, customerId: string): Promise<Profile["login"]> {
   const [row] = await db.select().from(login).where(eq(login.customerId, customerId));
   if (!row) return { status: "unclaimed", email: null, emailVerified: false };
   return { status: row.disabledAt ? "disabled" : "active", email: row.email, emailVerified: !!row.emailVerifiedAt };
+}
+
+// refund rows are stored positive and come off the total
+const signed = sql`CASE WHEN ${payment.kind} = 'refund' THEN -${payment.amountSen} ELSE ${payment.amountSen} END`;
+const paidSen = sql<number>`coalesce(sum(${signed}), 0)::float8`;
+const succeeded = eq(payment.status, "succeeded");
+
+// each Job's payments, with the Deposit on its Booking
+async function paidOnJobs(db: Reader, jobs: { id: string; bookingId: string | null }[]) {
+  const paid = new Map<string, number>();
+  const bookingIds = jobs.flatMap((j) => j.bookingId ?? []);
+  const rows = [
+    ...(jobs.length
+      ? await db
+          .select({ of: payment.jobId, sen: paidSen })
+          .from(payment)
+          .where(
+            and(
+              succeeded,
+              inArray(
+                payment.jobId,
+                jobs.map((j) => j.id),
+              ),
+            ),
+          )
+          .groupBy(payment.jobId)
+      : []),
+    ...(bookingIds.length
+      ? await db
+          .select({ of: payment.bookingId, sen: paidSen })
+          .from(payment)
+          .where(and(succeeded, inArray(payment.bookingId, bookingIds)))
+          .groupBy(payment.bookingId)
+      : []),
+  ];
+  for (const r of rows) paid.set(r.of!, r.sen);
+  return (j: { id: string; bookingId: string | null }) =>
+    (paid.get(j.id) ?? 0) + (j.bookingId ? (paid.get(j.bookingId) ?? 0) : 0);
+}
+
+// the same 12 months the Owner dashboard ranks Customers by
+async function paid12m(db: Reader, customerId: string, now: Date): Promise<Profile["paid12m"]> {
+  const [row] = await db
+    .select({
+      jobsSen: sql<number>`coalesce(sum(${signed}) FILTER (WHERE ${payment.carSaleId} IS NULL), 0)::float8`,
+      carsSen: sql<number>`coalesce(sum(${signed}) FILTER (WHERE ${payment.carSaleId} IS NOT NULL), 0)::float8`,
+    })
+    .from(payment)
+    .leftJoin(job, eq(job.id, payment.jobId))
+    .leftJoin(booking, eq(booking.id, payment.bookingId))
+    .leftJoin(carSale, eq(carSale.id, payment.carSaleId))
+    .where(
+      and(
+        succeeded,
+        sql`coalesce(${job.customerId}, ${booking.customerId}, ${carSale.buyerCustomerId}) = ${customerId}`,
+        gte(payment.paidAt, mytAt(addDays(mytDay(now), -365))),
+        lte(payment.paidAt, now),
+      ),
+    );
+  return row!;
 }
 
 async function jobsOf(db: Reader, actor: Actor, customerId: string) {
@@ -43,6 +108,8 @@ async function jobsOf(db: Reader, actor: Actor, customerId: string) {
     .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
     .where(eq(job.customerId, customerId))
     .orderBy(desc(sql`lower(${job.occupiedRange})`), desc(job.id));
+  const jobs = rows.map((r) => r.job);
+  const [work, paid] = await Promise.all([workOf(db, [], jobs), paidOnJobs(db, jobs)]);
   return rows.map((r) => ({
     id: r.job.id,
     code: r.job.code,
@@ -51,6 +118,9 @@ async function jobsOf(db: Reader, actor: Actor, customerId: string) {
     vehicle: r.vehicle,
     start: mytIso(r.start),
     collectedAt: r.job.collectedAt ? mytIso(r.job.collectedAt) : null,
+    services: work.job(r.job).services,
+    workSen: work.job(r.job).totalSen,
+    paidSen: paid(r.job),
     readOnly: !can(actor, "job.view", { branchId: r.job.branchId, customerId }).ok,
   }));
 }
@@ -98,6 +168,15 @@ async function pointsOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile
     .where(eq(pointsLot.customerId, me.id))
     .orderBy(asc(pointsLot.expiresAt), asc(pointsLot.id));
   const movements = await recentMovements(db, me.id);
+  const taken = await db
+    .select({ at: pointsMovement.at, availableAt: pointsLot.availableAt, points: pointsMovementLot.points })
+    .from(pointsMovementLot)
+    .innerJoin(pointsMovement, eq(pointsMovement.id, pointsMovementLot.movementId))
+    .innerJoin(pointsLot, eq(pointsLot.id, pointsMovementLot.lotId))
+    .where(eq(pointsLot.customerId, me.id));
+  // what the Lots still waiting at that moment held
+  const pendingAt = (at: Date) =>
+    taken.filter((l) => l.at <= at && l.availableAt > at).reduce((sum, l) => sum + l.points, 0);
   return {
     balance: me.pointsBalance,
     pending: me.pointsPending,
@@ -122,6 +201,7 @@ async function pointsOf(db: Reader, me: CustomerRow, now: Date): Promise<Profile
       category: m.category,
       points: m.points,
       balanceAfter: m.balanceAfter,
+      pendingAfter: pendingAt(m.at),
       at: mytIso(m.at),
       company: { id: m.companyId, name: companyName },
       reason: m.reason,
@@ -175,6 +255,7 @@ export async function customerProfile(db: Reader, actor: Actor, me: CustomerRow,
     login: await loginStatus(db, me.id),
     garage: await garageOf(db, me.id),
     bookings: await bookingsOf(db, actor, me.id, now),
+    paid12m: await paid12m(db, me.id, now),
     jobs: await jobsOf(db, actor, me.id),
     points: await pointsOf(db, me, now),
     tier: await tierOf(db, me, now),

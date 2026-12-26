@@ -3,7 +3,16 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Button, FieldError, Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import {
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { CodeStep } from "@/components/code-step";
@@ -19,6 +28,7 @@ import type { SizeClass } from "@/lib/handoff";
 import { COUNTRY_CODES, toE164 } from "@/lib/phone";
 import { serviceName } from "@/lib/public-site";
 import { isLocale } from "@/lib/prefs";
+import { referralCode } from "@/lib/referral";
 import { useCountdown } from "@/lib/countdown";
 import { useProblem, useSignedIn } from "./shared";
 
@@ -69,6 +79,10 @@ export function ClubSignIn({ demo = false, persona = null, returnTo = null }: Pr
     </div>
   );
 }
+
+// the code a friend's link put on the page they were headed for
+const referralFrom = (returnTo: string | null) =>
+  returnTo ? referralCode(new URL(returnTo, "http://club.invalid").searchParams.get("ref")) : null;
 
 type WaitingFor = { to: "booking" | "quotation"; size?: SizeClass; services: string[] };
 
@@ -180,6 +194,10 @@ function PhoneFlow({
     prefill ? Date.now() + prefill.resendInSeconds * 1000 : null,
   );
   const resendIn = useCountdown(resendAt);
+  const linked = referralFrom(returnTo);
+  const [referral, setReferral] = useState(linked ?? "");
+  const [askReferral, setAskReferral] = useState(linked !== null);
+  const badReferral = referral.trim() !== "" && !referralCode(referral.trim());
 
   const send = useMutation({
     mutationFn: async (phone: string) => {
@@ -200,10 +218,22 @@ function PhoneFlow({
   const verify = useMutation({
     mutationFn: (phone: string) => {
       const language = isLocale(locale) ? locale : "en";
-      return dataOrThrow(api.POST("/api/club/auth/verify", { body: { phone, code, language } }));
+      const friend = referralCode(referral.trim());
+      const given = friend && {
+        code: friend,
+        via: friend === linked ? ("link" as const) : ("code_at_signup" as const),
+      };
+      return dataOrThrow(
+        api.POST("/api/club/auth/verify", {
+          body: { phone, code, language, ...(given ? { referral: given } : {}) },
+        }),
+      );
     },
     onMutate: clear,
-    onSuccess: signedIn,
+    onSuccess: (me) => {
+      // a code that didn't count is said first, as they can't add it later
+      if (!me.referral || me.referral === "applied") signedIn(me);
+    },
     onError: fail,
   });
 
@@ -231,8 +261,35 @@ function PhoneFlow({
     );
   }
 
+  const refused = verify.data?.referral;
+  if (verify.data && refused && refused !== "applied") {
+    return (
+      <div role="status" className="flex flex-col gap-4">
+        <p className="font-semibold">{t("referral.notUsed", { code: referral.trim().toUpperCase() })}</p>
+        <p className="text-sm">{t(`referral.why.${refused}`)}</p>
+        <Button variant="primary" fullWidth onPress={() => signedIn(verify.data)}>
+          {t("referral.continue")}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <CodeStep
+      extra={
+        askReferral ? (
+          <TextField value={referral} onChange={setReferral} isInvalid={badReferral}>
+            <Label>{t("referral.label")}</Label>
+            <Input autoComplete="off" autoCapitalize="characters" maxLength={8} className="uppercase" />
+            <Description>{t("referral.hint")}</Description>
+            <FieldError>{t("referral.wrong")}</FieldError>
+          </TextField>
+        ) : (
+          <Button variant="ghost" size="sm" className="self-start" onPress={() => setAskReferral(true)}>
+            {t("referral.ask")}
+          </Button>
+        )
+      }
       sentTo={sentTo}
       hint={
         demo
@@ -247,7 +304,9 @@ function PhoneFlow({
       problem={<ProblemAlert problem={problem} />}
       submitLabel={t("verify")}
       pending={verify.isPending}
-      onSubmit={() => verify.mutate(sentTo)}
+      onSubmit={() => {
+        if (!badReferral) verify.mutate(sentTo);
+      }}
       resendIn={resendIn}
       resendPending={send.isPending}
       onResend={() => send.mutate(sentTo)}

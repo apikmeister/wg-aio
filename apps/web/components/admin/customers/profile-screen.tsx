@@ -25,7 +25,7 @@ import { VehicleLine } from "@/components/vehicle-line";
 import { branchName } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatSignedCount, intlLocale } from "@/lib/format";
+import { formatCount, formatRm, formatSignedCount, intlLocale } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
 import { formatPhone } from "@/lib/phone";
 
@@ -81,18 +81,40 @@ export function CustomerProfileScreen({ id }: { id: string }) {
               </p>
             </Panel>
           )}
+          <AtAGlance profile={p} />
           <Contact profile={p} />
           {p.bookings.length > 0 && <Bookings profile={p} />}
+          {p.garage.length > 0 && <Garage profile={p} />}
+          {p.jobs.length > 0 && <Jobs profile={p} />}
           <Points profile={p} />
           <Tier profile={p} />
           {p.vouchers.length > 0 && <Vouchers profile={p} />}
-          {p.garage.length > 0 && <Garage profile={p} />}
-          {p.jobs.length > 0 && <Jobs profile={p} />}
           <NothingYet profile={p} />
           <MoreActions profile={p} />
         </>
       )}
     </div>
+  );
+}
+
+function AtAGlance({ profile: p }: { profile: CustomerProfile }) {
+  const t = useTranslations("customers");
+  const locale = useLocale();
+  const last = p.jobs.find((j) => j.step !== "cancelled");
+  return (
+    <Facts>
+      <Fact label={t("paid12m")}>{formatRm(p.paid12m.jobsSen, locale)}</Fact>
+      {p.paid12m.carsSen !== 0 && <Fact label={t("paidCars12m")}>{formatRm(p.paid12m.carsSen, locale)}</Fact>}
+      <Fact label={t("lastVisit")}>
+        {!last
+          ? t("noVisits")
+          : t("visitLine", {
+              branch: branchName(last.branch, locale),
+              date:
+                last.step === "collected" ? formatMyt(last.collectedAt ?? last.start, locale, "date") : t("hereNow"),
+            })}
+      </Fact>
+    </Facts>
   );
 }
 
@@ -102,9 +124,9 @@ function NothingYet({ profile: p }: { profile: CustomerProfile }) {
   const locale = useLocale();
   const empty = [
     p.bookings.length === 0 && t("bookings"),
-    p.vouchers.length === 0 && t("vouchers"),
     p.garage.length === 0 && t("garage"),
     p.jobs.length === 0 && t("jobs"),
+    p.vouchers.length === 0 && t("vouchers"),
   ].filter((x): x is string => Boolean(x));
   if (empty.length === 0) return null;
   return (
@@ -229,11 +251,31 @@ function Jobs({ profile: p }: { profile: CustomerProfile }) {
               title={t("jobCode", { code: j.code })}
               status={tStep(j.step)}
               when={formatMyt(j.start, locale, "date")}
+              work={
+                <>
+                  <span className="min-w-0 break-words">{j.services.map((s) => localName(s, locale)).join(", ")}</span>
+                  <JobTotal job={j} />
+                </>
+              }
             />
           ))}
         </ul>
       )}
     </Panel>
+  );
+}
+
+// what was paid once it's over, the price of the work until then
+function JobTotal({ job: j }: { job: CustomerProfile["jobs"][number] }) {
+  const t = useTranslations("customers");
+  const locale = useLocale();
+  const over = j.step === "collected" || j.step === "cancelled";
+  const sen = over ? j.paidSen : j.workSen;
+  if (sen === 0 && j.step !== "collected") return null;
+  return (
+    <span className="shrink-0 font-semibold tabular-nums">
+      {over ? t("jobPaid", { amount: formatRm(sen, locale) }) : formatRm(sen, locale)}
+    </span>
   );
 }
 
@@ -244,12 +286,14 @@ function VisitRow({
   title,
   status,
   when,
+  work,
 }: {
   visit: CustomerProfile["jobs"][number] | CustomerProfile["bookings"][number];
   href: string;
   title: string;
   status: string;
   when: string;
+  work?: ReactNode;
 }) {
   const t = useTranslations("customers");
   const locale = useLocale();
@@ -275,6 +319,7 @@ function VisitRow({
           </Chip>
         )}
       </div>
+      {work && <p className="flex flex-wrap justify-between gap-x-3">{work}</p>}
       <VehicleLine vehicle={visit.vehicle} />
       <p className="text-sm text-muted">{t("visitLine", { branch: branchName(visit.branch, locale), date: when })}</p>
     </li>
@@ -295,7 +340,7 @@ function Points({ profile: p }: { profile: CustomerProfile }) {
         <Fact label={t("onHold")}>{count(onHold)}</Fact>
         <Fact label={t("debt")}>{count(debt)}</Fact>
       </Facts>
-      <SubList title={t("lots")} empty={t("noLots")}>
+      <SubList title={t("lots")} empty={t("noLots")} folded>
         {lots.map((l) => (
           <li key={l.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -323,7 +368,7 @@ function Points({ profile: p }: { profile: CustomerProfile }) {
           </li>
         ))}
       </SubList>
-      <SubList title={t("movements")} empty={t("noMovements")}>
+      <SubList title={t("movements")} empty={t("noMovements")} folded>
         {movements.map((m) => (
           <li key={m.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -334,7 +379,13 @@ function Points({ profile: p }: { profile: CustomerProfile }) {
             </div>
             {m.reason && <p className="text-sm break-words">{m.reason}</p>}
             <p className="text-sm text-muted">
-              {formatMyt(m.at, locale)} · {t("balanceAfter", { points: count(m.balanceAfter) })}
+              {[
+                formatMyt(m.at, locale),
+                t("balanceAfter", { points: count(m.balanceAfter) }),
+                m.pendingAfter > 0 && t("pendingAfter", { points: count(m.pendingAfter) }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </li>
         ))}
@@ -411,21 +462,45 @@ function Vouchers({ profile: p }: { profile: CustomerProfile }) {
   );
 }
 
-// a titled list inside a panel, or a line saying there's nothing
-function SubList({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
+// a titled list inside a panel, or a line saying there's nothing; a long one can start folded
+function SubList({
+  title,
+  empty,
+  folded = false,
+  children,
+}: {
+  title: string;
+  empty: string;
+  folded?: boolean;
+  children: ReactNode[];
+}) {
   const id = useId();
+  const list = (
+    <ul aria-labelledby={id} className="flex flex-col divide-y divide-separator">
+      {children}
+    </ul>
+  );
+  if (folded && children.length > 0) {
+    return (
+      <Disclosure className="border-t border-separator pt-3">
+        <Disclosure.Heading>
+          <Disclosure.Trigger className="flex items-center gap-2 font-semibold pointer-coarse:min-h-11">
+            <span id={id}>{title}</span>
+            <Disclosure.Indicator />
+          </Disclosure.Trigger>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Disclosure.Body className="pt-2">{list}</Disclosure.Body>
+        </Disclosure.Content>
+      </Disclosure>
+    );
+  }
   return (
     <div className="flex flex-col gap-2 border-t border-separator pt-3">
       <h3 id={id} className="font-semibold">
         {title}
       </h3>
-      {children.length === 0 ? (
-        <p className="text-sm text-muted">{empty}</p>
-      ) : (
-        <ul aria-labelledby={id} className="flex flex-col divide-y divide-separator">
-          {children}
-        </ul>
-      )}
+      {children.length === 0 ? <p className="text-sm text-muted">{empty}</p> : list}
     </div>
   );
 }

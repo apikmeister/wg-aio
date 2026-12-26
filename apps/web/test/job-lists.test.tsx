@@ -129,14 +129,19 @@ describe("the Today list", () => {
     expect(figures.map((li) => li.textContent)).toEqual(["15Jobs today", "6In the bays", "4Ready to hand back"]);
   });
 
-  it("stresses the Ready count when a car is waiting to go back", async () => {
-    todayWith({ counts: { checked_in: 1, in_progress: 2, qc: 0, ready: 1, collected: 0 } });
+  it("shows only the Ready Jobs from the Ready count, and all of them again", async () => {
+    todayWith(BUSY_DAY);
     renderInApp(<TodayScreen />);
     const [today, bays, ready] = await findFigures();
-    expect(within(ready!).getByRole("strong").textContent).toBe("Ready to hand back");
-    expect(within(today!).queryByRole("strong")).toBeNull();
-    expect(within(bays!).queryByRole("strong")).toBeNull();
-    expect(highlighted([today!, bays!, ready!])).toEqual([false, false, true]);
+    expect(within(today!).queryByRole("button")).toBeNull();
+    expect(within(bays!).queryByRole("button")).toBeNull();
+    const press = within(ready!).getByRole("button", { name: /Ready to hand back/ });
+    fireEvent.click(press);
+    expect(press.getAttribute("aria-pressed")).toBe("true");
+    expect(codes(await findJobs())).toEqual(["JB7", "JB4"]);
+    fireEvent.click(press);
+    expect(press.getAttribute("aria-pressed")).toBe("false");
+    expect(await findJobs()).toHaveLength(7);
   });
 
   it("leaves the Ready count plain at zero", async () => {
@@ -144,8 +149,7 @@ describe("the Today list", () => {
     renderInApp(<TodayScreen />);
     const [, , ready] = await findFigures();
     expect(ready!.textContent).toBe("0Ready to hand back");
-    expect(within(ready!).queryByRole("strong")).toBeNull();
-    expect(highlighted([ready!])).toEqual([false]);
+    expect(within(ready!).queryByRole("button")).toBeNull();
   });
 
   it("rings only the Ready cards", async () => {
@@ -704,6 +708,16 @@ describe("the Jobs list", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.queryByRole("search")).toBeNull();
     expect(backend.callsTo("GET /api/admin/jobs").some((c) => c.query.has("q"))).toBe(false);
+  });
+
+  it("narrows to the Jobs with an open Problem, and tags them", async () => {
+    backend.on("GET /api/admin/jobs", page([{ ...job(1001, "in_progress"), openProblem: true }]));
+    renderInApp(<JobsScreen />);
+    const list = await screen.findByRole("list", { name: "Jobs" });
+    expect(within(list).getByText("Problem reported")).toBeTruthy();
+    expect(lastQuery("GET /api/admin/jobs")?.has("problem")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open problems" }));
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("problem")).toBe("open"));
   });
 
   it("sends a Job's All Jobs link back to the list as it was left", async () => {

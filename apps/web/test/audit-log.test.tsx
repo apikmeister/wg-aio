@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
+import { AUDIT_ACTIONS } from "@wg/contract/client";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/messages/en.json";
+import ms from "@/messages/ms.json";
+import zh from "@/messages/zh-CN.json";
 import { AuditScreen } from "@/components/admin/audit/audit-screen";
 import { AHMAD_POINTS, JESSICA, OWNER, QC_PASS, SIEW_LING, entryBody } from "./support/accountability";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { CLOCK } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -29,7 +32,6 @@ const log = (entries: Record<string, unknown>[], nextCursor: string | null = nul
 
 beforeEach(() => {
   backend.reset();
-  backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
   log([AHMAD_POINTS, QC_PASS, entryBody()]);
 });
 
@@ -37,11 +39,11 @@ const entries = async (name = "Entries") => within(await screen.findByRole("list
 const lastQuery = () => backend.callsTo("GET /api/admin/audit").at(-1)!.query;
 
 describe("the audit log", () => {
-  it("opens on today's entries on the Demo Clock, with who, whom, where and both times", async () => {
+  it("opens on every day, newest first, with who, whom, where and both times", async () => {
     renderInApp(<AuditScreen />);
     const [points, qc, move] = await entries();
-    expect(lastQuery().get("from")).toBe("2026-12-12");
-    expect(lastQuery().get("to")).toBe("2026-12-12");
+    expect(lastQuery().has("from")).toBe(false);
+    expect(lastQuery().has("to")).toBe(false);
 
     expect(within(move!).getByText("Booking moved automatically")).toBeTruthy();
     expect(within(move!).getByText("Siew Ling")).toBeTruthy();
@@ -94,7 +96,7 @@ describe("the audit log", () => {
     expect(within(within(entry!).getByRole("region", { name: "After" })).getByText("Nothing recorded")).toBeTruthy();
   });
 
-  it("filters by another day, or every day", async () => {
+  it("filters by one day, then goes back to every day", async () => {
     renderInApp(<AuditScreen />);
     await entries();
     const day = screen.getByLabelText("Day");
@@ -114,7 +116,7 @@ describe("the audit log", () => {
     fireEvent.click(screen.getByRole("button", { name: /^All actions/ }));
     fireEvent.click(await screen.findByRole("option", { name: "Booking moved automatically" }));
     await waitFor(() => expect(lastQuery().get("action")).toBe("booking.auto_move"));
-    expect(lastQuery().get("from")).toBe("2026-12-12");
+    expect(lastQuery().has("from")).toBe(false);
   });
 
   it("filters by the person or the Customer in an entry, until the filter is cleared", async () => {
@@ -162,8 +164,15 @@ describe("the audit log", () => {
     await waitFor(async () => expect(await entries()).toHaveLength(2));
     expect(within((await entries())[1]!).getByText("Signed in")).toBeTruthy();
     expect(lastQuery().get("cursor")).toBe("page-2");
-    expect(lastQuery().get("from")).toBe("2026-12-12");
+    expect(lastQuery().has("from")).toBe(false);
     expect(screen.queryByRole("button", { name: "Load older entries" })).toBeNull();
+  });
+
+  it.each(["en", "ms", "zh-CN"] as const)("has words for every action the server records, in %s", (locale) => {
+    const words = { en, ms, "zh-CN": zh }[locale].audit.actions as unknown as Record<string, unknown>;
+    const worded = (action: string) =>
+      action.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], words);
+    expect(AUDIT_ACTIONS.filter((action) => typeof worded(action) !== "string")).toEqual([]);
   });
 
   it("says when nothing matches", async () => {

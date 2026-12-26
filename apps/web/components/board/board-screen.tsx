@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { BayBoard, BoardSkeleton } from "@/components/board/bay-board";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
@@ -51,6 +53,8 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
   const t = useTranslations("board");
   const tBooking = useTranslations("staffBooking");
   const locale = useLocale();
+  const router = useRouter();
+  const [typedDay, setTypedDay] = useState<string | null>(null);
   const boardFor = (date: string) => ({
     queryKey: ["board", branch.id, date],
     queryFn: () => dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId: branch.id, date } } })),
@@ -87,12 +91,18 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
             <time dateTime={date}>{formatMyt(`${date}T12:00:00+08:00`, locale, "date")}</time>
           </p>
           {first.data.view === "full" && (
-            <Link
-              href={`/bookings/new?branch=${branch.id}`}
-              className={`${buttonVariants({ variant: "primary", size: "sm" })} ms-auto`}
-            >
-              {tBooking("title")}
-            </Link>
+            <div className="ms-auto flex flex-wrap gap-2">
+              {/* a full page load, so Check-in gets the camera */}
+              <a href={`/check-in?branch=${branch.id}`} className={link}>
+                {t("actions.checkIn")}
+              </a>
+              <Link
+                href={`/bookings/new?branch=${branch.id}`}
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+              >
+                {tBooking("title")}
+              </Link>
+            </div>
           )}
         </div>
 
@@ -112,7 +122,7 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
         )}
 
         {pickDay && (
-          <nav aria-label={t("days")} className="flex flex-wrap gap-2">
+          <nav aria-label={t("days")} className="flex flex-wrap items-center gap-2">
             <Link href={href({ date: shiftDay(date, -1) })} className={link}>
               {t("previousDay")}
             </Link>
@@ -124,6 +134,19 @@ function BranchDay({ branches, branch, today, asked, viewer }: DayProps) {
             <Link href={href({ date: shiftDay(date, 1) })} className={link}>
               {t("nextDay")}
             </Link>
+            <input
+              type="date"
+              aria-label={t("pickDay")}
+              value={typedDay ?? date}
+              onChange={(e) => {
+                const day = e.target.value;
+                setTypedDay(day);
+                // a year being typed passes through 0002 and 0202 first
+                if (isDay(day) && day > "2000" && day !== date) router.push(href({ date: day }));
+              }}
+              onBlur={() => setTypedDay(null)}
+              className="input input--secondary w-auto tabular-nums"
+            />
           </nav>
         )}
       </div>

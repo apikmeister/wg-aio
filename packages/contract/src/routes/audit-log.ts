@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { AUDIT_ACTIONS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { Myt } from "../shared.js";
 import { BranchRef } from "./club.js";
@@ -33,11 +34,7 @@ export const AuditQuery = z
     to: z.iso.date().optional().openapi({ description: "Last MYT day, on the Demo Clock" }),
     actorId: z.uuid().optional().openapi({ description: "The person who acted or approved" }),
     customerId: z.uuid().optional(),
-    action: z
-      .string()
-      .regex(/^[a-z_]+(\.[a-z_]+)*$/)
-      .max(100)
-      .optional(),
+    action: z.enum(AUDIT_ACTIONS).optional(),
     branchId: z
       .uuid()
       .optional()

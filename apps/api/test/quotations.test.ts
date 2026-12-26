@@ -768,7 +768,11 @@ describe("accepting a Quotation", () => {
       branch_id: branch.cheras,
       customer_id: m.customerId,
     });
-    expect(await (await quoteOf(m, quote.id)).json()).toMatchObject({ status: "accepted" });
+    expect(await (await quoteOf(m, quote.id)).json()).toMatchObject({ status: "accepted", bookingId: held.id });
+    const inbox = (await (await inboxOf(desk.cheras, branch.cheras)).json()) as {
+      requests: { id: string; booking: unknown }[];
+    };
+    expect(inbox.requests.find((r) => r.id === requestId)?.booking).toEqual({ id: held.id, code: booked!.code });
     expect((await accept(m, quote.id, myt("2026-12-21 10:00"))).status).toBe(409);
   });
 
@@ -845,6 +849,7 @@ describe("GET /api/admin/quotation-requests", () => {
       vehicle: { id: m.vehicleId, plate: "WXY 1234", make: null, model: null, sizeClass: "M" },
       photoIds: [],
       quotation: { id: quote.id, revision: 1, status: "issued", totalSen: 233_333, expiresAt: quote.expiresAt },
+      booking: null,
     });
     const kd = (await (await inboxOf(desk.kd, branch.kd)).json()) as Inbox;
     expect(kd.requests.map((r) => r.id)).not.toContain(requestId);

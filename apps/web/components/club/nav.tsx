@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Bell } from "@/components/club/notifications";
@@ -44,7 +45,10 @@ type Back = {
 };
 
 // up to the page above, else Home
-function backFrom(path: string, vehicle: string | null): Back | null {
+function backFrom(path: string, params: Pick<URLSearchParams, "get">): Back | null {
+  const vehicle = params.get("vehicle");
+  if (path === "/book" && params.get("from") === "garage") return { href: "/garage", label: "backToGarage" };
+  if (path === "/book" && params.get("from") === "home") return { href: "/", label: "back" };
   if (path === "/book" && vehicle && isUuid(vehicle)) return { href: `/garage/${vehicle}`, label: "backToVehicle" };
   if (path === "/quotes/new") return { href: "/quotes", label: "backToQuotations" };
   if (path.startsWith("/garage/") || path.startsWith("/jobs/")) return { href: "/garage", label: "backToGarage" };
@@ -59,9 +63,10 @@ export function ClubHeader() {
   const t = useTranslations();
   const path = usePathname();
   return (
-    <header className="flex flex-col gap-2 px-4 py-3">
+    <header className="px-4 py-3">
       <div className="flex items-center justify-between gap-2">
         <Wordmark name={t("app.club")} />
+        <ClubNav />
         <div className="flex shrink-0 items-center gap-1">
           <Bell />
           <Link
@@ -74,8 +79,24 @@ export function ClubHeader() {
           </Link>
         </div>
       </div>
-      <ClubBackLink />
     </header>
+  );
+}
+
+// the pages with enough on them to use a laptop's width; the rest stay easy to read
+const WIDE = ["/", "/garage", "/rewards"];
+
+export function ClubMain({ children }: { children: ReactNode }) {
+  const column = WIDE.includes(usePathname()) ? "" : "md:mx-auto md:w-full md:max-w-2xl";
+  return (
+    <>
+      <div className={`flex flex-col px-4 empty:hidden ${column}`}>
+        <ClubBackLink />
+      </div>
+      <main id="main" tabIndex={-1} className={`flex flex-1 flex-col gap-5 px-4 pb-6 md:pt-2 ${column}`}>
+        {children}
+      </main>
+    </>
   );
 }
 
@@ -90,7 +111,7 @@ function PersonIcon() {
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
-  const back = backFrom(usePathname(), useSearchParams().get("vehicle"));
+  const back = backFrom(usePathname(), useSearchParams());
   if (!back) return null;
   return (
     <Link
@@ -102,24 +123,25 @@ export function ClubBackLink() {
   );
 }
 
-export function ClubBottomNav() {
+// the foot of the screen on a phone, the header from a tablet up
+export function ClubNav() {
   const t = useTranslations("club.nav");
   const path = usePathname();
   if (inFlow(path)) return null;
   return (
     <nav
       aria-label={t("label")}
-      className="wg-bottom-bar fixed inset-x-0 z-20 mx-auto max-w-md border-t border-separator bg-background md:border-x"
+      className="wg-bottom-bar fixed inset-x-0 z-20 mx-auto max-w-md border-t border-separator bg-background md:static md:mx-0 md:max-w-none md:border-0 md:pb-0!"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-5 md:flex md:gap-1">
         {LINKS.map(({ href, label, icon: Icon }) => (
           <li key={href} className="min-w-0">
             <Link
               href={href}
               aria-current={isCurrent(path, href) ? "page" : undefined}
-              className="group flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pt-1.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted aria-[current=page]:font-bold aria-[current=page]:text-foreground"
+              className="group flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pt-1.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted aria-[current=page]:font-bold aria-[current=page]:text-foreground md:min-h-11 md:flex-row md:rounded-full md:px-3 md:py-0 md:text-sm md:whitespace-nowrap md:hover:text-foreground md:aria-[current=page]:bg-foreground md:aria-[current=page]:text-background lg:px-3.5"
             >
-              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent group-aria-[current=page]:text-accent-foreground">
+              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-foreground group-aria-[current=page]:text-background md:hidden lg:grid lg:size-auto">
                 <Icon />
               </span>
               {t(label)}

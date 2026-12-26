@@ -154,7 +154,7 @@ export function DevInbox() {
                 <p lang={m.language} className="text-sm break-words whitespace-pre-wrap">
                   {m.body}
                 </p>
-                <p className="font-mono text-[11px] break-all text-muted">{m.event}</p>
+                <p className="font-mono text-xs break-all text-muted">{m.event}</p>
               </li>
             ))}
           </ul>

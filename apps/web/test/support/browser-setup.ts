@@ -63,6 +63,13 @@ if (typeof window !== "undefined") {
     });
   };
 
+  // jsdom lays nothing out, so there's nothing to watch
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+
   // the API tests share the CPU in a full run, so give screens longer than the default second
   const { configure } = await import("@testing-library/react");
   configure({ asyncUtilTimeout: 5_000 });

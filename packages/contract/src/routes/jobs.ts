@@ -81,6 +81,14 @@ export const CheckInBody = z
   })
   .openapi("CheckInBody");
 
+// what was typed at check-in, put right before work starts
+export const CheckInEditBody = z
+  .strictObject({
+    mileageKm: z.number().int().min(0).max(2_000_000),
+    damageNotes: z.string().trim().min(1).max(2000).nullable(),
+  })
+  .openapi("CheckInEditBody");
+
 // catalogue and Quotation lines are priced by the server; only a custom line carries a price
 export const AgreedWorkLineInput = z
   .union([
@@ -162,6 +170,7 @@ export const CheckInMatch = z
       model: z.string().nullable(),
       sizeClass: z.enum(SIZE_CLASSES),
     }),
+    bay: z.strictObject({ id: z.uuid(), code: z.string() }),
     services: z.array(Translated).openapi({ description: "What the car is booked in for, in the Booking's order" }),
     totalSen: z.number().int().openapi({ description: "Those lines at the prices booked, before any Tier discount" }),
     // the Booking Terms version Front Desk must tick at check-in, if any
@@ -206,6 +215,33 @@ export const checkInRoute = createRoute({
     422: problemResponse(
       "The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle",
     ),
+  },
+});
+
+export const checkInEditRoute = createRoute({
+  method: "put",
+  path: "/api/admin/jobs/{id}/check-in",
+  summary: "Correct the mileage or damage notes taken at check-in, before work starts",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams, body: jsonBody(CheckInEditBody) },
+  responses: {
+    200: ok("The Job", AdminJob),
+    ...jobRefusals,
+    409: problemResponse("The Job is past check-in"),
+  },
+});
+
+export const checkInUndoRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/check-in/undo",
+  summary:
+    "Take back a wrong check-in before its Agreed Work is sent. The Job and its photos go, and the Booking is confirmed again with its Bay time. Not for a Walk-in, which has no Booking.",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Booking", z.strictObject({ bookingId: z.uuid() })),
+    ...jobRefusals,
+    409: problemResponse("The Agreed Work was sent, the Job is past check-in, or it's a Walk-in"),
   },
 });
 
@@ -390,10 +426,11 @@ export const JobAdvanced = z
 
 export const JobProblemBody = z
   .strictObject({
-    note: z.string().trim().min(1).max(1000),
+    note: z.string().trim().min(1).max(1000).optional(),
     // job_problem photos already uploaded to this Job
     photoIds: z.array(z.uuid()).max(6).optional(),
   })
+  .refine((b) => b.note !== undefined || !!b.photoIds?.length, { message: "Add a note or a photo", path: ["note"] })
   .openapi("JobProblemBody");
 
 export const JobProblem = z
@@ -453,6 +490,20 @@ export const jobProblemRoute = createRoute({
     ...jobRefusals,
     409: problemResponse("The Job is collected or cancelled"),
     422: problemResponse("A photo isn't a Problem photo of this Job"),
+  },
+});
+
+export const jobProblemHandledRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/problems/{problemId}/handled",
+  summary: "Mark a reported Problem as handled. Marking it again changes nothing.",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ id: z.uuid(), problemId: z.uuid() }) },
+  responses: {
+    200: ok("Handled", z.strictObject({ id: z.uuid() })),
+    ...jobRefusals,
+    404: problemResponse("No such Job, or no such Problem on it"),
+    409: problemResponse("The Job is collected or cancelled"),
   },
 });
 

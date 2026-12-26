@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { VehicleFacts, coverLink } from "@/components/club/parts";
+import { VehicleFacts, coverLink, useBookFrom } from "@/components/club/parts";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
@@ -32,7 +32,7 @@ export function GarageScreen() {
       ) : garage.isError ? (
         <ProblemState error={garage.error} onRetry={() => void garage.refetch()} />
       ) : (
-        <GarageList vehicles={garage.data.vehicles} />
+        <GarageList vehicles={garage.data.vehicles} sideBySide />
       )}
     </>
   );
@@ -47,13 +47,13 @@ function AddVehicleLink({ variant = "secondary" }: { variant?: "primary" | "seco
   );
 }
 
-export function GarageList({ vehicles }: { vehicles: GarageVehicle[] }) {
+export function GarageList({ vehicles, sideBySide = false }: { vehicles: GarageVehicle[]; sideBySide?: boolean }) {
   const t = useTranslations("club.garage");
   if (vehicles.length === 0) {
     return <EmptyState title={t("emptyTitle")} body={t("emptyBody")} action={<AddVehicleLink variant="primary" />} />;
   }
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={`flex flex-col gap-2 ${sideBySide ? "md:grid md:grid-cols-2 md:gap-4" : ""}`}>
       {vehicles.map((v) => (
         <li key={v.id} className="relative rounded-[var(--radius)] border border-border bg-surface p-4">
           {isOwned(v) ? <OwnedVehicleCard vehicle={v} /> : <HeldVehicleCard id={v.id} plate={v.plate} />}
@@ -67,6 +67,7 @@ function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
   const t = useTranslations("club.garage");
   const locale = useLocale();
   const name = vehicleName(vehicle);
+  const from = useBookFrom();
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -87,7 +88,7 @@ function OwnedVehicleCard({ vehicle }: { vehicle: OwnedVehicle }) {
         </VehicleFacts>
       </div>
       <Link
-        href={`/book?vehicle=${vehicle.id}`}
+        href={`/book?vehicle=${vehicle.id}${from}`}
         aria-label={t("bookCar", { car: name })}
         className={`${buttonVariants({ variant: "secondary", size: "sm" })} relative`}
       >

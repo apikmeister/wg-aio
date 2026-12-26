@@ -7,7 +7,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { formatRm } from "@/lib/format";
 import type { StaffJob } from "@/lib/jobs";
+
+export function Overpaid({ job }: { job: StaffJob }) {
+  const t = useTranslations("counter");
+  const locale = useLocale();
+  if (job.overpaidSen === 0) return null;
+  return <p className="text-sm">{t("overpaid", { amount: formatRm(job.overpaidSen, locale) })}</p>;
+}
 
 const JUST_NOW_MS = 30 * 60_000;
 
@@ -30,6 +38,7 @@ export function HandedBack({ job }: { job: StaffJob }) {
       }
       tone="good"
     >
+      <Overpaid job={job} />
       {justNow && (
         <div className="flex flex-wrap gap-3">
           <Link href="/board" className={buttonVariants({ variant: "primary" })}>

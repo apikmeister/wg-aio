@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 
 const TONE =
-  "bg-[linear-gradient(135deg,var(--default),var(--surface-secondary))] ring-1 ring-border ring-inset text-[11px] leading-snug font-medium text-muted";
+  "bg-[linear-gradient(135deg,var(--default),var(--surface-secondary))] ring-1 ring-border ring-inset text-xs leading-snug font-medium text-muted";
 
 // where a real, credited WG photo goes, saying what it should show; slim is a one-line strip
 export function PhotoSlot({

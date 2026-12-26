@@ -53,7 +53,7 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+    <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4" noValidate>
         {/* no name or logo here: the gate shouldn't say whose demo it is */}
         <div className="flex flex-col gap-2">

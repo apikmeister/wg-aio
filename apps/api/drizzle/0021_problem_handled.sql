@@ -1,0 +1,1 @@
+ALTER TYPE "public"."job_event_kind" ADD VALUE 'problem_handled' BEFORE 'photo';

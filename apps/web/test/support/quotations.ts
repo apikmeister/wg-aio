@@ -112,6 +112,7 @@ export function inboxRequest(over: Record<string, unknown> = {}) {
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },
     photoIds: [...PHOTO],
     quotation: null,
+    booking: null,
     ...over,
   };
 }

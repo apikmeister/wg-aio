@@ -3,8 +3,9 @@ import { LOT_STATUSES, PAYMENT_METHODS, REFUND_KINDS, REFUND_REQUEST_STATUSES } 
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
-import { AdjustmentPerson } from "./adjustments.js";
+import { AdjustmentPerson, CustomerFacts } from "./adjustments.js";
 import { BranchRef } from "./club.js";
+import { Translated } from "./public.js";
 
 const json = <T extends z.ZodType>(schema: T) => ({ content: { "application/json": { schema } } });
 const Password = z.string().min(1).max(256);
@@ -27,6 +28,8 @@ export const RefundRequestView = z
     job: z.strictObject({ id: z.uuid(), code: z.string() }).nullable(),
     carSale: z.strictObject({ id: z.uuid(), car: z.string() }).nullable(),
     customer: z.strictObject({ id: z.uuid(), name: z.string() }),
+    facts: z.union([CustomerFacts, z.null()]),
+    services: z.array(Translated).openapi({ description: "The work on the Job; empty for a car sale" }),
     branch: z.union([BranchRef, z.null()]).openapi({ description: "The Job's Branch; null for a car sale" }),
     amountSen: z.number().int(),
     isFull: z.boolean().openapi({ description: "Worked out by the server: the whole of the money paid" }),

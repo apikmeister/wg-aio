@@ -72,12 +72,12 @@ describe("Durations per Size Class settings", () => {
   it("marks the duration the server refused", async () => {
     backend.on(
       SAVE,
-      problemReply("validation", 400, { errors: [{ path: "rates.1.durationMin", message: "Too small" }] }),
+      problemReply("validation", 400, { errors: [{ path: "rates.1.durationMin", message: "Too big" }] }),
     );
     renderInApp(<DurationsSettings />);
     const f = await form();
 
-    typeInto(cell(f, "Clean, Size Class M (minutes)"), "0");
+    typeInto(cell(f, "Clean, Size Class M (minutes)"), "99999");
     press(f, "Save changes");
 
     expect(await within(f).findByText("Check the highlighted details.")).toBeTruthy();

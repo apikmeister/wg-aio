@@ -281,6 +281,28 @@ describe("Booking detail (Member)", { timeout: 20_000 }, () => {
     expect(screen.getByRole("link", { name: "Follow your Job" }).getAttribute("href")).toBe(`/jobs/${jobId}`);
   });
 
+  it("says a visit is completed once its car has been collected", async () => {
+    const jobId = "0193b6c0-0000-7000-8000-000000001001";
+    detail({ status: "checked_in", canReschedule: false, canCancel: false, jobId, jobStep: "collected" });
+    await open();
+    expect(screen.getAllByText("Completed").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Checked in")).toBeNull();
+    expect(screen.getByRole("link", { name: "See the finished Job" }).getAttribute("href")).toBe(`/jobs/${jobId}`);
+  });
+
+  it("adds up the server's estimate, the Deposit paid and what's left at collection", async () => {
+    await open();
+    const total = screen.getByRole("region", { name: "Total" });
+    const rows = [...total.querySelectorAll("dl > div")].map((r) => r.textContent!.replaceAll(" ", " "));
+    expect(rows).toEqual([
+      "ServicesRM 1,050.00",
+      "Tier discount (5%)−RM 52.50",
+      "Estimated totalRM 997.50",
+      "Deposit paid−RM 100.00",
+      "Left to pay at collectionRM 897.50",
+    ]);
+  });
+
   it("leads a held Booking to the Deposit payment", async () => {
     detail({
       status: "tentative",

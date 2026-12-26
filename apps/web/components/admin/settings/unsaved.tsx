@@ -6,16 +6,32 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 // one edit not saved yet, as it reads to the person making it
-export type Change = { key: string; where?: string | undefined; label: string; from: string; to: string };
+export type Change = {
+  key: string;
+  where?: string | undefined;
+  label: string;
+  from: string;
+  to: string;
+  bad?: boolean;
+};
 
 // keeps the edits that differ from what's saved, in the order the fields show
 export function changesOf<T>(
   rows: { key: string; where?: string | undefined; label: string; was: T; now: T }[],
   show: (value: T) => string,
+  // a value that can't be saved as typed
+  isBad: (value: T) => boolean = () => false,
 ): Change[] {
   return rows
     .filter((r) => show(r.was) !== show(r.now))
-    .map((r) => ({ key: r.key, where: r.where, label: r.label, from: show(r.was), to: show(r.now) }));
+    .map((r) => ({
+      key: r.key,
+      where: r.where,
+      label: r.label,
+      from: show(r.was),
+      to: show(r.now),
+      bad: isBad(r.now),
+    }));
 }
 
 const SHOWN = 8;
@@ -24,6 +40,8 @@ const SHOWN = 8;
 export function ChangeList({ changes }: { changes: Change[] }) {
   const t = useTranslations("settings.unsaved");
   if (changes.length === 0) return <p className="text-sm text-muted">{t("none")}</p>;
+  const bad = changes.filter((c) => c.bad).length;
+  if (bad > 0) return <p className="text-sm text-danger">{t("bad", { count: bad })}</p>;
   return (
     <div className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface-secondary p-3 text-sm">
       <p className="font-semibold">{t("count", { count: changes.length })}</p>

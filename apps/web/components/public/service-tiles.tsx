@@ -1,6 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
 import { coverLink } from "@/components/club/parts";
-import { marker } from "@/components/marker";
 import { HomeSection } from "@/components/public/home-section";
 import { ArrowDownIcon } from "@/components/public/icons";
 import { PhotoSlot } from "@/components/public/photo-slot";
@@ -48,7 +47,7 @@ export function ServiceTiles({
   const tiles = useTiles(services);
   if (tiles.length === 0) return null;
   return (
-    <HomeSection name={t("tiles.label")} title={t.rich("tiles.title", marker)}>
+    <HomeSection name={t("tiles.label")} title={t("tiles.title")}>
       <ul
         aria-label={t("tiles.label")}
         className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-5 md:gap-x-5 md:gap-y-10"

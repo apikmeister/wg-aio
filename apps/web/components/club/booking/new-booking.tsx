@@ -17,7 +17,7 @@ import {
   useDayNav,
   useStartChoice,
 } from "@/components/start-times";
-import { BottomBar, BranchContact, Section, firstMissing } from "@/components/club/parts";
+import { BottomBar, BranchContact, Section } from "@/components/club/parts";
 import { TermsLink, useBookingTerms, useDepositWords } from "@/components/deposit-rules";
 import { useVoucherValue } from "@/components/club/voucher-card";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
@@ -216,15 +216,25 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
   const pickedBranch = branches.find((b) => b.id === branchId);
   const branch = pickedBranch ?? options?.branch;
   const deposit = availability.data?.depositSen ?? 0;
-  const addOn = unmet[0] && options?.services.find((s) => s.id === unmet[0]!.serviceId);
-  const next = firstMissing([
-    [!vehicleId, t("next.car")],
-    [!branchId, t("next.branch")],
-    [pickedIds.length === 0, t("next.service")],
-    [unmet.length > 0, t("next.addOn", { service: addOn ? localName(addOn.name, locale) : "" })],
-    [!chosen, t("next.time")],
-    [needsTerms && !termsOk, t("next.terms")],
-  ]);
+  const needed = unmet[0] ? unmet[0].anyOf.flatMap((id) => options?.services.find((s) => s.id === id) ?? []) : [];
+  const onlyFix = needed.length === 1 ? needed[0]! : null;
+  const steps: [missing: boolean, hint: string, part: Part | null][] = [
+    [!vehicleId, t("next.car"), "car"],
+    [!branchId, t("next.branch"), "branch"],
+    [pickedIds.length === 0, t("next.service"), "services"],
+    [
+      unmet.length > 0,
+      t("next.addOn", {
+        options: new Intl.ListFormat(intlLocale(locale), { type: "disjunction" }).format(
+          needed.map((s) => localName(s.name, locale)),
+        ),
+      }),
+      "services",
+    ],
+    [!chosen, t("next.time"), "time"],
+    [needsTerms && !termsOk, t("next.terms"), null],
+  ];
+  const [, next = null, nextPart = null] = steps.find(([missing]) => missing) ?? [];
   // once everything's picked, the bar says what the button is about to charge
   const dueNow = (a: { estimatedTotalSen: number; depositSen: number }) =>
     a.depositSen > 0
@@ -245,6 +255,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
     >
       <Step
         title={t("vehicle")}
+        anchor={ANCHOR.car}
         done={!open.car && vehicle && <VehicleLine vehicle={{ ...vehicle, sizeClass: undefined }} />}
         focusChange={justDone === "car"}
         onChange={() => openPart("car")}
@@ -259,11 +270,13 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
             setStart(null);
             finish("car");
           }}
+          onRepick={() => finish("car")}
         />
       </Step>
 
       <Step
         title={t("branch")}
+        anchor={ANCHOR.branch}
         done={!open.branch && branch && localName(branch.name, locale)}
         focusChange={justDone === "branch"}
         onChange={() => openPart("branch")}
@@ -279,6 +292,10 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
               setStart(null);
               finish("branch");
             }}
+            onRepick={() => {
+              setChosenBranch(branchId);
+              finish("branch");
+            }}
           />
         )}
       </Step>
@@ -287,6 +304,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 
       <Step
         title={t("services")}
+        anchor={ANCHOR.services}
         done={
           servicesDone && new Intl.ListFormat(intlLocale(locale)).format(picked.map((s) => localName(s.name, locale)))
         }
@@ -309,10 +327,15 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
                 {t("sizeGuide", { car: vehicleName(vehicle), size: tSizes(options.sizeClass) })}
               </p>
             )}
-            <GroupedServicePicker services={options.services} value={picked.map((s) => s.code)} onChange={pick} />
-            {unmet.map((rule) => (
-              <AddOnNeeds key={rule.serviceId} rule={rule} options={options} onAdd={(code) => pick([...codes, code])} />
-            ))}
+            <GroupedServicePicker
+              services={options.services}
+              value={picked.map((s) => s.code)}
+              onChange={pick}
+              under={(id) => {
+                const rule = unmet.find((r) => r.serviceId === id);
+                return rule && <AddOnNeeds rule={rule} options={options} onAdd={(code) => pick([...codes, code])} />;
+              }}
+            />
           </>
         )}
       </Step>
@@ -335,7 +358,7 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
             />
           ) : (
             <>
-              <Section title={t("day")}>
+              <Section title={t("day")} anchor={ANCHOR.time}>
                 <DayPicker today={today} weekStart={weekStart} value={date} onChange={pickDay} onWeek={setWeekStart} />
               </Section>
               <Section title={tTimes("time")}>
@@ -398,7 +421,24 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 
       {pickedBranch && <BranchContact branch={pickedBranch} />}
 
-      <BottomBar label={t("finish")} next={next ?? (availability.data ? dueNow(availability.data) : null)}>
+      <BottomBar
+        label={t("finish")}
+        next={next ?? (availability.data ? dueNow(availability.data) : null)}
+        jumpTo={nextPart && ANCHOR[nextPart]}
+        fix={
+          unmet.length > 0 &&
+          onlyFix && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={t("addService", { service: localName(onlyFix.name, locale) })}
+              onPress={() => pick([...codes, onlyFix.code])}
+            >
+              {t("add")}
+            </Button>
+          )
+        }
+      >
         {/* the Terms come once there's a time to agree to, so the bar stays small while choosing */}
         {needsTerms && chosen && (
           <div className="flex flex-col">
@@ -429,6 +469,12 @@ function BookingForm({ vehicles, branches, today, handoff }: Props) {
 }
 
 type Part = "car" | "branch" | "services" | "time";
+const ANCHOR: Record<Part, string> = {
+  car: "pick-car",
+  branch: "pick-branch",
+  services: "pick-services",
+  time: "pick-time",
+};
 
 // the server's answer while the Member has no Branch to fall back on
 function noBranchYet(error: unknown) {
@@ -438,12 +484,14 @@ function noBranchYet(error: unknown) {
 // a section of the form, or once it's done, one line saying what was picked
 function Step({
   title,
+  anchor,
   done,
   focusChange = false,
   onChange,
   children,
 }: {
   title: string;
+  anchor?: string;
   done: ReactNode;
   // folded by the Member's own pick, so focus isn't lost
   focusChange?: boolean;
@@ -457,7 +505,13 @@ function Step({
   useEffect(() => {
     if (folded && focusChange) change.current?.focus();
   }, [folded, focusChange]);
-  if (!done) return <Section title={title}>{children}</Section>;
+  if (!done) {
+    return (
+      <Section title={title} {...(anchor ? { anchor } : {})}>
+        {children}
+      </Section>
+    );
+  }
   return (
     <section
       aria-labelledby={id}

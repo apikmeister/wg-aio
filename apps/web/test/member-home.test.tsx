@@ -5,7 +5,17 @@ import { GarageScreen } from "@/components/club/garage";
 import { MemberHome } from "@/components/club/home";
 import { NotificationsScreen } from "@/components/club/notifications";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { NEXT_VISIT, NOTE, VEHICLES, X5, homeBody, notificationsBody, overdueCare, tierBody } from "./support/club";
+import {
+  NEXT_VISIT,
+  NOTE,
+  VEHICLES,
+  X5,
+  homeBody,
+  homeJob,
+  notificationsBody,
+  overdueCare,
+  tierBody,
+} from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
@@ -188,12 +198,23 @@ describe("the Member home", () => {
   it("says when there's no Booking yet and offers to book", async () => {
     renderInApp(<MemberHome />);
     const next = await screen.findByRole("region", { name: "Next visit" });
-    expect(within(next).getByText("No Booking yet")).toBeTruthy();
+    expect(within(next).getByText("Nothing booked")).toBeTruthy();
     expect(within(next).getByRole("link", { name: "Book a visit" }).getAttribute("href")).toBe("/book");
   });
 
+  it("offers the last visit again when nothing's booked", async () => {
+    const last = { branch: NEXT_VISIT.branch, vehicle: NEXT_VISIT.vehicle, services: [{ en: "Fine Polish" }] };
+    home({ lastVisit: { ...last, serviceCodes: ["fine_polish"], quotedCode: null } });
+    renderInApp(<MemberHome />);
+    const next = await screen.findByRole("region", { name: "Next visit" });
+    expect(within(next).getByText("Last time: Fine Polish for your Honda Civic FE.")).toBeTruthy();
+    expect(within(next).getByRole("link", { name: "Book the same again" }).getAttribute("href")).toBe(
+      `/book?vehicle=${NEXT_VISIT.vehicle.id}&branch=${NEXT_VISIT.branch.id}&services=fine_polish`,
+    );
+  });
+
   it("shows the next visit with its check-in QR", async () => {
-    home({ nextVisit: NEXT_VISIT });
+    home({ visits: [NEXT_VISIT] });
     backend.on("GET /api/club/bookings/{id}/qr", {
       status: 200,
       body: '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>',
@@ -212,6 +233,61 @@ describe("the Member home", () => {
     );
   });
 
+  it("lists the visits after the next one, each opening its Booking", async () => {
+    const later = { ...NEXT_VISIT, id: X5, code: "BKLATER1", start: "2026-12-20T02:00:00.000Z" };
+    home({ visits: [NEXT_VISIT, later] });
+    renderInApp(<MemberHome />);
+    const list = await screen.findByRole("region", { name: "Later visits" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(list)
+        .getByRole("link", { name: /Sun, 20 Dec 2026, 10:00/ })
+        .getAttribute("href"),
+    ).toBe(`/bookings/${X5}`);
+  });
+
+  describe("while a car is at a Branch", () => {
+    const card = async (over: Record<string, unknown> = {}) => {
+      home({ jobs: [homeJob(over)] });
+      renderInApp(<MemberHome />);
+      return within(await screen.findByRole("region", { name: "With us now" }));
+    };
+    const JOB_PAGE = `/jobs/${homeJob().id}`;
+
+    it("puts the Job first, with its step and ready time, and doesn't say nothing is booked", async () => {
+      const job = await card();
+      expect(job.getByText("In progress")).toBeTruthy();
+      expect(job.getByText("Ready around 20:30")).toBeTruthy();
+      expect(job.getByRole("link", { name: "Follow your Job" }).getAttribute("href")).toBe(JOB_PAGE);
+      expect(screen.queryByText("Nothing booked")).toBeNull();
+      expect(screen.getAllByRole("heading", { level: 2 })[0]!.textContent).toBe("With us now");
+    });
+
+    it("gives the day when the car is ready on another one", async () => {
+      const job = await card({ readyAround: "2026-12-15T10:00:00.000Z" });
+      expect(job.getByText("Ready around Tue, 15 Dec 2026, 18:00")).toBeTruthy();
+    });
+
+    it("asks for the approval the work is waiting on", async () => {
+      const job = await card({ step: "checked_in", awaitingCustomer: true });
+      expect(job.getByText("Your approval is needed")).toBeTruthy();
+      expect(job.getByRole("link", { name: "Review the change" }).getAttribute("href")).toBe(`${JOB_PAGE}/agreed-work`);
+    });
+
+    it("leads to the bill once the car is ready, until it's paid", async () => {
+      const job = await card({ step: "ready", amountDueSen: 94_900 });
+      expect(job.getByText("Ready to collect")).toBeTruthy();
+      expect(job.getByText("RM 949.00 left to pay")).toBeTruthy();
+      expect(job.getByRole("link", { name: "See the bill and pay" }).getAttribute("href")).toBe(JOB_PAGE);
+    });
+
+    it("says it's all paid when nothing is left", async () => {
+      const job = await card({ step: "ready", amountDueSen: 0 });
+      expect(job.getByText("All paid. Show your Job at the counter to collect it.")).toBeTruthy();
+      expect(job.getByRole("link", { name: "Follow your Job" })).toBeTruthy();
+    });
+  });
+
   it("puts a car the server says is overdue for care above Next visit, with a way to book it", async () => {
     const [civic, x5, held] = VEHICLES;
     home({ vehicles: [civic, { ...x5, careReminder: overdueCare("2026-09-02") }, held] });
@@ -219,7 +295,7 @@ describe("the Member home", () => {
     const due = await screen.findByRole("region", { name: "BMW X5 is due for care" });
     expect(within(due).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
     expect(within(due).getByRole("link", { name: "Book a care visit" }).getAttribute("href")).toBe(
-      `/book?vehicle=${X5}`,
+      `/book?vehicle=${X5}&from=home`,
     );
     const next = screen.getByRole("region", { name: "Next visit" });
     expect(due.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -254,7 +330,7 @@ describe("the Member home", () => {
     expect(within(cars[0]!).getByText(/WXY 8812/)).toBeTruthy();
     expect(within(cars[0]!).getByText("Medium size")).toBeTruthy();
     expect(within(cars[0]!).getByRole("link", { name: "Book Honda Civic FE" }).getAttribute("href")).toBe(
-      `/book?vehicle=${VEHICLES[0]!.id}`,
+      `/book?vehicle=${VEHICLES[0]!.id}&from=home`,
     );
     expect(within(cars[1]!).getByText(/SunTek PPF · until 10 Jan 2030/)).toBeTruthy();
     expect(within(cars[2]!).getByText("BKT 4410")).toBeTruthy();
@@ -311,7 +387,9 @@ describe("the Garage page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Garage" })).toBeTruthy();
     const list = await screen.findByRole("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByRole("link", { name: "Book BMW X5" }).getAttribute("href")).toBe(`/book?vehicle=${X5}`);
+    expect(within(list).getByRole("link", { name: "Book BMW X5" }).getAttribute("href")).toBe(
+      `/book?vehicle=${X5}&from=home`,
+    );
   });
 
   it("shows a failure with a retry", async () => {

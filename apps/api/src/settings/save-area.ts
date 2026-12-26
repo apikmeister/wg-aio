@@ -1,3 +1,4 @@
+import type { AuditAction } from "@wg/contract";
 import type { Context } from "hono";
 import type { AppEnv, Deps } from "../app.js";
 import { recentlyReauthed } from "../auth/sessions.js";
@@ -10,7 +11,8 @@ import type { Writer } from "../jobs/change.js";
 
 type Snapshot = Record<string, unknown>;
 // a Branch's own area, such as its closed dates, names the Branch
-export type Area = { name: string; needsPassword: boolean; refreshes: DataSet[]; branchId?: string };
+type AreaName = Extract<AuditAction, `settings.${string}`> extends `settings.${infer Name}` ? Name : never;
+export type Area = { name: AreaName; needsPassword: boolean; refreshes: DataSet[]; branchId?: string };
 type Change<T> = (
   tx: Writer,
   actorId: string,

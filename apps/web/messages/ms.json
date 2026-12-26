@@ -5,7 +5,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "Penjagaan <mark>premium</mark> untuk kereta harian",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "Terus ke kandungan"
   },
   "demo": {
     "banner": "Demo. Semua nama, nombor telefon dan tempahan di sini adalah rekaan.",
@@ -79,7 +80,9 @@
     "checkNotBuilt": "belum dibina",
     "resetFailed": "Set semula gagal pada semakan benih “{check}”. Tiada yang berubah.",
     "resetTooSoon": "Satu set semula setiap 30 saat. Cuba lagi dalam {seconds}s.",
-    "seedChecks": "Semakan benih"
+    "seedChecks": "Semakan benih",
+    "brand": "Demo WG Platform",
+    "startAs": "Mula sebagai {name}"
   },
   "footer": {
     "credit": "Prototaip konsep oleh Fiqvis, bukan sistem rasmi Wheelersgate",
@@ -90,7 +93,7 @@
     "menu": "Tema: {now}",
     "light": "Cerah",
     "dark": "Gelap",
-    "system": "Ikut telefon"
+    "system": "Ikut peranti"
   },
   "language": {
     "label": "Bahasa",
@@ -181,7 +184,7 @@
       "phone": "Masukkan nombor telefon bimbit yang sah, seperti 011-0000 1001.",
       "role": "Pilih peranan.",
       "language": "Pilih bahasa.",
-      "branchId": "Peranan ini memerlukan Cawangan, atau Cawangan itu tidak sesuai untuknya."
+      "branchId": "Pilih Cawangan untuk peranan ini."
     },
     "problems": {
       "forbidden": "Anda tiada akses ke sini",
@@ -230,7 +233,8 @@
     "adjustments": "Permohonan pelarasan",
     "qc": "Kerja menunggu QC · {branch}",
     "points": "{points} Mata",
-    "oldest": "paling lama {age}"
+    "oldest": "paling lama {age}",
+    "problems": "Masalah dilaporkan · {branch}"
   },
   "states": {
     "loading": "Memuatkan",
@@ -245,7 +249,8 @@
     "askBranch": "Atau tanya Cawangan melalui WhatsApp",
     "emptyTitle": "Belum ada apa-apa di sini",
     "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
-    "refused": "Anda tiada akses kepada ini"
+    "refused": "Anda tiada akses kepada ini",
+    "stillNeeded": "Masih diperlukan: {list}."
   },
   "club": {
     "signedInAs": "Telah log masuk",
@@ -284,7 +289,7 @@
       "qualifying": "{have} daripada {need} Mata Kelayakan ke {tier}",
       "topTier": "Anda sudah di Tahap tertinggi.",
       "nextVisit": "Lawatan seterusnya",
-      "noBooking": "Belum ada Tempahan",
+      "noBooking": "Tiada Tempahan",
       "noBookingBody": "Pilih kereta, Cawangan dan masa. Hanya seminit.",
       "bookVisit": "Tempah lawatan",
       "qrAlt": "QR daftar masuk untuk {code}",
@@ -304,7 +309,16 @@
       "claimBody": "Mata ini daripada lawatan anda sebelum menyertai. Lihat apa yang boleh anda dapat.",
       "claimLink": "Lihat Ganjaran",
       "readyToSpend": "Mata sedia dibelanjakan",
-      "seeRewards": "Mata, lihat Ganjaran"
+      "seeRewards": "Mata, lihat Ganjaran",
+      "withUs": "Bersama kami sekarang",
+      "readyToCollect": "Sedia untuk diambil",
+      "leftToPay": "Baki {amount} perlu dibayar",
+      "allPaid": "Sudah dibayar penuh. Tunjukkan Kerja anda di kaunter untuk mengambilnya.",
+      "payBill": "Lihat bil dan bayar",
+      "laterVisits": "Lawatan kemudian",
+      "lastVisit": "Kali terakhir: {services} untuk {car} anda.",
+      "sameAgain": "Tempah yang sama lagi",
+      "askAgain": "Minta yang sama lagi"
     },
     "points": {
       "title": "Mata",
@@ -346,10 +360,7 @@
       "topTier": "Anda sudah di Tahap tertinggi.",
       "heldUntil": "Dikekalkan melalui jemputan hingga {date}",
       "benefitsTitle": "Faedah",
-      "from": "Dari {points} Mata Kelayakan",
-      "discount": "Diskaun {discount} untuk detailing",
-      "noDiscount": "Tiada diskaun detailing",
-      "multiplier": "Kumpul Mata ×{multiplier}",
+      "noDiscount": "Tiada",
       "yours": "Tahap anda",
       "historyTitle": "Sejarah Tahap",
       "reasons": {
@@ -360,7 +371,15 @@
       },
       "momentTitle": "Anda kini {tier}",
       "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}. Mulai sekarang anda mendapat diskaun {discount} untuk detailing dan mengumpul Mata ×{multiplier}.",
-      "momentDone": "Baik"
+      "momentDone": "Baik",
+      "qualifyingNote": "Setiap Mata yang anda peroleh dalam 12 bulan itu dikira. Membelanjakan Mata tidak mengurangkannya.",
+      "columns": {
+        "tier": "Tahap",
+        "from": "Mata Kelayakan",
+        "discount": "Diskaun detailing",
+        "rate": "Kadar Mata"
+      },
+      "discount": "Diskaun {discount} untuk detailing"
     },
     "garage": {
       "title": "Garaj",
@@ -411,9 +430,9 @@
         "car": "Seterusnya: pilih kereta",
         "branch": "Seterusnya: pilih Cawangan",
         "service": "Seterusnya: pilih Servis",
-        "addOn": "Seterusnya: tambah Servis yang diperlukan oleh {service}",
         "time": "Seterusnya: pilih masa",
-        "terms": "Seterusnya: terima Terma Tempahan"
+        "terms": "Seterusnya: terima Terma Tempahan",
+        "addOn": "Seterusnya: tambah {options}"
       },
       "problems": {
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
@@ -435,7 +454,8 @@
       },
       "changePart": "Tukar {part}",
       "payNow": "Anggaran jumlah {total} · bayar {deposit} sekarang",
-      "totalOnly": "Anggaran jumlah {total} · tiada bayaran sekarang"
+      "totalOnly": "Anggaran jumlah {total} · tiada bayaran sekarang",
+      "add": "Tambah"
     },
     "pay": {
       "deposit": "Bayar Deposit",
@@ -604,7 +624,10 @@
       "heldBody": "{plate} berada dalam Garaj orang lain. Bawa kad pendaftaran ke mana-mana Cawangan dan kaunter akan memindahkannya ke Garaj anda.",
       "notFound": "Kenderaan ini tiada dalam Garaj anda.",
       "overdueSince": "Lewat sejak {date}",
-      "bookCare": "Tempah lawatan penjagaan"
+      "bookCare": "Tempah lawatan penjagaan",
+      "notFoundBody": "Pautan mungkin tersalah taip, atau ia milik akaun lain.",
+      "seeGarage": "Lihat Garaj anda",
+      "seeAllJobs": "Lihat kesemua {count} Kerja"
     },
     "addVehicle": {
       "title": "Tambah Kenderaan",
@@ -619,15 +642,14 @@
       "colour": "Warna (pilihan)",
       "size": "Kelas Saiz",
       "sizeHint": "Setiap harga bergantung padanya. Cawangan menyemaknya semasa daftar masuk.",
-      "sizeExamples": {
-        "S": "Myvi, Axia, City",
-        "M": "Civic, Camry, Model 3",
-        "L": "X5, Macan, CR-V",
-        "XL": "Vellfire, Alphard, Hilux"
-      },
       "save": "Tambah ke Garaj",
       "finish": "Tambah Kenderaan anda",
-      "next": "Seterusnya: pilih Kelas Saiz",
+      "next": {
+        "plate": "Seterusnya: isi nombor plat",
+        "make": "Seterusnya: isi jenama",
+        "model": "Seterusnya: isi model",
+        "size": "Seterusnya: pilih Kelas Saiz"
+      },
       "toGarage": "Pergi ke Garaj",
       "addAnother": "Tambah lagi",
       "fieldErrors": {
@@ -701,7 +723,8 @@
       "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
       "seeRewards": "Lihat Ganjaran",
       "noneUsableTitle": "Tiada yang sedia digunakan",
-      "noneUsableBody": "Dapatkan Baucar daripada Ganjaran dengan Mata anda."
+      "noneUsableBody": "Dapatkan Baucar daripada Ganjaran dengan Mata anda.",
+      "howToUseCars": "Tunjukkan ini kepada pasukan jualan {company} semasa membeli kereta anda"
     },
     "notifications": {
       "title": "Pemberitahuan",
@@ -825,6 +848,21 @@
       "bookingEmpty": "Log masuk, dan tempahan dibuka seterusnya.",
       "quotation": "Log masuk, dan Permintaan Sebut Harga anda dibuka dengan pilihan ini.",
       "quotationEmpty": "Log masuk, dan Permintaan Sebut Harga anda dibuka seterusnya."
+    },
+    "referral": {
+      "label": "Kod Rujukan",
+      "hint": "Hanya dikira semasa anda mula-mula menyertai WG Club.",
+      "wrong": "Kod Rujukan ada 8 huruf dan nombor.",
+      "ask": "Ada Kod Rujukan?",
+      "notUsed": "Anda sudah log masuk, tetapi Kod Rujukan {code} tidak digunakan.",
+      "continue": "Teruskan",
+      "why": {
+        "not-at-signup": "Kod Rujukan hanya dikira semasa mula-mula menyertai, dan anda sudah menjadi Ahli.",
+        "unknown-code": "Kami tidak mengenali kod ini. Minta kawan anda menyemaknya.",
+        "own-code": "Ini kod anda sendiri.",
+        "already-referred": "Anda sudah menyertai dengan Kod Rujukan.",
+        "after-first-job": "Kod Rujukan hanya dikira sebelum lawatan pertama anda."
+      }
     }
   },
   "installHint": {
@@ -881,8 +919,6 @@
       "time": "Masa",
       "customer": "Pelanggan",
       "phone": "Telefon",
-      "vehicle": "Kenderaan",
-      "plate": "Nombor plat",
       "detailer": "Detailer",
       "services": "Servis",
       "total": "Jumlah senarai harga",
@@ -918,7 +954,7 @@
       "moveToggle": "Alih…",
       "bay": "Bay",
       "start": "Mula",
-      "moveHint": "Seret kad di papan, atau pilih di sini. Bay yang tidak sesuai dengan kerja, atau tidak kosong untuk sepanjang masanya, ditolak.",
+      "moveHint": "Atau seret kad di papan. Masa mula yang kelabu sudah diambil, sudah berlalu atau akan tamat selepas waktu tutup.",
       "extend": "Lanjutkan",
       "extendHint": "Menambah masa dalam langkah 30 minit, dikira dalam waktu operasi. Tempahan yang menghalang dialihkan ke Bay kosong lain pada masa yang sama.",
       "lessTime": "Kurangkan 30 minit",
@@ -935,7 +971,14 @@
       "openJob": "Buka Kerja",
       "checkIn": "Daftar masuk",
       "finishCheckIn": "Selesaikan daftar masuk",
-      "checkout": "Bayar di kaunter"
+      "checkout": "Bayar di kaunter",
+      "noStart": "{bay} tiada masa mula kosong untuk kerja ini pada hari ini.",
+      "problem": {
+        "unsuitable": "Tidak boleh mengambil kerja ini",
+        "past": "Sudah berlalu",
+        "late": "Tamat selepas waktu tutup",
+        "busy": "Bay sudah diambil"
+      }
     },
     "queue": {
       "title": "Giliran Walk-in",
@@ -947,7 +990,20 @@
       "pull": "Masukkan ke Bay",
       "pullLabel": "Masukkan {vehicle} ke Bay",
       "pullHint": "Kenderaan memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Kenderaan terawal dalam giliran yang sesuai dengan Bay itu didahulukan.",
-      "nextFree": "Bay kosong seterusnya"
+      "nextFree": "Bay kosong seterusnya",
+      "busyUntil": "Sibuk hingga {time}",
+      "freeUntil": "Kosong hingga {time}",
+      "freeRest": "Kosong sepanjang hari ini",
+      "unsuitable": "Tidak boleh mengambil kerja ini: {bays}"
+    },
+    "problemLabel": "Masalah dilaporkan",
+    "pickDay": "Pergi ke hari",
+    "shortcutHint": "Di papan, C membuka Daftar masuk, N Tempahan baharu, T hari ini dan / mencari nombor plat.",
+    "find": {
+      "label": "Cari nombor plat pada hari ini",
+      "found": "Kereta dijumpai",
+      "none": "Tiada kereta dengan nombor plat itu pada hari tersebut.",
+      "checkIn": "Cari di Daftar masuk"
     }
   },
   "times": {
@@ -961,7 +1017,7 @@
     "gone": "Masa yang anda pilih tidak lagi kosong. Pilih masa lain.",
     "dropOff": "Hantar {start} · Siap sekitar {ready}",
     "readyOn": "siap {day}",
-    "overnight": "Masa dengan “siap” dan hari di bawahnya bermakna kereta anda kekal bersama kami hingga masa itu.",
+    "overnight": "Jika hari dinyatakan, kereta anda kekal bersama kami hingga hari itu.",
     "parts": {
       "morning": "Pagi",
       "afternoon": "Petang",
@@ -1057,7 +1113,17 @@
     },
     "checkedInClub": "Kereta anda sudah daftar masuk. Ikuti kerjanya langkah demi langkah di halaman Kerja.",
     "followJob": "Ikuti Kerja anda",
-    "openJob": "Buka Kerja"
+    "openJob": "Buka Kerja",
+    "backHome": "Pergi ke Utama",
+    "completed": "Selesai",
+    "completedBody": "Kerja sudah siap dan kereta telah diambil.",
+    "seeJob": "Lihat Kerja yang siap",
+    "total": "Jumlah",
+    "servicesTotal": "Servis",
+    "tierDiscount": "Diskaun Tahap ({pct})",
+    "estimated": "Anggaran jumlah",
+    "depositPaidLabel": "Deposit dibayar",
+    "balance": "Baki semasa mengambil kereta"
   },
   "staffBooking": {
     "title": "Tempahan Baharu",
@@ -1112,7 +1178,19 @@
     "plate": "Nombor plat",
     "make": "Jenama",
     "model": "Model",
-    "sizeClass": "Kelas Saiz"
+    "sizeClass": "Kelas Saiz",
+    "badPhone": "Masukkan nombor telefon bimbit Malaysia, contohnya 011-0000 1001",
+    "needs": {
+      "vehicle": "Kenderaan",
+      "name": "nama",
+      "plate": "nombor plat",
+      "make": "jenama",
+      "model": "model",
+      "size": "Kelas Saiz",
+      "service": "satu Servis",
+      "time": "masa",
+      "method": "kaedah bayaran"
+    }
   },
   "errors": {
     "unauthorized": "Sila log masuk semula.",
@@ -1217,7 +1295,7 @@
       "chart": "Carta",
       "table": "Jadual",
       "byMonth": "Hasil Cawangan mengikut bulan",
-      "pickHint": "Ketik bulan pada carta untuk melihatnya di sini.",
+      "pickHint": "Pilih bulan pada carta untuk melihatnya di sini.",
       "month": "Bulan",
       "noServices": "Tiada hasil Servis bulan ini.",
       "periodTotal": "{branch}, {count} bulan lepas",
@@ -1233,8 +1311,7 @@
       "empty": "Tiada yang tidak hadir minggu ini.",
       "count": "Tidak hadir",
       "kept": "Deposit disimpan",
-      "refunded": "Deposit dipulangkan",
-      "none": "Tiada yang tidak hadir."
+      "refunded": "Deposit dipulangkan"
     },
     "bays": {
       "title": "Bay dan Kerja",
@@ -1242,8 +1319,8 @@
       "bayUse": "Penggunaan Bay bulan ini",
       "collected": "Kerja diambil",
       "open": "Kerja masih terbuka",
-      "noneOpen": "Tiada Kerja terbuka.",
-      "lastMonth": "{percent} pada {month}"
+      "lastMonth": "{percent} pada {month}",
+      "openAt": "{count} {step}"
     },
     "steps": {
       "checked_in": "Didaftar masuk",
@@ -1309,7 +1386,8 @@
       "waiting": "Cawangan mahu mengubah kerja",
       "agreed": "Anda bersetuju dengan perubahan",
       "declined": "Anda kekalkan kerja yang ditempah",
-      "notSent": "Kerja mungkin berubah"
+      "notSent": "Kerja mungkin berubah",
+      "asBooked": "Kerja sama seperti ditempah"
     },
     "approvalLead": "Cawangan telah memeriksa kereta anda dan mengubah kerja. Tiada apa bermula sehingga anda membuat keputusan.",
     "why": "Sebab",
@@ -1380,7 +1458,11 @@
     "paid": "Dibayar",
     "pointsEarned": "Mata diperoleh",
     "bookAgain": "Tempah ini lagi",
-    "seePoints": "Lihat Mata anda"
+    "seePoints": "Lihat Mata anda",
+    "askAgain": "Minta ini lagi",
+    "notFoundBody": "Pautan mungkin tersalah taip, atau ia milik akaun lain.",
+    "seeGarage": "Lihat Garaj anda",
+    "yourWork": "Kerja anda"
   },
   "approval": {
     "in_app": "{who, select, you {Anda bersetuju dalam aplikasi. Kerja boleh bermula sekarang.} other {{name} bersetuju dalam aplikasi.}}",
@@ -1430,7 +1512,7 @@
     "sizeClass": "Kelas Saiz",
     "booking": "Tempahan",
     "mileage": "Perbatuan (km)",
-    "mileageWhole": "Kilometer penuh sahaja, dalam digit, contohnya 48210.",
+    "mileageWhole": "Kilometer penuh sahaja, contohnya 48210 atau 48,210.",
     "damageNotes": "Catatan kerosakan",
     "damageNotesHint": "Calar, kemek atau serpihan yang dilihat semasa pemeriksaan",
     "confirmTransfer": "Sahkan pindah milik kepada {name}: kad pendaftaran telah disemak",
@@ -1459,7 +1541,7 @@
     "removeLine": "Buang {line}",
     "bookedTotal": "Jumlah ditempah",
     "total": "Jumlah Kerja Dipersetujui",
-    "unsaved": "Diubah di sini tetapi belum disimpan. Jumlah dikemas kini apabila anda simpan.",
+    "unsaved": "Simpan perubahan untuk menggunakan jumlah ini.",
     "save": "Simpan perubahan",
     "sendTitle": "Hantar Kerja Dipersetujui",
     "sendBody": "Jika jumlah naik, Pelanggan meluluskannya dalam WG Club, atau bersetuju di kaunter.",
@@ -1475,7 +1557,7 @@
     "detailer": "Detailer",
     "noDetailers": "Tiada Detailer aktif di Cawangan ini.",
     "assign": "Tugaskan",
-    "inProgressWith": "Sedang dibuat oleh {name}.",
+    "inProgressWith": "Sedang dibuat oleh {name} di Petak {bay}.",
     "cancelledDone": "Dibatalkan. Deposit dipulangkan sepenuhnya.",
     "next": "Daftar masuk kereta seterusnya",
     "problems": {
@@ -1494,16 +1576,29 @@
       "job-changed": "Seseorang baru mengubah Kerja ini. Cuba lagi."
     },
     "noneTodayWalkIn": "Daftar Walk-in",
-    "noneTodayCustomer": "Cari Pelanggan"
+    "noneTodayCustomer": "Cari Pelanggan",
+    "bay": "Petak",
+    "searchOnly": "Cari Tempahan",
+    "editCheckIn": "Edit perbatuan dan catatan",
+    "saveCheckIn": "Simpan",
+    "undoCheckIn": "Batalkan daftar masuk",
+    "keepAsIs": "Biarkan seperti sedia ada",
+    "undoTitle": "Batalkan daftar masuk ini?",
+    "undoBody": "Kereta ini kembali menjadi Tempahan yang disahkan pada Petak dan masa yang sama. Foto sebelum, catatan dan perubahan Kerja Dipersetujui di sini akan dipadam.",
+    "newTotal": "Jumlah baharu, belum disimpan",
+    "carryOnTitle": "Tiada apa yang perlu diluluskan",
+    "carryOnSame": "Jumlahnya sama seperti yang ditempah oleh {name}.",
+    "carryOnLower": "Jumlahnya kurang daripada yang ditempah oleh {name}. Kami akan maklumkan jumlah baharu.",
+    "carryOn": "Teruskan"
   },
   "quotations": {
     "title": "Sebut Harga",
-    "lead": "Permintaan PPF dan filem tingkap daripada Ahli, yang terbaru dahulu.",
+    "lead": "Permintaan PPF dan filem tingkap daripada Pelanggan, yang terbaru dahulu.",
     "loading": "Memuatkan Permintaan Sebut Harga",
     "branches": "Cawangan",
     "refused": "Anda tiada akses ke sini",
     "emptyTitle": "Belum ada Permintaan Sebut Harga",
-    "emptyBody": "Ahli meminta melalui Aplikasi Ahli. Permintaan mereka dipaparkan di sini.",
+    "emptyBody": "Pelanggan meminta melalui Aplikasi Ahli. Permintaan mereka dipaparkan di sini.",
     "status": "Status",
     "all": "Semua",
     "needsReply": "Perlu dibalas",
@@ -1570,7 +1665,12 @@
       "XL": "XL"
     },
     "noFilmBranch": "Tiada Cawangan anda yang membuat PPF atau filem tingkap.",
-    "showMore": "Tunjuk {count} lagi ({left} berbaki)"
+    "showMore": "Tunjuk {count} lagi ({left} berbaki)",
+    "search": "Nama, telefon, nombor plat atau kereta",
+    "found": "Permintaan ditemui",
+    "noMatch": "Tiada permintaan yang sepadan",
+    "noMatchBody": "Tiada apa-apa untuk “{q}”. Cuba sebahagian nama, telefon atau nombor plat.",
+    "openBooking": "Buka Tempahan {code}"
   },
   "myJobs": {
     "title": "Kerja saya",
@@ -1590,12 +1690,10 @@
       "collected": "Diambil",
       "cancelled": "Dibatalkan"
     },
-    "next": "Siap, langkah seterusnya",
+    "next": "Hantar ke QC",
     "photo": "Foto",
     "problem": "Masalah",
     "customer": "Pelanggan",
-    "vehicle": "Kenderaan",
-    "plate": "Nombor plat",
     "agreedWork": "Kerja Dipersetujui",
     "minutes": "{n} min",
     "damageNotes": "Catatan kerosakan",
@@ -1632,7 +1730,17 @@
       "upload-rejected": "Fail itu bukan foto yang boleh digunakan. Ambil semula.",
       "validation": "Laporan itu tidak diterima. Pastikan catatan tidak terlalu panjang dan foto tidak terlalu banyak."
     },
-    "seeBoard": "Lihat Tempahan pada papan"
+    "seeBoard": "Lihat Tempahan pada papan",
+    "sendingToQc": "Menghantar ke QC…",
+    "undo": "Buat asal",
+    "undoHint": "Tertekan? Anda ada beberapa saat.",
+    "problemDetails": "Tambah butiran (pilihan)",
+    "reasons": {
+      "damage": "Kerosakan ditemui",
+      "time": "Perlu lebih masa",
+      "supplies": "Kehabisan bahan",
+      "equipment": "Peralatan rosak"
+    }
   },
   "walkIns": {
     "title": "Pelanggan tanpa tempahan",
@@ -1655,7 +1763,7 @@
     "model": "Model",
     "sizeClass": "Kelas Saiz",
     "mileage": "Perbatuan (km)",
-    "mileageHint": "Kilometer penuh sahaja, dalam digit, contohnya 61000.",
+    "mileageHint": "Kilometer penuh, contohnya 61,000.",
     "services": "Servis",
     "noServices": "Tiada Servis untuk ditawarkan di Cawangan ini",
     "noServicesBody": "Walk-in mengambil Servis dengan harga senarai. PPF dan filem tingkap memerlukan Sebut Harga.",
@@ -1682,7 +1790,6 @@
     "newNumber": "Belum ada Pelanggan dengan nombor ini, jadi mereka akan ditambah.",
     "theirCars": "Kereta mereka",
     "anotherCar": "Kereta lain",
-    "stillNeeded": "Masih diperlukan: {list}.",
     "needs": {
       "phone": "nombor telefon bimbit",
       "plate": "nombor plat",
@@ -1690,8 +1797,11 @@
       "service": "satu Servis",
       "terms": "tanda Terma Tempahan",
       "placement": "ke mana Kenderaan pergi",
-      "bay": "satu Bay"
-    }
+      "bay": "satu Bay",
+      "size": "Kelas Saiz"
+    },
+    "pickSize": "Pilih Kelas Saiz Kenderaan untuk melihat Servis dan harganya.",
+    "total": "Jumlah pada harga senarai"
   },
   "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",
@@ -1757,14 +1867,16 @@
       "signedInAt": "Log masuk {time}",
       "lastActive": "Aktif terakhir {time}",
       "end": "Tamatkan sesi",
-      "signOut": "Log keluar",
       "everywhere": "Log keluar di semua tempat",
       "everywhereLead": "Menamatkan setiap sesi anda, di sini dan di WG Club, termasuk sesi ini.",
       "problems": {
         "not-found": "Sesi itu sudah tamat."
       },
       "clubLead": "Setiap pelayar yang log masuk ke WG Club sebagai anda.",
-      "clubEverywhereLead": "Menamatkan setiap sesi anda, termasuk sesi ini. Anda akan log masuk semula dengan telefon anda."
+      "clubEverywhereLead": "Menamatkan setiap sesi anda, termasuk sesi ini. Anda akan log masuk semula dengan telefon anda.",
+      "everywhereAsk": "Log keluar daripada semua peranti?",
+      "everywhereYes": "Ya, log keluar di semua tempat",
+      "everywhereNo": "Kekal log masuk"
     },
     "password": {
       "title": "Kata laluan",
@@ -1808,7 +1920,7 @@
   },
   "jobLists": {
     "todayTitle": "Hari ini",
-    "todayAt": "Hari ini di <mark>{branch}</mark>",
+    "todayAt": "Hari ini di {branch}",
     "figures": "Hari ini dalam angka",
     "figureToday": "Kerja hari ini",
     "figureInBays": "Di dalam petak",
@@ -1847,7 +1959,9 @@
     "stillToCome": "{count, plural, =0 {Tiada lagi Tempahan} other {# kereta belum tiba}}",
     "inQueue": "{count} dalam {queue}",
     "detailerIs": "Juru Detailing: {name}",
-    "moreFilters": "Tarikh"
+    "moreFilters": "Tarikh",
+    "openProblems": "Masalah belum diurus",
+    "problemReported": "Masalah dilaporkan"
   },
   "passwords": {
     "rule": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
@@ -1949,7 +2063,9 @@
         "sent": "{who} menghantar Kerja Dipersetujui v{version} kepada Pelanggan",
         "agree": "{who} bersetuju dengan Kerja Dipersetujui v{version}",
         "decline": "{who} menolak Kerja Dipersetujui v{version}",
-        "other": "{who} mengemas kini Kerja Dipersetujui v{version}"
+        "other": "{who} mengemas kini Kerja Dipersetujui v{version}",
+        "in_person": "{customer} bersetuju dengan Kerja Dipersetujui v{version} secara bersemuka, direkodkan oleh {who}",
+        "price_down": "{who} mengesahkan Kerja Dipersetujui v{version}. Jumlahnya tidak naik, jadi {customer} tidak diminta meluluskannya."
       },
       "photo": {
         "job_before": "{who} menambah foto sebelum",
@@ -1962,7 +2078,8 @@
       "qc_pass": "{who} meluluskan QC",
       "qc_send_back": "{who} menghantarnya semula",
       "problem": "{who} melaporkan masalah",
-      "payment": "{who} menerima bayaran"
+      "payment": "{who} menerima bayaran",
+      "problem_handled": "{who} menandakan masalah sudah diurus"
     },
     "awaitingApproval": "Menunggu {name} meluluskan Kerja Dipersetujui v{version}.",
     "atCheckIn": "Masih di daftar masuk",
@@ -2001,7 +2118,11 @@
       "agreed-work-not-agreed": "Pelanggan belum bersetuju dengan Kerja Dipersetujui.",
       "not-a-detailer": "Pilih Detailer dari Cawangan ini."
     },
-    "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu."
+    "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu.",
+    "openProblems": "{count, plural, other {# masalah dilaporkan}}",
+    "reportedBy": "Dilaporkan oleh {who}, {time}",
+    "markHandled": "Tandakan sudah diurus",
+    "photoOnly": "Dihantar sebagai foto. Lihat foto masalah di bawah."
   },
   "counter": {
     "title": "Bayaran kaunter",
@@ -2064,7 +2185,11 @@
     "total": "Jumlah",
     "taken": "Diterima tadi",
     "printReceipt": "Cetak resit",
-    "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club."
+    "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club.",
+    "overpaid": "{amount} dibayar lebih daripada jumlah bil. Selepas kereta diserahkan, Pengurus Cawangan boleh menghantar Permohonan Bayaran Balik.",
+    "toTake": "Perlu diterima: {amount}",
+    "enterAmounts": "Masukkan jumlah bagi setiap bayaran, atau buang yang tidak diperlukan.",
+    "mustAddUp": "Jumlah semua bayaran mesti {amount} sebelum boleh diterima."
   },
   "showroom": {
     "sell": {
@@ -2132,11 +2257,13 @@
       "notForSale": "{car} tidak lagi dijual. Pilih kereta lain.",
       "pickedNotForSale": "Kereta yang anda pilih tidak lagi dijual. Pilih kereta lain.",
       "buyerVouchers": "Baucar di Wheelersgate Automotives",
-      "noBuyerVouchers": "Tiada Baucar untuk digunakan di Wheelersgate Automotives."
+      "noBuyerVouchers": "Tiada Baucar untuk digunakan di Wheelersgate Automotives.",
+      "reserved": "Ditempah",
+      "reservedNote": "Kereta ini sudah ditempah. Pastikan ia ditempah untuk pembeli ini."
     },
     "listings": {
       "title": "Senarai kereta",
-      "lead": "Kereta Wheelersgate Automotives, yang termurah dahulu. Draf tidak dipaparkan di laman awam.",
+      "lead": "Kereta Wheelersgate Automotives. Draf tidak dipaparkan di laman awam.",
       "emptyTitle": "Belum ada kereta disenaraikan",
       "emptyBody": "Tambah kereta dan ia dipaparkan di sini sebagai draf sehingga anda meletakkannya untuk dijual.",
       "km": "{km} km",
@@ -2200,7 +2327,18 @@
       "warrantyUntil": "Waranti hingga",
       "priceCutHint": "Menurunkan harga memaparkan \"Harga turun\" dan harga lama di laman awam selama {days} hari.",
       "noPhoto": "Belum ada foto",
-      "morePhotos": "Foto lain"
+      "search": "Jenama, model, tahun atau warna",
+      "sort": "Susun ikut",
+      "sorts": {
+        "cheapest": "Termurah dahulu",
+        "dearest": "Termahal dahulu",
+        "longest": "Paling lama disenaraikan",
+        "newest": "Terbaru dahulu"
+      },
+      "daysListed": "{count, plural, =0 {Disenaraikan hari ini} other {Disenaraikan # hari lalu}}",
+      "priceCut": "diturunkan daripada {was} pada {day}",
+      "noMatch": "Tiada kereta yang sepadan",
+      "noMatchBody": "Tiada apa-apa untuk “{q}”. Cuba jenama atau model sahaja."
     },
     "enquiries": {
       "title": "Pertanyaan",
@@ -2255,7 +2393,10 @@
         "available": "Mata sedia dibelanjakan",
         "adjust": "Mata dilaraskan",
         "adjustment_request": "Pelarasan dimohon",
-        "adjustment_reject": "Pelarasan ditolak"
+        "adjustment_reject": "Pelarasan ditolak",
+        "clawback": "Mata diambil semula",
+        "debt_repay": "Hutang Mata dibayar",
+        "return": "Mata dikembalikan"
       },
       "booking": {
         "create": "Tempahan dibuat",
@@ -2263,36 +2404,147 @@
         "auto_move": "Tempahan dipindahkan secara automatik",
         "reschedule": "Tempahan dijadual semula",
         "no_show": "Tidak hadir",
-        "cancel": "Tempahan dibatalkan"
+        "cancel": "Tempahan dibatalkan",
+        "clash": "Tempahan bertindih selepas kerja terlebih masa",
+        "confirm": "Tempahan disahkan",
+        "deposit_link_sent": "Pautan Deposit dihantar",
+        "release": "Tempahan belum dibayar dilepaskan",
+        "undo_no_show": "Tidak hadir dibatalkan"
       },
       "job": {
-        "check_in": "Daftar masuk",
         "assign": "Detailer ditugaskan",
-        "step": "Langkah Kerja",
         "extend": "Kerja dilanjutkan",
         "qc": "QC",
-        "collect": "Diambil"
+        "collect": "Diambil",
+        "problem": "Masalah dilaporkan",
+        "problem_handled": "Masalah sudah diurus",
+        "advance": "Kerja ke langkah seterusnya",
+        "cancel": "Kerja dibatalkan",
+        "checkin": "Daftar masuk",
+        "checkin_edit": "Butiran daftar masuk diubah",
+        "checkin_undo": "Daftar masuk dibatalkan"
       },
       "payment": {
-        "record": "Bayaran direkod",
         "void": "Bayaran dibatalkan",
-        "refund": "Bayaran balik"
+        "refund": "Bayaran balik",
+        "create": "Bayaran diterima"
       },
       "customer": {
-        "view": "Profil Pelanggan dibuka"
+        "view": "Profil Pelanggan dibuka",
+        "create": "Pelanggan ditambah",
+        "merge": "Pelanggan digabungkan"
       },
       "auth": {
         "sign_in": "Log masuk",
         "sign_in_failed": "Log masuk gagal",
         "locked": "Dikunci",
-        "sessions_revoked": "Sesi ditamatkan"
+        "sessions_revoked": "Sesi ditamatkan",
+        "email_verified": "E-mel disahkan",
+        "invite_accepted": "Jemputan kakitangan diterima",
+        "password_change_failed": "Pertukaran kata laluan gagal",
+        "password_changed": "Kata laluan ditukar",
+        "password_reset": "Kata laluan ditetapkan semula",
+        "password_set": "Kata laluan ditetapkan",
+        "phone_changed": "Nombor telefon ditukar",
+        "pin_locked": "PIN dikunci",
+        "pin_set": "PIN ditetapkan",
+        "reauth_failed": "Semakan kata laluan gagal",
+        "sign_out": "Log keluar"
       },
       "staff": {
-        "role_changed": "Peranan ditukar"
+        "role_changed": "Peranan ditukar",
+        "branch_changed": "Cawangan kakitangan ditukar",
+        "deactivated": "Log masuk kakitangan dimatikan",
+        "invited": "Kakitangan dijemput",
+        "password_reset_forced": "Kata laluan kakitangan ditetapkan semula"
       },
       "demo": {
         "reset": "Demo ditetapkan semula",
         "clock_move": "Jam Demo dianjak"
+      },
+      "agreed_work": {
+        "agree": "Kerja Dipersetujui di kaunter",
+        "approve": "Kerja Dipersetujui diluluskan",
+        "decline": "Kerja Dipersetujui ditolak",
+        "send": "Kerja Dipersetujui dihantar kepada Pelanggan"
+      },
+      "car_sale": {
+        "create": "Jualan kereta direkodkan"
+      },
+      "checkout": {
+        "start": "Halaman bayaran dibuka"
+      },
+      "enquiry": {
+        "close": "Pertanyaan ditutup",
+        "reopen": "Pertanyaan dibuka semula"
+      },
+      "listing": {
+        "create": "Kereta disenaraikan",
+        "edit": "Senarai kereta diubah",
+        "status": "Status senarai diubah"
+      },
+      "ownership": {
+        "cancel": "Pindahan milik ditolak",
+        "confirm": "Pindahan milik disahkan",
+        "transfer": "Kereta dipindahkan kepada pembeli"
+      },
+      "profile": {
+        "update": "Profil diubah"
+      },
+      "quotation": {
+        "accept": "Sebut Harga diterima",
+        "decline": "Sebut Harga ditolak",
+        "issue": "Sebut Harga dihantar"
+      },
+      "referral": {
+        "captured": "Kod rujukan digunakan semasa mendaftar"
+      },
+      "refund": {
+        "approve": "Bayaran balik diluluskan",
+        "raise": "Bayaran balik diminta",
+        "reject": "Bayaran balik ditolak"
+      },
+      "report": {
+        "export": "Laporan dieksport"
+      },
+      "settings": {
+        "bays": "Bay diubah",
+        "booking_terms": "Terma Tempahan diterbitkan",
+        "branch_hours": "Waktu buka diubah",
+        "branch_services": "Servis di Cawangan diubah",
+        "care_reminder": "Peringatan penjagaan diubah",
+        "closed_dates": "Tarikh tutup diubah",
+        "club": "Nombor kelab diubah",
+        "durations": "Tempoh diubah",
+        "prices": "Harga diubah",
+        "public_holidays": "Cuti umum diubah",
+        "rewards": "Ganjaran diubah",
+        "showroom_contact": "Hubungan bilik pameran diubah"
+      },
+      "terms": {
+        "accept": "Terma Tempahan diterima"
+      },
+      "tier": {
+        "black_invite": "Jemputan Black dihantar",
+        "change": "Tier berubah"
+      },
+      "vehicle": {
+        "add": "Kenderaan ditambah",
+        "transfer": {
+          "hold": "Nombor plat dituntut, menunggu bukti",
+          "reverse": "Kereta dikembalikan ke stok"
+        }
+      },
+      "voucher": {
+        "cancel": "Baucar dibatalkan",
+        "expire": "Baucar tamat tempoh",
+        "issue": "Baucar dikeluarkan",
+        "restore": "Baucar dipulangkan",
+        "use": "Baucar digunakan"
+      },
+      "walk_in": {
+        "assign": "Walk-in dimasukkan ke Bay",
+        "register": "Walk-in didaftarkan"
       }
     },
     "showDetails": "Tunjuk butiran",
@@ -2322,8 +2574,8 @@
   },
   "adjustments": {
     "title": "Permohonan pelarasan",
-    "lead": "Perubahan Mata yang dipohon oleh Pengurus Cawangan melebihi had mereka. Meluluskan atau menolaknya memerlukan kata laluan anda.",
-    "waiting": "Menunggu keputusan",
+    "lead": "Perubahan Mata yang melebihi had Pengurus Cawangan. Pemilik meluluskan atau menolak setiap satu.",
+    "waiting": "Menunggu Pemilik",
     "unnamed": "Pelanggan tanpa nama",
     "points": "{points} Mata",
     "askedBy": "Dipohon oleh {name}, {branch} · {time}",
@@ -2360,7 +2612,9 @@
     "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
     "older": "Muat permohonan lebih lama",
     "approvedTitle": "Diluluskan",
-    "rejectedTitle": "Ditolak"
+    "rejectedTitle": "Ditolak",
+    "waitingForYou": "Menunggu anda",
+    "leadOwner": "Perubahan Mata yang diminta oleh Pengurus Cawangan anda dan melebihi had mereka. Luluskan atau tolak setiap satu dengan kata laluan anda."
   },
   "refunds": {
     "title": "Permohonan bayaran balik",
@@ -2406,7 +2660,9 @@
     },
     "emptyTitle": "Belum ada Permohonan bayaran balik",
     "emptyBody": "Apabila Pengurus Cawangan memohon bayaran balik untuk Kerja yang sudah diambil, atau Jualan untuk jualan kereta, permohonan itu menunggu di sini.",
-    "older": "Muat permohonan lebih lama"
+    "older": "Muat permohonan lebih lama",
+    "waitingForYou": "Menunggu anda",
+    "leadOwner": "Bayaran balik yang diminta untuk Kerja yang sudah diambil dan jualan kereta yang selesai. Luluskan atau tolak setiap satu dengan kata laluan anda."
   },
   "refundRaise": {
     "title": "Bayaran balik",
@@ -2486,14 +2742,14 @@
   },
   "howBuilt": {
     "title": "Cara ia dibina dan dijalankan",
-    "lead": "Satu repo, dua aplikasi dan tiga laman, dengan peraturan keselamatan yang dipatuhi setiap skrin dan versi tepat yang digunakan.",
+    "lead": "Apa yang sistem ini janjikan kepada perniagaan anda, kemudian cara ia dibina untuk sesiapa yang menjaga IT anda.",
     "architecture": "Seni bina",
     "architectureLead": "Setiap perubahan bergerak dari pelayar melalui aplikasi web ke backend, yang sahaja memegang peraturan dan data.",
     "flow": "Pelayar → aplikasi web (/api/*) → backend → PostgreSQL dan baldi foto",
     "parts": {
       "sites": {
         "title": "Tiga laman",
-        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Ahli, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
+        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Pelanggan, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
       },
       "apps": {
         "title": "Dua aplikasi",
@@ -2545,7 +2801,27 @@
       "frontend": "Aplikasi web",
       "tests": "Ujian"
     },
-    "either": "{a} atau {b}"
+    "either": "{a} atau {b}",
+    "promisesTitle": "Apa maknanya untuk anda",
+    "promises": {
+      "prices": {
+        "title": "Tiada siapa boleh mengubah harga dari telefon",
+        "body": "Sistem mengira sendiri setiap harga, diskaun dan amaun Mata."
+      },
+      "people": {
+        "title": "Kakitangan hanya buat apa yang peranan mereka benarkan",
+        "body": "Detailer tidak boleh memberi bayaran balik, dan Cawangan hanya mengurus Kerjanya sendiri."
+      },
+      "record": {
+        "title": "Tindakan meninggalkan rekod",
+        "body": "Log audit menunjukkan siapa buat apa dan bila, dan tiada siapa boleh menyuntingnya."
+      },
+      "safe": {
+        "title": "Data anda disalin setiap hari",
+        "body": "Salinan disimpan di tempat lain selama 7 hari, dan foto kekal peribadi."
+      }
+    },
+    "technicalNote": "Selebihnya di halaman ini ialah butiran teknikal."
   },
   "car": {
     "make": "Jenama",
@@ -2664,8 +2940,7 @@
     "hero": {
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "pickSize": "Saiz kereta anda, untuk melihat harganya",
-      "washFrom": "Premium Car Wash dari {price}. Harga sama di setiap cawangan.",
-      "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
+      "washFrom": "{service} dari {price}. Harga sama di setiap cawangan.",
       "openNow": "{places} · buka sekarang",
       "opensToday": "{places} · buka hari ini pada {time}",
       "opensTomorrow": "{places} · buka esok pada {time}",
@@ -2678,20 +2953,16 @@
       "size": "Saiz kereta",
       "sizes": {
         "S": {
-          "name": "Kecil",
-          "examples": "Myvi, Axia"
+          "name": "Kecil"
         },
         "M": {
-          "name": "Sederhana",
-          "examples": "Civic, Vios"
+          "name": "Sederhana"
         },
         "L": {
-          "name": "Besar",
-          "examples": "CX-5, X50"
+          "name": "Besar"
         },
         "XL": {
-          "name": "XL",
-          "examples": "Alphard, Vellfire"
+          "name": "XL"
         }
       },
       "outside": "Luar",
@@ -2725,7 +2996,7 @@
       "swirls": "Calar untuk {step}",
       "light": "Calar ringan",
       "deep": "Calar dalam",
-      "notSure": "Tidak pasti? Kami semak semasa Periksa.",
+      "notSure": "Tidak pasti? Kami semak apabila anda membawa kereta.",
       "withSwirls": "{step} · {swirls}",
       "inside": "Dalam",
       "fix": "Baiki masalah",
@@ -2746,9 +3017,14 @@
       "service": "Servis",
       "yourSize": "saiz anda",
       "pricesFor": "Harga untuk kereta {size}.",
-      "showingUntilPicked": "Menunjukkan harga {size}. Pilih saiz kereta anda di atas.",
+      "showingUntilPicked": "Harga terendah ditunjukkan. Pilih saiz kereta anda di atas untuk melihat harga anda.",
       "emptyTitle": "Harga sedang dikemas kini",
-      "emptyBody": "Tanya mana-mana cawangan di WhatsApp buat masa ini."
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp buat masa ini.",
+      "findCar": "Tidak pasti? Cari kereta anda",
+      "findCarNote": "Tiada dalam senarai? Pilih saiz yang paling hampir. Cawangan mengesahkan saiz apabila anda membawa kereta.",
+      "fromBig": "<small>dari</small> {price}",
+      "shineLabel": "Kilat",
+      "bothSeats": "Kedua-dua jenis tempat duduk? Kebanyakan kereta ada satu sahaja."
     },
     "tray": {
       "label": "Anggaran",
@@ -2756,7 +3032,7 @@
       "confirmed": "Harga akhir dipersetujui semasa kami memeriksa kereta anda, sebelum kami mula",
       "book": "Tempah dalam WG Club",
       "size": "Saiz: <plate>{size}</plate>",
-      "sizeNotPicked": "Saiz: belum dipilih · harga dipaparkan untuk {size}",
+      "sizeNotPicked": "Saiz: belum dipilih · harga terendah ditunjukkan",
       "change": "tukar",
       "changeSize": "Tukar saiz",
       "remove": "Buang {name}"
@@ -2774,7 +3050,8 @@
       "continue": "Teruskan ke WG Club",
       "notNow": "Bukan sekarang",
       "deposit": "Tempahan {min} ke atas memerlukan Deposit {amount}.",
-      "depositAll": "Tempahan memerlukan Deposit {amount}."
+      "depositAll": "Tempahan memerlukan Deposit {amount}.",
+      "terms": "Terma Tempahan"
     },
     "branches": {
       "title": "Cawangan",
@@ -2784,7 +3061,7 @@
       "opensOn": "Buka {day} {time}",
       "closed": "Tutup",
       "daily": "Setiap hari",
-      "appointment": "Temu janji digalakkan",
+      "appointment": "Tempahan digalakkan",
       "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
       "noFilm": "Tiada kerja filem",
       "whatsapp": "WhatsApp",
@@ -2796,7 +3073,7 @@
       "callTo": "Telefon {branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya.",
-      "heading": "Ada soalan? <mark>Hubungi cawangan.</mark>",
+      "heading": "Ada soalan? Hubungi cawangan.",
       "photo": "pekerja sedang menggilap bonet"
     },
     "showroom": {
@@ -2822,7 +3099,7 @@
       "colour": "Warna",
       "gearbox": "Kotak gear",
       "buyers": "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.",
-      "ask": "Tanya tentang kereta ini",
+      "ask": "Minta kami WhatsApp anda",
       "name": "Nama",
       "phone": "Nombor telefon bimbit",
       "phonePlaceholder": "cth. 011-0000 1001",
@@ -2840,7 +3117,7 @@
       "allCars": "Semua kereta untuk dijual",
       "goneTitle": "Kereta ini tidak lagi disenaraikan",
       "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Lihat kereta yang dijual sekarang.",
-      "heading": "Di Wheelersgate Automotives, <mark>kereta untuk dijual</mark>",
+      "heading": "Di Wheelersgate Automotives, kereta untuk dijual",
       "photoToCome": "kereta ini, foto akan menyusul",
       "allLead": "{count, plural, =0 {Tiada kereta} other {# kereta}} di Wheelersgate Automotives, Kota Damansara",
       "makeFilter": "Jenama",
@@ -2918,7 +3195,8 @@
       "lowest": "Terendah",
       "notGiven": "Tiada maklumat",
       "yes": "Ya",
-      "no": "Tidak"
+      "no": "Tidak",
+      "onlyDifferent": "Tunjukkan perbezaan sahaja"
     },
     "footer": {
       "contact": "Hubungi",
@@ -2942,7 +3220,7 @@
     "photo": "Foto WG: {what}",
     "tiles": {
       "label": "Servis",
-      "title": "Dari cucian tangan <mark>hingga seramik dan filem,</mark> harga ikut saiz kereta",
+      "title": "Dari cucian tangan hingga seramik dan filem, harga ikut saiz kereta",
       "inside": "Tempat duduk, karpet dan sanitasi",
       "photos": {
         "wash": "cucian tangan",
@@ -2954,21 +3232,14 @@
       }
     },
     "goAhead": {
-      "title": "Bagaimana anda mahu teruskan?",
-      "lead": "Pilih satu. Setiap pilihan membawa anda terus ke tempat yang betul.",
-      "clubTitle": "Tempah masa",
-      "quotationGo": "Pilih kerja filem",
+      "title": "Tempah masa",
+      "body": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
       "club": "Tempah dalam WG Club",
-      "quotation": "Minta sebut harga",
-      "whatsapp": "WhatsApp kami",
-      "clubBody": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
-      "quotationBody": "PPF dan filem tingkap diberi harga untuk kereta anda berdasarkan gambar anda. Pilih kerja yang anda mahu.",
-      "whatsappBody": "Hantar mesej terus kepada cawangan.",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "Mahu PPF atau filem tingkap? Minta sebut harga"
     },
     "howItWorks": {
       "name": "Cara ia berfungsi",
-      "title": "Cara ia berfungsi: <mark>tiga langkah</mark> ke kereta yang bersih",
+      "title": "Cara ia berfungsi: tiga langkah ke kereta yang bersih",
       "price": {
         "title": "Semak harga di sini",
         "body": "Pilih saiz kereta anda dan apa yang diperlukannya. Harga sama di setiap cawangan."
@@ -2984,7 +3255,7 @@
     },
     "sharedPoints": {
       "name": "Mata di kedua-dua syarikat",
-      "heading": "Kumpul di satu, <mark>guna di satu lagi</mark>",
+      "heading": "Kumpul di satu, guna di satu lagi",
       "lead": "WG Detailing dan Wheelersgate Automotives berkongsi satu kelab. Menjaga kereta anda mengurangkan harga kereta seterusnya, dan membeli kereta mengurangkan kos penjagaannya.",
       "care": "Kereta {size}, {price}",
       "bought": "Dibeli pada harga {price}",
@@ -2994,26 +3265,87 @@
       "at": "Di {company}",
       "rules": "Detailing memberi {perRm, plural, other {# Mata}} bagi setiap RM 1 yang dibayar, dan kereta 1 Mata bagi setiap RM {rmPerPoint}. {step} Mata bernilai {stepWorth}. Mata boleh memotong hingga {cap} daripada harga kereta.",
       "club": "Lihat WG Club"
+    },
+    "referral": {
+      "title": "Seorang kawan menjemput anda.",
+      "body": "Sertai WG Club dengan kodnya {code}, dan anda berdua dapat Mata selepas lawatan pertama anda.",
+      "join": "Sertai WG Club"
     }
   },
   "roadmap": {
     "title": "Pelan hala tuju",
     "lead": "Demo ini merangkumi detailing, WG Club dan Bilik Pameran. Yang berikut akan datang seterusnya.",
     "phase2": "Fasa 2",
-    "items": [
-      "Acara",
-      "Keistimewaan rakan kongsi",
-      "Langganan cucian",
-      "Penjejak aset IT dan vendor",
-      "Gerbang pembayaran sebenar",
-      "Penghantaran WhatsApp, SMS dan e-mel sebenar",
-      "API awam untuk pihak ketiga",
-      "Cache Redis, hanya jika ringkasan Postgres terlalu perlahan",
-      "Eksport senarai Pelanggan",
-      "Log masuk dua faktor untuk Pemilik",
-      "Senarai IP dibenarkan untuk Admin",
-      "Skrin kebenaran yang boleh disunting oleh Pemilik"
-    ]
+    "groups": {
+      "return": {
+        "title": "Bawa Pelanggan kembali",
+        "items": [
+          {
+            "name": "Acara",
+            "gain": "Jemput Pelanggan WG Club ke hari acara di Cawangan."
+          },
+          {
+            "name": "Keistimewaan rakan kongsi",
+            "gain": "Beri Pelanggan tawaran daripada perniagaan lain dengan kad mereka."
+          },
+          {
+            "name": "Langganan cucian",
+            "gain": "Pendapatan setiap bulan, bukan hanya apabila kereta kotor."
+          }
+        ]
+      },
+      "real": {
+        "title": "Terima bayaran sebenar dan hantar mesej sebenar",
+        "items": [
+          {
+            "name": "Gerbang pembayaran sebenar",
+            "gain": "Deposit dan bil dibayar betul-betul, bukan dalam mod demo."
+          },
+          {
+            "name": "Penghantaran WhatsApp, SMS dan e-mel sebenar",
+            "gain": "Kod, pengesahan dan peringatan sampai kepada Pelanggan."
+          }
+        ]
+      },
+      "control": {
+        "title": "Lebih kawalan untuk Pemilik",
+        "items": [
+          {
+            "name": "Skrin kebenaran yang boleh disunting oleh Pemilik",
+            "gain": "Ubah apa yang setiap peranan boleh buat tanpa meminta pembangun."
+          },
+          {
+            "name": "Log masuk dua faktor untuk Pemilik",
+            "gain": "Kata laluan yang dicuri sahaja tidak cukup untuk masuk."
+          },
+          {
+            "name": "Eksport senarai Pelanggan",
+            "gain": "Keluarkan senarai anda sendiri bila-bila perlu."
+          },
+          {
+            "name": "Penjejak aset IT dan vendor",
+            "gain": "Satu senarai peralatan anda dan siapa yang menjaganya."
+          }
+        ]
+      },
+      "technical": {
+        "title": "Di belakang tabir",
+        "items": [
+          {
+            "name": "API awam untuk pihak ketiga",
+            "gain": "Sistem lain boleh bersambung dengan WG Platform."
+          },
+          {
+            "name": "Senarai IP dibenarkan untuk Admin",
+            "gain": "WG Admin hanya dibuka dari rangkaian yang anda percayai."
+          },
+          {
+            "name": "Cache Redis",
+            "gain": "Hanya jika laporan menjadi perlahan apabila rekod bertambah."
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "Pelanggan",
@@ -3158,7 +3490,8 @@
     "blockers": {
       "points_on_hold": "{name} mempunyai Mata yang ditahan untuk bayaran yang sedang berjalan.",
       "refund_open": "{name} mempunyai Permohonan Bayaran Balik yang terbuka.",
-      "already_merged": "{name} sudah digabungkan ke dalam rekod lain."
+      "already_merged": "{name} sudah digabungkan ke dalam rekod lain.",
+      "staff_login": "{name} juga Kakitangan, dan ini akan menyekat aksesnya ke WG Admin. Buka rekod {name} dan gabungkan rekod yang satu lagi ke dalamnya."
     },
     "warningTitle": "Ini tidak boleh dibatalkan",
     "warning": "{other} digabungkan ke dalam {survivor} secara kekal. Mata, Kenderaan dan sejarahnya berpindah, dan {other} merujuk kepada {survivor} mulai sekarang.",
@@ -3175,7 +3508,14 @@
     },
     "todayAt": "Datang hari ini di {branch}",
     "waiting": "Menunggu",
-    "nothingYet": "Belum ada apa-apa dalam: {sections}."
+    "nothingYet": "Belum ada apa-apa dalam: {sections}.",
+    "paid12m": "Dibayar dalam 12 bulan lepas",
+    "paidCars12m": "Untuk kereta, 12 bulan lepas",
+    "lastVisit": "Lawatan terakhir",
+    "noVisits": "Belum ada lawatan",
+    "hereNow": "ada di sini sekarang",
+    "jobPaid": "{amount} dibayar",
+    "pendingAfter": "Belum tersedia: {points}"
   },
   "managerApproval": {
     "approver": "Pengurus",
@@ -3357,7 +3697,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "Tiada harga",
       "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz.",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "byQuotation": "PPF dan Filem Tingkap tiada di sini: harganya ditetapkan bagi setiap kereta dalam <link>Sebut Harga</link>."
     },
     "prices": {
       "table": "Harga",
@@ -3513,14 +3854,15 @@
       "leaveBody": "Perubahan anda di halaman ini belum disimpan. Jika anda keluar sekarang, ia akan hilang.",
       "stay": "Terus mengedit",
       "leave": "Keluar dan buang",
-      "branchMark": "(ada perubahan belum disimpan)"
+      "branchMark": "(ada perubahan belum disimpan)",
+      "bad": "{count, plural, one {Betulkan nombor yang ditanda merah untuk menyimpan.} other {Betulkan # nombor yang ditanda merah untuk menyimpan.}}"
     },
     "needsPassword": "Memerlukan kata laluan anda"
   },
   "reports": {
     "title": "Laporan",
-    "leadOwner": "Semua Cawangan dan kedua-dua Syarikat. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
-    "leadManager": "Bayaran dan ketidakhadiran Cawangan anda. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
+    "leadOwner": "Wang dan Mata untuk semua Cawangan dan kedua-dua Syarikat.",
+    "leadManager": "Bayaran dan ketidakhadiran Cawangan anda.",
     "loading": "Memuatkan Laporan",
     "loadingReport": "Memuatkan {report}",
     "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
@@ -3553,7 +3895,7 @@
       "validation": "Semak julat: tarikh mula tidak boleh selepas tarikh akhir, dan paling lama setahun."
     },
     "payments": {
-      "title": "Bayaran disesuaikan",
+      "title": "Bayaran diterima",
       "empty": "Tiada bayaran pada hari-hari ini.",
       "noBranch": "Tiada Cawangan (jualan kereta)",
       "voidsAt": "Bayaran dibatalkan di {branch}",
@@ -3563,8 +3905,7 @@
       "someone": "seseorang",
       "replacement": "Diterima semula: {method}, {amount}, {time}",
       "replacementVoided": "Diterima semula dan turut dibatalkan: {method}, {amount}, {time}",
-      "notReplaced": "Belum diterima semula",
-      "nothingAtBranch": "Tiada bayaran diterima pada hari-hari ini."
+      "notReplaced": "Belum diterima semula"
     },
     "noShows": {
       "title": "Tidak hadir dan Deposit disimpan",
@@ -3574,11 +3915,11 @@
       "refunded": "Deposit dipulangkan"
     },
     "liability": {
-      "title": "Liabiliti Mata setiap Syarikat",
+      "title": "Mata terhutang",
       "empty": "Tiada Mata yang terhutang."
     },
     "flows": {
-      "title": "Aliran antara Syarikat",
+      "title": "Mata merentas kedua-dua Syarikat",
       "empty": "Tiada Mata dibelanjakan merentas Syarikat pada hari-hari ini.",
       "from": "Diperoleh di",
       "to": "Dibelanjakan di"
@@ -3598,18 +3939,18 @@
       "clawedBack": "Ditarik balik"
     },
     "presets": {
-      "label": "Julat pantas",
+      "label": "Tarikh",
       "today": "Hari ini",
       "yesterday": "Semalam",
       "thisWeek": "Minggu ini",
       "thisMonth": "Bulan ini",
       "lastMonth": "Bulan lepas",
       "last30": "30 hari lepas",
-      "last12Months": "12 bulan lepas"
+      "last12Months": "12 bulan lepas",
+      "custom": "Tarikh pilihan anda"
     },
     "jumpTo": "Pergi ke laporan",
-    "rangeAppliesOwner": "Tarikh ini menentukan Bayaran disesuaikan, Tidak hadir dan Deposit disimpan, serta Aliran antara Syarikat. Liabiliti Mata dan Hutang Mata adalah setakat sekarang, dan Mata bulanan mempunyai bulannya sendiri.",
-    "rangeAppliesManager": "Tarikh ini menentukan Bayaran disesuaikan, serta Tidak hadir dan Deposit disimpan."
+    "rightNow": "Sekarang, tanpa mengira tarikh di atas"
   },
   "takings": {
     "title": "Kutipan hari ini",
@@ -3677,5 +4018,10 @@
     "read": "Baca Terma Tempahan",
     "sheetTitle": "Terma Tempahan",
     "close": "Tutup"
+  },
+  "customerFacts": {
+    "visits": "{count} lawatan",
+    "refunds": "{count} bayaran balik terdahulu, {amount}",
+    "noRefunds": "tiada bayaran balik terdahulu"
   }
 }

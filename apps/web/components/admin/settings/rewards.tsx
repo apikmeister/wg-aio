@@ -24,7 +24,6 @@ import {
   TickBox,
   textOf,
   updateAt,
-  useEcho,
   useNamed,
   HeldWhile,
 } from "./area";
@@ -232,13 +231,14 @@ function RewardItem({
   const tLanguage = useTranslations("language");
   const locale = useLocale();
   const named = useNamed();
-  const echo = useEcho();
   const label = (key: "nameIn" | "descriptionIn", l: Locale) => {
     const text = t(key, { language: tLanguage(l) });
     return l === "en" ? text : tSettings("optional", { label: text });
   };
   const missing = LOCALES.filter((l) => l !== "en" && (!d.name[l].trim() || !d.description[l].trim()));
-  const points = echo.points(d.points);
+  const points = /^\d{1,9}$/.test(d.points.trim())
+    ? tSettings("pointsEcho", { count: Number(d.points), n: formatCount(Number(d.points), locale) })
+    : null;
   const words = (key: "name" | "description") =>
     LOCALES.map((l) => (
       <CellField
@@ -296,10 +296,8 @@ function RewardItem({
                 value={d.points}
                 onChange={(points) => onChange({ points })}
                 invalid={invalid("pointsCost")}
-                type="number"
-                step={1}
+                type="points"
                 showLabel
-                hint={points}
                 className="min-w-0"
               />
               <CellSelect
@@ -332,10 +330,8 @@ function RewardItem({
                   onChange={(valueRm) => onChange({ valueRm })}
                   invalid={invalid("covers.valueSen")}
                   disabled={locked}
-                  type="number"
-                  step={0.01}
+                  type="rm"
                   showLabel
-                  hint={echo.rm(d.valueRm)}
                   className="min-w-0"
                 />
               ) : (

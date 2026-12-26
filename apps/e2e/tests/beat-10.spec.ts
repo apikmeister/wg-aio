@@ -82,7 +82,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await theVios.click();
   await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
   await expect(page.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
-  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask us to WhatsApp you" })).toBeVisible();
   await page.goBack();
   await estimateIntact();
   // on to every car for sale, then home by the header's Prices
@@ -131,7 +131,8 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await page.getByRole("button", { name: "Change Branch" }).click();
   await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
   await branches.getByText("Cheras", { exact: true }).click();
-  await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await expect(branches).toBeHidden();
+  await expect(page.getByRole("region", { name: "Branch" })).toContainText("Cheras");
   await expect(page.getByRole("checkbox", { name: "Fine Polish" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Ceramic Coating" })).toBeChecked();
   await expect(page.getByRole("region", { name: "Total" })).toContainText(new RegExp(`RM\\s${rm}\\.00`));
@@ -170,7 +171,7 @@ test("the public site follows the phone's light or dark until picked, and fits a
   await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
   await expect(html).toHaveClass(/\blight\b/);
 
-  await page.getByRole("banner").getByRole("button", { name: "Theme: Match phone" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Theme: Match device" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   // links from the smaller pages land on their section
   for (const [hash, name] of [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPhone, toE164, toIdentifier } from "@/lib/phone";
+import { formatPhone, toE164, toIdentifier, toPhone } from "@/lib/phone";
 
 describe("showing a stored number the local way", () => {
   it.each([
@@ -26,5 +26,20 @@ describe("showing a stored number the local way", () => {
     const shown = formatPhone("+601100001001");
     expect(toE164("+60", shown)).toBe("+601100001001");
     expect(toIdentifier(shown)).toBe("+601100001001");
+  });
+});
+
+describe("the phone staff type", () => {
+  it.each([
+    ["011-0000 1001", "+601100001001"],
+    ["60123456789", "+60123456789"],
+    ["+60 12-345 6789", "+60123456789"],
+    ["+65 9123 4567", "+6591234567"],
+  ])("takes %s as %s", (typed, phone) => {
+    expect(toPhone(typed)).toBe(phone);
+  });
+
+  it.each(["", "abc", "0123", "03-1234 5678", "ahmad@example.test", "011-0000 1001 x"])("refuses %j", (typed) => {
+    expect(toPhone(typed)).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button, Chip, Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { CustomerHeading } from "@/components/admin/customer-facts";
 import { Panel } from "@/components/jobs/panel";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState, ScreenProblem } from "@/components/problem-state";
@@ -13,6 +14,7 @@ import { CardsSkeleton, EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
+import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
 import { REFUNDS_KEY } from "@/lib/refunds";
@@ -22,7 +24,7 @@ type Decision = "approve" | "reject";
 
 const STATUS_COLOR = { open: "warning", approved: "success", rejected: "danger" } as const;
 
-export function RefundsScreen() {
+export function RefundsScreen({ owner }: { owner: boolean }) {
   const t = useTranslations("refunds");
   const tStates = useTranslations("states");
   const { query: list, items: all } = useCursorPages(
@@ -38,7 +40,7 @@ export function RefundsScreen() {
     <div className="flex w-full max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-muted">{t("lead")}</p>
+        <p className="text-sm text-muted">{t(owner ? "leadOwner" : "lead")}</p>
       </div>
       {done && <Decided refund={done} />}
       {!list.data ? (
@@ -47,7 +49,7 @@ export function RefundsScreen() {
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
         <>
-          <Panel title={t("waiting")} live={false}>
+          <Panel title={t(owner ? "waitingForYou" : "waiting")} live={false}>
             {open.length === 0 ? (
               <p className="text-sm text-muted">{t("nothingWaiting")}</p>
             ) : (
@@ -111,7 +113,7 @@ function Request({ refund: r, onDecided }: { refund: Refund; onDecided: (r: Refu
   return (
     <article className="flex min-w-0 flex-col gap-2 rounded-[var(--radius)] border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="wg-display text-lg font-bold break-words">{r.customer.name}</h3>
+        <CustomerHeading id={r.customer.id} name={r.customer.name} facts={r.facts} />
         <Chip size="sm" variant="soft" color={STATUS_COLOR[r.status]}>
           {t(`status.${r.status}`)}
         </Chip>
@@ -127,6 +129,9 @@ function Request({ refund: r, onDecided }: { refund: Refund; onDecided: (r: Refu
           </Link>
         ) : (
           r.carSale?.car
+        )}
+        {r.services.length > 0 && (
+          <span className="font-normal"> · {r.services.map((s) => localName(s, locale)).join(", ")}</span>
         )}
       </p>
       <p className="text-sm break-words">{r.reason}</p>

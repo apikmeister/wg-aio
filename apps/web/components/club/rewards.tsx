@@ -123,9 +123,12 @@ function MoreInRewards() {
   ];
   return (
     <nav aria-label={t("label")}>
-      <ul className={dividedList}>
+      <ul className={`${dividedList} md:grid md:grid-cols-2`}>
         {links.map((l) => (
-          <li key={l.href} className="relative flex min-h-14 items-center justify-between gap-3 px-4 py-3">
+          <li
+            key={l.href}
+            className="relative flex min-h-14 items-center justify-between gap-3 px-4 py-3 md:nth-3:border-b-0"
+          >
             <span className="flex min-w-0 flex-col">
               <Link href={l.href} className={`font-semibold ${coverLink}`}>
                 {l.label}
@@ -154,7 +157,7 @@ function Catalogue({ data, flow }: { data: ClubRewards; flow: RedeemFlow }) {
       {data.rewards.length === 0 && <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />}
       {byCompany(data.rewards).map(({ company, rewards }) => (
         <Section key={company.id} title={company.name}>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
             {rewards.map((r) => (
               <li key={r.id} className="flex flex-col gap-3">
                 <RewardCard reward={r} data={data} flow={flow} />

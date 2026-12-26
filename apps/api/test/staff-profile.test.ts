@@ -108,7 +108,7 @@ describe("GET /api/admin/profile", () => {
     expect((await profileOf(laptop)).sessions.map((s) => s.current)).toEqual([false, true]);
   });
 
-  it("shows session times on the Demo Clock, like every other time on the page", async () => {
+  it("shows session times on the real clock, whatever the Demo Clock says", async () => {
     const desk = await makeStaff(pg.db, "front_desk", branchId);
     const clockOffsetMs = -13 * DAY;
     await pg.db
@@ -118,7 +118,7 @@ describe("GET /api/admin/profile", () => {
     try {
       const cookie = await signIn(desk.email!);
       const [session] = (await profileOf(cookie)).sessions;
-      expect(session!.lastSeenAt).toBe(mytIso(new Date(t.now().getTime() + clockOffsetMs)));
+      expect(session!.lastSeenAt).toBe(mytIso(t.now()));
     } finally {
       await pg.db.update(s.demoState).set({ clockOffsetMs: 0 });
     }

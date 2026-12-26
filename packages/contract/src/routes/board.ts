@@ -43,6 +43,7 @@ export const BoardItem = z
         .strictObject({ bayId: z.uuid(), start: Myt })
         .nullable()
         .openapi({ description: "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move" }),
+      bayType: z.enum(BAY_TYPES).openapi({ description: "The lightest Bay type its work fits" }),
       canCheckIn: z.boolean().openapi({
         description: "Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch",
       }),
@@ -61,6 +62,7 @@ export const BoardItem = z
         .nullable()
         .openapi({ description: "The latest Agreed Work version's status; null before there is one" }),
       detailer: z.strictObject({ id: z.uuid(), name: z.string() }).nullable(),
+      openProblem: z.boolean().openapi({ description: "A Problem was reported that nobody has marked as handled" }),
     }),
   ])
   .openapi("BoardItem");

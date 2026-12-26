@@ -44,6 +44,16 @@
             ],
             "additionalProperties": false
           },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "points": {
             "type": "integer",
             "description": "Signed: below zero takes Points away"
@@ -121,6 +131,7 @@
         "required": [
           "id",
           "customer",
+          "facts",
           "points",
           "category",
           "qualifying",
@@ -135,6 +146,48 @@
           "canReject"
         ],
         "additionalProperties": false
+      },
+      "CustomerFacts": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "gold",
+              "platinum",
+              "black"
+            ]
+          },
+          "visits": {
+            "type": "integer",
+            "description": "Jobs collected, at any Branch"
+          },
+          "refunds": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "sen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "count",
+              "sen"
+            ],
+            "additionalProperties": false,
+            "description": "Refund Requests approved for them, not counting this one"
+          }
+        },
+        "required": [
+          "tier",
+          "visits",
+          "refunds"
+        ],
+        "additionalProperties": false,
+        "description": "Who the request is for, at a glance; null for a role that can't open the full profile"
       },
       "AdjustmentPerson": {
         "type": "object",
@@ -293,7 +346,8 @@
             "enum": [
               "points_on_hold",
               "refund_open",
-              "already_merged"
+              "already_merged",
+              "staff_login"
             ]
           },
           "customerId": {
@@ -853,12 +907,47 @@
           "canCancel": {
             "type": "boolean"
           },
+          "estimate": {
+            "type": "object",
+            "properties": {
+              "totalSen": {
+                "type": "integer"
+              },
+              "tierDiscountPct": {
+                "type": "number"
+              },
+              "estimatedTotalSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "totalSen",
+              "tierDiscountPct",
+              "estimatedTotalSen"
+            ],
+            "additionalProperties": false
+          },
           "jobId": {
             "type": [
               "string",
               "null"
             ],
             "format": "uuid"
+          },
+          "jobStep": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled",
+              null
+            ]
           }
         },
         "required": [
@@ -878,7 +967,9 @@
           "cutoff",
           "canReschedule",
           "canCancel",
-          "jobId"
+          "estimate",
+          "jobId",
+          "jobStep"
         ],
         "additionalProperties": false
       },
@@ -2004,6 +2095,27 @@
           "priceSen": {
             "type": "integer"
           },
+          "wasPriceSen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The price before the last cut"
+          },
+          "priceCutOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "daysListed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days on the public site, from the day it was first put up; null for a draft or a sold car"
+          },
           "description": {
             "$ref": "#/components/schemas/Translated"
           },
@@ -2117,6 +2229,9 @@
           "status",
           "published",
           "priceSen",
+          "wasPriceSen",
+          "priceCutOn",
+          "daysListed",
           "description",
           "body",
           "transmission",
@@ -2746,6 +2861,27 @@
           },
           "quotation": {
             "$ref": "#/components/schemas/QuotationSummary"
+          },
+          "booking": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code"
+            ],
+            "additionalProperties": false,
+            "description": "The Booking an accepted Quotation became"
           }
         },
         "required": [
@@ -2758,7 +2894,8 @@
           "customer",
           "vehicle",
           "photoIds",
-          "quotation"
+          "quotation",
+          "booking"
         ],
         "additionalProperties": false
       },
@@ -3789,6 +3926,15 @@
                 "additionalProperties": false,
                 "description": "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move"
               },
+              "bayType": {
+                "type": "string",
+                "enum": [
+                  "wash",
+                  "general",
+                  "film"
+                ],
+                "description": "The lightest Bay type its work fits"
+              },
               "canCheckIn": {
                 "type": "boolean",
                 "description": "Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch"
@@ -3806,6 +3952,7 @@
               "totalSen",
               "status",
               "suggestedMove",
+              "bayType",
               "canCheckIn"
             ],
             "additionalProperties": false
@@ -3975,6 +4122,10 @@
                   "name"
                 ],
                 "additionalProperties": false
+              },
+              "openProblem": {
+                "type": "boolean",
+                "description": "A Problem was reported that nobody has marked as handled"
               }
             },
             "required": [
@@ -3990,7 +4141,8 @@
               "status",
               "booking",
               "agreedWork",
-              "detailer"
+              "detailer",
+              "openProblem"
             ],
             "additionalProperties": false
           }
@@ -4822,6 +4974,29 @@
         "additionalProperties": false,
         "description": "How long after collection a Ceramic Coating's Care Reminder falls due"
       },
+      "CheckInEditBody": {
+        "type": "object",
+        "properties": {
+          "mileageKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "damageNotes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "mileageKm",
+          "damageNotes"
+        ],
+        "additionalProperties": false
+      },
       "CheckInJob": {
         "type": "object",
         "properties": {
@@ -4885,6 +5060,23 @@
             ],
             "additionalProperties": false
           },
+          "bay": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code"
+            ],
+            "additionalProperties": false
+          },
           "photos": {
             "type": "array",
             "items": {
@@ -4926,6 +5118,7 @@
           "bookingCode",
           "customer",
           "vehicle",
+          "bay",
           "photos",
           "services",
           "addOnRules",
@@ -5081,6 +5274,23 @@
             ],
             "additionalProperties": false
           },
+          "bay": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code"
+            ],
+            "additionalProperties": false
+          },
           "services": {
             "type": "array",
             "items": {
@@ -5142,6 +5352,7 @@
           "readyAt",
           "customer",
           "vehicle",
+          "bay",
           "services",
           "totalSen",
           "termsToAccept",
@@ -5649,14 +5860,26 @@
           "points": {
             "$ref": "#/components/schemas/PointsSummary"
           },
-          "nextVisit": {
-            "$ref": "#/components/schemas/NextVisit"
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeJob"
+            }
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingVisit"
+            }
           },
           "vehicles": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VehicleSummary"
             }
+          },
+          "lastVisit": {
+            "$ref": "#/components/schemas/LastVisit"
           },
           "claim": {
             "type": [
@@ -5683,8 +5906,10 @@
           "name",
           "tier",
           "points",
-          "nextVisit",
+          "jobs",
+          "visits",
           "vehicles",
+          "lastVisit",
           "claim"
         ],
         "additionalProperties": false
@@ -5816,11 +6041,97 @@
         ],
         "additionalProperties": false
       },
-      "NextVisit": {
-        "type": [
-          "object",
-          "null"
+      "HomeJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAround": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "awaitingCustomer": {
+            "type": "boolean"
+          },
+          "amountDueSen": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "vehicle",
+          "start",
+          "readyAround",
+          "awaitingCustomer",
+          "amountDueSen"
         ],
+        "additionalProperties": false
+      },
+      "UpcomingVisit": {
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",
@@ -6066,6 +6377,77 @@
         ],
         "additionalProperties": false
       },
+      "LastVisit": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalText"
+            }
+          },
+          "serviceCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "branch",
+          "vehicle",
+          "services",
+          "serviceCodes",
+          "quotedCode"
+        ],
+        "additionalProperties": false
+      },
       "ClubJob": {
         "type": "object",
         "properties": {
@@ -6220,6 +6602,12 @@
               "type": "string"
             }
           },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "receipt": {
             "type": [
               "object",
@@ -6252,6 +6640,7 @@
           "agreedWork",
           "photos",
           "serviceCodes",
+          "quotedCode",
           "receipt"
         ],
         "additionalProperties": false
@@ -7903,6 +8292,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7913,7 +8308,8 @@
           "start",
           "collectedAt",
           "services",
-          "serviceCodes"
+          "serviceCodes",
+          "quotedCode"
         ],
         "additionalProperties": false
       },
@@ -8420,6 +8816,23 @@
             },
             "description": "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out."
           },
+          "paid12m": {
+            "type": "object",
+            "properties": {
+              "jobsSen": {
+                "type": "integer"
+              },
+              "carsSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "jobsSen",
+              "carsSen"
+            ],
+            "additionalProperties": false,
+            "description": "Paid in the last 12 months, less refunds: at the Branches, and on cars bought"
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -8614,6 +9027,7 @@
           "login",
           "garage",
           "bookings",
+          "paid12m",
           "jobs",
           "points",
           "tier",
@@ -8778,6 +9192,20 @@
             "format": "date-time",
             "description": "MYT, written with its +08:00 offset"
           },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Translated"
+            }
+          },
+          "workSen": {
+            "type": "integer",
+            "description": "The work's price, before any discount"
+          },
+          "paidSen": {
+            "type": "integer",
+            "description": "Paid on it so far, the Deposit included, less refunds"
+          },
           "readOnly": {
             "type": "boolean",
             "description": "True at a Branch the actor can't act on"
@@ -8791,6 +9219,9 @@
           "vehicle",
           "start",
           "collectedAt",
+          "services",
+          "workSen",
+          "paidSen",
           "readOnly"
         ],
         "additionalProperties": false
@@ -8943,6 +9374,10 @@
           "balanceAfter": {
             "type": "integer"
           },
+          "pendingAfter": {
+            "type": "integer",
+            "description": "Earned by then, but not in the balance yet"
+          },
           "at": {
             "type": "string",
             "format": "date-time",
@@ -8978,6 +9413,7 @@
           "category",
           "points",
           "balanceAfter",
+          "pendingAfter",
           "at",
           "company",
           "reason"
@@ -9406,6 +9842,26 @@
                       "type": "integer",
                       "description": "Every Branch together"
                     },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "sen": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "sen"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every Branch together, biggest first"
+                    },
                     "branches": {
                       "type": "array",
                       "items": {
@@ -9455,6 +9911,7 @@
                   "required": [
                     "month",
                     "sen",
+                    "services",
                     "branches"
                   ],
                   "additionalProperties": false
@@ -10942,6 +11399,10 @@
               "name"
             ],
             "additionalProperties": false
+          },
+          "openProblem": {
+            "type": "boolean",
+            "description": "A Problem was reported that nobody has marked as handled"
           }
         },
         "required": [
@@ -10953,7 +11414,8 @@
           "bay",
           "vehicle",
           "customer",
-          "detailer"
+          "detailer",
+          "openProblem"
         ],
         "additionalProperties": false
       },
@@ -11004,9 +11466,6 @@
             "maxItems": 6
           }
         },
-        "required": [
-          "note"
-        ],
         "additionalProperties": false
       },
       "JobQcBody": {
@@ -12498,6 +12957,59 @@
               "additionalProperties": false
             }
           },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "duitnow_qr",
+                    "debit_card",
+                    "credit_card",
+                    "fpx",
+                    "card",
+                    "bank_transfer",
+                    "financing"
+                  ]
+                },
+                "paidSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Payments that stand, before refunds"
+                },
+                "refundedSen": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "netSen": {
+                  "type": "integer",
+                  "description": "paidSen less refundedSen"
+                },
+                "voidedSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Voided payments; never part of the money"
+                },
+                "replacementSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Payments taken again after a void; already in paidSen"
+                }
+              },
+              "required": [
+                "method",
+                "paidSen",
+                "refundedSen",
+                "netSen",
+                "voidedSen",
+                "replacementSen"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The Branches above together, by method"
+          },
           "totals": {
             "type": "object",
             "properties": {
@@ -12644,6 +13156,7 @@
           "asOf",
           "live",
           "branches",
+          "methods",
           "totals",
           "noBranch"
         ],
@@ -14200,6 +14713,23 @@
             ],
             "additionalProperties": false
           },
+          "facts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Translated"
+            },
+            "description": "The work on the Job; empty for a car sale"
+          },
           "branch": {
             "anyOf": [
               {
@@ -14328,6 +14858,8 @@
           "job",
           "carSale",
           "customer",
+          "facts",
+          "services",
           "branch",
           "amountSen",
           "isFull",
@@ -15681,10 +16213,19 @@
               "null"
             ]
           },
+          "overpaidSen": {
+            "type": "integer"
+          },
           "timeline": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StaffJobEvent"
+            }
+          },
+          "openProblems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffJobProblem"
             }
           },
           "detailers": {
@@ -15739,6 +16280,9 @@
               "extend": {
                 "type": "boolean"
               },
+              "handleProblem": {
+                "type": "boolean"
+              },
               "checkout": {
                 "type": "boolean"
               },
@@ -15753,6 +16297,7 @@
               "qc",
               "assign",
               "extend",
+              "handleProblem",
               "checkout",
               "voidPayment",
               "collect"
@@ -15791,7 +16336,9 @@
           "agreedWork",
           "payments",
           "amountDueSen",
+          "overpaidSen",
           "timeline",
+          "openProblems",
           "detailers",
           "approvers",
           "can",
@@ -15811,6 +16358,7 @@
               "qc_pass",
               "qc_send_back",
               "problem",
+              "problem_handled",
               "photo",
               "agreed_work",
               "payment"
@@ -15892,11 +16440,24 @@
               },
               "version": {
                 "type": "integer"
+              },
+              "approval": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "in_app",
+                  "in_person",
+                  "price_down",
+                  null
+                ]
               }
             },
             "required": [
               "action",
-              "version"
+              "version",
+              "approval"
             ],
             "additionalProperties": false
           },
@@ -15933,6 +16494,49 @@
           "agreedWork",
           "extendedTo",
           "photo"
+        ],
+        "additionalProperties": false
+      },
+      "StaffJobProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "at",
+          "by"
         ],
         "additionalProperties": false
       },
@@ -19530,8 +20134,116 @@
           {
             "schema": {
               "type": "string",
-              "maxLength": 100,
-              "pattern": "^[a-z_]+(\\.[a-z_]+)*$"
+              "enum": [
+                "agreed_work.agree",
+                "agreed_work.approve",
+                "agreed_work.decline",
+                "agreed_work.send",
+                "auth.email_verified",
+                "auth.invite_accepted",
+                "auth.locked",
+                "auth.password_change_failed",
+                "auth.password_changed",
+                "auth.password_reset",
+                "auth.password_set",
+                "auth.phone_changed",
+                "auth.pin_locked",
+                "auth.pin_set",
+                "auth.reauth_failed",
+                "auth.sessions_revoked",
+                "auth.sign_in",
+                "auth.sign_in_failed",
+                "auth.sign_out",
+                "booking.auto_move",
+                "booking.cancel",
+                "booking.clash",
+                "booking.confirm",
+                "booking.create",
+                "booking.deposit_link_sent",
+                "booking.move",
+                "booking.no_show",
+                "booking.release",
+                "booking.reschedule",
+                "booking.undo_no_show",
+                "car_sale.create",
+                "checkout.start",
+                "customer.create",
+                "customer.merge",
+                "customer.view",
+                "demo.clock_move",
+                "demo.reset",
+                "enquiry.close",
+                "enquiry.reopen",
+                "job.advance",
+                "job.assign",
+                "job.cancel",
+                "job.checkin",
+                "job.checkin_edit",
+                "job.checkin_undo",
+                "job.collect",
+                "job.extend",
+                "job.problem",
+                "job.problem_handled",
+                "job.qc",
+                "listing.create",
+                "listing.edit",
+                "listing.status",
+                "ownership.cancel",
+                "ownership.confirm",
+                "ownership.transfer",
+                "payment.create",
+                "payment.refund",
+                "payment.void",
+                "points.adjust",
+                "points.adjustment_reject",
+                "points.adjustment_request",
+                "points.available",
+                "points.clawback",
+                "points.debt_repay",
+                "points.earn",
+                "points.expire",
+                "points.return",
+                "points.spend",
+                "profile.update",
+                "quotation.accept",
+                "quotation.decline",
+                "quotation.issue",
+                "referral.captured",
+                "refund.approve",
+                "refund.raise",
+                "refund.reject",
+                "report.export",
+                "settings.bays",
+                "settings.booking_terms",
+                "settings.branch_hours",
+                "settings.branch_services",
+                "settings.care_reminder",
+                "settings.closed_dates",
+                "settings.club",
+                "settings.durations",
+                "settings.prices",
+                "settings.public_holidays",
+                "settings.rewards",
+                "settings.showroom_contact",
+                "staff.branch_changed",
+                "staff.deactivated",
+                "staff.invited",
+                "staff.password_reset_forced",
+                "staff.role_changed",
+                "terms.accept",
+                "tier.black_invite",
+                "tier.change",
+                "vehicle.add",
+                "vehicle.transfer.hold",
+                "vehicle.transfer.reverse",
+                "voucher.cancel",
+                "voucher.expire",
+                "voucher.issue",
+                "voucher.restore",
+                "voucher.use",
+                "walk_in.assign",
+                "walk_in.register"
+              ]
             },
             "required": false,
             "name": "action",
@@ -20840,6 +21552,97 @@
       }
     },
     "/api/admin/jobs/{id}/check-in": {
+      "put": {
+        "summary": "Correct the mileage or damage notes taken at check-in, before work starts",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInEditBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job is past check-in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "One Job as the check-in screen shows it: before photos, the Services to add, and who can take it",
         "security": [
@@ -21066,6 +21869,99 @@
           },
           "422": {
             "description": "The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/check-in/undo": {
+      "post": {
+        "summary": "Take back a wrong check-in before its Agreed Work is sent. The Job and its photos go, and the Booking is confirmed again with its Bay time. Not for a Walk-in, which has no Booking.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookingId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "bookingId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Agreed Work was sent, the Job is past check-in, or it's a Walk-in",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -22102,7 +22998,7 @@
     },
     "/api/club/home": {
       "get": {
-        "summary": "The signed-in Customer's Tier, Points summary, next visit and Garage",
+        "summary": "The signed-in Customer's Tier, Points summary, cars at a Branch, visits to come and Garage",
         "security": [
           {
             "apiKey": []
@@ -27054,6 +27950,19 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "open"
+              ],
+              "description": "Only Jobs with a Problem still open"
+            },
+            "required": false,
+            "description": "Only Jobs with a Problem still open",
+            "name": "problem",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "date",
               "description": "First MYT day the Job starts on"
             },
@@ -27150,6 +28059,108 @@
           },
           "404": {
             "description": "No such Branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/problems/{problemId}/handled": {
+      "post": {
+        "summary": "Mark a reported Problem as handled. Marking it again changes nothing.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "problemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Handled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job, or no such Problem on it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job is collected or cancelled",
             "content": {
               "application/problem+json": {
                 "schema": {

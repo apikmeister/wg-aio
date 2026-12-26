@@ -5,14 +5,17 @@ import { Alert, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { formatReady } from "@/components/bookings/drop-off";
 import { JobBillPanel } from "@/components/club/jobs/job-bill";
+import { LostLink } from "@/components/club/lost-link";
 import { BranchContact, Section } from "@/components/club/parts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
-import { EmptyState, PageSkeleton } from "@/components/states";
+import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { localName, vehicleName } from "@/lib/club";
+import { mytDay } from "@/lib/board";
+import { againHref, localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
 import { POLL_MS, STEPS, trackerKey } from "@/lib/jobs";
@@ -30,7 +33,11 @@ export function JobTracker({ id }: { id: string }) {
 
   if (job.isPending) return <PageSkeleton label={tStates("loading")} rows={4} />;
   if (job.isError && !job.data) {
-    if (problemInfo(job.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
+    if (problemInfo(job.error).slug === "not-found") {
+      return (
+        <LostLink title={t("notFound")} body={t("notFoundBody")} to={{ href: "/garage", label: t("seeGarage") }} />
+      );
+    }
     return <ProblemState error={job.error} onRetry={() => void job.refetch()} />;
   }
   return (
@@ -94,8 +101,6 @@ function Collected({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   const at = job.steps.findLast((s) => s.step === "collected")?.at;
-  const again = new URLSearchParams({ vehicle: job.vehicle.id, branch: job.branch.id });
-  if (job.serviceCodes.length > 0) again.set("services", job.serviceCodes.join(","));
   return (
     <Panel
       title={t("collectedTitle")}
@@ -117,8 +122,11 @@ function Collected({ job }: { job: ClubJob }) {
         </dl>
       )}
       <div className="flex flex-wrap gap-2">
-        <Link href={`/book?${again.toString()}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
-          {t("bookAgain")}
+        <Link
+          href={againHref({ ...job, vehicle: job.vehicle.id, branch: job.branch.id })}
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+        >
+          {t(job.quotedCode ? "askAgain" : "bookAgain")}
         </Link>
         {job.receipt && job.receipt.pointsEarned > 0 && (
           <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
@@ -135,13 +143,14 @@ function Status({ job }: { job: ClubJob }) {
   const locale = useLocale();
   if (job.step === "cancelled") return <p className="font-semibold">{t("cancelled")}</p>;
   if (job.step === "collected") return <Collected job={job} />;
+  const last = job.steps.at(-1)?.at ?? job.readyAround;
   if (job.step === "ready") return <p className="wg-display text-lg font-bold">{t("readyNow")}</p>;
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">
       {job.step === "in_progress" && job.detailerName && (
         <p className="font-semibold">{t("workingOnIt", { name: job.detailerName })}</p>
       )}
-      <p className="text-sm text-muted">{t("readyAround", { time: formatMyt(job.readyAround, locale, "time") })}</p>
+      <p className="text-sm text-muted">{t("readyAround", { time: formatReady(last, job.readyAround, locale) })}</p>
     </div>
   );
 }
@@ -150,6 +159,12 @@ function Steps({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   const reached = (step: string) => job.steps.findLast((s) => s.step === step);
+  // the first step says its day, and so does each one on a new day
+  const newDay = (step: string) => {
+    const at = reached(step)!.at;
+    const before = job.steps.filter((s) => s.at < at).at(-1);
+    return !before || mytDay(before.at) !== mytDay(at);
+  };
   const current = STEPS.indexOf(job.step as (typeof STEPS)[number]);
 
   return (
@@ -175,7 +190,9 @@ function Steps({ job }: { job: ClubJob }) {
               <span className={now || done ? "font-semibold" : "text-muted"}>{t(`step.${step}`)}</span>
             </span>
             {at && (done || now) && (
-              <span className="text-sm text-muted tabular-nums">{formatMyt(at.at, locale, "time")}</span>
+              <span className="text-right text-sm text-muted tabular-nums">
+                {formatMyt(at.at, locale, newDay(step) ? "dateTime" : "time")}
+              </span>
             )}
             {now && !at && <Chip size="sm">{t("now")}</Chip>}
           </li>

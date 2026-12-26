@@ -11,9 +11,10 @@ import { raiseState } from "../refunds/raise-state.js";
 import { refundSubject } from "../refunds/refund-of.js";
 import { jobTarget } from "./access.js";
 import { agreedWorkVersions } from "./agreed-work.js";
-import { amountDue, loadBill } from "./bill.js";
+import { amountDue, loadBill, overpaidSen } from "./bill.js";
 import { activeDetailers, bookingCode, customerName, jobPayments } from "./lookups.js";
 import { paymentView } from "./pay.js";
+import { openProblems } from "./problems.js";
 import { jobPhotoLinks } from "./reads.js";
 
 type EventData = {
@@ -22,6 +23,8 @@ type EventData = {
   detailerLoginId?: string;
   action?: string;
   version?: number;
+  mode?: string;
+  approval?: "in_app" | "in_person" | "price_down";
   steps?: number;
   to?: string;
   purpose?: (typeof photo.$inferSelect)["purpose"];
@@ -69,6 +72,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       qc: can(actor, "job.qc", target).ok,
       assign: can(actor, "job.assignDetailer", target).ok,
       extend: can(actor, "job.extend", target).ok,
+      handleProblem: can(actor, "job.handleProblem", target).ok,
       checkout: can(actor, "checkout.counter", target).ok,
       voidPayment: can(actor, "payment.void", target).ok,
       collect: can(actor, "job.collect", target).ok,
@@ -91,10 +95,21 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     );
     const person = (id: string | null | undefined) => (id ? { id, name: names.get(id) ?? "" } : null);
 
+    // the Customer's yes at the counter, or a total that didn't go up, was never sent to them to approve
+    const agreements = events.filter((e) => e.kind === "agreed_work").map(dataOf);
+    const agreedInPerson = (version?: number) =>
+      agreements.some((d) => d.action === "sent" && d.version === version && d.mode === "confirmed_in_person");
+    const neverSent = (d: EventData) =>
+      d.action === "sent" &&
+      (d.mode === "confirmed_in_person" ||
+        agreements.some((a) => a.action === "agree" && a.version === d.version && a.approval === "price_down"));
+    const approvalOf = (d: EventData) =>
+      d.action !== "agree" ? null : agreedInPerson(d.version) ? "in_person" : (d.approval ?? null);
+    const problems = await openProblems(db, row.id);
+
     const payments = await jobPayments(db, row);
     const detailers = allowed.assign ? await activeDetailers(db, row.branchId) : [];
-    const amountDueSen =
-      row.step === "ready" || row.step === "collected" ? amountDue(await loadBill(db, row, await clock.now())) : null;
+    const bill = row.step === "ready" || row.step === "collected" ? await loadBill(db, row, await clock.now()) : null;
     const approvers = allowed.voidPayment
       ? await pinApprovers(db, { branchId: row.branchId, customerId: row.customerId })
       : [];
@@ -128,26 +143,37 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
             by: person(e.byLoginId),
           })),
         photos: await photoLinks(row.id, ["job_before", "job_progress", "job_problem", "job_after"]),
-        agreedWork: await agreedWorkVersions(db, row),
+        agreedWork: (await agreedWorkVersions(db, row)).map((v) =>
+          v.approval && agreedInPerson(v.version) ? { ...v, approval: "in_person" as const } : v,
+        ),
         payments: payments.map(paymentView),
-        amountDueSen,
-        timeline: events.map((e) => {
-          const d = dataOf(e);
-          return {
-            kind: e.kind,
-            at: e.at.toISOString(),
-            by: person(e.byLoginId),
-            step: e.kind === "step" ? (d.step ?? null) : null,
-            note: d.note ?? null,
-            detailer: e.kind === "assign" ? person(d.detailerLoginId) : null,
-            agreedWork:
-              e.kind === "agreed_work" && d.action && d.version !== undefined
-                ? { action: d.action, version: d.version }
-                : null,
-            extendedTo: e.kind === "extend" && d.to ? new Date(d.to).toISOString() : null,
-            photo: e.kind === "photo" ? (d.purpose ?? null) : null,
-          };
-        }),
+        amountDueSen: bill && amountDue(bill),
+        overpaidSen: bill ? overpaidSen(bill) : 0,
+        timeline: events
+          .filter((e) => !(e.kind === "agreed_work" && neverSent(dataOf(e))))
+          .map((e) => {
+            const d = dataOf(e);
+            return {
+              kind: e.kind,
+              at: e.at.toISOString(),
+              by: person(e.byLoginId),
+              step: e.kind === "step" ? (d.step ?? null) : null,
+              note: d.note ?? null,
+              detailer: e.kind === "assign" ? person(d.detailerLoginId) : null,
+              agreedWork:
+                e.kind === "agreed_work" && d.action && d.version !== undefined
+                  ? { action: d.action, version: d.version, approval: approvalOf(d) }
+                  : null,
+              extendedTo: e.kind === "extend" && d.to ? new Date(d.to).toISOString() : null,
+              photo: e.kind === "photo" ? (d.purpose ?? null) : null,
+            };
+          }),
+        openProblems: problems.map((p) => ({
+          id: p.id,
+          note: (p.data as EventData).note ?? "",
+          at: p.at.toISOString(),
+          by: person(p.byLoginId),
+        })),
         detailers,
         approvers,
         can: allowed,

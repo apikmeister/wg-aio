@@ -5,6 +5,7 @@ import {
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   DEPOSIT_OUTCOMES,
+  JOB_STEPS,
   LANGUAGES,
   PAYMENT_CHANNELS,
   PAYMENT_KINDS,
@@ -69,8 +70,15 @@ export const BookingDetail = z
     cutoff: z.strictObject({ at: z.iso.datetime(), hours: z.number().int(), passed: z.boolean() }),
     canReschedule: z.boolean(),
     canCancel: z.boolean(),
-    // the Job its check-in started
+    // what it should come to with the Customer's Tier discount today; the final price is agreed at check-in
+    estimate: z.strictObject({
+      totalSen: z.number().int(),
+      tierDiscountPct: z.number(),
+      estimatedTotalSen: z.number().int(),
+    }),
+    // the Job its check-in started, and how far that has got
     jobId: z.uuid().nullable(),
+    jobStep: z.enum(JOB_STEPS).nullable(),
   })
   .openapi("BookingDetail");
 

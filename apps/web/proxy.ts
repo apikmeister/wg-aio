@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { usesCamera } from "@/lib/camera";
+import { REFERRAL_COOKIE, REFERRAL_COOKIE_SECONDS, referralCode } from "@/lib/referral";
 import { ACCESS_COOKIE, hasDemoAccess } from "@/lib/server/access";
 import { serverEnv, siteForHost } from "@/lib/server/env";
 import { CLIENT_IP_HEADER, clientIp, forwardToBackend, problem, withoutVisitorHeaders } from "@/lib/server/forward";
@@ -31,6 +32,21 @@ const opensTheGate = (site: Site, path: string) =>
 const GATE_ERRORS = ["wrong-code", "locked", "invalid-token"];
 const sentBackFromEnter = (path: string, query: URLSearchParams) =>
   path === "/" && GATE_ERRORS.includes(query.get("error") ?? "");
+
+// a Referral link opens the public site, so its code has to last until they sign up on WG Club
+function keepReferral(site: Site, query: URLSearchParams, res: NextResponse) {
+  const code = site === "root" ? referralCode(query.get("ref")) : null;
+  if (code) {
+    res.cookies.set(REFERRAL_COOKIE, code, {
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: REFERRAL_COOKIE_SECONDS,
+    });
+  }
+  return res;
+}
 
 export async function proxy(request: NextRequest): Promise<Response> {
   const { pathname, search } = request.nextUrl;
@@ -81,12 +97,18 @@ export async function proxy(request: NextRequest): Promise<Response> {
     if (sentBackFromEnter(path, request.nextUrl.searchParams) || !(await hasDemoAccess(token, { env, site, ip }))) {
       headers.set(GATE_HEADER, "1");
       const gate = new URL(`/gate${search}`, request.url);
-      return withSecurityHeaders(NextResponse.rewrite(gate, { request: { headers } }), csp);
+      const res = keepReferral(
+        site,
+        request.nextUrl.searchParams,
+        NextResponse.rewrite(gate, { request: { headers } }),
+      );
+      return withSecurityHeaders(res, csp);
     }
   }
 
   const target = new URL(`/${site}${pathname === "/" ? "" : pathname}${search}`, request.url);
-  return withSecurityHeaders(NextResponse.rewrite(target, { request: { headers } }), csp, {
+  const res = keepReferral(site, request.nextUrl.searchParams, NextResponse.rewrite(target, { request: { headers } }));
+  return withSecurityHeaders(res, csp, {
     camera: usesCamera(site, path),
   });
 }

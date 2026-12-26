@@ -2,13 +2,16 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { randomInt } from "node:crypto";
-import { checkInLookupRoute, checkInRoute } from "@wg/contract";
+import { checkInEditRoute, checkInLookupRoute, checkInRoute, checkInUndoRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can } from "../auth/permissions.js";
 import { currentTerms } from "../bookings/terms.js";
 import { resolveCheckInToken } from "../club/check-in-qr.js";
 import { customerCard, vehicleCard } from "../customers.js";
 import {
+  agreedWork,
+  agreedWorkLine,
+  bay,
   bayClaim,
   booking,
   bookingLine,
@@ -16,6 +19,7 @@ import {
   job,
   jobEvent,
   ownershipTransfer,
+  photo,
   quotationLine,
   service,
   termsAcceptance,
@@ -25,7 +29,8 @@ import { actorAudit } from "../http/actor-audit.js";
 import { problem } from "../http/problem.js";
 import { normalisePlate } from "../plate.js";
 import { addDays, mytAt, mytDay } from "../time.js";
-import { addVersion, bookedLines, repriced } from "./agreed-work.js";
+import { jobLookup, refuseAtStep } from "./access.js";
+import { addVersion, bookedLines, latestVersion, lockVersion, repriced, wasSent } from "./agreed-work.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting } from "./change.js";
 import { adminJobView } from "./view.js";
@@ -36,7 +41,8 @@ export const newJobCode = () =>
   `J${Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("")}`;
 
 export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
-  const { db, clock, audit } = deps;
+  const { db, clock, audit, storage } = deps;
+  const jobFor = jobLookup(deps);
 
   app.openapi(checkInLookupRoute, async (c) => {
     const body = c.req.valid("json");
@@ -74,8 +80,10 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         end: sql<string>`upper(${booking.timeRange})`,
         customer: customerCard,
         vehicle: vehicleCard,
+        bay: { id: bay.id, code: bay.code },
       })
       .from(booking)
+      .innerJoin(bay, eq(bay.id, booking.bayId))
       .innerJoin(customer, eq(customer.id, booking.customerId))
       .innerJoin(vehicle, eq(vehicle.id, booking.vehicleId))
       .where(
@@ -137,6 +145,7 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           readyAt: new Date(r.end).toISOString(),
           customer: r.customer,
           vehicle: r.vehicle,
+          bay: r.bay,
           services: mine.flatMap((l) => {
             const name = l.serviceName ?? l.quotationName;
             return name ? [name as { en: string; ms?: string; "zh-CN"?: string }] : [];
@@ -305,5 +314,90 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     });
     if (conflict) return problem(c, 409, conflict);
     return c.json(await adminJobView(db, made!), 201);
+  });
+
+  app.openapi(checkInEditRoute, async (c) => {
+    const found = await jobFor(c, c.req.valid("param").id, "checkin.perform");
+    if ("refused" in found) return found.refused;
+    const { row, acting } = found;
+    const notNow = refuseAtStep(c, row.step, { at: ["checked_in"] });
+    if (notNow) return notNow;
+    const typed = c.req.valid("json");
+    let edited = row;
+    const conflict = await commitOrConflict(db, async (tx) => {
+      const [saved] = await tx
+        .update(job)
+        .set(typed)
+        .where(and(eq(job.id, row.id), eq(job.step, "checked_in")))
+        .returning();
+      if (!saved) throw new Conflict("job-closed");
+      await acting.record(
+        {
+          action: "job.checkin_edit",
+          targetType: "job",
+          targetId: row.id,
+          before: { mileageKm: row.mileageKm, damageNotes: row.damageNotes },
+          after: typed,
+        },
+        tx,
+      );
+      edited = saved;
+    });
+    if (conflict) return problem(c, 409, conflict);
+    return c.json(await adminJobView(db, edited), 200);
+  });
+
+  // the Job goes for good; the audit log keeps what was recorded
+  app.openapi(checkInUndoRoute, async (c) => {
+    const found = await jobFor(c, c.req.valid("param").id, "checkin.perform");
+    if ("refused" in found) return found.refused;
+    const { row, acting } = found;
+    const notNow = refuseAtStep(c, row.step, { at: ["checked_in"] });
+    if (notNow) return notNow;
+    const { bookingId } = row;
+    if (!bookingId) return problem(c, 409, "job-closed");
+
+    let photos: { key: string }[] = [];
+    const conflict = await commitOrConflict(db, async (tx) => {
+      const latest = await latestVersion(tx, row.id);
+      // sending takes the same lock, so a Job the Customer was asked about never goes
+      const open = latest && (await lockVersion(tx, latest.id, "proposed"));
+      if (!open || open.version !== 1 || (await wasSent(tx, row.id, 1))) throw new Conflict("agreed-work-closed");
+
+      await tx.update(bayClaim).set({ bookingId, jobId: null, bayId: row.bayId }).where(eq(bayClaim.jobId, row.id));
+      // the car is here, so the no-show sweep mustn't take the Booking
+      await tx
+        .update(booking)
+        .set({ status: "confirmed", noShowUndoneAt: acting.now })
+        .where(eq(booking.id, bookingId));
+      await tx.delete(agreedWorkLine).where(eq(agreedWorkLine.agreedWorkId, open.id));
+      await tx.delete(agreedWork).where(eq(agreedWork.jobId, row.id));
+      await tx.delete(jobEvent).where(eq(jobEvent.jobId, row.id));
+      photos = await tx.delete(photo).where(eq(photo.ownerId, row.id)).returning({ key: photo.objectKey });
+      const [gone] = await tx
+        .delete(job)
+        .where(and(eq(job.id, row.id), eq(job.step, "checked_in")))
+        .returning({ id: job.id });
+      if (!gone) throw new Conflict("job-closed");
+      await acting.record(
+        {
+          action: "job.checkin_undo",
+          targetType: "job",
+          targetId: row.id,
+          before: {
+            bookingId,
+            code: row.code,
+            mileageKm: row.mileageKm,
+            damageNotes: row.damageNotes,
+            photos: photos.length,
+          },
+          after: { bookingId, bookingStatus: "confirmed" },
+        },
+        tx,
+      );
+    });
+    if (conflict) return problem(c, 409, conflict);
+    await Promise.allSettled(photos.map((p) => storage.remove(p.key)));
+    return c.json({ bookingId }, 200);
   });
 }

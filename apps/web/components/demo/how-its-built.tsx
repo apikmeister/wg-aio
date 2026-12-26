@@ -11,6 +11,7 @@ import { api, dataOrThrow } from "@/lib/api/browser";
 import { PINNED } from "@/lib/stack";
 import type { Pin } from "@/lib/stack";
 
+const PROMISES = ["prices", "people", "record", "safe"] as const;
 const PARTS = ["sites", "apps", "postgres", "storage", "runDue"] as const;
 const CHECKS = [
   "server",
@@ -54,6 +55,18 @@ export function HowItsBuilt() {
         <h1 className="wg-display text-3xl font-bold">{t("title")}</h1>
         <p className="max-w-prose text-muted">{t("lead")}</p>
       </div>
+      <Section title={t("promisesTitle")}>
+        <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          {PROMISES.map((promise) => (
+            <li key={promise} className="flex flex-col gap-1">
+              <h3 className="font-semibold">{t(`promises.${promise}.title`)}</h3>
+              <p className="text-sm text-pretty text-muted">{t(`promises.${promise}.body`)}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <p className="border-t border-separator pt-6 text-sm text-pretty text-muted">{t("technicalNote")}</p>
+
       <Section title={t("architecture")} lead={t("architectureLead")}>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[var(--radius)] border border-border bg-surface px-4 py-3 font-mono text-xs">
           {t("flow")}

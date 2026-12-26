@@ -170,6 +170,11 @@ export function dashboardBody(): Dashboard {
       months: months.map((month, i) => ({
         month,
         sen: 8_800_000 + i * 10_000,
+        services: [
+          { code: "car_wash", sen: 3_300_000 },
+          { code: "full_ppf", sen: 3_000_000 },
+          { code: "fine_polish", sen: 2_500_000 + i * 10_000 },
+        ],
         branches: [
           {
             branchId: BRANCH.chr,
@@ -286,7 +291,7 @@ export function emptyDashboardBody(): Dashboard {
     pointsOwed: { companies: [], totals: { points: 0, sen: 0 } },
     crossCompany: { customers: 0, flows: [] },
     revenue: {
-      months: months.map((month) => ({ month, sen: 0, branches: [] })),
+      months: months.map((month) => ({ month, sen: 0, services: [], branches: [] })),
       totals: { sen: 0, branches: [] },
       soFar: null,
     },

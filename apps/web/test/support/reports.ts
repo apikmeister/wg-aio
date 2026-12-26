@@ -75,6 +75,12 @@ export function paymentsBody(): Json<"/api/admin/reports/payments", "get"> {
       // the API sends every Branch in scope, money or not
       { branch: ref(BRANCHES[2]!), methods: [], totals: sums(0, 0, 0, 0), voids: [] },
     ],
+    // not quite what the Branches add up to, so a sum in the browser would show
+    methods: [
+      { method: "duitnow_qr", ...sums(1_234_57, 50_00, 0, 0) },
+      { method: "debit_card", ...sums(800_00, 0, 0, 0) },
+      { method: "credit_card", ...sums(997_50, 0, 400_00, 400_00) },
+    ],
     totals: sums(3_032_06, 50_00, 400_00, 400_00),
     noBranch: {
       methods: [{ method: "financing", ...sums(158_000_00, 0, 0, 0) }],
@@ -89,6 +95,7 @@ export function emptyPaymentsBody(): Json<"/api/admin/reports/payments", "get"> 
   return {
     ...paymentsBody(),
     branches: BRANCHES.map((b) => ({ branch: ref(b), methods: [], totals: zero, voids: [] })),
+    methods: [],
     totals: zero,
     noBranch: { methods: [], totals: zero },
   };

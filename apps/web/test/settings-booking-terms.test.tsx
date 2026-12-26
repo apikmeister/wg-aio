@@ -216,7 +216,7 @@ describe("Booking Terms settings", () => {
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
     fireEvent.click(within(form).getByRole("button", { name: "Publish version 3" }));
     expect(await within(form).findByText("You don't have access to this. Nothing changed.")).toBeTruthy();
-    expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(form).queryByText("Trace ID: trace-0000")).toBeNull();
   });
 
   it("marks a language left empty when the server refuses it", async () => {

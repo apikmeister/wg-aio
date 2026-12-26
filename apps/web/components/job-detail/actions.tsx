@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ExtendSteps } from "@/components/board/extend-steps";
 import { RadioOption } from "@/components/customer-fields";
-import { HandedBack } from "@/components/jobs/handed-back";
+import { HandedBack, Overpaid } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -16,6 +16,7 @@ import { ScreenProblem } from "@/components/problem-state";
 import { RaiseRefund, offersRefund } from "@/components/refunds/raise-refund";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
+import { useFocusWhen } from "@/lib/focus";
 import { formatRm } from "@/lib/format";
 import { STEP_MIN, staffJobKey } from "@/lib/jobs";
 import type { StaffJob } from "@/lib/jobs";
@@ -29,9 +30,60 @@ function useJobChange<V, R>(job: StaffJob, call: (vars: V) => Promise<R>) {
   });
 }
 
-export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
+export function JobActions(props: { job: StaffJob; canCheckIn: boolean }) {
+  return (
+    <>
+      <OpenProblems job={props.job} />
+      <StepActions {...props} />
+    </>
+  );
+}
+
+// first on the page at every step, so QC isn't passed without seeing them
+function OpenProblems({ job }: { job: StaffJob }) {
+  const t = useTranslations("jobDetail");
+  const locale = useLocale();
+  const handled = useJobChange(job, (problemId: string) =>
+    dataOrThrow(
+      api.POST("/api/admin/jobs/{id}/problems/{problemId}/handled", { params: { path: { id: job.id, problemId } } }),
+    ),
+  );
+  if (job.openProblems.length === 0) return null;
+  return (
+    <Panel title={t("openProblems", { count: job.openProblems.length })} tone="danger">
+      <ul className="flex flex-col divide-y divide-separator">
+        {job.openProblems.map((p) => (
+          <li key={p.id} className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0">
+            <p className="font-medium break-words">{p.note || t("photoOnly")}</p>
+            <p className="text-sm text-muted">
+              {t("reportedBy", { who: p.by?.name ?? t("platform"), time: formatMyt(p.at, locale) })}
+            </p>
+            {job.can.handleProblem && (
+              <Button
+                variant="secondary"
+                size="sm"
+                isDisabled={handled.isPending}
+                isPending={handled.isPending && handled.variables === p.id}
+                onPress={() => handled.mutate(p.id)}
+              >
+                {t("markHandled")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ScreenProblem messages="jobDetail" error={handled.error} />
+    </Panel>
+  );
+}
+
+function StepActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
   const t = useTranslations("jobDetail");
   const latest = job.agreedWork[0];
+  // the step this person moved it on from; focus follows them to the next panel, never a change by someone else
+  const [movedFrom, setMovedFrom] = useState<StaffJob["step"] | null>(null);
+  const onMove = () => setMovedFrom(job.step);
+  const arrived = movedFrom !== null && movedFrom !== job.step;
   switch (job.step) {
     case "checked_in":
       if (latest?.awaitingCustomer) {
@@ -39,7 +91,7 @@ export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boo
           <Panel title={t("awaitingApproval", { name: job.customer.name, version: latest.version })} tone="warning" />
         );
       }
-      if (latest?.status === "agreed" && job.can.assign) return <AssignDetailer job={job} />;
+      if (latest?.status === "agreed" && job.can.assign) return <AssignDetailer job={job} onMove={onMove} />;
       return (
         <Panel title={t("atCheckIn")} body={t("atCheckInBody")}>
           {canCheckIn && (
@@ -53,15 +105,15 @@ export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boo
     case "in_progress":
       return (
         <>
-          <SentBack job={job} />
-          {job.can.assign && <AssignDetailer job={job} />}
+          <SentBack job={job} arrived={arrived && movedFrom === "qc"} />
+          {job.can.assign && <AssignDetailer job={job} arrived={arrived && movedFrom === "checked_in"} />}
           {job.can.extend && <ExtendForm job={job} />}
         </>
       );
     case "qc":
-      return job.can.qc ? <QualityCheck job={job} /> : <Panel title={t("waitingForQc")} />;
+      return job.can.qc ? <QualityCheck job={job} onMove={onMove} /> : <Panel title={t("waitingForQc")} />;
     case "ready":
-      return <ReadyToCollect job={job} />;
+      return <ReadyToCollect job={job} arrived={arrived} />;
     case "collected":
       return <HandedBack job={job} />;
     default:
@@ -69,18 +121,19 @@ export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boo
   }
 }
 
-function SentBack({ job }: { job: StaffJob }) {
+function SentBack({ job, arrived }: { job: StaffJob; arrived: boolean }) {
   const t = useTranslations("jobDetail");
+  const heading = useFocusWhen(true, !arrived);
   const last = job.timeline.findLast((e) => e.kind === "qc_send_back" || e.kind === "qc_pass");
   if (last?.kind !== "qc_send_back") return null;
   return (
-    <Panel title={t("sentBack", { name: job.detailer?.name ?? "" })} tone="danger">
+    <Panel title={t("sentBack", { name: job.detailer?.name ?? "" })} tone="danger" headingRef={heading}>
       {last.note && <p className="break-words">{last.note}</p>}
     </Panel>
   );
 }
 
-function AssignDetailer({ job }: { job: StaffJob }) {
+function AssignDetailer({ job, arrived = false, onMove }: { job: StaffJob; arrived?: boolean; onMove?: () => void }) {
   const t = useTranslations("jobDetail");
   const [picked, setPicked] = useState<string | null>(null);
   const assign = useJobChange(job, (detailerLoginId: string) =>
@@ -88,9 +141,11 @@ function AssignDetailer({ job }: { job: StaffJob }) {
       api.POST("/api/admin/jobs/{id}/assign", { params: { path: { id: job.id } }, body: { detailerLoginId } }),
     ),
   );
+  // Assign turns itself off once it's done, so focus goes up to the heading
+  const heading = useFocusWhen(arrived || assign.isSuccess, false);
   const done = assign.isSuccess ? job.detailers.find((d) => d.id === assign.variables)?.name : undefined;
   return (
-    <Panel title={t("detailer")}>
+    <Panel title={t("detailer")} headingRef={heading}>
       {job.detailers.length === 0 ? (
         <p className="text-sm text-muted">{t("noDetailers")}</p>
       ) : (
@@ -114,7 +169,7 @@ function AssignDetailer({ job }: { job: StaffJob }) {
         className="self-start"
         isDisabled={!picked || picked === job.detailer?.id}
         isPending={assign.isPending}
-        onPress={() => picked && assign.mutate(picked)}
+        onPress={() => picked && assign.mutate(picked, { onSuccess: () => onMove?.() })}
       >
         {t("assign")}
       </Button>
@@ -161,7 +216,7 @@ function ExtendForm({ job }: { job: StaffJob }) {
   );
 }
 
-function QualityCheck({ job }: { job: StaffJob }) {
+function QualityCheck({ job, onMove }: { job: StaffJob; onMove: () => void }) {
   const t = useTranslations("jobDetail");
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
@@ -192,8 +247,8 @@ function QualityCheck({ job }: { job: StaffJob }) {
         variant="primary"
         className="self-start"
         isPending={qc.isPending && qc.variables?.result === "pass"}
-        isDisabled={qc.isPending}
-        onPress={() => qc.mutate({ result: "pass" })}
+        isDisabled={after.length === 0 || qc.isPending}
+        onPress={() => qc.mutate({ result: "pass" }, { onSuccess: onMove })}
       >
         {t("pass")}
       </Button>
@@ -208,7 +263,7 @@ function QualityCheck({ job }: { job: StaffJob }) {
           className="self-start"
           isDisabled={note.trim() === "" || qc.isPending}
           isPending={qc.isPending && qc.variables?.result === "send_back"}
-          onPress={() => qc.mutate({ result: "send_back", note: note.trim() })}
+          onPress={() => qc.mutate({ result: "send_back", note: note.trim() }, { onSuccess: onMove })}
         >
           {t("sendBack")}
         </Button>
@@ -217,11 +272,12 @@ function QualityCheck({ job }: { job: StaffJob }) {
   );
 }
 
-function ReadyToCollect({ job }: { job: StaffJob }) {
+function ReadyToCollect({ job, arrived }: { job: StaffJob; arrived: boolean }) {
   const t = useTranslations("jobDetail");
+  const heading = useFocusWhen(true, !arrived);
   const paid = job.can.collect && job.amountDueSen === 0;
   return (
-    <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good">
+    <Panel title={t("readyFor", { name: job.customer.name })} body={t("readyBody")} tone="good" headingRef={heading}>
       <div className="flex flex-wrap items-start gap-3">
         {job.can.checkout && (
           <Link
@@ -248,6 +304,7 @@ export function CollectButton({ job }: { job: StaffJob }) {
   return (
     <div className="flex flex-col items-start gap-2">
       {due > 0 && <p className="text-sm text-muted">{t("collectBlocked", { amount: formatRm(due, locale) })}</p>}
+      <Overpaid job={job} />
       <ScreenProblem messages="jobDetail" error={collect.error} />
       <Button
         variant={due > 0 ? "secondary" : "primary"}

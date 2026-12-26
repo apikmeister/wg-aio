@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Button, Checkbox, Description, Input, Label, ListBox, Select, TextArea, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -241,10 +241,12 @@ function MaybeSelect<V extends string>({
 // adds a car, or edits one when given its Listing
 export function ListingForm({
   editing,
+  photos,
   onDone,
   onCancel,
 }: {
   editing?: AdminListing;
+  photos?: ReactNode;
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
@@ -303,6 +305,7 @@ export function ListingForm({
       }}
     >
       <h2 className="wg-display text-lg font-semibold break-words">{title}</h2>
+      {photos}
       <div className="grid gap-3 sm:grid-cols-2">
         {field("make", t("make"))}
         {field("model", t("model"))}

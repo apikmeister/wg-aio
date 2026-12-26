@@ -94,12 +94,11 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
     .click();
   await expect(owner).toHaveURL(admin("/settings/club-numbers"));
   const club = owner.getByRole("form", { name: "WG Club numbers" });
-  await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveValue("100.00");
-  await expect(club.getByRole("spinbutton", { name: "Booking Deposit (RM)" })).toHaveAccessibleDescription("RM 100.00");
-  await expect(club.getByRole("spinbutton", { name: "Referral Points" })).toHaveValue("300");
+  await expect(club.getByRole("textbox", { name: "Booking Deposit (RM)" })).toHaveValue("100.00");
+  await expect(club.getByRole("textbox", { name: "Referral Points" })).toHaveValue("300");
   await club.getByLabel("Your password").fill(PERSONA_PASSWORD);
   await expect(club.getByRole("button", { name: "Save WG Club numbers" })).toBeDisabled();
-  await club.getByRole("spinbutton", { name: "Referral Points" }).fill("350");
+  await club.getByRole("textbox", { name: "Referral Points" }).fill("350");
   await expect(club.getByText("1 change not saved yet")).toBeVisible();
   await expect(club.getByRole("listitem").filter({ hasText: "Referral Points" })).toContainText("350");
   await club.getByRole("button", { name: "Save WG Club numbers" }).click();
@@ -130,7 +129,7 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await fitsThePhone(owner);
   await owner.goto(admin("/settings/club-numbers"));
   await expect(
-    owner.getByRole("form", { name: "Nombor WG Club" }).getByRole("spinbutton", { name: "Mata Rujukan" }),
+    owner.getByRole("form", { name: "Nombor WG Club" }).getByRole("textbox", { name: "Mata Rujukan" }),
   ).toHaveValue("350");
   await expect(owner.locator("html")).toHaveClass(/\bdark\b/);
   await fitsThePhone(owner);

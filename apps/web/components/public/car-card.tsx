@@ -1,7 +1,7 @@
+import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { coverLink } from "@/components/club/parts";
-import { CarIcon, DropIcon, GaugeIcon, GearboxIcon } from "@/components/public/icons";
 import { CarPhoto, StatusDot } from "@/components/public/listing";
 import { PhotoSlot } from "@/components/public/photo-slot";
 import { SaveCar } from "@/components/public/save-car";
@@ -12,22 +12,33 @@ import type { CarBadge, PublicListing } from "@/lib/public-site";
 
 export function BadgePill({ badge }: { badge: CarBadge }) {
   const t = useTranslations("public.showroom.badges");
-  const tone =
-    badge === "priceDrop" ? "bg-success-soft text-success-soft-foreground" : "bg-accent text-accent-foreground";
+  const tone = badge === "priceDrop" ? "bg-success-soft text-success-soft-foreground" : "bg-foreground text-background";
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{t(badge)}</span>;
 }
 
-export function CarCard({ car, now }: { car: PublicListing; now: string | null }) {
+// "HR-V" stays in one piece at the end of a line
+export function CarTitle({ title }: { title: string }) {
+  return title.split(" ").map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      {word.includes("-") ? <span className="whitespace-nowrap">{word}</span> : word}
+    </Fragment>
+  ));
+}
+
+type Props = { car: PublicListing; now: string | null; heading?: "h2" | "h3" };
+
+export function CarCard({ car, now, heading: Heading = "h3" }: Props) {
   const t = useTranslations("public.showroom");
   const tCar = useTranslations("car");
   const locale = useLocale();
   const badge = carBadge(car, now);
   const was = wasPriceSen(car, now);
   const specs = [
-    { Icon: GaugeIcon, text: tCar("km", { km: formatCount(car.mileageKm, locale) }) },
-    { Icon: CarIcon, text: tCar(`bodies.${car.body}`) },
-    { Icon: GearboxIcon, text: tCar(`gearboxes.${car.transmission}`) },
-    { Icon: DropIcon, text: car.specs.fuel ? tCar(`fuels.${car.specs.fuel}`) : car.colour },
+    tCar("km", { km: formatCount(car.mileageKm, locale) }),
+    tCar(`bodies.${car.body}`),
+    tCar(`gearboxes.${car.transmission}`),
+    car.specs.fuel ? tCar(`fuels.${car.specs.fuel}`) : car.colour,
   ];
   return (
     <article className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-border transition-colors hover:bg-surface-secondary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus">
@@ -41,11 +52,11 @@ export function CarCard({ car, now }: { car: PublicListing; now: string | null }
       <SaveCar car={car} />
       <div className="flex flex-1 flex-col gap-4 p-4 md:p-5">
         <div className="flex items-start justify-between gap-4 border-b border-separator pb-4">
-          <h3 className="min-w-0 text-lg leading-snug">
+          <Heading className="min-w-0 text-lg leading-snug">
             <Link href={listingHref(car.id)} className={coverLink}>
-              {car.title}
+              <CarTitle title={car.title} />
             </Link>
-          </h3>
+          </Heading>
           <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-right">
             {was !== null && (
               <s className="text-xs text-muted tabular-nums">
@@ -63,20 +74,7 @@ export function CarCard({ car, now }: { car: PublicListing; now: string | null }
             )}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {specs.map(
-            ({ Icon, text }, i) =>
-              text && (
-                <span
-                  key={i}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-xs text-muted"
-                >
-                  <Icon size={13} />
-                  {text}
-                </span>
-              ),
-          )}
-        </div>
+        <p className="text-sm text-pretty text-muted">{specs.filter(Boolean).join(" · ")}</p>
       </div>
     </article>
   );

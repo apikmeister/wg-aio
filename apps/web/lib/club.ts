@@ -27,7 +27,8 @@ export type OwnedVehicle = Extract<GarageVehicle, { ownership: "owned" }>;
 export type VehicleDetail = Json<"/api/club/vehicles/{vehicleId}", "get">;
 export type OwnedVehicleDetail = Extract<VehicleDetail, { ownership: "owned" }>;
 export type GarageJob = OwnedVehicleDetail["jobs"][number];
-export type NextVisit = NonNullable<ClubHome["nextVisit"]>;
+export type UpcomingVisit = ClubHome["visits"][number];
+export type HomeJob = ClubHome["jobs"][number];
 export type ClubBranch = Json<"/api/club/branches", "get">["branches"][number];
 export type BookingOptions = Json<"/api/club/booking/options", "get">;
 export type BookableService = BookingOptions["services"][number];
@@ -55,7 +56,13 @@ export const REWARDS_KEY = ["club", "rewards"] as const;
 export const VOUCHERS_KEY = ["club", "vouchers"] as const;
 
 export const useClubHome = () =>
-  useQuery({ queryKey: HOME_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/home")) });
+  useQuery({
+    queryKey: HOME_KEY,
+    queryFn: () => dataOrThrow(api.GET("/api/club/home")),
+    // staff check cars in and move them along, so Home asks again on every visit and while a car is in
+    staleTime: 0,
+    refetchInterval: (query) => (query.state.data?.jobs.length ? 10_000 : false),
+  });
 
 export const useTier = () => useQuery({ queryKey: TIER_KEY, queryFn: () => dataOrThrow(api.GET("/api/club/tier")) });
 
@@ -88,3 +95,18 @@ export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === 
 
 export const vehicleName = (v: { make: string | null; model: string | null; plate: string | null }) =>
   [v.make, v.model].filter(Boolean).join(" ") || v.plate || "";
+
+type Again = {
+  vehicle: string;
+  branch: string;
+  serviceCodes: string[];
+  // the film a Quotation priced; it can't be booked, only asked for
+  quotedCode: string | null;
+};
+
+export function againHref({ vehicle, branch, serviceCodes, quotedCode }: Again) {
+  const query = new URLSearchParams({ vehicle, branch });
+  if (quotedCode) query.set("service", quotedCode);
+  else if (serviceCodes.length > 0) query.set("services", serviceCodes.join(","));
+  return `${quotedCode ? "/quotes/new" : "/book"}?${query}`;
+}

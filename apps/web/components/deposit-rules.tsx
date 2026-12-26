@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
-import { formatRm } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import type { PublicBookingTerms } from "@/lib/public-site";
 
 type Terms = Pick<PublicBookingTerms, "cutoffHours" | "depositRule" | "deposit" | "holdMinutes">;
@@ -18,14 +18,14 @@ export function useDepositWords() {
   const locale = useLocale();
   return (terms: Terms) => {
     const { fixedSen, minBookingSen } = terms.deposit;
-    const amount = formatRm(fixedSen, locale);
+    const amount = formatPrice(fixedSen, locale);
     const rule = terms.depositRule;
     return {
       amount:
         fixedSen === 0
           ? t("none")
           : minBookingSen > 0
-            ? t("amount", { amount, min: formatRm(minBookingSen, locale) })
+            ? t("amount", { amount, min: formatPrice(minBookingSen, locale) })
             : t("amountAll", { amount }),
       pay: t("pay", { minutes: terms.holdMinutes }),
       change: `${rule.refundBeforeCutoff ? t("refundBefore", { hours: terms.cutoffHours }) : t("noRefund")} ${

@@ -385,6 +385,8 @@ describe("the queue", () => {
         raisedBy: { id: staff.manager.id, name: expect.stringMatching(/^Staff \d+$/) },
         branch: { id: ids.branch },
         lot: { status: "frozen" },
+        facts: { visits: 1, refunds: { count: 0, sen: 0 } },
+        services: expect.arrayContaining([expect.objectContaining({ en: "Ceramic Coating" })]),
         canApprove: true,
         canReject: true,
       });
@@ -395,6 +397,7 @@ describe("the queue", () => {
       const sales = (await queue(staff.sales)).map((r) => r.id);
       expect(sales).toContain(onCar.id);
       expect(sales).not.toContain(onJob.id);
+      expect((await queue(staff.sales)).find((r) => r.id === onCar.id)).toMatchObject({ facts: null, services: [] });
       expect((await queue(staff.owner, "status=approved")).map((r) => r.id)).not.toContain(onJob.id);
     },
   );
@@ -597,6 +600,7 @@ describe("the Owner approving a Job's refund", () => {
 
     const rest = await json<Refund>(await raise({ jobId: job.id, amountSen: 57750, reason: HAZE }));
     expect(rest).toMatchObject({ isFull: false, paidSen: 87750, refundedSen: 30000 });
+    expect(rest).toMatchObject({ facts: { visits: 1, refunds: { count: 1, sen: 30000 } } });
     const res = await approve(rest.id);
     expect(res.status).toBe(200);
     // floor(1,096 x 577.50 / 877.50) = 721, out of the 722 left in the Lot

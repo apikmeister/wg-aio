@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { Button, Description, Input, Label, Radio, RadioGroup, Skeleton, TextField } from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, Radio, RadioGroup, Skeleton, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@wg/contract/client";
@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCustomerLookup } from "@/components/bookings/customer-lookup";
 import { CounterMethods } from "@/components/bookings/deposit-due";
 import { useDropOff } from "@/components/bookings/drop-off";
-import { DayPicker, ServicePicker, Totals, VehiclePicker } from "@/components/club/booking/pickers";
+import { DayPicker, GroupedServicePicker, Totals, VehiclePicker } from "@/components/club/booking/pickers";
 import { choiceCard, Section } from "@/components/club/parts";
 import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
 import type { SizeClass } from "@/components/customer-fields";
@@ -26,6 +26,7 @@ import {
   useStartChoice,
 } from "@/components/start-times";
 import { EmptyState, PageSkeleton } from "@/components/states";
+import { StillNeeded } from "@/components/still-needed";
 import { SuccessBox } from "@/components/success-box";
 import { NamePhone } from "@/components/vehicle-line";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -35,7 +36,7 @@ import type { CounterMethod } from "@/lib/bookings";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
-import { toIdentifier } from "@/lib/phone";
+import { toPhone } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
 
 type StaffBody = paths["/api/admin/bookings"]["post"]["requestBody"]["content"]["application/json"];
@@ -100,6 +101,7 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
   // the phone the Walk-in screen handed over, if it did
   const [handed] = useState(handedPhone);
   const [typed, setTyped] = useState(handed ?? "");
+  const [badPhone, setBadPhone] = useState(false);
   const [pickedVehicle, setPickedVehicle] = useState<string | null>(null);
   const [fresh, setFresh] = useState<NewCustomer>(NO_ONE);
   const [codes, setCodes] = useState<string[]>([]);
@@ -115,7 +117,7 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
     dropHandedPhone();
     if (handed && !asked.current) {
       asked.current = true;
-      find(toIdentifier(handed));
+      find(handed);
     }
   }, [handed, find]);
 
@@ -212,12 +214,19 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
     );
   }
 
-  const freshReady =
-    isNew &&
-    !!fresh.sizeClass &&
-    [fresh.name, fresh.plate, fresh.make, fresh.model].every((field) => field.trim().length > 0);
-  const ready =
-    !!chosen && (!!vehicleId || freshReady) && (depositSen === 0 || via === "link" || !!method) && !book.isPending;
+  const missing = (
+    [
+      ["vehicle", !isNew && !vehicleId],
+      ["name", isNew && !fresh.name.trim()],
+      ["plate", isNew && !fresh.plate.trim()],
+      ["make", isNew && !fresh.make.trim()],
+      ["model", isNew && !fresh.model.trim()],
+      ["size", isNew && !fresh.sizeClass],
+      ["service", pickedIds.length === 0],
+      ["time", !chosen],
+      ["method", depositSen > 0 && via === "counter" && !method],
+    ] as const
+  ).flatMap(([need, short]) => (short ? [t(`needs.${need}`)] : []));
   const someone = !!found || isNew;
 
   return (
@@ -236,21 +245,33 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
 
       <Section title={t("customer")}>
         <form
-          className="flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-start gap-2"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             if (!typed.trim()) return;
-            find(toIdentifier(typed));
+            const phone = toPhone(typed);
+            setBadPhone(!phone);
+            if (phone) find(phone);
+            else lookup.reset();
             setPickedVehicle(null);
             setFresh(NO_ONE);
             resetWork();
           }}
         >
-          <TextField value={typed} onChange={setTyped} className="min-w-0 flex-1 basis-56">
+          <TextField
+            value={typed}
+            onChange={(next) => {
+              setTyped(next);
+              setBadPhone(false);
+            }}
+            isInvalid={badPhone}
+            className="min-w-0 flex-1 basis-56"
+          >
             <Label>{t("phone")}</Label>
             <Input inputMode="tel" autoComplete="off" placeholder={t("phonePlaceholder")} />
+            <FieldError>{t("badPhone")}</FieldError>
           </TextField>
-          <Button type="submit" variant="secondary" isPending={lookup.isPending}>
+          <Button type="submit" variant="secondary" className="mt-6" isPending={lookup.isPending}>
             {t("find")}
           </Button>
         </form>
@@ -314,7 +335,7 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
           ) : options.services.length === 0 ? (
             <p className="text-sm text-muted">{t("noServices")}</p>
           ) : (
-            <ServicePicker
+            <GroupedServicePicker
               services={options.services}
               value={codes}
               onChange={(next) => {
@@ -402,11 +423,12 @@ function BookingForm({ branches, today, initialBranch }: FormProps) {
         />
       )}
 
+      {someone && <StillNeeded list={missing} />}
       {someone && (
         <Button
           variant="primary"
           className="self-start"
-          isDisabled={!ready}
+          isDisabled={missing.length > 0 || book.isPending}
           isPending={book.isPending}
           onPress={() => book.mutate()}
         >

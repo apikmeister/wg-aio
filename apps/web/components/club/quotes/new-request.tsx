@@ -25,9 +25,9 @@ import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { isOwned, localName } from "@/lib/club";
 import type { ClubBranch, GarageVehicle } from "@/lib/club";
-import { handedService } from "@/lib/handoff";
+import { handedService, readHandoff } from "@/lib/handoff";
 import { usePublicCatalogue } from "@/lib/catalogue";
-import type { SearchParams } from "@/lib/handoff";
+import type { Handoff, SearchParams } from "@/lib/handoff";
 import { isPhotoType, PHOTO_TYPES, shrinkPhoto } from "@/lib/photos";
 import { QUOTATIONS_KEY } from "@/lib/quotations";
 import { useQuotationNames } from "./shared";
@@ -52,6 +52,7 @@ export function NewQuotationRequest({ search = {} }: { search?: SearchParams }) 
         vehicles={vehicles.data.vehicles}
         branches={branches.data.branches.filter((b) => b.doesFilm)}
         serviceFromLink={handedService(search)}
+        handoff={readHandoff(search)}
       />
     );
   }
@@ -92,17 +93,23 @@ function RequestForm({
   vehicles,
   branches,
   serviceFromLink,
+  handoff,
 }: {
   vehicles: GarageVehicle[];
   branches: ClubBranch[];
   serviceFromLink: string | null;
+  handoff: Handoff;
 }) {
   const t = useTranslations("club.quotations");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [vehicleId, setVehicleId] = useState(() => firstOf(vehicles.filter(isOwned)));
-  const [branchId, setBranchId] = useState(() => firstOf(branches));
+  const [vehicleId, setVehicleId] = useState(
+    () => vehicles.find((v) => isOwned(v) && v.id === handoff.vehicle)?.id ?? firstOf(vehicles.filter(isOwned)),
+  );
+  const [branchId, setBranchId] = useState(
+    () => branches.find((b) => b.id === handoff.branch)?.id ?? firstOf(branches),
+  );
   const [serviceCode, setServiceCode] = useState(serviceFromLink);
   const [coverage, setCoverage] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -195,19 +202,19 @@ function RequestForm({
 
       <TextField value={coverage} onChange={setCoverage} maxLength={500} className="flex flex-col gap-1">
         <Label className="wg-display text-lg font-semibold">{t("coverage")}</Label>
+        {service && t.has(`options.${service.code}`) && (
+          <div role="group" aria-label={t("fill")} className="flex flex-wrap gap-2 py-1">
+            {(t.raw(`options.${service.code}`) as string[]).map((option) => (
+              <Button key={option} size="sm" variant="secondary" onPress={() => setCoverage(option)}>
+                {option}
+              </Button>
+            ))}
+          </div>
+        )}
         <TextArea rows={3} />
         <Description>{t("coverageHint")}</Description>
         <FieldError />
       </TextField>
-      {service && t.has(`options.${service.code}`) && (
-        <div role="group" aria-label={t("fill")} className="-mt-2 flex flex-wrap gap-2">
-          {(t.raw(`options.${service.code}`) as string[]).map((option) => (
-            <Button key={option} size="sm" variant="secondary" onPress={() => setCoverage(option)}>
-              {option}
-            </Button>
-          ))}
-        </div>
-      )}
 
       <Section title={t("photos")}>
         <PhotoPicker photos={photos} onAdd={addPhotos} onRemove={(i) => setPhotos(photos.filter((_, j) => j !== i))} />

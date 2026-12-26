@@ -47,7 +47,7 @@ const pick = async (now: string, choice: string) => {
 };
 
 describe("light or dark", () => {
-  it("follows the phone until a theme is picked, and goes back to it on Match phone", async () => {
+  it("follows the phone until a theme is picked, and goes back to it on Match device", async () => {
     const phone = phoneSetting(true);
     renderToggle("system");
     expect(html().contains("dark")).toBe(true);
@@ -55,14 +55,14 @@ describe("light or dark", () => {
     phone.change(false);
     expect(html().contains("light")).toBe(true);
 
-    await pick("Match phone", "Dark");
+    await pick("Match device", "Dark");
     expect(html().contains("dark")).toBe(true);
     expect(document.cookie).toContain("__Host-wg_theme=dark");
     // picked now, so the phone no longer decides
     phone.change(false);
     expect(html().contains("dark")).toBe(true);
 
-    await pick("Dark", "Match phone");
+    await pick("Dark", "Match device");
     expect(html().contains("light")).toBe(true);
     expect(document.cookie).toContain("__Host-wg_theme=system");
     phone.change(true);

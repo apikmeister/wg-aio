@@ -10,6 +10,7 @@ export const AMIR = id(1004);
 export const HAFIZ = id(1005);
 export const PHOTO = [id(1101), id(1102), id(1103)] as const;
 export const TRANSFER = id(1201);
+export const BAY = { id: id(1301), code: "G2" };
 export const QR_TOKEN = "q".repeat(43);
 
 const names = (en: string, ms: string, zh: string) => ({ en, ms, "zh-CN": zh });
@@ -50,6 +51,7 @@ export function matchBody(over: Record<string, unknown> = {}) {
     readyAt: myt("2026-12-12", "20:30"),
     customer: { id: AHMAD, name: "Ahmad Rizal", phone: "+601100001001" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },
+    bay: BAY,
     services: [FINE_POLISH, CERAMIC],
     totalSen: 105000,
     termsToAccept: null,
@@ -113,6 +115,7 @@ export function checkInJobBody(over: Record<string, unknown> = {}, job: Record<s
     bookingCode: "BK7Q2M",
     customer: { id: AHMAD, name: "Ahmad Rizal" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+    bay: BAY,
     photos: [],
     services: [
       service(SERVICE.wash, "premium_car_wash", names("Premium Car Wash", "Cucian Premium", "高级洗车"), 3000),
@@ -165,6 +168,7 @@ export function clubJobBody(over: Record<string, unknown> = {}) {
     agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
     photos: [photoBody(0), photoBody(1), photoBody(2)],
     serviceCodes: ["polish_fine"],
+    quotedCode: null as string | null,
     receipt: null,
     ...over,
   };
@@ -310,7 +314,15 @@ export const eventBody = (kind: string, at: string, by: { id: string; name: stri
   ...over,
 });
 
-const MANAGER_CAN = { qc: true, assign: true, extend: true, checkout: true, voidPayment: true, collect: true };
+const MANAGER_CAN = {
+  qc: true,
+  assign: true,
+  extend: true,
+  handleProblem: true,
+  checkout: true,
+  voidPayment: true,
+  collect: true,
+};
 export const FRONT_DESK_CAN = { ...MANAGER_CAN, qc: false, assign: false };
 
 // Ahmad's Civic at QC, as the Branch Manager sees it
@@ -341,17 +353,19 @@ export function staffJobBody(over: Record<string, unknown> = {}) {
     payments: [paymentBody()],
     timeline: [
       eventBody("step", "10:04", STAFF.nadia, { step: "checked_in" }),
-      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "sent", version: 1 } }),
+      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "sent", version: 1, approval: null } }),
       eventBody("assign", "10:12", STAFF.nadia, { detailer: STAFF.amir }),
       eventBody("step", "10:12", STAFF.nadia, { step: "in_progress" }),
       eventBody("photo", "14:00", STAFF.amir, { photo: "job_progress" }),
       eventBody("step", "20:10", STAFF.amir, { step: "qc" }),
     ],
+    openProblems: [],
     detailers: [STAFF.amir, STAFF.hafiz],
     approvers: [STAFF.owner, STAFF.siewLing],
     can: MANAGER_CAN,
     refund: null,
     amountDueSen: null,
+    overpaidSen: 0,
     ...over,
   };
 }

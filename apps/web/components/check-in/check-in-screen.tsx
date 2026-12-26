@@ -30,6 +30,7 @@ import { localName, vehicleName } from "@/lib/club";
 import { formatRm, intlLocale } from "@/lib/format";
 import { formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
+import { toWholeKm } from "@/lib/mileage";
 import { formatPhone, toIdentifier } from "@/lib/phone";
 import { ARRIVAL_ROW, ArrivalCard, arrivalsOn, useTodayBoard } from "./arrivals";
 import { CheckedInJob, CheckInSteps } from "./checked-in-job";
@@ -49,6 +50,9 @@ type Opened = { plate?: string | undefined; phone?: string | undefined; branch?:
 // a plate or phone in the address is looked up as the page opens
 export function CheckInScreen({ job, ...opened }: { job?: string | undefined } & Opened) {
   const t = useTranslations("checkIn");
+  // whether this Job was checked in here just now, rather than opened from a link
+  const [found, setFound] = useState(!job);
+  if (!job && !found) setFound(true);
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -56,7 +60,7 @@ export function CheckInScreen({ job, ...opened }: { job?: string | undefined } &
         {!job && <p className="text-muted">{t("lead")}</p>}
       </div>
       {!job && <CheckInSteps at="carIn" />}
-      {job ? <CheckedInJob id={job} /> : <FindBooking {...opened} />}
+      {job ? <CheckedInJob id={job} fresh={found} /> : <FindBooking {...opened} />}
     </>
   );
 }
@@ -120,6 +124,7 @@ function Finder({ branch, first }: { branch: AdminBranch; first: First | null })
   const [matches, setMatches] = useState<CheckInMatch[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<Note | null>(null);
+  const [camera, setCamera] = useState(true);
   const [search, setSearch] = useState(first?.text ?? "");
   // the arrival picked from today's list, so a plate on two Bookings still opens the right one
   const wanted = useRef<string | null>(null);
@@ -181,13 +186,17 @@ function Finder({ branch, first }: { branch: AdminBranch; first: First | null })
 
   const unexplained = lookup.isError && note === null;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    // no camera, no scan column: the search gets the room
+    <div className={camera ? "grid gap-6 lg:grid-cols-2" : "flex w-full max-w-3xl flex-col gap-4"}>
       <section className="flex flex-col gap-3">
-        <h2 className="wg-display text-lg font-bold">{t("scan")}</h2>
-        <QrScanner onScan={(qrToken) => !lookup.isPending && lookup.mutate({ qrToken })} />
+        {camera && <h2 className="wg-display text-lg font-bold">{t("scan")}</h2>}
+        <QrScanner
+          onScan={(qrToken) => !lookup.isPending && lookup.mutate({ qrToken })}
+          onNoCamera={() => setCamera(false)}
+        />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="wg-display text-lg font-bold">{t("search")}</h2>
+        <h2 className="wg-display text-lg font-bold">{t(camera ? "search" : "searchOnly")}</h2>
         <form onSubmit={find} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <TextField value={search} onChange={setSearch} className="flex-1">
             <Label>{t("phoneOrPlate")}</Label>
@@ -299,6 +308,7 @@ function BookingFound({ match }: { match: CheckInMatch }) {
         <Fact label={t("vehicle")}>{vehicleName(match.vehicle)}</Fact>
         <Fact label={t("plate")}>{match.vehicle.plate ?? "—"}</Fact>
         <Fact label={t("sizeClass")}>{tSizes(match.vehicle.sizeClass)}</Fact>
+        <Fact label={t("bay")}>{match.bay.code}</Fact>
         <Fact label={t("booking")}>
           {match.code} · {time}
         </Fact>
@@ -325,11 +335,10 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
   const mileageInput = useRef<HTMLInputElement>(null);
   useEffect(() => mileageInput.current?.focus(), []);
 
-  // whole kilometres as the odometer shows them; anything else is a typo to fix, not to guess at
-  const km = mileage.trim();
-  const wholeKm = /^\d+$/.test(km);
+  // anything but whole kilometres is a typo to fix, not to guess at
+  const km = toWholeKm(mileage);
   const needTerms = match.termsToAccept !== null && !terms;
-  const ready = wholeKm && !needTerms;
+  const ready = km !== null && !needTerms;
 
   const checkIn = useMutation({
     mutationFn: () =>
@@ -337,7 +346,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
         api.POST("/api/admin/bookings/{id}/check-in", {
           params: { path: { id: match.id } },
           body: {
-            mileageKm: Number(km),
+            mileageKm: km!,
             ...(notes.trim() ? { damageNotes: notes.trim() } : {}),
             ...(size !== match.vehicle.sizeClass ? { sizeClass: size } : {}),
             ...(transfer ? { confirmTransferId: transfer } : {}),
@@ -360,7 +369,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
       noValidate
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField value={mileage} onChange={setMileage} isRequired isInvalid={km !== "" && !wholeKm}>
+        <TextField value={mileage} onChange={setMileage} isRequired isInvalid={mileage.trim() !== "" && km === null}>
           <Label>{t("mileage")}</Label>
           <Input ref={mileageInput} inputMode="numeric" autoComplete="off" />
           <FieldError>{t("mileageWhole")}</FieldError>
@@ -413,7 +422,7 @@ function CheckInForm({ match }: { match: CheckInMatch }) {
       )}
 
       <ScreenProblem messages="checkIn" error={checkIn.error} />
-      {!wholeKm && <p className="text-sm font-medium">{t("needMileage")}</p>}
+      {km === null && <p className="text-sm font-medium">{t("needMileage")}</p>}
       {needTerms && <p className="text-sm font-medium">{t("needTerms")}</p>}
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={checkIn.isPending}>
         {t("checkIn")}

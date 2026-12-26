@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import { Button, Chip, Drawer, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/components/board/actions";
 import { Clashes } from "@/components/board/clashes";
 import { DragProvider, DropSlots, useBookingDrag } from "@/components/board/drag";
 import { QueueCard } from "@/components/board/queue-card";
-import { SheetActions, SheetContext } from "@/components/board/sheet-actions";
+import { FindPlate } from "@/components/board/find-plate";
+import { NextSteps, SheetActions, SheetContext } from "@/components/board/sheet-actions";
 import { EmptyState } from "@/components/states";
 import {
   focusRows,
@@ -32,6 +34,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatRm, intlLocale } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
 import { ITEM_STYLE, StatusGlyph } from "@/components/board/status";
+import { ProblemMark, ProblemTag } from "@/components/jobs/problem-tag";
 
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
@@ -103,6 +106,12 @@ function BoardBody({ board, stale, empty }: { board: Board; stale: boolean; empt
 
 function Timeline({ board }: { board: Board }) {
   const t = useTranslations("board");
+  const router = useRouter();
+  const { branchId } = useContext(SheetContext);
+  const canAct = !!useBoardActions();
+  const shortcuts: Record<string, string> = canAct
+    ? { c: `/check-in?branch=${branchId}`, n: `/bookings/new?branch=${branchId}`, t: `/board?branch=${branchId}` }
+    : {};
   const locale = useLocale();
   const hintId = useId();
   const keys = useFinePointer();
@@ -134,8 +143,17 @@ function Timeline({ board }: { board: Board }) {
       else nodes.current.delete(key);
     },
   });
+  // single letters only work with the focus on the board, so they never clash with typing or a screen reader
+  const finder = useRef<HTMLInputElement>(null);
+  const shortcut = (key: string) => {
+    if (key === "/") finder.current?.focus();
+    else if (shortcuts[key]) router.push(shortcuts[key]);
+    else return false;
+    return true;
+  };
   const grid: Grid = { board, span, slots, focusable, onOpen: setOpenId };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && shortcut(e.key.toLowerCase())) return e.preventDefault();
     const from = (e.target as HTMLElement).closest("[data-key]")?.getAttribute("data-key");
     const to = from ? moveFocus(rows, from, e.key) : null;
     if (!to) return;
@@ -161,25 +179,32 @@ function Timeline({ board }: { board: Board }) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-          {nowShown && (
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
-              {t("now", { time: clock(board.now, locale) })}
-            </span>
-          )}
-          {keys && <span id={hintId}>{t("keyboardHint")}</span>}
+        <div className="flex items-start justify-between gap-2">
+          <FindPlate board={board} inputRef={finder} onOpen={setOpenId} />
           <Button
-            size="sm"
             variant="ghost"
-            className="ms-auto md:hidden"
+            className="shrink-0 md:hidden"
             aria-expanded={keyOpen}
             aria-controls={keyId}
             onPress={() => setKeyOpen((open) => !open)}
           >
             {t("legend")}
+            <Chevron open={keyOpen} />
           </Button>
         </div>
+        {(nowShown || keys) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            {nowShown && (
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="inline-block h-3 w-0.5 bg-danger" />
+                {t("now", { time: clock(board.now, locale) })}
+              </span>
+            )}
+            {keys && (
+              <span id={hintId}>{canAct ? `${t("keyboardHint")} ${t("shortcutHint")}` : t("keyboardHint")}</span>
+            )}
+          </div>
+        )}
         {/* always there on a wide screen; a phone keeps the rows in view and opens it when asked */}
         <Legend id={keyId} className={keyOpen ? "flex" : "hidden md:flex"} />
       </div>
@@ -196,7 +221,7 @@ function Timeline({ board }: { board: Board }) {
           aria-rowcount={board.bays.length}
           onKeyDown={onKeyDown}
           // wide enough on a phone for a plate in a half-hour Booking
-          className="relative [--slot:3.5rem] md:[--slot:2.5rem]"
+          className="relative [--slot:3.5rem] md:[--slot:2.75rem]"
           style={{ minWidth: `calc(${BAY_COL_PX}px + ${slots} * var(--slot))` }}
         >
           <div aria-hidden className="flex border-b border-separator text-xs text-muted">
@@ -231,6 +256,25 @@ function Timeline({ board }: { board: Board }) {
       </div>
       <DetailSheet board={board} opened={opened} onClose={() => setOpenId(null)} />
     </>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={open ? "rotate-180" : ""}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
 
@@ -308,7 +352,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
   const text = useItemText();
   if (!opened) return null;
   const { bay, item } = opened;
-  const { kind, from, to, overrunPast, model, title } = text(item, board.date);
+  const { kind, from, to, overrunPast, title } = text(item, board.date);
 
   const row = (label: string, value: string) => (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
@@ -322,7 +366,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
       <Drawer.Content placement="bottom">
         <Drawer.Dialog className="mx-auto w-full max-w-xl">
           <Drawer.CloseTrigger aria-label={t("close")} />
-          <Drawer.Header className="flex flex-col items-start gap-2">
+          <Drawer.Header className="flex flex-col items-start gap-2 pe-8">
             <Drawer.Heading className="wg-display text-lg font-bold">{title}</Drawer.Heading>
             <div className="flex flex-wrap gap-1.5">
               <Chip size="sm" variant="soft">
@@ -336,6 +380,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
                   {t("clash")}
                 </Chip>
               )}
+              {item.kind === "job" && item.openProblem && <ProblemTag />}
             </div>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-3">
@@ -344,13 +389,12 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
                 {t("overrun", { time: overrunPast })}
               </p>
             )}
+            <NextSteps item={item} />
             <dl className="flex flex-col gap-3 pb-2">
               {row(t("detail.bay"), bay.code)}
               {row(t("detail.time"), `${from}–${to}`)}
               {row(t("detail.customer"), item.customer.name)}
               {view === "full" && item.customer.phone !== null && row(t("detail.phone"), item.customer.phone)}
-              {model && row(t("detail.vehicle"), model)}
-              {item.vehicle.plate && row(t("detail.plate"), item.vehicle.plate)}
               {item.services.length > 0 &&
                 row(
                   t("detail.services"),
@@ -359,6 +403,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
               {item.totalSen !== null && item.totalSen > 0 && row(t("detail.total"), formatRm(item.totalSen, locale))}
               {item.kind === "job" && item.detailer && row(t("detail.detailer"), item.detailer.name)}
             </dl>
+            <SheetActions board={board} bay={bay} item={item} onDone={onClose} />
             {/* lists only get a masked number; the Customer's page has Call and WhatsApp */}
             {item.customer.id && (
               <Link
@@ -368,7 +413,6 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
                 {t("detail.openCustomer")}
               </Link>
             )}
-            <SheetActions board={board} bay={bay} item={item} onDone={onClose} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>
@@ -393,7 +437,7 @@ function BayRow({ index, bay, grid }: { index: number; bay: BoardBay; grid: Grid
         style={{ width: BAY_COL_PX }}
       >
         <span className={`wg-display text-sm font-bold ${bay.active ? "" : "text-muted"}`}>{bay.code}</span>
-        <span className="text-[11px] text-muted">{t(`bayType.${bay.type}`)}</span>
+        <span className="text-xs text-muted">{t(`bayType.${bay.type}`)}</span>
         {!bay.active && (
           <Chip size="sm" variant="soft" color="default">
             {t("inactive")}
@@ -475,6 +519,7 @@ function useItemText() {
       }),
       overrunPast ? t("overrun", { time: overrunPast }) : null,
       item.clash ? t("clashLabel") : null,
+      item.kind === "job" && item.openProblem ? t("problemLabel") : null,
     ]
       .filter(Boolean)
       .join(". ");
@@ -489,8 +534,15 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
   const { item, overrun, cut } = placed;
   const { from, to, label, short, vehicle } = text(item, board.date);
   const movable = !!useBoardActions() && item.kind === "booking" && item.status !== "no_show";
-  const dragProps = useBookingDrag(item.id, vehicle, movable);
-  // half an hour is too thin for more than the plate, which may wrap at its space but never mid-word
+  // the part of a card before the day shown is out of reach
+  const hiddenMin = Math.max(0, grid.span.from - minutesInto(board.date, item.start));
+  const dragProps = useBookingDrag(item, vehicle, movable, hiddenMin);
+  const mark = item.kind === "job" && item.openProblem && (
+    <span className="rounded-full bg-danger text-danger-foreground">
+      <ProblemMark />
+    </span>
+  );
+  // half an hour is too thin for more than the plate and its status, which wrap at the spaces
   const narrow = Date.parse(item.end) - Date.parse(item.start) <= NARROW_MS;
   const word = isWorded(item.status) ? t(`short.${item.status}`) : null;
   // a side cut off by the edge of the day stays square and open
@@ -503,17 +555,19 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
       {...dragProps}
       {...focusable(keyOf.item(item.id))}
       onClick={() => onOpen(item.id)}
-      className={`relative flex h-full w-full flex-col justify-center overflow-clip border text-left ${corners} ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`relative flex h-full w-full flex-col justify-center overflow-clip border text-left ${corners} ${narrow ? "px-0.5" : "px-1"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       {/* stays in view when the start of a long card scrolls under the Bay column */}
-      <span className="sticky flex w-max max-w-full flex-col" style={{ left: BAY_COL_PX + (narrow ? 4 : 8) }}>
+      <span className="sticky flex w-max max-w-full flex-col" style={{ left: BAY_COL_PX + (narrow ? 2 : 4) }}>
         {narrow ? (
-          <span className="wg-display text-xs leading-4 font-semibold">{short}</span>
+          <span className="wg-display text-xs leading-3.5 font-semibold">
+            {short} <span className="inline-block align-middle">{mark || <StatusGlyph status={item.status} />}</span>
+          </span>
         ) : (
           <>
+            {/* the plate has the line to itself on an hour's card, so it's never cut short */}
             <span className="flex items-center gap-1 text-[13px] leading-4 font-semibold whitespace-nowrap">
-              <StatusGlyph status={item.status} />
-              <span className="wg-display">{short}</span>
+              <span className="wg-display shrink-0">{short}</span>
               {word && <span className="font-normal"> · {word}</span>}
               {item.clash && (
                 <span className="rounded-sm bg-danger px-1 text-xs font-bold text-danger-foreground uppercase">
@@ -521,8 +575,12 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
                 </span>
               )}
             </span>
-            <span className="text-xs leading-4 whitespace-nowrap">
-              {from}–{to} · {item.customer.name}
+            <span className="flex items-center gap-1 text-xs leading-4">
+              <StatusGlyph status={item.status} />
+              {mark}
+              <span className="truncate">
+                {from}–{to} · {item.customer.name}
+              </span>
             </span>
           </>
         )}

@@ -68,15 +68,15 @@ export function useWaitingApprovals(enabled: boolean) {
   return { refunds: refunds.data, adjustments: adjustments.data };
 }
 
-// each Branch's Jobs at QC; the server lists only the Branches this role may see
-function useWaitingQc() {
+// each Branch's Jobs narrowed one way; the server lists only the Branches this role may see
+function useWaitingJobs(narrow: { step: "qc" } | { problem: "open" }) {
   const branches = useBranches().data?.branches ?? [];
   const counts = useQueries({
     queries: branches.map((b) => ({
-      queryKey: ["admin", "jobs", "waiting", b.id],
+      queryKey: ["admin", "jobs", "waiting", narrow, b.id],
       queryFn: async (): Promise<Waiting> => {
         const page = await dataOrThrow(
-          api.GET("/api/admin/jobs", { params: { query: { branchId: b.id, step: "qc", limit: PAGE } } }),
+          api.GET("/api/admin/jobs", { params: { query: { branchId: b.id, ...narrow, limit: PAGE } } }),
         );
         return { count: page.jobs.length, more: page.nextCursor !== null };
       },
@@ -92,8 +92,15 @@ export function WaitingForYou() {
   const t = useTranslations("waiting");
   const locale = useLocale();
   const { refunds, adjustments } = useWaitingApprovals(true);
-  const qc = useWaitingQc();
+  const qc = useWaitingJobs({ step: "qc" });
+  const problems = useWaitingJobs({ problem: "open" });
   const all: Row[] = [
+    ...problems.map(({ branch, waiting }) => ({
+      key: `problems:${branch.id}`,
+      label: t("problems", { branch: branchName(branch, locale) }),
+      href: jobsHref({ branch: branch.id, problem: "open" }),
+      waiting,
+    })),
     { key: "refunds", label: t("refunds"), href: "/refunds", waiting: refunds },
     { key: "adjustments", label: t("adjustments"), href: "/adjustments", waiting: adjustments },
     ...qc.map(({ branch, waiting }) => ({

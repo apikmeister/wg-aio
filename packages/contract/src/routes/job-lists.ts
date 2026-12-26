@@ -25,6 +25,7 @@ export const JobListItem = z
       name: z.string().nullable().openapi({ description: "The full name; null for a Detailer. Never a phone." }),
     }),
     detailer: z.strictObject({ id: z.uuid(), name: z.string() }).nullable(),
+    openProblem: z.boolean().openapi({ description: "A Problem was reported that nobody has marked as handled" }),
   })
   .openapi("JobListItem");
 
@@ -62,6 +63,7 @@ export const JobListQuery = z
   .strictObject({
     branchId: z.uuid(),
     step: z.enum(JOB_STEPS).optional(),
+    problem: z.literal("open").optional().openapi({ description: "Only Jobs with a Problem still open" }),
     from: z.iso.date().optional().openapi({ description: "First MYT day the Job starts on" }),
     to: z.iso.date().optional().openapi({ description: "Last MYT day the Job starts on" }),
     q: z.string().trim().min(SEARCH_MIN).max(SEARCH_MAX).optional().openapi({

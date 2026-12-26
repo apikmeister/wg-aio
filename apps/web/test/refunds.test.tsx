@@ -7,6 +7,7 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import {
   CAR_REFUND,
+  FARAH,
   FARAH_JOB,
   FARAH_LOT,
   FARAH_REFUND,
@@ -51,7 +52,7 @@ const lines = (list: HTMLElement) =>
 
 describe("Refund Requests", () => {
   it("shows an open request with the Customer, amount, reason, who raised it and the frozen Lot", async () => {
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     expect(within(request!).getByRole("heading", { name: "Farah Aziz" })).toBeTruthy();
     expect(within(request!).getByText("Waiting")).toBeTruthy();
@@ -63,6 +64,23 @@ describe("Refund Requests", () => {
     expect(within(request!).getByText("Coating haze on the bonnet and roof a few days after collection.")).toBeTruthy();
     expect(within(request!).getByText("Raised by Siew Ling, Cheras · Thu, 3 Dec 2026, 15:40")).toBeTruthy();
     expect(within(request!).getByText("1,050 Points frozen until it's decided")).toBeTruthy();
+    expect(within(request!).getByText("· Ceramic Coating")).toBeTruthy();
+    expect(within(request!).getByRole("link", { name: "Farah Aziz" }).getAttribute("href")).toBe(`/customers/${FARAH}`);
+    expect(within(request!).getByText("Gold · 4 visits · 1 earlier refund, RM 98.00")).toBeTruthy();
+  });
+
+  it("speaks to the Owner as the one who decides", async () => {
+    renderInApp(<RefundsScreen owner />);
+    expect(await screen.findByRole("region", { name: "Waiting for you" })).toBeTruthy();
+    expect(screen.getByText(/Approve or reject each one with your password/)).toBeTruthy();
+  });
+
+  it("gives a role without the full profile the name alone", async () => {
+    queue([refundBody({ facts: null })]);
+    renderInApp(<RefundsScreen owner={false} />);
+    const [request] = within(await waiting()).getAllByRole("article");
+    expect(within(request!).getByRole("heading", { name: "Farah Aziz" })).toBeTruthy();
+    expect(within(request!).queryByRole("link", { name: "Farah Aziz" })).toBeNull();
   });
 
   it("approves with the Owner's password and shows the money back and the Points the server moved", async () => {
@@ -70,7 +88,7 @@ describe("Refund Requests", () => {
       queue([approvedRefundBody()]);
       return { status: 200, body: approvedRefundBody() };
     });
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Farah Aziz's refund" });
     expect(within(form).getByRole("button", { name: "Approve refund" }).hasAttribute("disabled")).toBe(true);
@@ -98,7 +116,7 @@ describe("Refund Requests", () => {
   });
 
   it("says above the buttons what a decision still needs, until it's typed", async () => {
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Farah Aziz's refund" });
     const approve = within(form).getByRole("button", { name: "Approve refund" });
@@ -127,7 +145,7 @@ describe("Refund Requests", () => {
       queue([rejected]);
       return { status: 200, body: rejected };
     });
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const reject = within(request!).getByRole("button", { name: "Reject" });
     fireEvent.change(within(request!).getByLabelText("Your password"), { target: { value: PASSWORD } });
@@ -152,13 +170,13 @@ describe("Refund Requests", () => {
 
   it("keeps the request open when the password is wrong or someone decided it first", async () => {
     backend.on("POST /api/admin/refund-requests/{id}/approve", problemReply("wrong-password", 403));
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Farah Aziz's refund" });
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: "wrong-wrong-wrong" } });
     fireEvent.click(within(form).getByRole("button", { name: "Approve refund" }));
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
-    expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(form).queryByText("Trace ID: trace-0000")).toBeNull();
     expect(within(request!).getByText("Waiting")).toBeTruthy();
 
     backend.on("POST /api/admin/refund-requests/{id}/approve", problemReply("request-closed", 409));
@@ -183,7 +201,7 @@ describe("Refund Requests", () => {
         canReject: false,
       }),
     ]);
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [open] = within(await waiting()).getAllByRole("article");
     expect(within(open!).getByText("1,050 Points frozen until it's decided")).toBeTruthy();
     const [old] = within(screen.getByRole("region", { name: "Decided" })).getAllByRole("article");
@@ -197,7 +215,7 @@ describe("Refund Requests", () => {
       refundBody({ canApprove: false, canReject: false }),
       carRefundBody({ canApprove: false, canReject: false }),
     ]);
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [onJob, onCar] = within(await waiting()).getAllByRole("article");
     expect(within(onJob!).queryByRole("form")).toBeNull();
     expect(within(onJob!).queryByLabelText("Your password")).toBeNull();
@@ -206,7 +224,7 @@ describe("Refund Requests", () => {
     expect(within(onCar!).getByText("RM 5,000.00")).toBeTruthy();
     expect(within(onCar!).getByText("Partial refund of RM 168,800.00 paid")).toBeTruthy();
     expect(within(onCar!).getByText("2021 Mercedes-Benz C200 Avantgarde")).toBeTruthy();
-    expect(within(onCar!).queryByRole("link")).toBeNull();
+    expect(within(onCar!).queryByRole("link", { name: /^Job/ })).toBeNull();
     expect(within(onCar!).getByText("Raised by Marcus · Thu, 10 Dec 2026, 11:00")).toBeTruthy();
     expect(within(onCar!).queryByText(/frozen/)).toBeNull();
     expect(within(onCar!).queryByRole("form")).toBeNull();
@@ -214,7 +232,7 @@ describe("Refund Requests", () => {
 
   it("offers only Reject when the server allows only that", async () => {
     queue([refundBody({ canApprove: false })]);
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     expect(
       within(request!)
@@ -225,7 +243,7 @@ describe("Refund Requests", () => {
 
   it("says when there are no Refund Requests", async () => {
     queue([]);
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     expect(await screen.findByText("No Refund Requests yet")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Waiting for the Owner" })).toBeNull();
   });
@@ -236,7 +254,7 @@ describe("Refund Requests", () => {
         ? { status: 200, body: { refunds: [approvedRefundBody({ id: CAR_REFUND })], nextCursor: null } }
         : { status: 200, body: { refunds: [refundBody()], nextCursor: "page-2" } },
     );
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     await waiting();
     fireEvent.click(screen.getByRole("button", { name: "Load older requests" }));
     const decided = await screen.findByRole("region", { name: "Decided" });
@@ -246,7 +264,7 @@ describe("Refund Requests", () => {
 
   it("shows a skeleton while loading, and a retry with the trace id when loading fails", async () => {
     backend.on("GET /api/admin/refund-requests", problemReply("internal", 500));
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
@@ -257,14 +275,14 @@ describe("Refund Requests", () => {
 
   it("refuses a role that never sees Refund Requests", async () => {
     backend.on("GET /api/admin/refund-requests", problemReply("forbidden", 403));
-    renderInApp(<RefundsScreen />);
+    renderInApp(<RefundsScreen owner={false} />);
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
   });
 
   it("reads in Chinese too", async () => {
     queue([refundBody(), approvedRefundBody({ id: CAR_REFUND })]);
-    renderInApp(<RefundsScreen />, "zh-CN");
-    const [request] = within(await screen.findByRole("region", { name: "等待老板决定" })).getAllByRole("article");
+    renderInApp(<RefundsScreen owner={false} />, "zh-CN");
+    const [request] = within(await screen.findByRole("region", { name: "等待老板处理" })).getAllByRole("article");
     expect(within(request!).getByText("全额退款，已付 RM 1,050.00")).toBeTruthy();
     expect(within(request!).getByText("1,050 积分已冻结，等待决定")).toBeTruthy();
     expect(within(request!).getByRole("button", { name: "批准退款" })).toBeTruthy();

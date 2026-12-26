@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section, TierBadge, TierOutlook, dividedList, heroCard, panelCard } from "@/components/club/parts";
@@ -98,6 +98,7 @@ function MyTier({ tier }: { tier: ClubTier }) {
       </h2>
       <p className="wg-display text-4xl font-bold">{tTiers(tier.tier)}</p>
       <p className="text-sm text-muted">{t("qualifying", { points: formatCount(tier.qualifying, locale) })}</p>
+      <p className="text-sm text-muted">{t("qualifyingNote")}</p>
       <TierOutlook tier={tier} />
     </section>
   );
@@ -108,34 +109,50 @@ function Benefits({ tier }: { tier: ClubTier }) {
   const locale = useLocale();
   return (
     <Section title={t("benefitsTitle")}>
-      <ul className="flex flex-col gap-2">
-        {tier.tiers.map((rule) => {
-          const mine = rule.tier === tier.tier;
-          return (
-            <li
-              key={rule.tier}
-              aria-current={mine ? "true" : undefined}
-              className={`${panelCard} border border-border aria-[current=true]:border-accent`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <TierBadge tier={rule.tier} large />
-                {mine && (
-                  <Chip size="sm" color="accent">
-                    {t("yours")}
-                  </Chip>
-                )}
-              </div>
-              <span className="text-sm text-muted">{t("from", { points: formatCount(rule.threshold, locale) })}</span>
-              <span className="text-sm">
-                {rule.discountPct > 0
-                  ? t("discount", { discount: formatPercent(rule.discountPct, locale) })
-                  : t("noDiscount")}
-              </span>
-              <span className="text-sm">{t("multiplier", { multiplier: formatCount(rule.multiplier, locale) })}</span>
-            </li>
-          );
-        })}
-      </ul>
+      <div className={`${panelCard} border border-border p-0`}>
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="border-b border-border text-xs text-muted">
+              <th scope="col" className="py-2.5 pr-2 pl-4 text-left font-semibold">
+                {t("columns.tier")}
+              </th>
+              <th scope="col" className="px-2 py-2.5 text-right font-semibold">
+                {t("columns.from")}
+              </th>
+              <th scope="col" className="px-2 py-2.5 text-right font-semibold">
+                {t("columns.discount")}
+              </th>
+              <th scope="col" className="py-2.5 pr-4 pl-2 text-right font-semibold">
+                {t("columns.rate")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {tier.tiers.map((rule) => {
+              const mine = rule.tier === tier.tier;
+              return (
+                <tr
+                  key={rule.tier}
+                  aria-current={mine ? "true" : undefined}
+                  className="border-b border-border last:border-0 aria-[current=true]:bg-surface-secondary aria-[current=true]:font-semibold"
+                >
+                  <th scope="row" className="py-3 pr-2 pl-4 text-left font-semibold">
+                    <span className="flex flex-col items-start gap-1">
+                      <TierBadge tier={rule.tier} />
+                      {mine && <span className="text-xs">{t("yours")}</span>}
+                    </span>
+                  </th>
+                  <td className="px-2 py-3 text-right">{formatCount(rule.threshold, locale)}</td>
+                  <td className="px-2 py-3 text-right">
+                    {rule.discountPct > 0 ? formatPercent(rule.discountPct, locale) : t("noDiscount")}
+                  </td>
+                  <td className="py-3 pr-4 pl-2 text-right">×{formatCount(rule.multiplier, locale)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Section>
   );
 }

@@ -546,6 +546,55 @@ describe("reporting a Problem", () => {
     }
   });
 
+  it("takes a photo with no words, and says so in the message", async () => {
+    const job = await assignedJob();
+    const photo = await uploadPhoto(job.id, "job_problem");
+    const res = await reportProblem(job.id, { photoIds: [photo.id] });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ note: "", photoIds: [photo.id] });
+    const told = await pg.db.select().from(s.devInboxMessage).where(eq(s.devInboxMessage.event, "job.problem"));
+    expect(told.find((m) => m.body.includes(job.code))!.body).toContain("see the photo");
+  });
+
+  it("stays open on the Job, the list and the Board until the counter marks it as handled", async () => {
+    const job = await assignedJob();
+    const reported = (await (await reportProblem(job.id, { note: "Dent" })).json()) as { id: string };
+    const read = async (path: string) => {
+      const res = await t.get("admin", path, { cookie: staff.desk.cookie });
+      expect(res.status).toBe(200);
+      return res.json();
+    };
+    const flags = async () => {
+      const detail = (await read(`/api/admin/jobs/${job.id}`)) as { openProblems: { id: string; note: string }[] };
+      const list = (await read(`/api/admin/jobs?branchId=${branchId}&problem=open&limit=100`)) as {
+        jobs: { id: string; openProblem: boolean }[];
+      };
+      const board = (await read(`/api/admin/board?branchId=${branchId}&date=${TODAY}`)) as {
+        bays: { items: { id: string; openProblem?: boolean }[] }[];
+      };
+      return {
+        detail: detail.openProblems.map((p) => p.note),
+        listed: list.jobs.some((j) => j.id === job.id && j.openProblem),
+        board: board.bays.flatMap((b) => b.items).find((i) => i.id === job.id)?.openProblem,
+      };
+    };
+    expect(await flags()).toEqual({ detail: ["Dent"], listed: true, board: true });
+
+    const handle = (id: string, who: Who = staff.desk) =>
+      t.post("admin", `/api/admin/jobs/${job.id}/problems/${id}/handled`, { cookie: who.cookie, body: {} });
+    expect((await handle(reported.id, staff.detailer)).status).toBe(403);
+    expect((await handle(reported.id, staff.otherDesk)).status).toBe(403);
+    expect((await handle(uuid())).status).toBe(404);
+    // twice at once is once
+    const both = await Promise.all([handle(reported.id), handle(reported.id)]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    const events = await pg.db.select().from(s.jobEvent).where(eq(s.jobEvent.jobId, job.id));
+    expect(events.filter((e) => e.kind === "problem_handled").map((e) => [e.byLoginId, e.data])).toEqual([
+      [staff.desk.id, { problemId: reported.id }],
+    ]);
+    expect(await flags()).toEqual({ detail: [], listed: false, board: false });
+  });
+
   it("takes only Problem photos of the same Job", async () => {
     const job = await assignedJob();
     const progress = await uploadPhoto(job.id, "job_progress");
@@ -646,6 +695,7 @@ describe("who is refused", () => {
       await advance("not-a-uuid"),
       await reportProblem("not-a-uuid", { note: "Dent" }),
       await reportProblem(job.id, {}),
+      await reportProblem(job.id, { photoIds: [] }),
       await reportProblem(job.id, { note: "   " }),
       await reportProblem(job.id, { note: "x".repeat(1001) }),
       await reportProblem(job.id, { note: "Dent", photoIds: ["nope"] }),

@@ -66,6 +66,9 @@ function acceptsUploads(photoIds: string[]) {
 
 const png = (name: string) => new File([new Uint8Array(120)], name, { type: "image/png" });
 
+// skips the wait for an Undo
+const leavePage = () => fireEvent(window, new Event("pagehide"));
+
 describe("My Jobs", () => {
   it("lists today's Jobs, each opening its one-step view with a full page load", async () => {
     backend.on("GET /api/admin/my-jobs", {
@@ -142,7 +145,7 @@ describe("the one-step view", () => {
     myJob();
     renderInApp(<OneStepView id={JOB} />);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "In Progress" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "WXY 8812" })).toBeTruthy();
     const dots = screen.getByRole("list", { name: "Steps" });
     expect(
       within(dots)
@@ -151,6 +154,7 @@ describe("the one-step view", () => {
     ).toEqual(["Check-in", "Agreed Work", "In Progress", "QC", "Ready", "Collected"]);
     expect(dots.querySelector("[aria-current=step]")?.textContent).toBe("In Progress");
     expect(screen.getByText("Step 3 of 6")).toBeTruthy();
+    expect(screen.getByText("Bay G2")).toBeTruthy();
 
     expect(screen.getByText("Ahmad")).toBeTruthy();
     expect(screen.getByText("Honda Civic FE · White")).toBeTruthy();
@@ -165,7 +169,7 @@ describe("the one-step view", () => {
     await waitFor(() => expect(within(before).getAllByRole("img")).toHaveLength(2));
     expect(within(before).getAllByRole("img")[0]?.getAttribute("src")).toBe(photoLinkBody(PHOTO[0]).url);
 
-    expect(screen.getByRole("button", { name: "Done, next step" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send to QC" })).toBeTruthy();
     expect(screen.getByLabelText("Photo")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Problem" })).toBeTruthy();
     showsNothingPrivate();
@@ -182,16 +186,43 @@ describe("the one-step view", () => {
     });
     renderInApp(<OneStepView id={JOB} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Done, next step" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "QC" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Waiting for QC" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Done, next step" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    leavePage();
+    const waiting = await screen.findByRole("heading", { name: "Waiting for QC" });
+    await waitFor(() => expect(document.activeElement).toBe(waiting));
+    expect(screen.queryByRole("button", { name: "Send to QC" })).toBeNull();
     expect(backend.callsTo("POST /api/admin/jobs/{id}/advance").map((c) => c.path)).toEqual([
       `/api/admin/jobs/${JOB}/advance`,
     ]);
     const dots = screen.getByRole("list", { name: "Steps" });
     expect(dots.querySelector("[aria-current=step]")?.textContent).toBe("QC");
   });
+
+  it("waits a few seconds before sending, so a tap can be undone", async () => {
+    myJob();
+    backend.on("POST /api/admin/jobs/{id}/advance", problemReply("job-changed", 409));
+    const { unmount } = renderInApp(<OneStepView id={JOB} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("button", { name: "Send to QC" })).toBeTruthy();
+    leavePage();
+    unmount();
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/advance")).toHaveLength(0);
+  });
+
+  it("sends it when the wait is over, or when they move to another screen", async () => {
+    myJob();
+    backend.on("POST /api/admin/jobs/{id}/advance", problemReply("job-changed", 409));
+    const { unmount } = renderInApp(<OneStepView id={JOB} />);
+    const sent = () => backend.callsTo("POST /api/admin/jobs/{id}/advance").length;
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    expect(sent()).toBe(0);
+    await waitFor(() => expect(sent()).toBe(1), { timeout: 7000 });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    unmount();
+    await waitFor(() => expect(sent()).toBe(2));
+  }, 15_000);
 
   it("sends one advance for a double tap", async () => {
     myJob();
@@ -207,9 +238,10 @@ describe("the one-step view", () => {
     });
     renderInApp(<OneStepView id={JOB} />);
 
-    const next = await screen.findByRole("button", { name: "Done, next step" });
+    const next = await screen.findByRole("button", { name: "Send to QC" });
     fireEvent.click(next);
     fireEvent.click(next);
+    leavePage();
     await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/advance")).toHaveLength(1));
     fireEvent.click(next);
     answer();
@@ -228,11 +260,10 @@ describe("the one-step view", () => {
   ])("shows $stage from the server's step", async ({ step, stage, big, panel, open }) => {
     myJob({ step, stage });
     renderInApp(<OneStepView id={JOB} />);
-    expect(await screen.findByRole("heading", { level: 1, name: big })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: panel })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: panel })).toBeTruthy();
     const current = screen.getByRole("list", { name: "Steps" }).querySelector("[aria-current=step]");
     expect(current?.textContent ?? "Cancelled").toBe(big);
-    expect(screen.queryByRole("button", { name: "Done, next step" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send to QC" })).toBeNull();
     expect(!!screen.queryByLabelText("Photo")).toBe(open);
     expect(!!screen.queryByRole("button", { name: "Problem" })).toBe(open);
   });
@@ -240,10 +271,10 @@ describe("the one-step view", () => {
   it("keeps itself up to date every few seconds, whatever the step", async () => {
     myJob();
     renderInApp(<OneStepView id={JOB} />);
-    await screen.findByRole("heading", { level: 1, name: "In Progress" });
+    await screen.findByRole("heading", { level: 1, name: "WXY 8812" });
     // the Branch Manager passes QC on the laptop
     myJob({ step: "ready" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Ready" }, { timeout: 6_000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "QC passed" }, { timeout: 6_000 })).toBeTruthy();
   });
 
   it("shows a skeleton while loading", async () => {
@@ -256,7 +287,7 @@ describe("the one-step view", () => {
     renderInApp(<OneStepView id={JOB} />);
     expect(await screen.findByRole("status", { name: "Loading" })).toBeTruthy();
     answer();
-    await screen.findByRole("heading", { level: 1, name: "In Progress" });
+    await screen.findByRole("heading", { level: 1, name: "WXY 8812" });
   });
 
   it("shows the problem with a retry and its trace ID", async () => {
@@ -267,7 +298,7 @@ describe("the one-step view", () => {
     expect(within(alert).getByText("Trace ID: trace-0000")).toBeTruthy();
     myJob();
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "In Progress" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "WXY 8812" })).toBeTruthy();
   });
 
   it("says when there's no such Job", async () => {
@@ -287,6 +318,7 @@ describe("the one-step view", () => {
     expect(photo.getAttribute("capture")).toBe("environment");
     myJob({ photos: [...detailerJobBody().photos, { id: PROGRESS_PHOTO, purpose: "job_progress" }] });
     fireEvent.change(photo, { target: { files: [png("progress.png")] } });
+    expect(await screen.findByText("1 photo added")).toBeTruthy();
 
     const progress = await screen.findByRole("region", { name: "Progress photos" });
     await waitFor(() => expect(within(progress).getAllByRole("img")).toHaveLength(1));
@@ -316,11 +348,14 @@ describe("the one-step view", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Problem" }));
     const form = screen.getByRole("form", { name: "Report a Problem" });
-    fireEvent.change(within(form).getByRole("textbox", { name: "What's the problem?" }), {
+    fireEvent.change(within(form).getByRole("textbox", { name: "Add details (optional)" }), {
       target: { value: "Deep scratch under the clear coat" },
     });
     fireEvent.change(within(form).getByLabelText("Add photos"), { target: { files: [png("problem.png")] } });
     expect(await within(form).findByText("1 photo added")).toBeTruthy();
+    await waitFor(() =>
+      expect(within(form).getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false),
+    );
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Problem sent. Front Desk and the Branch Manager have been told.")).toBeTruthy();
@@ -341,7 +376,7 @@ describe("the one-step view", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Problem" }));
     const form = screen.getByRole("form", { name: "Report a Problem" });
-    fireEvent.change(within(form).getByRole("textbox", { name: "What's the problem?" }), {
+    fireEvent.change(within(form).getByRole("textbox", { name: "Add details (optional)" }), {
       target: { value: "Paint lifting all along the door" },
     });
     const add = within(form).getByLabelText("Add photos");
@@ -349,6 +384,9 @@ describe("the one-step view", () => {
     expect(await within(form).findByText("4 photos added")).toBeTruthy();
     fireEvent.change(add, { target: { files: ids.slice(4).map((_, n) => png(`q${n}.png`)) } });
     expect(await within(form).findByText("7 photos added")).toBeTruthy();
+    await waitFor(() =>
+      expect(within(form).getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false),
+    );
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
 
     expect(
@@ -368,7 +406,7 @@ describe("the one-step view", () => {
     renderInApp(<OneStepView id={JOB} />);
     fireEvent.click(await screen.findByRole("button", { name: "Problem" }));
     const form = screen.getByRole("form", { name: "Report a Problem" });
-    fireEvent.change(within(form).getByRole("textbox", { name: "What's the problem?" }), {
+    fireEvent.change(within(form).getByRole("textbox", { name: "Add details (optional)" }), {
       target: { value: "Out of pads" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
@@ -376,18 +414,48 @@ describe("the one-step view", () => {
     expect(backend.callsTo("POST /api/admin/jobs/{id}/problems")[0]?.body).toEqual({ note: "Out of pads" });
   });
 
+  it("reports a Problem with one tap, or with only a photo", async () => {
+    myJob();
+    acceptsUploads([PROBLEM_PHOTO]);
+    backend.on("POST /api/admin/jobs/{id}/problems", { status: 201, body: {} });
+    renderInApp(<OneStepView id={JOB} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Problem" }));
+    let form = screen.getByRole("form", { name: "Report a Problem" });
+    const send = () => within(form).getByRole("button", { name: "Send" });
+    expect(send().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(within(form).getByRole("button", { name: "Out of supplies" }));
+    fireEvent.click(send());
+    await screen.findByText("Problem sent. Front Desk and the Branch Manager have been told.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Problem" }));
+    form = screen.getByRole("form", { name: "Report a Problem" });
+    fireEvent.change(within(form).getByLabelText("Add photos"), { target: { files: [png("problem.png")] } });
+    expect(await within(form).findByText("1 photo added")).toBeTruthy();
+    await waitFor(() =>
+      expect(within(form).getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false),
+    );
+    fireEvent.click(send());
+    await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/problems")).toHaveLength(2));
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/problems").map((c) => c.body)).toEqual([
+      { note: "Out of supplies" },
+      { photoIds: [PROBLEM_PHOTO] },
+    ]);
+  });
+
   it("shows the server's problem when the step can't move", async () => {
     myJob();
     backend.on("POST /api/admin/jobs/{id}/advance", problemReply("job-changed", 409));
     const { unmount } = renderInApp(<OneStepView id={JOB} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Done, next step" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    leavePage();
     expect(await screen.findByText("Someone moved this Job just now. Check where it is and try again.")).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
     unmount();
 
     backend.on("POST /api/admin/jobs/{id}/advance", problemReply("forbidden", 403));
     renderInApp(<OneStepView id={JOB} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Done, next step" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
+    leavePage();
     expect(await screen.findByText("You can't do that here.")).toBeTruthy();
   });
 
@@ -395,13 +463,13 @@ describe("the one-step view", () => {
     backend.on("GET /api/admin/my-jobs/{id}", problemReply("forbidden", 403));
     renderInApp(<OneStepView id={JOB} />);
     expect(await screen.findByRole("heading", { name: "This Job isn't assigned to you." })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Done, next step" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send to QC" })).toBeNull();
   });
 
   it("speaks the Detailer's language", async () => {
     myJob();
     renderInApp(<OneStepView id={JOB} />, "ms");
-    expect(await screen.findByRole("heading", { level: 1, name: "Sedang dibuat" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Siap, langkah seterusnya" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Kerja Dipersetujui" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hantar ke QC" })).toBeTruthy();
   });
 });

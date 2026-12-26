@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowUpRight } from "@/components/arrow-up-right";
 import { ARRIVAL_ROW, ArrivalCard, arrivalsOn, useTodayBoard } from "@/components/check-in/arrivals";
 import type { Arrival } from "@/components/check-in/arrivals";
-import { marker } from "@/components/marker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
@@ -40,6 +39,11 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
   const locale = useLocale();
   const { branch } = choice;
   const [step, setStep] = useState<StepChoice>("all");
+  const jobsRef = useRef<HTMLDivElement>(null);
+  const showReady = () => {
+    setStep(step === "ready" ? "all" : "ready");
+    if (step !== "ready") jobsRef.current?.scrollIntoView?.({ block: "nearest" });
+  };
   const today = useQuery({
     queryKey: ["admin", "today", branch.id],
     queryFn: () => dataOrThrow(api.GET("/api/admin/today", { params: { query: { branchId: branch.id } } })),
@@ -56,7 +60,7 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
       {open ? (
         <ListHeader
           oneLine
-          title={t.rich("todayAt", { ...marker, branch: branchName(branch, locale) })}
+          title={t("todayAt", { branch: branchName(branch, locale) })}
           lead={today.data && !today.isPlaceholderData ? formatFullDay(today.data.date, locale) : null}
           link={{
             href: "/jobs",
@@ -78,43 +82,60 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
         <PageSkeleton label={tStates("loading")} rows={3} />
       ) : (
         <>
-          <Figures counts={today.data.counts} />
+          <Figures counts={today.data.counts} showing={step === "ready"} onReady={showReady} />
           <StillToCome branchId={branch.id} detailer={detailer} />
-          <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
+          <div ref={jobsRef} className="scroll-mt-20 scroll-mb-4">
+            <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
+          </div>
         </>
       )}
     </ListPage>
   );
 }
 
-function Figures({ counts }: { counts: Today["counts"] }) {
+const FIGURE =
+  "flex min-w-0 flex-1 flex-col gap-1 px-3 py-2 text-left sm:flex-row sm:items-baseline sm:gap-2.5 sm:px-5";
+
+function Figures({ counts, showing, onReady }: { counts: Today["counts"]; showing: boolean; onReady: () => void }) {
   const t = useTranslations("jobLists");
   const locale = useLocale();
   const ready = countOf(counts, ["ready"]);
   const figures = [
-    { label: "figureToday", value: countOf(counts, STEPS), stressed: false },
-    { label: "figureInBays", value: countOf(counts, IN_THE_BAYS), stressed: false },
-    { label: "figureReady", value: ready, stressed: ready > 0 },
+    { label: "figureToday", value: countOf(counts, STEPS) },
+    { label: "figureInBays", value: countOf(counts, IN_THE_BAYS) },
+    { label: "figureReady", value: ready },
   ] as const;
   return (
     <ul
       aria-label={t("figures")}
       className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-[var(--radius)] border border-border bg-surface"
     >
-      {figures.map(({ label, value, stressed }) => (
-        <li
-          key={label}
-          data-ready={stressed || undefined}
-          className="flex min-w-0 flex-col gap-1 px-3 py-2 data-ready:bg-accent data-ready:text-accent-foreground sm:flex-row sm:items-baseline sm:gap-2.5 sm:px-5"
-        >
-          <span className="wg-display text-2xl leading-none font-bold tabular-nums">{formatCount(value, locale)}</span>
-          {stressed ? (
-            <strong className="text-xs font-semibold sm:text-sm">{t(label)}</strong>
-          ) : (
-            <span className="text-xs text-muted sm:text-sm">{t(label)}</span>
-          )}
-        </li>
-      ))}
+      {figures.map(({ label, value }) => {
+        const figure = (
+          <>
+            <span className="wg-display text-2xl leading-none font-bold tabular-nums">
+              {formatCount(value, locale)}
+            </span>
+            <span className="text-xs sm:text-sm">{t(label)}</span>
+          </>
+        );
+        return (
+          <li key={label} className="flex min-w-0">
+            {label === "figureReady" && ready > 0 ? (
+              <button
+                type="button"
+                aria-pressed={showing}
+                onClick={onReady}
+                className={`${FIGURE} cursor-pointer bg-accent font-semibold text-accent-foreground -outline-offset-4 hover:bg-accent-hover aria-pressed:bg-foreground aria-pressed:text-background`}
+              >
+                {figure}
+              </button>
+            ) : (
+              <div className={`${FIGURE} [&>:last-child]:text-muted`}>{figure}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -140,7 +161,10 @@ function StillToCome({ branchId, detailer }: { branchId: string; detailer: boole
           {t("stillToCome", { count: formatCount(arrivals.length, locale) })}
         </h2>
         {waiting > 0 && (
-          <Link href="/board" className="text-sm font-medium underline underline-offset-4">
+          <Link
+            href="/board"
+            className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+          >
             {t("inQueue", { count: formatCount(waiting, locale), queue: tQueue("title") })}
           </Link>
         )}

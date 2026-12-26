@@ -478,6 +478,7 @@ describe("POST /api/admin/checkin/lookup", () => {
           readyAt: myt(`${TODAY} 17:00`),
           customer: { id: m.customerId, name: expect.any(String), phone: m.phone },
           vehicle: { id: today.vehicleId, plate: "VBA 2026", make: null, model: null, sizeClass: "M" },
+          bay: { id: today.bayId, code: expect.any(String) },
           services: [expect.objectContaining({ en: expect.any(String) })],
           totalSen: RATE.polish!.M![0],
           termsToAccept: TERMS_VERSION,
@@ -1256,5 +1257,69 @@ describe("who is refused", () => {
     expect(
       (await pg.db.select().from(s.agreedWork).where(eq(s.agreedWork.jobId, job.id))).map((v) => v.status),
     ).toEqual(["proposed"]);
+  });
+});
+
+describe("putting a check-in right", () => {
+  const AT_COUNTER = { mileageKm: 42000, termsAcceptedVersion: TERMS_VERSION };
+  const edit = (jobId: string, body: unknown, cookie = staff.desk) =>
+    t.put("admin", `/api/admin/jobs/${jobId}/check-in`, { cookie, body });
+  const undo = (jobId: string, cookie = staff.desk) =>
+    t.post("admin", `/api/admin/jobs/${jobId}/check-in/undo`, { cookie });
+  const bookingRow = async (id: string) => (await pg.db.select().from(s.booking).where(eq(s.booking.id, id)))[0]!;
+
+  it("corrects the mileage and damage notes until work starts, and audits both", async () => {
+    const job = await checkedIn((await staffBooking()).id, {
+      mileageKm: 420000,
+      damageNotes: "Scrach",
+      termsAcceptedVersion: TERMS_VERSION,
+    });
+    const right = { mileageKm: 42000, damageNotes: null };
+    expect(await jobOf(await edit(job.id, right))).toMatchObject({ id: job.id, ...right });
+    expect((await auditFor([job.id])).map((a) => a.action)).toContain("job.checkin_edit");
+    expect((await edit(job.id, right, staff.otherDesk)).status).toBe(403);
+    expect((await edit(job.id, right, staff.detailer)).status).toBe(403);
+    expect((await edit(job.id, { mileageKm: -1, damageNotes: null })).status).toBe(400);
+    expect((await edit(uuid(), right)).status).toBe(404);
+
+    await pg.db.update(s.job).set({ step: "in_progress" }).where(eq(s.job.id, job.id));
+    expect((await edit(job.id, right)).status).toBe(409);
+    expect((await undo(job.id)).status).toBe(409);
+  });
+
+  it("undoes a wrong check-in: the Booking and its Bay time come back, and it can be checked in again", async () => {
+    const booked = await staffBooking();
+    const job = await checkedIn(booked.id, AT_COUNTER);
+    await beforePhoto(job.id);
+    await editWork(job.id, [{ serviceId: SERVICE.polish }, ENGINE_BAY]);
+
+    const res = await undo(job.id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ bookingId: booked.id });
+    const back = await bookingRow(booked.id);
+    expect(back).toMatchObject({ status: "confirmed", bayId: booked.bayId });
+    // it's past its start, and the car is here
+    expect(back.noShowUndoneAt).not.toBeNull();
+    const claims = await pg.db.select().from(s.bayClaim).where(eq(s.bayClaim.bookingId, booked.id));
+    expect(claims).toHaveLength(1);
+    expect(claims[0]!.jobId).toBeNull();
+    expect(await pg.db.select().from(s.job).where(eq(s.job.id, job.id))).toHaveLength(0);
+    expect(await pg.db.select().from(s.photo).where(eq(s.photo.ownerId, job.id))).toHaveLength(0);
+    expect((await auditFor([job.id])).at(-1)).toMatchObject({ action: "job.checkin_undo" });
+
+    expect((await undo(job.id)).status).toBe(404);
+    expect((await checkedIn(booked.id, AT_COUNTER)).id).not.toBe(job.id);
+  });
+
+  it("won't undo once the Agreed Work was sent, for a Walk-in, or for someone without the right", async () => {
+    const sent = await awaitingDecision(await makeMember());
+    expect((await undo(sent.id)).status).toBe(409);
+
+    const job = await checkedIn((await staffBooking()).id, AT_COUNTER);
+    expect((await undo(job.id, staff.otherDesk)).status).toBe(403);
+    expect((await undo(job.id, staff.detailer)).status).toBe(403);
+    await pg.db.update(s.job).set({ bookingId: null }).where(eq(s.job.id, job.id));
+    expect((await undo(job.id)).status).toBe(409);
+    expect(await pg.db.select().from(s.job).where(eq(s.job.id, job.id))).toHaveLength(1);
   });
 });

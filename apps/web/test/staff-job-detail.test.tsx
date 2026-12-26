@@ -105,6 +105,50 @@ describe("Job detail", { timeout: 20_000 }, () => {
     expect(texts(timeline)[0]).toContain("10:04");
   });
 
+  it("says who agreed at the counter, and when nobody had to be asked", async () => {
+    const agreed = (version: number, approval: string) =>
+      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "agree", version, approval } });
+    job({ timeline: [agreed(1, "in_person"), agreed(2, "price_down")] });
+    await open();
+    expect(texts(screen.getByRole("list", { name: "Timeline" }))).toEqual([
+      expect.stringContaining("Ahmad Rizal agreed to Agreed Work v1 in person, recorded by Nadia"),
+      expect.stringContaining("Nadia confirmed Agreed Work v2. The total didn't go up"),
+    ]);
+  });
+
+  it("puts a reported Problem above QC until someone marks it as handled", async () => {
+    const reported = {
+      id: "0193b6c0-0000-7000-8000-000000004001",
+      note: "Deep scratch on the bonnet",
+      at: "2026-12-12T07:00:00.000Z",
+      by: STAFF.amir,
+    };
+    job({ openProblems: [reported] });
+    backend.on("POST /api/admin/jobs/{id}/problems/{problemId}/handled", () => {
+      job();
+      return { status: 200, body: { id: reported.id } };
+    });
+    await open();
+    const problem = screen.getByRole("region", { name: "Problem reported" });
+    expect(within(problem).getByText("Deep scratch on the bonnet")).toBeTruthy();
+    expect(within(problem).getByText(/Reported by Amir/)).toBeTruthy();
+    const qc = screen.getByRole("region", { name: "Quality check" });
+    expect(problem.compareDocumentPosition(qc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(within(problem).getByRole("button", { name: "Mark as handled" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Problem reported" })).toBeNull());
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/problems/{problemId}/handled").map((c) => c.path)).toEqual([
+      `/api/admin/jobs/${JOB}/problems/${reported.id}/handled`,
+    ]);
+  });
+
+  it("hands back a car paid above its bill, saying the rest can be refunded", async () => {
+    job({ step: "ready", amountDueSen: 0, overpaidSen: 7700 });
+    await open();
+    expect(screen.getByText(/^RM\s77\.00 more was paid than the bill comes to/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Collect" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("lets the Branch Manager add after photos and pass QC", async () => {
     job({ photos: [photoBody(0)] });
     backend.on("POST /api/admin/uploads", {
@@ -125,6 +169,7 @@ describe("Job detail", { timeout: 20_000 }, () => {
     await open();
     const qc = screen.getByRole("region", { name: "Quality check" });
     expect(within(qc).getByText("Add at least one after photo first.")).toBeTruthy();
+    expect(within(qc).getByRole("button", { name: "Pass QC" }).hasAttribute("disabled")).toBe(true);
 
     job({ photos: [photoBody(0), photoBody(1, "job_after")] });
     const file = new File([new Uint8Array(200)], "after.png", { type: "image/png" });
@@ -139,7 +184,8 @@ describe("Job detail", { timeout: 20_000 }, () => {
     await waitFor(() => expect(within(qc).getAllByRole("img")).toHaveLength(1));
 
     fireEvent.click(within(qc).getByRole("button", { name: "Pass QC" }));
-    expect(await screen.findByText("Ready for Ahmad Rizal to collect.")).toBeTruthy();
+    const next = await screen.findByRole("heading", { name: "Ready for Ahmad Rizal to collect." });
+    await waitFor(() => expect(document.activeElement).toBe(next));
     expect(backend.callsTo("POST /api/admin/jobs/{id}/qc")[0]?.body).toEqual({ result: "pass" });
   });
 
@@ -172,8 +218,8 @@ describe("Job detail", { timeout: 20_000 }, () => {
     });
   });
 
-  it("shows the server's refusal when there's no after photo", async () => {
-    job();
+  it("shows the server's refusal when it finds no after photo", async () => {
+    job({ photos: [photoBody(1, "job_after")] });
     backend.on("POST /api/admin/jobs/{id}/qc", problemReply("after-photo-needed", 422));
     await open();
     fireEvent.click(button("Pass QC"));

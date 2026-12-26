@@ -4,7 +4,6 @@ import Link from "next/link";
 import { buttonVariants } from "@heroui/styles";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { marker } from "@/components/marker";
 import { ProblemState } from "@/components/problem-state";
 import { CarCard } from "@/components/public/car-card";
 import { HomeSection } from "@/components/public/home-section";
@@ -36,7 +35,7 @@ export function Showroom({ listings, now }: { listings: Loaded<PublicListings>; 
     <HomeSection
       id="showroom"
       name={t("title")}
-      title={t.rich("heading", marker)}
+      title={t("heading")}
       lead={
         <div className="text-sm text-pretty text-muted">
           <p>{t("who")}</p>

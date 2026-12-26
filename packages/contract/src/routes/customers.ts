@@ -122,6 +122,7 @@ export const CustomerMovement = z
     category: z.enum(MOVEMENT_CATEGORIES),
     points: z.number().int(),
     balanceAfter: z.number().int(),
+    pendingAfter: z.number().int().openapi({ description: "Earned by then, but not in the balance yet" }),
     at: Myt,
     company: Named,
     reason: z.string().nullable(),
@@ -141,6 +142,9 @@ export const CustomerJob = z
     }),
     start: Myt,
     collectedAt: Myt.nullable(),
+    services: z.array(Translated),
+    workSen: z.number().int().openapi({ description: "The work's price, before any discount" }),
+    paidSen: z.number().int().openapi({ description: "Paid on it so far, the Deposit included, less refunds" }),
     readOnly: z.boolean().openapi({ description: "True at a Branch the actor can't act on" }),
   })
   .openapi("CustomerJob");
@@ -199,6 +203,9 @@ export const CustomerProfile = z
       description:
         "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out.",
     }),
+    paid12m: z
+      .strictObject({ jobsSen: z.number().int(), carsSen: z.number().int() })
+      .openapi({ description: "Paid in the last 12 months, less refunds: at the Branches, and on cars bought" }),
     jobs: z.array(CustomerJob).openapi({ description: "Every Branch's, latest first" }),
     points: z.strictObject({
       balance: z.number().int(),

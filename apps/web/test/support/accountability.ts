@@ -50,6 +50,7 @@ export function adjustmentBody(over: Record<string, unknown> = {}) {
   return {
     id: ADJUSTMENT,
     customer: { id: WONG, name: "Wong Kar Mun" },
+    facts: { tier: "gold", visits: 4, refunds: { count: 0, sen: 0 } },
     points: 800,
     category: "compensation",
     qualifying: false,

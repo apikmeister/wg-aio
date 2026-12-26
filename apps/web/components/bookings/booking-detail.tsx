@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button, Chip } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
@@ -14,6 +15,7 @@ import { useDropOff } from "@/components/bookings/drop-off";
 import { ReschedulePanel } from "@/components/bookings/reschedule";
 import { row } from "@/components/club/booking/pickers";
 import { CheckInQr } from "@/components/club/check-in-qr";
+import { LostLink } from "@/components/club/lost-link";
 import { Section } from "@/components/club/parts";
 import { Panel } from "@/components/jobs/panel";
 import { PhoneLinks } from "@/components/phone-links";
@@ -26,7 +28,7 @@ import { BOOKING_CALLS, bookingKey, isStaffView } from "@/lib/bookings";
 import type { AdminBookingDetail, AnyBookingDetail, BookingSite } from "@/lib/bookings";
 import { HOME_KEY, localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatRm } from "@/lib/format";
+import { formatPercent, formatRm } from "@/lib/format";
 import { useDuration } from "@/lib/labels";
 import { StatusTag } from "@/components/board/status";
 
@@ -53,7 +55,10 @@ export function BookingDetailScreen({ site, id, booked = false }: { site: Bookin
   let body;
   if (read.isError) {
     const { slug } = problemInfo(read.error);
-    if (slug === "not-found") body = <EmptyState title={t("notFound")} body={t("notFoundBody")} />;
+    const lost = { title: t("notFound"), body: t("notFoundBody") };
+    if (slug === "not-found" && site === "club") {
+      body = <LostLink {...lost} to={{ href: "/", label: t("backHome") }} />;
+    } else if (slug === "not-found") body = <EmptyState {...lost} />;
     else if (slug === "forbidden") body = <EmptyState title={t("refused")} />;
     else body = <ProblemState error={read.error} onRetry={() => void read.refetch()} />;
   } else if (!read.data) {
@@ -87,6 +92,7 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
   const [panel, setPanel] = useState<"reschedule" | "cancel" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const staff = isStaffView(booking) ? booking : null;
+  const statusName = t(completed(booking) ? "completed" : `status.${booking.status}`);
   const checkIn = staff?.canCheckIn
     ? checkInPath({ branchId: staff.branch.id, plate: staff.vehicle.plate, phone: staff.customer.phone })
     : null;
@@ -110,10 +116,10 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
           <h1 className="wg-display text-2xl font-bold break-words">{t("title", { code: booking.code })}</h1>
           {/* staff see the board's colours, so a status looks the same on both */}
           {staff ? (
-            <StatusTag status={booking.status}>{t(`status.${booking.status}`)}</StatusTag>
+            <StatusTag status={booking.status}>{statusName}</StatusTag>
           ) : (
-            <Chip size="sm" variant="soft" color={STATUS_COLOR[booking.status]}>
-              {t(`status.${booking.status}`)}
+            <Chip size="sm" variant="soft" color={completed(booking) ? "success" : STATUS_COLOR[booking.status]}>
+              {statusName}
             </Chip>
           )}
         </div>
@@ -155,22 +161,35 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
             </a>
           )}
           {booking.canReschedule && (
-            <Button variant={panel === "reschedule" ? "primary" : "secondary"} onPress={() => toggle("reschedule")}>
+            <Button
+              variant="secondary"
+              aria-expanded={panel === "reschedule"}
+              className="aria-expanded:bg-foreground aria-expanded:text-background"
+              onPress={() => toggle("reschedule")}
+            >
               {t("reschedule")}
             </Button>
           )}
           {booking.canCancel && (
-            <Button variant="ghost" className="text-danger" onPress={() => toggle("cancel")}>
+            <Button
+              variant="ghost"
+              aria-expanded={panel === "cancel"}
+              className="text-danger"
+              onPress={() => toggle("cancel")}
+            >
               {t("cancel")}
             </Button>
           )}
         </div>
       )}
-      {panel === "reschedule" && (
-        <ReschedulePanel site={site} booking={booking} onDone={changed} onClose={() => setPanel(null)} />
-      )}
-      {panel === "cancel" && (
-        <CancelPanel site={site} booking={booking} onDone={changed} onClose={() => setPanel(null)} />
+      {panel && (
+        <Opened key={panel}>
+          {panel === "reschedule" ? (
+            <ReschedulePanel site={site} booking={booking} onDone={changed} onClose={() => setPanel(null)} />
+          ) : (
+            <CancelPanel site={site} booking={booking} onDone={changed} onClose={() => setPanel(null)} />
+          )}
+        </Opened>
       )}
 
       <Facts booking={booking} />
@@ -178,6 +197,23 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
     </>
   );
 }
+
+// brings what a button just opened up into view, clear of the tab bar
+function Opened({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "start" });
+    box.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div ref={box} tabIndex={-1} className="scroll-mt-4 outline-none">
+      {children}
+    </div>
+  );
+}
+
+// checked in once, and the car has since gone home
+const completed = (booking: AnyBookingDetail) => booking.status === "checked_in" && booking.jobStep === "collected";
 
 // what the Booking's state means for whoever is reading it
 function StateNotice({ site, booking, onDone }: { site: BookingSite; booking: AnyBookingDetail; onDone: Changed }) {
@@ -195,14 +231,22 @@ function StateNotice({ site, booking, onDone }: { site: BookingSite; booking: An
   }
   if (status === "checked_in") {
     const club = site === "club";
+    const done = completed(booking);
     return (
-      <Panel title={statusTitle} body={t(club ? "checkedInClub" : "checkedIn")}>
+      <Panel
+        title={done ? t("completed") : statusTitle}
+        body={t(done ? "completedBody" : club ? "checkedInClub" : "checkedIn")}
+      >
         {booking.jobId && (
           <Link
             href={`/jobs/${booking.jobId}`}
-            className={buttonVariants({ variant: "primary", size: "sm", className: "self-start" })}
+            className={buttonVariants({
+              variant: done ? "secondary" : "primary",
+              size: "sm",
+              className: "self-start",
+            })}
           >
-            {t(club ? "followJob" : "openJob")}
+            {t(done ? "seeJob" : club ? "followJob" : "openJob")}
           </Link>
         )}
       </Panel>
@@ -243,7 +287,27 @@ function Facts({ booking }: { booking: AnyBookingDetail }) {
   const t = useTranslations("bookingDetail");
   const locale = useLocale();
   const duration = useDuration();
-  const { deposit } = booking;
+  const { deposit, estimate } = booking;
+  // after check-in the Job's bill has the real figures
+  const ahead = booking.status === "tentative" || booking.status === "confirmed";
+  const amounts: [label: string, sen: number][] = [
+    ...(estimate.tierDiscountPct > 0
+      ? ([
+          [t("servicesTotal"), estimate.totalSen],
+          [
+            t("tierDiscount", { pct: formatPercent(estimate.tierDiscountPct, locale) }),
+            estimate.estimatedTotalSen - estimate.totalSen,
+          ],
+        ] as [string, number][])
+      : []),
+    [t("estimated"), estimate.estimatedTotalSen],
+    ...(deposit.paidSen > 0
+      ? ([
+          [t("depositPaidLabel"), -deposit.paidSen],
+          [t("balance"), Math.max(0, estimate.estimatedTotalSen - deposit.paidSen)],
+        ] as [string, number][])
+      : []),
+  ];
   return (
     <>
       <Section title={t("vehicle")}>
@@ -268,6 +332,21 @@ function Facts({ booking }: { booking: AnyBookingDetail }) {
         </ul>
         <p className="text-xs text-muted">{t("atCheckIn")}</p>
       </Section>
+      {ahead && (
+        <Section title={t("total")}>
+          <dl className="flex flex-col gap-2 text-sm">
+            {amounts.map(([label, sen], i) => (
+              <div
+                key={label}
+                className={`${row} ${i === amounts.length - 1 ? "border-t border-separator pt-2 font-semibold" : ""}`}
+              >
+                <dt>{label}</dt>
+                <dd className="tabular-nums">{formatRm(sen, locale)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      )}
       <Section title={t("deposit")}>
         <p className="text-sm">
           {deposit.requiredSen === 0
@@ -294,7 +373,10 @@ function StaffFacts({ booking }: { booking: AdminBookingDetail }) {
   return (
     <>
       <Section title={t("customer")}>
-        <NamePhone name={customer.name} phone={customer.phone} />
+        <NamePhone name={customer.name} phone={customer.phone} customerId={customer.id} />
+        <div className="flex flex-wrap gap-2">
+          <PhoneLinks phone={customer.phone} numberShown />
+        </div>
       </Section>
       <Section title={t("terms")}>
         <p className="text-sm">

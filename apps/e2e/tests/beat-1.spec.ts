@@ -9,7 +9,7 @@ async function signInAsOwner(page: Page) {
   await expect(page).toHaveURL(`${origin("ORIGIN_ROOT")}/demo`);
 
   // the Owner's card hops to the Admin Portal with the persona picked
-  await page.getByRole("button", { name: "Use Owner (demo)" }).click();
+  await page.getByRole("button", { name: "Start as Owner" }).click();
   await expect(page).toHaveURL(new RegExp(`^${origin("ORIGIN_ADMIN")}/sign-in`));
   await expect(page.getByLabel("Password")).not.toHaveValue("");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

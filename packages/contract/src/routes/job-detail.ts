@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { JOB_EVENT_KINDS, JOB_STEPS, PHOTO_PURPOSES, SIZE_CLASSES } from "../enums.js";
+import { AGREED_WORK_APPROVALS, JOB_EVENT_KINDS, JOB_STEPS, PHOTO_PURPOSES, SIZE_CLASSES } from "../enums.js";
 import { adminRefusals, IdParams } from "../shared.js";
 import { BranchRef } from "./club.js";
 import { JobPhoto } from "./job-reads.js";
@@ -18,11 +18,27 @@ export const StaffJobEvent = z
     step: z.enum(JOB_STEPS).nullable(),
     note: z.string().nullable(),
     detailer: Person.nullable(),
-    agreedWork: z.strictObject({ action: z.string(), version: z.number().int() }).nullable(),
+    agreedWork: z
+      .strictObject({
+        action: z.string(),
+        version: z.number().int(),
+        // how an agreed version was agreed; null for the other actions
+        approval: z.enum(AGREED_WORK_APPROVALS).nullable(),
+      })
+      .nullable(),
     extendedTo: z.iso.datetime().nullable(),
     photo: z.enum(PHOTO_PURPOSES).nullable(),
   })
   .openapi("StaffJobEvent");
+
+export const StaffJobProblem = z
+  .strictObject({
+    id: z.uuid(),
+    note: z.string(),
+    at: z.iso.datetime(),
+    by: Person.nullable(),
+  })
+  .openapi("StaffJobProblem");
 
 export const StaffJob = z
   .strictObject({
@@ -59,7 +75,11 @@ export const StaffJob = z
     payments: z.array(JobPayment),
     // still to pay once Ready, so Collect can wait for 0; null before then
     amountDueSen: z.number().int().nullable(),
+    // paid above the bill and not refunded yet, e.g. a Deposit on work that was cut down
+    overpaidSen: z.number().int(),
     timeline: z.array(StaffJobEvent),
+    // reported and not marked as handled yet, oldest first
+    openProblems: z.array(StaffJobProblem),
     // the Branch's active Detailers, when the actor may assign one
     detailers: z.array(Person),
     // a Branch Manager of this Branch or the Owner, with a PIN set
@@ -69,6 +89,7 @@ export const StaffJob = z
       qc: z.boolean(),
       assign: z.boolean(),
       extend: z.boolean(),
+      handleProblem: z.boolean(),
       checkout: z.boolean(),
       voidPayment: z.boolean(),
       collect: z.boolean(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,6 +21,21 @@ export function Sidebar({ role, footer }: Props) {
   const entries = navFor(role);
   // the panel is drawn twice, in the drawer and the sidebar
   const uid = useId();
+  const list = useRef<HTMLElement>(null);
+  // a long list opens on the page you're on, and again if the list gets shorter
+  useEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const watch = new ResizeObserver(() => {
+      const here = box.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!here) return;
+      const [frame, row] = [box.getBoundingClientRect(), here.getBoundingClientRect()];
+      if (row.top < frame.top) box.scrollTop -= frame.top - row.top + 8;
+      else if (row.bottom > frame.bottom - 24) box.scrollTop += row.bottom - frame.bottom + 32;
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [pathname]);
   const waiting = useWaitingApprovals(entries.some((e) => isGroup(e) && e.label === "approvals"));
   const counts: Record<string, Waiting | undefined> = {
     "/refunds": waiting.refunds,
@@ -37,7 +52,7 @@ export function Sidebar({ role, footer }: Props) {
       href: l.href,
       "aria-current": active ? ("page" as const) : undefined,
       className:
-        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-2 text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-background",
+        "flex items-center justify-between gap-2 rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-1.5 text-foreground/80 hover:bg-default hover:text-foreground aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-background",
     };
     const text = (
       <>
@@ -64,8 +79,8 @@ export function Sidebar({ role, footer }: Props) {
   };
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      <nav aria-label={t("main")} className="flex-1">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0">
+      <nav ref={list} aria-label={t("main")} className="min-h-0 flex-1 lg:overflow-y-auto">
         <ul className="flex flex-col gap-0.5">
           {entries.map((e) =>
             !isGroup(e) ? (
@@ -102,10 +117,15 @@ export function Sidebar({ role, footer }: Props) {
             ),
           )}
         </ul>
+        {/* fades out what's below the fold, and is just space once scrolled to the end */}
+        <div
+          aria-hidden
+          className="pointer-events-none sticky bottom-0 hidden h-6 bg-linear-to-t from-surface lg:block"
+        />
       </nav>
 
       {/* the person's own things sit apart from the work */}
-      <div className="flex flex-col gap-0.5 border-t border-separator pt-3">
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-separator pt-2">
         <ul>{item(PROFILE)}</ul>
         {footer}
       </div>

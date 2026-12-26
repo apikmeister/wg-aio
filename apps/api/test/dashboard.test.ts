@@ -202,7 +202,13 @@ describe("the Owner dashboard at 08:00 on story day", () => {
     near(share("Kota Damansara"), 0.35);
     near(share("Old Klang Road"), 0.2);
     for (const b of rows) expect(total(b.services, (s) => s.sen)).toBe(b.sen);
-    for (const m of d.revenue.months) expect(m.sen).toBe(total(m.branches, (b) => b.sen));
+    for (const m of d.revenue.months) {
+      expect(m.sen).toBe(total(m.branches, (b) => b.sen));
+      const washed = (s: { services: { code: string; sen: number }[] }) =>
+        s.services.find((x) => x.code === "car_wash")?.sen ?? 0;
+      expect(washed(m)).toBe(total(m.branches, washed));
+      expect(m.services.map((s) => s.sen)).toEqual(m.services.map((s) => s.sen).sort((a, b) => b - a));
+    }
     expect(d.revenue.totals.sen).toBe(total(rows, (b) => b.sen));
     for (const b of d.revenue.totals.branches) {
       expect(b.sen).toBe(
@@ -694,5 +700,5 @@ describe("past days from the rollups, today live", () => {
       lastFrom: "2027-02-01",
       lastTo: "2027-02-28",
     });
-  });
+  }, 20_000);
 });

@@ -11,6 +11,7 @@ import { useStaffJob } from "@/components/job-detail/job-detail-screen";
 import { BillTable } from "@/components/jobs/bill-table";
 import { HandedBack } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
+import { Plate } from "@/components/plate";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { problemInfo } from "@/lib/api/browser";
@@ -45,13 +46,16 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
 
   const { bill: current, payments } = bill.data;
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <BackLink href={`/jobs/${id}`}>{t("backToJob")}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm text-muted">{t("jobCode", { code: current.jobCode })}</p>
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
-        <p className="break-words">
-          {vehicleName(job.data.vehicle)} · {job.data.customer.name}
+        <p className="flex flex-wrap items-center gap-2 break-words">
+          {job.data.vehicle.plate && <Plate size="full">{job.data.vehicle.plate}</Plate>}
+          <span className="min-w-0 break-words">
+            {vehicleName(job.data.vehicle)} · {job.data.customer.name}
+          </span>
         </p>
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

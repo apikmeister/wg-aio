@@ -2,7 +2,6 @@
 
 import { Button } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
-import { marker } from "@/components/marker";
 import { PointsLane } from "@/components/points-lane";
 import { HomeSection } from "@/components/public/home-section";
 import { formatCount, formatPrice, formatRm } from "@/lib/format";
@@ -52,7 +51,7 @@ export function SharedPoints({
     <HomeSection
       id="points"
       name={t("name")}
-      title={t.rich("heading", marker)}
+      title={t("heading")}
       lead={<p className="max-w-xl text-pretty text-muted">{t("lead")}</p>}
     >
       <div className="rounded-[22px] bg-surface px-5 ring-1 ring-border md:px-8">

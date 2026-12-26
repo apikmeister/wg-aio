@@ -130,7 +130,7 @@ export async function readPaymentsReport(db: Db, range: Range, branchId: string 
       asOf: mytIso(now),
       live,
       branches: perBranch,
-      totals: perBranch.reduce<Sums>((t, b) => add(t, b.totals), ZERO),
+      ...byMethod(rows.filter((r) => r.branchId !== null)),
       noBranch: branchId
         ? null
         : byMethod(

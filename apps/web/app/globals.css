@@ -114,7 +114,7 @@ html {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  accent-color: var(--accent);
+  accent-color: var(--foreground);
   caret-color: var(--foreground);
   scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
 }
@@ -142,6 +142,11 @@ body {
   outline-offset: 2px;
 }
 
+/* the group around it draws the ring */
+.search-field__group input:focus-visible {
+  outline: none;
+}
+
 input::placeholder {
   color: var(--muted);
 }
@@ -163,14 +168,27 @@ h1.wg-display,
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-/* WG Club's tab bar is pinned to the foot of the screen, so the page keeps the footer clear of it */
-body:has(nav.wg-bottom-bar) {
-  padding-bottom: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+/* on a phone, WG Club's tab bar is pinned to the foot of the screen, so the page keeps the footer clear of it */
+@media (width < 48rem) {
+  body:has(nav.wg-bottom-bar) {
+    padding-bottom: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+  }
 }
 
 /* the public site's estimate tray floats over the foot of the page, so the page leaves room under the footer */
 body:has(.wg-estimate-tray) {
   padding-bottom: var(--wg-tray, 8rem);
+}
+
+/* where "Skip to content" lands, clear of a sticky header */
+#main {
+  outline: none;
+  scroll-margin-top: 5rem;
+}
+
+/* and where focus lands once a step is done */
+:is(h1, h2, h3)[tabindex="-1"] {
+  scroll-margin-top: 5rem;
 }
 
 /* the public header sticks, so a jump to a section lands below it */
@@ -204,9 +222,18 @@ html:has(.wg-site-header) {
 :is(.wg-light, .wg-dark) .checkbox__control {
   border-radius: 0.3rem;
 }
+:is(.wg-light, .wg-dark) .checkbox__control::before {
+  border-radius: 0.15rem;
+}
 :is(.wg-light, .wg-dark)
   :is(.checkbox[data-selected="true"] .checkbox__control, .radio[data-selected="true"] .radio__control) {
-  border-color: var(--accent);
+  border-color: var(--foreground);
+}
+/* anything ticked or switched on is ink, or bone in dark */
+:is(.wg-light, .wg-dark) :is(.checkbox__control, .radio__control, .switch) {
+  --accent: var(--foreground);
+  --accent-foreground: var(--background);
+  --accent-hover: color-mix(in oklab, var(--foreground) 88%, var(--background));
 }
 
 /* the group's own gap spaces the options, not HeroUI's margin on top of it */

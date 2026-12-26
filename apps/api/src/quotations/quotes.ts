@@ -151,16 +151,7 @@ export async function quotationView(db: Reader, id: string, now: Date) {
     .from(quotationLine)
     .where(eq(quotationLine.quotationId, id))
     .orderBy(asc(quotationLine.id));
-  // the Booking whose Deposit accepted it
-  const [made] =
-    q.status === "accepted"
-      ? await db
-          .select({ id: booking.id })
-          .from(booking)
-          .where(and(eq(booking.quotationId, id), notInArray(booking.status, ["tentative", "released"])))
-          .orderBy(desc(booking.createdAt))
-          .limit(1)
-      : [];
+  const made = q.status === "accepted" ? (await bookingsMade(db, [id])).get(id) : undefined;
   return {
     id: q.id,
     requestId: q.requestId,
@@ -181,6 +172,19 @@ export async function quotationView(db: Reader, id: string, now: Date) {
     issuedBy: { displayName: found.issuedBy ?? "" },
     bookingId: made?.id ?? null,
   };
+}
+
+// the Booking whose Deposit accepted each Quotation
+export async function bookingsMade(db: Reader, quotationIds: string[]) {
+  const made = new Map<string, { id: string; code: string }>();
+  if (quotationIds.length === 0) return made;
+  const rows = await db
+    .select({ id: booking.id, code: booking.code, quotationId: booking.quotationId })
+    .from(booking)
+    .where(and(inArray(booking.quotationId, quotationIds), notInArray(booking.status, ["tentative", "released"])))
+    .orderBy(asc(booking.createdAt));
+  for (const { quotationId, ...b } of rows) made.set(quotationId!, b);
+  return made;
 }
 
 export type QuotationSummary = ReturnType<typeof summary>;

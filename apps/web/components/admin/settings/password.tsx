@@ -81,7 +81,7 @@ export function PasswordSave({
         variant="primary"
         className="self-start"
         isPending={saving.isPending}
-        isDisabled={!saving.password || !dirty}
+        isDisabled={!saving.password || !dirty || !!changes?.some((c) => c.bad)}
       >
         {label}
       </Button>

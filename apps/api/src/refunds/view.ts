@@ -4,14 +4,16 @@ import { alias } from "drizzle-orm/pg-core";
 import { can, holdsPermission } from "../auth/permissions.js";
 import type { Login as Actor, Target } from "../auth/permissions.js";
 import { branchRef } from "../club/branch-ref.js";
+import { factColumns, factsFor } from "../customers/facts.js";
 import type { Db } from "../db/client.js";
 import { branch, carSale, customer, job, listing, login, refundRequest, vehicle } from "../db/schema/index.js";
 import { micros } from "../http/cursor.js";
+import { workOf } from "../jobs/work.js";
 import { carTitle } from "../showroom/lookups.js";
 import { mytIso } from "../time.js";
 import { earnedLot, paymentsOf, pointsClawedBackBy, pointsReturnedBy, refundOf, refundsBy } from "./refund-of.js";
 
-type Reader = Pick<Db, "select">;
+type Reader = Pick<Db, "select" | "selectDistinctOn">;
 
 const raiser = alias(login, "raiser");
 const decider = alias(login, "decider");
@@ -21,10 +23,11 @@ export function selectRefunds(db: Reader, where: (SQL | undefined)[]) {
   return db
     .select({
       r: refundRequest,
-      job: { id: job.id, code: job.code },
+      job: { id: job.id, code: job.code, bookingId: job.bookingId },
       sale: { id: carSale.id },
       car: { year: vehicle.year, make: vehicle.make, model: vehicle.model },
       customer: { id: customer.id, name: customer.name },
+      facts: factColumns(refundRequest.id),
       branch: { id: branch.id, code: branch.code, name: branch.name },
       raiserName: raiser.staffDisplayName,
       deciderName: decider.staffDisplayName,
@@ -61,12 +64,13 @@ export async function refundView(db: Reader, actor: Actor, row: Row) {
   const { r } = row;
   const of = refundOf(r);
   const thisOne = eq(refundRequest.id, r.id);
-  const [money, lot, refunds, clawed, returned] = await Promise.all([
+  const [money, lot, refunds, clawed, returned, work] = await Promise.all([
     paymentsOf(db, of),
     earnedLot(db, of),
     refundsBy(db, r.id),
     pointsClawedBackBy(db, thisOne),
     pointsReturnedBy(db, thisOne),
+    row.job?.id ? workOf(db, [], [row.job]) : undefined,
   ]);
   const open = r.status === "open";
   const mayDecide = open && can(actor, "refund.approve", { customerId: row.customer.id }).ok;
@@ -76,6 +80,8 @@ export async function refundView(db: Reader, actor: Actor, row: Row) {
     job: row.job?.id ? { id: row.job.id, code: row.job.code } : null,
     carSale: row.sale?.id && row.car ? { id: row.sale.id, car: carTitle(row.car) } : null,
     customer: row.customer,
+    facts: factsFor(actor, row.facts),
+    services: row.job?.id && work ? work.job(row.job).services : [],
     branch: row.branch?.id ? branchRef(row.branch) : null,
     amountSen: r.amountSen,
     isFull: r.isFull,
