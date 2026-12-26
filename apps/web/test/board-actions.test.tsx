@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardScreen } from "@/components/board/board-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const BRANCH = "0193b6c0-0000-7000-8000-000000000901";
 const DATE = "2026-12-12";
@@ -27,6 +30,7 @@ const booking = (from: string, to: string, v: ReturnType<typeof vehicle>, over: 
   clash: false,
   status: "confirmed",
   suggestedMove: null as { bayId: string; start: string } | null,
+  bayType: "general",
   canCheckIn: false,
   services: [{ en: "Premium Car Wash" }],
   totalSen: 6000 as number | null,
@@ -183,6 +187,13 @@ async function drag(plate: string, target: string) {
   fireEvent.dragEnd(await card(plate), { dataTransfer });
 }
 
+// jsdom has no DragEvent, and the grab point matters here
+function dragEvent(type: string, clientX: number, dataTransfer: FakeDataTransfer) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
+  Object.defineProperty(event, "dataTransfer", { value: dataTransfer });
+  return event;
+}
+
 // how many Bay times a picked-up card could be dropped on
 async function dropTargetsWhileDragging(plate: string) {
   await waitFor(() => expect(document.querySelectorAll("[data-drop]")).toHaveLength(0));
@@ -324,11 +335,85 @@ describe("moving a Booking on the board", { timeout: 20_000 }, () => {
       ["start-not-offered", 422],
     ] as const) {
       backend.on("PATCH /api/admin/bookings/{id}/bay-time", problemReply(slug, status));
-      await drag("VCX 5520", "W2 13:00");
+      await drag("VCX 5520", "G2 13:00");
       const alert = await problemNotice();
       expect(alert.textContent).not.toMatch(/Something went wrong|Ada masalah/);
       expect(alert.textContent).toBeTruthy();
     }
+  });
+
+  it("starts a dragged Booking where the card's own left edge lands, wherever it was grabbed", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    backend.on("PATCH /api/admin/bookings/{id}/bay-time", moved(s.cx5.id, s.g2.id, "G2", "14:00", "17:30"));
+    renderBoard();
+    const picked = await card("VCX 5520");
+    // a 3 h 30 min card, 210px wide, grabbed 70px in: an hour and ten minutes
+    picked.getBoundingClientRect = () => ({ left: 300, width: 210 }) as DOMRect;
+    const dataTransfer = new FakeDataTransfer();
+    fireEvent(picked, dragEvent("dragstart", 370, dataTransfer));
+    const slot = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-drop="G2 15:00"]');
+      if (!el) throw new Error("no drop slot");
+      return el;
+    });
+    fireEvent.dragEnter(slot, { dataTransfer });
+    fireEvent.dragOver(slot, { dataTransfer });
+    expect(await within(slot).findByText(/14:00–17:30/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.drop(slot, { dataTransfer });
+    });
+    await waitFor(() =>
+      expect(backend.callsTo("PATCH /api/admin/bookings/{id}/bay-time")[0]?.body).toEqual({
+        bayId: s.g2.id,
+        start: at("14:00"),
+      }),
+    );
+  });
+
+  it("takes no drop on a Bay that can't do the work, and says why a time is no good", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    const dataTransfer = new FakeDataTransfer();
+    fireEvent.dragStart(await card("VCX 5520"), { dataTransfer });
+    const over = async (target: string) => {
+      const slot = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>(`[data-drop="${target}"]`);
+        if (!el) throw new Error(`no drop slot ${target}`);
+        return el;
+      });
+      fireEvent.dragEnter(slot, { dataTransfer });
+      fireEvent.dragOver(slot, { dataTransfer });
+      return slot;
+    };
+    expect(await within(await over("G1 11:00")).findByText("Bay is taken")).toBeTruthy();
+    expect(await within(await over("G2 10:00")).findByText("Already past")).toBeTruthy();
+    expect(await within(await over("G2 18:00")).findByText("Finishes after closing")).toBeTruthy();
+    expect(document.querySelector('[data-drop^="W2"]')).toBeNull();
+    expect(screen.getByText("Can't take this work")).toBeTruthy();
+  });
+
+  it("only lets the Move form pick a Bay and a start that would be taken", async () => {
+    const s = story();
+    show(boardOf(s.bays, s.queue));
+    renderBoard();
+    const sheet = await openSheet("VCX 5520");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Move…" }));
+    const form = within(sheet).getByRole("form", { name: "Move" });
+    expect(within(form).getByRole("radio", { name: /^W2, Wash Bay · Can't take this work/ })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    const start = (time: string) => within(form).getByRole("radio", { name: time }) as HTMLButtonElement;
+    // before now, on top of the Axia, its own start, and past closing
+    expect(["10:30", "12:00", "13:00", "17:30", "18:00"].map((time) => start(time).disabled)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it("drags only Bookings still waiting, never a no-show or a Job", async () => {
@@ -540,7 +625,7 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
     fireEvent.click(within(queue).getByRole("button", { name: "Put Honda HR-V 1.8 V VHR 5061 in a Bay" }));
     const pick = await screen.findByRole("dialog", { name: "Put Honda HR-V 1.8 V VHR 5061 in a Bay" });
-    fireEvent.click(within(pick).getByRole("button", { name: "F1, Film Bay" }));
+    fireEvent.click(within(pick).getByRole("button", { name: /^F1, Film Bay/ }));
 
     expect((await notice()).textContent).toContain(
       "Honda HR-V 1.8 V VHR 5061 is in F1, 10:40–12:10. Its Customer was told it's their turn.",
@@ -554,6 +639,27 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     fireEvent.click(within(next).getByRole("button", { name: "Next free Bay" }));
     await waitFor(() => expect(backend.callsTo("POST /api/admin/walk-ins/{id}/assign")).toHaveLength(2));
     expect(backend.callsTo("POST /api/admin/walk-ins/{id}/assign")[1]!.body).toEqual({});
+  });
+
+  it("lists the Bays that suit the work first, with how long each is free", async () => {
+    const s = story();
+    const busy = bay("G3", "general", [booking("11:30", "12:30", VIOS)]);
+    show(boardOf([...s.bays, busy], s.queue));
+    renderBoard();
+    const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
+    fireEvent.click(within(queue).getByRole("button", { name: "Put Honda HR-V 1.8 V VHR 5061 in a Bay" }));
+    const pick = await screen.findByRole("dialog", { name: /Put Honda/ });
+    const bays = within(pick)
+      .getAllByRole<HTMLButtonElement>("button")
+      .filter((b) => b.textContent?.includes(" Bay "))
+      .map((b) => [b.textContent, b.disabled]);
+    expect(bays).toEqual([
+      ["G2, General Bay Free for the rest of the day", false],
+      ["F1, Film Bay Free for the rest of the day", false],
+      ["G1, General Bay Busy until 16:30", true],
+      ["G3, General Bay Free until 11:30", true],
+    ]);
+    expect(within(pick).getByText("Can't take this work: W2")).toBeTruthy();
   });
 
   it("says why a pull was refused", async () => {

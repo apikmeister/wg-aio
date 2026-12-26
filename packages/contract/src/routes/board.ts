@@ -43,6 +43,7 @@ export const BoardItem = z
         .strictObject({ bayId: z.uuid(), start: Myt })
         .nullable()
         .openapi({ description: "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move" }),
+      bayType: z.enum(BAY_TYPES).openapi({ description: "The lightest Bay type its work fits" }),
       canCheckIn: z.boolean().openapi({
         description: "Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch",
       }),

@@ -30,7 +30,7 @@ import type { BranchSchedule } from "../bookings/schedule.js";
 import { jobsWithProblems } from "../jobs/problems.js";
 import { workOf } from "../jobs/work.js";
 import type { Work } from "../jobs/work.js";
-import { bookingWork, walkInWork } from "../scheduling/work.js";
+import { bayNeeds, bookingWork, walkInWork } from "../scheduling/work.js";
 
 const epochMs = (bound: "lower" | "upper", range: AnyColumn) =>
   sql<number>`(extract(epoch FROM ${sql.raw(bound)}(${range})) * 1000)::float8`;
@@ -198,7 +198,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const clashingBookings = bookings.filter((b) => b.clashJobId !== null);
     const isToday = date === mytDay(now);
     const schedule = isToday || clashingBookings.length > 0 ? await loadBranch(db, branchId, now) : undefined;
-    const [agreedWorkOf, clashing, flagged, queue, moves, work] = await Promise.all([
+    const [agreedWorkOf, clashing, flagged, queue, moves, work, needs] = await Promise.all([
       agreedWorkStates(db, jobIds),
       clashingJobs(db, jobIds),
       jobsWithProblems(db, jobIds),
@@ -208,6 +208,10 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         db,
         bookings.map((b) => b.id),
         jobs,
+      ),
+      bayNeeds(
+        db,
+        bookings.map((b) => b.id),
       ),
     ]);
     const view = decision.view === "full" ? "full" : "limited";
@@ -240,6 +244,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           clash: r.clashJobId !== null,
           status: BoardBookingStatus.parse(r.status),
           suggestedMove: moves.get(r.id) ?? null,
+          bayType: needs(r.id),
           canCheckIn: mayCheckIn(actor, { ...r, branchId }, new Date(r.start), now),
         },
       })),

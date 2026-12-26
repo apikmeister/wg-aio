@@ -914,8 +914,6 @@
       "time": "时间",
       "customer": "客户",
       "phone": "电话",
-      "vehicle": "车辆",
-      "plate": "车牌",
       "detailer": "技师",
       "services": "服务",
       "total": "价目表合计",
@@ -951,7 +949,7 @@
       "moveToggle": "移动…",
       "bay": "车位",
       "start": "开始时间",
-      "moveHint": "在看板上拖动卡片，或在此选择。不适合该工作或整个时段不空闲的车位会被拒绝。",
+      "moveHint": "也可在看板上拖动卡片。灰色的开始时间已被占用、已过去，或会在打烊后才完成。",
       "extend": "延长",
       "extendHint": "按 30 分钟递增，只计营业时间。挡住的预约会在同一时间移到另一个空闲车位。",
       "lessTime": "减少 30 分钟",
@@ -968,7 +966,14 @@
       "openJob": "打开工单",
       "checkIn": "登记",
       "finishCheckIn": "完成登记",
-      "checkout": "结账"
+      "checkout": "结账",
+      "noStart": "{bay} 当天没有适合此工作的空闲开始时间。",
+      "problem": {
+        "unsuitable": "无法做此工作",
+        "past": "已过去",
+        "late": "打烊后才完成",
+        "busy": "车位已被占用"
+      }
     },
     "queue": {
       "title": "临时到店排队",
@@ -980,9 +985,21 @@
       "pull": "安排进车位",
       "pullLabel": "安排 {vehicle} 进入车位",
       "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。排队中最早且适合该车位的车辆优先。",
-      "nextFree": "下一个空闲车位"
+      "nextFree": "下一个空闲车位",
+      "busyUntil": "占用至 {time}",
+      "freeUntil": "空闲至 {time}",
+      "freeRest": "当天余下时间空闲",
+      "unsuitable": "无法做此工作：{bays}"
     },
-    "problemLabel": "已报告问题"
+    "problemLabel": "已报告问题",
+    "pickDay": "选择日期",
+    "shortcutHint": "在看板上，按 C 打开登记，N 新建预约，T 回到今天，/ 查找车牌。",
+    "find": {
+      "label": "查找当天的车牌",
+      "found": "找到的车辆",
+      "none": "当天没有该车牌的车辆。",
+      "checkIn": "到登记中查找"
+    }
   },
   "times": {
     "time": "开始时间",

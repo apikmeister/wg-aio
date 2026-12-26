@@ -7,6 +7,9 @@ import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { renderInApp } from "./support/render";
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 const BRANCH = "0193b6c0-0000-7000-8000-000000000901";
 const OTHER_BRANCH = "0193b6c0-0000-7000-8000-000000000902";
 const DATE = "2026-12-12";
@@ -89,6 +92,7 @@ const branches = (...list: ReturnType<typeof branch>[]) =>
 
 beforeEach(() => {
   backend.reset();
+  router.push.mockReset();
   backend.on("GET /api/public/clock", { status: 200, body: { now: "2026-12-12T02:40:00.000Z" } });
   branches(KD);
 });
@@ -393,6 +397,11 @@ describe("the Bay board", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bay board");
       expect(within(days).getByRole("link", { name: "Today" }).getAttribute("href")).toBe("/board");
       expect(within(days).getByRole("link", { name: "Next day" }).getAttribute("href")).toBe("/board?date=2026-12-14");
+      const day = screen.getByLabelText("Go to a day");
+      fireEvent.change(day, { target: { value: "0002-12-24" } });
+      expect(router.push).not.toHaveBeenCalled();
+      fireEvent.change(day, { target: { value: "2026-12-24" } });
+      expect(router.push).toHaveBeenCalledWith("/board?date=2026-12-24");
       await waitFor(() => expect(boardCalls()).toContain(`${BRANCH} ${NEXT_DAY}`));
       expect(screen.getByText(/13 Dec 2026/)).toBeTruthy();
     });
@@ -494,6 +503,32 @@ describe("the Bay board", () => {
     });
   });
 
+  describe("finding a car", () => {
+    const search = () => screen.findByRole("searchbox", { name: "Find a plate on this day" });
+
+    it("opens the car whose plate has those letters, spaces or not", async () => {
+      show(
+        board([bay("G1", "general", [booking("10:00", "13:00", "WA 1234 B"), booking("13:00", "14:00", "VBB 77")])]),
+      );
+      renderBoard();
+      fireEvent.change(await search(), { target: { value: "a12" } });
+      const found = within(await screen.findByRole("list", { name: "Cars found" })).getAllByRole("button");
+      expect(found.map((b) => b.textContent)).toEqual(["Perodua Axia WA 1234 BG1 · 10:00 · Confirmed"]);
+      fireEvent.submit(screen.getByRole("search"));
+      expect(await screen.findByRole("dialog", { name: /WA 1234 B/ })).toBeTruthy();
+    });
+
+    it("offers Check-in when the plate isn't on this day", async () => {
+      show(board([bay("G1", "general", [booking("10:00", "13:00", "WA 1234 B")])]));
+      renderBoard();
+      fireEvent.change(await search(), { target: { value: "ZZZ 9" } });
+      expect(screen.getByRole("status").textContent).toContain("No car with that plate on this day.");
+      expect(screen.getByRole("link", { name: "Look in Check-in" }).getAttribute("href")).toBe(
+        "/check-in?plate=ZZZ%209",
+      );
+    });
+  });
+
   describe("keyboard and screen reader", () => {
     const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
     const focused = () => document.activeElement;
@@ -542,6 +577,21 @@ describe("the Bay board", () => {
       g1.focus();
       press("ArrowRight");
       expect(stops()).toEqual([screen.getByRole("button", { name: /WA 1234 B/ })]);
+    });
+
+    it("opens Check-in, a new Booking and today with one key each, and only from the board", async () => {
+      renderBoard();
+      (await screen.findByRole("rowheader", { name: "G1, General Bay" })).focus();
+      for (const key of ["c", "n", "t"]) press(key);
+      expect(router.push.mock.calls.map(([href]) => href)).toEqual([
+        `/check-in?branch=${BRANCH}`,
+        `/bookings/new?branch=${BRANCH}`,
+        `/board?branch=${BRANCH}`,
+      ]);
+      press("/");
+      expect(focused()).toBe(screen.getByRole("searchbox"));
+      press("n");
+      expect(router.push).toHaveBeenCalledTimes(3);
     });
 
     it("moves along a Bay with Left, Right, Home and End", async () => {

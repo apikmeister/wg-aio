@@ -16199,6 +16199,11 @@ export interface components {
                  */
                 start: string;
             } | null;
+            /**
+             * @description The lightest Bay type its work fits
+             * @enum {string}
+             */
+            bayType: "wash" | "general" | "film";
             /** @description Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch */
             canCheckIn: boolean;
         } | {

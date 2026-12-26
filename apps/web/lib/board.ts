@@ -166,3 +166,57 @@ export function openStarts(board: Board): string[] {
 
 // the half hours a drag can land on, as minutes into the day
 export const slotStarts = (span: Span) => Array.from({ length: slotsIn(span) }, (_, i) => span.from + i * SLOT_MIN);
+
+type BayType = BoardBay["type"];
+const WEIGHT: Record<BayType, number> = { wash: 0, general: 1, film: 2 };
+
+// a heavier Bay takes lighter work, never the other way round
+export const suits = (bay: BayType, need: BayType) => WEIGHT[bay] >= WEIGHT[need];
+
+// a no-show gave its Bay time back
+const holdsBay = (i: BoardItem) => i.status !== "no_show";
+
+export type MoveProblem = "unsuitable" | "past" | "late" | "busy";
+
+// why a Booking can't start there, as far as the board can see; the server still has the last word
+export function moveProblem(board: Board, bay: BoardBay, item: BoardItem, start: string): MoveProblem | null {
+  if (item.kind === "booking" && !suits(bay.type, item.bayType)) return "unsuitable";
+  const from = Date.parse(start);
+  const length = Date.parse(item.end) - Date.parse(item.start);
+  const until = from + length;
+  if (from < Date.parse(board.now)) return "past";
+  if (board.hours) {
+    const at = (hhmm: string) => Date.parse(isoAt(board.date, clockMinutes(hhmm)));
+    const [opens, closes] = [at(board.hours.opensAt), at(board.hours.closesAt)];
+    if (from >= closes || (length <= closes - opens && until > closes)) return "late";
+  }
+  const taken = bay.items.some(
+    (i) => i.id !== item.id && holdsBay(i) && Date.parse(i.start) < until && Date.parse(i.end) > from,
+  );
+  return taken ? "busy" : null;
+}
+
+// how a Bay stands right now: busy until a time, or free until its next work (null when nothing follows)
+export function bayNow(board: Board, bay: BoardBay): { free: boolean; until: string | null } {
+  const now = Date.parse(board.now);
+  let busyUntil: string | null = null;
+  for (const i of bay.items.filter((i) => holdsBay(i) && Date.parse(i.end) > now).sort(byStart)) {
+    if (Date.parse(i.start) > (busyUntil ? Date.parse(busyUntil) : now)) {
+      return busyUntil ? { free: false, until: busyUntil } : { free: true, until: i.start };
+    }
+    if (!busyUntil || Date.parse(i.end) > Date.parse(busyUntil)) busyUntil = i.end;
+  }
+  return busyUntil ? { free: false, until: busyUntil } : { free: true, until: null };
+}
+
+const plain = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+// the day's work whose plate has these letters in it, spaces or not
+export function findPlate(board: Board, typed: string) {
+  const wanted = plain(typed);
+  if (wanted.length < 2) return [];
+  return board.bays
+    .flatMap((bay) => bay.items.map((item) => ({ bay, item })))
+    .filter(({ item }) => plain(item.vehicle.plate ?? "").includes(wanted))
+    .sort((a, b) => byStart(a.item, b.item));
+}

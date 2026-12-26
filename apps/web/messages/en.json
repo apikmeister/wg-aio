@@ -917,8 +917,6 @@
       "time": "Time",
       "customer": "Customer",
       "phone": "Phone",
-      "vehicle": "Vehicle",
-      "plate": "Plate",
       "detailer": "Detailer",
       "services": "Services",
       "total": "Price list total",
@@ -954,7 +952,7 @@
       "moveToggle": "Move…",
       "bay": "Bay",
       "start": "Start",
-      "moveHint": "Drag the card on the board, or pick here. A Bay that doesn't suit the work, or isn't free for all of it, is refused.",
+      "moveHint": "Or drag the card on the board. Greyed-out starts are taken, already past or would finish after closing.",
       "extend": "Extend",
       "extendHint": "Adds time in 30-minute steps, counted in opening hours. A Booking in the way moves to another free Bay at the same time.",
       "lessTime": "Take off 30 minutes",
@@ -971,7 +969,14 @@
       "openJob": "Open Job",
       "checkIn": "Check in",
       "finishCheckIn": "Finish check-in",
-      "checkout": "Checkout"
+      "checkout": "Checkout",
+      "noStart": "{bay} has no free start for this work on this day.",
+      "problem": {
+        "unsuitable": "Can't take this work",
+        "past": "Already past",
+        "late": "Finishes after closing",
+        "busy": "Bay is taken"
+      }
     },
     "queue": {
       "title": "Walk-in Queue",
@@ -983,9 +988,21 @@
       "pull": "Put in a Bay",
       "pullLabel": "Put {vehicle} in a Bay",
       "pullHint": "The Vehicle needs a Bay that suits it and is free now for all of its work. The earliest waiting Vehicle a Bay suits goes first.",
-      "nextFree": "Next free Bay"
+      "nextFree": "Next free Bay",
+      "busyUntil": "Busy until {time}",
+      "freeUntil": "Free until {time}",
+      "freeRest": "Free for the rest of the day",
+      "unsuitable": "Can't take this work: {bays}"
     },
-    "problemLabel": "Problem reported"
+    "problemLabel": "Problem reported",
+    "pickDay": "Go to a day",
+    "shortcutHint": "On the board, C opens Check-in, N a new Booking, T today and / finds a plate.",
+    "find": {
+      "label": "Find a plate on this day",
+      "found": "Cars found",
+      "none": "No car with that plate on this day.",
+      "checkIn": "Look in Check-in"
+    }
   },
   "times": {
     "time": "Start time",

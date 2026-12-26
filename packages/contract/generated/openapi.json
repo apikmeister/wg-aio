@@ -3827,6 +3827,15 @@
                 "additionalProperties": false,
                 "description": "On a clash, a suitable Bay free for the Booking's whole time, for a one-click move"
               },
+              "bayType": {
+                "type": "string",
+                "enum": [
+                  "wash",
+                  "general",
+                  "film"
+                ],
+                "description": "The lightest Bay type its work fits"
+              },
               "canCheckIn": {
                 "type": "boolean",
                 "description": "Confirmed, due today on the Demo Clock, and the viewer may check in at this Branch"
@@ -3844,6 +3853,7 @@
               "totalSen",
               "status",
               "suggestedMove",
+              "bayType",
               "canCheckIn"
             ],
             "additionalProperties": false

@@ -23,6 +23,7 @@ type Item = {
   vehicle: { make: string | null; model: string | null; plate: string | null };
   customer: { id: string | null; name: string; phone: string | null };
   booking?: { id: string; end: string } | null;
+  bayType?: string;
   canCheckIn?: boolean;
   services: { en: string }[];
   totalSen: number | null;
@@ -327,6 +328,16 @@ describe("GET /api/admin/board", () => {
     }
     const past = await read(await staff("nadia"), at(cheras, "2026-12-05"));
     expect([past.view, past.pickDay]).toEqual(["full", true]);
+  });
+
+  it("says the lightest Bay type each Booking's work fits", async () => {
+    const { bays } = await read(await staff("nadia"), at(cheras));
+    const needs = new Map(
+      bays.flatMap((b) => b.items.filter((i) => i.kind === "booking").map((i) => [car(i), [b.type, i.bayType]])),
+    );
+    const rank = ["wash", "general", "film"];
+    expect(needs.get("Mazda CX-5")).toEqual(["general", "general"]);
+    for (const [bay, need] of needs.values()) expect(rank.indexOf(bay!)).toBeGreaterThanOrEqual(rank.indexOf(need!));
   });
 
   it("says which Bookings the viewer can check in now: confirmed, due today, and theirs to check in", async () => {

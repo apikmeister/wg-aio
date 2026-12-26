@@ -508,7 +508,7 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
     fireEvent.click(within(queue).getByRole("button", { name: /Put Perodua Bezza/ }));
     const pick = await screen.findByRole("dialog", { name: /Put Perodua Bezza/ });
-    fireEvent.click(within(pick).getByRole("button", { name: "G1, General Bay" }));
+    fireEvent.click(within(pick).getByRole("button", { name: /^G1, General Bay/ }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first.",
     );

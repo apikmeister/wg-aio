@@ -918,8 +918,6 @@
       "time": "Masa",
       "customer": "Pelanggan",
       "phone": "Telefon",
-      "vehicle": "Kenderaan",
-      "plate": "Nombor plat",
       "detailer": "Detailer",
       "services": "Servis",
       "total": "Jumlah senarai harga",
@@ -955,7 +953,7 @@
       "moveToggle": "Alih…",
       "bay": "Bay",
       "start": "Mula",
-      "moveHint": "Seret kad di papan, atau pilih di sini. Bay yang tidak sesuai dengan kerja, atau tidak kosong untuk sepanjang masanya, ditolak.",
+      "moveHint": "Atau seret kad di papan. Masa mula yang kelabu sudah diambil, sudah berlalu atau akan tamat selepas waktu tutup.",
       "extend": "Lanjutkan",
       "extendHint": "Menambah masa dalam langkah 30 minit, dikira dalam waktu operasi. Tempahan yang menghalang dialihkan ke Bay kosong lain pada masa yang sama.",
       "lessTime": "Kurangkan 30 minit",
@@ -972,7 +970,14 @@
       "openJob": "Buka Kerja",
       "checkIn": "Daftar masuk",
       "finishCheckIn": "Selesaikan daftar masuk",
-      "checkout": "Bayar di kaunter"
+      "checkout": "Bayar di kaunter",
+      "noStart": "{bay} tiada masa mula kosong untuk kerja ini pada hari ini.",
+      "problem": {
+        "unsuitable": "Tidak boleh mengambil kerja ini",
+        "past": "Sudah berlalu",
+        "late": "Tamat selepas waktu tutup",
+        "busy": "Bay sudah diambil"
+      }
     },
     "queue": {
       "title": "Giliran Walk-in",
@@ -984,9 +989,21 @@
       "pull": "Masukkan ke Bay",
       "pullLabel": "Masukkan {vehicle} ke Bay",
       "pullHint": "Kenderaan memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Kenderaan terawal dalam giliran yang sesuai dengan Bay itu didahulukan.",
-      "nextFree": "Bay kosong seterusnya"
+      "nextFree": "Bay kosong seterusnya",
+      "busyUntil": "Sibuk hingga {time}",
+      "freeUntil": "Kosong hingga {time}",
+      "freeRest": "Kosong sepanjang hari ini",
+      "unsuitable": "Tidak boleh mengambil kerja ini: {bays}"
     },
-    "problemLabel": "Masalah dilaporkan"
+    "problemLabel": "Masalah dilaporkan",
+    "pickDay": "Pergi ke hari",
+    "shortcutHint": "Di papan, C membuka Daftar masuk, N Tempahan baharu, T hari ini dan / mencari nombor plat.",
+    "find": {
+      "label": "Cari nombor plat pada hari ini",
+      "found": "Kereta dijumpai",
+      "none": "Tiada kereta dengan nombor plat itu pada hari tersebut.",
+      "checkIn": "Cari di Daftar masuk"
+    }
   },
   "times": {
     "time": "Masa mula",
