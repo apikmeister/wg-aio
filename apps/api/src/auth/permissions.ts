@@ -73,6 +73,7 @@ const PERMISSIONS = {
   "job.advanceStep": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
   "job.addPhoto": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
   "job.reportProblem": { owner: anyBranch, branchManager: own, frontDesk: own, detailer: assigned },
+  "job.handleProblem": { owner: anyBranch, branchManager: own, frontDesk: own },
   "job.extend": { owner: anyBranch, branchManager: own, frontDesk: own },
   "job.qc": { owner: anyBranch, branchManager: own },
   "job.collect": { owner: anyBranch, branchManager: own, frontDesk: own },

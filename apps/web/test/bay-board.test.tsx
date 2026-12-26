@@ -220,7 +220,7 @@ describe("the Bay board", () => {
     ).toEqual(["Tentative", "Confirmed", "Checked in", "In progress", "QC", "Ready", "Collected", "No-show"]);
   });
 
-  it("shows only the plate on a card too narrow for more", async () => {
+  it("shows only the plate and a glyph on a card too narrow for more", async () => {
     show(
       board([
         bay("W1", "wash", [
@@ -232,8 +232,10 @@ describe("the Bay board", () => {
     );
     renderBoard();
 
-    expect((await screen.findByRole("button", { name: /VDK 2231/ })).textContent).toBe("VDK 2231");
-    expect(screen.getByRole("button", { name: /WA 1002 A/ }).textContent).toBe("WA 1002 A");
+    expect((await screen.findByRole("button", { name: /VDK 2231/ })).textContent!.trim()).toBe("VDK 2231");
+    expect(screen.getByRole("button", { name: /WA 1002 A/ }).textContent!.trim()).toBe("WA 1002 A");
+    for (const plate of [/VDK 2231/, /WA 1002 A/])
+      expect(screen.getByRole("button", { name: plate }).querySelector("svg")).toBeTruthy();
     // still named in full for a screen reader
     expect(screen.getByRole("button", { name: /WA 1002 A/ }).getAttribute("aria-label")).toMatch(/Lim Wei.*QC/);
     expect(screen.getByRole("button", { name: /WA 1003 A/ }).textContent).toContain("Lim Wei");

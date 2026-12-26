@@ -31,6 +31,7 @@ import { DAY, hhmm, mytAt, mytDay, mytIso } from "../time.js";
 import { estimateStarts } from "../walk-ins/queue.js";
 import { loadBranch, ON_THE_BOARD } from "../bookings/schedule.js";
 import type { BranchSchedule } from "../bookings/schedule.js";
+import { jobsWithProblems } from "../jobs/problems.js";
 import { bookingWork, walkInWork } from "../scheduling/work.js";
 
 const epochMs = (bound: "lower" | "upper", range: AnyColumn) =>
@@ -278,9 +279,10 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const clashingBookings = bookings.filter((b) => b.clashJobId !== null);
     const isToday = date === mytDay(now);
     const schedule = isToday || clashingBookings.length > 0 ? await loadBranch(db, branchId, now) : undefined;
-    const [agreedWorkOf, clashing, queue, moves, work] = await Promise.all([
+    const [agreedWorkOf, clashing, flagged, queue, moves, work] = await Promise.all([
       agreedWorkStates(db, jobIds),
       clashingJobs(db, jobIds),
+      jobsWithProblems(db, jobIds),
       isToday && schedule ? waitingQueue(db, schedule, branchId, now) : [],
       schedule ? suggestedMoves(db, schedule, clashingBookings) : new Map<string, { bayId: string; start: string }>(),
       workOf(
@@ -332,6 +334,7 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           booking: r.bookingId ? { id: r.bookingId, end: mytIso(new Date(r.bookedEnd)) } : null,
           agreedWork: agreedWorkOf(r.id),
           detailer: r.detailerId ? { id: r.detailerId, name: r.detailerName ?? "" } : null,
+          openProblem: flagged.has(r.id),
         },
       })),
     ].sort((a, b) => a.item.start.localeCompare(b.item.start));

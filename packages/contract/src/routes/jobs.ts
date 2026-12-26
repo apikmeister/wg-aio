@@ -456,6 +456,20 @@ export const jobProblemRoute = createRoute({
   },
 });
 
+export const jobProblemHandledRoute = createRoute({
+  method: "post",
+  path: "/api/admin/jobs/{id}/problems/{problemId}/handled",
+  summary: "Mark a reported Problem as handled. Marking it again changes nothing.",
+  security: [{ apiKey: [] }],
+  request: { params: z.strictObject({ id: z.uuid(), problemId: z.uuid() }) },
+  responses: {
+    200: ok("Handled", z.strictObject({ id: z.uuid() })),
+    ...jobRefusals,
+    404: problemResponse("No such Job, or no such Problem on it"),
+    409: problemResponse("The Job is collected or cancelled"),
+  },
+});
+
 export const JobQcBody = z
   .strictObject({
     result: z.enum(["pass", "send_back"]),

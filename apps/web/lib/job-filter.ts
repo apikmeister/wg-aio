@@ -6,6 +6,7 @@ import type { JobStep } from "@/lib/jobs";
 export type JobFilter = {
   branch?: string | undefined;
   step?: JobStep | undefined;
+  problem?: "open" | undefined;
   from?: string | undefined;
   to?: string | undefined;
   q?: string | undefined;
@@ -14,7 +15,7 @@ export type JobFilter = {
 export const FILTER_STEPS = [...STEPS, "cancelled"] as const satisfies readonly JobStep[];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const KEYS = ["branch", "step", "from", "to", "q"] as const;
+const KEYS = ["branch", "step", "problem", "from", "to", "q"] as const;
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v !== "" ? v : undefined);
@@ -27,6 +28,7 @@ export function jobFilterFrom(search: Search): JobFilter {
   return {
     branch: one(search.branch),
     step: FILTER_STEPS.find((s) => s === step),
+    problem: search.problem === "open" ? "open" : undefined,
     from: from && DAY.test(from) ? from : undefined,
     to: to && DAY.test(to) ? to : undefined,
     q: q && q.length >= SEARCH_MIN && q.length <= SEARCH_MAX ? q : undefined,

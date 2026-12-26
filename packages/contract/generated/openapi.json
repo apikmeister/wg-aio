@@ -3975,6 +3975,10 @@
                   "name"
                 ],
                 "additionalProperties": false
+              },
+              "openProblem": {
+                "type": "boolean",
+                "description": "A Problem was reported that nobody has marked as handled"
               }
             },
             "required": [
@@ -3990,7 +3994,8 @@
               "status",
               "booking",
               "agreedWork",
-              "detailer"
+              "detailer",
+              "openProblem"
             ],
             "additionalProperties": false
           }
@@ -11038,6 +11043,10 @@
               "name"
             ],
             "additionalProperties": false
+          },
+          "openProblem": {
+            "type": "boolean",
+            "description": "A Problem was reported that nobody has marked as handled"
           }
         },
         "required": [
@@ -11049,7 +11058,8 @@
           "bay",
           "vehicle",
           "customer",
-          "detailer"
+          "detailer",
+          "openProblem"
         ],
         "additionalProperties": false
       },
@@ -15783,6 +15793,12 @@
               "$ref": "#/components/schemas/StaffJobEvent"
             }
           },
+          "openProblems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffJobProblem"
+            }
+          },
           "detailers": {
             "type": "array",
             "items": {
@@ -15835,6 +15851,9 @@
               "extend": {
                 "type": "boolean"
               },
+              "handleProblem": {
+                "type": "boolean"
+              },
               "checkout": {
                 "type": "boolean"
               },
@@ -15849,6 +15868,7 @@
               "qc",
               "assign",
               "extend",
+              "handleProblem",
               "checkout",
               "voidPayment",
               "collect"
@@ -15888,6 +15908,7 @@
           "payments",
           "amountDueSen",
           "timeline",
+          "openProblems",
           "detailers",
           "approvers",
           "can",
@@ -15907,6 +15928,7 @@
               "qc_pass",
               "qc_send_back",
               "problem",
+              "problem_handled",
               "photo",
               "agreed_work",
               "payment"
@@ -15988,11 +16010,24 @@
               },
               "version": {
                 "type": "integer"
+              },
+              "approval": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "in_app",
+                  "in_person",
+                  "price_down",
+                  null
+                ]
               }
             },
             "required": [
               "action",
-              "version"
+              "version",
+              "approval"
             ],
             "additionalProperties": false
           },
@@ -16029,6 +16064,49 @@
           "agreedWork",
           "extendedTo",
           "photo"
+        ],
+        "additionalProperties": false
+      },
+      "StaffJobProblem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "at",
+          "by"
         ],
         "additionalProperties": false
       },
@@ -27150,6 +27228,19 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "open"
+              ],
+              "description": "Only Jobs with a Problem still open"
+            },
+            "required": false,
+            "description": "Only Jobs with a Problem still open",
+            "name": "problem",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "date",
               "description": "First MYT day the Job starts on"
             },
@@ -27246,6 +27337,108 @@
           },
           "404": {
             "description": "No such Branch",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/jobs/{id}/problems/{problemId}/handled": {
+      "post": {
+        "summary": "Mark a reported Problem as handled. Marking it again changes nothing.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "problemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Handled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the admin site, outside the actor's Branch or role, or the actor's own Customer",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Job, or no such Problem on it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Job is collected or cancelled",
             "content": {
               "application/problem+json": {
                 "schema": {

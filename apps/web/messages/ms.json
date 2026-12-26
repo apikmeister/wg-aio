@@ -230,7 +230,8 @@
     "adjustments": "Permohonan pelarasan",
     "qc": "Kerja menunggu QC · {branch}",
     "points": "{points} Mata",
-    "oldest": "paling lama {age}"
+    "oldest": "paling lama {age}",
+    "problems": "Masalah dilaporkan · {branch}"
   },
   "states": {
     "loading": "Memuatkan",
@@ -954,7 +955,8 @@
       "pullLabel": "Masukkan {vehicle} ke Bay",
       "pullHint": "Kenderaan memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Kenderaan terawal dalam giliran yang sesuai dengan Bay itu didahulukan.",
       "nextFree": "Bay kosong seterusnya"
-    }
+    },
+    "problemLabel": "Masalah dilaporkan"
   },
   "times": {
     "time": "Masa mula",
@@ -1596,7 +1598,7 @@
       "collected": "Diambil",
       "cancelled": "Dibatalkan"
     },
-    "next": "Siap, langkah seterusnya",
+    "next": "Hantar ke QC",
     "photo": "Foto",
     "problem": "Masalah",
     "customer": "Pelanggan",
@@ -1638,7 +1640,10 @@
       "upload-rejected": "Fail itu bukan foto yang boleh digunakan. Ambil semula.",
       "validation": "Laporan itu tidak diterima. Pastikan catatan tidak terlalu panjang dan foto tidak terlalu banyak."
     },
-    "seeBoard": "Lihat Tempahan pada papan"
+    "seeBoard": "Lihat Tempahan pada papan",
+    "sendingToQc": "Menghantar ke QC…",
+    "undo": "Buat asal",
+    "undoHint": "Tertekan? Anda ada beberapa saat."
   },
   "walkIns": {
     "title": "Pelanggan tanpa tempahan",
@@ -1853,7 +1858,9 @@
     "stillToCome": "{count, plural, =0 {Tiada lagi Tempahan} other {# kereta belum tiba}}",
     "inQueue": "{count} dalam {queue}",
     "detailerIs": "Juru Detailing: {name}",
-    "moreFilters": "Tarikh"
+    "moreFilters": "Tarikh",
+    "openProblems": "Masalah belum diurus",
+    "problemReported": "Masalah dilaporkan"
   },
   "passwords": {
     "rule": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
@@ -1955,7 +1962,9 @@
         "sent": "{who} menghantar Kerja Dipersetujui v{version} kepada Pelanggan",
         "agree": "{who} bersetuju dengan Kerja Dipersetujui v{version}",
         "decline": "{who} menolak Kerja Dipersetujui v{version}",
-        "other": "{who} mengemas kini Kerja Dipersetujui v{version}"
+        "other": "{who} mengemas kini Kerja Dipersetujui v{version}",
+        "in_person": "{customer} bersetuju dengan Kerja Dipersetujui v{version} secara bersemuka, direkodkan oleh {who}",
+        "price_down": "{who} mengesahkan Kerja Dipersetujui v{version}. Jumlahnya tidak naik, jadi {customer} tidak diminta meluluskannya."
       },
       "photo": {
         "job_before": "{who} menambah foto sebelum",
@@ -1968,7 +1977,8 @@
       "qc_pass": "{who} meluluskan QC",
       "qc_send_back": "{who} menghantarnya semula",
       "problem": "{who} melaporkan masalah",
-      "payment": "{who} menerima bayaran"
+      "payment": "{who} menerima bayaran",
+      "problem_handled": "{who} menandakan masalah sudah diurus"
     },
     "awaitingApproval": "Menunggu {name} meluluskan Kerja Dipersetujui v{version}.",
     "atCheckIn": "Masih di daftar masuk",
@@ -2007,7 +2017,10 @@
       "agreed-work-not-agreed": "Pelanggan belum bersetuju dengan Kerja Dipersetujui.",
       "not-a-detailer": "Pilih Detailer dari Cawangan ini."
     },
-    "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu."
+    "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu.",
+    "openProblems": "{count, plural, other {# masalah dilaporkan}}",
+    "reportedBy": "Dilaporkan oleh {who}, {time}",
+    "markHandled": "Tandakan sudah diurus"
   },
   "counter": {
     "title": "Bayaran kaunter",
@@ -2277,7 +2290,9 @@
         "step": "Langkah Kerja",
         "extend": "Kerja dilanjutkan",
         "qc": "QC",
-        "collect": "Diambil"
+        "collect": "Diambil",
+        "problem": "Masalah dilaporkan",
+        "problem_handled": "Masalah sudah diurus"
       },
       "payment": {
         "record": "Bayaran direkod",

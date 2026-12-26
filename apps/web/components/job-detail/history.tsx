@@ -222,7 +222,7 @@ export function Payments({
 export function Timeline({ job }: { job: StaffJob }) {
   const t = useTranslations("jobDetail");
   const locale = useLocale();
-  const say = useEventText();
+  const say = useEventText(job.customer.name);
   return (
     <Panel title={t("timeline")} live={false}>
       {job.timeline.length === 0 ? (
@@ -246,7 +246,7 @@ export function Timeline({ job }: { job: StaffJob }) {
 
 const AGREED_ACTIONS = ["edit", "sent", "agree", "decline"];
 
-function useEventText() {
+function useEventText(customer: string) {
   const t = useTranslations("jobDetail.events");
   const tPlatform = useTranslations("jobDetail");
   const locale = useLocale();
@@ -262,8 +262,13 @@ function useEventText() {
           ? t("extend", { who, time: formatMyt(e.extendedTo, locale, "time") })
           : t("movedAside", { who });
       case "agreed_work": {
+        const version = e.agreedWork?.version ?? 1;
+        const approval = e.agreedWork?.approval;
+        if (approval === "in_person" || approval === "price_down") {
+          return t(`agreedWork.${approval}`, { who, customer, version });
+        }
         const action = AGREED_ACTIONS.includes(e.agreedWork?.action ?? "") ? e.agreedWork!.action : "other";
-        return t(`agreedWork.${action}`, { who, version: e.agreedWork?.version ?? 1 });
+        return t(`agreedWork.${action}`, { who, version });
       }
       case "photo":
         return t(`photo.${e.photo ?? "job_progress"}`, { who });

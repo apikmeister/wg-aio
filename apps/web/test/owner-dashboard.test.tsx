@@ -62,23 +62,22 @@ const BRANCHES = [
 ];
 const qcJob = (n: number) => ({ id: `0193b6c0-0000-7000-8000-${String(9100 + n).padStart(12, "0")}`, step: "qc" });
 
-// what waits: open requests and each Branch's Jobs at QC, as the list endpoints give them
+// what waits: open requests and each Branch's Jobs at QC or with a Problem, as the list endpoints give them
 function waiting({
   refunds = [] as object[],
   adjustments = [] as object[],
   qc = {} as Record<string, number>,
+  problems = {} as Record<string, number>,
   branches = BRANCHES,
 }) {
   backend.on("GET /api/admin/branches", { status: 200, body: { branches } });
   backend.on("GET /api/admin/refund-requests", { status: 200, body: { refunds, nextCursor: null } });
   backend.on("GET /api/admin/adjustments", { status: 200, body: { adjustments, nextCursor: null } });
-  backend.on("GET /api/admin/jobs", (call) => ({
-    status: 200,
-    body: {
-      jobs: Array.from({ length: qc[call.query.get("branchId") ?? ""] ?? 0 }, (_, i) => qcJob(i)),
-      nextCursor: null,
-    },
-  }));
+  backend.on("GET /api/admin/jobs", ({ query }) => {
+    const counts = query.get("problem") === "open" ? problems : qc;
+    const jobs = Array.from({ length: counts[query.get("branchId") ?? ""] ?? 0 }, (_, i) => qcJob(i));
+    return { status: 200, body: { jobs, nextCursor: null } };
+  });
 }
 
 const waitedFor = () =>
@@ -111,7 +110,10 @@ describe("Waiting for you", () => {
       ["Adjustment Requests+1,600 Points · oldest 14 hours 2", "/adjustments"],
       ["Jobs at QC · Cheras 2", `/jobs?branch=${BRANCH.chr}&step=qc`],
     ]);
-    const qcAsked = backend.callsTo("GET /api/admin/jobs").map((c) => c.query);
+    const qcAsked = backend
+      .callsTo("GET /api/admin/jobs")
+      .map((c) => c.query)
+      .filter((q) => q.has("step"));
     expect(qcAsked.map((q) => q.get("step"))).toEqual(["qc", "qc", "qc"]);
     expect(qcAsked.map((q) => q.get("branchId")).sort()).toEqual([BRANCH.chr, BRANCH.kd, BRANCH.okr].sort());
     // it comes before the figures
@@ -133,11 +135,17 @@ describe("Waiting for you", () => {
       refunds: [refundBody({ canApprove: false, canReject: false })],
       adjustments: [adjustmentBody({ canApprove: false, canReject: false })],
       qc: { [BRANCH.chr]: 1 },
+      problems: { [BRANCH.chr]: 1 },
       branches: [BRANCHES[0]!],
     });
     renderInApp(await BoardPage({ searchParams: Promise.resolve({}) }));
     const region = await block("Waiting for you");
-    expect(linksIn(region)).toEqual([["Jobs at QC · Cheras 1", `/jobs?branch=${BRANCH.chr}&step=qc`]]);
+    await waitFor(() =>
+      expect(linksIn(region)).toEqual([
+        ["Problems reported · Cheras 1", `/jobs?branch=${BRANCH.chr}&problem=open`],
+        ["Jobs at QC · Cheras 1", `/jobs?branch=${BRANCH.chr}&step=qc`],
+      ]),
+    );
     // it comes before the Board
     const board = screen.getByText("the Board");
     expect(region.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

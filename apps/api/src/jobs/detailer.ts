@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import { jobAdvanceRoute, jobProblemRoute, myJobRoute, myJobsRoute } from "@wg/contract";
+import { jobAdvanceRoute, jobProblemHandledRoute, jobProblemRoute, myJobRoute, myJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { can, holdsPermission } from "../auth/permissions.js";
 import { bayClaim, job, jobEvent, photo } from "../db/schema/index.js";
@@ -12,6 +12,7 @@ import { endedAt } from "./bay-time.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import { detailerJobViews } from "./detailer-view.js";
 import { sendProblemReported } from "./messages.js";
+import { openProblems } from "./problems.js";
 
 export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db, clock, outbox, audit } = deps;
@@ -135,5 +136,31 @@ export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return event!;
     });
     return c.json({ id: reported.id, note, photoIds: ids, at: iso(reported.at) }, 201);
+  });
+
+  app.openapi(jobProblemHandledRoute, async (c) => {
+    const { id, problemId } = c.req.valid("param");
+    const lookup = await jobFor(c, id, "job.handleProblem");
+    if ("refused" in lookup) return lookup.refused;
+    const { row, acting } = lookup;
+    const notNow = refuseAtStep(c, row.step, { at: ["checked_in", "in_progress", "qc", "ready"] });
+    if (notNow) return notNow;
+    const [reported] = await db
+      .select({ id: jobEvent.id })
+      .from(jobEvent)
+      .where(and(eq(jobEvent.id, problemId), eq(jobEvent.jobId, row.id), eq(jobEvent.kind, "problem")));
+    if (!reported) return problem(c, 404, "not-found");
+
+    await db.transaction(async (tx) => {
+      // two taps at once: the second waits here, then finds it handled
+      await tx.select({ id: job.id }).from(job).where(eq(job.id, row.id)).for("update");
+      if (!(await openProblems(tx, row.id)).some((p) => p.id === problemId)) return;
+      await tx.insert(jobEvent).values(timelineRow(row.id, acting, { kind: "problem_handled", data: { problemId } }));
+      await acting.record(
+        { action: "job.problem_handled", targetType: "job", targetId: row.id, after: { problemId } },
+        tx,
+      );
+    });
+    return c.json({ id: problemId }, 200);
   });
 }

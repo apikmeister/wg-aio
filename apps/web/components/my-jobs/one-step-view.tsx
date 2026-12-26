@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Alert, Button, Label, TextArea, TextField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
@@ -127,22 +127,41 @@ function JobView({ job }: { job: DetailerJob }) {
   );
 }
 
+const UNDO_MS = 5000;
+
+// a wet or gloved tap can be taken back for a few seconds; nothing is sent until then
 function NextStep({ jobId }: { jobId: string }) {
   const t = useTranslations("myJobs");
   const queryClient = useQueryClient();
-  // a second tap before the first one lands sends nothing
-  const sending = useRef(false);
-  const advance = useMutation({
-    mutationFn: () => dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: jobId } } })),
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: myJobsKey });
-      sending.current = false;
-    },
+  const [waiting, setWaiting] = useState(false);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/admin/jobs/{id}/advance", { params: { path: { id: jobId } }, keepalive: true })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: myJobsKey }),
   });
-  const press = () => {
-    if (sending.current) return;
-    sending.current = true;
-    advance.mutate();
+  const unsent = useRef(false);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const send = () => {
+      if (!unsent.current) return;
+      unsent.current = false;
+      mutate();
+      setWaiting(false);
+    };
+    const timer = setTimeout(send, UNDO_MS);
+    // leaving the page isn't an undo
+    window.addEventListener("pagehide", send);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", send);
+      send();
+    };
+  }, [waiting, mutate]);
+
+  const undo = () => {
+    unsent.current = false;
+    setWaiting(false);
   };
   return (
     <>
@@ -150,13 +169,24 @@ function NextStep({ jobId }: { jobId: string }) {
         variant="primary"
         size="lg"
         fullWidth
-        isPending={advance.isPending}
-        onPress={press}
+        isPending={waiting || isPending}
+        onPress={() => {
+          unsent.current = true;
+          setWaiting(true);
+        }}
         className="h-14 text-lg"
       >
-        {t("next")}
+        {t(waiting || isPending ? "sendingToQc" : "next")}
       </Button>
-      <ScreenProblem messages="myJobs" error={advance.error} />
+      {waiting && (
+        <div role="status" className="flex items-center justify-between gap-3">
+          <p className="text-sm">{t("undoHint")}</p>
+          <Button variant="secondary" size="lg" className="shrink-0" onPress={undo}>
+            {t("undo")}
+          </Button>
+        </div>
+      )}
+      <ScreenProblem messages="myJobs" error={error} />
     </>
   );
 }

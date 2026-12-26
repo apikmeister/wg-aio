@@ -10220,6 +10220,8 @@ export interface paths {
                 query: {
                     branchId: string;
                     step?: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+                    /** @description Only Jobs with a Problem still open */
+                    problem?: "open";
                     /** @description First MYT day the Job starts on */
                     from?: string;
                     /** @description Last MYT day the Job starts on */
@@ -10285,6 +10287,93 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/problems/{problemId}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a reported Problem as handled. Marking it again changes nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    problemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Handled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job, or no such Problem on it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job is collected or cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -16164,6 +16253,8 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description A Problem was reported that nobody has marked as handled */
+            openProblem: boolean;
         };
         WalkInQueueEntry: {
             /** Format: uuid */
@@ -17954,6 +18045,8 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /** @description A Problem was reported that nobody has marked as handled */
+            openProblem: boolean;
         };
         JobProblem: {
             /** Format: uuid */
@@ -19119,6 +19212,7 @@ export interface components {
             payments: components["schemas"]["JobPayment"][];
             amountDueSen: number | null;
             timeline: components["schemas"]["StaffJobEvent"][];
+            openProblems: components["schemas"]["StaffJobProblem"][];
             detailers: {
                 /** Format: uuid */
                 id: string;
@@ -19133,6 +19227,7 @@ export interface components {
                 qc: boolean;
                 assign: boolean;
                 extend: boolean;
+                handleProblem: boolean;
                 checkout: boolean;
                 voidPayment: boolean;
                 collect: boolean;
@@ -19141,7 +19236,7 @@ export interface components {
         };
         StaffJobEvent: {
             /** @enum {string} */
-            kind: "step" | "extend" | "assign" | "qc_pass" | "qc_send_back" | "problem" | "photo" | "agreed_work" | "payment";
+            kind: "step" | "extend" | "assign" | "qc_pass" | "qc_send_back" | "problem" | "problem_handled" | "photo" | "agreed_work" | "payment";
             /** Format: date-time */
             at: string;
             by: {
@@ -19160,11 +19255,25 @@ export interface components {
             agreedWork: {
                 action: string;
                 version: number;
+                /** @enum {string|null} */
+                approval: "in_app" | "in_person" | "price_down" | null;
             } | null;
             /** Format: date-time */
             extendedTo: string | null;
             /** @enum {string|null} */
             photo: "job_before" | "job_after" | "job_progress" | "job_problem" | "quotation_request" | "listing" | null;
+        };
+        StaffJobProblem: {
+            /** Format: uuid */
+            id: string;
+            note: string;
+            /** Format: date-time */
+            at: string;
+            by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
         };
         StaffList: {
             staff: components["schemas"]["StaffMember"][];

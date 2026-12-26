@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { and, asc, desc, eq, like, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { BoardJobStep, jobListRoute, todayJobsRoute } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
@@ -12,6 +12,7 @@ import { badCursor, decodeCursor, encodeCursor, micros, UUID } from "../http/cur
 import { problem } from "../http/problem.js";
 import { addDays, mytAt, mytDay, mytIso } from "../time.js";
 import { firstName } from "./detailer-view.js";
+import { jobIdsWithProblems, jobsWithProblems } from "./problems.js";
 
 const PAGE = 25;
 const startMicros = micros(sql`lower(${job.occupiedRange})`);
@@ -69,9 +70,13 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       .leftJoin(login, eq(login.id, job.assignedDetailerId))
       .where(and(...where));
 
-  const shownAs = (actor: Actor) => {
+  async function shownTo(actor: Actor, rows: Awaited<ReturnType<typeof selectJobs>>) {
     const fullName = seesFullCustomer(actor);
-    return (r: Awaited<ReturnType<typeof selectJobs>>[number]) => ({
+    const flagged = await jobsWithProblems(
+      db,
+      rows.map((r) => r.id),
+    );
+    return rows.map((r) => ({
       id: r.id,
       code: r.code,
       step: r.step,
@@ -81,8 +86,9 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       vehicle: r.vehicle,
       customer: { firstName: firstName(r.customerName), name: fullName ? r.customerName : null },
       detailer: r.assignedDetailerId ? { id: r.assignedDetailerId, name: r.detailerName ?? "" } : null,
-    });
-  };
+      openProblem: flagged.has(r.id),
+    }));
+  }
 
   app.openapi(todayJobsRoute, async (c) => {
     const { branchId, step } = c.req.valid("query");
@@ -96,19 +102,21 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     ]).orderBy(sql`lower(${job.occupiedRange})`, asc(job.id));
 
     const counts = Object.fromEntries(BoardJobStep.options.map((s) => [s, rows.filter((r) => r.step === s).length]));
-    const show = shownAs(scope.actor);
     return c.json(
       {
         date: day,
         counts: counts as Record<(typeof BoardJobStep.options)[number], number>,
-        jobs: rows.filter((r) => !step || r.step === step).map(show),
+        jobs: await shownTo(
+          scope.actor,
+          rows.filter((r) => !step || r.step === step),
+        ),
       },
       200,
     );
   });
 
   app.openapi(jobListRoute, async (c) => {
-    const { branchId, step, from, to, q, cursor, limit = PAGE } = c.req.valid("query");
+    const { branchId, step, problem: withProblem, from, to, q, cursor, limit = PAGE } = c.req.valid("query");
     const after = cursor === undefined ? undefined : decodeCursor(cursor, UUID);
     if (cursor !== undefined && !after) return badCursor(c);
     const scope = await scopeFor(c, branchId);
@@ -119,6 +127,7 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const rows = await selectJobs([
       ...scope.where,
       step ? eq(job.step, step) : undefined,
+      withProblem ? inArray(job.id, jobIdsWithProblems(db)) : undefined,
       q
         ? customerMatching(q, {
             name: customer.name,
@@ -135,10 +144,9 @@ export function jobListRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
     const page = rows.slice(0, limit);
     const last = page.at(-1);
-    const show = shownAs(scope.actor);
     return c.json(
       {
-        jobs: page.map(show),
+        jobs: await shownTo(scope.actor, page),
         nextCursor: rows.length > limit && last ? encodeCursor(last.startMicros, last.id) : null,
       },
       200,

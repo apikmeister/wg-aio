@@ -29,7 +29,54 @@ function useJobChange<V, R>(job: StaffJob, call: (vars: V) => Promise<R>) {
   });
 }
 
-export function JobActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
+export function JobActions(props: { job: StaffJob; canCheckIn: boolean }) {
+  return (
+    <>
+      <OpenProblems job={props.job} />
+      <StepActions {...props} />
+    </>
+  );
+}
+
+// first on the page at every step, so QC isn't passed without seeing them
+function OpenProblems({ job }: { job: StaffJob }) {
+  const t = useTranslations("jobDetail");
+  const locale = useLocale();
+  const handled = useJobChange(job, (problemId: string) =>
+    dataOrThrow(
+      api.POST("/api/admin/jobs/{id}/problems/{problemId}/handled", { params: { path: { id: job.id, problemId } } }),
+    ),
+  );
+  if (job.openProblems.length === 0) return null;
+  return (
+    <Panel title={t("openProblems", { count: job.openProblems.length })} tone="danger">
+      <ul className="flex flex-col divide-y divide-separator">
+        {job.openProblems.map((p) => (
+          <li key={p.id} className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0">
+            <p className="font-medium break-words">{p.note}</p>
+            <p className="text-sm text-muted">
+              {t("reportedBy", { who: p.by?.name ?? t("platform"), time: formatMyt(p.at, locale) })}
+            </p>
+            {job.can.handleProblem && (
+              <Button
+                variant="secondary"
+                size="sm"
+                isDisabled={handled.isPending}
+                isPending={handled.isPending && handled.variables === p.id}
+                onPress={() => handled.mutate(p.id)}
+              >
+                {t("markHandled")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ScreenProblem messages="jobDetail" error={handled.error} />
+    </Panel>
+  );
+}
+
+function StepActions({ job, canCheckIn }: { job: StaffJob; canCheckIn: boolean }) {
   const t = useTranslations("jobDetail");
   const latest = job.agreedWork[0];
   switch (job.step) {

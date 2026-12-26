@@ -229,7 +229,8 @@
     "adjustments": "Adjustment Requests",
     "qc": "Jobs at QC · {branch}",
     "points": "{points} Points",
-    "oldest": "oldest {age}"
+    "oldest": "oldest {age}",
+    "problems": "Problems reported · {branch}"
   },
   "states": {
     "loading": "Loading",
@@ -953,7 +954,8 @@
       "pullLabel": "Put {vehicle} in a Bay",
       "pullHint": "The Vehicle needs a Bay that suits it and is free now for all of its work. The earliest waiting Vehicle a Bay suits goes first.",
       "nextFree": "Next free Bay"
-    }
+    },
+    "problemLabel": "Problem reported"
   },
   "times": {
     "time": "Start time",
@@ -1595,7 +1597,7 @@
       "collected": "Collected",
       "cancelled": "Cancelled"
     },
-    "next": "Done, next step",
+    "next": "Send to QC",
     "photo": "Photo",
     "problem": "Problem",
     "customer": "Customer",
@@ -1637,7 +1639,10 @@
       "upload-rejected": "That file isn't a photo we can use. Take it again.",
       "validation": "That report wasn't accepted. Check the note isn't too long and there aren't too many photos."
     },
-    "seeBoard": "See what's booked in on the board"
+    "seeBoard": "See what's booked in on the board",
+    "sendingToQc": "Sending to QC…",
+    "undo": "Undo",
+    "undoHint": "Tapped by mistake? You have a few seconds."
   },
   "walkIns": {
     "title": "Walk-ins",
@@ -1852,7 +1857,9 @@
     "stillToCome": "{count, plural, =0 {Nobody else booked in} one {# car still to arrive} other {# cars still to arrive}}",
     "inQueue": "{count} in the {queue}",
     "detailerIs": "Detailer: {name}",
-    "moreFilters": "Dates"
+    "moreFilters": "Dates",
+    "openProblems": "Open problems",
+    "problemReported": "Problem reported"
   },
   "passwords": {
     "rule": "At least 10 characters, and not a common password.",
@@ -1954,7 +1961,9 @@
         "sent": "{who} sent Agreed Work v{version} to the Customer",
         "agree": "{who} agreed to Agreed Work v{version}",
         "decline": "{who} declined Agreed Work v{version}",
-        "other": "{who} updated Agreed Work v{version}"
+        "other": "{who} updated Agreed Work v{version}",
+        "in_person": "{customer} agreed to Agreed Work v{version} in person, recorded by {who}",
+        "price_down": "{who} confirmed Agreed Work v{version}. The total didn't go up, so {customer} wasn't asked to approve it."
       },
       "photo": {
         "job_before": "{who} added a before photo",
@@ -1967,7 +1976,8 @@
       "qc_pass": "{who} passed QC",
       "qc_send_back": "{who} sent it back",
       "problem": "{who} raised a problem",
-      "payment": "{who} took a payment"
+      "payment": "{who} took a payment",
+      "problem_handled": "{who} marked the problem as handled"
     },
     "awaitingApproval": "Waiting for {name} to approve Agreed Work v{version}.",
     "atCheckIn": "Still at check-in",
@@ -2006,7 +2016,10 @@
       "agreed-work-not-agreed": "The Customer hasn't agreed to the Agreed Work yet.",
       "not-a-detailer": "Pick a Detailer from this Branch."
     },
-    "collectBlocked": "{amount} still to pay. Take payment at the counter first."
+    "collectBlocked": "{amount} still to pay. Take payment at the counter first.",
+    "openProblems": "{count, plural, one {Problem reported} other {# problems reported}}",
+    "reportedBy": "Reported by {who}, {time}",
+    "markHandled": "Mark as handled"
   },
   "counter": {
     "title": "Counter checkout",
@@ -2276,7 +2289,9 @@
         "step": "Job step",
         "extend": "Job extended",
         "qc": "QC",
-        "collect": "Collected"
+        "collect": "Collected",
+        "problem": "Problem reported",
+        "problem_handled": "Problem handled"
       },
       "payment": {
         "record": "Payment recorded",

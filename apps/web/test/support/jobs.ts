@@ -310,7 +310,15 @@ export const eventBody = (kind: string, at: string, by: { id: string; name: stri
   ...over,
 });
 
-const MANAGER_CAN = { qc: true, assign: true, extend: true, checkout: true, voidPayment: true, collect: true };
+const MANAGER_CAN = {
+  qc: true,
+  assign: true,
+  extend: true,
+  handleProblem: true,
+  checkout: true,
+  voidPayment: true,
+  collect: true,
+};
 export const FRONT_DESK_CAN = { ...MANAGER_CAN, qc: false, assign: false };
 
 // Ahmad's Civic at QC, as the Branch Manager sees it
@@ -341,12 +349,13 @@ export function staffJobBody(over: Record<string, unknown> = {}) {
     payments: [paymentBody()],
     timeline: [
       eventBody("step", "10:04", STAFF.nadia, { step: "checked_in" }),
-      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "sent", version: 1 } }),
+      eventBody("agreed_work", "10:08", STAFF.nadia, { agreedWork: { action: "sent", version: 1, approval: null } }),
       eventBody("assign", "10:12", STAFF.nadia, { detailer: STAFF.amir }),
       eventBody("step", "10:12", STAFF.nadia, { step: "in_progress" }),
       eventBody("photo", "14:00", STAFF.amir, { photo: "job_progress" }),
       eventBody("step", "20:10", STAFF.amir, { step: "qc" }),
     ],
+    openProblems: [],
     detailers: [STAFF.amir, STAFF.hafiz],
     approvers: [STAFF.owner, STAFF.siewLing],
     can: MANAGER_CAN,

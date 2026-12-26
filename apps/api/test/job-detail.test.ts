@@ -149,6 +149,25 @@ describe("GET /api/admin/jobs/{id}", () => {
     expect(timeline[8]).toMatchObject({ step: "ready" });
   });
 
+  it("tells the Customer's yes at the counter from one in the app", async () => {
+    const m = await makeClubCustomer("en", "gold");
+    const job = await makeJob({ customerId: m.customerId, step: "in_progress" });
+    const work = (at: string, data: Record<string, unknown>) => event(job.id, staff.desk, at, "agreed_work", data);
+    await work("06:01", { action: "sent", version: 1, mode: "confirmed_in_person" });
+    await work("06:02", { action: "agree", version: 1, approval: "price_down" });
+    await work("06:03", { action: "sent", version: 2, mode: "send" });
+    await work("06:04", { action: "agree", version: 2, approval: "in_app" });
+    await work("06:05", { action: "sent", version: 3, mode: "send" });
+    await work("06:06", { action: "agree", version: 3, approval: "price_down" });
+    const { timeline } = (await (await read(job.id)).json()) as { timeline: { agreedWork: unknown }[] };
+    expect(timeline.map((e) => e.agreedWork)).toEqual([
+      { action: "agree", version: 1, approval: "in_person" },
+      { action: "sent", version: 2, approval: null },
+      { action: "agree", version: 2, approval: "in_app" },
+      { action: "agree", version: 3, approval: "price_down" },
+    ]);
+  });
+
   it("lists the payments with what a void needs, the voided ones too", async () => {
     const { job } = await storyJob();
     const paid = await t.post("admin", `/api/admin/jobs/${job.id}/counter-checkout`, {
@@ -210,6 +229,7 @@ describe("GET /api/admin/jobs/{id}", () => {
       // Front Desk assigns only at check-in
       assign: false,
       extend: true,
+      handleProblem: true,
       checkout: true,
       voidPayment: true,
       collect: true,

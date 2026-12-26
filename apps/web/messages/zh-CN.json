@@ -230,7 +230,8 @@
     "adjustments": "调整申请",
     "qc": "待质检工单 · {branch}",
     "points": "{points} 积分",
-    "oldest": "最久 {age}"
+    "oldest": "最久 {age}",
+    "problems": "已报告的问题 · {branch}"
   },
   "states": {
     "loading": "加载中",
@@ -950,7 +951,8 @@
       "pullLabel": "安排 {vehicle} 进入车位",
       "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。排队中最早且适合该车位的车辆优先。",
       "nextFree": "下一个空闲车位"
-    }
+    },
+    "problemLabel": "已报告问题"
   },
   "times": {
     "time": "开始时间",
@@ -1592,7 +1594,7 @@
       "collected": "已取车",
       "cancelled": "已取消"
     },
-    "next": "完成，下一步",
+    "next": "送去质检",
     "photo": "拍照",
     "problem": "问题",
     "customer": "客户",
@@ -1634,7 +1636,10 @@
       "upload-rejected": "该文件不是可用的照片，请重新拍摄。",
       "validation": "此报告未被接受。请检查备注是否过长、照片是否过多。"
     },
-    "seeBoard": "在看板上查看预约"
+    "seeBoard": "在看板上查看预约",
+    "sendingToQc": "正在送去质检…",
+    "undo": "撤销",
+    "undoHint": "按错了？您有几秒钟可以撤销。"
   },
   "walkIns": {
     "title": "临时到店",
@@ -1849,7 +1854,9 @@
     "stillToCome": "{count, plural, =0 {没有其他预约} other {还有 # 辆车未到}}",
     "inQueue": "{queue}中有 {count} 辆",
     "detailerIs": "技师：{name}",
-    "moreFilters": "日期"
+    "moreFilters": "日期",
+    "openProblems": "未处理的问题",
+    "problemReported": "已报告问题"
   },
   "passwords": {
     "rule": "至少 10 个字符，且不能是常见密码。",
@@ -1951,7 +1958,9 @@
         "sent": "{who} 把确认工作 v{version} 发给客户",
         "agree": "{who} 确认了确认工作 v{version}",
         "decline": "{who} 拒绝了确认工作 v{version}",
-        "other": "{who} 更新了确认工作 v{version}"
+        "other": "{who} 更新了确认工作 v{version}",
+        "in_person": "{customer} 当面同意了确认工作 v{version}，由 {who} 记录",
+        "price_down": "{who} 确认了确认工作 v{version}。总额没有增加，因此无需 {customer} 批准。"
       },
       "photo": {
         "job_before": "{who} 添加了施工前照片",
@@ -1964,7 +1973,8 @@
       "qc_pass": "{who} 通过了质检",
       "qc_send_back": "{who} 退回返工",
       "problem": "{who} 报告了问题",
-      "payment": "{who} 收了一笔款"
+      "payment": "{who} 收了一笔款",
+      "problem_handled": "{who} 将问题标记为已处理"
     },
     "awaitingApproval": "等待 {name} 确认确认工作 v{version}。",
     "atCheckIn": "仍在登记中",
@@ -2003,7 +2013,10 @@
       "agreed-work-not-agreed": "客户还没有确认确认工作。",
       "not-a-detailer": "请选择这家分店的美容技师。"
     },
-    "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。"
+    "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。",
+    "openProblems": "{count, plural, other {已报告 # 个问题}}",
+    "reportedBy": "{who} 于 {time} 报告",
+    "markHandled": "标记为已处理"
   },
   "counter": {
     "title": "柜台结账",
@@ -2273,7 +2286,9 @@
         "step": "工单步骤",
         "extend": "工单延长",
         "qc": "质检",
-        "collect": "已取车"
+        "collect": "已取车",
+        "problem": "报告问题",
+        "problem_handled": "问题已处理"
       },
       "payment": {
         "record": "已记录付款",

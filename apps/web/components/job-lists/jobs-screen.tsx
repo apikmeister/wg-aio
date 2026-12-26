@@ -43,7 +43,7 @@ export function JobsScreen({ filter = {}, detailer = false }: { filter?: JobFilt
   );
 }
 
-const narrowingOf = ({ step, from, to, q }: JobFilter): Narrowing => ({ step, from, to, q });
+const narrowingOf = ({ step, problem, from, to, q }: JobFilter): Narrowing => ({ step, problem, from, to, q });
 
 // the address holds the filter; this keeps the screen quick and follows the address when it changes elsewhere
 function useAddressFilter(branchId: string, asked: JobFilter) {
@@ -79,7 +79,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
   const q = filter.q ?? "";
 
   const { query: jobs, items: rows } = useCursorPages(
-    ["admin", "jobs", branch.id, step, from, to, q],
+    ["admin", "jobs", branch.id, step, filter.problem ?? "", from, to, q],
     (cursor) =>
       dataOrThrow(
         api.GET("/api/admin/jobs", {
@@ -87,6 +87,7 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
             query: {
               branchId: branch.id,
               ...(step === ALL ? {} : { step }),
+              ...(filter.problem ? { problem: filter.problem } : {}),
               ...(from ? { from } : {}),
               ...(to ? { to } : {}),
               ...(q ? { q } : {}),
@@ -138,6 +139,14 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
+          <ToggleButton
+            size="sm"
+            className="self-start"
+            isSelected={filter.problem === "open"}
+            onChange={(on) => change({ ...filter, problem: on ? "open" : undefined })}
+          >
+            {t("openProblems")}
+          </ToggleButton>
           {/* dates are the rarer filter, so they fold away until used */}
           <details open={datesAtFirst || undefined} className="group">
             <summary className="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">

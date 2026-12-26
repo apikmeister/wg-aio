@@ -55,6 +55,7 @@ export const JOB_EVENT_KINDS = [
   "qc_pass",
   "qc_send_back",
   "problem",
+  "problem_handled",
   "photo",
   "agreed_work",
   "payment",

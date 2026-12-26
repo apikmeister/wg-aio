@@ -706,6 +706,16 @@ describe("the Jobs list", () => {
     expect(backend.callsTo("GET /api/admin/jobs").some((c) => c.query.has("q"))).toBe(false);
   });
 
+  it("narrows to the Jobs with an open Problem, and tags them", async () => {
+    backend.on("GET /api/admin/jobs", page([{ ...job(1001, "in_progress"), openProblem: true }]));
+    renderInApp(<JobsScreen />);
+    const list = await screen.findByRole("list", { name: "Jobs" });
+    expect(within(list).getByText("Problem reported")).toBeTruthy();
+    expect(lastQuery("GET /api/admin/jobs")?.has("problem")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open problems" }));
+    await waitFor(() => expect(lastQuery("GET /api/admin/jobs")?.get("problem")).toBe("open"));
+  });
+
   it("sends a Job's All Jobs link back to the list as it was left", async () => {
     backend.on("GET /api/admin/jobs", page([job(1001, "qc")]));
     const list = renderInApp(<JobsScreen filter={{ step: "qc" }} />);

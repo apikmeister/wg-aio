@@ -138,6 +138,7 @@ describe("GET /api/admin/today", () => {
       vehicle: { make: "Honda", model: "Civic FE", plate: "WXY 8812" },
       customer: { firstName: "Ahmad", name: "Ahmad Rizal" },
       detailer: { id: staff.detailer.id, name: expect.any(String) },
+      openProblem: false,
     });
     expect(await todayOf(staff.manager)).toEqual(shown);
   });

@@ -231,8 +231,9 @@ export async function amirFinishes(browser: Browser) {
   await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
   await amir.getByLabel("Photo", { exact: true }).setInputFiles(await photoFiles(amir, ["polish-progress.png"]));
   await expect(amir.getByRole("region", { name: "Progress photos" }).getByRole("img")).toHaveCount(1);
-  await amir.getByRole("button", { name: "Done, next step" }).click();
-  await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible();
+  await amir.getByRole("button", { name: "Send to QC" }).click();
+  // it waits a few seconds for an Undo
+  await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible({ timeout: 15_000 });
   await amir.context().close();
 }
 

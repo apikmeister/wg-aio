@@ -61,6 +61,7 @@ export const BoardItem = z
         .nullable()
         .openapi({ description: "The latest Agreed Work version's status; null before there is one" }),
       detailer: z.strictObject({ id: z.uuid(), name: z.string() }).nullable(),
+      openProblem: z.boolean().openapi({ description: "A Problem was reported that nobody has marked as handled" }),
     }),
   ])
   .openapi("BoardItem");

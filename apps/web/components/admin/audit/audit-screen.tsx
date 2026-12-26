@@ -150,6 +150,8 @@ const ACTIONS = [
   "job.check_in",
   "job.assign",
   "job.extend",
+  "job.problem",
+  "job.problem_handled",
   "job.qc",
   "job.collect",
   "payment.record",

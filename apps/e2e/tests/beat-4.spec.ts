@@ -53,10 +53,10 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     await photosLoaded(amir.getByRole("region", { name: "Progress photos" }), 1);
     await fitsThePhone(amir);
 
-    await amir.getByRole("button", { name: "Done, next step" }).click();
-    await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible();
+    await amir.getByRole("button", { name: "Send to QC" }).click();
+    await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible({ timeout: 15_000 });
     await expect(amir.getByRole("heading", { name: "Waiting for QC" })).toBeVisible();
-    await expect(amir.getByRole("button", { name: "Done, next step" })).toHaveCount(0);
+    await expect(amir.getByRole("button", { name: "Send to QC" })).toHaveCount(0);
     await fitsThePhone(amir);
 
     // the counter's own read of the Job agrees

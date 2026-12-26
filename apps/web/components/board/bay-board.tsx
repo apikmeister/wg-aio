@@ -32,6 +32,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatRm, intlLocale } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
 import { ITEM_STYLE, StatusGlyph } from "@/components/board/status";
+import { ProblemMark, ProblemTag } from "@/components/jobs/problem-tag";
 
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
@@ -196,7 +197,7 @@ function Timeline({ board }: { board: Board }) {
           aria-rowcount={board.bays.length}
           onKeyDown={onKeyDown}
           // wide enough on a phone for a plate in a half-hour Booking
-          className="relative [--slot:3.5rem] md:[--slot:2.5rem]"
+          className="relative [--slot:3.5rem] md:[--slot:2.75rem]"
           style={{ minWidth: `calc(${BAY_COL_PX}px + ${slots} * var(--slot))` }}
         >
           <div aria-hidden className="flex border-b border-separator text-xs text-muted">
@@ -336,6 +337,7 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
                   {t("clash")}
                 </Chip>
               )}
+              {item.kind === "job" && item.openProblem && <ProblemTag />}
             </div>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-3">
@@ -475,6 +477,7 @@ function useItemText() {
       }),
       overrunPast ? t("overrun", { time: overrunPast }) : null,
       item.clash ? t("clashLabel") : null,
+      item.kind === "job" && item.openProblem ? t("problemLabel") : null,
     ]
       .filter(Boolean)
       .join(". ");
@@ -490,7 +493,12 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
   const { from, to, label, short, vehicle } = text(item, board.date);
   const movable = !!useBoardActions() && item.kind === "booking" && item.status !== "no_show";
   const dragProps = useBookingDrag(item.id, vehicle, movable);
-  // half an hour is too thin for more than the plate, which may wrap at its space but never mid-word
+  const mark = item.kind === "job" && item.openProblem && (
+    <span className="rounded-full bg-danger text-danger-foreground">
+      <ProblemMark />
+    </span>
+  );
+  // half an hour is too thin for more than the plate and its status, which wrap at the spaces
   const narrow = Date.parse(item.end) - Date.parse(item.start) <= NARROW_MS;
   const word = isWorded(item.status) ? t(`short.${item.status}`) : null;
   // a side cut off by the edge of the day stays square and open
@@ -503,17 +511,19 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
       {...dragProps}
       {...focusable(keyOf.item(item.id))}
       onClick={() => onOpen(item.id)}
-      className={`relative flex h-full w-full flex-col justify-center overflow-clip border text-left ${corners} ${narrow ? "px-1" : "px-2"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`relative flex h-full w-full flex-col justify-center overflow-clip border text-left ${corners} ${narrow ? "px-0.5" : "px-1"} ${ITEM_STYLE[item.status]} ${item.clash ? "border-danger ring-2 ring-danger ring-inset" : ""} ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
     >
       {/* stays in view when the start of a long card scrolls under the Bay column */}
-      <span className="sticky flex w-max max-w-full flex-col" style={{ left: BAY_COL_PX + (narrow ? 4 : 8) }}>
+      <span className="sticky flex w-max max-w-full flex-col" style={{ left: BAY_COL_PX + (narrow ? 2 : 4) }}>
         {narrow ? (
-          <span className="wg-display text-xs leading-4 font-semibold">{short}</span>
+          <span className="wg-display text-xs leading-3.5 font-semibold">
+            {short} <span className="inline-block align-middle">{mark || <StatusGlyph status={item.status} />}</span>
+          </span>
         ) : (
           <>
+            {/* the plate has the line to itself on an hour's card, so it's never cut short */}
             <span className="flex items-center gap-1 text-[13px] leading-4 font-semibold whitespace-nowrap">
-              <StatusGlyph status={item.status} />
-              <span className="wg-display">{short}</span>
+              <span className="wg-display shrink-0">{short}</span>
               {word && <span className="font-normal"> · {word}</span>}
               {item.clash && (
                 <span className="rounded-sm bg-danger px-1 text-xs font-bold text-danger-foreground uppercase">
@@ -521,8 +531,12 @@ function ItemButton({ placed, grid }: { placed: Placed; grid: Grid }) {
                 </span>
               )}
             </span>
-            <span className="text-xs leading-4 whitespace-nowrap">
-              {from}–{to} · {item.customer.name}
+            <span className="flex items-center gap-1 text-xs leading-4">
+              <StatusGlyph status={item.status} />
+              {mark}
+              <span className="truncate">
+                {from}–{to} · {item.customer.name}
+              </span>
             </span>
           </>
         )}
