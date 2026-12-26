@@ -22,6 +22,15 @@ describe("host routing", () => {
     expect(new URL(res.headers.get("x-middleware-rewrite")!).search).toBe("?ref=ABC");
   });
 
+  it("keeps a Referral link's code on the public site, the gate included, and nothing else's", async () => {
+    const kept = async (url: string) => (await proxy(fakeRequest(url))).headers.get("set-cookie") ?? "";
+    expect(await kept("http://localhost:3000/?ref=k7rw2mpa")).toMatch(/^__Host-wg_ref=K7RW2MPA;.*Secure; HttpOnly/i);
+    expect(await kept("http://localhost:3000/?ref=nope;x=1")).toBe("");
+    expect(await kept("http://club.localhost:3000/sign-in?ref=K7RW2MPA")).toBe("");
+    setTestEnv({ DEMO_MODE: "true" });
+    expect(await kept("http://localhost:3000/?ref=K7RW2MPA")).toContain("__Host-wg_ref=K7RW2MPA");
+  });
+
   it("sends admin. to the Admin Portal", async () => {
     const res = await proxy(fakeRequest("http://admin.localhost:3000/jobs"));
     expect(rewrittenTo(res)).toBe("/admin/jobs");

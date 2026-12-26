@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClubSignIn } from "@/components/sign-in/club-sign-in";
@@ -129,5 +129,56 @@ describe("signing in", () => {
     expect(router.replace).toHaveBeenLastCalledWith("/book?size=M&services=fine_polish");
     signedInHandler("//evil.example/book")({ uiLanguage: "en", theme: "light" });
     expect(router.replace).toHaveBeenLastCalledWith("/");
+  });
+});
+
+describe("a Referral code at sign-up", () => {
+  const ME = { uiLanguage: "en", theme: "light" };
+  const verified = (referral?: string) => {
+    backend.on("POST /api/club/auth/otp", { status: 202, body: { resendInSeconds: 60 } });
+    backend.on("POST /api/club/auth/verify", { status: 200, body: { ...ME, ...(referral ? { referral } : {}) } });
+  };
+  async function toCodeStep(returnTo: string | null) {
+    renderInApp(<ClubSignIn returnTo={returnTo} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Mobile number" }), { target: { value: "11-0000 9999" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+    fireEvent.change(await screen.findByLabelText("6-digit code"), { target: { value: "123456" } });
+  }
+  const signIn = () => fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  const sent = () =>
+    backend.callsTo("POST /api/club/auth/verify").map((c) => (c.body as { referral?: unknown }).referral);
+
+  it("sends the one a friend's link brought", async () => {
+    verified("applied");
+    await toCodeStep("/book?size=M&ref=K7RW2MPA");
+    expect((screen.getByRole("textbox", { name: "Referral code" }) as HTMLInputElement).value).toBe("K7RW2MPA");
+    signIn();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/book?size=M&ref=K7RW2MPA"));
+    expect(sent()).toEqual([{ code: "K7RW2MPA", via: "link" }]);
+  });
+
+  it("takes one typed in, and says why it didn't count before going on", async () => {
+    verified("unknown-code");
+    await toCodeStep(null);
+    fireEvent.click(screen.getByRole("button", { name: "Have a Referral code?" }));
+    const field = screen.getByRole("textbox", { name: "Referral code" });
+    fireEvent.change(field, { target: { value: "k7rw" } });
+    signIn();
+    expect(screen.getByText("A Referral code has 8 letters and numbers.")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "k7rw2mpb" } });
+    signIn();
+    expect(await screen.findByText("You're signed in, but Referral code K7RW2MPB wasn't used.")).toBeTruthy();
+    expect(sent()).toEqual([{ code: "K7RW2MPB", via: "code_at_signup" }]);
+    expect(router.replace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(router.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("sends none when nobody gave one", async () => {
+    verified();
+    await toCodeStep(null);
+    signIn();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(sent()).toEqual([undefined]);
   });
 });

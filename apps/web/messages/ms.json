@@ -832,6 +832,21 @@
       "bookingEmpty": "Log masuk, dan tempahan dibuka seterusnya.",
       "quotation": "Log masuk, dan Permintaan Sebut Harga anda dibuka dengan pilihan ini.",
       "quotationEmpty": "Log masuk, dan Permintaan Sebut Harga anda dibuka seterusnya."
+    },
+    "referral": {
+      "label": "Kod Rujukan",
+      "hint": "Hanya dikira semasa anda mula-mula menyertai WG Club.",
+      "wrong": "Kod Rujukan ada 8 huruf dan nombor.",
+      "ask": "Ada Kod Rujukan?",
+      "notUsed": "Anda sudah log masuk, tetapi Kod Rujukan {code} tidak digunakan.",
+      "continue": "Teruskan",
+      "why": {
+        "not-at-signup": "Kod Rujukan hanya dikira semasa mula-mula menyertai, dan anda sudah menjadi Ahli.",
+        "unknown-code": "Kami tidak mengenali kod ini. Minta kawan anda menyemaknya.",
+        "own-code": "Ini kod anda sendiri.",
+        "already-referred": "Anda sudah menyertai dengan Kod Rujukan.",
+        "after-first-job": "Kod Rujukan hanya dikira sebelum lawatan pertama anda."
+      }
     }
   },
   "installHint": {
@@ -3018,6 +3033,11 @@
       "at": "Di {company}",
       "rules": "Detailing memberi {perRm, plural, other {# Mata}} bagi setiap RM 1 yang dibayar, dan kereta 1 Mata bagi setiap RM {rmPerPoint}. {step} Mata bernilai {stepWorth}. Mata boleh memotong hingga {cap} daripada harga kereta.",
       "club": "Lihat WG Club"
+    },
+    "referral": {
+      "title": "Seorang kawan menjemput anda.",
+      "body": "Sertai WG Club dengan kodnya {code}, dan anda berdua dapat Mata selepas lawatan pertama anda.",
+      "join": "Sertai WG Club"
     }
   },
   "roadmap": {

@@ -54,7 +54,7 @@ beforeEach(() => {
 async function renderHome(locale: "en" | "ms" | "zh-CN" = "en") {
   request.locale = locale;
   const { default: PublicHomePage } = await import("@/app/root/(site)/page");
-  return renderInApp(await PublicHomePage(), locale);
+  return renderInApp(await PublicHomePage({ searchParams: Promise.resolve({}) }), locale);
 }
 
 describe("the header and hero", () => {
@@ -570,7 +570,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
     expect(screen.queryByRole("region", { name: "Estimate" })).toBeNull();
     backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
     const { default: PublicHomePage } = await import("@/app/root/(site)/page");
-    rerender(await PublicHomePage());
+    rerender(await PublicHomePage({ searchParams: Promise.resolve({}) }));
     expect(within(tray()).getByText("RM 31")).toBeTruthy();
   });
 
@@ -594,7 +594,7 @@ describe("the estimate, kept while the visitor looks elsewhere", () => {
 
   it("starts from the server's page before it adds the picks, so the two always match", async () => {
     const { default: PublicHomePage } = await import("@/app/root/(site)/page");
-    const hydrate = renderOnServer(await PublicHomePage());
+    const hydrate = renderOnServer(await PublicHomePage({ searchParams: Promise.resolve({}) }));
     kept({ size: "L", step: "wash", polish: {}, extras: [] });
     const onMismatch = vi.fn();
     hydrate(onMismatch);

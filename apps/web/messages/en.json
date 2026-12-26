@@ -831,6 +831,21 @@
       "bookingEmpty": "Sign in, and booking opens next.",
       "quotation": "Sign in, and your Quotation Request opens with this picked.",
       "quotationEmpty": "Sign in, and your Quotation Request opens next."
+    },
+    "referral": {
+      "label": "Referral code",
+      "hint": "Only counts when you first join WG Club.",
+      "wrong": "A Referral code has 8 letters and numbers.",
+      "ask": "Have a Referral code?",
+      "notUsed": "You're signed in, but Referral code {code} wasn't used.",
+      "continue": "Continue",
+      "why": {
+        "not-at-signup": "A Referral code only counts when you first join, and you're already a Member.",
+        "unknown-code": "We don't know this code. Ask your friend to check it.",
+        "own-code": "This is your own code.",
+        "already-referred": "You already joined with a Referral code.",
+        "after-first-job": "A Referral code only counts before your first visit."
+      }
     }
   },
   "installHint": {
@@ -3017,6 +3032,11 @@
       "at": "At {company}",
       "rules": "Detailing earns {perRm, plural, one {# Point} other {# Points}} for every RM 1 you pay, and a car 1 Point for every RM {rmPerPoint}. {step} Points are worth {stepWorth}. Points can take up to {cap} off a car.",
       "club": "See WG Club"
+    },
+    "referral": {
+      "title": "A friend invited you.",
+      "body": "Join WG Club with their code {code}, and you both earn Points after your first visit.",
+      "join": "Join WG Club"
     }
   },
   "roadmap": {

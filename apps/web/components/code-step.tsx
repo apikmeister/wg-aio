@@ -17,6 +17,7 @@ export function CodeStep({
   submitLabel,
   pending,
   onSubmit,
+  extra,
   resendIn,
   resendPending,
   onResend,
@@ -31,6 +32,7 @@ export function CodeStep({
   submitLabel: string;
   pending: boolean;
   onSubmit: () => void;
+  extra?: ReactNode;
   resendIn: number;
   resendPending: boolean;
   onResend: () => void;
@@ -59,6 +61,7 @@ export function CodeStep({
         <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-[0.4em]" />
         <FieldError>{t("codeMissing")}</FieldError>
       </TextField>
+      {extra}
       {problem}
       <Button type="submit" variant="primary" fullWidth isPending={pending} isDisabled={locked}>
         {submitLabel}

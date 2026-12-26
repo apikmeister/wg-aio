@@ -1,5 +1,4 @@
 import { PublicHome } from "@/components/public/public-home";
-import { serverEnv } from "@/lib/server/env";
 import {
   loadBookingTerms,
   loadBranches,
@@ -8,11 +7,12 @@ import {
   loadListings,
   loadPoints,
 } from "@/lib/server/public-data";
-import { requestLocale } from "@/lib/server/request";
+import { clubLink, requestLocale } from "@/lib/server/request";
 
-export default async function PublicHomePage() {
+export default async function PublicHomePage({ searchParams }: { searchParams: Promise<{ ref?: string | string[] }> }) {
   const locale = await requestLocale();
-  const { origins, demoMode } = serverEnv();
+  // the cookie for it is only set on this same response
+  const club = await clubLink((await searchParams).ref);
   const [catalogue, branches, listings, clock, terms, points] = await Promise.all([
     loadCatalogue(locale),
     loadBranches(locale),
@@ -23,7 +23,7 @@ export default async function PublicHomePage() {
   ]);
   return (
     <PublicHome
-      club={{ origin: origins.club, demo: demoMode }}
+      club={club}
       catalogue={catalogue}
       branches={branches}
       listings={listings}

@@ -3,7 +3,10 @@ import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { THEME_COOKIE, isLocale, isThemeChoice } from "@/lib/prefs";
+import type { ClubLink } from "@/lib/public-site";
+import { REFERRAL_COOKIE, referralCode } from "@/lib/referral";
 import { safeReturnTo } from "@/lib/return-to";
+import { serverEnv } from "@/lib/server/env";
 import type { Locale, ThemeChoice } from "@/lib/prefs";
 import { GATE_HEADER, SITE_HEADER, isSite } from "@/lib/site";
 import type { Site } from "@/lib/site";
@@ -32,6 +35,13 @@ export async function pickedPersona({ searchParams }: SignInSearch) {
 
 export async function returnTo({ searchParams }: SignInSearch) {
   return safeReturnTo((await searchParams).next);
+}
+
+// how the public site links to WG Club, with the Referral code the visitor came with
+export async function clubLink(ref?: unknown): Promise<ClubLink> {
+  const { origins, demoMode } = serverEnv();
+  const kept = (await cookies()).get(REFERRAL_COOKIE)?.value;
+  return { origin: origins.club, demo: demoMode, referral: referralCode(ref) ?? referralCode(kept) };
 }
 
 export type LinkSearch = { searchParams: Promise<{ t?: string | string[] }> };

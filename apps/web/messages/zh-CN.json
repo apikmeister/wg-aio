@@ -828,6 +828,21 @@
       "bookingEmpty": "登录后，接着就是预约。",
       "quotation": "登录后，报价申请会带着这项选择打开。",
       "quotationEmpty": "登录后，接着就是报价申请。"
+    },
+    "referral": {
+      "label": "推荐码",
+      "hint": "仅在首次加入 WG Club 时有效。",
+      "wrong": "推荐码由 8 个字母和数字组成。",
+      "ask": "有推荐码吗？",
+      "notUsed": "您已登录，但推荐码 {code} 未被使用。",
+      "continue": "继续",
+      "why": {
+        "not-at-signup": "推荐码仅在首次加入时有效，而您已经是会员。",
+        "unknown-code": "我们找不到这个推荐码。请让朋友核对一下。",
+        "own-code": "这是您自己的推荐码。",
+        "already-referred": "您已经用推荐码加入了。",
+        "after-first-job": "推荐码仅在首次到店之前有效。"
+      }
     }
   },
   "installHint": {
@@ -3014,6 +3029,11 @@
       "at": "{company}",
       "rules": "汽车美容每付 RM 1 赚 {perRm, plural, other {# 积分}}，购车每 RM {rmPerPoint} 赚 1 积分。{step} 积分价值 {stepWorth}。每辆车最多可用积分抵扣 {cap}。",
       "club": "了解 WG Club"
+    },
+    "referral": {
+      "title": "朋友邀请了您。",
+      "body": "用朋友的推荐码 {code} 加入 WG Club，您首次到店后双方都能获得积分。",
+      "join": "加入 WG Club"
     }
   },
   "roadmap": {

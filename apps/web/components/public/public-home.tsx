@@ -10,6 +10,7 @@ import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { Hero } from "@/components/public/hero";
 import { HowItWorks } from "@/components/public/how-it-works";
 import { PriceBay } from "@/components/public/price-bay";
+import { ReferralNote } from "@/components/public/referral-note";
 import { ServiceTiles } from "@/components/public/service-tiles";
 import { SharedPoints } from "@/components/public/shared-points";
 import { SiteHeader } from "@/components/public/site-header";
@@ -85,6 +86,7 @@ export function PublicHome({
   return (
     <div id="top" className="relative flex flex-1 flex-col">
       <SiteHeader home onClub={() => openHandoff(null)} />
+      {club.referral && <ReferralNote code={club.referral} href={handoffHref(club, "referral")} />}
       <main className="flex flex-1 flex-col">
         <Hero branches={branches} clock={clock} services={services} onSize={pickSize} />
         <TrustFigures catalogue={catalogue} branches={branches} listings={listings} />

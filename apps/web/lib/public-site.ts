@@ -115,8 +115,9 @@ export const serviceName = (services: CatalogueService[] | undefined, code: stri
   return found && localName(found.name, locale);
 };
 
-export type ClubLink = { origin: string; demo: boolean };
-export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string };
+// referral: the code a friend's link brought this visitor with
+export type ClubLink = { origin: string; demo: boolean; referral?: string | null };
+export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string } | "referral";
 
 export const CAR_STATUSES = ["available", "reserved", "sold", "all"] as const;
 export const PRICE_BANDS = ["under100", "100to200", "over200"] as const;
@@ -218,14 +219,17 @@ export const listingHref = (id: string) => `/cars/${id}`;
 export const listingLink = (rootOrigin: string, id: string) => new URL(listingHref(id), rootOrigin).toString();
 
 // what WG Club needs to preselect; no price ever goes in the link, and an untouched size isn't sent
-export function handoffHref({ origin, demo }: ClubLink, to: HandoffTo) {
-  const url = new URL("quotation" in to ? "/quotes/new" : "/book", origin);
-  if ("quotation" in to) {
+export function handoffHref({ origin, demo, referral }: ClubLink, to: HandoffTo) {
+  const url = new URL(to === "referral" ? "/referral" : "quotation" in to ? "/quotes/new" : "/book", origin);
+  if (to === "referral") {
+    // the page shows whose code they joined with
+  } else if ("quotation" in to) {
     url.searchParams.set("service", to.quotation);
   } else {
     if (to.size) url.searchParams.set("size", to.size);
     if (to.codes.length > 0) url.searchParams.set("services", to.codes.join(","));
   }
+  if (referral) url.searchParams.set("ref", referral);
   // in Demo Mode access is per site, so /to-club takes the visitor's along
   return demo ? `/to-club?${new URLSearchParams({ next: `${url.pathname}${url.search}` })}` : url.toString();
 }

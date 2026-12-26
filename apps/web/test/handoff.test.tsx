@@ -83,6 +83,10 @@ describe("the link the public site hands off with", () => {
       "http://club.localhost:3000/book?services=premium_car_wash%2Chydro_sealant",
     );
     expect(handoffHref(CLUB, { size: null, codes: [] })).toBe("http://club.localhost:3000/book");
+    // a friend's code goes along to sign-up
+    const invited = { ...CLUB, referral: "K7RW2MPA" };
+    expect(handoffHref(invited, { size: "M", codes: [] })).toBe("http://club.localhost:3000/book?size=M&ref=K7RW2MPA");
+    expect(handoffHref(invited, "referral")).toBe("http://club.localhost:3000/referral?ref=K7RW2MPA");
   });
 
   it("carries a size the visitor picked", () => {
