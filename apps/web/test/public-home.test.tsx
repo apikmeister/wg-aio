@@ -11,6 +11,7 @@ import {
   CATALOGUE_SERVICES,
   LISTING,
   LISTINGS_BODY,
+  POINTS_BODY,
   catalogueBody,
   clockAt,
   inReadingOrder,
@@ -47,6 +48,7 @@ beforeEach(() => {
   backend.on("GET /api/public/listings", { status: 200, body: LISTINGS_BODY });
   backend.on("GET /api/public/clock", { status: 200, body: clockAt("2026-12-12", "19:30") });
   backend.on("GET /api/public/booking-terms", { status: 200, body: termsBody() });
+  backend.on("GET /api/public/points", { status: 200, body: POINTS_BODY });
 });
 
 async function renderHome(locale: "en" | "ms" | "zh-CN" = "en") {
@@ -59,10 +61,10 @@ describe("the header and hero", () => {
   it("passes the visitor's Demo Mode access on to every read and nothing else from their cookies", async () => {
     request.cookies = { "__Host-wg_access": "aaaaaaaaaaaaaaaaaaaaaaaa", "__Host-wg_session": "ssssssssssssssssssss" };
     await renderHome();
-    const reads = ["catalogue", "branches", "listings", "clock", "booking-terms"].flatMap((r) =>
+    const reads = ["catalogue", "branches", "listings", "clock", "booking-terms", "points"].flatMap((r) =>
       backend.callsTo(`GET /api/public/${r}`),
     );
-    expect(reads).toHaveLength(5);
+    expect(reads).toHaveLength(6);
     for (const read of reads) expect(read.headers.cookie).toBe("__Host-wg_access=aaaaaaaaaaaaaaaaaaaaaaaa");
   });
 
@@ -995,6 +997,54 @@ describe("the Branches", () => {
     expect(within(branch("Cheras")).getByText(/^Daily · 10\sam–9\spm$/)).toBeTruthy();
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+});
+
+const sharedPoints = () => screen.getByRole("region", { name: "Points at both companies" });
+const lanes = () =>
+  within(sharedPoints())
+    .getAllByRole("listitem")
+    .map((li) => li.textContent?.replace(/\s+/g, " "));
+
+describe("Points at both companies", () => {
+  it("shows what a real price and a car for sale earn, and what that takes off at the other company", async () => {
+    await renderHome();
+    expect(within(sharedPoints()).getByRole("heading", { name: "Earn at one, spend at the other" })).toBeTruthy();
+    // RM 792 earns 792 Points, spent in steps of 20
+    expect(lanes()).toEqual([
+      "Basic Polish + Ceramic CoatingMedium car, RM 792792 PointsRM 39 off your next carAt Wheelersgate Automotives",
+      "2022 Honda Civic 1.5 RSBought for RM 118,0001,180 PointsRM 59 off detailingAt WG Detailing",
+    ]);
+    expect(
+      within(sharedPoints()).getByText(/20 Points are worth RM.1\.00\. Points can take up to RM.2,000 off a car\./),
+    ).toBeTruthy();
+    fireEvent.click(within(sharedPoints()).getByRole("button", { name: "See WG Club" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("follows the Owner's rates, the cap on a car, and the size picked", async () => {
+    backend.on("GET /api/public/points", {
+      status: 200,
+      body: { ...POINTS_BODY, detailingPointsPerRm: 2, carRmPerPoint: 50, carDiscountCapSen: 5000 },
+    });
+    await renderHome();
+    fireEvent.click(within(prices()).getByRole("radio", { name: /XL/ }));
+    expect(lanes()).toEqual([
+      expect.stringContaining("XL car, RM 1,1222,244 PointsRM 50 off your next car"),
+      expect.stringContaining("2,360 PointsRM 118 off detailing"),
+    ]);
+  });
+
+  it("leaves out a side it has no real example for", async () => {
+    backend.on("GET /api/public/listings", { status: 200, body: { listings: [] } });
+    await renderHome();
+    expect(lanes()).toEqual([expect.stringContaining("Basic Polish")]);
+  });
+
+  it("leaves the section out when the rules can't be read", async () => {
+    backend.on("GET /api/public/points", problemReply("internal", 500));
+    await renderHome();
+    expect(screen.queryByRole("region", { name: "Points at both companies" })).toBeNull();
   });
 });
 

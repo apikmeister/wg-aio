@@ -14,7 +14,7 @@ import {
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { IdParams } from "../shared.js";
+import { IdParams, PointsRule } from "../shared.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
@@ -271,6 +271,23 @@ export const publicBookingTermsRoute = createRoute({
     200: ok("Booking Terms", PublicBookingTerms),
     404: problemResponse("No Booking Terms published yet"),
   },
+});
+
+export const PublicPoints = z
+  .strictObject({
+    detailingPointsPerRm: z.number().int(),
+    carRmPerPoint: z.number().int(),
+    carDiscountCapSen: z.number().int().openapi({ description: "The most Points can take off one car" }),
+    pointsRule: PointsRule,
+  })
+  .openapi("PublicPoints");
+
+export const publicPointsRoute = createRoute({
+  method: "get",
+  path: "/api/public/points",
+  summary: "How Points are earned and spent at both Companies, before any Tier's extra",
+  security: [{ apiKey: [] }],
+  responses: { 200: ok("Points rules", PublicPoints) },
 });
 
 export const publicCatalogueRoute = createRoute({

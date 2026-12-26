@@ -10,6 +10,7 @@ export type PublicBranch = PublicBranches["branches"][number];
 export type PublicListings = Json<"/api/public/listings", "get">;
 export type PublicListing = PublicListings["listings"][number];
 export type ClockNow = Json<"/api/public/clock", "get">;
+export type PublicPoints = Json<"/api/public/points", "get">;
 export type PublicBookingTerms = Json<"/api/public/booking-terms", "get">;
 
 // a public data set as the page read it: the data, or the problem the backend sent

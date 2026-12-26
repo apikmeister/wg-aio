@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatFullDay, formatPercent, formatRm, formatRmOrDash, formatWeekday } from "@/lib/format";
-import { BaysAndJobs, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
+import { BaysAndJobs, CrossCompany, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
 import { Block, MutedText, Panel, Stat, StatList, wayOf } from "./parts";
 import { Revenue } from "./revenue";
 import { DashboardSkeleton } from "./skeleton";
@@ -75,6 +75,7 @@ function Loaded({ data }: { data: Dashboard }) {
       <Yesterday view={view} />
       <Today view={view} />
       <Revenue view={view} />
+      <CrossCompany view={view} />
       <MoreFigures>
         <NoShows view={view} />
         <BaysAndJobs view={view} />

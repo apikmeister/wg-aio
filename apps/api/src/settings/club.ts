@@ -14,9 +14,8 @@ import type { Area } from "./save-area.js";
 type Club = z.infer<typeof ClubSettings>;
 type Branch = Record<string, unknown>;
 
-// nothing on the public site shows these numbers
-// the Deposit amounts show on the public Booking Terms
-const CLUB: Area = { name: "club", needsPassword: true, refreshes: ["booking-terms"] };
+// the Deposit amounts show on the public Booking Terms, the earning rates on the home page
+const CLUB: Area = { name: "club", needsPassword: true, refreshes: ["booking-terms", "points"] };
 
 // each stored setting and where it sits in the Owner's form
 const FIELDS = [

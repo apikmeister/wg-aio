@@ -9337,6 +9337,21 @@
                   "sen"
                 ],
                 "additionalProperties": false
+              }
+            },
+            "required": [
+              "companies",
+              "totals"
+            ],
+            "additionalProperties": false
+          },
+          "crossCompany": {
+            "type": "object",
+            "properties": {
+              "customers": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Customers who earned Points at one Company and spent them at the other"
               },
               "flows": {
                 "type": "array",
@@ -9352,23 +9367,28 @@
                     "points": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "sen": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
                     "from",
                     "to",
-                    "points"
+                    "points",
+                    "sen"
                   ],
                   "additionalProperties": false
                 }
               }
             },
             "required": [
-              "companies",
-              "totals",
+              "customers",
               "flows"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "Since the start"
           },
           "revenue": {
             "type": "object",
@@ -9831,6 +9851,7 @@
           "usualYesterday",
           "noShows",
           "pointsOwed",
+          "crossCompany",
           "revenue",
           "baysAndJobs",
           "customers",
@@ -13548,6 +13569,31 @@
         },
         "required": [
           "listings"
+        ],
+        "additionalProperties": false
+      },
+      "PublicPoints": {
+        "type": "object",
+        "properties": {
+          "detailingPointsPerRm": {
+            "type": "integer"
+          },
+          "carRmPerPoint": {
+            "type": "integer"
+          },
+          "carDiscountCapSen": {
+            "type": "integer",
+            "description": "The most Points can take off one car"
+          },
+          "pointsRule": {
+            "$ref": "#/components/schemas/PointsRule"
+          }
+        },
+        "required": [
+          "detailingPointsPerRm",
+          "carRmPerPoint",
+          "carDiscountCapSen",
+          "pointsRule"
         ],
         "additionalProperties": false
       },
@@ -29130,6 +29176,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicListings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/points": {
+      "get": {
+        "summary": "How Points are earned and spent at both Companies, before any Tier's extra",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Points rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPoints"
                 }
               }
             }

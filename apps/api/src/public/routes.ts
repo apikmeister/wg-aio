@@ -11,6 +11,7 @@ import {
   publicListingPhotoRoute,
   publicListingRoute,
   publicListingsRoute,
+  publicPointsRoute,
 } from "@wg/contract";
 import type { AppEnv, Deps } from "../app.js";
 import { depositRule } from "../bookings/pricing.js";
@@ -20,6 +21,8 @@ import { branchesByName, branchName } from "../branches/lookups.js";
 import { serviceSummary } from "../catalogue.js";
 import { branch, branchHours, closedDate, listing, photo, service, serviceRate, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
+import { POINTS_RULE } from "../points.js";
+import { numberSettings } from "../settings.js";
 import { carTitle, onPublicSite, showroomContact, showroomFinance } from "../showroom/lookups.js";
 import { specsOf } from "../showroom/specs.js";
 import { hhmm, mytDay } from "../time.js";
@@ -126,6 +129,23 @@ export function publicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         depositRule: depositRuleOf(terms.depositRule),
         deposit,
         holdMinutes: HOLD_MINUTES,
+      },
+      200,
+    );
+  });
+
+  app.openapi(publicPointsRoute, async (c) => {
+    const s = await numberSettings(db, [
+      "earn.detailing_points_per_rm",
+      "earn.car_rm_per_point",
+      "car_discount.cap_sen",
+    ]);
+    return c.json(
+      {
+        detailingPointsPerRm: s["earn.detailing_points_per_rm"],
+        carRmPerPoint: s["earn.car_rm_per_point"],
+        carDiscountCapSen: s["car_discount.cap_sen"],
+        pointsRule: POINTS_RULE,
       },
       200,
     );

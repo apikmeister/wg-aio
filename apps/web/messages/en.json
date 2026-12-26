@@ -1255,7 +1255,6 @@
     "points": {
       "title": "Points owed",
       "empty": "No Points are owed.",
-      "flows": "Earned at one Company, spent at the other",
       "pointsCount": "{count, plural, one {# Point} other {# Points}}",
       "now": "Right now",
       "owed": "Owed to Customers",
@@ -1290,7 +1289,17 @@
       "salesIn": "Car sales, {from} – {to}"
     },
     "moreFigures": "More figures: no-shows, Bays, Points, Customers, Showroom",
-    "fewerFigures": "Fewer figures"
+    "fewerFigures": "Fewer figures",
+    "crossCompany": {
+      "title": "Points across both Companies",
+      "sinceStart": "Since the start",
+      "customers": "{count, plural, one {Customer has} other {Customers have}} earned Points at one Company and spent them at the other",
+      "points": "{count, plural, one {# Point} other {# Points}}",
+      "earned": "Earned here",
+      "spent": "{amount} spent here",
+      "nothingSpent": "Nothing spent here yet",
+      "empty": "No Customer has earned Points at one Company and spent them at the other yet."
+    }
   },
   "memberJob": {
     "job": "Job {code}",
@@ -2971,6 +2980,19 @@
         "title": "Inspect, then detail",
         "body": "We look over the car with you first. Any change, you agree the price before we start."
       }
+    },
+    "sharedPoints": {
+      "name": "Points at both companies",
+      "heading": "Earn at one, <mark>spend at the other</mark>",
+      "lead": "WG Detailing and Wheelersgate Automotives share one club. Looking after your car takes money off your next one, and buying a car takes money off its care.",
+      "care": "{size} car, {price}",
+      "bought": "Bought for {price}",
+      "points": "{count, plural, one {# Point} other {# Points}}",
+      "offCar": "{amount} off your next car",
+      "offDetailing": "{amount} off detailing",
+      "at": "At {company}",
+      "rules": "Detailing earns {perRm, plural, one {# Point} other {# Points}} for every RM 1 you pay, and a car 1 Point for every RM {rmPerPoint}. {step} Points are worth {stepWorth}. Points can take up to {cap} off a car.",
+      "club": "See WG Club"
     }
   },
   "roadmap": {
@@ -3581,7 +3603,8 @@
       "thisWeek": "This week",
       "thisMonth": "This month",
       "lastMonth": "Last month",
-      "last30": "Last 30 days"
+      "last30": "Last 30 days",
+      "last12Months": "Last 12 months"
     },
     "jumpTo": "Go to a Report",
     "rangeAppliesOwner": "These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows. Points liability and Points Debt are as of now, and Monthly Points has months of its own.",

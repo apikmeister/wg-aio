@@ -349,10 +349,25 @@ describe("WG Club numbers", () => {
       expect(res.status).toBe(200);
       expect(await json(res)).toEqual(CLUB_NEXT);
       expect(await clubNumbers()).toEqual(CLUB_NEXT);
-      // the Deposit amounts show on the public Booking Terms
+      // the Deposit amounts show on the public Booking Terms, the earning rates on the home page
       expect(web.calls.slice(since).map((c) => c.body)).toEqual([
-        { tags: ["booking-terms:en", "booking-terms:ms", "booking-terms:zh-CN"] },
+        {
+          tags: [
+            "booking-terms:en",
+            "booking-terms:ms",
+            "booking-terms:zh-CN",
+            "points:en",
+            "points:ms",
+            "points:zh-CN",
+          ],
+        },
       ]);
+      expect(await read("root", "/api/public/points")).toEqual({
+        detailingPointsPerRm: CLUB_NEXT.earn.detailingPointsPerRm,
+        carRmPerPoint: CLUB_NEXT.earn.carRmPerPoint,
+        carDiscountCapSen: CLUB_NEXT.carDiscountCapSen,
+        pointsRule: { step: 20, min: 100, senPerPoint: 5 },
+      });
 
       expect(await pointsOf(newcomer)).toEqual(earned.newcomer);
       expect(await pointsOf(friend)).toEqual(earned.friend);

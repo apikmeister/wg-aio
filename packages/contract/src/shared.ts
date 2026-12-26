@@ -20,3 +20,8 @@ export const adminRefusals = (notFound: string) => ({
   403: problemResponse("Not the admin site, outside the actor's Branch or role, or the actor's own Customer"),
   404: problemResponse(notFound),
 });
+
+// Points go in steps of `step`, at least `min` at a time
+export const PointsRule = z
+  .strictObject({ step: z.number().int(), min: z.number().int(), senPerPoint: z.number().int() })
+  .openapi("PointsRule");

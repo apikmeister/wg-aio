@@ -121,10 +121,12 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
               ])}))
             GROUP BY 1, 2, 3`,
         ),
-        tx.execute<{ from: string; to: string; points: string }>(
-          sql`SELECT lc.code AS "from", mc.code AS "to", sum(-ml.points) AS points
+        // one row per pair of Companies, and one without them for every Customer counted once
+        tx.execute<{ from: string | null; to: string | null; points: string | null; customers: number }>(
+          sql`SELECT lc.code AS "from", mc.code AS "to", sum(-ml.points) AS points,
+              count(DISTINCT m.customer_id)::int AS customers
             FROM ${crossCompanySpends} AND m.at <= ${now}::timestamptz
-            GROUP BY 1, 2 ORDER BY 1, 2`,
+            GROUP BY GROUPING SETS ((lc.code, mc.code), ())`,
         ),
         tx.execute<{ tier: string; n: number }>(
           sql`SELECT tier, count(*)::int AS n FROM customer WHERE merged_into_id IS NULL GROUP BY tier`,
@@ -309,7 +311,17 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
         return { companyId: c.id, code: c.code, name: c.name, points, sen: points * SEN_PER_POINT };
       }),
       totals: { points: outstanding, sen: outstanding * SEN_PER_POINT },
-      flows: flowsSinceStart.rows.map((f) => ({ from: f.from, to: f.to, points: Number(f.points) })),
+    },
+    crossCompany: {
+      customers: flowsSinceStart.rows.find((f) => f.from === null)?.customers ?? 0,
+      flows: companies.rows.flatMap(({ code: from }) =>
+        companies.rows
+          .filter(({ code }) => code !== from)
+          .map(({ code: to }) => {
+            const points = Number(flowsSinceStart.rows.find((f) => f.from === from && f.to === to)?.points ?? 0);
+            return { from, to, points, sen: points * SEN_PER_POINT };
+          }),
+      ),
     },
     revenue: {
       months: revenueMonths,
