@@ -7,20 +7,31 @@ import { useBranches } from "@/components/staff/queries";
 import { ADJUSTMENTS_KEY } from "@/lib/adjustments";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName } from "@/lib/board";
-import { formatCount } from "@/lib/format";
+import { formatAge, formatCount, formatRm, formatSignedCount } from "@/lib/format";
 import { jobsHref } from "@/lib/job-filter";
 import { REFUNDS_KEY } from "@/lib/refunds";
 import { Block } from "./dashboard/parts";
 
 // how many wait on the signed-in role; more when the server has another page
-export type Waiting = { count: number; more: boolean };
+export type Waiting = { count: number; more: boolean; detail?: Detail };
+// what they add up to, and when the oldest was raised
+type Detail = { sen?: number; points?: number; oldest: string };
 
 const PAGE = 100;
 
-const waitingOf = (items: { canApprove: boolean; canReject: boolean }[], nextCursor: string | null): Waiting => ({
-  count: items.filter((i) => i.canApprove || i.canReject).length,
-  more: nextCursor !== null,
-});
+type Decidable = { canApprove: boolean; canReject: boolean };
+
+function waitingOf<T extends Decidable>(
+  items: T[],
+  nextCursor: string | null,
+  detail: (mine: T[]) => Detail | undefined,
+): Waiting {
+  const mine = items.filter((i) => i.canApprove || i.canReject);
+  const shown = detail(mine);
+  return { count: mine.length, more: nextCursor !== null, ...(shown ? { detail: shown } : {}) };
+}
+
+const oldestOf = (times: string[]) => times.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));
 
 export const waitingText = (w: Waiting, locale: string) => `${formatCount(w.count, locale)}${w.more ? "+" : ""}`;
 
@@ -33,7 +44,11 @@ export function useWaitingApprovals(enabled: boolean) {
       const page = await dataOrThrow(
         api.GET("/api/admin/refund-requests", { params: { query: { status: "open", limit: PAGE } } }),
       );
-      return waitingOf(page.refunds, page.nextCursor);
+      return waitingOf(page.refunds, page.nextCursor, (mine) =>
+        mine.length === 0
+          ? undefined
+          : { sen: mine.reduce((n, r) => n + r.amountSen, 0), oldest: oldestOf(mine.map((r) => r.raisedAt)) },
+      );
     },
   });
   const adjustments = useQuery({
@@ -43,7 +58,11 @@ export function useWaitingApprovals(enabled: boolean) {
       const page = await dataOrThrow(
         api.GET("/api/admin/adjustments", { params: { query: { status: "pending", limit: PAGE } } }),
       );
-      return waitingOf(page.adjustments, page.nextCursor);
+      return waitingOf(page.adjustments, page.nextCursor, (mine) =>
+        mine.length === 0
+          ? undefined
+          : { points: mine.reduce((n, a) => n + a.points, 0), oldest: oldestOf(mine.map((a) => a.requestedAt)) },
+      );
     },
   });
   return { refunds: refunds.data, adjustments: adjustments.data };
@@ -96,7 +115,10 @@ export function WaitingForYou() {
               href={r.href}
               className="flex h-full items-center justify-between gap-3 rounded-[var(--radius)] border border-border bg-surface p-4 hover:border-accent focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
-              <span className="min-w-0 text-sm font-semibold break-words">{r.label}</span>{" "}
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm font-semibold break-words">{r.label}</span>
+                {r.waiting.detail && <DetailLine detail={r.waiting.detail} />}
+              </span>{" "}
               <span className="wg-display shrink-0 text-2xl font-semibold tabular-nums">
                 {waitingText(r.waiting, locale)}
               </span>
@@ -106,4 +128,19 @@ export function WaitingForYou() {
       </ul>
     </Block>
   );
+}
+
+// "RM 1,200.00 · oldest 3 days", the age on the Demo Clock
+function DetailLine({ detail }: { detail: Detail }) {
+  const t = useTranslations("waiting");
+  const locale = useLocale();
+  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
+  const amount =
+    detail.sen !== undefined
+      ? formatRm(detail.sen, locale)
+      : detail.points !== undefined
+        ? t("points", { points: formatSignedCount(detail.points, locale) })
+        : null;
+  const age = clock.data ? t("oldest", { age: formatAge(detail.oldest, clock.data.now, locale) }) : null;
+  return <span className="text-xs text-muted">{[amount, age].filter(Boolean).join(" · ")}</span>;
 }

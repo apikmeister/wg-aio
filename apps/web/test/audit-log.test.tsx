@@ -47,8 +47,9 @@ describe("the audit log", () => {
     expect(within(move!).getByText("Siew Ling")).toBeTruthy();
     expect(within(move!).getByText("Jessica Yap")).toBeTruthy();
     expect(within(move!).getByText("Cheras")).toBeTruthy();
-    expect(within(move!).getByText("Demo Clock: Sat, 12 Dec 2026, 10:40")).toBeTruthy();
-    expect(within(move!).getByText("Real time: Tue, 8 Dec 2026, 14:02")).toBeTruthy();
+    expect(
+      within(move!).getByText("Demo Clock: Sat, 12 Dec 2026, 10:40 · Real time: Tue, 8 Dec 2026, 14:02"),
+    ).toBeTruthy();
     expect(within(qc!).getByText("QC")).toBeTruthy();
     expect(within(points!).getByText("Points spent")).toBeTruthy();
     expect(within(points!).getByText("System")).toBeTruthy();
@@ -118,15 +119,14 @@ describe("the audit log", () => {
 
   it("filters by the person or the Customer in an entry, until the filter is cleared", async () => {
     renderInApp(<AuditScreen />);
+    // the names in an entry are the filters, no need to open it
     const move = (await entries())[2]!;
-    fireEvent.click(within(move).getByRole("button", { name: "Show details" }));
     fireEvent.click(within(move).getByRole("button", { name: "Only Siew Ling's entries" }));
     await waitFor(() => expect(lastQuery().get("actorId")).toBe(SIEW_LING));
     const filters = screen.getByRole("group", { name: "Filters" });
     expect(within(filters).getByText("Person: Siew Ling")).toBeTruthy();
 
     const again = (await entries())[2]!;
-    fireEvent.click(within(again).getByRole("button", { name: "Show details" }));
     fireEvent.click(within(again).getByRole("button", { name: "Only entries about Jessica Yap" }));
     await waitFor(() => expect(lastQuery().get("customerId")).toBe(JESSICA));
     expect(lastQuery().get("actorId")).toBe(SIEW_LING);
@@ -157,6 +157,8 @@ describe("the audit log", () => {
     renderInApp(<AuditScreen />);
     expect(await entries()).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Load older entries" }));
+    expect(await screen.findByText("1 sign-in hidden. Tick Show sign-ins to see them.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show sign-ins" }));
     await waitFor(async () => expect(await entries()).toHaveLength(2));
     expect(within((await entries())[1]!).getByText("Signed in")).toBeTruthy();
     expect(lastQuery().get("cursor")).toBe("page-2");
@@ -190,8 +192,8 @@ describe("the audit log", () => {
   });
 
   it.each([
-    ["ms", "Log audit", "Catatan", "Tempahan dipindahkan secara automatik", "Jam Demo: Sab, 12 Dis 2026, 10:40"],
-    ["zh-CN", "审计日志", "记录", "预约自动移动", "演示时钟：2026年12月12日周六 10:40"],
+    ["ms", "Log audit", "Catatan", "Tempahan dipindahkan secara automatik", /^Jam Demo: Sab, 12 Dis 2026, 10:40 · /],
+    ["zh-CN", "审计日志", "记录", "预约自动移动", /^演示时钟：2026年12月12日周六 10:40 · /],
   ] as const)("reads in %s too", async (locale, title, list, action, demoAt) => {
     renderInApp(<AuditScreen />, locale);
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();

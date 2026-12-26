@@ -151,9 +151,45 @@ describe("the Reports for the Owner", () => {
 const OWNER_ONLY = ["cross-company", "points-monthly", "points-liability", "points-debt"];
 const lastQuery = (route: string) => Object.fromEntries(backend.callsTo(route).at(-1)?.query ?? []);
 
+describe("finding a Report", () => {
+  it("links the Owner to all six, and says the Points ones keep their own dates", async () => {
+    renderInApp(<ReportsScreen role="owner" />);
+    await report("Payments reconciled");
+    expect(
+      screen.getByText(/^These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows\./),
+    ).toBeTruthy();
+    const links = within(screen.getByRole("navigation", { name: "Go to a Report" })).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "#report-payments",
+      "#report-noShows",
+      "#report-liability",
+      "#report-flows",
+      "#report-debt",
+      "#report-monthly",
+    ]);
+    for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1))).toBeTruthy();
+  });
+});
+
 describe("the Reports for a Branch Manager", () => {
   beforeEach(() => {
     backend.on("GET /api/admin/branches", { status: 200, body: { branches: [BRANCHES[0]] } });
+  });
+
+  it("says which Reports the dates set, and links to each Report from the top", async () => {
+    renderInApp(<ReportsScreen role="branch_manager" />);
+    await report("Payments reconciled");
+    expect(screen.getByText("These dates set Payments reconciled, and No-shows and Deposits kept.")).toBeTruthy();
+    const jump = screen.getByRole("navigation", { name: "Go to a Report" });
+    expect(
+      within(jump)
+        .getAllByRole("link")
+        .map((a) => [text(a), a.getAttribute("href")]),
+    ).toEqual([
+      ["Payments reconciled", "#report-payments"],
+      ["No-shows and Deposits kept", "#report-noShows"],
+    ]);
+    expect(document.getElementById("report-noShows")?.textContent).toContain("No-shows and Deposits kept");
   });
 
   it("asks for their own Branch only, with no Branch picker", async () => {

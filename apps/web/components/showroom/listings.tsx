@@ -43,7 +43,7 @@ export function ListingsScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
@@ -139,6 +139,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
   };
   // putting it on sale leads unless it's on sale already; the rest wait in More
   const tucked = MOVES.filter((s) => s !== listing.status && s !== "available");
+  const [lead, ...rest] = listing.photos;
   const v = listing.vehicle;
   const details = [
     t("km", { km: formatCount(listing.mileageKm, locale) }),
@@ -152,8 +153,9 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       aria-labelledby={`listing-${listing.id}`}
       className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex items-start gap-3">
+        <LeadPhoto photo={lead} alt={lead ? t("photoAlt", { n: 1, count: listing.photos.length }) : t("noPhoto")} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 id={`listing-${listing.id}`} className="wg-display text-lg font-semibold break-words">
             {listingTitle(listing)}
           </h2>
@@ -167,14 +169,14 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       </div>
       <p className="text-sm break-words text-muted">{details.join(" · ")}</p>
 
-      {listing.photos.length > 0 && (
-        <ul aria-label={t("photos")} className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {listing.photos.map((p, i) => (
+      {rest.length > 0 && (
+        <ul aria-label={t("morePhotos")} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+          {rest.map((p, i) => (
             <li key={p.id}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a presigned link that expires in minutes */}
               <img
                 src={p.url}
-                alt={t("photoAlt", { n: i + 1, count: listing.photos.length })}
+                alt={t("photoAlt", { n: i + 2, count: listing.photos.length })}
                 className="aspect-[4/3] w-full rounded-[var(--radius)] border border-border bg-background object-cover"
               />
             </li>
@@ -183,17 +185,21 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       )}
 
       {listing.status !== "sold" && (
-        <PhotoUpload
-          ownerId={listing.id}
-          purpose="listing"
-          texts={{
-            add: t("addPhotos"),
-            uploading: (progress) => t("uploading", progress),
-            wrongType: t("wrongType"),
-            failed: t("uploadFailed"),
-          }}
-          onSettled={() => queryClient.invalidateQueries({ queryKey: LISTINGS_KEY })}
-        />
+        // pulled left so the quiet button's text lines up with the card
+        <div className="-ms-3 flex flex-col gap-2">
+          <PhotoUpload
+            ownerId={listing.id}
+            purpose="listing"
+            quiet
+            texts={{
+              add: t("addPhotos"),
+              uploading: (progress) => t("uploading", progress),
+              wrongType: t("wrongType"),
+              failed: t("uploadFailed"),
+            }}
+            onSettled={() => queryClient.invalidateQueries({ queryKey: LISTINGS_KEY })}
+          />
+        </div>
       )}
 
       {done && <Done>{done}</Done>}
@@ -263,6 +269,25 @@ function ListingCard({ listing }: { listing: AdminListing }) {
         )
       )}
     </article>
+  );
+}
+
+// the first photo, or an empty frame so every card lines up
+function LeadPhoto({ photo, alt }: { photo: { url: string } | undefined; alt: string }) {
+  const frame = "aspect-[4/3] w-24 shrink-0 rounded-[var(--radius)] border border-border bg-background sm:w-32";
+  if (!photo) {
+    return (
+      <div role="img" aria-label={alt} className={`${frame} grid place-items-center text-muted`}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.4-2h7.6l1.4 2h2.3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" />
+          <circle cx="12" cy="13" r="3.5" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a presigned link that expires in minutes
+    <img src={photo.url} alt={alt} className={`${frame} object-cover`} />
   );
 }
 

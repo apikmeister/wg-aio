@@ -161,6 +161,7 @@ function HoursForm({ view }: { view: View }) {
                   <td className={`${td} max-sm:justify-self-end`}>
                     <TickBox
                       label={t("branchHours.openOn", { day })}
+                      phoneLabel={t("branchHours.open")}
                       isSelected={d.open}
                       onChange={(open) => change(i, { open })}
                     />

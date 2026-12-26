@@ -66,7 +66,7 @@ export function adjustmentBody(over: Record<string, unknown> = {}) {
   };
 }
 
-export const SESSION = { owner: id(2501), siewLing: id(2502), ahmad: id(2503) };
+export const SESSION = { owner: id(2501), siewLing: id(2502), ahmad: id(2503), ahmadLaptop: id(2504) };
 
 export const securityBaseline = () => ({
   passwordMinLength: 10,

@@ -236,6 +236,19 @@ export const enquiryCloseRoute = createRoute({
   },
 });
 
+export const enquiryReopenRoute = createRoute({
+  method: "post",
+  path: "/api/admin/showroom/enquiries/{id}/reopen",
+  summary: "Open a closed Enquiry again, e.g. to undo closing it by mistake",
+  security: [{ apiKey: [] }],
+  request: { params: IdParams },
+  responses: {
+    200: ok("The Enquiry", AdminEnquiry),
+    ...adminRefusals("No such Enquiry"),
+    409: problemResponse("Already open"),
+  },
+});
+
 // what Sales may see of a Customer: no detailing history, Jobs, photos or Points ledger
 export const SalesCustomer = z
   .strictObject({

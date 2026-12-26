@@ -82,3 +82,15 @@ export const rmInput = (sen: number) => (sen / 100).toFixed(2);
 // a form field as sent: anything that isn't a number goes as null, for the server to refuse by name
 export const numberOf = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
 export const senOf = (rm: string) => toSen(rm) ?? Number.NaN;
+
+// how long something has waited: "40 minutes", "5 hours", "3 days"
+export function formatAge(fromIso: string, nowIso: string, locale: string) {
+  const minutes = Math.max(0, Math.floor((Date.parse(nowIso) - Date.parse(fromIso)) / 60_000));
+  const [value, unit] =
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 24 * 60
+        ? [Math.floor(minutes / 60), "hour"]
+        : [Math.floor(minutes / 1440), "day"];
+  return new Intl.NumberFormat(intlLocale(locale), { style: "unit", unit, unitDisplay: "long" }).format(value);
+}

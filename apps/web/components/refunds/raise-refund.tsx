@@ -18,7 +18,18 @@ export const offersRefund = (state: RaiseState | null): state is RaiseState =>
   !!state && (state.canRaise || !!state.open);
 
 // "Request a refund" where the server allows one, or the request already waiting
-export function RaiseRefund({ on, state, onRaised }: { on: RaiseOn; state: RaiseState; onRaised: () => unknown }) {
+// quiet: a small text button, for lists where every row could offer one
+export function RaiseRefund({
+  on,
+  state,
+  onRaised,
+  quiet = false,
+}: {
+  on: RaiseOn;
+  state: RaiseState;
+  onRaised: () => unknown;
+  quiet?: boolean;
+}) {
   const t = useTranslations("refundRaise");
   const locale = useLocale();
   const [asking, setAsking] = useState(false);
@@ -54,6 +65,13 @@ export function RaiseRefund({ on, state, onRaised }: { on: RaiseOn; state: Raise
           ? t("overLeft", { amount: left })
           : undefined;
 
+  if (!asking && quiet) {
+    return (
+      <Button size="sm" variant="ghost" className="-ms-3 self-start" onPress={() => setAsking(true)}>
+        {t("request")}
+      </Button>
+    );
+  }
   if (!asking) {
     return (
       <div className="flex flex-col items-start gap-2">

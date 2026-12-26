@@ -118,7 +118,7 @@ function InviteForm({
         value={role}
         onChange={setRole}
         error={fieldError("role")}
-        options={roles.map((r) => ({ value: r.role, label: tRoles(r.role) }))}
+        options={byFloorFirst(roles).map((r) => ({ value: r.role, label: tRoles(r.role) }))}
       />
       {needsBranch && (
         <Choice
@@ -147,3 +147,8 @@ function InviteForm({
     </form>
   );
 }
+
+// most invites are for the floor, so those come first and the Owner last
+const INVITE_ORDER: Role[] = ["front_desk", "detailer", "branch_manager", "sales", "owner"];
+const byFloorFirst = (roles: AssignableRole[]) =>
+  [...roles].sort((a, b) => INVITE_ORDER.indexOf(a.role) - INVITE_ORDER.indexOf(b.role));

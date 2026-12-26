@@ -85,6 +85,7 @@ export type ProblemSlug =
   | "listing-not-available"
   | "invalid-phone"
   | "enquiry-closed"
+  | "enquiry-open"
   | "points-over-cap"
   | "unknown-rate"
   | "not-refundable"

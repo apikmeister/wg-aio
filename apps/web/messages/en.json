@@ -215,13 +215,21 @@
     "deactivateStart": "Deactivate…",
     "deactivateConfirm": "Deactivate {name}",
     "deactivated": "{name} no longer has WG Admin access.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "changeRoleOrBranch": "Change role or Branch",
+    "changeRoleOrBranchLead": "A new role signs them out everywhere and asks for your password. Moving Branch alone keeps them signed in and applies straight away.",
+    "search": "Find someone by name, email or phone",
+    "noMatch": "No one matches “{q}”.",
+    "noBranchGroup": "Every Branch",
+    "groupCount": "{group} · {count}"
   },
   "waiting": {
     "title": "Waiting for you",
     "refunds": "Refund Requests",
     "adjustments": "Adjustment Requests",
-    "qc": "Jobs at QC · {branch}"
+    "qc": "Jobs at QC · {branch}",
+    "points": "{points} Points",
+    "oldest": "oldest {age}"
   },
   "states": {
     "loading": "Loading",
@@ -1283,7 +1291,9 @@
       "noSales": "No cars sold in these 13 months.",
       "carsSold": "{count, plural, one {# car} other {# cars}}",
       "salesIn": "Car sales, {from} – {to}"
-    }
+    },
+    "moreFigures": "More figures: no-shows, Bays, Points, WG Club, Customers, Showroom",
+    "fewerFigures": "Fewer figures"
   },
   "memberJob": {
     "job": "Job {code}",
@@ -2181,23 +2191,28 @@
       "powerHp": "Power (hp)",
       "gears": "Gears",
       "warrantyUntil": "Warranty until",
-      "priceCutHint": "Lowering the price shows \"Price dropped\" and the old price on the public site for {days} days."
+      "priceCutHint": "Lowering the price shows \"Price dropped\" and the old price on the public site for {days} days.",
+      "noPhoto": "No photo yet",
+      "morePhotos": "More photos"
     },
     "enquiries": {
       "title": "Enquiries",
-      "lead": "Questions and test-drive requests about the cars, newest first. Call or WhatsApp them back, then close them.",
+      "lead": "Questions and test-drive requests about the cars, newest first. Call or WhatsApp them back, then mark them as handled.",
       "emptyTitle": "No Enquiries yet",
       "emptyBody": "When someone asks about a car on the public site, it shows here.",
       "asked": "Asked {date}",
       "askedTestDrive": "Asked {date} · wants a test drive",
       "statuses": {
         "open": "Open",
-        "closed": "Closed"
+        "closed": "Handled"
       },
-      "close": "Close",
+      "close": "Mark as handled",
       "problems": {
-        "enquiry-closed": "This Enquiry is already closed."
-      }
+        "enquiry-closed": "This Enquiry is already handled.",
+        "enquiry-open": "This Enquiry is already open again."
+      },
+      "handled": "Marked as handled.",
+      "undo": "Undo"
     },
     "mySales": {
       "title": "My sales",
@@ -2294,7 +2309,9 @@
     "onlyCustomer": "Only entries about {name}",
     "older": "Load older entries",
     "emptyTitle": "No entries match",
-    "emptyBody": "Try another day, or clear a filter."
+    "emptyBody": "Try another day, or clear a filter.",
+    "showSignIns": "Show sign-ins",
+    "signInsHidden": "{count, plural, one {# sign-in hidden} other {# sign-ins hidden}}. Tick Show sign-ins to see them."
   },
   "adjustments": {
     "title": "Adjustment Requests",
@@ -2345,7 +2362,7 @@
     "nothingWaiting": "Nothing is waiting",
     "decided": "Decided",
     "status": {
-      "open": "Open",
+      "open": "Waiting",
       "approved": "Approved",
       "rejected": "Rejected"
     },
@@ -2427,8 +2444,8 @@
     "unknownDevice": "Unknown device",
     "device": "{browser} on {os}",
     "times": "Signed in {signedIn} · Last active {lastSeen}",
-    "revoke": "Revoke",
-    "revokeFor": "Revoke {name}'s session",
+    "revoke": "End session",
+    "revokeFor": "End {name}'s session on {device}",
     "ended": "Ended {name}'s session on {site}.",
     "problems": {
       "not-found": "That session has already ended."
@@ -2453,7 +2470,12 @@
     },
     "unlocksAt": "Unlocks at {time}",
     "customer": "Customer",
-    "endedTitle": "Session ended"
+    "endedTitle": "Session ended",
+    "confirm": "Sign {name} out on this device?",
+    "confirmFor": "End {name}'s session on {device}?",
+    "confirmEnd": "Yes, end it",
+    "keep": "Keep it",
+    "devices": "{count, plural, one {# device} other {# devices}}"
   },
   "howBuilt": {
     "title": "How it's built and run",
@@ -3217,8 +3239,8 @@
       },
       "fields": {
         "earn": {
-          "detailingPointsPerRm": "Points per RM1 spent on detailing",
-          "carRmPerPoint": "RM spent on a car for each Point"
+          "detailingPointsPerRm": "Detailing: Points for each RM1 spent",
+          "carRmPerPoint": "Cars: RM spent for each Point"
         },
         "tier": {
           "threshold": "Points to reach",
@@ -3563,7 +3585,10 @@
       "thisMonth": "This month",
       "lastMonth": "Last month",
       "last30": "Last 30 days"
-    }
+    },
+    "jumpTo": "Go to a Report",
+    "rangeAppliesOwner": "These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows. Points liability and Points Debt are as of now, and Monthly Points has months of its own.",
+    "rangeAppliesManager": "These dates set Payments reconciled, and No-shows and Deposits kept."
   },
   "takings": {
     "title": "Today's takings",
@@ -3608,7 +3633,9 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "netYesterday": "Net yesterday",
-    "emptyDay": "No payments were taken that day."
+    "emptyDay": "No payments were taken that day.",
+    "allBranches": "All Branches",
+    "byBranch": "By Branch"
   },
   "deposit": {
     "amountTitle": "How much",

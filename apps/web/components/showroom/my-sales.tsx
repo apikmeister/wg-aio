@@ -40,7 +40,7 @@ export function MySalesScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
@@ -89,6 +89,7 @@ function SaleCard({ sale }: { sale: MySale }) {
       {offersRefund(sale.refund) && (
         <div className="border-t border-separator pt-3">
           <RaiseRefund
+            quiet
             on={{ carSaleId: sale.id }}
             state={sale.refund}
             onRaised={() => queryClient.invalidateQueries({ queryKey: MY_SALES_KEY })}

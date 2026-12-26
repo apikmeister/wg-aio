@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -30,7 +31,7 @@ export function SecurityScreen() {
     queryFn: () => dataOrThrow(api.GET("/api/admin/security")),
   });
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
@@ -116,6 +117,8 @@ function Sessions({ sessions }: { sessions: Session[] }) {
   const tApp = useTranslations("app");
   const queryClient = useQueryClient();
   const [ended, setEnded] = useState<string | null>(null);
+  // ending someone's session takes a second tap, so a slip doesn't sign them out
+  const [asking, setAsking] = useState<string | null>(null);
 
   const revoke = useMutation({
     mutationFn: async (s: Session) => {
@@ -123,7 +126,10 @@ function Sessions({ sessions }: { sessions: Session[] }) {
       return s;
     },
     onMutate: () => setEnded(null),
-    onSuccess: (s) => setEnded(t("ended", { name: s.login.name ?? t("unnamed"), site: tApp(s.site) })),
+    onSuccess: (s) => {
+      setAsking(null);
+      setEnded(t("ended", { name: s.login.name ?? t("unnamed"), site: tApp(s.site) }));
+    },
     // gone or not, the list should say what's open now
     onSettled: () => void queryClient.invalidateQueries({ queryKey: SECURITY_KEY }),
   });
@@ -137,21 +143,28 @@ function Sessions({ sessions }: { sessions: Session[] }) {
       )}
       <ScreenProblem error={revoke.error} messages="security" />
       {SITES.map((site) => {
-        const open = sessions.filter((s) => s.site === site);
+        const people = byPerson(sessions.filter((s) => s.site === site));
         return (
           <Panel key={site} title={t("activeOn", { site: tApp(site) })} live={false}>
-            {open.length === 0 ? (
+            {people.length === 0 ? (
               <p className="text-sm text-muted">{t("noSessions")}</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {open.map((s) => (
-                  <SessionRow
-                    key={s.id}
-                    session={s}
-                    busy={revoke.isPending}
-                    pending={revoke.isPending && revoke.variables?.id === s.id}
-                    onRevoke={() => revoke.mutate(s)}
-                  />
+                {people.map((own) => (
+                  <Person key={own[0]!.login.id} sessions={own}>
+                    {own.map((s) => (
+                      <SessionRow
+                        key={s.id}
+                        session={s}
+                        asking={asking === s.id}
+                        busy={revoke.isPending}
+                        pending={revoke.isPending && revoke.variables?.id === s.id}
+                        onAsk={() => setAsking(s.id)}
+                        onKeep={() => setAsking(null)}
+                        onEnd={() => revoke.mutate(s)}
+                      />
+                    ))}
+                  </Person>
                 ))}
               </ul>
             )}
@@ -162,54 +175,95 @@ function Sessions({ sessions }: { sessions: Session[] }) {
   );
 }
 
-function SessionRow({
-  session: s,
-  busy,
-  pending,
-  onRevoke,
-}: {
-  session: Session;
-  busy: boolean;
-  pending: boolean;
-  onRevoke: () => void;
-}) {
+// one card per person, their devices inside it, in the order the server sent them
+const byPerson = (sessions: Session[]) => {
+  const people = new Map<string, Session[]>();
+  for (const s of sessions) people.set(s.login.id, [...(people.get(s.login.id) ?? []), s]);
+  return [...people.values()];
+};
+
+function Person({ sessions, children }: { sessions: Session[]; children: ReactNode }) {
   const t = useTranslations("security");
   const tRoles = useTranslations("roles");
+  const { login } = sessions[0]!;
+  const name = login.name ?? t("unnamed");
+  const who = login.role ? tRoles(login.role) : t("customer");
+  return (
+    <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border p-3">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="font-semibold break-words">{name}</h3>
+        <span className="text-sm text-muted">{who}</span>
+        {sessions.length > 1 && (
+          <span className="text-sm text-muted">· {t("devices", { count: sessions.length })}</span>
+        )}
+      </div>
+      <ul className="flex flex-col divide-y divide-separator">{children}</ul>
+    </li>
+  );
+}
+
+function SessionRow({
+  session: s,
+  asking,
+  busy,
+  pending,
+  onAsk,
+  onKeep,
+  onEnd,
+}: {
+  session: Session;
+  asking: boolean;
+  busy: boolean;
+  pending: boolean;
+  onAsk: () => void;
+  onKeep: () => void;
+  onEnd: () => void;
+}) {
+  const t = useTranslations("security");
   const locale = useLocale();
   const name = s.login.name ?? t("unnamed");
-  const who = s.login.role ? tRoles(s.login.role) : t("customer");
+  const device = deviceName(s.device, (browser, os) => t("device", { browser, os })) ?? t("unknownDevice");
   return (
-    <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold break-words">{name}</h3>
+          <p className="text-sm break-words">{device}</p>
           {s.current && (
             <Chip size="sm" variant="soft" color="accent">
               {t("thisSession")}
             </Chip>
           )}
         </div>
-        <p className="text-sm break-words">
-          {`${who} · ${deviceName(s.device, (browser, os) => t("device", { browser, os })) ?? t("unknownDevice")}`}
-        </p>
         <p className="text-xs text-muted tabular-nums">
           {t("times", { signedIn: formatMyt(s.createdAt, locale), lastSeen: formatMyt(s.lastSeenAt, locale) })}
         </p>
       </div>
-      {/* signing out is how this session ends, so it gets no Revoke */}
-      {!s.current && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0 self-start sm:self-center"
-          aria-label={t("revokeFor", { name })}
-          isDisabled={busy}
-          isPending={pending}
-          onPress={onRevoke}
-        >
-          {t("revoke")}
-        </Button>
-      )}
+      {/* signing out is how this session ends, so it gets no button */}
+      {!s.current &&
+        (asking ? (
+          <div role="group" aria-label={t("confirmFor", { name, device })} className="flex flex-col gap-2 sm:items-end">
+            <p className="text-sm font-medium">{t("confirm", { name })}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" size="sm" isDisabled={busy} isPending={pending} onPress={onEnd}>
+                {t("confirmEnd")}
+              </Button>
+              <Button variant="tertiary" size="sm" isDisabled={pending} onPress={onKeep}>
+                {t("keep")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 self-start sm:self-center"
+            aria-label={t("revokeFor", { name, device })}
+            isDisabled={busy}
+            onPress={onAsk}
+          >
+            {t("revoke")}
+          </Button>
+        ))}
     </li>
   );
 }

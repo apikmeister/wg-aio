@@ -54,7 +54,7 @@ describe("Refund Requests", () => {
     renderInApp(<RefundsScreen />);
     const [request] = within(await waiting()).getAllByRole("article");
     expect(within(request!).getByRole("heading", { name: "Farah Aziz" })).toBeTruthy();
-    expect(within(request!).getByText("Open")).toBeTruthy();
+    expect(within(request!).getByText("Waiting")).toBeTruthy();
     expect(within(request!).getByText("RM 1,050.00")).toBeTruthy();
     expect(within(request!).getByText("Full refund of RM 1,050.00 paid")).toBeTruthy();
     expect(within(request!).getByRole("link", { name: "Job JF4R4H01" }).getAttribute("href")).toBe(
@@ -159,7 +159,7 @@ describe("Refund Requests", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Approve refund" }));
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
     expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
-    expect(within(request!).getByText("Open")).toBeTruthy();
+    expect(within(request!).getByText("Waiting")).toBeTruthy();
 
     backend.on("POST /api/admin/refund-requests/{id}/approve", problemReply("request-closed", 409));
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });

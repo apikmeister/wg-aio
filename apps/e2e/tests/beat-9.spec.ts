@@ -137,15 +137,19 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign-in security" }).click();
   await expect(owner.getByRole("region", { name: "Recent sign-ins" })).toContainText("Owner (demo)");
   await expect(
-    owner.getByRole("region", { name: "Active on WG Admin" }).getByRole("listitem").filter({ hasText: "This session" }),
+    owner.getByRole("region", { name: "Active on WG Admin" }).getByText("This session", { exact: true }),
   ).toHaveCount(1);
   await expect(owner.getByRole("region", { name: "Active on WG Club" })).toBeVisible();
-  const nadiaSession = owner
-    .getByRole("region", { name: "Active on WG Admin" })
-    .getByRole("listitem")
-    .filter({ hasText: "Nadia" })
-    .first();
-  await nadiaSession.getByRole("button", { name: "Revoke Nadia's session" }).click();
+  // one card per person, and ending a session asks first
+  const adminSessions = owner.getByRole("region", { name: "Active on WG Admin" });
+  await adminSessions
+    .getByRole("button", { name: /^End Nadia's session on / })
+    .first()
+    .click();
+  await adminSessions
+    .getByRole("group", { name: /^End Nadia's session on .*\?$/ })
+    .getByRole("button", { name: "Yes, end it" })
+    .click();
   await expect(owner.getByText("Ended Nadia's session on WG Admin.")).toBeVisible();
   const baseline = owner.getByRole("region", { name: "Security baseline" });
   await expect(baseline).toContainText("stored scrambled");

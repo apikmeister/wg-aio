@@ -90,18 +90,19 @@ beforeEach(() => {
 });
 
 describe("the Staff list", () => {
-  it("lists the people the server says this actor manages, with Branch names", async () => {
+  it("lists the people the server says this actor manages, grouped by Branch", async () => {
     renderInApp(<StaffList />);
 
-    const list = await screen.findByRole("list", { name: "Staff" });
+    const list = await screen.findByRole("list", { name: "Cheras · 2" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!).getByRole("link", { name: "Farid (demo)" }).getAttribute("href")).toBe(
       `/staff/${FARID.id}`,
     );
-    expect(within(rows[0]!).getByText("Front Desk · Cheras")).toBeTruthy();
+    // the heading names the Branch, so each row gives only the role
+    expect(within(rows[0]!).getByText("Front Desk")).toBeTruthy();
     expect(within(rows[0]!).getByText("farid@example.test")).toBeTruthy();
-    expect(within(rows[1]!).getByText("Detailer · Cheras")).toBeTruthy();
+    expect(within(rows[1]!).getByText("Detailer")).toBeTruthy();
     expect(within(rows[1]!).getByText("Invited")).toBeTruthy();
     expect(within(rows[1]!).getByText("011-•••• 3002")).toBeTruthy();
     expect(screen.queryByText(CHERAS)).toBeNull();
@@ -110,10 +111,21 @@ describe("the Staff list", () => {
   it("names Branches in the reader's language, and none for roles without one", async () => {
     asOwner([FARID, WEI]);
     renderInApp(<StaffList />, "zh-CN");
-    const list = await screen.findByRole("list", { name: "员工" });
-    const rows = within(list).getAllByRole("listitem");
-    expect(within(rows[0]!).getByText("前台 · 蕉赖")).toBeTruthy();
-    expect(within(rows[1]!).getByText("销售")).toBeTruthy();
+    const cheras = await screen.findByRole("list", { name: "蕉赖 · 1" });
+    expect(within(cheras).getByText("前台")).toBeTruthy();
+    // a role with no Branch goes in its own group, last
+    expect(within(screen.getByRole("list", { name: "所有分店 · 1" })).getByText("销售")).toBeTruthy();
+  });
+
+  it("finds someone by name, email or phone", async () => {
+    asOwner([FARID, WEI]);
+    renderInApp(<StaffList />);
+    const search = await screen.findByRole("searchbox", { name: "Find someone by name, email or phone" });
+    fireEvent.change(search, { target: { value: "wei" } });
+    expect(screen.queryByRole("link", { name: "Farid (demo)" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Wei (demo)" })).toBeTruthy();
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("No one matches “zzz”.")).toBeTruthy();
   });
 
   it("shows a skeleton while loading", async () => {
@@ -202,6 +214,16 @@ describe("the invite form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
     await screen.findByText("Invite sent to Wei (demo).");
     expect(sent()).toMatchObject({ role: "sales", branchId: null });
+  });
+
+  it("puts the floor roles first and the Owner last", async () => {
+    renderInApp(<StaffInvite inboxHref={null} />);
+    const roles = await screen.findByRole("radiogroup", { name: "Role" });
+    expect(
+      within(roles)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["Front Desk", "Detailer", "Branch Manager", "Sales", "Owner"]);
   });
 
   it("offers only the roles the server says, and picks the only Branch", async () => {
@@ -349,8 +371,10 @@ describe("a Staff member's page", () => {
     expect(screen.getByText("Active")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Details" })).getByText("Cheras")).toBeTruthy();
     expect(screen.getByText("Front Desk · Cheras")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Change role" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Move to this Branch" })).toBeTruthy();
+    // role and Branch in one form, so the Branch isn't changed in two places
+    const form = screen.getByRole("form", { name: /^Change role/ });
+    expect(within(form).getByRole("button", { name: "Move to this Branch" })).toHaveProperty("disabled", true);
+    expect(screen.getAllByRole("radiogroup", { name: "Branch" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Force a reset…" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Deactivate…" })).toBeTruthy();
   });
@@ -359,8 +383,8 @@ describe("a Staff member's page", () => {
     show({ ...FARID, actions: { changeRole: false, changeBranch: false, resetPassword: true, deactivate: false } });
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
     await screen.findByRole("heading", { name: "Farid (demo)" });
-    expect(screen.queryByRole("button", { name: "Change role" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Move to this Branch" })).toBeNull();
+    expect(screen.queryByRole("form", { name: /Change role/ })).toBeNull();
+    expect(screen.queryByRole("form", { name: "Change Branch" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Deactivate…" })).toBeNull();
     expect(screen.getByRole("button", { name: "Force a reset…" })).toBeTruthy();
   });
@@ -427,7 +451,7 @@ describe("a Staff member's page", () => {
   const PASSWORD = "demo-password-demo-password";
   const changeRoleTo = async (role: string, branch?: string) => {
     await screen.findByRole("heading", { name: /\(demo\)/ });
-    const form = screen.getByRole("form", { name: "Change role" });
+    const form = screen.getByRole("form", { name: /^Change role/ });
     fireEvent.click(within(form).getByRole("radio", { name: role }));
     if (branch) fireEvent.click(within(form).getByRole("radio", { name: branch }));
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
@@ -463,7 +487,7 @@ describe("a Staff member's page", () => {
     backend.on("PUT /api/admin/staff/{id}/role", { status: 204 });
     renderInApp(<StaffDetail id={WEI.id} inboxHref={null} />);
     await screen.findByRole("heading", { name: "Wei (demo)" });
-    const form = screen.getByRole("form", { name: "Change role" });
+    const form = screen.getByRole("form", { name: /^Change role/ });
     expect(within(form).queryByRole("radiogroup", { name: "Branch" })).toBeNull();
     await changeRoleTo("Branch Manager", "Kota Damansara");
     await screen.findByText("Role changed to Branch Manager. They've been signed out.");
@@ -475,7 +499,7 @@ describe("a Staff member's page", () => {
     show(FARID, MANAGER_ROLES);
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
     await screen.findByRole("heading", { name: "Farid (demo)" });
-    const roles = within(screen.getByRole("form", { name: "Change role" })).getByRole("radiogroup", {
+    const roles = within(screen.getByRole("form", { name: /^Change role/ })).getByRole("radiogroup", {
       name: "New role",
     });
     expect(within(roles).getAllByRole("radio")).toHaveLength(2);
@@ -505,26 +529,36 @@ describe("a Staff member's page", () => {
     expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
   });
 
-  it("moves the person to another Branch", async () => {
+  it("moves the person to another Branch without asking for a password", async () => {
     backend.on("PUT /api/admin/staff/{id}/branch", { status: 204 });
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
     await screen.findByRole("heading", { name: "Farid (demo)" });
-    const section = screen.getByRole("form", { name: "Change Branch" });
-    expect(within(section).queryByRole("radio", { name: "Cheras" })).toBeNull();
+    const section = screen.getByRole("form", { name: "Change role or Branch" });
+    expect(within(section).getByRole("radio", { name: "Cheras" })).toHaveProperty("checked", true);
     fireEvent.click(within(section).getByRole("radio", { name: "Kota Damansara" }));
+    expect(within(section).queryByLabelText("Your password")).toBeNull();
     fireEvent.click(within(section).getByRole("button", { name: "Move to this Branch" }));
 
     expect(await screen.findByText("Moved to Kota Damansara.")).toBeTruthy();
     const put = backend.callsTo("PUT /api/admin/staff/{id}/branch")[0];
     expect(put?.path).toBe(`/api/admin/staff/${FARID.id}/branch`);
     expect(put?.body).toEqual({ branchId: KOTA_DAMANSARA });
+    expect(backend.callsTo("POST /api/admin/auth/reauth")).toHaveLength(0);
+  });
+
+  it("moves Branch on its own form when only that is allowed", async () => {
+    show({ ...FARID, actions: { ...FARID.actions, changeRole: false } });
+    renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
+    await screen.findByRole("heading", { name: "Farid (demo)" });
+    expect(screen.queryByRole("form", { name: /Change role/ })).toBeNull();
+    expect(screen.getByRole("form", { name: "Change Branch" })).toBeTruthy();
   });
 
   it("names an unknown Branch when moving fails", async () => {
     backend.on("PUT /api/admin/staff/{id}/branch", problemReply("unknown-branch", 400));
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />, "ms");
     await screen.findByRole("heading", { name: "Farid (demo)" });
-    const section = screen.getByRole("form", { name: "Tukar Cawangan" });
+    const section = screen.getByRole("form", { name: "Tukar peranan atau Cawangan" });
     fireEvent.click(within(section).getByRole("radio", { name: "Kota Damansara" }));
     fireEvent.click(within(section).getByRole("button", { name: "Pindah ke Cawangan ini" }));
     expect(await screen.findByText("Cawangan itu tiada lagi. Pilih yang lain.")).toBeTruthy();

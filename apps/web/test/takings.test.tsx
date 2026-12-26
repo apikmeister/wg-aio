@@ -167,6 +167,40 @@ describe("Today's takings", () => {
     expect(await screen.findByText(/Old Klang Road · Sat,? 12 Dec/)).toBeTruthy();
   });
 
+  it("leaves out Refunded and Voided on a day without any", async () => {
+    const body = takingsBody();
+    body.lines = body.lines.map((l) => ({ ...l, paidSen: l.netSen, refundedSen: 0, voidedSen: 0 }));
+    body.totals = { paidSen: 1_704_56, refundedSen: 0, voidedSen: 0, netSen: 1_704_56 };
+    backend.on("GET /api/admin/reports/takings", { status: 200, body });
+    renderInApp(<TakingsScreen />);
+    const table = await screen.findByRole("grid", { name: "By method" });
+    expect(cells(table)[0]).toEqual(["Method", "Net"]);
+  });
+
+  it("adds every Branch up for the Owner, and opens one from its row", async () => {
+    everyBranch();
+    renderInApp(<TakingsScreen />);
+    await screen.findByRole("grid", { name: "By method" });
+    fireEvent.click(screen.getByRole("radio", { name: "All Branches" }));
+
+    const table = await screen.findByRole("grid", { name: "By Branch" });
+    expect(cells(table)).toEqual([
+      ["Branch", "Net", "Taken", "Refunded", "Voided"],
+      ["Cheras", "RM 1,704.56", "RM 1,734.56", "RM 30.00", "RM 400.00"],
+      ["Kota Damansara", "RM 1,704.56", "RM 1,734.56", "RM 30.00", "RM 400.00"],
+      ["Old Klang Road", "RM 1,704.56", "RM 1,734.56", "RM 30.00", "RM 400.00"],
+      ["Total", "RM 5,113.68", "RM 5,203.68", "RM 90.00", "RM 1,200.00"],
+    ]);
+    expect(text(screen.getByRole("group", { name: "Net today" }))).toContain("RM 5,113.68");
+    expect(new Set(backend.callsTo("GET /api/admin/reports/takings").map((c) => c.query.get("branchId")))).toEqual(
+      new Set([BRANCH.chr, BRANCH.kd, BRANCH.okr]),
+    );
+
+    fireEvent.click(within(table).getByRole("button", { name: "Kota Damansara" }));
+    expect(await screen.findByRole("grid", { name: "By method" })).toBeTruthy();
+    expect(await screen.findByText(/Kota Damansara · Sat,? 12 Dec/)).toBeTruthy();
+  });
+
   it("opens on the Branch the address names", async () => {
     everyBranch();
     renderInApp(<TakingsScreen branch={BRANCH.kd} />);

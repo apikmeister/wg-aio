@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Chip, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { BranchPicker } from "@/components/admin/branch-picker";
+import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
 import { Block, Stat } from "@/components/admin/dashboard/parts";
 import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
@@ -66,8 +66,10 @@ function BranchTakings({
   const yesterday = clock.data ? shiftDay(mytDay(clock.data.now), -1) : undefined;
   const date = day === "yesterday" ? yesterday : undefined;
   // no date means today on the server's own clock
+  const isAll = branchId === ALL_BRANCHES;
   const takings = useQuery({
     queryKey: ["admin", "reports", "takings", branchId, date ?? "today"],
+    enabled: !isAll,
     queryFn: () =>
       dataOrThrow(
         api.GET("/api/admin/reports/takings", { params: { query: { branchId, ...(date ? { date } : {}) } } }),
@@ -84,6 +86,7 @@ function BranchTakings({
           value={branchId}
           onChange={setBranchId}
           branches={branches.map((b) => ({ id: b.id, name: branchName(b, locale) }))}
+          allLabel={t("allBranches")}
         />
       )}
       {canPickDay && yesterday && !refused && (
@@ -103,7 +106,9 @@ function BranchTakings({
           <ToggleButton id="yesterday">{t("yesterday")}</ToggleButton>
         </ToggleButtonGroup>
       )}
-      {takings.data ? (
+      {isAll ? (
+        <AllBranchesDay branches={branches} date={date} isToday={!date} onPick={setBranchId} />
+      ) : takings.data ? (
         <Day takings={takings.data} isToday={!date} />
       ) : (
         <QueryState query={takings} skeleton={<TakingsSkeleton />} />
@@ -118,12 +123,7 @@ function Day({ takings, isToday }: { takings: Takings; isToday: boolean }) {
   const locale = useLocale();
   const { totals } = takings;
   const byId = new Map(takings.payments.map((p) => [p.id, p]));
-  const figures = (s: Sums) => [
-    formatRmOrDash(s.netSen, locale),
-    formatRmOrDash(s.paidSen, locale),
-    formatRmOrDash(s.refundedSen, locale),
-    formatRmOrDash(s.voidedSen, locale),
-  ];
+  const columns = useColumns(takings.lines);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -147,15 +147,15 @@ function Day({ takings, isToday }: { takings: Takings; isToday: boolean }) {
         <>
           <FiguresTable
             label={t("byMethod")}
-            head={[t("method"), t("net"), t("taken"), t("refunded"), t("voided")]}
+            head={[t("method"), ...columns.head]}
             rows={takings.lines.map((l) => ({
               key: `${l.channel}-${l.method}`,
               cells: [
                 t("channelMethod", { channel: t(`channels.${l.channel}`), method: tMethod(l.method) }),
-                ...figures(l),
+                ...columns.figures(l),
               ],
             }))}
-            total={[t("total"), ...figures(totals)]}
+            total={[t("total"), ...columns.figures(totals)]}
             minWidth="sm:min-w-[32rem]"
             lead
           />
@@ -168,6 +168,133 @@ function Day({ takings, isToday }: { takings: Takings; isToday: boolean }) {
           </Block>
         </>
       )}
+    </div>
+  );
+}
+
+// Net always; the rest only when some row has any, as on the Dashboard and in Reports
+function useColumns(rows: Sums[]) {
+  const t = useTranslations("takings");
+  const locale = useLocale();
+  const any = (pick: (s: Sums) => number) => rows.some((r) => pick(r) !== 0);
+  const shown: { label: string; figure: (s: Sums) => string }[] = [
+    { label: t("net"), figure: (s) => formatRmOrDash(s.netSen, locale) },
+    ...(any((s) => s.refundedSen)
+      ? [
+          { label: t("taken"), figure: (s: Sums) => formatRmOrDash(s.paidSen, locale) },
+          { label: t("refunded"), figure: (s: Sums) => formatRmOrDash(s.refundedSen, locale) },
+        ]
+      : []),
+    ...(any((s) => s.voidedSen)
+      ? [{ label: t("voided"), figure: (s: Sums) => formatRmOrDash(s.voidedSen, locale) }]
+      : []),
+  ];
+  return { head: shown.map((c) => c.label), figures: (s: Sums) => shown.map((c) => c.figure(s)) };
+}
+
+// every Branch's day side by side, each a way into its own takings
+function AllBranchesDay({
+  branches,
+  date,
+  isToday,
+  onPick,
+}: {
+  branches: AdminBranch[];
+  date: string | undefined;
+  isToday: boolean;
+  onPick: (id: string) => void;
+}) {
+  const t = useTranslations("takings");
+  const locale = useLocale();
+  const days = useQueries({
+    queries: branches.map((b) => ({
+      queryKey: ["admin", "reports", "takings", b.id, date ?? "today"],
+      queryFn: () =>
+        dataOrThrow(
+          api.GET("/api/admin/reports/takings", { params: { query: { branchId: b.id, ...(date ? { date } : {}) } } }),
+        ),
+      refetchInterval: date ? (false as const) : 60_000,
+    })),
+  });
+  const failed = days.find((d) => d.isError);
+  if (failed) return <QueryState query={failed} skeleton={<TakingsSkeleton />} />;
+  const loaded = days.map((d) => d.data).filter((d): d is Takings => d !== undefined);
+  if (loaded.length < branches.length) return <TakingsSkeleton />;
+  const sum = (pick: (s: Sums) => number) => loaded.reduce((n, d) => n + pick(d.totals), 0);
+  const totals: Sums = {
+    paidSen: sum((s) => s.paidSen),
+    refundedSen: sum((s) => s.refundedSen),
+    voidedSen: sum((s) => s.voidedSen),
+    netSen: sum((s) => s.netSen),
+  };
+  return (
+    <AllBranchesTable
+      days={loaded}
+      totals={totals}
+      isToday={isToday}
+      onPick={onPick}
+      title={t(isToday ? "netToday" : "netYesterday")}
+      date={loaded[0]!.date}
+      asOf={loaded[0]!.asOf}
+      locale={locale}
+    />
+  );
+}
+
+function AllBranchesTable({
+  days,
+  totals,
+  isToday,
+  onPick,
+  title,
+  date,
+  asOf,
+  locale,
+}: {
+  days: Takings[];
+  totals: Sums;
+  isToday: boolean;
+  onPick: (id: string) => void;
+  title: string;
+  date: string;
+  asOf: string;
+  locale: string;
+}) {
+  const t = useTranslations("takings");
+  const columns = useColumns(days.map((d) => d.totals));
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <p className="font-semibold">
+            {t("allBranches")} · {formatDay(date, locale)}
+          </p>
+          {isToday && <p className="text-xs text-muted">{t("asOf", { time: formatMyt(asOf, locale) })}</p>}
+        </div>
+        <dl role="group" aria-label={title}>
+          <Stat label={title} value={formatRm(totals.netSen, locale)} />
+        </dl>
+      </div>
+      <FiguresTable
+        label={t("byBranch")}
+        head={[t("branch"), ...columns.head]}
+        rows={days.map((d) => ({
+          key: d.branch.id,
+          cells: [
+            <button
+              key="pick"
+              type="button"
+              className="font-medium underline underline-offset-4"
+              onClick={() => onPick(d.branch.id)}
+            >
+              {branchName(d.branch, locale)}
+            </button>,
+            ...columns.figures(d.totals),
+          ],
+        }))}
+        total={[t("total"), ...columns.figures(totals)]}
+        lead
+      />
     </div>
   );
 }

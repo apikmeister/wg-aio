@@ -64,6 +64,9 @@ describe("Branch hours settings", () => {
     expect(time(cheras, "Opens on Monday").value).toBe("10:00");
     expect(time(cheras, "Closes on Monday").value).toBe("21:00");
     expect(openBox(cheras, "Sunday").checked).toBe(true);
+    // the column heading hides on a phone, so each box says "Open" beside it there
+    const sunday = openBox(cheras, "Sunday").closest("tr")!;
+    expect(within(sunday).getByText("Open").getAttribute("aria-hidden")).toBe("true");
 
     fireEvent.click(within(f).getByRole("radio", { name: "Kota Damansara" }));
     const kd = within(f).getByRole("table", { name: "Opening hours at Kota Damansara" });
