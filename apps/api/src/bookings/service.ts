@@ -75,9 +75,9 @@ type Steps<T> = { before?: (tx: Tx) => Promise<void>; after: (tx: Tx, made: Clai
 class JustTaken extends Error {}
 
 // the Booking, its lines and its Bay time in one transaction; undefined when someone else just took the time
-export function claimSlot<T>(db: Db, claim: Claim, { before, after }: Steps<T>): Promise<T | undefined> {
-  return db
-    .transaction(async (tx) => {
+export async function claimSlot<T>(db: Db, claim: Claim, { before, after }: Steps<T>): Promise<T | undefined> {
+  const attempt = () =>
+    db.transaction(async (tx) => {
       await before?.(tx);
       const [free] = await claim.schedule.withFreeBays(tx, [claim.slot], claim.bayType);
       if (!free) throw new JustTaken();
@@ -95,12 +95,17 @@ export function claimSlot<T>(db: Db, claim: Claim, { before, after }: Steps<T>):
       await tx.insert(bookingLine).values(claim.lines.map((line, i) => ({ ...line, bookingId: row!.id, seq: i + 1 })));
       await tx.insert(bayClaim).values({ bayId: free.bay.id, timeRange, bookingId: row!.id });
       return after(tx, { row: row!, bay: free.bay });
-    })
-    .catch((e: unknown) => {
-      // two holds inserting the same Bay time at once can deadlock on the check; Postgres aborts one
-      if (e instanceof JustTaken || isExclusionViolation(e) || isDeadlock(e)) return undefined;
+    });
+  try {
+    // two holds inserting the same Bay time at once can deadlock and Postgres aborts one; trying again waits for the other
+    return await attempt().catch((e: unknown) => {
+      if (isDeadlock(e)) return attempt();
       throw e;
     });
+  } catch (e) {
+    if (e instanceof JustTaken || isExclusionViolation(e) || isDeadlock(e)) return undefined;
+    throw e;
+  }
 }
 
 // what the loser of a race sees instead
