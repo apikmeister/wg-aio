@@ -52,7 +52,10 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     expect(screen.getByText("Cheras · Bay G2")).toBeTruthy();
     // in the board's colours, so a Booking looks the same in both places
     expect(screen.getByText("Confirmed").className).toContain("bg-booked");
-    expect(screen.getByText("Siti Test")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Siti Test" }).getAttribute("href")).toMatch(
+      /^\/customers\/[0-9a-f-]{36}$/,
+    );
+    expect(screen.getByRole("link", { name: "Call 011-0000 1001" }).getAttribute("href")).toBe("tel:+601100001001");
     expect(screen.getByText(/· 011-0000 1001$/)).toBeTruthy();
     expect(screen.getByText("To be accepted at check-in, with the Customer there")).toBeTruthy();
     const payments = screen.getByRole("region", { name: "Payments" });

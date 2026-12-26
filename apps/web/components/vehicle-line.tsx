@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { vehicleName } from "@/lib/club";
 import { formatPhone } from "@/lib/phone";
@@ -27,10 +28,17 @@ export function VehicleLine({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-export function NamePhone({ name, phone }: { name: string; phone: string }) {
+// customerId turns the name into a link to their profile
+export function NamePhone({ name, phone, customerId }: { name: string; phone: string; customerId?: string }) {
   return (
     <p className="break-words">
-      <span className="font-semibold">{name}</span>
+      {customerId ? (
+        <Link href={`/customers/${customerId}`} className="font-semibold underline underline-offset-4">
+          {name}
+        </Link>
+      ) : (
+        <span className="font-semibold">{name}</span>
+      )}
       <span className="text-sm text-muted tabular-nums"> · {formatPhone(phone)}</span>
     </p>
   );

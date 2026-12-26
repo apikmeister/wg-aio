@@ -16081,6 +16081,12 @@ export interface components {
             };
             photoIds: string[];
             quotation: components["schemas"]["QuotationSummary"];
+            /** @description The Booking an accepted Quotation became */
+            booking: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            } | null;
         };
         QuotationSummary: {
             /** Format: uuid */

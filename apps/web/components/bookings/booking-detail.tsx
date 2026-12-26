@@ -373,7 +373,10 @@ function StaffFacts({ booking }: { booking: AdminBookingDetail }) {
   return (
     <>
       <Section title={t("customer")}>
-        <NamePhone name={customer.name} phone={customer.phone} />
+        <NamePhone name={customer.name} phone={customer.phone} customerId={customer.id} />
+        <div className="flex flex-wrap gap-2">
+          <PhoneLinks phone={customer.phone} numberShown />
+        </div>
       </Section>
       <Section title={t("terms")}>
         <p className="text-sm">

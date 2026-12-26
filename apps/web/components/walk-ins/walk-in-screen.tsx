@@ -9,7 +9,7 @@ import { ActionNotice, BoardActionsProvider } from "@/components/board/actions";
 import { QueueCard } from "@/components/board/queue-card";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
-import { RegisterForm, WALK_IN_SIZE } from "@/components/walk-ins/register-form";
+import { RegisterForm } from "@/components/walk-ins/register-form";
 import type { SizeClass } from "@/components/customer-fields";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
@@ -57,7 +57,7 @@ type Props = { branches: AdminBranch[]; branch: AdminBranch; today: string };
 function BranchWalkIns({ branches, branch, today }: Props) {
   const t = useTranslations("walkIns");
   const locale = useLocale();
-  const [sizeClass, setSizeClass] = useState<SizeClass>(WALK_IN_SIZE);
+  const [sizeClass, setSizeClass] = useState<SizeClass | null>(null);
   // the Bays to choose from and the Walk-in Queue, polled like the board
   const board = useQuery({
     queryKey: ["board", branch.id, today],
@@ -65,10 +65,14 @@ function BranchWalkIns({ branches, branch, today }: Props) {
       dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId: branch.id, date: today } } })),
     refetchInterval: POLL_MS,
   });
+  // until a Size Class is picked this is only for the Booking Terms, which are the same for all
+  const priced = sizeClass ?? "M";
   const options = useQuery({
-    queryKey: ["admin", "walk-in-options", branch.id, sizeClass],
+    queryKey: ["admin", "walk-in-options", branch.id, priced],
     queryFn: () =>
-      dataOrThrow(api.GET("/api/admin/walk-ins/options", { params: { query: { branchId: branch.id, sizeClass } } })),
+      dataOrThrow(
+        api.GET("/api/admin/walk-ins/options", { params: { query: { branchId: branch.id, sizeClass: priced } } }),
+      ),
     placeholderData: (previous) => previous,
   });
   const link = buttonVariants({ variant: "secondary", size: "sm" });

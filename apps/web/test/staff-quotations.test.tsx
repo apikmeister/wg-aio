@@ -394,6 +394,37 @@ describe("sorting the inbox", () => {
     expect(screen.getByRole("heading", { name: "Declined Daniel" })).toBeTruthy();
   });
 
+  it("finds a request by name, phone, plate or car, finished ones too", async () => {
+    inbox([
+      ...MIXED,
+      named(7, "Other Omar", {
+        customer: { id: rid(7), name: "Other Omar", phone: "+60123456789" },
+        vehicle: { id: rid(8), plate: "VFR 365", make: "BMW", model: "X5", sizeClass: "L" },
+      }),
+    ]);
+    renderInApp(<QuotationsScreen />);
+    const search = await screen.findByRole("searchbox", { name: "Name, phone, plate or car" });
+    const find = (value: string) => {
+      fireEvent.change(search, { target: { value } });
+      return names(screen.getByRole("list", { name: "Requests found" }));
+    };
+    expect(find("accepted a")).toEqual(["Accepted Ali"]);
+    expect(find("vfr365")).toEqual(["Other Omar"]);
+    expect(find("012-345")).toEqual(["Other Omar"]);
+    expect(find("bmw")).toEqual(["Other Omar"]);
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.getByText("No request matches")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("region", { name: "Needs a reply" })).toBeTruthy();
+  });
+
+  it("links an accepted Quotation to its Booking", async () => {
+    inbox([named(3, "Accepted Ali", { quotation: quoted("accepted"), booking: { id: rid(9), code: "BK9F3R" } })]);
+    renderInApp(<QuotationsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Done 1" }));
+    expect(screen.getByRole("link", { name: "Open Booking BK9F3R" }).getAttribute("href")).toBe(`/bookings/${rid(9)}`);
+  });
+
   it("says when nothing needs a reply", async () => {
     inbox([MIXED[0]!, MIXED[2]!]);
     renderInApp(<QuotationsScreen />);

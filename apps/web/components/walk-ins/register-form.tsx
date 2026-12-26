@@ -16,22 +16,24 @@ import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
 import type { SizeClass } from "@/components/customer-fields";
 import { ProblemAlert } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
+import { StillNeeded } from "@/components/still-needed";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { Board } from "@/lib/board";
 import { CAR_MAKES, modelsOf } from "@/lib/car-makes";
 import { formatMyt } from "@/lib/demo-time";
-import { intlLocale } from "@/lib/format";
+import { formatRm } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
-import { toIdentifier } from "@/lib/phone";
+import { useDuration } from "@/lib/labels";
+import { toWholeKm } from "@/lib/mileage";
+import { toPhone } from "@/lib/phone";
 import type { Locale } from "@/lib/prefs";
 
 type Options = paths["/api/admin/walk-ins/options"]["get"]["responses"][200]["content"]["application/json"];
 type Registered = paths["/api/admin/walk-ins"]["post"]["responses"][201]["content"]["application/json"];
 type Placement = "bay" | "queue";
 
-// the Size Class the form starts at, and goes back to when a found car is dropped
-export const WALK_IN_SIZE: SizeClass = "M";
+const MOST_KM = 9_999_999;
 
 // the choice for a car the Customer doesn't have with us yet
 const ANOTHER_CAR = "another";
@@ -57,8 +59,8 @@ type Props = {
   // still the previous Size Class's prices while the new ones load
   loading: boolean;
   board: Board;
-  sizeClass: SizeClass;
-  onSizeClass: (size: SizeClass) => void;
+  sizeClass: SizeClass | null;
+  onSizeClass: (size: SizeClass | null) => void;
 };
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -76,6 +78,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const listId = useId();
+  const duration = useDuration();
   const [done, setDone] = useState<Registered | null>(null);
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -86,7 +89,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
   };
   const dropCar = (car: string | null) => {
     set({ car, plate: "", make: "", model: "" });
-    onSizeClass(WALK_IN_SIZE);
+    onSizeClass(null);
   };
   const lookup = useCustomerLookup(branchId, ({ vehicles }) => {
     if (vehicles.length === 1) takeCar(vehicles[0]!);
@@ -97,14 +100,15 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
     lookup.reset();
     if (form.car && form.car !== ANOTHER_CAR) dropCar(null);
   };
-  const longEnough = /\d{7,}/.test(form.phone.replace(/\D/g, ""));
+  const phone = toPhone(form.phone);
   const lookUp = () => {
-    if (longEnough && lookup.isIdle) lookup.mutate(toIdentifier(form.phone));
+    if (phone && lookup.isIdle) lookup.mutate(phone);
   };
   const known = lookup.data;
   const isNew = lookup.isError && problemInfo(lookup.error).slug === "not-found";
   // a Size Class change keeps the Services this Branch still offers
-  const picked = options.services.filter((s) => form.serviceCodes.includes(s.code));
+  const picked = sizeClass ? options.services.filter((s) => form.serviceCodes.includes(s.code)) : [];
+  const mileageKm = toWholeKm(form.mileage);
   const { termsVersion } = options;
 
   const register = useMutation({
@@ -113,17 +117,17 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         api.POST("/api/admin/walk-ins", {
           body: {
             branchId,
-            phone: toIdentifier(form.phone),
-            ...(form.name.trim() ? { name: form.name.trim() } : {}),
+            phone: phone!,
+            ...(!known && form.name.trim() ? { name: form.name.trim() } : {}),
             messageLanguage: form.language,
             vehicle: {
               plate: form.plate.trim(),
               ...(form.make.trim() ? { make: form.make.trim() } : {}),
               ...(form.model.trim() ? { model: form.model.trim() } : {}),
-              sizeClass,
+              sizeClass: sizeClass!,
             },
             serviceIds: picked.map((s) => s.id),
-            mileageKm: Number(form.mileage),
+            mileageKm: mileageKm!,
             placement: form.placement === "bay" ? { to: "bay", bayId: form.bayId! } : { to: "queue" },
             termsAcceptedVersion: termsVersion!,
           },
@@ -140,6 +144,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         onAnother={() => {
           setDone(null);
           setForm(EMPTY);
+          onSizeClass(null);
           register.reset();
           lookup.reset();
         }}
@@ -149,9 +154,10 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
 
   const missing = (
     [
-      ["phone", !longEnough],
+      ["phone", !phone],
       ["plate", form.plate.trim().length < 2],
-      ["mileage", !/^\d{1,7}$/.test(form.mileage.trim())],
+      ["size", !sizeClass],
+      ["mileage", mileageKm === null || mileageKm > MOST_KM],
       ["service", picked.length === 0],
       ["terms", !form.terms],
       ["placement", form.placement === null],
@@ -183,18 +189,22 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             )}
             {isNew && <Description>{t("newNumber")}</Description>}
           </TextField>
-          <TextField value={form.name} onChange={(name) => set({ name })} maxLength={100}>
-            <Label>{t("name")}</Label>
-            <Input autoComplete="off" />
-            <Description>{t("nameHint")}</Description>
-          </TextField>
+          {!known && (
+            <TextField value={form.name} onChange={(name) => set({ name })} maxLength={100}>
+              <Label>{t("name")}</Label>
+              <Input autoComplete="off" />
+              <Description>{t("nameHint")}</Description>
+            </TextField>
+          )}
         </div>
-        <LanguageRadios
-          label={t("language")}
-          hint={t("languageHint")}
-          value={form.language}
-          onChange={(language) => set({ language })}
-        />
+        {!known && (
+          <LanguageRadios
+            label={t("language")}
+            hint={t("languageHint")}
+            value={form.language}
+            onChange={(language) => set({ language })}
+          />
+        )}
       </Part>
 
       <Part title={t("vehicle")}>
@@ -240,7 +250,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         <TextField
           value={form.mileage}
           onChange={(mileage) => set({ mileage })}
-          isInvalid={form.mileage !== "" && !/^\d{1,7}$/.test(form.mileage.trim())}
+          isInvalid={form.mileage !== "" && (mileageKm === null || mileageKm > MOST_KM)}
           className="max-w-56"
         >
           <Label>{t("mileage")}</Label>
@@ -252,6 +262,8 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
       <Part title={t("services")}>
         {options.services.length === 0 ? (
           <EmptyState title={t("noServices")} body={t("noServicesBody")} />
+        ) : !sizeClass ? (
+          <p className="text-sm text-muted">{t("pickSize")}</p>
         ) : (
           <GroupedServicePicker
             services={options.services}
@@ -311,7 +323,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
             <Alert.Description>{t("noBayBeforeClosingBody")}</Alert.Description>
             <Link
               href={`/bookings/new?${new URLSearchParams({ branch: branchId })}`}
-              onClick={() => handOverPhone(toIdentifier(form.phone))}
+              onClick={() => phone && handOverPhone(phone)}
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("bookInstead")}
@@ -326,11 +338,21 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         )
       )}
 
-      {!loading && termsVersion !== null && missing.length > 0 && (
-        <p className="text-sm font-medium">
-          {t("stillNeeded", { list: new Intl.ListFormat(intlLocale(locale)).format(missing) })}
+      {!loading && picked.length > 0 && (
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-separator pt-4">
+          <span className="text-sm text-muted">{t("total")}</span>
+          <span className="tabular-nums">
+            <span className="wg-display text-lg font-bold">
+              {formatRm(
+                picked.reduce((sum, s) => sum + s.priceSen, 0),
+                locale,
+              )}
+            </span>{" "}
+            · {duration(picked.reduce((sum, s) => sum + s.durationMin, 0))}
+          </span>
         </p>
       )}
+      {!loading && termsVersion !== null && <StillNeeded list={missing} />}
       <Button type="submit" variant="primary" className="self-start" isDisabled={!ready} isPending={register.isPending}>
         {t("register")}
       </Button>

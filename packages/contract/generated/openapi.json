@@ -2784,6 +2784,27 @@
           },
           "quotation": {
             "$ref": "#/components/schemas/QuotationSummary"
+          },
+          "booking": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code"
+            ],
+            "additionalProperties": false,
+            "description": "The Booking an accepted Quotation became"
           }
         },
         "required": [
@@ -2796,7 +2817,8 @@
           "customer",
           "vehicle",
           "photoIds",
-          "quotation"
+          "quotation",
+          "booking"
         ],
         "additionalProperties": false
       },

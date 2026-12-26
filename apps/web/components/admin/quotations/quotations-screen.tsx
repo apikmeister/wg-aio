@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Button, Chip, Disclosure } from "@heroui/react";
+import { Button, Chip, Disclosure, Label, SearchField } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,7 +18,7 @@ import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { photoLinkQuery } from "@/lib/photo-links";
-import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
+import { inboxKey, inboxStatus, matchesRequest } from "@/lib/quotation-inbox";
 import { coverageLine } from "@/lib/quotations";
 import type { InboxRequest, InboxStatus } from "@/lib/quotation-inbox";
 import { QuotationForm, VisitForm } from "./forms";
@@ -172,6 +172,9 @@ function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }
   const t = useTranslations("quotations");
   // each card's last word, kept here so it survives the card moving to another group
   const [notes, setNotes] = useState<Notes>({});
+  const [typed, setTyped] = useState("");
+  const q = typed.trim();
+  const found = q ? requests.filter((r) => matchesRequest(r, q)) : requests;
 
   const list = (rs: InboxRequest[], label: string, paged = false) => (
     <PagedList key={label} label={label} items={rs} paged={paged}>
@@ -189,47 +192,61 @@ function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }
   const [reply, customer, done] = [inGroup("reply"), inGroup("customer"), inGroup("done")];
 
   return (
-    <StatusTabs
-      label={t("status")}
-      allLabel={t("all")}
-      statuses={STATUSES}
-      labelOf={(s) => t(`states.${s}`)}
-      items={requests}
-      statusOf={inboxStatus}
-      hideEmpty
-    >
-      {(shown, picked) =>
-        picked ? (
-          list(shown, t(`states.${picked}`), true)
-        ) : (
-          <>
-            <Group title={t("needsReply")}>
-              {reply.length > 0 ? (
-                list(reply, t("needsReply"))
-              ) : (
-                <p className="text-sm text-muted">{t("nothingNeedsReply")}</p>
+    <>
+      <SearchField value={typed} onChange={setTyped} className="w-full sm:max-w-sm">
+        <Label>{t("search")}</Label>
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input autoComplete="off" />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
+      <StatusTabs
+        label={t("status")}
+        allLabel={t("all")}
+        statuses={STATUSES}
+        labelOf={(s) => t(`states.${s}`)}
+        items={found}
+        statusOf={inboxStatus}
+        hideEmpty
+      >
+        {(shown, picked) =>
+          q && shown.length === 0 ? (
+            <EmptyState title={t("noMatch")} body={t("noMatchBody", { q })} />
+          ) : picked ? (
+            list(shown, t(`states.${picked}`), true)
+          ) : q ? (
+            list(shown, t("found"), true)
+          ) : (
+            <>
+              <Group title={t("needsReply")}>
+                {reply.length > 0 ? (
+                  list(reply, t("needsReply"))
+                ) : (
+                  <p className="text-sm text-muted">{t("nothingNeedsReply")}</p>
+                )}
+              </Group>
+              {customer.length > 0 && (
+                <Group title={t("waitingForCustomer")}>{list(customer, t("waitingForCustomer"))}</Group>
               )}
-            </Group>
-            {customer.length > 0 && (
-              <Group title={t("waitingForCustomer")}>{list(customer, t("waitingForCustomer"))}</Group>
-            )}
-            {done.length > 0 && (
-              <Disclosure>
-                <Disclosure.Heading>
-                  <Disclosure.Trigger className="flex items-center gap-2 wg-display text-lg font-semibold">
-                    {t("done")} <span className="tabular-nums text-muted">{done.length}</span>
-                    <Disclosure.Indicator />
-                  </Disclosure.Trigger>
-                </Disclosure.Heading>
-                <Disclosure.Content>
-                  <Disclosure.Body className="pt-3">{list(done, t("done"), true)}</Disclosure.Body>
-                </Disclosure.Content>
-              </Disclosure>
-            )}
-          </>
-        )
-      }
-    </StatusTabs>
+              {done.length > 0 && (
+                <Disclosure>
+                  <Disclosure.Heading>
+                    <Disclosure.Trigger className="flex items-center gap-2 wg-display text-lg font-semibold">
+                      {t("done")} <span className="tabular-nums text-muted">{done.length}</span>
+                      <Disclosure.Indicator />
+                    </Disclosure.Trigger>
+                  </Disclosure.Heading>
+                  <Disclosure.Content>
+                    <Disclosure.Body className="pt-3">{list(done, t("done"), true)}</Disclosure.Body>
+                  </Disclosure.Content>
+                </Disclosure>
+              )}
+            </>
+          )
+        }
+      </StatusTabs>
+    </>
   );
 }
 
@@ -264,7 +281,7 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
   const tSizes = useTranslations("quotations.sizes");
   const locale = useLocale();
   const [mode, setMode] = useState<Mode>(null);
-  const { customer, vehicle, quotation } = request;
+  const { customer, vehicle, quotation, booking } = request;
   const name = customer.name ?? t("noName");
   const state = inboxStatus(request);
   const vehicleText = [
@@ -313,6 +330,14 @@ function RequestCard({ request, today, note: done, onNote: setDone }: CardProps)
               date: formatMyt(quotation.expiresAt, locale, "date"),
             })}
           </p>
+        )}
+        {booking && (
+          <Link
+            href={`/bookings/${booking.id}`}
+            className="self-start text-sm font-semibold underline underline-offset-4 pointer-coarse:min-h-11 pointer-coarse:content-center"
+          >
+            {t("openBooking", { code: booking.code })}
+          </Link>
         )}
       </div>
 

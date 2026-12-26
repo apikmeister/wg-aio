@@ -249,7 +249,8 @@
     "askBranch": "Atau tanya Cawangan melalui WhatsApp",
     "emptyTitle": "Belum ada apa-apa di sini",
     "emptyBody": "Skrin ini akan dibina kemudian. Semua pautan di bar sisi boleh dibuka sekarang supaya tiada klik yang buntu.",
-    "refused": "Anda tiada akses kepada ini"
+    "refused": "Anda tiada akses kepada ini",
+    "stillNeeded": "Masih diperlukan: {list}."
   },
   "club": {
     "signedInAs": "Telah log masuk",
@@ -1177,7 +1178,19 @@
     "plate": "Nombor plat",
     "make": "Jenama",
     "model": "Model",
-    "sizeClass": "Kelas Saiz"
+    "sizeClass": "Kelas Saiz",
+    "badPhone": "Masukkan nombor telefon bimbit Malaysia, contohnya 011-0000 1001",
+    "needs": {
+      "vehicle": "Kenderaan",
+      "name": "nama",
+      "plate": "nombor plat",
+      "make": "jenama",
+      "model": "model",
+      "size": "Kelas Saiz",
+      "service": "satu Servis",
+      "time": "masa",
+      "method": "kaedah bayaran"
+    }
   },
   "errors": {
     "unauthorized": "Sila log masuk semula.",
@@ -1581,12 +1594,12 @@
   },
   "quotations": {
     "title": "Sebut Harga",
-    "lead": "Permintaan PPF dan filem tingkap daripada Ahli, yang terbaru dahulu.",
+    "lead": "Permintaan PPF dan filem tingkap daripada Pelanggan, yang terbaru dahulu.",
     "loading": "Memuatkan Permintaan Sebut Harga",
     "branches": "Cawangan",
     "refused": "Anda tiada akses ke sini",
     "emptyTitle": "Belum ada Permintaan Sebut Harga",
-    "emptyBody": "Ahli meminta melalui Aplikasi Ahli. Permintaan mereka dipaparkan di sini.",
+    "emptyBody": "Pelanggan meminta melalui Aplikasi Ahli. Permintaan mereka dipaparkan di sini.",
     "status": "Status",
     "all": "Semua",
     "needsReply": "Perlu dibalas",
@@ -1653,7 +1666,12 @@
       "XL": "XL"
     },
     "noFilmBranch": "Tiada Cawangan anda yang membuat PPF atau filem tingkap.",
-    "showMore": "Tunjuk {count} lagi ({left} berbaki)"
+    "showMore": "Tunjuk {count} lagi ({left} berbaki)",
+    "search": "Nama, telefon, nombor plat atau kereta",
+    "found": "Permintaan ditemui",
+    "noMatch": "Tiada permintaan yang sepadan",
+    "noMatchBody": "Tiada apa-apa untuk “{q}”. Cuba sebahagian nama, telefon atau nombor plat.",
+    "openBooking": "Buka Tempahan {code}"
   },
   "myJobs": {
     "title": "Kerja saya",
@@ -1746,7 +1764,7 @@
     "model": "Model",
     "sizeClass": "Kelas Saiz",
     "mileage": "Perbatuan (km)",
-    "mileageHint": "Kilometer penuh sahaja, dalam digit, contohnya 61000.",
+    "mileageHint": "Kilometer penuh, contohnya 61,000.",
     "services": "Servis",
     "noServices": "Tiada Servis untuk ditawarkan di Cawangan ini",
     "noServicesBody": "Walk-in mengambil Servis dengan harga senarai. PPF dan filem tingkap memerlukan Sebut Harga.",
@@ -1773,7 +1791,6 @@
     "newNumber": "Belum ada Pelanggan dengan nombor ini, jadi mereka akan ditambah.",
     "theirCars": "Kereta mereka",
     "anotherCar": "Kereta lain",
-    "stillNeeded": "Masih diperlukan: {list}.",
     "needs": {
       "phone": "nombor telefon bimbit",
       "plate": "nombor plat",
@@ -1781,8 +1798,11 @@
       "service": "satu Servis",
       "terms": "tanda Terma Tempahan",
       "placement": "ke mana Kenderaan pergi",
-      "bay": "satu Bay"
-    }
+      "bay": "satu Bay",
+      "size": "Kelas Saiz"
+    },
+    "pickSize": "Pilih Kelas Saiz Kenderaan untuk melihat Servis dan harganya.",
+    "total": "Jumlah pada harga senarai"
   },
   "signInHelp": {
     "inviteTitle": "Tetapkan kata laluan anda",
@@ -2167,7 +2187,10 @@
     "taken": "Diterima tadi",
     "printReceipt": "Cetak resit",
     "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club.",
-    "overpaid": "{amount} dibayar lebih daripada jumlah bil. Selepas kereta diserahkan, Pengurus Cawangan boleh menghantar Permohonan Bayaran Balik."
+    "overpaid": "{amount} dibayar lebih daripada jumlah bil. Selepas kereta diserahkan, Pengurus Cawangan boleh menghantar Permohonan Bayaran Balik.",
+    "toTake": "Perlu diterima: {amount}",
+    "enterAmounts": "Masukkan jumlah bagi setiap bayaran, atau buang yang tidak diperlukan.",
+    "mustAddUp": "Jumlah semua bayaran mesti {amount} sebelum boleh diterima."
   },
   "showroom": {
     "sell": {

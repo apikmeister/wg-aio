@@ -78,6 +78,7 @@ const amount = (n: number, value: string) =>
   fireEvent.change(within(payment(n)).getByRole("textbox", { name: "Amount (RM)" }), { target: { value } });
 const take = (rm: string) => screen.getByRole("button", { name: new RegExp(`^Take RM\\s${rm}$`) });
 const left = (rm: string) => screen.findByText(`Left to pay: RM ${rm}`, { normalizer: spaces });
+const toTake = (rm: string) => screen.findByText(`To take: RM ${rm}`, { normalizer: spaces });
 const billQueries = () => backend.callsTo("GET /api/admin/jobs/{id}/bill").map((c) => c.query.toString());
 
 describe("Counter checkout", { timeout: 20_000 }, () => {
@@ -122,11 +123,15 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     ]);
     // the first payment starts as what's left to pay, ready to take
     expect(within(payment(1)).getByRole<HTMLInputElement>("textbox", { name: "Amount (RM)" }).value).toBe("897.50");
-    await left("0.00");
+    await toTake("897.50");
     await waitFor(() => expect(take("897.50").hasAttribute("disabled")).toBe(false));
 
+    // splitting starts the first payment again, and says why it can't be taken yet
     fireEvent.click(screen.getByRole("button", { name: "Split the payment" }));
     expect(take("897.50").hasAttribute("disabled")).toBe(true);
+    expect(within(payment(1)).getByRole<HTMLInputElement>("textbox", { name: "Amount (RM)" }).value).toBe("");
+    expect(await screen.findByText(/^Enter an amount for each payment/)).toBeTruthy();
+    await left("897.50");
     amount(1, "1000");
     expect(await screen.findByText("The payments come to more than what's due. Lower one of them.")).toBeTruthy();
     amount(1, "500");
@@ -135,7 +140,7 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     fireEvent.click(within(payment(2)).getByRole("radio", { name: "Credit card" }));
     fireEvent.click(screen.getByRole("button", { name: /^Use RM\s397\.50$/ }));
     expect(within(payment(2)).getByRole<HTMLInputElement>("textbox", { name: "Amount (RM)" }).value).toBe("397.50");
-    await left("0.00");
+    await toTake("897.50");
     await waitFor(() => expect(take("897.50").hasAttribute("disabled")).toBe(false));
     fireEvent.click(take("897.50"));
 

@@ -26,3 +26,10 @@ export function toIdentifier(raw: string): string {
   if (value.startsWith("+") || /^60\d{8,}$/.test(digits)) return `+${digits}`;
   return toE164("+60", digits);
 }
+
+// a phone staff typed, as E.164; null unless it's a Malaysian mobile or a full number from elsewhere
+export function toPhone(raw: string): string | null {
+  if (/[a-z@]/i.test(raw)) return null;
+  const phone = toIdentifier(raw);
+  return /^\+601\d{8,9}$/.test(phone) || /^\+(?!60)[1-9]\d{7,14}$/.test(phone) ? phone : null;
+}

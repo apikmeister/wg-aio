@@ -120,28 +120,7 @@ export function BranchPicker({
   );
 }
 
-type PickerService = Pick<BookableService, "id" | "code" | "name" | "priceSen" | "durationMin" | "isAddOn">;
-
-export function ServicePicker({
-  services,
-  value,
-  onChange,
-}: {
-  services: PickerService[];
-  value: string[];
-  onChange: (codes: string[]) => void;
-}) {
-  const t = useTranslations("club.booking");
-  return (
-    <CheckboxGroup aria-label={t("services")} value={value} onChange={onChange} className="flex flex-col gap-2">
-      {services.map((s) => (
-        <ServiceChoice key={s.id} service={s} />
-      ))}
-    </CheckboxGroup>
-  );
-}
-
-function ServiceChoice({ service: s }: { service: PickerService }) {
+function ServiceChoice({ service: s }: { service: BookableService }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
   const duration = useDuration();

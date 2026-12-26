@@ -248,7 +248,8 @@
     "askBranch": "Or ask a Branch on WhatsApp",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "This screen is part of a later build. Everything in the sidebar is reachable now so a click never dead-ends.",
-    "refused": "You don't have access to this"
+    "refused": "You don't have access to this",
+    "stillNeeded": "Still needed: {list}."
   },
   "club": {
     "signedInAs": "Signed in",
@@ -1176,7 +1177,19 @@
     "plate": "Plate",
     "make": "Make",
     "model": "Model",
-    "sizeClass": "Size Class"
+    "sizeClass": "Size Class",
+    "badPhone": "Enter a Malaysian mobile number, like 011-0000 1001",
+    "needs": {
+      "vehicle": "the Vehicle",
+      "name": "the name",
+      "plate": "the plate",
+      "make": "the make",
+      "model": "the model",
+      "size": "the Size Class",
+      "service": "a Service",
+      "time": "a time",
+      "method": "the payment method"
+    }
   },
   "errors": {
     "unauthorized": "Please sign in again.",
@@ -1580,12 +1593,12 @@
   },
   "quotations": {
     "title": "Quotations",
-    "lead": "PPF and window film requests from Members, newest first.",
+    "lead": "PPF and window film requests from Customers, newest first.",
     "loading": "Loading Quotation Requests",
     "branches": "Branches",
     "refused": "You don't have access to this",
     "emptyTitle": "No Quotation Requests yet",
-    "emptyBody": "Members ask from the Member App. Their requests show here.",
+    "emptyBody": "Customers ask from the Member App. Their requests show here.",
     "status": "Status",
     "all": "All",
     "needsReply": "Needs a reply",
@@ -1652,7 +1665,12 @@
       "XL": "XL"
     },
     "noFilmBranch": "None of your Branches does PPF or window film.",
-    "showMore": "Show {count} more ({left} left)"
+    "showMore": "Show {count} more ({left} left)",
+    "search": "Name, phone, plate or car",
+    "found": "Requests found",
+    "noMatch": "No request matches",
+    "noMatchBody": "Nothing here for “{q}”. Try part of the name, phone or plate.",
+    "openBooking": "Open Booking {code}"
   },
   "myJobs": {
     "title": "My Jobs",
@@ -1745,7 +1763,7 @@
     "model": "Model",
     "sizeClass": "Size Class",
     "mileage": "Mileage (km)",
-    "mileageHint": "Whole kilometres only, in digits, like 61000.",
+    "mileageHint": "Whole kilometres, like 61,000.",
     "services": "Services",
     "noServices": "No Services to offer at this Branch",
     "noServicesBody": "Walk-ins take Services with a list price. PPF and window film need a Quotation.",
@@ -1772,7 +1790,6 @@
     "newNumber": "No Customer has this number yet, so they'll be added.",
     "theirCars": "Their cars",
     "anotherCar": "Another car",
-    "stillNeeded": "Still needed: {list}.",
     "needs": {
       "phone": "the mobile number",
       "plate": "the plate",
@@ -1780,8 +1797,11 @@
       "service": "a Service",
       "terms": "the Booking Terms tick",
       "placement": "where the Vehicle goes",
-      "bay": "a Bay"
-    }
+      "bay": "a Bay",
+      "size": "the Size Class"
+    },
+    "pickSize": "Pick the Vehicle's Size Class to see the Services and prices.",
+    "total": "Total at list price"
   },
   "signInHelp": {
     "inviteTitle": "Set your password",
@@ -2166,7 +2186,10 @@
     "taken": "Taken now",
     "printReceipt": "Print receipt",
     "receiptInClub": "Once the car is collected, the Customer also sees what they paid on the Job in WG Club.",
-    "overpaid": "{amount} more was paid than the bill comes to. Once the car is handed back, a Branch Manager can send a Refund Request for it."
+    "overpaid": "{amount} more was paid than the bill comes to. Once the car is handed back, a Branch Manager can send a Refund Request for it.",
+    "toTake": "To take: {amount}",
+    "enterAmounts": "Enter an amount for each payment, or remove the one you don't need.",
+    "mustAddUp": "The payments have to add up to {amount} before you can take them."
   },
   "showroom": {
     "sell": {

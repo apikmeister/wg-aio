@@ -166,6 +166,10 @@ export const AdminQuotationRequest = z
     }),
     photoIds: z.array(z.uuid()),
     quotation: QuotationSummary.nullable(),
+    booking: z
+      .strictObject({ id: z.uuid(), code: z.string() })
+      .nullable()
+      .openapi({ description: "The Booking an accepted Quotation became" }),
   })
   .openapi("AdminQuotationRequest");
 

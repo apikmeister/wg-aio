@@ -142,6 +142,11 @@ body {
   outline-offset: 2px;
 }
 
+/* the group around it draws the ring */
+.search-field__group input:focus-visible {
+  outline: none;
+}
+
 input::placeholder {
   color: var(--muted);
 }

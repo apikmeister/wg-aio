@@ -23,6 +23,7 @@ type Method = (typeof METHODS)[number];
 // a following line shows what's due until someone types in it
 type Line = { method: Method; amount: string; follows?: boolean };
 const NEW_LINE: Line = { method: "duitnow_qr", amount: "" };
+const WHOLE_BILL: Line = { ...NEW_LINE, follows: true };
 const MOST_LINES = 5;
 
 type BillQuery = { voucherId?: string; points: number; paying?: number[] };
@@ -51,7 +52,7 @@ export function PayForm({
   const queryClient = useQueryClient();
   const choice = useBillChoice();
   const [voucher, setVoucher] = useState<{ token: string; found: BillVoucher } | null>(null);
-  const [entered, setLines] = useState<Line[]>([{ ...NEW_LINE, follows: true }]);
+  const [entered, setLines] = useState<Line[]>([WHOLE_BILL]);
   // what the server says is due for the Voucher and Points chosen, before any payment
   const owed = useCounterBill(job.id, choice.query).data ?? unpriced;
   const lines = entered.map((l) => (l.follows ? { ...l, amount: rmInput(owed.bill.chosen.amountDueSen) } : l));
@@ -64,7 +65,8 @@ export function PayForm({
   const due = bill.chosen.amountDueSen;
   const ready = settled && (due === 0 || (paying.length === lines.length && leftToPaySen === 0));
   const texts = { "points-steps": usePointsRule(bill) };
-  const blank = lines.findIndex((l) => l.amount.trim() === "");
+  const blanks = lines.flatMap((l, i) => (l.amount.trim() === "" ? [i] : []));
+  const covered = leftToPaySen === 0 || !!entered[0]?.follows;
 
   const pay = useMutation({
     mutationFn: () =>
@@ -86,6 +88,14 @@ export function PayForm({
 
   const setLine = (i: number, change: Partial<Line>) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...change, follows: !!l.follows && !("amount" in change) } : l)));
+
+  // a payment that covered the whole bill starts again once there are two
+  const split = () =>
+    setLines([...entered.map((l) => (l.follows ? { ...l, amount: "", follows: false } : l)), NEW_LINE]);
+  const remove = (i: number) => {
+    const rest = lines.filter((_, j) => j !== i);
+    setLines(rest.length === 1 && rest[0]!.amount.trim() === "" ? [{ ...rest[0]!, follows: true }] : rest);
+  };
 
   return (
     <>
@@ -146,12 +156,7 @@ export function PayForm({
                   <Input inputMode="decimal" autoComplete="off" className="max-w-40" />
                 </TextField>
                 {lines.length > 1 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="self-start"
-                    onPress={() => setLines(lines.filter((_, j) => j !== i))}
-                  >
+                  <Button size="sm" variant="ghost" className="self-start" onPress={() => remove(i)}>
                     {t("removePayment", { n: i + 1 })}
                   </Button>
                 )}
@@ -163,18 +168,29 @@ export function PayForm({
                 <p className="text-sm font-medium text-danger">{t("tooMuch")}</p>
               ) : (
                 <p className="wg-display text-lg font-bold tabular-nums">
-                  {t("leftToPay", { amount: formatRm(leftToPaySen, locale) })}
+                  {covered
+                    ? t("toTake", { amount: formatRm(due, locale) })
+                    : t("leftToPay", { amount: formatRm(leftToPaySen, locale) })}
                 </p>
               )}
-              {settled && leftToPaySen > 0 && blank >= 0 && (
-                <Button size="sm" variant="secondary" onPress={() => setLine(blank, { amount: rmInput(leftToPaySen) })}>
+              {settled && leftToPaySen > 0 && blanks.length === 1 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setLine(blanks[0]!, { amount: rmInput(leftToPaySen) })}
+                >
                   {t("fillRest", { amount: formatRm(leftToPaySen, locale) })}
                 </Button>
+              )}
+              {settled && !ready && leftToPaySen >= 0 && (
+                <p className="basis-full text-sm text-muted">
+                  {blanks.length > 0 ? t("enterAmounts") : t("mustAddUp", { amount: formatRm(due, locale) })}
+                </p>
               )}
             </div>
           )}
           {due > 0 && lines.length < MOST_LINES && (
-            <Button variant="secondary" size="sm" className="self-start" onPress={() => setLines([...lines, NEW_LINE])}>
+            <Button variant="secondary" size="sm" className="self-start" onPress={split}>
               {t("split")}
             </Button>
           )}
@@ -231,20 +247,21 @@ function VoucherField({
   return (
     <div className="flex flex-col gap-3">
       <form
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
           if (token.trim()) check.mutate(token.trim());
         }}
       >
-        <TextField value={token} onChange={setToken} className="flex-1">
+        <TextField value={token} onChange={setToken}>
           <Label>{t("voucherCode")}</Label>
-          <Input autoComplete="off" />
+          <div className="flex items-center gap-2">
+            <Input autoComplete="off" className="min-w-0 flex-1" />
+            <Button type="submit" variant="secondary" isPending={check.isPending} isDisabled={!token.trim()}>
+              {t("apply")}
+            </Button>
+          </div>
           <Description>{t("voucherHint")}</Description>
         </TextField>
-        <Button type="submit" variant="secondary" isPending={check.isPending} isDisabled={!token.trim()}>
-          {t("apply")}
-        </Button>
       </form>
       <Button size="sm" variant="ghost" className="self-start" onPress={() => setCamera(!camera)}>
         {camera ? t("closeCamera") : t("scanVoucher")}

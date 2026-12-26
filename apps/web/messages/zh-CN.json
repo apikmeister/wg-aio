@@ -249,7 +249,8 @@
     "askBranch": "或通过 WhatsApp 联系分店",
     "emptyTitle": "这里还没有内容",
     "emptyBody": "此页面将在后续版本中完成。侧边栏中的所有链接现在都可以打开，不会点进死胡同。",
-    "refused": "你无权访问此内容"
+    "refused": "你无权访问此内容",
+    "stillNeeded": "还需要：{list}。"
   },
   "club": {
     "signedInAs": "已登录",
@@ -1173,7 +1174,19 @@
     "plate": "车牌",
     "make": "品牌",
     "model": "型号",
-    "sizeClass": "车型尺寸"
+    "sizeClass": "车型尺寸",
+    "badPhone": "请输入马来西亚手机号码，例如 011-0000 1001",
+    "needs": {
+      "vehicle": "车辆",
+      "name": "姓名",
+      "plate": "车牌",
+      "make": "品牌",
+      "model": "型号",
+      "size": "车型尺寸",
+      "service": "一项服务",
+      "time": "时间",
+      "method": "付款方式"
+    }
   },
   "errors": {
     "unauthorized": "请重新登录。",
@@ -1577,12 +1590,12 @@
   },
   "quotations": {
     "title": "报价",
-    "lead": "会员的 PPF 和车窗膜申请，最新的在前。",
+    "lead": "客户的 PPF 和车窗膜申请，最新的在前。",
     "loading": "正在加载报价申请",
     "branches": "分店",
     "refused": "您无权访问此页面",
     "emptyTitle": "还没有报价申请",
-    "emptyBody": "会员在会员应用中申请，申请会显示在这里。",
+    "emptyBody": "客户在会员应用中申请，申请会显示在这里。",
     "status": "状态",
     "all": "全部",
     "needsReply": "待回复",
@@ -1649,7 +1662,12 @@
       "XL": "特大型"
     },
     "noFilmBranch": "您的分店都不提供 PPF 或车窗膜。",
-    "showMore": "再显示 {count} 条（还剩 {left} 条）"
+    "showMore": "再显示 {count} 条（还剩 {left} 条）",
+    "search": "姓名、电话、车牌或车型",
+    "found": "找到的申请",
+    "noMatch": "没有符合的申请",
+    "noMatchBody": "找不到“{q}”。可以只输入姓名、电话或车牌的一部分。",
+    "openBooking": "打开预约 {code}"
   },
   "myJobs": {
     "title": "我的工单",
@@ -1742,7 +1760,7 @@
     "model": "型号",
     "sizeClass": "车型尺寸",
     "mileage": "里程（公里）",
-    "mileageHint": "只填整数公里，例如 61000。",
+    "mileageHint": "只填整数公里，例如 61,000。",
     "services": "服务",
     "noServices": "该分店没有可提供的服务",
     "noServicesBody": "临时到店只接受有标价的服务。漆面保护膜和车窗膜需要报价。",
@@ -1769,7 +1787,6 @@
     "newNumber": "还没有客户使用这个号码，登记时会新增客户。",
     "theirCars": "客户的车辆",
     "anotherCar": "其他车辆",
-    "stillNeeded": "还需要：{list}。",
     "needs": {
       "phone": "手机号码",
       "plate": "车牌",
@@ -1777,8 +1794,11 @@
       "service": "一项服务",
       "terms": "勾选预约条款",
       "placement": "车辆安排",
-      "bay": "一个车位"
-    }
+      "bay": "一个车位",
+      "size": "车型尺寸"
+    },
+    "pickSize": "请先选择车型尺寸，再查看服务和价格。",
+    "total": "按标价合计"
   },
   "signInHelp": {
     "inviteTitle": "设置密码",
@@ -2163,7 +2183,10 @@
     "taken": "本次收款",
     "printReceipt": "打印收据",
     "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。",
-    "overpaid": "多付了 {amount}。交车后，分店经理可以为这笔钱提交退款申请。"
+    "overpaid": "多付了 {amount}。交车后，分店经理可以为这笔钱提交退款申请。",
+    "toTake": "应收：{amount}",
+    "enterAmounts": "请填写每笔付款的金额，或移除不需要的那笔。",
+    "mustAddUp": "各笔付款合计须为 {amount} 才能收款。"
   },
   "showroom": {
     "sell": {
