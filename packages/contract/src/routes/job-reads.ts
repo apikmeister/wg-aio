@@ -34,6 +34,7 @@ export const CheckInJob = z
     bookingCode: z.string().nullable(),
     customer: z.strictObject({ id: z.uuid(), name: z.string() }),
     vehicle: JobVehicle,
+    bay: z.strictObject({ id: z.uuid(), code: z.string() }),
     // the before photos
     photos: z.array(JobPhoto),
     // what the Agreed Work can hold, priced for the Job's Size Class

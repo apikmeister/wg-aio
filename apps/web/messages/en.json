@@ -1499,7 +1499,7 @@
     "sizeClass": "Size Class",
     "booking": "Booking",
     "mileage": "Mileage (km)",
-    "mileageWhole": "Whole kilometres only, in digits, like 48210.",
+    "mileageWhole": "Whole kilometres only, like 48210 or 48,210.",
     "damageNotes": "Damage notes",
     "damageNotesHint": "Scratches, dents or chips seen on the walk-round",
     "confirmTransfer": "Confirm the transfer to {name}: the registration card was checked",
@@ -1528,7 +1528,7 @@
     "removeLine": "Remove {line}",
     "bookedTotal": "Booked total",
     "total": "Agreed Work total",
-    "unsaved": "Changed here but not saved yet. The total updates when you save.",
+    "unsaved": "Save the changes to use this total.",
     "save": "Save changes",
     "sendTitle": "Send the Agreed Work",
     "sendBody": "If the total goes up, the Customer approves it in WG Club, or tells you yes at the counter.",
@@ -1544,7 +1544,7 @@
     "detailer": "Detailer",
     "noDetailers": "No active Detailer at this Branch.",
     "assign": "Assign",
-    "inProgressWith": "In progress with {name}.",
+    "inProgressWith": "In progress with {name} in Bay {bay}.",
     "cancelledDone": "Cancelled. The Deposit is refunded in full.",
     "next": "Check in the next car",
     "problems": {
@@ -1563,7 +1563,20 @@
       "job-changed": "Someone changed this Job just now. Try again."
     },
     "noneTodayWalkIn": "Register a Walk-in",
-    "noneTodayCustomer": "Look up the Customer"
+    "noneTodayCustomer": "Look up the Customer",
+    "bay": "Bay",
+    "searchOnly": "Find the Booking",
+    "editCheckIn": "Edit mileage and notes",
+    "saveCheckIn": "Save",
+    "undoCheckIn": "Undo check-in",
+    "keepAsIs": "Keep it as it is",
+    "undoTitle": "Undo this check-in?",
+    "undoBody": "The car goes back to being a confirmed Booking on the same Bay and time. Before photos, notes and Agreed Work changes added here are deleted.",
+    "newTotal": "New total, not saved yet",
+    "carryOnTitle": "Nothing to approve",
+    "carryOnSame": "The total is what {name} booked.",
+    "carryOnLower": "The total is less than {name} booked. We'll tell them the new total.",
+    "carryOn": "Carry on"
   },
   "quotations": {
     "title": "Quotations",
@@ -1663,8 +1676,6 @@
     "photo": "Photo",
     "problem": "Problem",
     "customer": "Customer",
-    "vehicle": "Vehicle",
-    "plate": "Plate",
     "agreedWork": "Agreed Work",
     "minutes": "{n} min",
     "damageNotes": "Damage notes",
@@ -1704,7 +1715,14 @@
     "seeBoard": "See what's booked in on the board",
     "sendingToQc": "Sending to QC…",
     "undo": "Undo",
-    "undoHint": "Tapped by mistake? You have a few seconds."
+    "undoHint": "Tapped by mistake? You have a few seconds.",
+    "problemDetails": "Add details (optional)",
+    "reasons": {
+      "damage": "Damage found",
+      "time": "Needs more time",
+      "supplies": "Out of supplies",
+      "equipment": "Equipment not working"
+    }
   },
   "walkIns": {
     "title": "Walk-ins",
@@ -2083,7 +2101,8 @@
     "collectBlocked": "{amount} still to pay. Take payment at the counter first.",
     "openProblems": "{count, plural, one {Problem reported} other {# problems reported}}",
     "reportedBy": "Reported by {who}, {time}",
-    "markHandled": "Mark as handled"
+    "markHandled": "Mark as handled",
+    "photoOnly": "Sent as a photo. See Problem photos below."
   },
   "counter": {
     "title": "Counter checkout",

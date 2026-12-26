@@ -6,7 +6,7 @@ import { can } from "../auth/permissions.js";
 import { addOnRules, bookable, menuFor } from "../bookings/menu.js";
 import { branchRef } from "../club/branch-ref.js";
 import type { Db } from "../db/client.js";
-import { branch, job, jobEvent, login, payment, photo, pointsLot, vehicle } from "../db/schema/index.js";
+import { bay, branch, job, jobEvent, login, payment, photo, pointsLot, vehicle } from "../db/schema/index.js";
 import { problem } from "../http/problem.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 import { withContact } from "../branches/lookups.js";
@@ -76,6 +76,7 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return problem(c, 403, "forbidden");
     }
 
+    const [jobBay] = await db.select({ id: bay.id, code: bay.code }).from(bay).where(eq(bay.id, row.bayId));
     const menu = await menuFor(db, row.branchId, row.sizeClass, { onlineOnly: false });
 
     return c.json(
@@ -84,6 +85,7 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         bookingCode: await bookingCode(db, row.bookingId),
         customer: await customerName(db, row.customerId),
         vehicle: await vehicleOf(row.vehicleId),
+        bay: jobBay!,
         photos: await photoLinks(row.id, ["job_before"]),
         services: menu.map(bookable),
         addOnRules: addOnRules(menu),

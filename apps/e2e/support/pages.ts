@@ -213,12 +213,12 @@ export async function checkIn(page: Page, plate: string) {
   return new URL(page.url()).searchParams.get("job")!;
 }
 
-// checked in with a walk-round photo, the booked work confirmed in person and a Detailer on it
+// checked in with a walk-round photo, the booked work carried on with and a Detailer on it
 export async function startWork(page: Page, plate: string, detailer: string) {
   const jobId = await checkIn(page, plate);
   await page.getByLabel("Add before photos").setInputFiles(await photoFiles(page, ["walk-round.png"]));
   await expect(page.getByRole("region", { name: "Before photos" }).getByRole("img")).toHaveCount(1);
-  await page.getByRole("button", { name: "Confirmed in person" }).click();
+  await page.getByRole("button", { name: "Carry on" }).click();
   const detailers = page.getByRole("radiogroup", { name: "Detailer" });
   await detailers.getByText(detailer, { exact: true }).click({ timeout: 10_000 });
   await page.getByRole("button", { name: "Assign" }).click();
@@ -230,12 +230,12 @@ export async function startWork(page: Page, plate: string, detailer: string) {
 export async function amirFinishes(browser: Browser) {
   const amir = await signInStaff(browser, "Amir", "/my-jobs", PHONE);
   await amir.getByRole("link", { name: /Honda Civic FE/ }).click();
-  await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
+  await expect(amir.getByRole("heading", { level: 1, name: "WXY 8812" })).toBeVisible();
   await amir.getByLabel("Photo", { exact: true }).setInputFiles(await photoFiles(amir, ["polish-progress.png"]));
   await expect(amir.getByRole("region", { name: "Progress photos" }).getByRole("img")).toHaveCount(1);
   await amir.getByRole("button", { name: "Send to QC" }).click();
   // it waits a few seconds for an Undo
-  await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible({ timeout: 15_000 });
+  await expect(amir.getByRole("heading", { name: "Waiting for QC" })).toBeVisible({ timeout: 15_000 });
   await amir.context().close();
 }
 

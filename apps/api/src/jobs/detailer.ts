@@ -104,7 +104,7 @@ export function detailerRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   });
 
   app.openapi(jobProblemRoute, async (c) => {
-    const { note, photoIds = [] } = c.req.valid("json");
+    const { note = "", photoIds = [] } = c.req.valid("json");
     const lookup = await jobFor(c, c.req.valid("param").id, "job.reportProblem");
     if ("refused" in lookup) return lookup.refused;
     const { row, acting } = lookup;

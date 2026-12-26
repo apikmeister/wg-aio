@@ -161,7 +161,10 @@ function StillToCome({ branchId, detailer }: { branchId: string; detailer: boole
           {t("stillToCome", { count: formatCount(arrivals.length, locale) })}
         </h2>
         {waiting > 0 && (
-          <Link href="/board" className="text-sm font-medium underline underline-offset-4">
+          <Link
+            href="/board"
+            className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+          >
             {t("inQueue", { count: formatCount(waiting, locale), queue: tQueue("title") })}
           </Link>
         )}

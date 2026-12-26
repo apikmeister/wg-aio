@@ -1500,7 +1500,7 @@
     "sizeClass": "Kelas Saiz",
     "booking": "Tempahan",
     "mileage": "Perbatuan (km)",
-    "mileageWhole": "Kilometer penuh sahaja, dalam digit, contohnya 48210.",
+    "mileageWhole": "Kilometer penuh sahaja, contohnya 48210 atau 48,210.",
     "damageNotes": "Catatan kerosakan",
     "damageNotesHint": "Calar, kemek atau serpihan yang dilihat semasa pemeriksaan",
     "confirmTransfer": "Sahkan pindah milik kepada {name}: kad pendaftaran telah disemak",
@@ -1529,7 +1529,7 @@
     "removeLine": "Buang {line}",
     "bookedTotal": "Jumlah ditempah",
     "total": "Jumlah Kerja Dipersetujui",
-    "unsaved": "Diubah di sini tetapi belum disimpan. Jumlah dikemas kini apabila anda simpan.",
+    "unsaved": "Simpan perubahan untuk menggunakan jumlah ini.",
     "save": "Simpan perubahan",
     "sendTitle": "Hantar Kerja Dipersetujui",
     "sendBody": "Jika jumlah naik, Pelanggan meluluskannya dalam WG Club, atau bersetuju di kaunter.",
@@ -1545,7 +1545,7 @@
     "detailer": "Detailer",
     "noDetailers": "Tiada Detailer aktif di Cawangan ini.",
     "assign": "Tugaskan",
-    "inProgressWith": "Sedang dibuat oleh {name}.",
+    "inProgressWith": "Sedang dibuat oleh {name} di Petak {bay}.",
     "cancelledDone": "Dibatalkan. Deposit dipulangkan sepenuhnya.",
     "next": "Daftar masuk kereta seterusnya",
     "problems": {
@@ -1564,7 +1564,20 @@
       "job-changed": "Seseorang baru mengubah Kerja ini. Cuba lagi."
     },
     "noneTodayWalkIn": "Daftar Walk-in",
-    "noneTodayCustomer": "Cari Pelanggan"
+    "noneTodayCustomer": "Cari Pelanggan",
+    "bay": "Petak",
+    "searchOnly": "Cari Tempahan",
+    "editCheckIn": "Edit perbatuan dan catatan",
+    "saveCheckIn": "Simpan",
+    "undoCheckIn": "Batalkan daftar masuk",
+    "keepAsIs": "Biarkan seperti sedia ada",
+    "undoTitle": "Batalkan daftar masuk ini?",
+    "undoBody": "Kereta ini kembali menjadi Tempahan yang disahkan pada Petak dan masa yang sama. Foto sebelum, catatan dan perubahan Kerja Dipersetujui di sini akan dipadam.",
+    "newTotal": "Jumlah baharu, belum disimpan",
+    "carryOnTitle": "Tiada apa yang perlu diluluskan",
+    "carryOnSame": "Jumlahnya sama seperti yang ditempah oleh {name}.",
+    "carryOnLower": "Jumlahnya kurang daripada yang ditempah oleh {name}. Kami akan maklumkan jumlah baharu.",
+    "carryOn": "Teruskan"
   },
   "quotations": {
     "title": "Sebut Harga",
@@ -1664,8 +1677,6 @@
     "photo": "Foto",
     "problem": "Masalah",
     "customer": "Pelanggan",
-    "vehicle": "Kenderaan",
-    "plate": "Nombor plat",
     "agreedWork": "Kerja Dipersetujui",
     "minutes": "{n} min",
     "damageNotes": "Catatan kerosakan",
@@ -1705,7 +1716,14 @@
     "seeBoard": "Lihat Tempahan pada papan",
     "sendingToQc": "Menghantar ke QC…",
     "undo": "Buat asal",
-    "undoHint": "Tertekan? Anda ada beberapa saat."
+    "undoHint": "Tertekan? Anda ada beberapa saat.",
+    "problemDetails": "Tambah butiran (pilihan)",
+    "reasons": {
+      "damage": "Kerosakan ditemui",
+      "time": "Perlu lebih masa",
+      "supplies": "Kehabisan bahan",
+      "equipment": "Peralatan rosak"
+    }
   },
   "walkIns": {
     "title": "Pelanggan tanpa tempahan",
@@ -2084,7 +2102,8 @@
     "collectBlocked": "{amount} belum dibayar. Terima bayaran di kaunter dahulu.",
     "openProblems": "{count, plural, other {# masalah dilaporkan}}",
     "reportedBy": "Dilaporkan oleh {who}, {time}",
-    "markHandled": "Tandakan sudah diurus"
+    "markHandled": "Tandakan sudah diurus",
+    "photoOnly": "Dihantar sebagai foto. Lihat foto masalah di bawah."
   },
   "counter": {
     "title": "Bayaran kaunter",

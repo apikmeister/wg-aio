@@ -179,6 +179,11 @@ body:has(.wg-estimate-tray) {
   scroll-margin-top: 5rem;
 }
 
+/* and where focus lands once a step is done */
+:is(h1, h2, h3)[tabindex="-1"] {
+  scroll-margin-top: 5rem;
+}
+
 /* the public header sticks, so a jump to a section lands below it */
 html:has(.wg-site-header) {
   scroll-padding-top: 4.5rem;

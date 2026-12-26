@@ -3897,7 +3897,78 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /** Correct the mileage or damage notes taken at check-in, before work starts */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckInEditBody"];
+                };
+            };
+            responses: {
+                /** @description The Job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminJob"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Job is past check-in */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -4053,6 +4124,92 @@ export interface paths {
                 };
                 /** @description The Booking isn't today, the current Booking Terms weren't accepted, or the transfer isn't held for this Vehicle */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{id}/check-in/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a wrong check-in before its Agreed Work is sent. The Job and its photos go, and the Booking is confirmed again with its Bay time. Not for a Walk-in, which has no Booking. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Booking */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            bookingId: string;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Not the admin site, outside the actor's Branch or role, or the actor's own Customer */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description No such Job */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description The Agreed Work was sent, the Job is past check-in, or it's a Walk-in */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -16500,6 +16657,10 @@ export interface components {
         CareReminderSetting: {
             months: number;
         };
+        CheckInEditBody: {
+            mileageKm: number;
+            damageNotes: string | null;
+        };
         CheckInJob: {
             job: components["schemas"]["AdminJob"];
             bookingCode: string | null;
@@ -16514,6 +16675,11 @@ export interface components {
                 plate: string | null;
                 make: string | null;
                 model: string | null;
+            };
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
             };
             photos: components["schemas"]["JobPhoto"][];
             services: components["schemas"]["BookableService"][];
@@ -16563,6 +16729,11 @@ export interface components {
                 model: string | null;
                 /** @enum {string} */
                 sizeClass: "S" | "M" | "L" | "XL";
+            };
+            bay: {
+                /** Format: uuid */
+                id: string;
+                code: string;
             };
             /** @description What the car is booked in for, in the Booking's order */
             services: components["schemas"]["Translated"][];
@@ -18097,7 +18268,7 @@ export interface components {
             at: string;
         };
         JobProblemBody: {
-            note: string;
+            note?: string;
             photoIds?: string[];
         };
         JobQcBody: {

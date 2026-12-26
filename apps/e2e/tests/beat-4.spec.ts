@@ -32,7 +32,7 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     expect(page.headers()["permissions-policy"]).toBe("camera=(self)");
     const jobId = new URL(page.url()).pathname.split("/").pop()!;
 
-    await expect(amir.getByRole("heading", { level: 1, name: "In Progress" })).toBeVisible();
+    await expect(amir.getByRole("heading", { level: 1, name: "WXY 8812" })).toBeVisible();
     await expect(amir.getByRole("list", { name: "Steps" }).locator("[aria-current=step]")).toHaveText("In Progress");
     await expect(amir.getByText("Step 3 of 6")).toBeVisible();
     await expect(amir.getByText("WXY 8812")).toBeVisible();
@@ -54,8 +54,7 @@ test("beat 4: Amir moves the Civic on from his phone, with a real photo", async 
     await fitsThePhone(amir);
 
     await amir.getByRole("button", { name: "Send to QC" }).click();
-    await expect(amir.getByRole("heading", { level: 1, name: "QC" })).toBeVisible({ timeout: 15_000 });
-    await expect(amir.getByRole("heading", { name: "Waiting for QC" })).toBeVisible();
+    await expect(amir.getByRole("heading", { name: "Waiting for QC" })).toBeVisible({ timeout: 15_000 });
     await expect(amir.getByRole("button", { name: "Send to QC" })).toHaveCount(0);
     await fitsThePhone(amir);
 

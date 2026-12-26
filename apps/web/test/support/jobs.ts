@@ -10,6 +10,7 @@ export const AMIR = id(1004);
 export const HAFIZ = id(1005);
 export const PHOTO = [id(1101), id(1102), id(1103)] as const;
 export const TRANSFER = id(1201);
+export const BAY = { id: id(1301), code: "G2" };
 export const QR_TOKEN = "q".repeat(43);
 
 const names = (en: string, ms: string, zh: string) => ({ en, ms, "zh-CN": zh });
@@ -50,6 +51,7 @@ export function matchBody(over: Record<string, unknown> = {}) {
     readyAt: myt("2026-12-12", "20:30"),
     customer: { id: AHMAD, name: "Ahmad Rizal", phone: "+601100001001" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },
+    bay: BAY,
     services: [FINE_POLISH, CERAMIC],
     totalSen: 105000,
     termsToAccept: null,
@@ -113,6 +115,7 @@ export function checkInJobBody(over: Record<string, unknown> = {}, job: Record<s
     bookingCode: "BK7Q2M",
     customer: { id: AHMAD, name: "Ahmad Rizal" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+    bay: BAY,
     photos: [],
     services: [
       service(SERVICE.wash, "premium_car_wash", names("Premium Car Wash", "Cucian Premium", "高级洗车"), 3000),

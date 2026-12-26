@@ -58,6 +58,9 @@ export async function sendJobReady(via: Pick<Db, "select" | "insert">, outbox: O
   });
 }
 
+// a Problem reported with a photo and no words
+const PHOTO_ONLY = { en: "see the photo", ms: "lihat foto", "zh-CN": "请看照片" };
+
 type ProblemReport = {
   job: Pick<typeof jobTable.$inferSelect, "code" | "branchId" | "bayId" | "vehicleId">;
   byLoginId: string;
@@ -101,7 +104,7 @@ export async function sendProblemReported(via: Pick<Db, "select" | "insert">, ou
         toAddress,
         language: to.language,
         event: "job.problem",
-        body: render("jobProblem", to.language, values),
+        body: render("jobProblem", to.language, { ...values, note: note || PHOTO_ONLY[to.language] }),
       },
       via,
     );

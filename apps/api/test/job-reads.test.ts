@@ -380,6 +380,7 @@ describe("GET /api/admin/jobs/{id}/check-in", () => {
         bookingCode: booked.code,
         customer: { id: m.customerId, name: "Ahmad Test" },
         vehicle: { id: booked.vehicleId, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+        bay: { id: expect.any(String), code: expect.any(String) },
         photos: [{ id: before, purpose: "job_before", url: expect.any(String), expiresAt: expect.any(String) }],
         services: [
           expect.objectContaining({ id: SERVICE.polish, name: { en: "Basic Polish", ms: "Basic Polish (ms)" } }),

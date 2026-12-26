@@ -29,14 +29,14 @@ async function readFrame(video: HTMLVideoElement, detector: Detector | null, can
   return jsQR(frame.data, frame.width, frame.height, { inversionAttempts: "dontInvert" })?.data ?? null;
 }
 
-export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
+export function QrScanner({ onScan, onNoCamera }: { onScan: (text: string) => void; onNoCamera?: () => void }) {
   const t = useTranslations("checkIn");
   const video = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState<Status>("starting");
-  const latest = useRef(onScan);
+  const latest = useRef({ onScan, onNoCamera });
   useEffect(() => {
-    latest.current = onScan;
-  }, [onScan]);
+    latest.current = { onScan, onNoCamera };
+  }, [onScan, onNoCamera]);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -44,14 +44,20 @@ export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
     let stopped = false;
     let last = { text: "", at: 0 };
 
+    const without = (why: "blocked" | "none") => {
+      if (stopped) return;
+      setStatus(why);
+      latest.current.onNoCamera?.();
+    };
+
     async function start() {
       const media = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
-      if (!media?.getUserMedia) return setStatus("none");
+      if (!media?.getUserMedia) return without("none");
       try {
         stream = await media.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       } catch (e) {
         const name = (e as { name?: string }).name;
-        return setStatus(name === "NotAllowedError" || name === "SecurityError" ? "blocked" : "none");
+        return without(name === "NotAllowedError" || name === "SecurityError" ? "blocked" : "none");
       }
       if (stopped || !video.current) return stream.getTracks().forEach((track) => track.stop());
       video.current.srcObject = stream;
@@ -70,7 +76,7 @@ export function QrScanner({ onScan }: { onScan: (text: string) => void }) {
           const now = Date.now();
           if (text && (text !== last.text || now - last.at > SAME_QR_MS)) {
             last = { text, at: now };
-            latest.current(text);
+            latest.current.onScan(text);
           }
         } catch {
           // a frame that can't be read yet; try the next one

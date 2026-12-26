@@ -546,6 +546,16 @@ describe("reporting a Problem", () => {
     }
   });
 
+  it("takes a photo with no words, and says so in the message", async () => {
+    const job = await assignedJob();
+    const photo = await uploadPhoto(job.id, "job_problem");
+    const res = await reportProblem(job.id, { photoIds: [photo.id] });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ note: "", photoIds: [photo.id] });
+    const told = await pg.db.select().from(s.devInboxMessage).where(eq(s.devInboxMessage.event, "job.problem"));
+    expect(told.find((m) => m.body.includes(job.code))!.body).toContain("see the photo");
+  });
+
   it("stays open on the Job, the list and the Board until the counter marks it as handled", async () => {
     const job = await assignedJob();
     const reported = (await (await reportProblem(job.id, { note: "Dent" })).json()) as { id: string };
@@ -685,6 +695,7 @@ describe("who is refused", () => {
       await advance("not-a-uuid"),
       await reportProblem("not-a-uuid", { note: "Dent" }),
       await reportProblem(job.id, {}),
+      await reportProblem(job.id, { photoIds: [] }),
       await reportProblem(job.id, { note: "   " }),
       await reportProblem(job.id, { note: "x".repeat(1001) }),
       await reportProblem(job.id, { note: "Dent", photoIds: ["nope"] }),

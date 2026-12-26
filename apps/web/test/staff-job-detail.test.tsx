@@ -169,6 +169,7 @@ describe("Job detail", { timeout: 20_000 }, () => {
     await open();
     const qc = screen.getByRole("region", { name: "Quality check" });
     expect(within(qc).getByText("Add at least one after photo first.")).toBeTruthy();
+    expect(within(qc).getByRole("button", { name: "Pass QC" }).hasAttribute("disabled")).toBe(true);
 
     job({ photos: [photoBody(0), photoBody(1, "job_after")] });
     const file = new File([new Uint8Array(200)], "after.png", { type: "image/png" });
@@ -183,7 +184,8 @@ describe("Job detail", { timeout: 20_000 }, () => {
     await waitFor(() => expect(within(qc).getAllByRole("img")).toHaveLength(1));
 
     fireEvent.click(within(qc).getByRole("button", { name: "Pass QC" }));
-    expect(await screen.findByText("Ready for Ahmad Rizal to collect.")).toBeTruthy();
+    const next = await screen.findByRole("heading", { name: "Ready for Ahmad Rizal to collect." });
+    await waitFor(() => expect(document.activeElement).toBe(next));
     expect(backend.callsTo("POST /api/admin/jobs/{id}/qc")[0]?.body).toEqual({ result: "pass" });
   });
 
@@ -216,8 +218,8 @@ describe("Job detail", { timeout: 20_000 }, () => {
     });
   });
 
-  it("shows the server's refusal when there's no after photo", async () => {
-    job();
+  it("shows the server's refusal when it finds no after photo", async () => {
+    job({ photos: [photoBody(1, "job_after")] });
     backend.on("POST /api/admin/jobs/{id}/qc", problemReply("after-photo-needed", 422));
     await open();
     fireEvent.click(button("Pass QC"));

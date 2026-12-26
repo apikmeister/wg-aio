@@ -107,6 +107,8 @@ describe("finding the Booking", () => {
     expect(within(booking).getByText("WXY 8812")).toBeTruthy();
     expect(within(booking).getByText(/BK7Q2M/)).toBeTruthy();
     expect(within(booking).getByText(/10:00–20:30/)).toBeTruthy();
+    // where to drive it
+    expect(within(booking).getByText("G2")).toBeTruthy();
     // what it's in for, so the desk can say it back to the Customer
     expect(within(booking).getByText("Fine Polish and Ceramic Coating · RM 1,050.00")).toBeTruthy();
   });
@@ -142,6 +144,9 @@ describe("finding the Booking", () => {
     expect(
       await screen.findByText("The camera is blocked for this page. Search by phone or plate instead."),
     ).toBeTruthy();
+    // no empty scan column
+    expect(screen.queryByRole("heading", { name: "Scan the QR" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Find the Booking" })).toBeTruthy();
 
     const search = screen.getByRole("textbox", { name: "Phone or plate" });
     fireEvent.change(search, { target: { value: "011-0000 1001" } });
@@ -325,10 +330,10 @@ describe("checking the car in", () => {
     await waitFor(() => expect(document.activeElement).toBe(mileage));
     const submit = screen.getByRole("button", { name: "Check in" });
     fireEvent.change(mileage, { target: { value: "48210.5" } });
-    expect(await screen.findByText("Whole kilometres only, in digits, like 48210.")).toBeTruthy();
+    expect(await screen.findByText("Whole kilometres only, like 48210 or 48,210.")).toBeTruthy();
     expect(submit.hasAttribute("disabled")).toBe(true);
     fireEvent.change(mileage, { target: { value: "48210" } });
-    await waitFor(() => expect(screen.queryByText("Whole kilometres only, in digits, like 48210.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Whole kilometres only, like 48210 or 48,210.")).toBeNull());
     expect(submit.hasAttribute("disabled")).toBe(false);
   });
 
@@ -338,7 +343,7 @@ describe("checking the car in", () => {
     renderInApp(<CheckInScreen />);
     fireEvent.change(await screen.findByRole("textbox", { name: "Phone or plate" }), { target: { value: "WXY 8812" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    fireEvent.change(await screen.findByRole("textbox", { name: "Mileage (km)" }), { target: { value: "42000" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Mileage (km)" }), { target: { value: "42,000" } });
     fireEvent.click(screen.getByRole("button", { name: "Check in" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
     expect(backend.callsTo("POST /api/admin/bookings/{id}/check-in")[0]?.body).toEqual({ mileageKm: 42000 });
@@ -365,8 +370,8 @@ describe("the checked-in Job", () => {
     backend.on("POST /api/admin/uploads/{uploadId}/complete", { status: 201, body: {} });
     renderInApp(<CheckInScreen job={JOB} />);
 
-    const send = await screen.findByRole("button", { name: "Send to Customer" });
-    expect(send.hasAttribute("disabled")).toBe(true);
+    const carryOn = await screen.findByRole("button", { name: "Carry on" });
+    expect(carryOn.hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Add at least one before photo first.")).toBeTruthy();
 
     const files = [1, 2, 3].map((n) => new File([new Uint8Array(100 * n)], `before-${n}.png`, { type: "image/png" }));
@@ -387,7 +392,60 @@ describe("the checked-in Job", () => {
       /name="key"[\s\S]*name="Policy"[\s\S]*name="file"; filename="before-1.png"/,
     );
     expect(screen.queryByText("A photo didn't upload. Try that one again.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Send to Customer" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Carry on" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("moves focus to the before photos once the car is checked in here", async () => {
+    jobRead();
+    const { rerender } = renderInApp(<CheckInScreen />);
+    await screen.findByRole("textbox", { name: "Phone or plate" });
+    rerender(<CheckInScreen job={JOB} />);
+    const photos = await screen.findByRole("heading", { name: "Before photos" });
+    await waitFor(() => expect(document.activeElement).toBe(photos));
+  });
+
+  it("corrects the mileage and notes", async () => {
+    jobRead();
+    backend.on("PUT /api/admin/jobs/{id}/check-in", {
+      status: 200,
+      body: adminJobBody({ mileageKm: 48210, damageNotes: null }),
+    });
+    renderInApp(<CheckInScreen job={JOB} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit mileage and notes" }));
+    const form = screen.getByRole("form", { name: "Edit mileage and notes" });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Mileage (km)" }), { target: { value: "48,210" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: "Damage notes" }), { target: { value: " " } });
+    jobRead({}, { mileageKm: 48210, damageNotes: null });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("48,210")).toBeTruthy();
+    expect(backend.callsTo("PUT /api/admin/jobs/{id}/check-in")[0]?.body).toEqual({
+      mileageKm: 48210,
+      damageNotes: null,
+    });
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Edit mileage and notes" })).toBeNull());
+  });
+
+  it("undoes a wrong check-in after asking, and opens the Booking again", async () => {
+    jobRead();
+    backend.on("POST /api/admin/jobs/{id}/check-in/undo", { status: 200, body: { bookingId: BOOKING_ID } });
+    renderInApp(<CheckInScreen job={JOB} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Undo check-in" }));
+    expect(screen.getByRole("heading", { name: "Undo this check-in?" })).toBeTruthy();
+    expect(backend.callsTo("POST /api/admin/jobs/{id}/check-in/undo")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo check-in" }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`/check-in?branch=${CHERAS}&plate=WXY+8812`));
+  });
+
+  it("offers no undo once the Customer has been asked, or for a Walk-in", async () => {
+    jobRead({}, adminJobBody({}, { awaitingCustomer: true, totalSen: 113100 }));
+    const { unmount } = renderInApp(<CheckInScreen job={JOB} />);
+    await screen.findByRole("button", { name: "Edit mileage and notes" });
+    expect(screen.queryByRole("button", { name: "Undo check-in" })).toBeNull();
+    unmount();
+    jobRead({}, { bookingId: null });
+    renderInApp(<CheckInScreen job={JOB} />);
+    await screen.findByRole("button", { name: "Edit mileage and notes" });
+    expect(screen.queryByRole("button", { name: "Undo check-in" })).toBeNull();
   });
 
   it("refuses a HEIC photo before uploading it", async () => {
@@ -416,10 +474,14 @@ describe("the checked-in Job", () => {
     fireEvent.change(within(editor).getByRole("textbox", { name: "Price (RM)" }), { target: { value: "81" } });
     fireEvent.change(within(editor).getByRole("textbox", { name: "Minutes" }), { target: { value: "30" } });
     fireEvent.click(within(editor).getByRole("button", { name: "Add line" }));
+    // the new total shows before it's saved, and says so
+    expect(within(editor).getByText("New total, not saved yet")).toBeTruthy();
+    expect(within(editor).getByText("RM 1,131.00")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send to Customer" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(within(editor).getByText("RM 1,131.00")).toBeTruthy());
+    await waitFor(() => expect(within(editor).queryByText("New total, not saved yet")).toBeNull());
+    expect(within(editor).getByText("RM 1,131.00")).toBeTruthy();
     expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")[0]?.body).toEqual({
       lines: [
         { serviceId: SERVICE.finePolish },
@@ -448,14 +510,24 @@ describe("the checked-in Job", () => {
     expect(within(editor).getByText("Paint correction, bonnet")).toBeTruthy();
     expect(within(editor).getByText("RM 450.00")).toBeTruthy();
 
-    fireEvent.click(within(editor).getByRole("checkbox", { name: /Premium Car Wash/ }));
-    fireEvent.click(within(editor).getByRole("checkbox", { name: /Premium Car Wash/ }));
-    fireEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+    // ticked and unticked again: nothing to save
+    const wash = within(editor).getByRole("checkbox", { name: /Premium Car Wash/ });
+    const saveButton = within(editor).getByRole("button", { name: "Save changes" });
+    fireEvent.click(wash);
+    expect(saveButton.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(wash);
+    expect(saveButton.hasAttribute("disabled")).toBe(true);
+    expect(within(editor).queryByText(/not saved yet/)).toBeNull();
+
+    // in the order ticked; the Quotation's line goes by its id
+    fireEvent.click(wash);
+    fireEvent.click(saveButton);
     await waitFor(() => expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")).toHaveLength(1));
     expect(backend.callsTo("PUT /api/admin/jobs/{id}/agreed-work")[0]?.body).toEqual({
       lines: [
         { serviceId: SERVICE.finePolish },
         { serviceId: SERVICE.ceramic },
+        { serviceId: SERVICE.wash },
         { quotationLineId: quoted.quotationLineId },
       ],
     });
@@ -502,8 +574,9 @@ describe("the checked-in Job", () => {
   });
 
   it("sends it to the Customer, then waits for their approval", async () => {
-    jobRead({ photos: [photoBody(0)] });
-    const waiting = { totalSen: 113100, awaitingCustomer: true };
+    const dearer = { totalSen: 113100 };
+    jobRead({ photos: [photoBody(0)] }, { agreedWork: agreedWorkBody(dearer) });
+    const waiting = { ...dearer, awaitingCustomer: true };
     backend.on("POST /api/admin/jobs/{id}/agreed-work/send", { status: 200, body: adminJobBody({}, waiting) });
     renderInApp(<CheckInScreen job={JOB} />);
     const button = await screen.findByRole("button", { name: "Send to Customer" });
@@ -517,8 +590,26 @@ describe("the checked-in Job", () => {
     expect(screen.getByRole("button", { name: "Confirmed in person" })).toBeTruthy();
   });
 
-  it("records a yes given in person", async () => {
+  it("asks nothing when the price hasn't gone up: one button carries on", async () => {
     jobRead({ photos: [photoBody(0)] });
+    const agreed = adminJobBody({}, { status: "agreed", approval: "price_down" });
+    backend.on("POST /api/admin/jobs/{id}/agreed-work/send", { status: 200, body: agreed });
+    renderInApp(<CheckInScreen job={JOB} />);
+    const carryOn = await screen.findByRole("button", { name: "Carry on" });
+    expect(screen.getByText("The total is what Ahmad Rizal booked.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send to Customer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirmed in person" })).toBeNull();
+    jobRead({ photos: [photoBody(0)] }, agreed);
+    fireEvent.click(carryOn);
+    // then only what was agreed is listed, not the whole menu greyed out
+    await waitFor(() => expect(screen.queryAllByRole("checkbox")).toHaveLength(0));
+    const work = screen.getByRole("region", { name: "Agreed Work" });
+    expect(within(work).getByText("Fine Polish")).toBeTruthy();
+    expect(within(work).queryByText("Premium Car Wash")).toBeNull();
+  });
+
+  it("records a yes given in person", async () => {
+    jobRead({ photos: [photoBody(0)] }, { agreedWork: agreedWorkBody({ totalSen: 113100 }) });
     backend.on("POST /api/admin/jobs/{id}/agreed-work/send", {
       status: 200,
       body: adminJobBody({}, { status: "agreed", approval: "in_person" }),
@@ -607,7 +698,8 @@ describe("the checked-in Job", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Amir" }));
     fireEvent.click(screen.getByRole("button", { name: "Assign" }));
 
-    expect(await screen.findByText("In progress with Amir.")).toBeTruthy();
+    const done = await screen.findByRole("heading", { name: "In progress with Amir in Bay G2." });
+    await waitFor(() => expect(document.activeElement).toBe(done));
     expect(backend.callsTo("POST /api/admin/jobs/{id}/assign")[0]?.body).toEqual({ detailerLoginId: AMIR });
     expect(screen.getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe("/check-in");
   });

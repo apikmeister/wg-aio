@@ -1496,7 +1496,7 @@
     "sizeClass": "车型尺寸",
     "booking": "预约",
     "mileage": "里程 (km)",
-    "mileageWhole": "只填整公里数，用数字，例如 48210。",
+    "mileageWhole": "只填整公里数，例如 48210 或 48,210。",
     "damageNotes": "损伤记录",
     "damageNotesHint": "绕车检查时看到的刮痕、凹痕或掉漆",
     "confirmTransfer": "确认过户给 {name}：已核对车辆注册卡",
@@ -1525,7 +1525,7 @@
     "removeLine": "移除 {line}",
     "bookedTotal": "预约总额",
     "total": "确认工作总额",
-    "unsaved": "已修改但尚未保存。保存后总额会更新。",
+    "unsaved": "保存修改后才会采用这个总额。",
     "save": "保存修改",
     "sendTitle": "发送确认工作",
     "sendBody": "如果总额提高，顾客需在 WG Club 里批准，或在柜台当面同意。",
@@ -1541,7 +1541,7 @@
     "detailer": "美容技师",
     "noDetailers": "本分店没有在职的美容技师。",
     "assign": "指派",
-    "inProgressWith": "{name} 正在施工。",
+    "inProgressWith": "{name} 正在 {bay} 号工位施工。",
     "cancelledDone": "已取消，订金已全额退还。",
     "next": "登记下一辆车",
     "problems": {
@@ -1560,7 +1560,20 @@
       "job-changed": "有人刚修改了这个工单，请重试。"
     },
     "noneTodayWalkIn": "登记临时到店",
-    "noneTodayCustomer": "查找客户"
+    "noneTodayCustomer": "查找客户",
+    "bay": "工位",
+    "searchOnly": "查找预约",
+    "editCheckIn": "修改里程和损伤记录",
+    "saveCheckIn": "保存",
+    "undoCheckIn": "撤销登记",
+    "keepAsIs": "保持不变",
+    "undoTitle": "要撤销这次登记吗？",
+    "undoBody": "这辆车会恢复为已确认的预约，工位和时间不变。在这里添加的施工前照片、记录和确认工作的修改都会删除。",
+    "newTotal": "新总额（尚未保存）",
+    "carryOnTitle": "无需批准",
+    "carryOnSame": "总额与 {name} 预约时相同。",
+    "carryOnLower": "总额比 {name} 预约时低，我们会通知顾客新的总额。",
+    "carryOn": "继续"
   },
   "quotations": {
     "title": "报价",
@@ -1660,8 +1673,6 @@
     "photo": "拍照",
     "problem": "问题",
     "customer": "客户",
-    "vehicle": "车辆",
-    "plate": "车牌",
     "agreedWork": "确认工作",
     "minutes": "{n} 分钟",
     "damageNotes": "损伤记录",
@@ -1701,7 +1712,14 @@
     "seeBoard": "在看板上查看预约",
     "sendingToQc": "正在送去质检…",
     "undo": "撤销",
-    "undoHint": "按错了？您有几秒钟可以撤销。"
+    "undoHint": "按错了？您有几秒钟可以撤销。",
+    "problemDetails": "补充说明（可选）",
+    "reasons": {
+      "damage": "发现损伤",
+      "time": "需要更多时间",
+      "supplies": "用品不够",
+      "equipment": "设备故障"
+    }
   },
   "walkIns": {
     "title": "临时到店",
@@ -2080,7 +2098,8 @@
     "collectBlocked": "尚有 {amount} 未付。请先在柜台收款。",
     "openProblems": "{count, plural, other {已报告 # 个问题}}",
     "reportedBy": "{who} 于 {time} 报告",
-    "markHandled": "标记为已处理"
+    "markHandled": "标记为已处理",
+    "photoOnly": "只发了照片，请看下方的问题照片。"
   },
   "counter": {
     "title": "柜台结账",
