@@ -5,13 +5,13 @@ import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from "@herou
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useDropOff } from "@/components/bookings/drop-off";
+import { formatReadyDay, useDropOff } from "@/components/bookings/drop-off";
 import { ProblemAlert, ScreenProblem } from "@/components/problem-state";
 import { problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
 import type { Availability } from "@/lib/club";
 import { formatMyt, toMytInput } from "@/lib/demo-time";
-import { formatDay, intlLocale } from "@/lib/format";
+import { formatDay } from "@/lib/format";
 
 type Start = Availability["starts"][number];
 
@@ -39,9 +39,8 @@ export function TimeGrid({
   // only the times the server offers, in time order: taken ones would only bury the free ones
   const starts = [...availability.starts].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const selected = starts.find((s) => value && Date.parse(value) === Date.parse(s.start));
-  const weekday = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", timeZone: "Asia/Kuala_Lumpur" });
   // a car that can't be finished the same day stays over; say so before it's picked, not after
-  const readyDay = (s: Start) => (mytDay(s.readyAt) !== mytDay(s.start) ? weekday.format(new Date(s.readyAt)) : null);
+  const readyDay = (s: Start) => (mytDay(s.readyAt) !== mytDay(s.start) ? formatReadyDay(s.readyAt, locale) : null);
   const anyOvernight = starts.some(readyDay);
   return (
     <>
@@ -61,19 +60,23 @@ export function TimeGrid({
           const time = formatMyt(s.start, locale, "time");
           const day = readyDay(s);
           const part = partOf(s.start);
+          const before = starts[i - 1];
+          const newGroup = !before || partOf(before.start) !== part || readyDay(before) !== day;
           return (
             <Fragment key={s.start}>
-              {(i === 0 || partOf(starts[i - 1]!.start) !== part) && (
-                <p className="col-span-4 pt-1 text-xs font-semibold text-muted first:pt-0">{t(`parts.${part}`)}</p>
+              {newGroup && (
+                <p className="col-span-4 pt-1 text-xs font-semibold text-muted first:pt-0">
+                  {t(`parts.${part}`)}
+                  {day && ` · ${t("readyOn", { day })}`}
+                </p>
               )}
               <ToggleButton
                 id={s.start}
                 // spelled out, so the time and its ready day aren't read as one word
                 {...(day ? { "aria-label": `${time} ${t("readyOn", { day })}` } : {})}
-                className="h-auto min-h-11 min-w-0 flex-col gap-0 py-1 whitespace-normal tabular-nums"
+                className="min-h-11 w-full min-w-0 px-1 tabular-nums"
               >
                 {time}
-                {day && <span className="text-xs font-normal">{t("readyOn", { day })}</span>}
               </ToggleButton>
             </Fragment>
           );

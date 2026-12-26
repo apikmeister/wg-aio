@@ -202,6 +202,17 @@ describe("the Member home", () => {
     expect(within(next).getByRole("link", { name: "Book a visit" }).getAttribute("href")).toBe("/book");
   });
 
+  it("offers the last visit again when nothing's booked", async () => {
+    const last = { branch: NEXT_VISIT.branch, vehicle: NEXT_VISIT.vehicle, services: [{ en: "Fine Polish" }] };
+    home({ lastVisit: { ...last, serviceCodes: ["fine_polish"], quotedCode: null } });
+    renderInApp(<MemberHome />);
+    const next = await screen.findByRole("region", { name: "Next visit" });
+    expect(within(next).getByText("Last time: Fine Polish for your Honda Civic FE.")).toBeTruthy();
+    expect(within(next).getByRole("link", { name: "Book the same again" }).getAttribute("href")).toBe(
+      `/book?vehicle=${NEXT_VISIT.vehicle.id}&branch=${NEXT_VISIT.branch.id}&services=fine_polish`,
+    );
+  });
+
   it("shows the next visit with its check-in QR", async () => {
     home({ visits: [NEXT_VISIT] });
     backend.on("GET /api/club/bookings/{id}/qr", {
@@ -284,7 +295,7 @@ describe("the Member home", () => {
     const due = await screen.findByRole("region", { name: "BMW X5 is due for care" });
     expect(within(due).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
     expect(within(due).getByRole("link", { name: "Book a care visit" }).getAttribute("href")).toBe(
-      `/book?vehicle=${X5}`,
+      `/book?vehicle=${X5}&from=home`,
     );
     const next = screen.getByRole("region", { name: "Next visit" });
     expect(due.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -319,7 +330,7 @@ describe("the Member home", () => {
     expect(within(cars[0]!).getByText(/WXY 8812/)).toBeTruthy();
     expect(within(cars[0]!).getByText("Medium size")).toBeTruthy();
     expect(within(cars[0]!).getByRole("link", { name: "Book Honda Civic FE" }).getAttribute("href")).toBe(
-      `/book?vehicle=${VEHICLES[0]!.id}`,
+      `/book?vehicle=${VEHICLES[0]!.id}&from=home`,
     );
     expect(within(cars[1]!).getByText(/SunTek PPF · until 10 Jan 2030/)).toBeTruthy();
     expect(within(cars[2]!).getByText("BKT 4410")).toBeTruthy();
@@ -376,7 +387,9 @@ describe("the Garage page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Garage" })).toBeTruthy();
     const list = await screen.findByRole("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByRole("link", { name: "Book BMW X5" }).getAttribute("href")).toBe(`/book?vehicle=${X5}`);
+    expect(within(list).getByRole("link", { name: "Book BMW X5" }).getAttribute("href")).toBe(
+      `/book?vehicle=${X5}&from=home`,
+    );
   });
 
   it("shows a failure with a retry", async () => {

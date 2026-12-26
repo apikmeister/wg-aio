@@ -128,7 +128,7 @@ export function jobReadRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         detailerName: detailer?.name ?? null,
         agreedWork: { version: work.version, status: work.status, awaitingCustomer: work.awaitingCustomer },
         photos: await photoLinks(row.id, ["job_before", "job_after"]),
-        serviceCodes: services.codes(row.id),
+        ...services.again(row.id),
         receipt: row.step === "collected" ? await receiptOf(db, row) : null,
       },
       200,

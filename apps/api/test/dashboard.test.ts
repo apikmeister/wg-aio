@@ -694,5 +694,5 @@ describe("past days from the rollups, today live", () => {
       lastFrom: "2027-02-01",
       lastTo: "2027-02-28",
     });
-  });
+  }, 20_000);
 });

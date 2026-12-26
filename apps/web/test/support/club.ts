@@ -85,6 +85,7 @@ export function homeBody(over: Record<string, unknown> = {}) {
     jobs: [] as unknown[],
     visits: [] as unknown[],
     vehicles: VEHICLES,
+    lastVisit: null as unknown,
     claim: null as { points: number; notificationId: string } | null,
     ...over,
   };
@@ -237,6 +238,7 @@ const job = (jid: string, code: string, step: string, start: string, done: strin
   collectedAt: done,
   services: services.map((en) => ({ en })),
   serviceCodes: services.map((en) => en.toLowerCase().replaceAll(" ", "_")),
+  quotedCode: null as string | null,
 });
 
 export function vehicleDetailBody(over: Record<string, unknown> = {}) {

@@ -68,6 +68,20 @@ describe("a Vehicle's page", () => {
     expect(within(jobs[1]!).getByText("JX5A1B")).toBeTruthy();
   });
 
+  it("shows the latest three Jobs, then the rest, and asks for a quoted one again by Quotation", async () => {
+    const [, past] = vehicleDetailBody().jobs;
+    const jobs = [1, 2, 3, 4].map((n) => ({ ...past!, id: `${past!.id.slice(0, -1)}${n}`, quotedCode: "full_ppf" }));
+    detail(vehicleDetailBody({ jobs }));
+    renderInApp(<VehicleDetailScreen id={X5} />);
+    const history = await screen.findByRole("region", { name: "Job history" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(3);
+    const again = within(history).getAllByRole("link", { name: "Ask for this again" });
+    expect(again).toHaveLength(1);
+    expect(again[0]!.getAttribute("href")).toBe(`/quotes/new?vehicle=${X5}&branch=${past!.branch.id}&service=full_ppf`);
+    fireEvent.click(within(history).getByRole("button", { name: "See all 4 Jobs" }));
+    expect(within(history).getAllByRole("listitem")).toHaveLength(4);
+  });
+
   it("opens each Job in the history, the whole row being the link", async () => {
     detail(vehicleDetailBody());
     renderInApp(<VehicleDetailScreen id={X5} />);
@@ -105,6 +119,7 @@ describe("a Vehicle's page", () => {
 
   it("warns when the server says care is overdue, with the date it was due and a way to book", async () => {
     detail(vehicleDetailBody({ careReminder: overdueCare("2026-09-02") }));
+    at.path = `/garage/${X5}`;
     renderInApp(<VehicleDetailScreen id={X5} />);
     const care = await screen.findByRole("region", { name: "Care Reminder" });
     expect(within(care).getByText("Overdue since 2 Sept 2026")).toBeTruthy();
@@ -217,7 +232,8 @@ describe("getting to adding a Vehicle", () => {
     expect(x5!.className).toMatch(/\brelative\b/);
     expect(within(x5!).getByRole("link", { name: "BMW X5" }).className).toMatch(/after:inset-0/);
     const book = within(x5!).getByRole("link", { name: "Book BMW X5" });
-    expect(book.getAttribute("href")).toBe(`/book?vehicle=${X5}`);
+    // so New Booking leads back here
+    expect(book.getAttribute("href")).toBe(`/book?vehicle=${X5}&from=garage`);
     expect(book.className).toMatch(/\brelative\b/);
 
     expect(held!.className).toMatch(/\brelative\b/);
@@ -361,6 +377,9 @@ describe("adding a Vehicle", () => {
     backend.on("POST /api/club/vehicles", problemReply("internal", 500));
     renderInApp(<AddVehicle />, "zh-CN");
     fireEvent.change(screen.getByRole("textbox", { name: "车牌" }), { target: { value: "wxy 4401" } });
+    expect(screen.getByText("下一步：填写品牌")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "品牌" }), { target: { value: "Honda" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "型号" }), { target: { value: "City" } });
     fireEvent.click(screen.getByRole("radio", { name: "中型" }));
     fireEvent.click(screen.getByRole("button", { name: "加入车库" }));
     expect(await screen.findByText(/trace-0000/)).toBeTruthy();

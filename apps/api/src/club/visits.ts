@@ -1,10 +1,11 @@
-import { and, asc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { booking, branch, job, vehicle } from "../db/schema/index.js";
 import { agreedWorkView } from "../jobs/agreed-work.js";
 import { amountDue, loadBill } from "../jobs/bill.js";
 import { iso } from "../time.js";
 import { branchRef } from "./branch-ref.js";
+import { agreedServices } from "./garage.js";
 
 const branchCols = { id: branch.id, code: branch.code, name: branch.name };
 const vehicleCols = { id: vehicle.id, plate: vehicle.plate, make: vehicle.make, model: vehicle.model };
@@ -69,4 +70,24 @@ export async function activeJobs(db: Db, customerId: string, now: Date) {
       amountDueSen: row.j.step === "ready" ? amountDue(await loadBill(db, row.j, now)) : null,
     })),
   );
+}
+
+// the last collected Job on a car that's still theirs
+export async function lastVisit(db: Db, customerId: string) {
+  const [last] = await db
+    .select({ id: job.id, branch: branchCols, vehicle: vehicleCols })
+    .from(job)
+    .innerJoin(branch, eq(branch.id, job.branchId))
+    .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
+    .where(and(eq(job.customerId, customerId), eq(vehicle.ownerCustomerId, customerId), eq(job.step, "collected")))
+    .orderBy(desc(sql`lower(${job.occupiedRange})`), desc(job.id))
+    .limit(1);
+  if (!last) return null;
+  const services = await agreedServices(db, [last.id]);
+  return {
+    branch: branchRef(last.branch),
+    vehicle: last.vehicle,
+    services: services.names(last.id),
+    ...services.again(last.id),
+  };
 }

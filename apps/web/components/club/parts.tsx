@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Chip, ProgressBar } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,11 +11,12 @@ import type { ClubHome, ClubTier, Named, OwnedVehicle } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount } from "@/lib/format";
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+// anchor: where the bar's "Next" hint can jump to
+export function Section({ title, anchor, children }: { title: string; anchor?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="wg-display text-lg font-semibold">
+    <section id={anchor} aria-labelledby={id} className="flex scroll-mt-4 flex-col gap-3">
+      <h2 id={id} tabIndex={anchor ? -1 : undefined} className="wg-display text-lg font-semibold outline-none">
         {title}
       </h2>
       {children}
@@ -212,15 +214,50 @@ export const choiceCard =
 export const firstMissing = (steps: [missing: boolean, hint: string][]) =>
   steps.find(([missing]) => missing)?.[1] ?? null;
 
+function jump(anchor: string) {
+  const section = document.getElementById(anchor);
+  section?.scrollIntoView?.({ block: "start" });
+  section?.querySelector("h2")?.focus({ preventScroll: true });
+}
+
 // the flow's main action, kept above the thumb while the form scrolls; `next` says why it can't be pressed yet
-export function BottomBar({ label, next, children }: { label?: string; next?: string | null; children: ReactNode }) {
+export function BottomBar({
+  label,
+  next,
+  jumpTo,
+  fix,
+  children,
+}: {
+  label?: string;
+  next?: string | null;
+  // the section the hint is about; tapping the hint goes there
+  jumpTo?: string | null | undefined;
+  // a button that settles the hint on the spot
+  fix?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div
       role={label ? "group" : undefined}
       aria-label={label}
       className="wg-bottom-bar sticky z-10 -mx-4 flex flex-col gap-2 border-t border-separator bg-background px-4 py-3"
     >
-      {next && <p className="text-sm font-semibold text-muted">{next}</p>}
+      {next && jumpTo && !fix ? (
+        <button
+          type="button"
+          onClick={() => jump(jumpTo)}
+          className="inline-flex min-h-11 items-center self-start text-left text-sm font-semibold"
+        >
+          <span className="underline underline-offset-4">{next}</span>
+        </button>
+      ) : (
+        (next || fix) && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {next && <p className="min-w-0 text-sm font-semibold text-muted">{next}</p>}
+            {fix}
+          </div>
+        )
+      )}
       {children}
     </div>
   );
@@ -239,7 +276,9 @@ export function VehicleFacts({
   return (
     <>
       <p className="text-sm text-muted">
-        {vehicle.plate && <span className="wg-display font-semibold text-foreground">{vehicle.plate}</span>}
+        {vehicle.plate && (
+          <span className="wg-display font-semibold whitespace-nowrap text-foreground">{vehicle.plate}</span>
+        )}
         {vehicle.colour && <span> · {vehicle.colour}</span>}
       </p>
       <div className="flex flex-wrap gap-1.5">
@@ -252,10 +291,17 @@ export function VehicleFacts({
   );
 }
 
+// says which page Book was pressed on, so its back link returns there; a car's own page is the default
+export function useBookFrom() {
+  const path = usePathname();
+  return path === "/" ? "&from=home" : path === "/garage" ? "&from=garage" : "";
+}
+
 export function BookCareLink({ vehicleId }: { vehicleId: string }) {
   const t = useTranslations("club.vehicle");
+  const from = useBookFrom();
   return (
-    <Link href={`/book?vehicle=${vehicleId}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+    <Link href={`/book?vehicle=${vehicleId}${from}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
       {t("bookCare")}
     </Link>
   );

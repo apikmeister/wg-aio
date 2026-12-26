@@ -854,12 +854,47 @@
           "canCancel": {
             "type": "boolean"
           },
+          "estimate": {
+            "type": "object",
+            "properties": {
+              "totalSen": {
+                "type": "integer"
+              },
+              "tierDiscountPct": {
+                "type": "number"
+              },
+              "estimatedTotalSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "totalSen",
+              "tierDiscountPct",
+              "estimatedTotalSen"
+            ],
+            "additionalProperties": false
+          },
           "jobId": {
             "type": [
               "string",
               "null"
             ],
             "format": "uuid"
+          },
+          "jobStep": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled",
+              null
+            ]
           }
         },
         "required": [
@@ -879,7 +914,9 @@
           "cutoff",
           "canReschedule",
           "canCancel",
-          "jobId"
+          "estimate",
+          "jobId",
+          "jobStep"
         ],
         "additionalProperties": false
       },
@@ -5673,6 +5710,9 @@
               "$ref": "#/components/schemas/VehicleSummary"
             }
           },
+          "lastVisit": {
+            "$ref": "#/components/schemas/LastVisit"
+          },
           "claim": {
             "type": [
               "object",
@@ -5701,6 +5741,7 @@
           "jobs",
           "visits",
           "vehicles",
+          "lastVisit",
           "claim"
         ],
         "additionalProperties": false
@@ -6168,6 +6209,77 @@
         ],
         "additionalProperties": false
       },
+      "LastVisit": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalText"
+            }
+          },
+          "serviceCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "branch",
+          "vehicle",
+          "services",
+          "serviceCodes",
+          "quotedCode"
+        ],
+        "additionalProperties": false
+      },
       "ClubJob": {
         "type": "object",
         "properties": {
@@ -6322,6 +6434,12 @@
               "type": "string"
             }
           },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "receipt": {
             "type": [
               "object",
@@ -6354,6 +6472,7 @@
           "agreedWork",
           "photos",
           "serviceCodes",
+          "quotedCode",
           "receipt"
         ],
         "additionalProperties": false
@@ -8005,6 +8124,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "quotedCode": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -8015,7 +8140,8 @@
           "start",
           "collectedAt",
           "services",
-          "serviceCodes"
+          "serviceCodes",
+          "quotedCode"
         ],
         "additionalProperties": false
       },

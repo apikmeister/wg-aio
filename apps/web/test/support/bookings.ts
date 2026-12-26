@@ -42,6 +42,8 @@ export function detailBody(over: Record<string, unknown> = {}) {
     deposit: { requiredSen: 10000, paidSen: 10000, outcome: null, checkoutId: null },
     termsVersion: 3,
     cutoff: { at: myt("2026-12-15", "10:00"), hours: 24, passed: false },
+    estimate: { totalSen: 105000, tierDiscountPct: 5, estimatedTotalSen: 99750 },
+    jobStep: null as string | null,
     canReschedule: true,
     canCancel: true,
     jobId: null,

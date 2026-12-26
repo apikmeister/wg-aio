@@ -17,7 +17,10 @@ export function VehicleLine({ vehicle }: { vehicle: Vehicle }) {
     <span className="min-w-0 break-words">
       <span className="font-semibold">{name || t("garage.noPlate")}</span>
       {vehicle.plate && name !== vehicle.plate && (
-        <span className="wg-display text-sm text-muted"> · {vehicle.plate}</span>
+        <span className="wg-display text-sm text-muted">
+          {" "}
+          · <span className="whitespace-nowrap">{vehicle.plate}</span>
+        </span>
       )}
       {vehicle.sizeClass && <span className="text-sm text-muted"> · {t(`sizes.${vehicle.sizeClass}`)}</span>}
     </span>

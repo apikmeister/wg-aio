@@ -44,7 +44,10 @@ type Back = {
 };
 
 // up to the page above, else Home
-function backFrom(path: string, vehicle: string | null): Back | null {
+function backFrom(path: string, params: Pick<URLSearchParams, "get">): Back | null {
+  const vehicle = params.get("vehicle");
+  if (path === "/book" && params.get("from") === "garage") return { href: "/garage", label: "backToGarage" };
+  if (path === "/book" && params.get("from") === "home") return { href: "/", label: "back" };
   if (path === "/book" && vehicle && isUuid(vehicle)) return { href: `/garage/${vehicle}`, label: "backToVehicle" };
   if (path === "/quotes/new") return { href: "/quotes", label: "backToQuotations" };
   if (path.startsWith("/garage/") || path.startsWith("/jobs/")) return { href: "/garage", label: "backToGarage" };
@@ -90,7 +93,7 @@ function PersonIcon() {
 
 export function ClubBackLink() {
   const t = useTranslations("club.nav");
-  const back = backFrom(usePathname(), useSearchParams().get("vehicle"));
+  const back = backFrom(usePathname(), useSearchParams());
   if (!back) return null;
   return (
     <Link

@@ -263,6 +263,7 @@ describe("GET /api/club/jobs/{id}", () => {
       agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
       photos: [{ id: before, purpose: "job_before", url: expect.any(String), expiresAt: "2026-12-12T00:05:00.000Z" }],
       serviceCodes: ["polish"],
+      quotedCode: null,
       receipt: null,
     });
     const image = await fetch(body.photos[0]!.url);
@@ -297,6 +298,7 @@ describe("GET /api/club/jobs/{id}", () => {
     expect(await res.json()).toMatchObject({
       step: "collected",
       serviceCodes: ["polish"],
+      quotedCode: null,
       receipt: { paidSen: deposit!.amountSen, pointsEarned: 300 },
     });
   });

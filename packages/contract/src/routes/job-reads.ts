@@ -4,7 +4,7 @@ import { problemResponse } from "../problem.js";
 import { AddOnRules, BookableService } from "./booking.js";
 import { IdParams } from "../shared.js";
 import { AdminJob } from "./jobs.js";
-import { BranchRef } from "./club.js";
+import { BranchRef, ServicesAgain } from "./club.js";
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,
@@ -78,8 +78,7 @@ export const ClubJob = z
     }),
     // before and after photos
     photos: z.array(JobPhoto),
-    // the agreed Services that can be booked again, by code
-    serviceCodes: z.array(z.string()),
+    ...ServicesAgain,
     // once collected: what was paid, net of refunds, and the Points it earned
     receipt: z.strictObject({ paidSen: z.number().int(), pointsEarned: z.number().int() }).nullable(),
   })

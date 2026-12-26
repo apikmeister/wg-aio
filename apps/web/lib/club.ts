@@ -95,3 +95,18 @@ export const isOwned = (v: GarageVehicle): v is OwnedVehicle => v.ownership === 
 
 export const vehicleName = (v: { make: string | null; model: string | null; plate: string | null }) =>
   [v.make, v.model].filter(Boolean).join(" ") || v.plate || "";
+
+type Again = {
+  vehicle: string;
+  branch: string;
+  serviceCodes: string[];
+  // the film a Quotation priced; it can't be booked, only asked for
+  quotedCode: string | null;
+};
+
+export function againHref({ vehicle, branch, serviceCodes, quotedCode }: Again) {
+  const query = new URLSearchParams({ vehicle, branch });
+  if (quotedCode) query.set("service", quotedCode);
+  else if (serviceCodes.length > 0) query.set("services", serviceCodes.join(","));
+  return `${quotedCode ? "/quotes/new" : "/book"}?${query}`;
+}

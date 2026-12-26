@@ -147,6 +147,16 @@ describe("Agreed Work approval", () => {
     expect(backend.callsTo("POST /api/club/jobs/{id}/agreed-work/{version}/decide")).toHaveLength(0);
   });
 
+  it("says the work is as booked, with nothing to thank for, when it never changed", async () => {
+    const booked = clubAgreedWorkBody().bookedLines;
+    const sum = clubAgreedWorkBody().bookedTotalSen;
+    work({ status: "agreed", approval: "price_down", awaitingCustomer: false, lines: booked, totalSen: sum });
+    renderInApp(<AgreedWorkApproval id={JOB} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "The work is as you booked" })).toBeTruthy();
+    expect(screen.queryByText(/Thanks|nothing to approve|What changed/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Follow your Job" })).toBeTruthy();
+  });
+
   it("says when the Job isn't there", async () => {
     backend.on("GET /api/club/jobs/{id}/agreed-work", problemReply("not-found", 404));
     renderInApp(<AgreedWorkApproval id={JOB} />);

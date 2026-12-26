@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useId } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import {
   Button,
   Checkbox,
@@ -31,12 +32,19 @@ type PickableVehicle = {
   ownership?: GarageVehicle["ownership"];
 };
 
+// a radio group stays quiet when its picked card is tapped again
+function tappedCurrent(e: MouseEvent, value: string | null) {
+  const card = e.target instanceof Element ? e.target.closest(".wg-choice") : null;
+  return value !== null && card?.querySelector("input")?.value === value;
+}
+
 // a Member's Garage, or the Vehicles staff found for a Customer; a held plate can't be picked yet
 export function VehiclePicker({
   label,
   vehicles,
   value,
   onChange,
+  onRepick,
   showSize = false,
   other,
 }: {
@@ -44,36 +52,39 @@ export function VehiclePicker({
   vehicles: PickableVehicle[];
   value: string | null;
   onChange: (id: string) => void;
+  onRepick?: () => void;
   showSize?: boolean;
   other?: { value: string; label: string };
 }) {
   const t = useTranslations("club");
   return (
-    <RadioGroup aria-label={label} value={value} onChange={onChange} className="flex flex-col gap-2">
-      {vehicles.map((v) => (
-        <Radio key={v.id} value={v.id} isDisabled={v.ownership === "held"} className={choiceCard}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label className="min-w-0">
-              <VehicleLine vehicle={showSize ? v : { ...v, sizeClass: undefined }} />
-            </Label>
-          </Radio.Content>
-          {v.ownership === "held" && <Description className="ps-7">{t("garage.held")}</Description>}
-        </Radio>
-      ))}
-      {other && (
-        <Radio value={other.value} className={choiceCard}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label className="min-w-0 font-semibold">{other.label}</Label>
-          </Radio.Content>
-        </Radio>
-      )}
-    </RadioGroup>
+    <div className="contents" onClickCapture={(e) => onRepick && tappedCurrent(e, value) && onRepick()}>
+      <RadioGroup aria-label={label} value={value} onChange={onChange} className="flex flex-col gap-2">
+        {vehicles.map((v) => (
+          <Radio key={v.id} value={v.id} isDisabled={v.ownership === "held"} className={choiceCard}>
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label className="min-w-0">
+                <VehicleLine vehicle={showSize ? v : { ...v, sizeClass: undefined }} />
+              </Label>
+            </Radio.Content>
+            {v.ownership === "held" && <Description className="ps-7">{t("garage.held")}</Description>}
+          </Radio>
+        ))}
+        {other && (
+          <Radio value={other.value} className={choiceCard}>
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label className="min-w-0 font-semibold">{other.label}</Label>
+            </Radio.Content>
+          </Radio>
+        )}
+      </RadioGroup>
+    </div>
   );
 }
 
@@ -81,27 +92,31 @@ export function BranchPicker({
   branches,
   value,
   onChange,
+  onRepick,
 }: {
   branches: ClubBranch[];
   value: string | null;
   onChange: (id: string) => void;
+  onRepick?: () => void;
 }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
   return (
-    <RadioGroup aria-label={t("branch")} value={value} onChange={onChange} className="flex flex-col gap-2">
-      {branches.map((b) => (
-        <Radio key={b.id} value={b.id} className={choiceCard}>
-          <Radio.Content>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label className="font-semibold">{localName(b.name, locale)}</Label>
-          </Radio.Content>
-          <Description className="ps-7">{t(b.appointmentRecommended ? "appointment" : "walkIns")}</Description>
-        </Radio>
-      ))}
-    </RadioGroup>
+    <div className="contents" onClickCapture={(e) => onRepick && tappedCurrent(e, value) && onRepick()}>
+      <RadioGroup aria-label={t("branch")} value={value} onChange={onChange} className="flex flex-col gap-2">
+        {branches.map((b) => (
+          <Radio key={b.id} value={b.id} className={choiceCard}>
+            <Radio.Content>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label className="font-semibold">{localName(b.name, locale)}</Label>
+            </Radio.Content>
+            <Description className="ps-7">{t(b.appointmentRecommended ? "appointment" : "walkIns")}</Description>
+          </Radio>
+        ))}
+      </RadioGroup>
+    </div>
   );
 }
 
@@ -182,10 +197,13 @@ export function GroupedServicePicker({
   services,
   value,
   onChange,
+  under,
 }: {
   services: BookableService[];
   value: string[];
   onChange: (codes: string[]) => void;
+  // anything to say right under a Service, by its id
+  under?: (serviceId: string) => ReactNode;
 }) {
   const t = useTranslations("club.booking");
   const locale = useLocale();
@@ -202,6 +220,7 @@ export function GroupedServicePicker({
           {rows.map(({ service, addOns }) => (
             <Fragment key={service.id}>
               <ServiceChoice service={service} />
+              {under?.(service.id)}
               {addOns.map((set) => (
                 <div
                   key={set.addOns[0]!.id}
@@ -213,7 +232,10 @@ export function GroupedServicePicker({
                     {t("addOnsFor", { services: either(set.goesWith) })}
                   </p>
                   {set.addOns.map((s) => (
-                    <ServiceChoice key={s.id} service={s} />
+                    <Fragment key={s.id}>
+                      <ServiceChoice service={s} />
+                      {under?.(s.id)}
+                    </Fragment>
                   ))}
                 </div>
               ))}

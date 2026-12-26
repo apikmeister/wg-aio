@@ -20,10 +20,10 @@ import { formatReady } from "@/components/bookings/drop-off";
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
-import { isOwned, localName, useClubHome, useReadNotification, useTier, vehicleName } from "@/lib/club";
+import { againHref, isOwned, localName, useClubHome, useReadNotification, useTier, vehicleName } from "@/lib/club";
 import type { ClubHome, HomeJob, OwnedVehicle, UpcomingVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatDate, formatPercent, formatRm } from "@/lib/format";
+import { formatCount, formatDate, formatPercent, formatRm, intlLocale } from "@/lib/format";
 import { STEPS } from "@/lib/job-steps";
 
 export function MemberHome() {
@@ -48,7 +48,9 @@ export function MemberHome() {
         .map((v) => (
           <CareDue key={v.id} vehicle={v} />
         ))}
-      {(home.data.visits.length > 0 || home.data.jobs.length === 0) && <Visits visits={home.data.visits} />}
+      {(home.data.visits.length > 0 || home.data.jobs.length === 0) && (
+        <Visits visits={home.data.visits} last={home.data.lastVisit} />
+      )}
       <PointsRow home={home.data} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
@@ -251,17 +253,37 @@ function JobCard({ job }: { job: HomeJob }) {
   );
 }
 
-function Visits({ visits: [next, ...later] }: { visits: UpcomingVisit[] }) {
+function Visits({ visits: [next, ...later], last }: { visits: UpcomingVisit[]; last: ClubHome["lastVisit"] }) {
   const t = useTranslations("club.home");
+  const locale = useLocale();
   if (!next) {
     return (
       <Section title={t("nextVisit")}>
         <div className="flex flex-col items-start gap-3 rounded-[var(--radius)] border border-dashed border-border bg-surface p-4">
           <p className="font-semibold">{t("noBooking")}</p>
-          <p className="text-sm text-muted">{t("noBookingBody")}</p>
-          <Link href="/book" className={buttonVariants({ variant: "primary", size: "sm" })}>
-            {t("bookVisit")}
-          </Link>
+          <p className="text-sm text-muted">
+            {last && last.services.length > 0
+              ? t("lastVisit", {
+                  car: vehicleName(last.vehicle),
+                  services: new Intl.ListFormat(intlLocale(locale)).format(
+                    last.services.map((s) => localName(s, locale)),
+                  ),
+                })
+              : t("noBookingBody")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/book" className={buttonVariants({ variant: "primary", size: "sm" })}>
+              {t("bookVisit")}
+            </Link>
+            {last && last.services.length > 0 && (
+              <Link
+                href={againHref({ ...last, vehicle: last.vehicle.id, branch: last.branch.id })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {t(last.quotedCode ? "askAgain" : "sameAgain")}
+              </Link>
+            )}
+          </div>
         </div>
       </Section>
     );

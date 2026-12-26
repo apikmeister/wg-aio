@@ -314,7 +314,10 @@
       "leftToPay": "Baki {amount} perlu dibayar",
       "allPaid": "Sudah dibayar penuh. Tunjukkan Kerja anda di kaunter untuk mengambilnya.",
       "payBill": "Lihat bil dan bayar",
-      "laterVisits": "Lawatan kemudian"
+      "laterVisits": "Lawatan kemudian",
+      "lastVisit": "Kali terakhir: {services} untuk {car} anda.",
+      "sameAgain": "Tempah yang sama lagi",
+      "askAgain": "Minta yang sama lagi"
     },
     "points": {
       "title": "Mata",
@@ -421,9 +424,9 @@
         "car": "Seterusnya: pilih kereta",
         "branch": "Seterusnya: pilih Cawangan",
         "service": "Seterusnya: pilih Servis",
-        "addOn": "Seterusnya: tambah Servis yang diperlukan oleh {service}",
         "time": "Seterusnya: pilih masa",
-        "terms": "Seterusnya: terima Terma Tempahan"
+        "terms": "Seterusnya: terima Terma Tempahan",
+        "addOn": "Seterusnya: tambah {options}"
       },
       "problems": {
         "vehicle-held": "Kereta ini ditahan: sahkan di Cawangan dahulu.",
@@ -445,7 +448,8 @@
       },
       "changePart": "Tukar {part}",
       "payNow": "Anggaran jumlah {total} · bayar {deposit} sekarang",
-      "totalOnly": "Anggaran jumlah {total} · tiada bayaran sekarang"
+      "totalOnly": "Anggaran jumlah {total} · tiada bayaran sekarang",
+      "add": "Tambah"
     },
     "pay": {
       "deposit": "Bayar Deposit",
@@ -614,7 +618,10 @@
       "heldBody": "{plate} berada dalam Garaj orang lain. Bawa kad pendaftaran ke mana-mana Cawangan dan kaunter akan memindahkannya ke Garaj anda.",
       "notFound": "Kenderaan ini tiada dalam Garaj anda.",
       "overdueSince": "Lewat sejak {date}",
-      "bookCare": "Tempah lawatan penjagaan"
+      "bookCare": "Tempah lawatan penjagaan",
+      "notFoundBody": "Pautan mungkin tersalah taip, atau ia milik akaun lain.",
+      "seeGarage": "Lihat Garaj anda",
+      "seeAllJobs": "Lihat kesemua {count} Kerja"
     },
     "addVehicle": {
       "title": "Tambah Kenderaan",
@@ -631,7 +638,12 @@
       "sizeHint": "Setiap harga bergantung padanya. Cawangan menyemaknya semasa daftar masuk.",
       "save": "Tambah ke Garaj",
       "finish": "Tambah Kenderaan anda",
-      "next": "Seterusnya: pilih Kelas Saiz",
+      "next": {
+        "plate": "Seterusnya: isi nombor plat",
+        "make": "Seterusnya: isi jenama",
+        "model": "Seterusnya: isi model",
+        "size": "Seterusnya: pilih Kelas Saiz"
+      },
       "toGarage": "Pergi ke Garaj",
       "addAnother": "Tambah lagi",
       "fieldErrors": {
@@ -981,7 +993,7 @@
     "gone": "Masa yang anda pilih tidak lagi kosong. Pilih masa lain.",
     "dropOff": "Hantar {start} · Siap sekitar {ready}",
     "readyOn": "siap {day}",
-    "overnight": "Masa dengan “siap” dan hari di bawahnya bermakna kereta anda kekal bersama kami hingga masa itu.",
+    "overnight": "Jika hari dinyatakan, kereta anda kekal bersama kami hingga hari itu.",
     "parts": {
       "morning": "Pagi",
       "afternoon": "Petang",
@@ -1077,7 +1089,17 @@
     },
     "checkedInClub": "Kereta anda sudah daftar masuk. Ikuti kerjanya langkah demi langkah di halaman Kerja.",
     "followJob": "Ikuti Kerja anda",
-    "openJob": "Buka Kerja"
+    "openJob": "Buka Kerja",
+    "backHome": "Pergi ke Utama",
+    "completed": "Selesai",
+    "completedBody": "Kerja sudah siap dan kereta telah diambil.",
+    "seeJob": "Lihat Kerja yang siap",
+    "total": "Jumlah",
+    "servicesTotal": "Servis",
+    "tierDiscount": "Diskaun Tahap ({pct})",
+    "estimated": "Anggaran jumlah",
+    "depositPaidLabel": "Deposit dibayar",
+    "balance": "Baki semasa mengambil kereta"
   },
   "staffBooking": {
     "title": "Tempahan Baharu",
@@ -1329,7 +1351,8 @@
       "waiting": "Cawangan mahu mengubah kerja",
       "agreed": "Anda bersetuju dengan perubahan",
       "declined": "Anda kekalkan kerja yang ditempah",
-      "notSent": "Kerja mungkin berubah"
+      "notSent": "Kerja mungkin berubah",
+      "asBooked": "Kerja sama seperti ditempah"
     },
     "approvalLead": "Cawangan telah memeriksa kereta anda dan mengubah kerja. Tiada apa bermula sehingga anda membuat keputusan.",
     "why": "Sebab",
@@ -1400,7 +1423,11 @@
     "paid": "Dibayar",
     "pointsEarned": "Mata diperoleh",
     "bookAgain": "Tempah ini lagi",
-    "seePoints": "Lihat Mata anda"
+    "seePoints": "Lihat Mata anda",
+    "askAgain": "Minta ini lagi",
+    "notFoundBody": "Pautan mungkin tersalah taip, atau ia milik akaun lain.",
+    "seeGarage": "Lihat Garaj anda",
+    "yourWork": "Kerja anda"
   },
   "approval": {
     "in_app": "{who, select, you {Anda bersetuju dalam aplikasi. Kerja boleh bermula sekarang.} other {{name} bersetuju dalam aplikasi.}}",

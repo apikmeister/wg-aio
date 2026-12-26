@@ -115,6 +115,11 @@ describe("the Back link", () => {
     expect(link.getAttribute("href")).toBe(`/garage/${X5}`);
   });
 
+  it("goes back to Home or the Garage when Book was pressed there", () => {
+    expect(back("/book", `vehicle=${X5}&from=home`).getAttribute("href")).toBe("/");
+    expect(back("/book", `vehicle=${X5}&from=garage`).getAttribute("href")).toBe("/garage");
+  });
+
   it("goes Home from a Booking started anywhere else, or for a Vehicle it can't read", () => {
     expect(back("/book").getAttribute("href")).toBe("/");
     expect(back("/book", "size=M&branch=chr").getAttribute("href")).toBe("/");

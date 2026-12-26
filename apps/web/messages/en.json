@@ -313,7 +313,10 @@
       "leftToPay": "{amount} left to pay",
       "allPaid": "All paid. Show your Job at the counter to collect it.",
       "payBill": "See the bill and pay",
-      "laterVisits": "Later visits"
+      "laterVisits": "Later visits",
+      "lastVisit": "Last time: {services} for your {car}.",
+      "sameAgain": "Book the same again",
+      "askAgain": "Ask for the same again"
     },
     "points": {
       "title": "Points",
@@ -420,9 +423,9 @@
         "car": "Next: pick a car",
         "branch": "Next: pick a Branch",
         "service": "Next: pick a Service",
-        "addOn": "Next: add the Service {service} needs",
         "time": "Next: pick a time",
-        "terms": "Next: accept the Booking Terms"
+        "terms": "Next: accept the Booking Terms",
+        "addOn": "Next: add {options}"
       },
       "problems": {
         "vehicle-held": "This car is held: confirm it at a Branch first.",
@@ -444,7 +447,8 @@
       },
       "changePart": "Change {part}",
       "payNow": "Estimated total {total} · pay {deposit} now",
-      "totalOnly": "Estimated total {total} · nothing to pay now"
+      "totalOnly": "Estimated total {total} · nothing to pay now",
+      "add": "Add"
     },
     "pay": {
       "deposit": "Pay the Deposit",
@@ -613,7 +617,10 @@
       "heldBody": "{plate} is in someone else's Garage. Bring the registration card to any Branch and the counter moves it to yours.",
       "notFound": "This Vehicle isn't in your Garage.",
       "overdueSince": "Overdue since {date}",
-      "bookCare": "Book a care visit"
+      "bookCare": "Book a care visit",
+      "notFoundBody": "The link may be mistyped, or it may belong to another account.",
+      "seeGarage": "See your Garage",
+      "seeAllJobs": "See all {count} Jobs"
     },
     "addVehicle": {
       "title": "Add a Vehicle",
@@ -630,7 +637,12 @@
       "sizeHint": "Every price depends on it. The Branch checks it at check-in.",
       "save": "Add to Garage",
       "finish": "Add your Vehicle",
-      "next": "Next: pick a Size Class",
+      "next": {
+        "plate": "Next: enter the plate",
+        "make": "Next: enter the make",
+        "model": "Next: enter the model",
+        "size": "Next: pick a Size Class"
+      },
       "toGarage": "Go to Garage",
       "addAnother": "Add another",
       "fieldErrors": {
@@ -980,7 +992,7 @@
     "gone": "The time you picked isn't free any more. Pick another.",
     "dropOff": "Drop off {start} · Ready around {ready}",
     "readyOn": "ready {day}",
-    "overnight": "A time with “ready” and a day under it keeps your car with us until then.",
+    "overnight": "Where a day is given, your car stays with us until then.",
     "parts": {
       "morning": "Morning",
       "afternoon": "Afternoon",
@@ -1076,7 +1088,17 @@
     },
     "checkedInClub": "Your car is checked in. Follow the work step by step on its Job page.",
     "followJob": "Follow your Job",
-    "openJob": "Open the Job"
+    "openJob": "Open the Job",
+    "backHome": "Go to Home",
+    "completed": "Completed",
+    "completedBody": "The work is done and the car has been collected.",
+    "seeJob": "See the finished Job",
+    "total": "Total",
+    "servicesTotal": "Services",
+    "tierDiscount": "Tier discount ({pct})",
+    "estimated": "Estimated total",
+    "depositPaidLabel": "Deposit paid",
+    "balance": "Left to pay at collection"
   },
   "staffBooking": {
     "title": "New Booking",
@@ -1328,7 +1350,8 @@
       "waiting": "The Branch wants to change the work",
       "agreed": "You agreed to the change",
       "declined": "You kept the work you booked",
-      "notSent": "The work may change"
+      "notSent": "The work may change",
+      "asBooked": "The work is as you booked"
     },
     "approvalLead": "The Branch checked your car and changed the work. Nothing starts until you decide.",
     "why": "Why",
@@ -1399,7 +1422,11 @@
     "paid": "Paid",
     "pointsEarned": "Points earned",
     "bookAgain": "Book this again",
-    "seePoints": "See your Points"
+    "seePoints": "See your Points",
+    "askAgain": "Ask for this again",
+    "notFoundBody": "The link may be mistyped, or it may belong to another account.",
+    "seeGarage": "See your Garage",
+    "yourWork": "Your work"
   },
   "approval": {
     "in_app": "{who, select, you {You agreed in the app. Work can start now.} other {{name} agreed in the app.}}",

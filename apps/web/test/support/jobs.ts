@@ -165,6 +165,7 @@ export function clubJobBody(over: Record<string, unknown> = {}) {
     agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
     photos: [photoBody(0), photoBody(1), photoBody(2)],
     serviceCodes: ["polish_fine"],
+    quotedCode: null as string | null,
     receipt: null,
     ...over,
   };

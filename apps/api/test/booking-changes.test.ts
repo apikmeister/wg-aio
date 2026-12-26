@@ -194,7 +194,7 @@ describe("GET /api/club/bookings/{id}", () => {
     const id = await clubBooking(m, b, at("10:00", LATER));
     const res = await t.get("club", `/api/club/bookings/${id}`, { cookie: m.cookie });
     expect(res.status).toBe(200);
-    const detail = (await res.json()) as Detail & { lines: { name: { en: string } }[] };
+    const detail = (await res.json()) as Detail & { lines: { name: { en: string }; priceSen: number }[] };
     expect(detail).toMatchObject({
       id,
       status: "confirmed",
@@ -208,6 +208,18 @@ describe("GET /api/club/bookings/{id}", () => {
       canCancel: true,
     });
     expect(detail.lines.map((l) => l.name.en)).toEqual(["polish"]);
+    const totalSen = detail.lines.reduce((sum, l) => sum + l.priceSen, 0);
+    expect(detail).toMatchObject({
+      estimate: { totalSen, tierDiscountPct: 0, estimatedTotalSen: totalSen },
+      jobStep: null,
+    });
+    // the discount follows the Customer's Tier
+    await pg.db.update(s.customer).set({ tier: "gold" }).where(eq(s.customer.id, m.customerId));
+    const gold = (await (await t.get("club", `/api/club/bookings/${id}`, { cookie: m.cookie })).json()) as Detail & {
+      estimate: { tierDiscountPct: number; estimatedTotalSen: number };
+    };
+    expect(gold.estimate.tierDiscountPct).toBeGreaterThan(0);
+    expect(gold.estimate.estimatedTotalSen).toBe(totalSen - (totalSen * gold.estimate.tierDiscountPct) / 100);
     expect(detail).not.toHaveProperty("customer");
     expect(detail).not.toHaveProperty("payments");
     expect(detail).not.toHaveProperty("ifCancelled");

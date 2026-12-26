@@ -314,7 +314,10 @@
       "leftToPay": "还需支付 {amount}",
       "allPaid": "已全部付清。到柜台出示您的工单即可取车。",
       "payBill": "查看账单并付款",
-      "laterVisits": "之后的到店"
+      "laterVisits": "之后的到店",
+      "lastVisit": "上次：{car} 做了{services}。",
+      "sameAgain": "再次预约相同服务",
+      "askAgain": "再次询价相同服务"
     },
     "points": {
       "title": "积分",
@@ -421,9 +424,9 @@
         "car": "下一步：选择车辆",
         "branch": "下一步：选择分店",
         "service": "下一步：选择服务",
-        "addOn": "下一步：添加{service}所需的服务",
         "time": "下一步：选择时间",
-        "terms": "下一步：接受预约条款"
+        "terms": "下一步：接受预约条款",
+        "addOn": "下一步：添加{options}"
       },
       "problems": {
         "vehicle-held": "此车辆待确认：请先到分店确认。",
@@ -445,7 +448,8 @@
       },
       "changePart": "更改{part}",
       "payNow": "预计总价 {total} · 现在支付 {deposit}",
-      "totalOnly": "预计总价 {total} · 现在无需付款"
+      "totalOnly": "预计总价 {total} · 现在无需付款",
+      "add": "添加"
     },
     "pay": {
       "deposit": "支付订金",
@@ -610,7 +614,10 @@
       "heldBody": "{plate} 在别人的车库里。请带上车辆登记卡到任意分店，柜台会把它转到您的车库。",
       "notFound": "这辆车不在您的车库里。",
       "overdueSince": "自 {date} 起已逾期",
-      "bookCare": "预约保养"
+      "bookCare": "预约保养",
+      "notFoundBody": "链接可能输入有误，或属于另一个账户。",
+      "seeGarage": "查看您的车库",
+      "seeAllJobs": "查看全部 {count} 个工单"
     },
     "addVehicle": {
       "title": "添加车辆",
@@ -627,7 +634,12 @@
       "sizeHint": "所有价格都按尺寸计算，分店会在登记时核对。",
       "save": "加入车库",
       "finish": "添加您的车辆",
-      "next": "下一步：选择车型尺寸",
+      "next": {
+        "plate": "下一步：填写车牌",
+        "make": "下一步：填写品牌",
+        "model": "下一步：填写车型",
+        "size": "下一步：选择车型尺寸"
+      },
       "toGarage": "前往车库",
       "addAnother": "再添加一辆",
       "fieldErrors": {
@@ -974,10 +986,10 @@
     "justTaken": "该时间刚刚被别人预约了。",
     "nextFree": "以下时间仍有空档：",
     "notOffered": "该时间已不可预约，请另选时间。",
-    "gone": "你选的时间已不再空闲，请另选时间。",
+    "gone": "您选的时间已不再空闲，请另选时间。",
     "dropOff": "{start} 送车 · 约 {ready} 完成",
     "readyOn": "{day} 完成",
-    "overnight": "下方标有“完成”和日期的时段，车辆会留在店里直到那时。",
+    "overnight": "标明日期的时段，车辆会留在店里直到那天。",
     "parts": {
       "morning": "上午",
       "afternoon": "下午",
@@ -989,7 +1001,7 @@
     "title": "预约 {code}",
     "backToBoard": "返回工位看板",
     "notFound": "找不到此预约",
-    "notFoundBody": "链接可能有误，或你无权查看此预约。",
+    "notFoundBody": "链接可能有误，或您无权查看此预约。",
     "refused": "你无权访问此内容",
     "bayCode": "车位 {bay}",
     "status": {
@@ -1073,7 +1085,17 @@
     },
     "checkedInClub": "您的车辆已登记。可在工单页面逐步跟进工作进度。",
     "followJob": "跟进您的工单",
-    "openJob": "打开工单"
+    "openJob": "打开工单",
+    "backHome": "前往首页",
+    "completed": "已完成",
+    "completedBody": "工作已完成，车辆已取走。",
+    "seeJob": "查看已完成的工单",
+    "total": "总价",
+    "servicesTotal": "服务",
+    "tierDiscount": "会员等级折扣（{pct}）",
+    "estimated": "预计总价",
+    "depositPaidLabel": "已付订金",
+    "balance": "取车时应付余额"
   },
   "staffBooking": {
     "title": "新预约",
@@ -1325,7 +1347,8 @@
       "waiting": "分店希望更改工作内容",
       "agreed": "您已同意变更",
       "declined": "您保留了原预约的工作",
-      "notSent": "工作内容可能会变更"
+      "notSent": "工作内容可能会变更",
+      "asBooked": "工作内容与您的预约一致"
     },
     "approvalLead": "分店检查了您的车并调整了工作内容。在您决定之前不会开工。",
     "why": "原因",
@@ -1396,7 +1419,11 @@
     "paid": "已付",
     "pointsEarned": "获得积分",
     "bookAgain": "再次预约",
-    "seePoints": "查看积分"
+    "seePoints": "查看积分",
+    "askAgain": "再次询价",
+    "notFoundBody": "链接可能输入有误，或属于另一个账户。",
+    "seeGarage": "查看您的车库",
+    "yourWork": "您的工作内容"
   },
   "approval": {
     "in_app": "{who, select, you {您已在应用中同意。现在可以开工了。} other {{name} 已在应用中同意。}}",

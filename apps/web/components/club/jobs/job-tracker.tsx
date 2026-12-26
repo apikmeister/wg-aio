@@ -7,14 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { formatReady } from "@/components/bookings/drop-off";
 import { JobBillPanel } from "@/components/club/jobs/job-bill";
+import { LostLink } from "@/components/club/lost-link";
 import { BranchContact, Section } from "@/components/club/parts";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
-import { EmptyState, PageSkeleton } from "@/components/states";
+import { PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
-import { localName, vehicleName } from "@/lib/club";
+import { againHref, localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatRm } from "@/lib/format";
 import { POLL_MS, STEPS, trackerKey } from "@/lib/jobs";
@@ -32,7 +33,11 @@ export function JobTracker({ id }: { id: string }) {
 
   if (job.isPending) return <PageSkeleton label={tStates("loading")} rows={4} />;
   if (job.isError && !job.data) {
-    if (problemInfo(job.error).slug === "not-found") return <EmptyState title={t("notFound")} />;
+    if (problemInfo(job.error).slug === "not-found") {
+      return (
+        <LostLink title={t("notFound")} body={t("notFoundBody")} to={{ href: "/garage", label: t("seeGarage") }} />
+      );
+    }
     return <ProblemState error={job.error} onRetry={() => void job.refetch()} />;
   }
   return (
@@ -96,8 +101,6 @@ function Collected({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   const at = job.steps.findLast((s) => s.step === "collected")?.at;
-  const again = new URLSearchParams({ vehicle: job.vehicle.id, branch: job.branch.id });
-  if (job.serviceCodes.length > 0) again.set("services", job.serviceCodes.join(","));
   return (
     <Panel
       title={t("collectedTitle")}
@@ -119,8 +122,11 @@ function Collected({ job }: { job: ClubJob }) {
         </dl>
       )}
       <div className="flex flex-wrap gap-2">
-        <Link href={`/book?${again.toString()}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
-          {t("bookAgain")}
+        <Link
+          href={againHref({ ...job, vehicle: job.vehicle.id, branch: job.branch.id })}
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+        >
+          {t(job.quotedCode ? "askAgain" : "bookAgain")}
         </Link>
         {job.receipt && job.receipt.pointsEarned > 0 && (
           <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>

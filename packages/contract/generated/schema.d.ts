@@ -15485,8 +15485,15 @@ export interface components {
             };
             canReschedule: boolean;
             canCancel: boolean;
+            estimate: {
+                totalSen: number;
+                tierDiscountPct: number;
+                estimatedTotalSen: number;
+            };
             /** Format: uuid */
             jobId: string | null;
+            /** @enum {string|null} */
+            jobStep: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled" | null;
         };
         StaffBookingCustomer: {
             customer: {
@@ -16693,6 +16700,7 @@ export interface components {
             jobs: components["schemas"]["HomeJob"][];
             visits: components["schemas"]["UpcomingVisit"][];
             vehicles: components["schemas"]["VehicleSummary"][];
+            lastVisit: components["schemas"]["LastVisit"];
             claim: {
                 points: number;
                 /** Format: uuid */
@@ -16810,6 +16818,19 @@ export interface components {
              */
             ownership: "held";
         };
+        LastVisit: {
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            services: components["schemas"]["LocalText"][];
+            serviceCodes: string[];
+            quotedCode: string | null;
+        } | null;
         ClubJob: {
             /** Format: uuid */
             id: string;
@@ -16844,6 +16865,7 @@ export interface components {
             };
             photos: components["schemas"]["JobPhoto"][];
             serviceCodes: string[];
+            quotedCode: string | null;
             receipt: {
                 paidSen: number;
                 pointsEarned: number;
@@ -17266,6 +17288,7 @@ export interface components {
             collectedAt: string | null;
             services: components["schemas"]["LocalText"][];
             serviceCodes: string[];
+            quotedCode: string | null;
         };
         Garage: {
             vehicles: components["schemas"]["VehicleSummary"][];

@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { SIZE_CLASSES } from "@wg/contract/client";
-import { BottomBar, HeldNotice, choiceCard } from "@/components/club/parts";
+import { BottomBar, HeldNotice, choiceCard, firstMissing } from "@/components/club/parts";
 import { ProblemAlert, isRetryable } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { GARAGE_KEY, HOME_KEY } from "@/lib/club";
@@ -101,7 +101,12 @@ function AddVehicleForm() {
   const errorFor = (field: Field) => (invalid.includes(field) ? t(`fieldErrors.${field}`) : undefined);
   const own = problem ? ownProblem(problem.slug) : undefined;
   const showAlert = problem && !(problem.slug === "validation" && invalid.length > 0);
-  const next = size ? null : t("next");
+  const next = firstMissing([
+    [!plate.trim(), t("next.plate")],
+    [!make.trim(), t("next.make")],
+    [!model.trim(), t("next.model")],
+    [!size, t("next.size")],
+  ]);
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">

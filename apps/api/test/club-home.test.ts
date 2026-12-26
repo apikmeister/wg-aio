@@ -253,8 +253,29 @@ describe("the Garage", () => {
         start: expect.stringMatching(/^2026-06-02T02:00/),
         branch: expect.objectContaining({ code: "chr" }),
         services: [expect.objectContaining({ en: "Basic Polish" }), expect.objectContaining({ en: "Ceramic Coating" })],
+        quotedCode: null,
       }),
     ]);
+  });
+
+  it("offers the last visit again on Home, and names the film a Job was quoted for", async () => {
+    const [myvi] = await garageOf(rajesh);
+    expect((await home(rajesh)).lastVisit).toMatchObject({
+      branch: { code: "chr" },
+      vehicle: { id: myvi!.id },
+      serviceCodes: ["basic_polish", "ceramic_coating"],
+      quotedCode: null,
+    });
+    const { rows } = await pg.owner.query<{ phone: string; vehicle: string; code: string }>(
+      `SELECT c.phone, j.vehicle_id AS vehicle, s.code FROM agreed_work_line l
+         JOIN agreed_work a ON a.id = l.agreed_work_id JOIN job j ON j.id = a.job_id
+         JOIN quotation_line q ON q.id = l.quotation_line_id JOIN service s ON s.id = q.service_id
+         JOIN vehicle v ON v.id = j.vehicle_id JOIN customer c ON c.id = v.owner_customer_id
+        WHERE a.status = 'agreed' LIMIT 1`,
+    );
+    const { cookie } = await signInByOtp(t, pg.db, rows[0]!.phone);
+    const film = (await (await vehicle(cookie, rows[0]!.vehicle)).json()) as z.infer<typeof OwnedVehicleDetail>;
+    expect(film.jobs.map((j) => j.quotedCode)).toContain(rows[0]!.code);
   });
 
   it("shows a plate held from someone else's Garage as held, and nothing else about the car", async () => {

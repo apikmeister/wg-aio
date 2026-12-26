@@ -346,7 +346,7 @@ describe("New Booking", () => {
     expect(screen.getByText("Drop off 10:00 · Ready around 20:30")).toBeTruthy();
   });
 
-  it("says under a time when the car won't be ready until a later day", async () => {
+  it("puts times under the day the car is ready when that's a later day", async () => {
     availability({
       starts: [
         { start: myt("2026-12-12", "10:00"), readyAt: myt("2026-12-12", "20:30") },
@@ -360,7 +360,8 @@ describe("New Booking", () => {
     expect(within(times).getByRole("radio", { name: "10:00" })).toBeTruthy();
     const overnight = within(times).getByRole("radio", { name: "14:00 ready Sun" });
     expect(overnight.hasAttribute("disabled")).toBe(false);
-    expect(screen.getByText("A time with “ready” and a day under it keeps your car with us until then.")).toBeTruthy();
+    expect(within(times).getByText("Afternoon · ready Sun")).toBeTruthy();
+    expect(screen.getByText("Where a day is given, your car stays with us until then.")).toBeTruthy();
   });
 
   it("asks the server again for another day", async () => {
@@ -407,6 +408,35 @@ describe("New Booking", () => {
     await waitFor(() =>
       expect(availabilityCalls()).toEqual([{ serviceIds: [SERVICE.finePolish, SERVICE.ceramic], date: "2026-12-12" }]),
     );
+  });
+
+  it("says what a ticked Add-on needs right under it, and adds the only answer from the bar", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Hydro Sealant");
+    const needs = await screen.findByText("Hydro Sealant needs Premium Car Wash.");
+    const after = service("Fine Polish");
+    expect(needs.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const bar = screen.getByRole("group", { name: "Finish your Booking" });
+    expect(within(bar).getByText("Next: add Premium Car Wash")).toBeTruthy();
+    fireEvent.click(within(bar).getByRole("button", { name: "Add Premium Car Wash" }));
+    expect((service("Premium Car Wash") as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("jumps to what's missing from the bar's hint", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    await tick("Fine Polish");
+    const bar = screen.getByRole("group", { name: "Finish your Booking" });
+    fireEvent.click(await within(bar).findByRole("button", { name: "Next: pick a time" }));
+    expect(document.activeElement?.textContent).toBe("Day");
+  });
+
+  it("folds a section again when its current choice is tapped", async () => {
+    renderInApp(<NewBooking search={civicAtCheras} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change Branch" }));
+    const branch = await screen.findByRole("radio", { name: /Cheras/ });
+    fireEvent.click(branch);
+    expect(screen.queryByRole("radio", { name: /Cheras/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Change Branch" })).toBeTruthy();
   });
 
   it("keeps to one Service from a group the server says can't be mixed", async () => {
@@ -517,7 +547,7 @@ describe("New Booking", () => {
     expect(await within(bar).findByText("Next: pick a Service")).toBeTruthy();
 
     await tick("Ceramic Coating");
-    expect(within(bar).getByText("Next: add the Service Ceramic Coating needs")).toBeTruthy();
+    expect(within(bar).getByText("Next: add Basic Polish or Fine Polish")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add Fine Polish" }));
     expect(await within(bar).findByText("Next: pick a time")).toBeTruthy();
 

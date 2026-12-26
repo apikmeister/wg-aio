@@ -408,7 +408,7 @@ describe("one Quotation", () => {
         .map((r) => r.getAttribute("aria-label")),
     ).toEqual(["10:00 ready Sun", "13:30 ready Mon"]);
     // a Film job keeps the car overnight, so every time says when it's ready
-    expect(screen.getByText("A time with “ready” and a day under it keeps your car with us until then.")).toBeTruthy();
+    expect(screen.getByText("Where a day is given, your car stays with us until then.")).toBeTruthy();
     fireEvent.click(within(times).getByRole("radio", { name: /^13:30\s*ready Mon$/ }));
     expect(
       screen.getByText(/^Drop off Sat, 12 Dec 2026, 13:30\. Ready around Mon, 14 Dec 2026, 13:30\.$/),

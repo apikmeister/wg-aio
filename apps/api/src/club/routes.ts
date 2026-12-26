@@ -23,7 +23,7 @@ import { unreadClaim } from "./claim.js";
 import { memberCustomerId } from "./member.js";
 import { listGarage, vehicleDetail } from "./garage.js";
 import { pointsSummary } from "./points.js";
-import { activeJobs, upcomingVisits } from "./visits.js";
+import { activeJobs, lastVisit, upcomingVisits } from "./visits.js";
 
 export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock, audit } = deps;
@@ -40,6 +40,7 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
         jobs: await activeJobs(db, customerId, now),
         visits: await upcomingVisits(db, customerId, now),
         vehicles: await listGarage(db, customerId, now),
+        lastVisit: await lastVisit(db, customerId),
         claim: await unreadClaim(db, customerId),
       },
       200,

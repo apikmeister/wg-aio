@@ -73,6 +73,9 @@ export const PointsSummary = z
   })
   .openapi("PointsSummary");
 
+// the agreed Services by code, and the one to ask a Quotation for when the Job was priced that way
+export const ServicesAgain = { serviceCodes: z.array(z.string()), quotedCode: z.string().nullable() };
+
 const VisitVehicle = z.strictObject({
   id: z.uuid(),
   plate: z.string().nullable(),
@@ -108,6 +111,10 @@ export const HomeJob = z
   })
   .openapi("HomeJob");
 
+export const LastVisit = z
+  .strictObject({ branch: BranchRef, vehicle: VisitVehicle, services: z.array(LocalText), ...ServicesAgain })
+  .openapi("LastVisit");
+
 export const ClubHome = z
   .strictObject({
     name: z.string(),
@@ -118,6 +125,8 @@ export const ClubHome = z
     // confirmed Bookings still to come, soonest first
     visits: z.array(UpcomingVisit),
     vehicles: z.array(VehicleSummary),
+    // the latest visit to one of their cars, to ask for again
+    lastVisit: LastVisit.nullable(),
     // the Points this Member found waiting at their first sign-in, until that notification is read
     claim: z.strictObject({ points: z.number().int(), notificationId: z.uuid() }).nullable(),
   })
@@ -132,8 +141,7 @@ export const GarageJob = z
     start: z.iso.datetime(),
     collectedAt: z.iso.datetime().nullable(),
     services: z.array(LocalText),
-    // the agreed Services that can be booked again, by code
-    serviceCodes: z.array(z.string()),
+    ...ServicesAgain,
   })
   .openapi("GarageJob");
 
