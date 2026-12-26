@@ -18,8 +18,8 @@ test("the Owner reads the Reports and Today's takings on the seed's numbers", as
   const clock = await readFromPage<{ now: string }>(owner, admin("/api/public/clock"));
   expect(clock.status).toBe(200);
   const days = owner.getByRole("group", { name: "Days to report on" });
-  await expect(days.getByLabel("To")).toHaveValue(yesterdayOf(clock.body.now));
-  await expect(days.getByRole("button", { name: /^Last 30 days/ })).toBeVisible();
+  await expect(days.getByRole("textbox", { name: "To", exact: true })).toHaveValue(yesterdayOf(clock.body.now));
+  await expect(days.getByRole("button", { name: /Last 30 days/ })).toBeVisible();
 
   const payments = owner.getByRole("region", { name: "Payments taken" });
   for (const name of ["All Branches", "Cheras", "Kota Damansara", "Old Klang Road"]) {

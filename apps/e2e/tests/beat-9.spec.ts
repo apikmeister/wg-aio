@@ -84,7 +84,9 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   const owner = await signInStaff(browser, "Owner (demo)", "/");
   await openAdminPage(owner, "Audit log");
   await expect(owner.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
-  await expect(owner.getByLabel("Day", { exact: true })).toHaveValue("2026-12-12");
+  // it opens on every day, so pick the story's
+  await expect(owner.getByLabel("Day", { exact: true })).toHaveValue("");
+  await owner.getByLabel("Day", { exact: true }).fill("2026-12-12");
   const filters = owner.getByRole("group", { name: "Filters" });
   const entries = owner.getByRole("list", { name: "Entries" }).getByRole("listitem");
   await expect(entries.first()).toContainText(/Demo Clock: Sat, 12 Dec 2026, \d\d:\d\d/);
@@ -112,7 +114,7 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   // Siew Ling's +800 Compensation waits for the Owner's password
   await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Adjustment Requests" }).click();
   const request = owner
-    .getByRole("region", { name: "Waiting for a decision" })
+    .getByRole("region", { name: "Waiting for you" })
     .getByRole("article")
     .filter({ hasText: "+800 Points" });
   await expect(request).toContainText("Compensation");

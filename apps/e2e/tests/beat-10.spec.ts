@@ -131,7 +131,8 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await page.getByRole("button", { name: "Change Branch" }).click();
   await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
   await branches.getByText("Cheras", { exact: true }).click();
-  await expect(branches.getByRole("radio", { name: /Cheras/ })).toBeChecked();
+  await expect(branches).toBeHidden();
+  await expect(page.getByRole("region", { name: "Branch" })).toContainText("Cheras");
   await expect(page.getByRole("checkbox", { name: "Fine Polish" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Ceramic Coating" })).toBeChecked();
   await expect(page.getByRole("region", { name: "Total" })).toContainText(new RegExp(`RM\\s${rm}\\.00`));
