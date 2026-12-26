@@ -39,16 +39,9 @@ const CLUB = {
 const PASSWORD = "abcabcabcabc";
 
 const clubForm = () => screen.findByRole("form", { name: "WG Club numbers" });
-const field = (scope: HTMLElement, name: string) => within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
+const field = (scope: HTMLElement, name: string) => within(scope).getByLabelText<HTMLInputElement>(name);
 const tier = (form: HTMLElement, name: string) => within(form).getByRole("group", { name });
 const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
-// what a field reads back under it, by the description it points to
-const echoOf = (input: HTMLElement) =>
-  (input.getAttribute("aria-describedby") ?? "")
-    .split(" ")
-    .map((id) => document.getElementById(id)?.textContent ?? "")
-    .join(" ")
-    .replace(/\s+/g, " ");
 const save = (form: HTMLElement, password = PASSWORD) => {
   fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: password } });
   fireEvent.click(within(form).getByRole("button", { name: "Save WG Club numbers" }));
@@ -75,13 +68,13 @@ describe("WG Club numbers settings", () => {
 
     expect(field(form, "Detailing: Points for each RM1 spent").value).toBe("1");
     expect(field(form, "Cars: RM spent for each Point").value).toBe("100");
-    expect(field(tier(form, "Gold"), "Points to reach").value).toBe("3000");
+    expect(field(tier(form, "Gold"), "Points to reach").value).toBe("3,000");
     expect(field(tier(form, "Gold"), "Discount (%)").value).toBe("5");
     expect(field(tier(form, "Platinum"), "Points multiplier").value).toBe("1.5");
     expect(field(form, "Booking Deposit (RM)").value).toBe("100.00");
     expect(field(form, "Bookings from this total need a Deposit (RM)").value).toBe("300.00");
     expect(field(form, "Quotation Deposit (%)").value).toBe("30");
-    expect(field(form, "Most Points can take off a car (RM)").value).toBe("2000.00");
+    expect(field(form, "Most Points can take off a car (RM)").value).toBe("2,000.00");
     expect(field(form, "Points stay Pending after a Job (days)").value).toBe("7");
     expect(field(form, "Points expire after (months)").value).toBe("24");
     expect(field(form, "Referral Points").value).toBe("300");
@@ -97,20 +90,29 @@ describe("WG Club numbers settings", () => {
     expect(screen.getByRole("link", { name: "All settings" }).getAttribute("href")).toBe("/settings");
   });
 
-  it("reads big numbers back with their separators as they're typed", async () => {
+  it("shows big numbers with their separators, and as typed while they're being edited", async () => {
     renderInApp(<ClubNumbersSettings />);
     const form = await clubForm();
+    const black = field(tier(form, "Black"), "Points to reach");
+    fireEvent.focus(black);
+    type(black, "45000");
+    expect(black.value).toBe("45000");
+    fireEvent.blur(black);
+    expect(black.value).toBe("45,000");
 
-    expect(within(tier(form, "Gold")).getByText("3,000 Points")).toBeTruthy();
-    expect(within(form).getByText("RM 2,000.00")).toBeTruthy();
-    type(field(tier(form, "Black"), "Points to reach"), "45000");
-    expect(within(tier(form, "Black")).getByText("45,000 Points")).toBeTruthy();
-    expect(field(tier(form, "Black"), "Points to reach").getAttribute("aria-describedby")).toBeTruthy();
-    type(field(form, "Most Points can take off a car (RM)"), "12500.5");
-    expect(echoOf(field(form, "Most Points can take off a car (RM)"))).toContain("RM 12,500.50");
-    // nothing read back while the field doesn't hold a number
-    type(field(form, "Referral Points"), "");
-    expect(within(form).queryByText(/^300 Points$/)).toBeNull();
+    const cap = field(form, "Most Points can take off a car (RM)");
+    type(cap, "12,500.5");
+    expect(cap.value).toBe("12,500.50");
+  });
+
+  it("holds Save while a number can't be one", async () => {
+    renderInApp(<ClubNumbersSettings />);
+    const form = await clubForm();
+    type(within(form).getByLabelText("Your password"), PASSWORD);
+    type(field(form, "Referral Points"), "-5");
+    expect(field(form, "Referral Points").getAttribute("aria-invalid")).toBe("true");
+    expect(within(form).getByText("Fix the number marked in red to save.")).toBeTruthy();
+    expect(within(form).getByRole("button", { name: "Save WG Club numbers" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("saves every number with the password first, and shows what the server kept", async () => {
@@ -138,7 +140,7 @@ describe("WG Club numbers settings", () => {
       carDiscountCapSen: 250000,
     });
     expect(field(form, "Booking Deposit (RM)").value).toBe("120.50");
-    expect(field(form, "Most Points can take off a car (RM)").value).toBe("2500.00");
+    expect(field(form, "Most Points can take off a car (RM)").value).toBe("2,500.00");
     expect((within(form).getByLabelText("Your password") as HTMLInputElement).value).toBe("");
   });
 

@@ -71,7 +71,12 @@ const row = (scope: HTMLElement, text: RegExp) =>
     .find((r) => text.test(r.textContent ?? ""))!;
 const scopeForm = (name: string) => screen.findByRole("form", { name });
 
+const openAdd = (form: HTMLElement) => {
+  const fold = within(form).getByRole("button", { name: "Close another day" });
+  if (fold.getAttribute("aria-expanded") !== "true") fireEvent.click(fold);
+};
 const addDay = (form: HTMLElement, date: string, reason: string) => {
+  openAdd(form);
   typeInto(within(form).getByLabelText("Day to close"), date);
   typeInto(within(form).getByRole("textbox", { name: "Reason in English" }), reason);
   press(form, "Add this day");
@@ -135,6 +140,7 @@ describe("Closed dates for the Owner", () => {
     const form = await scopeForm("Public holidays");
 
     expect(within(form).queryByText(WARNING)).toBeNull();
+    openAdd(form);
     typeInto(within(form).getByLabelText("Day to close"), "2027-03-01");
     await choose(form, "Closes", "Cheras");
     typeInto(within(form).getByRole("textbox", { name: "Reason in English" }), "State holiday");
@@ -188,7 +194,7 @@ describe("Closed dates for the Owner", () => {
         .getAllByRole("row")
         .slice(1)
         .map((r) => r.querySelectorAll("td")[2]?.textContent);
-    expect(reasons(holidays)).toEqual(["Christmas Day", "Federal Territory Day"]);
+    expect(reasons(holidays)).toEqual(["Christmas Day", "Federal Territory Day · Kota Damansara"]);
     expect(within(row(holidays, /Christmas Day/)).getByRole("button", { name: /^Remove/ })).toBeTruthy();
     expect(within(row(holidays, /Federal Territory Day/)).getByText("Kota Damansara")).toBeTruthy();
     expect(screen.queryByRole("table", { name: "Public holidays, past days" })).toBeNull();

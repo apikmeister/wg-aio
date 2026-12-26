@@ -3,18 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  Button,
-  Checkbox,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Checkbox, FieldError, Input, Label, ListBox, Select, TextArea, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { BranchPicker } from "@/components/admin/branch-picker";
 import { linkStyle } from "@/components/links";
@@ -67,21 +56,37 @@ export function useNamed() {
   return (item: { name: Named }) => localName(item.name, locale);
 }
 
-// a typed number read back with its separators, under its field: "1,000 Points", "RM 1,200.00"
-export function useEcho() {
-  const t = useTranslations("settings");
+// a big number with its separators, "45,000" or "1,200.00", and as typed while it's being edited
+export function BigNumberInput({
+  value,
+  onType,
+  rm = false,
+}: {
+  value: string;
+  onType: (v: string) => void;
+  rm?: boolean;
+}) {
   const locale = useLocale();
-  return {
-    points: (text: string) => {
-      if (!/^\d{1,9}$/.test(text.trim())) return null;
-      const n = Number(text);
-      return t("pointsEcho", { count: n, n: formatCount(n, locale) });
-    },
-    rm: (text: string) => {
-      const sen = toSen(text);
-      return sen === null ? null : formatRm(sen, locale);
-    },
-  };
+  const [editing, setEditing] = useState(false);
+  const sen = rm ? toSen(value) : null;
+  const shown = rm
+    ? sen === null
+      ? value
+      : formatRm(sen, locale).replace(/^RM\s/, "")
+    : /^\d{1,9}$/.test(value.trim())
+      ? formatCount(Number(value), locale)
+      : value;
+  return (
+    <Input
+      inputMode={rm ? "decimal" : "numeric"}
+      autoComplete="off"
+      className="tabular-nums"
+      value={editing ? value : shown}
+      onChange={(e) => onType(e.target.value.replaceAll(",", ""))}
+      onFocus={() => setEditing(true)}
+      onBlur={() => setEditing(false)}
+    />
+  );
 }
 
 type PickableBranch = { id: string; name: Named };
@@ -166,7 +171,13 @@ export function AreaSave({
       ) : (
         <ChangeList changes={changes} />
       )}
-      <Button type="submit" variant="primary" className="self-start" isPending={saving.isPending} isDisabled={!dirty}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="self-start"
+        isPending={saving.isPending}
+        isDisabled={!dirty || changes.some((c) => c.bad)}
+      >
         {label ?? t("save")}
       </Button>
     </div>
@@ -184,7 +195,6 @@ export function CellField({
   showLabel = false,
   disabled = false,
   rows,
-  hint,
   changed = false,
   className = "min-w-24",
 }: {
@@ -193,12 +203,11 @@ export function CellField({
   onChange: (value: string) => void;
   invalid?: boolean;
   disabled?: boolean;
-  type?: "text" | "number" | "time" | "date";
+  type?: "text" | "number" | "time" | "date" | "points" | "rm";
   step?: number;
   showLabel?: boolean;
   // more than one line of text
   rows?: number;
-  hint?: string | null | undefined;
   // differs from what's saved
   changed?: boolean;
   className?: string;
@@ -211,18 +220,19 @@ export function CellField({
       isInvalid={invalid}
       isDisabled={disabled}
       data-changed={changed || undefined}
-      className={`${className} ${changed ? "[&_input]:bg-accent-soft [&_input]:ring-2 [&_input]:ring-accent [&_textarea]:bg-accent-soft [&_textarea]:ring-2 [&_textarea]:ring-accent" : ""}`}
+      className={`${className} ${changed && !invalid ? "[&_input]:bg-accent-soft [&_input]:ring-2 [&_input]:ring-accent [&_textarea]:bg-accent-soft [&_textarea]:ring-2 [&_textarea]:ring-accent" : ""}`}
     >
       <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
       {rows ? (
         <TextArea rows={rows} />
+      ) : type === "points" || type === "rm" ? (
+        <BigNumberInput value={value} onType={onChange} rm={type === "rm"} />
       ) : (
         <Input
           type={type}
           {...(type === "number" ? { inputMode: step && step < 1 ? "decimal" : "numeric", min: 0, step } : {})}
         />
       )}
-      {hint && <Description className="tabular-nums">{hint}</Description>}
       <FieldError>{t("checkThis")}</FieldError>
     </TextField>
   );
@@ -326,4 +336,4 @@ export function ScrollTable({
 }
 
 export const th = "border-b border-separator px-2 py-2 text-left font-semibold text-muted";
-export const td = "border-b border-separator px-2 py-2 align-top";
+export const td = "border-b border-separator px-2 py-2 align-middle";

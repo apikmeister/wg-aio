@@ -184,7 +184,7 @@
       "phone": "Masukkan nombor telefon bimbit yang sah, seperti 011-0000 1001.",
       "role": "Pilih peranan.",
       "language": "Pilih bahasa.",
-      "branchId": "Peranan ini memerlukan Cawangan, atau Cawangan itu tidak sesuai untuknya."
+      "branchId": "Pilih Cawangan untuk peranan ini."
     },
     "problems": {
       "forbidden": "Anda tiada akses ke sini",
@@ -3698,7 +3698,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "Tiada harga",
       "empty": "Belum ada Perkhidmatan yang berharga mengikut Kelas Saiz.",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "byQuotation": "PPF dan Filem Tingkap tiada di sini: harganya ditetapkan bagi setiap kereta dalam <link>Sebut Harga</link>."
     },
     "prices": {
       "table": "Harga",
@@ -3854,7 +3855,8 @@
       "leaveBody": "Perubahan anda di halaman ini belum disimpan. Jika anda keluar sekarang, ia akan hilang.",
       "stay": "Terus mengedit",
       "leave": "Keluar dan buang",
-      "branchMark": "(ada perubahan belum disimpan)"
+      "branchMark": "(ada perubahan belum disimpan)",
+      "bad": "{count, plural, one {Betulkan nombor yang ditanda merah untuk menyimpan.} other {Betulkan # nombor yang ditanda merah untuk menyimpan.}}"
     },
     "needsPassword": "Memerlukan kata laluan anda"
   },

@@ -116,13 +116,26 @@ describe("Prices per Size Class settings", () => {
     expect(backend.callsTo(SAVE)).toHaveLength(0);
   });
 
+  it("marks a price that can't be one at once, and holds Save", async () => {
+    renderInApp(<PricesSettings />);
+    const f = await screen.findByRole("form");
+    typeInto(within(f).getByLabelText("Your password"), PASSWORD);
+    typeInto(cell(f, "Ceramic Coating, Size Class M (RM)"), "-5");
+    expect(cell(f, "Ceramic Coating, Size Class M (RM)").getAttribute("aria-invalid")).toBe("true");
+    expect(within(f).getByText("Fix the number marked in red to save.")).toBeTruthy();
+    expect(within(f).queryByText(/-5/)).toBeNull();
+    expect(within(f).getByRole("button", { name: /^Save/ }).hasAttribute("disabled")).toBe(true);
+    // PPF and film have no prices here
+    expect(screen.getByRole("link", { name: "Quotations" }).getAttribute("href")).toBe("/quotations");
+  });
+
   it("marks the price the server refused", async () => {
     backend.on(REAUTH, { status: 204 });
     backend.on(SAVE, problemReply("validation", 400, { errors: [{ path: "rates.5.priceSen", message: "Too big" }] }));
     renderInApp(<PricesSettings />);
     const f = await form();
 
-    typeInto(cell(f, "Ceramic Coating, Size Class M (RM)"), "abc");
+    typeInto(cell(f, "Ceramic Coating, Size Class M (RM)"), "9999999");
     save(f);
 
     expect(await within(f).findByText("Check the highlighted details.")).toBeTruthy();

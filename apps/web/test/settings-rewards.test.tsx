@@ -71,8 +71,7 @@ const reward = (f: HTMLElement, n: number) => {
   return within(f).getByRole("group", { name: `Reward ${n}` });
 };
 const text = (scope: HTMLElement, name: string) => within(scope).getByRole("textbox", { name }) as HTMLInputElement;
-const number = (scope: HTMLElement, name: string) =>
-  within(scope).getByRole("spinbutton", { name }) as HTMLInputElement;
+const number = (scope: HTMLElement, name: string) => within(scope).getByRole("textbox", { name }) as HTMLInputElement;
 
 // the server keeps what it's sent, so the list read back afterwards has it, the RM20 off still issued
 const savesFine = (newId = sid(699)) =>
@@ -120,8 +119,8 @@ describe("Rewards catalogue settings", () => {
     const first = reward(f, 1);
     typeInto(number(first, "Points"), "12000");
     typeInto(number(first, "Amount off (RM)"), "1500");
-    expect(within(first).getByText("12,000 Points")).toBeTruthy();
-    expect(within(first).getByText("RM 1,500.00")).toBeTruthy();
+    expect(number(first, "Points").value).toBe("12,000");
+    expect(number(first, "Amount off (RM)").value).toBe("1,500.00");
     expect(toggle(f, 1).textContent).toContain("12,000 Points");
     expect(text(first, "Description in English").tagName).toBe("TEXTAREA");
   });
@@ -152,7 +151,7 @@ describe("Rewards catalogue settings", () => {
 
     const second = reward(f, 2);
     expect(chosen(second, "Service covered")).toBe("Ceramic Coating");
-    expect(within(second).queryByRole("spinbutton", { name: "Amount off (RM)" })).toBeNull();
+    expect(within(second).queryByRole("textbox", { name: "Amount off (RM)" })).toBeNull();
   });
 
   it("changes, deactivates and adds Rewards, never deleting one, with no password", async () => {

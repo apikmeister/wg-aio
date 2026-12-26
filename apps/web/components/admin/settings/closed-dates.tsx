@@ -353,15 +353,18 @@ function DayTable({
             <tr
               key={`${line.fixed ? "fixed" : line.i}:${line.branchId ?? ALL_BRANCHES}:${line.date}`}
               aria-invalid={bad || undefined}
-              className={`grid-cols-[1fr_auto] ${bad ? "bg-danger-soft" : ""}`}
+              className={`grid-cols-[1fr_auto] items-center max-sm:gap-y-0 max-sm:py-1.5 ${bad ? "bg-danger-soft" : ""}`}
             >
               <td className={`${td} font-medium whitespace-nowrap sm:font-normal`}>
                 <time dateTime={line.date}>{date}</time>
               </td>
-              {withBranch && <td className={`${td} col-start-1`}>{where(line.branchId)}</td>}
-              <td className={`${td} col-start-1`}>{localName(line.reason, locale)}</td>
+              {withBranch && <td className={`${td} max-sm:hidden`}>{where(line.branchId)}</td>}
+              <td className={`${td} col-start-1`}>
+                {localName(line.reason, locale)}
+                {withBranch && line.branchId && <span className="text-muted sm:hidden"> · {where(line.branchId)}</span>}
+              </td>
               {onRemove && (
-                <td className={`${td} col-start-2 row-start-1`}>
+                <td className={`${td} col-start-2 row-span-2 row-start-1`}>
                   {line.fixed ? (
                     <span className="text-muted">{t("fixed")}</span>
                   ) : (
@@ -409,38 +412,47 @@ function NewDay({
     setReason(NO_WORDS);
   };
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3 border-t border-separator pt-3">
-      <legend className="pt-3 text-sm font-semibold">{t("closedDates.newDay")}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <CellField label={t("closedDates.day")} value={date} onChange={setDate} type="date" showLabel />
-        {branches && (
-          <CellSelect
-            label={t("closedDates.closes")}
-            value={where}
-            options={[{ value: ALL_BRANCHES, label: t("closedDates.everyBranch") }, ...branches]}
-            onChange={setWhere}
-            showLabel
-          />
-        )}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {LOCALES.map((l) => {
-          const label = t("closedDates.reasonIn", { language: tLanguage(l) });
-          return (
-            <CellField
-              key={l}
-              label={l === "en" ? label : t("optional", { label })}
-              value={reason[l]}
-              onChange={(text) => setReason((r) => ({ ...r, [l]: text }))}
-              showLabel
-              className="min-w-0"
-            />
-          );
-        })}
-      </div>
-      <Button variant="secondary" size="sm" className="self-start" isDisabled={!ready} onPress={add}>
-        {t("closedDates.add")}
-      </Button>
-    </fieldset>
+    <Disclosure>
+      <Disclosure.Heading level={3}>
+        <Disclosure.Trigger className="flex items-center gap-2 py-1 text-sm font-semibold">
+          {t("closedDates.newDay")}
+          <Disclosure.Indicator />
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="flex min-w-0 flex-col gap-3 p-0 pt-1">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <CellField label={t("closedDates.day")} value={date} onChange={setDate} type="date" showLabel />
+            {branches && (
+              <CellSelect
+                label={t("closedDates.closes")}
+                value={where}
+                options={[{ value: ALL_BRANCHES, label: t("closedDates.everyBranch") }, ...branches]}
+                onChange={setWhere}
+                showLabel
+              />
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {LOCALES.map((l) => {
+              const label = t("closedDates.reasonIn", { language: tLanguage(l) });
+              return (
+                <CellField
+                  key={l}
+                  label={l === "en" ? label : t("optional", { label })}
+                  value={reason[l]}
+                  onChange={(text) => setReason((r) => ({ ...r, [l]: text }))}
+                  showLabel
+                  className="min-w-0"
+                />
+              );
+            })}
+          </div>
+          <Button variant="secondary" size="sm" className="self-start" isDisabled={!ready} onPress={add}>
+            {t("closedDates.add")}
+          </Button>
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }

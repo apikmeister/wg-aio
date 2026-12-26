@@ -289,9 +289,7 @@ describe("the invite form", () => {
     expect(await screen.findByText("Check the highlighted details.")).toBeTruthy();
     expect(screen.getByText("Enter a name of up to 80 characters.")).toBeTruthy();
     expect(screen.getByText("Enter a valid email, or a mobile number instead.")).toBeTruthy();
-    expect(screen.getAllByText("This role needs a Branch, or the Branch isn't right for it.").length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText("Choose a Branch for this role.").length).toBeGreaterThan(0);
     expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByRole("textbox", { name: "Mobile number" }).getAttribute("aria-invalid")).toBeNull();
   });
@@ -525,7 +523,7 @@ describe("a Staff member's page", () => {
     renderInApp(<StaffDetail id={FARID.id} inboxHref={null} />);
     await changeRoleTo("Sales");
 
-    expect(await screen.findByText("This role needs a Branch, or the Branch isn't right for it.")).toBeTruthy();
+    expect(await screen.findByText("Choose a Branch for this role.")).toBeTruthy();
     expect(screen.getByText("Check the highlighted details.")).toBeTruthy();
     expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
   });

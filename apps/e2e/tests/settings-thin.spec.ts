@@ -115,6 +115,7 @@ test("a Branch Manager closes a future day for their own Branch", async ({ brows
   await expect(manager.getByRole("form", { name: "Kota Damansara closed dates" })).toHaveCount(0);
 
   const cheras = manager.getByRole("form", { name: "Cheras closed dates" });
+  await cheras.getByRole("button", { name: "Close another day" }).click();
   await cheras.getByLabel("Day to close").fill("2027-01-14");
   await cheras.getByRole("textbox", { name: "Reason in English" }).fill("Stock take");
   await cheras.getByRole("button", { name: "Add this day" }).click();

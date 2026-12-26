@@ -183,7 +183,7 @@
       "phone": "Enter a valid mobile number, such as 011-0000 1001.",
       "role": "Pick a role.",
       "language": "Pick a language.",
-      "branchId": "This role needs a Branch, or the Branch isn't right for it."
+      "branchId": "Choose a Branch for this role."
     },
     "problems": {
       "forbidden": "You don't have access to this",
@@ -3697,7 +3697,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "Not priced",
       "empty": "No Service is priced by Size Class yet.",
-      "minutes": "{n} min"
+      "minutes": "{n} min",
+      "byQuotation": "PPF and Window Film aren't here: they're priced for each car in <link>Quotations</link>."
     },
     "prices": {
       "table": "Prices",
@@ -3853,7 +3854,8 @@
       "leaveBody": "Your changes on this page aren’t saved yet. If you leave now, they’re lost.",
       "stay": "Keep editing",
       "leave": "Leave and lose them",
-      "branchMark": "(has changes not saved)"
+      "branchMark": "(has changes not saved)",
+      "bad": "{count, plural, one {Fix the number marked in red to save.} other {Fix the # numbers marked in red to save.}}"
     },
     "needsPassword": "Asks for your password"
   },

@@ -184,7 +184,7 @@
       "phone": "请输入有效的手机号码，例如 011-0000 1001。",
       "role": "请选择角色。",
       "language": "请选择语言。",
-      "branchId": "此角色需要分店，或该分店不适用于此角色。"
+      "branchId": "请为此职位选择分店。"
     },
     "problems": {
       "forbidden": "您无权访问此内容",
@@ -3694,7 +3694,8 @@
       "sizeShort": "{size} · {unit}",
       "notOffered": "未定价",
       "empty": "目前没有按车型尺寸定价的服务。",
-      "minutes": "{n} 分钟"
+      "minutes": "{n} 分钟",
+      "byQuotation": "PPF 和车窗隔热膜不在此列：在<link>报价</link>中按每辆车定价。"
     },
     "prices": {
       "table": "价格",
@@ -3850,7 +3851,8 @@
       "leaveBody": "此页面的更改尚未保存。现在离开，这些更改将会丢失。",
       "stay": "继续编辑",
       "leave": "离开并放弃更改",
-      "branchMark": "（有未保存的更改）"
+      "branchMark": "（有未保存的更改）",
+      "bad": "{count, plural, other {请先更正 # 个标红的数字，再保存。}}"
     },
     "needsPassword": "需要输入密码"
   },

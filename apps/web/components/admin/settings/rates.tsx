@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
@@ -13,6 +14,7 @@ import { formatCount, formatRm, numberOf, rmInput, senOf, toSen } from "@/lib/fo
 import { AreaSave, AreaScreen, CellField, td, th, useNamed, HeldWhile } from "./area";
 import { PasswordSave, useSaveWithPassword } from "./password";
 import { changesOf } from "./unsaved";
+import type { Change } from "./unsaved";
 
 type Prices = Json<"/api/admin/settings/prices", "get">;
 type Durations = Json<"/api/admin/settings/durations", "get">;
@@ -60,10 +62,16 @@ function PricesForm({ view }: { view: Prices }) {
     save.mutate(values);
   };
   const saved = view.rates.map((r) => rmInput(r.priceSen));
-  const changes = useRateChanges(view, saved, values, (v) => {
-    const sen = toSen(v);
-    return sen === null ? v : formatRm(sen, locale);
-  });
+  const changes = useRateChanges(
+    view,
+    saved,
+    values,
+    (v) => {
+      const sen = toSen(v);
+      return sen === null ? v : formatRm(sen, locale);
+    },
+    (v) => toSen(v) === null,
+  );
   return (
     <form aria-label={t("areas.prices.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
       <HeldWhile saving={save.isPending}>
@@ -76,7 +84,7 @@ function PricesForm({ view }: { view: Prices }) {
             save.error,
             view.rates.map((_, i) => `rates.${i}.priceSen`),
           )}
-          changed={changes.map((c) => c.key)}
+          changes={changes}
           step={0.01}
         />
       </HeldWhile>
@@ -137,6 +145,7 @@ function DurationsForm({ view }: { view: Durations }) {
     view.rates.map((r) => String(r.durationMin)),
     values,
     (v) => (/^\d+$/.test(v.trim()) ? t("rates.minutes", { n: formatCount(Number(v), locale) }) : v),
+    (v) => !/^\s*0*[1-9]\d*\s*$/.test(v),
   );
   return (
     <form aria-label={t("areas.durations.title")} onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -150,7 +159,7 @@ function DurationsForm({ view }: { view: Durations }) {
             save.error,
             view.rates.map((_, i) => `rates.${i}.durationMin`),
           )}
-          changed={changes.map((c) => c.key)}
+          changes={changes}
           step={1}
         />
       </HeldWhile>
@@ -165,6 +174,7 @@ function useRateChanges(
   saved: string[],
   values: string[],
   show: (value: string) => string,
+  isBad: (value: string) => boolean,
 ) {
   const named = useNamed();
   return changesOf(
@@ -178,12 +188,26 @@ function useRateChanges(
       };
     }),
     show,
+    isBad,
   );
 }
 
 function Rates({ services, children }: { services: Service[]; children: ReactNode }) {
   const t = useTranslations("settings.rates");
-  return services.length === 0 ? <EmptyState title={t("empty")} /> : children;
+  return (
+    <>
+      <p className="text-sm text-muted">
+        {t.rich("byQuotation", {
+          link: (chunks) => (
+            <Link href="/quotations" className="font-semibold text-foreground underline underline-offset-4">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
+      {services.length === 0 ? <EmptyState title={t("empty")} /> : children}
+    </>
+  );
 }
 
 // Services down the side, Size Classes across; a Size Class a Service isn't priced at stays empty.
@@ -194,7 +218,7 @@ function RateGrid({
   values,
   onChange,
   invalid,
-  changed,
+  changes,
   step,
 }: {
   area: "prices" | "durations";
@@ -202,7 +226,7 @@ function RateGrid({
   values: string[];
   onChange: (values: string[]) => void;
   invalid: string[];
-  changed: string[];
+  changes: Change[];
   step: number;
 }) {
   const t = useTranslations("settings");
@@ -247,8 +271,10 @@ function RateGrid({
                         label={t(`${area}.cell`, { service: named(service), size })}
                         value={values[i] ?? ""}
                         onChange={(text) => onChange(values.map((v, j) => (j === i ? text : v)))}
-                        invalid={invalid.includes(`rates.${i}.${field}`)}
-                        changed={changed.includes(String(i))}
+                        invalid={
+                          invalid.includes(`rates.${i}.${field}`) || changes.some((c) => c.key === String(i) && c.bad)
+                        }
+                        changed={changes.some((c) => c.key === String(i))}
                         type="number"
                         step={step}
                         className="min-w-0 max-sm:[&_input]:px-2 sm:max-w-32 [&_input]:w-full"
