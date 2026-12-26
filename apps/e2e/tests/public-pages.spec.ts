@@ -118,7 +118,7 @@ test("the public pages fit a phone in dark mode", async ({ browser }) => {
     [`/cars/${first!.id}`, first!.title],
   ] as const;
 
-  const theme = page.getByRole("banner").getByRole("button", { name: "Theme: Match phone" });
+  const theme = page.getByRole("banner").getByRole("button", { name: "Theme: Match device" });
   for (const [i, [path, heading]] of pages.entries()) {
     await page.goto(root(path));
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

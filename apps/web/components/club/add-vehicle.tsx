@@ -13,6 +13,7 @@ import { BottomBar, HeldNotice, choiceCard } from "@/components/club/parts";
 import { ProblemAlert, isRetryable } from "@/components/problem-state";
 import { api, dataOrThrow, problemFields, problemInfo } from "@/lib/api/browser";
 import { GARAGE_KEY, HOME_KEY } from "@/lib/club";
+import { SIZE_GUIDE } from "@/lib/size-guide";
 
 type SizeClass = (typeof SIZE_CLASSES)[number];
 const FIELDS = ["plate", "make", "model", "colour", "sizeClass"] as const;
@@ -145,7 +146,7 @@ function AddVehicleForm() {
                 </Radio.Control>
                 <Label className="font-semibold">{tSizes(s)}</Label>
               </Radio.Content>
-              <Description className="ps-7">{t(`sizeExamples.${s}`)}</Description>
+              <Description className="ps-7">{SIZE_GUIDE[s].slice(0, 3).join(", ")}</Description>
             </Radio>
           ))}
         </div>

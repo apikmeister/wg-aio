@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
@@ -16,6 +16,17 @@ export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?
   const t = useTranslations("public.nav");
   const tApp = useTranslations("app");
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setMenu(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menu]);
   // a car for sale belongs to Wheelersgate Automotives, everything else to WG Detailing
   const cars = usePathname().startsWith("/cars");
   // on the home page the sections are right here
@@ -50,6 +61,7 @@ export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?
             </Button>
           )}
           <Button
+            ref={menuButton}
             size="sm"
             variant="ghost"
             isIconOnly

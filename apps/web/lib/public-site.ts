@@ -94,6 +94,10 @@ export const listTotal = (services: CatalogueService[], codes: string[], size: S
 
 const lowest = (prices: number[]) => (prices.length > 0 ? Math.min(...prices) : null);
 
+// before a size is picked: the lowest these come to at any one size
+export const totalFrom = (services: CatalogueService[], codes: string[]) =>
+  lowest(SIZE_CLASSES.filter((size) => priced(services, codes, size)).map((s) => listTotal(services, codes, s))) ?? 0;
+
 export const stepFrom = (services: CatalogueService[], step: Step) =>
   lowest(
     SIZE_CLASSES.filter((size) => stepOffered(services, step, size)).flatMap((size) =>

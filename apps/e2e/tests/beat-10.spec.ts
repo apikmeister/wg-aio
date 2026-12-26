@@ -170,7 +170,7 @@ test("the public site follows the phone's light or dark until picked, and fits a
   await expect(page.getByRole("heading", { level: 1, name: "Booking Terms" })).toBeVisible();
   await expect(html).toHaveClass(/\blight\b/);
 
-  await page.getByRole("banner").getByRole("button", { name: "Theme: Match phone" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Theme: Match device" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   // links from the smaller pages land on their section
   for (const [hash, name] of [

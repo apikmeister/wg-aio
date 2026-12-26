@@ -286,7 +286,7 @@ describe("changing the phone", () => {
     await enterCode();
     expect(
       await within(region("Phone")).findByText(
-        "That number belongs to another WG Club record. Contact a branch and they'll sort it out.",
+        "That number belongs to another WG Club record. Contact a Branch and they'll sort it out.",
       ),
     ).toBeTruthy();
     expect(within(region("Phone")).getByText("011-0000 2001")).toBeTruthy();

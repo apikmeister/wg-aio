@@ -35,7 +35,7 @@ export default async function PublicNotFound() {
           <div className="flex flex-wrap gap-2">
             {branches.map((branch) => (
               <BranchWhatsApp key={branch.id} branch={branch}>
-                {t("public.goAhead.whatsappBranch", { branch: localName(branch.name, locale) })}
+                {t("public.branches.whatsappTo", { branch: localName(branch.name, locale) })}
               </BranchWhatsApp>
             ))}
           </div>

@@ -122,7 +122,7 @@ describe("the smaller public pages' header", () => {
       expect(within(carried).getByText("Leather seats")).toBeTruthy();
       expect(within(carried).getByText(/^Estimate RM /)).toBeTruthy();
       expect(within(carried).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("/#size");
-      expect(within(dialog).getByText(/^Bookings of RM 300\.00 or more take a RM 100\.00 Deposit\./)).toBeTruthy();
+      expect(within(dialog).getByText(/^Bookings of RM 300 or more take a RM 100 Deposit\./)).toBeTruthy();
       const href = within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")!;
       expect(new URLSearchParams(href.split("?")[1]).get("next")).toBe(
         "/book?size=L&services=premium_car_wash%2Chydro_sealant%2Cleather_cleaning",
@@ -192,7 +192,7 @@ describe("the Booking Terms page", () => {
     expect(rules).toEqual([
       [
         "How much",
-        "A RM 100.00 Deposit holds your time on Bookings of RM 300.00 or more. The rest is paid when you collect your car.",
+        "A RM 100 Deposit holds your time on Bookings of RM 300 or more. The rest is paid when you collect your car.",
       ],
       ["Paying it", "Pay it online within 15 minutes of booking, or the time is let go."],
       [

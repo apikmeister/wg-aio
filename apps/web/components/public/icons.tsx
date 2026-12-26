@@ -91,6 +91,12 @@ export const ArrowDownIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const ArrowUpIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icon>
+);
+
 // heavier and square-ended, to hold up inside a button
 const inButton = { strokeWidth: 2, strokeLinecap: "butt" } as const;
 

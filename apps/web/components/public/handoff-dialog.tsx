@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useDepositWords } from "@/components/deposit-rules";
 import { SizeLine } from "@/components/public/estimate-tray";
 import type { EstimateLine, ShownSize } from "@/components/public/estimate-tray";
-import { formatRm } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { sectionHref } from "@/lib/public-site";
 import type { PublicBookingTerms } from "@/lib/public-site";
 
@@ -38,8 +38,8 @@ export function HandoffDialog({
   const deposit =
     terms && terms.deposit.fixedSen > 0
       ? `${t(terms.deposit.minBookingSen > 0 ? "deposit" : "depositAll", {
-          amount: formatRm(terms.deposit.fixedSen, locale),
-          min: formatRm(terms.deposit.minBookingSen, locale),
+          amount: formatPrice(terms.deposit.fixedSen, locale),
+          min: formatPrice(terms.deposit.minBookingSen, locale),
         })} ${words(terms).change}`
       : null;
   return (
@@ -80,7 +80,14 @@ export function HandoffDialog({
                 <p className="text-xs text-muted">{tTray("confirmed")}</p>
               </div>
             )}
-            {deposit && carried?.kind !== "quotation" && <p className="text-xs text-pretty text-muted">{deposit}</p>}
+            {deposit && carried?.kind !== "quotation" && (
+              <p className="text-sm text-pretty">
+                {deposit}{" "}
+                <a href="/booking-terms" className="font-semibold underline underline-offset-4">
+                  {t("terms")}
+                </a>
+              </p>
+            )}
           </Modal.Body>
           <Modal.Footer className="flex flex-col gap-2 sm:flex-row-reverse">
             <a href={href} className={`${buttonVariants({ variant: "primary" })} sm:flex-1`}>

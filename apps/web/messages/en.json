@@ -626,12 +626,6 @@
       "colour": "Colour (optional)",
       "size": "Size Class",
       "sizeHint": "Every price depends on it. The Branch checks it at check-in.",
-      "sizeExamples": {
-        "S": "Myvi, Axia, City",
-        "M": "Civic, Camry, Model 3",
-        "L": "X5, Macan, CR-V",
-        "XL": "Vellfire, Alphard, Hilux"
-      },
       "save": "Add to Garage",
       "finish": "Add your Vehicle",
       "next": "Next: pick a Size Class",
@@ -771,7 +765,7 @@
         "moved": "Your phone is now {phone}. Your other sessions were signed out.",
         "problems": {
           "same-phone": "That's already your phone number.",
-          "phone-taken": "That number belongs to another WG Club record. Contact a branch and they'll sort it out.",
+          "phone-taken": "That number belongs to another WG Club record. Contact a Branch and they'll sort it out.",
           "validation": "Enter a full mobile number."
         }
       },
@@ -2703,8 +2697,7 @@
     "hero": {
       "places": "Kota Damansara, Cheras and Old Klang Road.",
       "pickSize": "Your car's size, to see its prices",
-      "washFrom": "Premium Car Wash from {price}. Same price at every Branch.",
-      "placeNames": "Kota Damansara, Cheras and Old Klang Road",
+      "washFrom": "{service} from {price}. Same price at every Branch.",
       "openNow": "{places} · open now",
       "opensToday": "{places} · opens today at {time}",
       "opensTomorrow": "{places} · opens tomorrow at {time}",
@@ -2713,24 +2706,20 @@
     },
     "prices": {
       "title": "What does your car need?",
-      "lead": "Pick a size. Same price at every branch.",
+      "lead": "Pick a size. Same price at every Branch.",
       "size": "Car size",
       "sizes": {
         "S": {
-          "name": "Small",
-          "examples": "Myvi, Axia"
+          "name": "Small"
         },
         "M": {
-          "name": "Medium",
-          "examples": "Civic, Vios"
+          "name": "Medium"
         },
         "L": {
-          "name": "Large",
-          "examples": "CX-5, X50"
+          "name": "Large"
         },
         "XL": {
-          "name": "XL",
-          "examples": "Alphard, Vellfire"
+          "name": "XL"
         }
       },
       "outside": "Outside",
@@ -2764,7 +2753,7 @@
       "swirls": "Swirls for {step}",
       "light": "Light swirls",
       "deep": "Deep swirls",
-      "notSure": "Not sure? We check at Inspect.",
+      "notSure": "Not sure? We'll check when you bring the car in.",
       "withSwirls": "{step} · {swirls}",
       "inside": "Inside",
       "fix": "Fix a problem",
@@ -2785,9 +2774,14 @@
       "service": "Service",
       "yourSize": "your size",
       "pricesFor": "Prices for a {size} car.",
-      "showingUntilPicked": "Showing {size} prices. Pick your car's size above.",
+      "showingUntilPicked": "Lowest prices shown. Pick your car's size above to see yours.",
       "emptyTitle": "Prices are being updated",
-      "emptyBody": "Ask any branch on WhatsApp in the meantime."
+      "emptyBody": "Ask any Branch on WhatsApp in the meantime.",
+      "findCar": "Not sure? Find your car",
+      "findCarNote": "Not on the list? Pick the closest in size. The Branch confirms the size when you bring the car in.",
+      "fromBig": "<small>from</small> {price}",
+      "shineLabel": "Shine",
+      "bothSeats": "Both kinds of seat? Most cars have one."
     },
     "tray": {
       "label": "Estimate",
@@ -2795,14 +2789,14 @@
       "confirmed": "Final price agreed when we inspect your car, before we start",
       "book": "Book in WG Club",
       "size": "Size: <plate>{size}</plate>",
-      "sizeNotPicked": "Size: not picked yet · prices shown for {size}",
+      "sizeNotPicked": "Size: not picked yet · lowest prices shown",
       "change": "change",
       "changeSize": "Change size",
       "remove": "Remove {name}"
     },
     "handoff": {
       "title": "Continue in WG Club",
-      "body": "WG Club is WG Detailing's free member app, where you pick a branch and a time and every visit earns Points.",
+      "body": "WG Club is WG Detailing's free member app, where you pick a Branch and a time and every visit earns Points.",
       "next": "Next, sign in with your mobile number. One code also signs you up, and your picks come with you.",
       "nextEmpty": "Next, sign in with your mobile number. One code also signs you up.",
       "carried": "Carried over · {size}",
@@ -2813,7 +2807,8 @@
       "continue": "Continue to WG Club",
       "notNow": "Not now",
       "deposit": "Bookings of {min} or more take a {amount} Deposit.",
-      "depositAll": "Bookings take a {amount} Deposit."
+      "depositAll": "Bookings take a {amount} Deposit.",
+      "terms": "Booking Terms"
     },
     "branches": {
       "title": "Branches",
@@ -2823,11 +2818,11 @@
       "opensOn": "Opens {day} {time}",
       "closed": "Closed",
       "daily": "Daily",
-      "appointment": "Appointment recommended",
+      "appointment": "Booking recommended",
       "walkIns": "Walk-ins welcome",
       "noFilm": "No film work",
       "whatsapp": "WhatsApp",
-      "emptyTitle": "No branches to show",
+      "emptyTitle": "No Branches to show",
       "emptyBody": "Branch details are on their way.",
       "directions": "Directions",
       "call": "Call",
@@ -2835,7 +2830,7 @@
       "callTo": "Call {branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
-      "heading": "Questions? Talk to a branch.",
+      "heading": "Questions? Talk to a Branch.",
       "photo": "a detailer at work on a bonnet"
     },
     "showroom": {
@@ -2967,7 +2962,7 @@
       "title": "Booking Terms",
       "version": "Version {version} · in force since {date}",
       "emptyTitle": "No Booking Terms published yet",
-      "emptyBody": "Ask any branch on WhatsApp about Deposits and changing a Booking.",
+      "emptyBody": "Ask any Branch on WhatsApp about Deposits and changing a Booking.",
       "seePrices": "See prices",
       "book": "Book in WG Club",
       "inFull": "The Booking Terms in full"
@@ -2993,28 +2988,21 @@
       }
     },
     "goAhead": {
-      "title": "How would you like to go ahead?",
-      "lead": "Pick one. Each takes you straight to the right place.",
-      "clubTitle": "Book a time",
-      "quotationGo": "Choose the film work",
+      "title": "Book a time",
+      "body": "The free member app: pick a Branch and a time, and follow the work.",
       "club": "Book in WG Club",
-      "quotation": "Request a quotation",
-      "whatsapp": "WhatsApp us",
-      "clubBody": "The free member app: pick a branch and a time, and follow the work.",
-      "quotationBody": "PPF and window film are priced for your car from your photos. Pick what you'd like done.",
-      "whatsappBody": "Message a branch directly.",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "Want PPF or window film? Ask for a quotation"
     },
     "howItWorks": {
       "name": "How it works",
       "title": "How it works: three steps to a clean car",
       "price": {
         "title": "Price it here",
-        "body": "Pick your car's size and what it needs. The price is the same at every branch."
+        "body": "Pick your car's size and what it needs. The price is the same at every Branch."
       },
       "book": {
         "title": "Book in WG Club",
-        "body": "Choose a branch and a time in WG Club, our free member app. Every visit earns Points."
+        "body": "Choose a Branch and a time in WG Club, our free member app. Every visit earns Points."
       },
       "inspect": {
         "title": "Inspect, then detail",

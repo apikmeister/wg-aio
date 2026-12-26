@@ -623,12 +623,6 @@
       "colour": "颜色（选填）",
       "size": "车型尺寸",
       "sizeHint": "所有价格都按尺寸计算，分店会在登记时核对。",
-      "sizeExamples": {
-        "S": "Myvi、Axia、City",
-        "M": "Civic、Camry、Model 3",
-        "L": "X5、Macan、CR-V",
-        "XL": "Vellfire、Alphard、Hilux"
-      },
       "save": "加入车库",
       "finish": "添加您的车辆",
       "next": "下一步：选择车型尺寸",
@@ -2700,8 +2694,7 @@
     "hero": {
       "places": "哥打白沙罗、蕉赖和旧巴生路。",
       "pickSize": "选择车型尺寸，查看价格",
-      "washFrom": "Premium Car Wash {price} 起，各分店同价。",
-      "placeNames": "哥打白沙罗、蕉赖和旧巴生路",
+      "washFrom": "{service} {price} 起，各分行同价。",
       "openNow": "{places} · 营业中",
       "opensToday": "{places} · 今天{time}开门",
       "opensTomorrow": "{places} · 明天{time}开门",
@@ -2714,20 +2707,16 @@
       "size": "车型大小",
       "sizes": {
         "S": {
-          "name": "小型",
-          "examples": "Myvi、Axia"
+          "name": "小型"
         },
         "M": {
-          "name": "中型",
-          "examples": "Civic、Vios"
+          "name": "中型"
         },
         "L": {
-          "name": "大型",
-          "examples": "CX-5、X50"
+          "name": "大型"
         },
         "XL": {
-          "name": "特大型",
-          "examples": "Alphard、Vellfire"
+          "name": "特大型"
         }
       },
       "outside": "车身外部",
@@ -2761,7 +2750,7 @@
       "swirls": "{step}的漩涡纹程度",
       "light": "轻微漩涡纹",
       "deep": "严重漩涡纹",
-      "notSure": "不确定？我们到店检查时会看。",
+      "notSure": "不确定？您把车开来时我们会检查。",
       "withSwirls": "{step} · {swirls}",
       "inside": "车内",
       "fix": "解决问题",
@@ -2782,9 +2771,14 @@
       "service": "服务",
       "yourSize": "您的车型",
       "pricesFor": "{size}车型的价格。",
-      "showingUntilPicked": "目前显示{size}车型的价格。请在上方选择您的车型尺寸。",
+      "showingUntilPicked": "目前显示最低价格。请在上方选择您的车型大小，查看对应价格。",
       "emptyTitle": "价格正在更新",
-      "emptyBody": "可先通过 WhatsApp 咨询任意分行。"
+      "emptyBody": "可先通过 WhatsApp 咨询任意分行。",
+      "findCar": "不确定？查找您的车",
+      "findCarNote": "不在列表中？请选择最接近的大小，分行会在您到店时确认。",
+      "fromBig": "{price} <small>起</small>",
+      "shineLabel": "光泽",
+      "bothSeats": "两种座椅都选？大多数车只有一种。"
     },
     "tray": {
       "label": "估价",
@@ -2792,7 +2786,7 @@
       "confirmed": "检查车辆时与您确认最终价格，确认后才开工",
       "book": "在 WG Club 预约",
       "size": "车型：<plate>{size}</plate>",
-      "sizeNotPicked": "车型：尚未选择 · 显示的是{size}的价格",
+      "sizeNotPicked": "车型：尚未选择 · 显示的是最低价格",
       "change": "更改",
       "changeSize": "更改车型",
       "remove": "移除{name}"
@@ -2810,7 +2804,8 @@
       "continue": "前往 WG Club",
       "notNow": "暂不",
       "deposit": "{min} 或以上的预约需支付 {amount} 订金。",
-      "depositAll": "预约需支付 {amount} 订金。"
+      "depositAll": "预约需支付 {amount} 订金。",
+      "terms": "预约条款"
     },
     "branches": {
       "title": "分行",
@@ -2990,17 +2985,10 @@
       }
     },
     "goAhead": {
-      "title": "您想怎样继续？",
-      "lead": "选一项，直接带您到对应的地方。",
-      "clubTitle": "预约时间",
-      "quotationGo": "选择贴膜项目",
+      "title": "预约时间",
+      "body": "免费会员应用：选择分行和时间，并跟进施工进度。",
       "club": "在 WG Club 预约",
-      "quotation": "申请报价",
-      "whatsapp": "WhatsApp 联系我们",
-      "clubBody": "免费会员应用：选择分行和时间，并跟进施工进度。",
-      "quotationBody": "漆面保护膜和车窗膜会根据照片为您的车报价。请选择想做的项目。",
-      "whatsappBody": "直接给分行发消息。",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "想做漆面保护膜或车窗膜？申请报价"
     },
     "howItWorks": {
       "name": "服务流程",

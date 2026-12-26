@@ -627,12 +627,6 @@
       "colour": "Warna (pilihan)",
       "size": "Kelas Saiz",
       "sizeHint": "Setiap harga bergantung padanya. Cawangan menyemaknya semasa daftar masuk.",
-      "sizeExamples": {
-        "S": "Myvi, Axia, City",
-        "M": "Civic, Camry, Model 3",
-        "L": "X5, Macan, CR-V",
-        "XL": "Vellfire, Alphard, Hilux"
-      },
       "save": "Tambah ke Garaj",
       "finish": "Tambah Kenderaan anda",
       "next": "Seterusnya: pilih Kelas Saiz",
@@ -2704,8 +2698,7 @@
     "hero": {
       "places": "Kota Damansara, Cheras dan Old Klang Road.",
       "pickSize": "Saiz kereta anda, untuk melihat harganya",
-      "washFrom": "Premium Car Wash dari {price}. Harga sama di setiap cawangan.",
-      "placeNames": "Kota Damansara, Cheras dan Old Klang Road",
+      "washFrom": "{service} dari {price}. Harga sama di setiap cawangan.",
       "openNow": "{places} · buka sekarang",
       "opensToday": "{places} · buka hari ini pada {time}",
       "opensTomorrow": "{places} · buka esok pada {time}",
@@ -2718,20 +2711,16 @@
       "size": "Saiz kereta",
       "sizes": {
         "S": {
-          "name": "Kecil",
-          "examples": "Myvi, Axia"
+          "name": "Kecil"
         },
         "M": {
-          "name": "Sederhana",
-          "examples": "Civic, Vios"
+          "name": "Sederhana"
         },
         "L": {
-          "name": "Besar",
-          "examples": "CX-5, X50"
+          "name": "Besar"
         },
         "XL": {
-          "name": "XL",
-          "examples": "Alphard, Vellfire"
+          "name": "XL"
         }
       },
       "outside": "Luar",
@@ -2765,7 +2754,7 @@
       "swirls": "Calar untuk {step}",
       "light": "Calar ringan",
       "deep": "Calar dalam",
-      "notSure": "Tidak pasti? Kami semak semasa Periksa.",
+      "notSure": "Tidak pasti? Kami semak apabila anda membawa kereta.",
       "withSwirls": "{step} · {swirls}",
       "inside": "Dalam",
       "fix": "Baiki masalah",
@@ -2786,9 +2775,14 @@
       "service": "Servis",
       "yourSize": "saiz anda",
       "pricesFor": "Harga untuk kereta {size}.",
-      "showingUntilPicked": "Menunjukkan harga {size}. Pilih saiz kereta anda di atas.",
+      "showingUntilPicked": "Harga terendah ditunjukkan. Pilih saiz kereta anda di atas untuk melihat harga anda.",
       "emptyTitle": "Harga sedang dikemas kini",
-      "emptyBody": "Tanya mana-mana cawangan di WhatsApp buat masa ini."
+      "emptyBody": "Tanya mana-mana cawangan di WhatsApp buat masa ini.",
+      "findCar": "Tidak pasti? Cari kereta anda",
+      "findCarNote": "Tiada dalam senarai? Pilih saiz yang paling hampir. Cawangan mengesahkan saiz apabila anda membawa kereta.",
+      "fromBig": "<small>dari</small> {price}",
+      "shineLabel": "Kilat",
+      "bothSeats": "Kedua-dua jenis tempat duduk? Kebanyakan kereta ada satu sahaja."
     },
     "tray": {
       "label": "Anggaran",
@@ -2796,7 +2790,7 @@
       "confirmed": "Harga akhir dipersetujui semasa kami memeriksa kereta anda, sebelum kami mula",
       "book": "Tempah dalam WG Club",
       "size": "Saiz: <plate>{size}</plate>",
-      "sizeNotPicked": "Saiz: belum dipilih · harga dipaparkan untuk {size}",
+      "sizeNotPicked": "Saiz: belum dipilih · harga terendah ditunjukkan",
       "change": "tukar",
       "changeSize": "Tukar saiz",
       "remove": "Buang {name}"
@@ -2814,7 +2808,8 @@
       "continue": "Teruskan ke WG Club",
       "notNow": "Bukan sekarang",
       "deposit": "Tempahan {min} ke atas memerlukan Deposit {amount}.",
-      "depositAll": "Tempahan memerlukan Deposit {amount}."
+      "depositAll": "Tempahan memerlukan Deposit {amount}.",
+      "terms": "Terma Tempahan"
     },
     "branches": {
       "title": "Cawangan",
@@ -2824,7 +2819,7 @@
       "opensOn": "Buka {day} {time}",
       "closed": "Tutup",
       "daily": "Setiap hari",
-      "appointment": "Temu janji digalakkan",
+      "appointment": "Tempahan digalakkan",
       "walkIns": "Pelanggan tanpa temu janji dialu-alukan",
       "noFilm": "Tiada kerja filem",
       "whatsapp": "WhatsApp",
@@ -2994,17 +2989,10 @@
       }
     },
     "goAhead": {
-      "title": "Bagaimana anda mahu teruskan?",
-      "lead": "Pilih satu. Setiap pilihan membawa anda terus ke tempat yang betul.",
-      "clubTitle": "Tempah masa",
-      "quotationGo": "Pilih kerja filem",
+      "title": "Tempah masa",
+      "body": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
       "club": "Tempah dalam WG Club",
-      "quotation": "Minta sebut harga",
-      "whatsapp": "WhatsApp kami",
-      "clubBody": "Aplikasi ahli percuma: pilih cawangan dan masa, dan ikuti kerjanya.",
-      "quotationBody": "PPF dan filem tingkap diberi harga untuk kereta anda berdasarkan gambar anda. Pilih kerja yang anda mahu.",
-      "whatsappBody": "Hantar mesej terus kepada cawangan.",
-      "whatsappBranch": "WhatsApp {branch}"
+      "quotation": "Mahu PPF atau filem tingkap? Minta sebut harga"
     },
     "howItWorks": {
       "name": "Cara ia berfungsi",
