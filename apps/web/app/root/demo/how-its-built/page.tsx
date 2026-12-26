@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function HowItsBuiltPage() {
   if (!serverEnv().demoMode) notFound();
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-8">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-8">
       <HowItsBuilt />
     </main>
   );

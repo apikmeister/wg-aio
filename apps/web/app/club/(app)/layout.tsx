@@ -8,7 +8,9 @@ export default async function MemberShell({ children }: { children: ReactNode })
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
       <ClubHeader />
-      <main className="flex flex-1 flex-col gap-5 px-4 pb-6">{children}</main>
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-5 px-4 pb-6">
+        {children}
+      </main>
       <ClubBottomNav />
     </div>
   );

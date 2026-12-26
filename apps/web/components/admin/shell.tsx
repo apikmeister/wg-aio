@@ -25,11 +25,12 @@ const bannerHeight = () => document.querySelector<HTMLElement>(".wg-demo-banner"
 type Props = {
   role: StaffRole;
   displayName: string;
+  footer: ReactNode;
   children: ReactNode;
 };
 
 // laptop: a fixed sidebar; phone: a top bar that opens it as a drawer
-export function AdminShell({ role, displayName, children }: Props) {
+export function AdminShell({ role, displayName, footer, children }: Props) {
   const t = useTranslations();
   const pathname = usePathname();
   // remembers the page it was opened on, so navigating closes it
@@ -38,7 +39,7 @@ export function AdminShell({ role, displayName, children }: Props) {
   const banner = useSyncExternalStore(subscribeBanner, bannerHeight, () => 0);
 
   const panel = (
-    <div className="flex h-full flex-col gap-4 p-3">
+    <div className="flex h-full flex-col gap-3 p-3">
       <div className="flex flex-col gap-0.5 px-3 pt-1">
         <span className="hidden pb-2 lg:inline">
           <Wordmark name={t("app.admin")} marks={["detailing", "wheelersgate"]} />
@@ -46,19 +47,15 @@ export function AdminShell({ role, displayName, children }: Props) {
         <p className="truncate text-sm font-medium">{displayName}</p>
         <p className="text-xs text-muted">{t(`roles.${role}`)}</p>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <Sidebar
-          role={role}
-          footer={
-            <div className="flex flex-col gap-0.5">
-              <ThemeToggle withLabel />
-              <SignOutButton site="admin" />
-            </div>
-          }
-        />
-        {/* fades out what's below the fold, and is just space once scrolled to the end */}
-        <div aria-hidden className="pointer-events-none sticky bottom-0 h-6 bg-linear-to-t from-surface" />
-      </div>
+      <Sidebar
+        role={role}
+        footer={
+          <div className="flex flex-col gap-0.5">
+            <ThemeToggle withLabel />
+            <SignOutButton site="admin" />
+          </div>
+        }
+      />
     </div>
   );
 
@@ -96,7 +93,10 @@ export function AdminShell({ role, displayName, children }: Props) {
             </div>
           )}
         </div>
-        <main className="flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
+          {children}
+        </main>
+        {footer}
       </div>
     </div>
   );

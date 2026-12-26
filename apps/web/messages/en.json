@@ -4,7 +4,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "<mark>Premium</mark> care for everyday cars",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "Skip to content"
   },
   "demo": {
     "banner": "Demo. Every name, phone number and booking here is made up.",
@@ -89,7 +90,7 @@
     "menu": "Theme: {now}",
     "light": "Light",
     "dark": "Dark",
-    "system": "Match phone"
+    "system": "Match device"
   },
   "language": {
     "label": "Language",
@@ -1239,7 +1240,7 @@
       "chart": "Chart",
       "table": "Table",
       "byMonth": "Branch revenue by month",
-      "pickHint": "Tap a month in the chart to see it here.",
+      "pickHint": "Pick a month in the chart to see it here.",
       "month": "Month",
       "noServices": "No Service revenue this month.",
       "periodTotal": "{branch}, last {count} months",

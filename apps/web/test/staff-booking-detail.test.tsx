@@ -109,7 +109,7 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     fireEvent.click(await screen.findByRole("button", { name: "Yes, cancel it" }));
     const moved = "This Booking isn't waiting for its visit any more. Reload to see where it stands.";
     expect(await screen.findByText(moved)).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
 
     fireEvent.click(button("Reschedule"));
     fireEvent.click(await screen.findByRole("radio", { name: "11:00" }));

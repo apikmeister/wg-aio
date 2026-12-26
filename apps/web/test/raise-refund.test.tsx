@@ -124,7 +124,7 @@ describe("Requesting a refund on a collected Job", () => {
     fireEvent.change(within(panel).getByLabelText("Reason"), { target: { value: HAZE } });
     fireEvent.click(within(panel).getByRole("button", { name: "Send to the Owner" }));
     expect(await within(panel).findByText(text)).toBeTruthy();
-    expect(within(panel).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(panel).queryByText("Trace ID: trace-0000")).toBeNull();
     expect(within(panel).queryByRole("status", { name: "Refund Request open" })).toBeNull();
   });
 

@@ -104,7 +104,7 @@ describe("Adjustment Requests", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Approve" }));
 
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
-    expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(form).queryByText("Trace ID: trace-0000")).toBeNull();
     expect(within(request!).getByText("Waiting")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Decided" })).toBeNull();
   });

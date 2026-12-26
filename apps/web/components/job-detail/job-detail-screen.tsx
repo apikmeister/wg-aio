@@ -40,7 +40,7 @@ export function JobDetailScreen({ id, canCheckIn = false }: { id: string; canChe
     return <QueryState query={job} rows={5} />;
   }
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <BackLink href={allJobs}>{t("backToJobs")}</BackLink>
       <Header job={job.data} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

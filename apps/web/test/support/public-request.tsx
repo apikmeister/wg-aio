@@ -66,6 +66,7 @@ export const nextCache = () => ({
 
 export const nextNavigation = () => ({
   useRouter: () => router,
+  useSelectedLayoutSegments: () => [],
   usePathname: () => request.path,
   notFound: () => {
     throw new Error("not found");

@@ -158,7 +158,7 @@ describe("Refund Requests", () => {
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: "wrong-wrong-wrong" } });
     fireEvent.click(within(form).getByRole("button", { name: "Approve refund" }));
     expect(await within(form).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
-    expect(within(form).getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(within(form).queryByText("Trace ID: trace-0000")).toBeNull();
     expect(within(request!).getByText("Waiting")).toBeTruthy();
 
     backend.on("POST /api/admin/refund-requests/{id}/approve", problemReply("request-closed", 409));

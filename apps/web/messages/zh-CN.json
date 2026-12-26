@@ -5,7 +5,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "日常用车的<mark>高端</mark>护理",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "跳到正文"
   },
   "demo": {
     "banner": "演示版。这里的所有姓名、电话号码和预约都是虚构的。",
@@ -90,7 +91,7 @@
     "menu": "主题：{now}",
     "light": "浅色",
     "dark": "深色",
-    "system": "跟随手机"
+    "system": "跟随设备"
   },
   "language": {
     "label": "语言",
@@ -1236,7 +1237,7 @@
       "chart": "图表",
       "table": "表格",
       "byMonth": "每月分店营业额",
-      "pickHint": "点按图表中的月份，在这里查看。",
+      "pickHint": "选择图表中的月份，在这里查看。",
       "month": "月份",
       "noServices": "本月没有服务收入。",
       "periodTotal": "{branch}，最近 {count} 个月",

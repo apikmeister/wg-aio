@@ -40,7 +40,13 @@ export function PublicPagesShell({
   return (
     <OpenHandoff.Provider value={openHandoff}>
       <SiteHeader onClub={openHandoff} />
-      <main className={`mx-auto w-full flex-1 px-4 py-10 md:px-6 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
+      <main
+        id="main"
+        tabIndex={-1}
+        className={`mx-auto w-full flex-1 px-4 py-10 md:px-6 ${wide ? "max-w-6xl" : "max-w-3xl"}`}
+      >
+        {children}
+      </main>
       <HandoffDialog
         page="/"
         terms={terms.data}

@@ -173,6 +173,12 @@ body:has(.wg-estimate-tray) {
   padding-bottom: var(--wg-tray, 8rem);
 }
 
+/* where "Skip to content" lands, clear of a sticky header */
+#main {
+  outline: none;
+  scroll-margin-top: 5rem;
+}
+
 /* the public header sticks, so a jump to a section lands below it */
 html:has(.wg-site-header) {
   scroll-padding-top: 4.5rem;

@@ -62,7 +62,7 @@ export function Hero({
                     >
                       {size}
                     </span>
-                    <span aria-hidden className="text-center text-[11px] leading-tight text-balance text-white/70">
+                    <span aria-hidden className="text-center text-xs leading-tight text-balance text-white/70">
                       {t(`prices.sizes.${size}.examples`)}
                     </span>
                     <span className="sr-only">

@@ -346,7 +346,7 @@ describe("adding a Vehicle", () => {
     fillIn();
     save();
     expect(await screen.findByText("That plate is already in your Garage.")).toBeTruthy();
-    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.queryByText(/trace-0000/)).toBeNull();
   });
 
   it("says plainly when a Vehicle can't be added", async () => {

@@ -18,7 +18,7 @@ function Roadmap() {
   const t = useTranslations("roadmap");
   const id = useId();
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10">
       <div className="flex flex-col gap-2">
         <h1 className="wg-display text-3xl font-bold">{t("title")}</h1>
         <p className="max-w-prose text-muted">{t("lead")}</p>

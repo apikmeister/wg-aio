@@ -320,7 +320,7 @@ describe("the Quotations inbox", () => {
     fireEvent.change(field(form, "Days needed"), { target: { value: "1" } });
     fireEvent.click(within(form).getByRole("button", { name: "Send Quotation" }));
     expect(await screen.findByText("This request already has a Quotation or a visit. Refresh to see it.")).toBeTruthy();
-    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.queryByText(/trace-0000/)).toBeNull();
   });
 
   it("says when the role can't see Quotations", async () => {

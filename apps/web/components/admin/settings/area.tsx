@@ -117,7 +117,7 @@ export function useBranchChoice(branches: PickableBranch[], unsaved: string[] = 
 export function AreaScreen({ area, back = true, children }: { area: AreaKey; back?: boolean; children: ReactNode }) {
   const t = useTranslations("settings");
   return (
-    <div className="flex w-full max-w-4xl min-w-0 flex-col gap-5">
+    <div className="flex w-full max-w-3xl min-w-0 flex-col gap-5">
       {back && (
         <Link href="/settings" className={`self-start ${linkStyle}`}>
           {t("back")}

@@ -43,7 +43,7 @@ export function ListingsScreen() {
   }
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>

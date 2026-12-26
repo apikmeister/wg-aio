@@ -87,7 +87,7 @@ export function PublicHome({
     <div id="top" className="relative flex flex-1 flex-col">
       <SiteHeader home onClub={() => openHandoff(null)} />
       {club.referral && <ReferralNote code={club.referral} href={handoffHref(club, "referral")} />}
-      <main className="flex flex-1 flex-col">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
         <Hero branches={branches} clock={clock} services={services} onSize={pickSize} />
         <TrustFigures catalogue={catalogue} branches={branches} listings={listings} />
         <ServiceTiles services={services} chosen={choice.step} onStep={(step) => setChoice({ ...choice, step })} />

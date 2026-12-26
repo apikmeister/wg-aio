@@ -234,7 +234,7 @@ function Bars({ months, all, shown, running, picked, onPick, label }: BarsProps)
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <div aria-hidden className="relative h-48 w-11 shrink-0 text-[11px] text-muted tabular-nums">
+        <div aria-hidden className="relative h-48 w-11 shrink-0 text-xs text-muted tabular-nums">
           {axis.ticks.map((tick) => (
             <span
               key={tick}
@@ -286,7 +286,7 @@ function Bars({ months, all, shown, running, picked, onPick, label }: BarsProps)
               );
             })}
           </div>
-          <div aria-hidden className="mt-2 flex gap-1 text-[11px] text-muted sm:gap-2">
+          <div aria-hidden className="mt-2 flex gap-1 text-xs text-muted sm:gap-2">
             {months.map((m, i) => (
               <span
                 key={m.month}

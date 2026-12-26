@@ -181,7 +181,7 @@ export function Bell() {
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground tabular-nums"
+          className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground tabular-nums"
         >
           {unread > 99 ? "99+" : formatCount(unread, locale)}
         </span>

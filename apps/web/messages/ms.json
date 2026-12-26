@@ -5,7 +5,8 @@
     "automotives": "Wheelersgate Automotives",
     "rootTagline": "Penjagaan <mark>premium</mark> untuk kereta harian",
     "club": "WG Club",
-    "admin": "WG Admin"
+    "admin": "WG Admin",
+    "skip": "Terus ke kandungan"
   },
   "demo": {
     "banner": "Demo. Semua nama, nombor telefon dan tempahan di sini adalah rekaan.",
@@ -90,7 +91,7 @@
     "menu": "Tema: {now}",
     "light": "Cerah",
     "dark": "Gelap",
-    "system": "Ikut telefon"
+    "system": "Ikut peranti"
   },
   "language": {
     "label": "Bahasa",
@@ -1240,7 +1241,7 @@
       "chart": "Carta",
       "table": "Jadual",
       "byMonth": "Hasil Cawangan mengikut bulan",
-      "pickHint": "Ketik bulan pada carta untuk melihatnya di sini.",
+      "pickHint": "Pilih bulan pada carta untuk melihatnya di sini.",
       "month": "Bulan",
       "noServices": "Tiada hasil Servis bulan ini.",
       "periodTotal": "{branch}, {count} bulan lepas",

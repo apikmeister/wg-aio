@@ -414,7 +414,7 @@ describe("the one-step view", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Send to QC" }));
     leavePage();
     expect(await screen.findByText("Someone moved this Job just now. Check where it is and try again.")).toBeTruthy();
-    expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
+    expect(screen.queryByText("Trace ID: trace-0000")).toBeNull();
     unmount();
 
     backend.on("POST /api/admin/jobs/{id}/advance", problemReply("forbidden", 403));

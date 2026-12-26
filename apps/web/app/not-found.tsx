@@ -7,7 +7,7 @@ import { NotFoundPage } from "@/components/not-found";
 export default async function NotFound() {
   const t = await getTranslations("states");
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
       <NotFoundPage title={t("notFoundTitle")} body={t("notFoundBody")}>
         <Link href="/" className={`${buttonVariants({ variant: "primary" })} min-h-11`}>
           {t("goHome")}

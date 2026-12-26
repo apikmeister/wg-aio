@@ -599,7 +599,7 @@ describe("New Booking", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Booking Terms/ }));
     fireEvent.click(screen.getByRole("button", { name: PAY }));
     expect(await screen.findByText("Accept the current Booking Terms to book.")).toBeTruthy();
-    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.queryByText(/trace-0000/)).toBeNull();
   });
 
   it("says when the Garage is empty", async () => {

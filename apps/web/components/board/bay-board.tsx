@@ -395,7 +395,7 @@ function BayRow({ index, bay, grid }: { index: number; bay: BoardBay; grid: Grid
         style={{ width: BAY_COL_PX }}
       >
         <span className={`wg-display text-sm font-bold ${bay.active ? "" : "text-muted"}`}>{bay.code}</span>
-        <span className="text-[11px] text-muted">{t(`bayType.${bay.type}`)}</span>
+        <span className="text-xs text-muted">{t(`bayType.${bay.type}`)}</span>
         {!bay.active && (
           <Chip size="sm" variant="soft" color="default">
             {t("inactive")}

@@ -388,7 +388,7 @@ describe("exporting", () => {
         "Exports cover finished days only. End the range yesterday or earlier, or a month before this one.",
       ),
     ).toBeTruthy();
-    expect(within(noShows).getByText(/trace-0000/)).toBeTruthy();
+    expect(within(noShows).queryByText(/trace-0000/)).toBeNull();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 });

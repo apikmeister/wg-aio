@@ -4,7 +4,8 @@ import { Archivo, Noto_Sans_SC } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { QueryProvider } from "@/components/query-provider";
-import { DemoBanner, SiteFooter } from "@/components/site-chrome";
+import { OutsideAdminShell } from "@/components/outside-admin-shell";
+import { DemoBanner, SiteFooter, SkipLink } from "@/components/site-chrome";
 import { ThemeProvider } from "@/components/theme";
 import { FOLLOW_PHONE_THEME, defaultTheme, themeClasses } from "@/lib/prefs";
 import { currentMe } from "@/lib/server/backend";
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { demoMode } = serverEnv();
   const gate = await onGate();
   const signedIn = (await currentMe(site)) !== null;
+  const nonce = await requestNonce();
 
   return (
     <html
@@ -56,18 +58,23 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-demo={demoMode ? "true" : undefined}
       suppressHydrationWarning
     >
-      {followPhone && (
-        <head>
-          <script nonce={await requestNonce()} dangerouslySetInnerHTML={{ __html: FOLLOW_PHONE_THEME }} />
-        </head>
-      )}
+      <head>
+        {/* React Aria adds a style tag of its own, and reads the nonce for it from here */}
+        <meta property="csp-nonce" nonce={nonce} />
+        {followPhone && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: FOLLOW_PHONE_THEME }} />}
+      </head>
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider>
           <ThemeProvider initial={theme} choice={choice}>
             <QueryProvider>
+              <SkipLink />
               {demoMode && !gate && <DemoBanner />}
               <div className="flex flex-1 flex-col">{children}</div>
-              {!gate && <SiteFooter languageMenu={!signedIn} narrow={site === "club"} />}
+              {!gate && (
+                <OutsideAdminShell>
+                  <SiteFooter languageMenu={!signedIn} narrow={site === "club"} />
+                </OutsideAdminShell>
+              )}
             </QueryProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

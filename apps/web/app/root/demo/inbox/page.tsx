@@ -12,7 +12,7 @@ export default async function DevInboxPage() {
   if (!serverEnv().demoMode) notFound();
   const t = await getTranslations("demo");
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
       <div className="flex flex-col gap-2">
         <h1 className="wg-display text-3xl font-bold">{t("inboxTitle")}</h1>
         <p className="max-w-prose text-muted">{t("inboxLead")}</p>

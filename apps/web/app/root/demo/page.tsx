@@ -14,7 +14,7 @@ export default async function DemoHubPage() {
   if (!demoMode) notFound();
   const t = await getTranslations("demo");
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8">
       <div className="flex flex-col gap-2">
         <h1 className="wg-display text-3xl font-bold">{t("hubTitle")}</h1>
         <p className="max-w-prose text-muted">{t("hubLead")}</p>

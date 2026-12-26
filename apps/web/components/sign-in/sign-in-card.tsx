@@ -19,7 +19,7 @@ export function SignInCard({
   children: ReactNode;
 }) {
   return (
-    <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-16">
+    <main id="main" tabIndex={-1} className="flex flex-1 flex-col items-center px-4 py-8 sm:py-16">
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex items-center justify-between">
           <Wordmark name={app} {...(marks ? { marks } : {})} />

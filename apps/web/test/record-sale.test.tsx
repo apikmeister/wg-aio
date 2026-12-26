@@ -365,7 +365,7 @@ describe("Record a sale", () => {
     fireEvent.change(within(payment).getByRole("textbox", { name: "Reference" }), { target: { value: "TT-0003" } });
     fireEvent.click(screen.getByRole("button", { name: "Record sale" }));
     expect(await screen.findByText("That's more Points than the car discount cap allows.")).toBeTruthy();
-    expect(screen.getByText(/trace-0000/)).toBeTruthy();
+    expect(screen.queryByText(/trace-0000/)).toBeNull();
   });
 
   it("starts from the car picked on the Listings page", async () => {

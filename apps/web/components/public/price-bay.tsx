@@ -335,7 +335,7 @@ function LadderStep({
               className="h-auto flex-col gap-0 py-1.5"
             >
               <span>{polishName("basic_polish")}</span>{" "}
-              <span className="text-[0.7rem] font-normal opacity-75">{t("light")}</span>
+              <span className="text-xs font-normal opacity-75">{t("light")}</span>
             </ToggleButton>
             <ToggleButton
               id="fine_polish"
@@ -343,7 +343,7 @@ function LadderStep({
               className="h-auto flex-col gap-0 py-1.5"
             >
               <span>{polishName("fine_polish")}</span>{" "}
-              <span className="text-[0.7rem] font-normal opacity-75">{t("deep")}</span>
+              <span className="text-xs font-normal opacity-75">{t("deep")}</span>
             </ToggleButton>
           </ToggleButtonGroup>
           <p className={`text-xs text-muted ${chosen ? "" : "max-md:hidden"}`}>{t("notSure")}</p>
