@@ -175,17 +175,16 @@ export function Bell() {
     <Link
       href="/notifications"
       aria-label={unread > 0 ? t("bellUnread", { count: formatCount(unread, locale) }) : t("title")}
-      className={`${buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })} relative shrink-0`}
+      className={`${buttonVariants({ variant: "ghost", size: "sm", isIconOnly: true })} shrink-0`}
     >
-      <BellIcon />
-      {unread > 0 && (
-        <span
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground tabular-nums"
-        >
-          {unread > 99 ? "99+" : formatCount(unread, locale)}
-        </span>
-      )}
+      <span aria-hidden className="relative">
+        <BellIcon />
+        {unread > 0 && (
+          <span className="absolute -top-2 left-2.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground tabular-nums">
+            {unread > 99 ? "99+" : formatCount(unread, locale)}
+          </span>
+        )}
+      </span>
     </Link>
   );
 }

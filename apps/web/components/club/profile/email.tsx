@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Chip, Input, Label, TextField } from "@heroui/react";
+import { Button, Chip, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
-import { ScreenProblem } from "@/components/problem-state";
+import { ScreenProblem, useProblemText } from "@/components/problem-state";
 import { Done } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { CLUB_PROFILE_KEY } from "@/lib/club";
@@ -38,6 +38,16 @@ export function EmailChange({ profile }: { profile: ClubProfile }) {
     },
   });
 
+  const problemText = useProblemText("club.profile.email");
+  const problem = send.error ? problemInfo(send.error) : null;
+  const wrongEmail = problem?.slug === "validation";
+  const wrongPassword = problem?.slug === "wrong-password" || problem?.slug === "reauth-required";
+  // a refused field stops being wrong once it's changed
+  const change = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    if (send.isError) send.reset();
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     send.mutate();
@@ -60,17 +70,19 @@ export function EmailChange({ profile }: { profile: ClubProfile }) {
       )}
       <p className="text-sm text-muted">{t(askPassword ? "leadWithPassword" : "lead")}</p>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <TextField value={email} onChange={setEmail}>
+        <TextField value={email} onChange={change(setEmail)} isInvalid={wrongEmail}>
           <Label>{t(profile.email ? "newEmail" : "email")}</Label>
           <Input type="email" inputMode="email" autoComplete="email" />
+          <FieldError>{problem && problemText(problem)}</FieldError>
         </TextField>
         {askPassword && (
-          <TextField value={password} onChange={setPassword}>
+          <TextField value={password} onChange={change(setPassword)} isInvalid={wrongPassword}>
             <Label>{t("password")}</Label>
             <Input type="password" autoComplete="current-password" />
+            <FieldError>{problem && problemText(problem)}</FieldError>
           </TextField>
         )}
-        <ScreenProblem error={send.error} messages="club.profile.email" />
+        {!wrongEmail && !wrongPassword && <ScreenProblem error={send.error} messages="club.profile.email" />}
         {send.isSuccess && <Done>{t("sent")}</Done>}
         <Button
           type="submit"

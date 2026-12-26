@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { panelCard } from "@/components/club/parts";
 import { QrImage } from "@/components/club/qr-image";
-import { localName } from "@/lib/club";
+import { DETAILING_COMPANY, localName } from "@/lib/club";
 import type { ClubVoucher } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatPrice } from "@/lib/format";
@@ -61,7 +61,11 @@ export function VoucherCard({ voucher }: { voucher: ClubVoucher }) {
       {voucher.qrSvg && (
         <>
           <QrImage svg={voucher.qrSvg} alt={t("qrAlt", { name })} className="mt-1 size-44 self-start p-2" />
-          <p className="text-sm text-muted">{t("howToUse")}</p>
+          <p className="text-sm text-muted">
+            {t(voucher.company.code === DETAILING_COMPANY ? "howToUse" : "howToUseCars", {
+              company: voucher.company.name,
+            })}
+          </p>
         </>
       )}
     </article>

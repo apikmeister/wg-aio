@@ -20,7 +20,14 @@ export function useSignedOut() {
   };
 }
 
-export function SignOutButton({ site }: { site: SignedInSite }) {
+export function SignOutButton({
+  site,
+  variant = "ghost",
+}: {
+  site: SignedInSite;
+  // outline where it stands on its own, not in a menu
+  variant?: "ghost" | "outline";
+}) {
   const t = useTranslations("nav");
   const signedOut = useSignedOut();
   const [busy, setBusy] = useState(false);
@@ -33,7 +40,13 @@ export function SignOutButton({ site }: { site: SignedInSite }) {
   };
 
   return (
-    <Button variant="ghost" size="sm" className="w-full justify-start" isPending={busy} onPress={signOut}>
+    <Button
+      variant={variant}
+      size={variant === "ghost" ? "sm" : "md"}
+      className={`w-full ${variant === "ghost" ? "justify-start" : ""}`}
+      isPending={busy}
+      onPress={signOut}
+    >
       {t("signOut")}
     </Button>
   );

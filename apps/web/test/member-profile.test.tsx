@@ -363,6 +363,7 @@ describe("adding or changing the email", () => {
     renderInApp(<MemberProfileScreen />);
     await send("member@example.test", "abcabc");
     expect(await within(region("Email")).findByText("That isn't your password. Nothing changed.")).toBeTruthy();
+    expect(within(region("Email")).queryByRole("alert")).toBeNull();
     expect(within(region("Email")).queryByText(SENT)).toBeNull();
   });
 
@@ -456,13 +457,11 @@ describe("sessions", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("signs out when this session is ended", async () => {
-    backend.on("POST /api/club/profile/sessions/{id}/revoke", { status: 204 });
+  it("leaves signing out of this session to the page's one Sign out button", async () => {
     renderInApp(<MemberProfileScreen />);
     const rows = within(await loaded()).getAllByRole("listitem");
-    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Sign out" }));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
-    expect(backend.callsTo("POST /api/club/profile/sessions/{id}/revoke")[0]?.path).toContain(HERE);
+    expect(within(rows[0]!).queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(1);
   });
 
   it("signs out everywhere", async () => {
@@ -470,6 +469,8 @@ describe("sessions", () => {
     renderInApp(<MemberProfileScreen />);
     await loaded();
     fireEvent.click(screen.getByRole("button", { name: "Sign out everywhere" }));
+    expect(nonGets()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, sign out everywhere" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
     expect(nonGets().map((c) => `${c.method} ${c.path}`)).toEqual(["POST /api/club/auth/sign-out-everywhere"]);
   });

@@ -48,9 +48,7 @@ function Loaded({ profile }: { profile: ClubProfile }) {
       <EmailChange profile={profile} />
       <PasswordChange site="club" hasPassword={profile.hasPassword} profileKey={CLUB_PROFILE_KEY} />
       <Sessions site="club" sessions={profile.sessions} profileKey={CLUB_PROFILE_KEY} />
-      <div className="self-start">
-        <SignOutButton site="club" />
-      </div>
+      <SignOutButton site="club" variant="outline" />
     </>
   );
 }

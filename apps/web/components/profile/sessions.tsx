@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ const revoke = (site: SignedInSite, id: string) => {
 const signOutEverywhere = (site: SignedInSite) =>
   site === "club" ? api.POST("/api/club/auth/sign-out-everywhere") : api.POST("/api/admin/auth/sign-out-everywhere");
 
-// this site's sessions of the Login; ending the current one signs out
+// this site's sessions of the Login; the current one ends with the page's own Sign out
 export function Sessions({
   site,
   sessions,
@@ -37,16 +38,13 @@ export function Sessions({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const signedOut = useSignedOut();
+  const [asking, setAsking] = useState(false);
 
   const end = useMutation({
     mutationFn: async (session: LoginSession) => {
       await dataOrThrow(revoke(site, session.id));
-      return session;
     },
-    onSuccess: (session) => {
-      if (session.current) signedOut();
-      else void queryClient.invalidateQueries({ queryKey: profileKey });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey }),
   });
   const everywhere = useMutation({
     mutationFn: () => dataOrThrow(signOutEverywhere(site)),
@@ -78,31 +76,47 @@ export function Sessions({
                 {t("lastActive", { time: formatMyt(s.lastSeenAt, locale) })}
               </p>
             </div>
-            <Button
-              variant={s.current ? "secondary" : "outline"}
-              size="sm"
-              className="shrink-0 self-start sm:self-center"
-              isDisabled={busy}
-              isPending={end.isPending && end.variables?.id === s.id}
-              onPress={() => end.mutate(s)}
-            >
-              {t(s.current ? "signOut" : "end")}
-            </Button>
+            {!s.current && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 self-start sm:self-center"
+                isDisabled={busy}
+                isPending={end.isPending && end.variables?.id === s.id}
+                onPress={() => end.mutate(s)}
+              >
+                {t("end")}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
       <ScreenProblem error={end.error ?? everywhere.error} messages="profile.sessions" />
       <div className="flex flex-col items-start gap-1 border-t border-separator pt-3">
-        <Button
-          variant="danger-soft"
-          size="sm"
-          isDisabled={busy}
-          isPending={everywhere.isPending}
-          onPress={() => everywhere.mutate()}
-        >
-          {t("everywhere")}
-        </Button>
         <p className="text-xs text-muted">{t(site === "club" ? "clubEverywhereLead" : "everywhereLead")}</p>
+        {asking ? (
+          <div role="group" aria-label={t("everywhereAsk")} className="flex flex-col gap-2">
+            <p className="text-sm font-semibold">{t("everywhereAsk")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="danger"
+                size="sm"
+                isDisabled={busy}
+                isPending={everywhere.isPending}
+                onPress={() => everywhere.mutate()}
+              >
+                {t("everywhereYes")}
+              </Button>
+              <Button autoFocus variant="ghost" size="sm" isDisabled={busy} onPress={() => setAsking(false)}>
+                {t("everywhereNo")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="danger-soft" size="sm" isDisabled={busy} onPress={() => setAsking(true)}>
+            {t("everywhere")}
+          </Button>
+        )}
       </div>
     </Panel>
   );

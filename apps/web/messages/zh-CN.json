@@ -359,10 +359,7 @@
       "topTier": "您已是最高等级。",
       "heldUntil": "受邀保级至 {date}",
       "benefitsTitle": "各等级权益",
-      "from": "定级积分达 {points}",
-      "discount": "美容服务享 {discount} 优惠",
-      "noDiscount": "无美容服务优惠",
-      "multiplier": "积分 ×{multiplier}",
+      "noDiscount": "无",
       "yours": "您的等级",
       "historyTitle": "等级记录",
       "reasons": {
@@ -373,7 +370,15 @@
       },
       "momentTitle": "恭喜升级为{tier}",
       "momentBody": "您的定级积分让您从{from}升级至{to}。从现在起，美容服务享 {discount} 优惠，积分 ×{multiplier}。",
-      "momentDone": "知道了"
+      "momentDone": "知道了",
+      "qualifyingNote": "这 12 个月内获得的每一分都计入，使用积分不会减少它。",
+      "columns": {
+        "tier": "等级",
+        "from": "定级积分",
+        "discount": "美容服务优惠",
+        "rate": "积分倍数"
+      },
+      "discount": "美容服务享 {discount} 优惠"
     },
     "garage": {
       "title": "车库",
@@ -713,7 +718,8 @@
       "emptyBody": "用积分在奖励中兑换一张吧。",
       "seeRewards": "查看奖励",
       "noneUsableTitle": "暂无可用优惠券",
-      "noneUsableBody": "用积分在奖励中兑换优惠券。"
+      "noneUsableBody": "用积分在奖励中兑换优惠券。",
+      "howToUseCars": "购车时向 {company} 的销售人员出示此码"
     },
     "notifications": {
       "title": "通知",
@@ -1803,14 +1809,16 @@
       "signedInAt": "登录于 {time}",
       "lastActive": "最后活跃 {time}",
       "end": "结束会话",
-      "signOut": "退出登录",
       "everywhere": "在所有设备上退出",
       "everywhereLead": "结束您的所有会话，包括这里、WG Club 以及当前会话。",
       "problems": {
         "not-found": "该会话已经结束。"
       },
       "clubLead": "以你的身份登录 WG Club 的所有浏览器。",
-      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。"
+      "clubEverywhereLead": "结束你的所有会话，包括当前会话。之后需用手机重新登录。",
+      "everywhereAsk": "要在所有设备上退出吗？",
+      "everywhereYes": "是，全部退出",
+      "everywhereNo": "保持登录"
     },
     "password": {
       "title": "密码",

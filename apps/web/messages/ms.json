@@ -359,10 +359,7 @@
       "topTier": "Anda sudah di Tahap tertinggi.",
       "heldUntil": "Dikekalkan melalui jemputan hingga {date}",
       "benefitsTitle": "Faedah",
-      "from": "Dari {points} Mata Kelayakan",
-      "discount": "Diskaun {discount} untuk detailing",
-      "noDiscount": "Tiada diskaun detailing",
-      "multiplier": "Kumpul Mata ×{multiplier}",
+      "noDiscount": "Tiada",
       "yours": "Tahap anda",
       "historyTitle": "Sejarah Tahap",
       "reasons": {
@@ -373,7 +370,15 @@
       },
       "momentTitle": "Anda kini {tier}",
       "momentBody": "Mata Kelayakan anda membawa anda dari {from} ke {to}. Mulai sekarang anda mendapat diskaun {discount} untuk detailing dan mengumpul Mata ×{multiplier}.",
-      "momentDone": "Baik"
+      "momentDone": "Baik",
+      "qualifyingNote": "Setiap Mata yang anda peroleh dalam 12 bulan itu dikira. Membelanjakan Mata tidak mengurangkannya.",
+      "columns": {
+        "tier": "Tahap",
+        "from": "Mata Kelayakan",
+        "discount": "Diskaun detailing",
+        "rate": "Kadar Mata"
+      },
+      "discount": "Diskaun {discount} untuk detailing"
     },
     "garage": {
       "title": "Garaj",
@@ -717,7 +722,8 @@
       "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
       "seeRewards": "Lihat Ganjaran",
       "noneUsableTitle": "Tiada yang sedia digunakan",
-      "noneUsableBody": "Dapatkan Baucar daripada Ganjaran dengan Mata anda."
+      "noneUsableBody": "Dapatkan Baucar daripada Ganjaran dengan Mata anda.",
+      "howToUseCars": "Tunjukkan ini kepada pasukan jualan {company} semasa membeli kereta anda"
     },
     "notifications": {
       "title": "Pemberitahuan",
@@ -1807,14 +1813,16 @@
       "signedInAt": "Log masuk {time}",
       "lastActive": "Aktif terakhir {time}",
       "end": "Tamatkan sesi",
-      "signOut": "Log keluar",
       "everywhere": "Log keluar di semua tempat",
       "everywhereLead": "Menamatkan setiap sesi anda, di sini dan di WG Club, termasuk sesi ini.",
       "problems": {
         "not-found": "Sesi itu sudah tamat."
       },
       "clubLead": "Setiap pelayar yang log masuk ke WG Club sebagai anda.",
-      "clubEverywhereLead": "Menamatkan setiap sesi anda, termasuk sesi ini. Anda akan log masuk semula dengan telefon anda."
+      "clubEverywhereLead": "Menamatkan setiap sesi anda, termasuk sesi ini. Anda akan log masuk semula dengan telefon anda.",
+      "everywhereAsk": "Log keluar daripada semua peranti?",
+      "everywhereYes": "Ya, log keluar di semua tempat",
+      "everywhereNo": "Kekal log masuk"
     },
     "password": {
       "title": "Kata laluan",

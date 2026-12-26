@@ -104,6 +104,7 @@ function TierCard({ query }: { query: ReturnType<typeof useTier> }) {
           <ArrowUpRight />
         </Link>
       </div>
+      {tier && <p className="text-xs text-muted">{t("tier.qualifyingNote")}</p>}
       {query.isPending && <Skeleton className="h-6 w-full rounded-[var(--radius)]" />}
       {tier && <TierOutlook tier={tier} />}
       {!tier && query.isError && <TierProblem error={query.error} onRetry={() => void query.refetch()} />}

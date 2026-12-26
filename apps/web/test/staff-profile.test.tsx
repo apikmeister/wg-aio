@@ -115,23 +115,13 @@ describe("the Staff Profile", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("signs out when this session is the one ended", async () => {
-    backend.on("POST /api/admin/profile/sessions/{id}/revoke", { status: 204 });
-    renderInApp(<ProfileScreen />);
-    const rows = within(await sessionsList()).getAllByRole("listitem");
-
-    fireEvent.click(within(rows[0]!).getByRole("button", { name: "Sign out" }));
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
-    expect(backend.callsTo("POST /api/admin/profile/sessions/{id}/revoke")[0]?.path).toContain(HERE);
-  });
-
   it("signs out everywhere", async () => {
     backend.on("POST /api/admin/auth/sign-out-everywhere", { status: 204 });
     renderInApp(<ProfileScreen />);
     await sessionsList();
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out everywhere" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, sign out everywhere" }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
     expect(backend.callsTo("POST /api/admin/auth/sign-out-everywhere")).toHaveLength(1);

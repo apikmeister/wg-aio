@@ -358,10 +358,7 @@
       "topTier": "You're at the top Tier.",
       "heldUntil": "Held by invitation until {date}",
       "benefitsTitle": "Benefits",
-      "from": "From {points} Qualifying Points",
-      "discount": "{discount} off detailing",
-      "noDiscount": "No detailing discount",
-      "multiplier": "Earn Points ×{multiplier}",
+      "noDiscount": "None",
       "yours": "Your Tier",
       "historyTitle": "Tier history",
       "reasons": {
@@ -372,7 +369,15 @@
       },
       "momentTitle": "You're {tier}",
       "momentBody": "Your Qualifying Points took you from {from} to {to}. From now on you get {discount} off detailing and earn Points ×{multiplier}.",
-      "momentDone": "Got it"
+      "momentDone": "Got it",
+      "qualifyingNote": "Every Point you earned in those 12 months counts. Spending Points doesn't lower it.",
+      "columns": {
+        "tier": "Tier",
+        "from": "Qualifying Points",
+        "discount": "Off detailing",
+        "rate": "Points earned"
+      },
+      "discount": "{discount} off detailing"
     },
     "garage": {
       "title": "Garage",
@@ -716,7 +721,8 @@
       "emptyBody": "Get one from Rewards with your Points.",
       "seeRewards": "See Rewards",
       "noneUsableTitle": "Nothing ready to use",
-      "noneUsableBody": "Get a Voucher from Rewards with your Points."
+      "noneUsableBody": "Get a Voucher from Rewards with your Points.",
+      "howToUseCars": "Show this to the Sales team at {company} when you buy your car"
     },
     "notifications": {
       "title": "Notifications",
@@ -1806,14 +1812,16 @@
       "signedInAt": "Signed in {time}",
       "lastActive": "Last active {time}",
       "end": "End session",
-      "signOut": "Sign out",
       "everywhere": "Sign out everywhere",
       "everywhereLead": "Ends every session you have, here and in WG Club, this one included.",
       "problems": {
         "not-found": "That session has already ended."
       },
       "clubLead": "Every browser signed in to WG Club as you.",
-      "clubEverywhereLead": "Ends every session you have, this one included. You'll sign in again with your phone."
+      "clubEverywhereLead": "Ends every session you have, this one included. You'll sign in again with your phone.",
+      "everywhereAsk": "Sign out of every device?",
+      "everywhereYes": "Yes, sign out everywhere",
+      "everywhereNo": "Stay signed in"
     },
     "password": {
       "title": "Password",

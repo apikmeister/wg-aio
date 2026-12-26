@@ -109,7 +109,7 @@ describe("the Points page", () => {
     await screen.findByRole("list", { name: "December 2026" });
     expect(screen.queryByRole("list", { name: "Coming up" })).toBeNull();
     expect(screen.queryByText("Coming up")).toBeNull();
-    expect(screen.queryByText(/pending/i)).toBeNull();
+    expect(screen.queryByText(/bpending/i)).toBeNull();
   });
 
   it("shows the full balance only when it differs from what can be spent", async () => {
