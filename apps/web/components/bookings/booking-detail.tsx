@@ -155,12 +155,22 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
             </a>
           )}
           {booking.canReschedule && (
-            <Button variant={panel === "reschedule" ? "primary" : "secondary"} onPress={() => toggle("reschedule")}>
+            <Button
+              variant="secondary"
+              aria-expanded={panel === "reschedule"}
+              className="aria-expanded:bg-foreground aria-expanded:text-background"
+              onPress={() => toggle("reschedule")}
+            >
               {t("reschedule")}
             </Button>
           )}
           {booking.canCancel && (
-            <Button variant="ghost" className="text-danger" onPress={() => toggle("cancel")}>
+            <Button
+              variant="ghost"
+              aria-expanded={panel === "cancel"}
+              className="text-danger"
+              onPress={() => toggle("cancel")}
+            >
               {t("cancel")}
             </Button>
           )}

@@ -1834,7 +1834,7 @@
   },
   "jobLists": {
     "todayTitle": "Hari ini",
-    "todayAt": "Hari ini di <mark>{branch}</mark>",
+    "todayAt": "Hari ini di {branch}",
     "figures": "Hari ini dalam angka",
     "figureToday": "Kerja hari ini",
     "figureInBays": "Di dalam petak",
@@ -2835,7 +2835,7 @@
       "callTo": "Telefon {branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hai WG Detailing {branch}, saya ingin bertanya tentang detailing kereta saya.",
-      "heading": "Ada soalan? <mark>Hubungi cawangan.</mark>",
+      "heading": "Ada soalan? Hubungi cawangan.",
       "photo": "pekerja sedang menggilap bonet"
     },
     "showroom": {
@@ -2879,7 +2879,7 @@
       "allCars": "Semua kereta untuk dijual",
       "goneTitle": "Kereta ini tidak lagi disenaraikan",
       "goneBody": "Kereta ini mungkin sudah dijual atau diturunkan dari laman ini. Lihat kereta yang dijual sekarang.",
-      "heading": "Di Wheelersgate Automotives, <mark>kereta untuk dijual</mark>",
+      "heading": "Di Wheelersgate Automotives, kereta untuk dijual",
       "photoToCome": "kereta ini, foto akan menyusul",
       "allLead": "{count, plural, =0 {Tiada kereta} other {# kereta}} di Wheelersgate Automotives, Kota Damansara",
       "makeFilter": "Jenama",
@@ -2981,7 +2981,7 @@
     "photo": "Foto WG: {what}",
     "tiles": {
       "label": "Servis",
-      "title": "Dari cucian tangan <mark>hingga seramik dan filem,</mark> harga ikut saiz kereta",
+      "title": "Dari cucian tangan hingga seramik dan filem, harga ikut saiz kereta",
       "inside": "Tempat duduk, karpet dan sanitasi",
       "photos": {
         "wash": "cucian tangan",
@@ -3007,7 +3007,7 @@
     },
     "howItWorks": {
       "name": "Cara ia berfungsi",
-      "title": "Cara ia berfungsi: <mark>tiga langkah</mark> ke kereta yang bersih",
+      "title": "Cara ia berfungsi: tiga langkah ke kereta yang bersih",
       "price": {
         "title": "Semak harga di sini",
         "body": "Pilih saiz kereta anda dan apa yang diperlukannya. Harga sama di setiap cawangan."
@@ -3023,7 +3023,7 @@
     },
     "sharedPoints": {
       "name": "Mata di kedua-dua syarikat",
-      "heading": "Kumpul di satu, <mark>guna di satu lagi</mark>",
+      "heading": "Kumpul di satu, guna di satu lagi",
       "lead": "WG Detailing dan Wheelersgate Automotives berkongsi satu kelab. Menjaga kereta anda mengurangkan harga kereta seterusnya, dan membeli kereta mengurangkan kos penjagaannya.",
       "care": "Kereta {size}, {price}",
       "bought": "Dibeli pada harga {price}",

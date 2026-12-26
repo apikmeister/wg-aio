@@ -1833,7 +1833,7 @@
   },
   "jobLists": {
     "todayTitle": "Today",
-    "todayAt": "Today at <mark>{branch}</mark>",
+    "todayAt": "Today at {branch}",
     "figures": "Today in numbers",
     "figureToday": "Jobs today",
     "figureInBays": "In the bays",
@@ -2834,7 +2834,7 @@
       "callTo": "Call {branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "Hi WG Detailing {branch}, I'd like to ask about detailing my car.",
-      "heading": "Questions? <mark>Talk to a branch.</mark>",
+      "heading": "Questions? Talk to a branch.",
       "photo": "a detailer at work on a bonnet"
     },
     "showroom": {
@@ -2878,7 +2878,7 @@
       "allCars": "All cars for sale",
       "goneTitle": "This car is no longer listed",
       "goneBody": "It may have been sold or taken off the site. See the cars for sale now.",
-      "heading": "At Wheelersgate Automotives, <mark>cars for sale</mark>",
+      "heading": "At Wheelersgate Automotives, cars for sale",
       "photoToCome": "this car, photo to come",
       "allLead": "{count, plural, =0 {No cars} one {# car} other {# cars}} at Wheelersgate Automotives, Kota Damansara",
       "makeFilter": "Make",
@@ -2980,7 +2980,7 @@
     "photo": "WG photo: {what}",
     "tiles": {
       "label": "Services",
-      "title": "From a hand wash <mark>to ceramic and film,</mark> priced by car size",
+      "title": "From a hand wash to ceramic and film, priced by car size",
       "inside": "Seats, carpet and sanitising",
       "photos": {
         "wash": "a hand wash",
@@ -3006,7 +3006,7 @@
     },
     "howItWorks": {
       "name": "How it works",
-      "title": "How it works: <mark>three steps</mark> to a clean car",
+      "title": "How it works: three steps to a clean car",
       "price": {
         "title": "Price it here",
         "body": "Pick your car's size and what it needs. The price is the same at every branch."
@@ -3022,7 +3022,7 @@
     },
     "sharedPoints": {
       "name": "Points at both companies",
-      "heading": "Earn at one, <mark>spend at the other</mark>",
+      "heading": "Earn at one, spend at the other",
       "lead": "WG Detailing and Wheelersgate Automotives share one club. Looking after your car takes money off your next one, and buying a car takes money off its care.",
       "care": "{size} car, {price}",
       "bought": "Bought for {price}",

@@ -1830,7 +1830,7 @@
   },
   "jobLists": {
     "todayTitle": "今天",
-    "todayAt": "<mark>{branch}</mark> · 今天",
+    "todayAt": "{branch} · 今天",
     "figures": "今日数据",
     "figureToday": "今日工单",
     "figureInBays": "在工位中",
@@ -2831,7 +2831,7 @@
       "callTo": "致电{branch}",
       "whatsappTo": "WhatsApp {branch}",
       "whatsappMessage": "您好，WG Detailing {branch}，我想咨询汽车美容服务。",
-      "heading": "有疑问？<mark>联系分行。</mark>",
+      "heading": "有疑问？联系分行。",
       "photo": "技师正在处理引擎盖"
     },
     "showroom": {
@@ -2875,7 +2875,7 @@
       "allCars": "全部在售车辆",
       "goneTitle": "这辆车已下架",
       "goneBody": "这辆车可能已售出或已从网站撤下。看看目前在售的车辆。",
-      "heading": "Wheelersgate Automotives <mark>在售车辆</mark>",
+      "heading": "Wheelersgate Automotives 在售车辆",
       "photoToCome": "这辆车，照片待上传",
       "allLead": "Wheelersgate Automotives（Kota Damansara）共有 {count} 辆车",
       "makeFilter": "品牌",
@@ -2977,7 +2977,7 @@
     "photo": "WG 照片：{what}",
     "tiles": {
       "label": "服务项目",
-      "title": "从手工洗车<mark>到陶瓷镀膜和贴膜，</mark>按车型大小定价",
+      "title": "从手工洗车到陶瓷镀膜和贴膜，按车型大小定价",
       "inside": "座椅、地毯与杀菌",
       "photos": {
         "wash": "手工洗车",
@@ -3003,7 +3003,7 @@
     },
     "howItWorks": {
       "name": "服务流程",
-      "title": "服务流程：<mark>三步</mark>让爱车焕然一新",
+      "title": "服务流程：三步让爱车焕然一新",
       "price": {
         "title": "在这里查价",
         "body": "选择车型大小和所需服务。每家分行价格相同。"
@@ -3019,7 +3019,7 @@
     },
     "sharedPoints": {
       "name": "两家公司通用积分",
-      "heading": "在一家赚积分，<mark>在另一家使用</mark>",
+      "heading": "在一家赚积分，在另一家使用",
       "lead": "WG Detailing 和 Wheelersgate Automotives 共用一个会员俱乐部。保养爱车，下一辆车更省；购买车辆，日后保养更省。",
       "care": "{size}车，{price}",
       "bought": "购车价 {price}",

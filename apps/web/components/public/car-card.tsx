@@ -12,8 +12,7 @@ import type { CarBadge, PublicListing } from "@/lib/public-site";
 
 export function BadgePill({ badge }: { badge: CarBadge }) {
   const t = useTranslations("public.showroom.badges");
-  const tone =
-    badge === "priceDrop" ? "bg-success-soft text-success-soft-foreground" : "bg-accent text-accent-foreground";
+  const tone = badge === "priceDrop" ? "bg-success-soft text-success-soft-foreground" : "bg-foreground text-background";
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{t(badge)}</span>;
 }
 

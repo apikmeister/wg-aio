@@ -114,7 +114,7 @@ html {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  accent-color: var(--accent);
+  accent-color: var(--foreground);
   caret-color: var(--foreground);
   scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
 }
@@ -204,9 +204,18 @@ html:has(.wg-site-header) {
 :is(.wg-light, .wg-dark) .checkbox__control {
   border-radius: 0.3rem;
 }
+:is(.wg-light, .wg-dark) .checkbox__control::before {
+  border-radius: 0.15rem;
+}
 :is(.wg-light, .wg-dark)
   :is(.checkbox[data-selected="true"] .checkbox__control, .radio[data-selected="true"] .radio__control) {
-  border-color: var(--accent);
+  border-color: var(--foreground);
+}
+/* anything ticked or switched on is ink, or bone in dark */
+:is(.wg-light, .wg-dark) :is(.checkbox__control, .radio__control, .switch) {
+  --accent: var(--foreground);
+  --accent-foreground: var(--background);
+  --accent-hover: color-mix(in oklab, var(--foreground) 88%, var(--background));
 }
 
 /* the group's own gap spaces the options, not HeroUI's margin on top of it */

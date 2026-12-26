@@ -129,14 +129,19 @@ describe("the Today list", () => {
     expect(figures.map((li) => li.textContent)).toEqual(["15Jobs today", "6In the bays", "4Ready to hand back"]);
   });
 
-  it("stresses the Ready count when a car is waiting to go back", async () => {
-    todayWith({ counts: { checked_in: 1, in_progress: 2, qc: 0, ready: 1, collected: 0 } });
+  it("shows only the Ready Jobs from the Ready count, and all of them again", async () => {
+    todayWith(BUSY_DAY);
     renderInApp(<TodayScreen />);
     const [today, bays, ready] = await findFigures();
-    expect(within(ready!).getByRole("strong").textContent).toBe("Ready to hand back");
-    expect(within(today!).queryByRole("strong")).toBeNull();
-    expect(within(bays!).queryByRole("strong")).toBeNull();
-    expect(highlighted([today!, bays!, ready!])).toEqual([false, false, true]);
+    expect(within(today!).queryByRole("button")).toBeNull();
+    expect(within(bays!).queryByRole("button")).toBeNull();
+    const press = within(ready!).getByRole("button", { name: /Ready to hand back/ });
+    fireEvent.click(press);
+    expect(press.getAttribute("aria-pressed")).toBe("true");
+    expect(codes(await findJobs())).toEqual(["JB7", "JB4"]);
+    fireEvent.click(press);
+    expect(press.getAttribute("aria-pressed")).toBe("false");
+    expect(await findJobs()).toHaveLength(7);
   });
 
   it("leaves the Ready count plain at zero", async () => {
@@ -144,8 +149,7 @@ describe("the Today list", () => {
     renderInApp(<TodayScreen />);
     const [, , ready] = await findFigures();
     expect(ready!.textContent).toBe("0Ready to hand back");
-    expect(within(ready!).queryByRole("strong")).toBeNull();
-    expect(highlighted([ready!])).toEqual([false]);
+    expect(within(ready!).queryByRole("button")).toBeNull();
   });
 
   it("rings only the Ready cards", async () => {

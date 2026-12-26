@@ -115,7 +115,7 @@ function Benefits({ tier }: { tier: ClubTier }) {
             <li
               key={rule.tier}
               aria-current={mine ? "true" : undefined}
-              className={`${panelCard} border border-border aria-[current=true]:border-accent`}
+              className={`${panelCard} border border-border aria-[current=true]:border-foreground`}
             >
               <div className="flex items-center justify-between gap-2">
                 <TierBadge tier={rule.tier} large />

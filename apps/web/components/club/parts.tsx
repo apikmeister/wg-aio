@@ -133,19 +133,22 @@ export function HeldLines({ held }: { held: ClubHome["points"]["held"] }) {
   ));
 }
 
-// each Tier wears its own paint, the same in light and dark, so Gold and Black never look alike
+// each Tier's metal, the same in light and dark, so Gold and Black never look alike
 const TIER_PAINT: Record<ClubTier["tier"], string> = {
-  silver: "bg-[#d5d8de] text-[#1f2329]",
-  gold: "bg-[var(--wg-gold)] text-[#2b1d00]",
-  platinum: "bg-[var(--wg-cream)] text-[var(--wg-navy)]",
-  black: "bg-[#0d0d0d] text-[var(--wg-cream)] ring-1 ring-[var(--wg-cream)]/40 ring-inset",
+  silver: "bg-[#c3c8d1]",
+  gold: "bg-[#d9a53c]",
+  platinum: "bg-[#e9e4d6] ring-1 ring-[#8d95a5] ring-inset",
+  black: "bg-[#0d0d0d] ring-1 ring-[#8d8674] ring-inset",
 };
 
 export function TierBadge({ tier, large = false }: { tier: ClubTier["tier"]; large?: boolean }) {
   const t = useTranslations("club.tiers");
-  const size = large ? "px-3 py-1 text-base" : "px-2.5 py-0.5 text-xs";
+  const size = large ? "gap-2 px-2.5 py-1 text-base" : "gap-1.5 px-2 py-0.5 text-xs";
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full font-bold ${size} ${TIER_PAINT[tier]}`}>
+    <span
+      className={`inline-flex shrink-0 items-center rounded-md border border-border bg-surface font-bold text-foreground ${size}`}
+    >
+      <span aria-hidden className={`rotate-45 rounded-[2px] ${large ? "size-3" : "size-2"} ${TIER_PAINT[tier]}`} />
       {t(tier)}
     </span>
   );
@@ -203,7 +206,7 @@ export function PointsSummary({
 
 // a radio or checkbox drawn as a tappable card
 export const choiceCard =
-  "wg-choice w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-accent";
+  "wg-choice w-full rounded-[var(--radius)] border border-border bg-surface p-3 data-[selected=true]:border-foreground";
 
 // the hint for the first step still missing, or null once the form can be sent
 export const firstMissing = (steps: [missing: boolean, hint: string][]) =>

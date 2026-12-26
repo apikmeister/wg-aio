@@ -4,7 +4,6 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { marker } from "@/components/marker";
 import { ProblemState } from "@/components/problem-state";
 import { HomeSection } from "@/components/public/home-section";
 import { PhotoSlot } from "@/components/public/photo-slot";
@@ -41,7 +40,7 @@ export function BranchesSection({ branches, clock }: { branches: Loaded<PublicBr
   }
 
   return (
-    <HomeSection id="branches" name={t("title")} title={t.rich("heading", marker)}>
+    <HomeSection id="branches" name={t("title")} title={t("heading")}>
       <div className="flex flex-col gap-3">{body}</div>
     </HomeSection>
   );

@@ -94,7 +94,7 @@ function DropSlot({ board, bay, minutes, left, width }: SlotProps) {
       style={{ left: `${left}%`, width: `${width}%` }}
     >
       {isDropTarget && (
-        <span className="pointer-events-none absolute top-0.5 left-1 text-[11px] font-semibold text-accent tabular-nums">
+        <span className="pointer-events-none absolute top-0.5 left-1 text-[11px] font-semibold text-foreground tabular-nums">
           {time}
         </span>
       )}

@@ -119,7 +119,7 @@ export function ClubBottomNav() {
               aria-current={isCurrent(path, href) ? "page" : undefined}
               className="group flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pt-1.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted aria-[current=page]:font-bold aria-[current=page]:text-foreground"
             >
-              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent group-aria-[current=page]:text-accent-foreground">
+              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-foreground group-aria-[current=page]:text-background">
                 <Icon />
               </span>
               {t(label)}
