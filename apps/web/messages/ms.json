@@ -1186,7 +1186,11 @@
       "netAll": "Diterima, semua Cawangan",
       "netAt": "Diterima di {branch}",
       "byBranch": "Diterima mengikut Cawangan",
-      "byMethod": "Mengikut kaedah bayaran"
+      "byMethod": "Mengikut kaedah bayaran",
+      "usual": "{way, select, above {{percent} lebih daripada biasa} below {{percent} kurang daripada biasa} other {Sama seperti biasa}}",
+      "usualDay": "{way, select, above {{percent} lebih daripada hari {weekday} biasa} below {{percent} kurang daripada hari {weekday} biasa} other {Sama seperti hari {weekday} biasa}} ({amount})",
+      "openOnly": "Cawangan yang buka sahaja",
+      "carSalesOut": "tidak termasuk jualan kereta"
     },
     "takings": {
       "method": "Kaedah",
@@ -1207,19 +1211,22 @@
       "cardOnline": "Kad, dalam talian"
     },
     "revenue": {
-      "title": "Hasil",
+      "title": "Hasil Cawangan",
       "empty": "Belum ada hasil dalam bulan-bulan ini.",
-      "view": "Tunjukkan hasil sebagai",
+      "view": "Tunjukkan hasil Cawangan sebagai",
       "chart": "Carta",
       "table": "Jadual",
-      "byMonth": "Hasil mengikut bulan",
+      "byMonth": "Hasil Cawangan mengikut bulan",
       "pickHint": "Ketik bulan pada carta untuk melihatnya di sini.",
       "month": "Bulan",
       "noServices": "Tiada hasil Servis bulan ini.",
-      "periodTotal": "Jumlah, {count} bulan lepas",
+      "periodTotal": "{branch}, {count} bulan lepas",
       "soFar": "{month} setakat ini",
       "runningNote": "{month} belum tamat, jadi barnya lebih cerah.",
-      "byServiceIn": "Mengikut Servis, {month}"
+      "byServiceIn": "Mengikut Servis, {month}",
+      "carSales": "Jualan kereta, {count} bulan lepas",
+      "carSalesNote": "{count, plural, other {# kereta}}, tidak termasuk dalam hasil Cawangan",
+      "against": "{way, select, above {{days}: {percent} lebih daripada {lastDays}} below {{days}: {percent} kurang daripada {lastDays}} other {{days}: sama seperti {lastDays}}}"
     },
     "noShows": {
       "title": "Tidak hadir minggu ini",
@@ -1235,7 +1242,8 @@
       "bayUse": "Penggunaan Bay bulan ini",
       "collected": "Kerja diambil",
       "open": "Kerja masih terbuka",
-      "noneOpen": "Tiada Kerja terbuka."
+      "noneOpen": "Tiada Kerja terbuka.",
+      "lastMonth": "{percent} pada {month}"
     },
     "steps": {
       "checked_in": "Didaftar masuk",
@@ -1248,18 +1256,18 @@
     "points": {
       "title": "Mata terhutang",
       "empty": "Tiada Mata terhutang.",
-      "points": "Mata",
-      "inRm": "Dalam RM",
       "flows": "Diperoleh di satu Syarikat, dibelanjakan di syarikat lain",
       "pointsCount": "{count, plural, other {# Mata}}",
-      "now": "Sekarang"
+      "now": "Sekarang",
+      "owed": "Terhutang kepada Pelanggan",
+      "byCompany": "Mata terhutang mengikut Syarikat"
     },
     "customers": {
       "title": "Pelanggan",
       "new": "Baharu",
       "returning": "Kembali",
       "perTier": "Pelanggan mengikut Tahap",
-      "top": "Pelanggan teratas",
+      "top": "Pelanggan teratas, 12 bulan lepas",
       "noTop": "Belum ada Pelanggan yang membayar."
     },
     "tiers": {
@@ -1267,17 +1275,6 @@
       "gold": "Gold",
       "platinum": "Platinum",
       "black": "Black"
-    },
-    "club": {
-      "title": "WG Club",
-      "sinceStart": "Sejak mula",
-      "issued": "Dikeluarkan",
-      "spent": "Dibelanjakan",
-      "expired": "Luput",
-      "clawedBack": "Ditarik balik",
-      "outstanding": "Mata yang masih terhutang sekarang",
-      "outstandingRm": "Masih terhutang sekarang, dalam RM",
-      "inMonth": "Pada {month}"
     },
     "showroom": {
       "title": "Bilik pameran",
@@ -1293,7 +1290,7 @@
       "carsSold": "{count, plural, other {# kereta}}",
       "salesIn": "Jualan kereta, {from} – {to}"
     },
-    "moreFigures": "Angka lain: tidak hadir, Bay, Mata, WG Club, Pelanggan, Bilik pameran",
+    "moreFigures": "Angka lain: tidak hadir, Bay, Mata, Pelanggan, Bilik pameran",
     "fewerFigures": "Kurangkan angka"
   },
   "memberJob": {

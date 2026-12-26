@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
 import { MutedText, Panel, Stat, StatList, useMethodName } from "@/components/admin/dashboard/parts";
@@ -62,6 +62,7 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
   const presets = presetDays(today);
   const preset = DAY_PRESETS.find((p) => presets[p].from === days.from && presets[p].to === days.to);
   const [branch, setBranch] = useState<string>(owner ? ALL_BRANCHES : branches[0]!.id);
+  useLinkedReport();
   const branchQuery: BranchQuery = branch === ALL_BRANCHES ? {} : { branchId: branch };
 
   return (
@@ -140,6 +141,18 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
       )}
     </>
   );
+}
+
+// a link to one Report stays on it while the ones above fill in, then lets go
+function useLinkedReport() {
+  const queryClient = useQueryClient();
+  const loading = useIsFetching({ queryKey: ["admin", "reports"] });
+  const landed = useRef(false);
+  useEffect(() => {
+    if (landed.current) return;
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+    landed.current = queryClient.isFetching({ queryKey: ["admin", "reports"] }) === 0;
+  }, [loading, queryClient]);
 }
 
 type ReportId = "payments" | "noShows" | "liability" | "flows" | "debt" | "monthly";

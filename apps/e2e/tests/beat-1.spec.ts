@@ -41,9 +41,9 @@ test("beat 1: the Owner starts the morning on the dashboard", async ({ page }) =
   await expect(yesterday.getByRole("grid", { name: "Cheras" })).toBeVisible();
   await expect(yesterday.getByRole("grid", { name: "Cheras" }).getByRole("columnheader").nth(1)).toHaveText("Net");
 
-  const revenue = page.getByRole("region", { name: "Revenue" });
-  await expect(revenue.getByText("Total, last 13 months")).toBeVisible();
-  const bars = revenue.getByRole("group", { name: "Revenue by month" }).getByRole("button");
+  const revenue = page.getByRole("region", { name: "Branch revenue" });
+  await expect(revenue.getByText("All Branches, last 13 months")).toBeVisible();
+  const bars = revenue.getByRole("group", { name: "Branch revenue by month" }).getByRole("button");
   await expect(bars).toHaveCount(13);
   // the Demo Clock's December isn't over yet
   await expect(bars.last()).toHaveAttribute("aria-label", /^Dec 2026 so far:/);

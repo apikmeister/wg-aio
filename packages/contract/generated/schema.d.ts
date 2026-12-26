@@ -17459,6 +17459,22 @@ export interface components {
             }[];
             today: components["schemas"]["DashboardDay"];
             yesterday: components["schemas"]["DashboardDay"] & unknown;
+            /** @description Median takings on the same weekday over the past 8 weeks, closed days and car sales left out */
+            usualYesterday: {
+                /** @description The usual takings of the Branches that were open yesterday */
+                sen: number | null;
+                /** @description How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare */
+                percent: number | null;
+                branches: {
+                    /** Format: uuid */
+                    branchId: string;
+                    sen: number | null;
+                    /** @description How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare */
+                    percent: number | null;
+                    /** @description Took less than half the usual */
+                    farBelow: boolean;
+                }[];
+            };
             noShows: {
                 /** Format: date */
                 from: string;
@@ -17481,6 +17497,10 @@ export interface components {
                     points: number;
                     sen: number;
                 }[];
+                totals: {
+                    points: number;
+                    sen: number;
+                };
                 flows: {
                     from: string;
                     to: string;
@@ -17512,9 +17532,29 @@ export interface components {
                         sen: number;
                     }[];
                 };
+                /** @description This month's finished days against the same days last month; null on the 1st */
+                soFar: {
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                    /** Format: date */
+                    lastFrom: string;
+                    /** Format: date */
+                    lastTo: string;
+                    /** @description How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare */
+                    percent: number | null;
+                    branches: {
+                        /** Format: uuid */
+                        branchId: string;
+                        /** @description How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare */
+                        percent: number | null;
+                    }[];
+                } | null;
             };
             baysAndJobs: {
                 month: string;
+                lastMonth: string;
                 branches: {
                     /** Format: uuid */
                     branchId: string;
@@ -17522,6 +17562,8 @@ export interface components {
                     bayMinutesOpen: number;
                     /** @description Booked Bay minutes over open Bay minutes, rounded to a whole percent; null when no Bay was open */
                     bayUsePercent: number | null;
+                    /** @description Booked Bay minutes over open Bay minutes, rounded to a whole percent; null when no Bay was open */
+                    lastMonthBayUsePercent: number | null;
                     jobsCollected: number;
                     open: {
                         /** @enum {string} */
@@ -17549,25 +17591,6 @@ export interface components {
                     paidSen: number;
                 }[];
             };
-            club: {
-                month: string;
-                thisMonth: {
-                    issued: number;
-                    spent: number;
-                    expired: number;
-                    clawedBack: number;
-                };
-                sinceStart: {
-                    issued: number;
-                    spent: number;
-                    expired: number;
-                    clawedBack: number;
-                };
-                outstanding: {
-                    points: number;
-                    sen: number;
-                };
-            };
             showroom: {
                 listings: {
                     draft: number;
@@ -17582,6 +17605,11 @@ export interface components {
                     sales: number;
                     sen: number;
                 }[];
+                /** @description The months above together */
+                totals: {
+                    sales: number;
+                    sen: number;
+                };
             };
         };
         /** @description Live */

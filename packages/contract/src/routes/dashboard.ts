@@ -44,7 +44,10 @@ export const DashboardDay = z
   })
   .openapi("DashboardDay");
 
-const PointsFlows = z.strictObject({ issued: Count, spent: Count, expired: Count, clawedBack: Count });
+const Percent = z.number().int().nullable().openapi({
+  description:
+    "How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare",
+});
 
 export const Dashboard = z
   .strictObject({
@@ -53,6 +56,22 @@ export const Dashboard = z
     branches: z.array(z.strictObject({ id: z.uuid(), code: z.string(), name: z.string() })),
     today: DashboardDay.describe("Live"),
     yesterday: DashboardDay.describe("From the daily rollups"),
+    usualYesterday: z
+      .strictObject({
+        sen: Sen.nullable().openapi({ description: "The usual takings of the Branches that were open yesterday" }),
+        percent: Percent,
+        branches: z.array(
+          z.strictObject({
+            branchId: z.uuid(),
+            sen: Sen.nullable(),
+            percent: Percent,
+            farBelow: z.boolean().openapi({ description: "Took less than half the usual" }),
+          }),
+        ),
+      })
+      .openapi({
+        description: "Median takings on the same weekday over the past 8 weeks, closed days and car sales left out",
+      }),
     noShows: z.strictObject({
       from: Day,
       to: Day,
@@ -64,6 +83,7 @@ export const Dashboard = z
       companies: z.array(
         z.strictObject({ companyId: z.uuid(), code: z.string(), name: z.string(), points: Count, sen: Sen }),
       ),
+      totals: z.strictObject({ points: Count, sen: Sen }),
       flows: z.array(z.strictObject({ from: z.string(), to: z.string(), points: Count })),
     }),
     revenue: z.strictObject({
@@ -84,15 +104,28 @@ export const Dashboard = z
       totals: z
         .strictObject({ sen: Sen, branches: z.array(z.strictObject({ branchId: z.uuid(), sen: Sen })) })
         .openapi({ description: "The months above together" }),
+      soFar: z
+        .strictObject({
+          from: Day,
+          to: Day,
+          lastFrom: Day,
+          lastTo: Day,
+          percent: Percent,
+          branches: z.array(z.strictObject({ branchId: z.uuid(), percent: Percent })),
+        })
+        .nullable()
+        .openapi({ description: "This month's finished days against the same days last month; null on the 1st" }),
     }),
     baysAndJobs: z.strictObject({
       month: Month,
+      lastMonth: Month,
       branches: z.array(
         z.strictObject({
           branchId: z.uuid(),
           bayMinutesBooked: Count,
           bayMinutesOpen: Count,
           bayUsePercent: BayUsePercent,
+          lastMonthBayUsePercent: BayUsePercent,
           jobsCollected: Count,
           // Jobs not yet collected, by step
           open: z.array(z.strictObject({ step: z.enum(JOB_STEPS), jobs: Count })),
@@ -106,17 +139,12 @@ export const Dashboard = z
       perTier: z.strictObject({ silver: Count, gold: Count, platinum: Count, black: Count }),
       top: z.array(z.strictObject({ customerId: z.uuid(), name: z.string(), tier: z.enum(TIERS), paidSen: Sen })),
     }),
-    club: z.strictObject({
-      month: Month,
-      thisMonth: PointsFlows,
-      sinceStart: PointsFlows,
-      outstanding: z.strictObject({ points: Count, sen: Sen }),
-    }),
     showroom: z.strictObject({
       listings: z.strictObject({ draft: Count, available: Count, reserved: Count, sold: Count }),
       stockValueSen: Sen,
       openEnquiries: Count,
       months: z.array(z.strictObject({ month: Month, sales: Count, sen: Sen })),
+      totals: z.strictObject({ sales: Count, sen: Sen }).openapi({ description: "The months above together" }),
     }),
   })
   .openapi("Dashboard");

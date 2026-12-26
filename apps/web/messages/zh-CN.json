@@ -1182,7 +1182,11 @@
       "netAll": "实收，所有分店",
       "netAt": "{branch} 实收",
       "byBranch": "各分店实收",
-      "byMethod": "按付款方式"
+      "byMethod": "按付款方式",
+      "usual": "{way, select, above {比平常高 {percent}} below {比平常低 {percent}} other {与平常持平}}",
+      "usualDay": "{way, select, above {比平常的{weekday}高 {percent}} below {比平常的{weekday}低 {percent}} other {与平常的{weekday}持平}}（{amount}）",
+      "openOnly": "仅计营业的分店",
+      "carSalesOut": "不含汽车销售"
     },
     "takings": {
       "method": "方式",
@@ -1203,19 +1207,22 @@
       "cardOnline": "银行卡（线上）"
     },
     "revenue": {
-      "title": "营业额",
+      "title": "分店营业额",
       "empty": "这些月份还没有营业额。",
-      "view": "营业额显示方式",
+      "view": "分店营业额显示方式",
       "chart": "图表",
       "table": "表格",
-      "byMonth": "每月营业额",
+      "byMonth": "每月分店营业额",
       "pickHint": "点按图表中的月份，在这里查看。",
       "month": "月份",
       "noServices": "本月没有服务收入。",
-      "periodTotal": "合计，最近 {count} 个月",
+      "periodTotal": "{branch}，最近 {count} 个月",
       "soFar": "{month}（截至目前）",
       "runningNote": "{month} 尚未结束，所以柱形颜色较浅。",
-      "byServiceIn": "按服务，{month}"
+      "byServiceIn": "按服务，{month}",
+      "carSales": "汽车销售，最近 {count} 个月",
+      "carSalesNote": "{count, plural, other {# 辆}}，不计入分店营业额",
+      "against": "{way, select, above {{days} 比 {lastDays} 高 {percent}} below {{days} 比 {lastDays} 低 {percent}} other {{days} 与 {lastDays} 持平}}"
     },
     "noShows": {
       "title": "本周爽约",
@@ -1231,7 +1238,8 @@
       "bayUse": "本月工位使用率",
       "collected": "已取车工单",
       "open": "未完成的工单",
-      "noneOpen": "没有未完成的工单。"
+      "noneOpen": "没有未完成的工单。",
+      "lastMonth": "{month}为 {percent}"
     },
     "steps": {
       "checked_in": "已登记",
@@ -1244,18 +1252,18 @@
     "points": {
       "title": "积分负债",
       "empty": "没有未兑现的积分。",
-      "points": "积分",
-      "inRm": "折合 RM",
       "flows": "在一家公司赚取，在另一家公司使用",
       "pointsCount": "{count, plural, other {# 积分}}",
-      "now": "当前"
+      "now": "当前",
+      "owed": "欠客户的金额",
+      "byCompany": "各公司积分负债"
     },
     "customers": {
       "title": "客户",
       "new": "新客户",
       "returning": "回头客",
       "perTier": "各等级客户",
-      "top": "消费最多的客户",
+      "top": "消费最多的客户，最近 12 个月",
       "noTop": "还没有客户付款。"
     },
     "tiers": {
@@ -1263,17 +1271,6 @@
       "gold": "金卡",
       "platinum": "白金卡",
       "black": "黑卡"
-    },
-    "club": {
-      "title": "WG Club",
-      "sinceStart": "开业至今",
-      "issued": "发放",
-      "spent": "使用",
-      "expired": "过期",
-      "clawedBack": "追回",
-      "outstanding": "当前仍欠积分",
-      "outstandingRm": "当前仍欠（RM）",
-      "inMonth": "{month}"
     },
     "showroom": {
       "title": "展厅",
@@ -1289,7 +1286,7 @@
       "carsSold": "{count, plural, other {# 辆}}",
       "salesIn": "汽车销售，{from} – {to}"
     },
-    "moreFigures": "更多数据：爽约、工位、积分、WG Club、客户、展厅",
+    "moreFigures": "更多数据：爽约、工位、积分、客户、展厅",
     "fewerFigures": "收起数据"
   },
   "memberJob": {

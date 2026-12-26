@@ -11,9 +11,9 @@ import { ProblemState } from "@/components/problem-state";
 import { EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatFullDay, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
-import { BaysAndJobs, Club, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
-import { Block, MutedText, Panel, Stat, StatList } from "./parts";
+import { formatCount, formatFullDay, formatPercent, formatRm, formatRmOrDash, formatWeekday } from "@/lib/format";
+import { BaysAndJobs, Customers, NoShows, PointsOwed, Showroom } from "./blocks";
+import { Block, MutedText, Panel, Stat, StatList, wayOf } from "./parts";
 import { Revenue } from "./revenue";
 import { DashboardSkeleton } from "./skeleton";
 import { TakingsTable } from "./takings-table";
@@ -79,9 +79,10 @@ function Loaded({ data }: { data: Dashboard }) {
         <NoShows view={view} />
         <BaysAndJobs view={view} />
         <PointsOwed view={view} />
-        <Club view={view} />
         <Customers view={view} />
-        <Showroom view={view} />
+        <div className="min-w-0 lg:col-span-2">
+          <Showroom view={view} />
+        </div>
       </MoreFigures>
     </div>
   );
@@ -148,39 +149,80 @@ function Today({ view }: ViewProps) {
   );
 }
 
+// a Branch's day against its usual one, marked when it took less than half
+function AgainstUsual({ percent, farBelow }: { percent: number; farBelow: boolean }) {
+  const t = useTranslations("dashboard.yesterday");
+  const locale = useLocale();
+  const words = t("usual", { way: wayOf(percent), percent: formatPercent(Math.abs(percent), locale) });
+  if (!farBelow) return <span className="text-xs text-muted">{words}</span>;
+  return (
+    <Chip size="sm" variant="soft" color="warning">
+      {words}
+    </Chip>
+  );
+}
+
 // the one figure first: what came in, then where, then the method-by-method detail for whoever wants it
 function Yesterday({ view }: ViewProps) {
   const t = useTranslations("dashboard.yesterday");
   const locale = useLocale();
-  const { yesterday } = view.data;
+  const { yesterday, usualYesterday } = view.data;
   const rows = view.pickBranches(yesterday.branches);
   const one = view.isAllBranches ? undefined : rows[0];
   const noBranch = view.isAllBranches && yesterday.noBranch.takings.length > 0;
+  const usualAt = (branchId: string) => usualYesterday.branches.find((b) => b.branchId === branchId);
+  const usual = one ? usualAt(one.branchId) : usualYesterday;
+  const usualNote =
+    usual && usual.percent !== null && usual.sen !== null
+      ? [
+          t("usualDay", {
+            way: wayOf(usual.percent),
+            percent: formatPercent(Math.abs(usual.percent), locale),
+            weekday: formatWeekday(yesterday.date, locale),
+            amount: formatRm(usual.sen, locale),
+          }),
+          !one && rows.some((b) => b.closed) ? t("openOnly") : null,
+          noBranch ? t("carSalesOut") : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
   const detailed = rows.filter((b) => b.takings.length > 0);
   return (
-    <Block title={t("title")} note={formatFullDay(yesterday.date, locale)}>
+    <Block title={t("title")} href="/reports#report-payments" note={formatFullDay(yesterday.date, locale)}>
       <Card className="min-w-0 gap-4 p-4">
-        <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <dt className="text-sm text-muted">
-            {view.isAllBranches ? t("netAll") : t("netAt", { branch: view.branches[0]?.name ?? "" })}
-          </dt>
-          <dd className="wg-display text-2xl font-semibold whitespace-nowrap tabular-nums sm:text-3xl">
-            {formatRm(view.isAllBranches ? yesterday.netSen : (one?.netSen ?? 0), locale)}
-          </dd>
-        </dl>
+        <div className="flex flex-col gap-1">
+          <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <dt className="text-sm text-muted">
+              {view.isAllBranches ? t("netAll") : t("netAt", { branch: view.branches[0]?.name ?? "" })}
+            </dt>
+            <dd className="wg-display text-2xl font-semibold whitespace-nowrap tabular-nums sm:text-3xl">
+              {formatRm(view.isAllBranches ? yesterday.netSen : (one?.netSen ?? 0), locale)}
+            </dd>
+          </dl>
+          {usualNote && <MutedText>{usualNote}</MutedText>}
+        </div>
         {one && one.takings.length === 0 && <MutedText>{one.closed ? t("closedBody") : t("nothingTaken")}</MutedText>}
         {view.isAllBranches && (
           <ul aria-label={t("byBranch")} className="flex flex-col divide-y divide-separator text-sm">
-            {rows.map((b) => (
-              <li key={b.branchId} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{view.branchName(b.branchId)}</span>
-                {b.closed && b.takings.length === 0 ? (
-                  <ClosedChip />
-                ) : (
-                  <span className="tabular-nums">{formatRmOrDash(b.netSen, locale)}</span>
-                )}
-              </li>
-            ))}
+            {rows.map((b) => {
+              const against = usualAt(b.branchId);
+              return (
+                <li key={b.branchId} className="flex items-center justify-between gap-3 py-2">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 truncate">{view.branchName(b.branchId)}</span>
+                    {against && against.percent !== null && (
+                      <AgainstUsual percent={against.percent} farBelow={against.farBelow} />
+                    )}
+                  </span>
+                  {b.closed && b.takings.length === 0 ? (
+                    <ClosedChip />
+                  ) : (
+                    <span className="shrink-0 tabular-nums">{formatRmOrDash(b.netSen, locale)}</span>
+                  )}
+                </li>
+              );
+            })}
             {noBranch && (
               <li className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0 truncate">{t("noBranch")}</span>

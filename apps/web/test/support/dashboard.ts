@@ -122,6 +122,15 @@ export function dashboardBody(): Dashboard {
       },
       netSen: 16084206,
     },
+    usualYesterday: {
+      sen: 330000,
+      percent: -14,
+      branches: [
+        { branchId: BRANCH.chr, sen: 200000, percent: 12, farBelow: false },
+        { branchId: BRANCH.kd, sen: null, percent: null, farBelow: false },
+        { branchId: BRANCH.okr, sen: 130000, percent: -53, farBelow: true },
+      ],
+    },
     noShows: {
       from: "2026-12-07",
       to: "2026-12-12",
@@ -148,6 +157,7 @@ export function dashboardBody(): Dashboard {
           sen: 1250000,
         },
       ],
+      totals: { points: 291000, sen: 1_455_000 },
       flows: [
         { from: "wg_automotives", to: "wg_detailing", points: 3650 },
         { from: "wg_detailing", to: "wg_automotives", points: 1200 },
@@ -179,15 +189,29 @@ export function dashboardBody(): Dashboard {
           { branchId: BRANCH.okr, sen: 23_400_000 },
         ],
       },
+      soFar: {
+        from: "2026-12-01",
+        to: "2026-12-11",
+        lastFrom: "2026-11-01",
+        lastTo: "2026-11-11",
+        percent: -5,
+        branches: [
+          { branchId: BRANCH.chr, percent: 8 },
+          { branchId: BRANCH.kd, percent: 0 },
+          { branchId: BRANCH.okr, percent: null },
+        ],
+      },
     },
     baysAndJobs: {
       month: "2026-12",
+      lastMonth: "2026-11",
       branches: [
         {
           branchId: BRANCH.chr,
           bayMinutesBooked: 20000,
           bayMinutesOpen: 36300,
           bayUsePercent: 55,
+          lastMonthBayUsePercent: 48,
           jobsCollected: 140,
           open: [{ step: "in_progress", jobs: 2 }],
         },
@@ -196,6 +220,7 @@ export function dashboardBody(): Dashboard {
           bayMinutesBooked: 15000,
           bayMinutesOpen: 33000,
           bayUsePercent: 45,
+          lastMonthBayUsePercent: 50,
           jobsCollected: 110,
           open: [],
         },
@@ -204,6 +229,7 @@ export function dashboardBody(): Dashboard {
           bayMinutesBooked: 9000,
           bayMinutesOpen: 29040,
           bayUsePercent: 31,
+          lastMonthBayUsePercent: null,
           jobsCollected: 60,
           open: [],
         },
@@ -229,12 +255,6 @@ export function dashboardBody(): Dashboard {
         },
       ],
     },
-    club: {
-      month: "2026-12",
-      thisMonth: { issued: 52000, spent: 18000, expired: 0, clawedBack: 400 },
-      sinceStart: { issued: 1_900_000, spent: 1_500_000, expired: 57000, clawedBack: 2000 },
-      outstanding: { points: 291000, sen: 1_455_000 },
-    },
     showroom: {
       listings: { draft: 0, available: 6, reserved: 2, sold: 4 },
       stockValueSen: 152_000_000,
@@ -244,6 +264,7 @@ export function dashboardBody(): Dashboard {
         sales: month === "2026-03" ? 1 : 0,
         sen: month === "2026-03" ? 15_800_000 : 0,
       })),
+      totals: { sales: 1, sen: 15_800_000 },
     },
   };
 }
@@ -257,10 +278,15 @@ export function emptyDashboardBody(): Dashboard {
     branches: [],
     today: emptyDay("2026-12-12"),
     yesterday: emptyDay("2026-12-11"),
+    usualYesterday: { sen: null, percent: null, branches: [] },
     noShows: { from: "2026-12-07", to: "2026-12-12", branches: [] },
-    pointsOwed: { companies: [], flows: [] },
-    revenue: { months: months.map((month) => ({ month, sen: 0, branches: [] })), totals: { sen: 0, branches: [] } },
-    baysAndJobs: { month: "2026-12", branches: [] },
+    pointsOwed: { companies: [], totals: { points: 0, sen: 0 }, flows: [] },
+    revenue: {
+      months: months.map((month) => ({ month, sen: 0, branches: [] })),
+      totals: { sen: 0, branches: [] },
+      soFar: null,
+    },
+    baysAndJobs: { month: "2026-12", lastMonth: "2026-11", branches: [] },
     customers: {
       month: "2026-12",
       new: 0,
@@ -268,17 +294,12 @@ export function emptyDashboardBody(): Dashboard {
       perTier: { silver: 0, gold: 0, platinum: 0, black: 0 },
       top: [],
     },
-    club: {
-      month: "2026-12",
-      thisMonth: { issued: 0, spent: 0, expired: 0, clawedBack: 0 },
-      sinceStart: { issued: 0, spent: 0, expired: 0, clawedBack: 0 },
-      outstanding: { points: 0, sen: 0 },
-    },
     showroom: {
       listings: { draft: 0, available: 0, reserved: 0, sold: 0 },
       stockValueSen: 0,
       openEnquiries: 0,
       months: months.map((month) => ({ month, sales: 0, sen: 0 })),
+      totals: { sales: 0, sen: 0 },
     },
   };
 }

@@ -261,14 +261,97 @@ describe("the Owner dashboard at 08:00 on story day", () => {
     });
   });
 
-  it("shows WG Club Points issued, spent and expired, and what is still owed in RM", async () => {
+  it("adds up what is owed at both Companies, in Points and RM", async () => {
+    const { totals, companies } = (await read()).pointsOwed;
+    expect(totals.points).toBe(total(companies, (c) => c.points));
+    expect(totals.sen).toBe(totals.points * 5);
+  });
+
+  it("seeds about 3% of the Points issued as expired", async () => {
+    const { rows } = await pg.owner.query<{ share: string }>(
+      `SELECT sum(-points) FILTER (WHERE type = 'expire')::numeric
+         / sum(points) FILTER (WHERE type IN ('earn', 'adjust') AND points > 0) AS share
+       FROM points_movement`,
+    );
+    near(Number(rows[0]!.share), 0.03);
+  });
+
+  it("sets yesterday against the middle of the last 8 Fridays the Branch was open", async () => {
     const d = await read();
-    const { sinceStart, outstanding } = d.club;
-    near(sinceStart.expired / sinceStart.issued, 0.03);
-    expect(sinceStart.spent).toBeGreaterThan(0);
-    expect(outstanding.points).toBe(total(d.pointsOwed.companies, (c) => c.points));
-    expect(outstanding.sen).toBe(outstanding.points * 5);
-    expect(d.club.thisMonth.issued).toBeGreaterThan(0);
+    const { rows } = await pg.owner.query<{ branch: string; day: string; sen: string }>(
+      `SELECT br.id AS branch, d::date::text AS day,
+         COALESCE((SELECT sum(CASE WHEN p.kind = 'refund' THEN -p.amount_sen ELSE p.amount_sen END) FROM payment p
+           WHERE p.branch_id = br.id AND p.status = 'succeeded'
+             AND (p.paid_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date = d::date), 0) AS sen
+       FROM branch br CROSS JOIN generate_series('2026-10-16'::date, '2026-12-04'::date, '7 days') d
+       WHERE NOT EXISTS (SELECT 1 FROM closed_date cd
+         WHERE cd.date = d::date AND (cd.branch_id IS NULL OR cd.branch_id = br.id))`,
+    );
+    const middle = (sens: number[]) => {
+      const s = [...sens].sort((a, b) => a - b);
+      return Math.round((s[Math.floor((s.length - 1) / 2)]! + s[Math.ceil((s.length - 1) / 2)]!) / 2);
+    };
+    const over = (now: number, then: number) => Math.round((100 * (now - then)) / then);
+    const kd = branchOf(d, "Kota Damansara");
+    for (const u of d.usualYesterday.branches) {
+      if (u.branchId === kd) {
+        expect(u).toEqual({ branchId: kd, sen: null, percent: null, farBelow: false });
+        continue;
+      }
+      const usual = middle(rows.filter((r) => r.branch === u.branchId).map((r) => Number(r.sen)));
+      const took = d.yesterday.branches.find((b) => b.branchId === u.branchId)!.netSen;
+      expect(u).toEqual({
+        branchId: u.branchId,
+        sen: usual,
+        percent: over(took, usual),
+        farBelow: took * 2 < usual,
+      });
+    }
+
+    // Kota Damansara was shut, so its Fridays stay out of the total
+    const open = rows.filter((r) => r.branch !== kd);
+    const days = [...new Set(open.map((r) => r.day))].filter((day) => open.filter((r) => r.day === day).length === 2);
+    const usual = middle(
+      days.map((day) =>
+        total(
+          open.filter((r) => r.day === day),
+          (r) => Number(r.sen),
+        ),
+      ),
+    );
+    const took = total(d.yesterday.branches, (b) => b.netSen);
+    expect(d.usualYesterday).toMatchObject({ sen: usual, percent: over(took, usual) });
+  });
+
+  it("sets the month's finished days against the same days last month, and Bay use against last month's", async () => {
+    const d = await read();
+    const { rows } = await pg.owner.query<{ branch: string; now: string; then: string }>(
+      `SELECT branch_id AS branch, sum(value) FILTER (WHERE day BETWEEN '2026-12-01' AND '2026-12-11') AS now,
+         sum(value) FILTER (WHERE day BETWEEN '2026-11-01' AND '2026-11-11') AS "then"
+       FROM daily_rollup WHERE branch_id IS NOT NULL AND metric LIKE 'revenue_sen:service:%' GROUP BY 1`,
+    );
+    const over = (of: typeof rows) => {
+      const then = total(of, (r) => Number(r.then));
+      return Math.round((100 * (total(of, (r) => Number(r.now)) - then)) / then);
+    };
+    expect(d.revenue.soFar).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-11",
+      lastFrom: "2026-11-01",
+      lastTo: "2026-11-11",
+      percent: over(rows),
+      branches: d.branches.map((b) => ({ branchId: b.id, percent: over(rows.filter((r) => r.branch === b.id)) })),
+    });
+    expect(d.baysAndJobs.lastMonth).toBe("2026-11");
+    for (const b of d.baysAndJobs.branches) {
+      const { rows: nov } = await pg.owner.query<{ pct: string }>(
+        `SELECT round(100.0 * sum(value) FILTER (WHERE metric = 'bay_minutes_booked')
+           / sum(value) FILTER (WHERE metric = 'bay_minutes_open')) AS pct
+         FROM daily_rollup WHERE branch_id = $1 AND day BETWEEN '2026-11-01' AND '2026-11-30'`,
+        [b.branchId],
+      );
+      expect(b.lastMonthBayUsePercent).toBe(Number(nov[0]!.pct));
+    }
   });
 
   it("shows the Showroom: 6 Available, 2 Reserved, 4 Sold and 3 open Enquiries", async () => {
@@ -282,6 +365,7 @@ describe("the Owner dashboard at 08:00 on story day", () => {
     // Ahmad's X5 went in Nov 2025, before the window
     const sold = s.months.filter((m) => m.sales > 0);
     expect(total(sold, (m) => m.sales)).toBe(3);
+    expect(s.totals).toEqual({ sales: 3, sen: total(sold, (m) => m.sen) });
     for (const m of sold) {
       expect(m.sen).toBeGreaterThanOrEqual(m.sales * 68_000 * RM);
       expect(m.sen).toBeLessThanOrEqual(m.sales * 420_000 * RM);
@@ -520,10 +604,11 @@ describe("past days from the rollups, today live", () => {
     );
     // still the same week and month, and nothing has happened on the 13th
     expect(after.noShows.branches).toEqual(before.noShows.branches);
-    expect(after.revenue).toEqual(before.revenue);
+    expect(after.revenue.months).toEqual(before.revenue.months);
+    expect(after.revenue.totals).toEqual(before.revenue.totals);
+    // the day that's now finished joins the comparison
+    expect(after.revenue.soFar).toMatchObject({ to: "2026-12-12", lastTo: "2026-11-12" });
     expect(after.pointsOwed.flows).toEqual(before.pointsOwed.flows);
-    expect(after.club.thisMonth).toEqual(before.club.thisMonth);
-    expect(after.club.sinceStart).toEqual(before.club.sinceStart);
     expect([after.customers.new, after.customers.returning]).toEqual([
       before.customers.new,
       before.customers.returning,
@@ -582,7 +667,17 @@ describe("past days from the rollups, today live", () => {
     const kdDec = d.revenue.months.at(-1)!.branches.find((b) => b.branchId === kd)!;
     expect(kdDec.services.find((s) => s.code === "premium_car_wash")!.sen).toBeGreaterThanOrEqual(45 * RM);
     expect(d.showroom.months.at(-1)).toEqual(beatDay.showroom.months.at(-1));
-    expect(d.club.thisMonth.issued).toBe(beatDay.club.thisMonth.issued);
-    expect(d.club.thisMonth.expired).toBe(beatDay.club.thisMonth.expired + 50);
+  });
+
+  it("has no month so far to compare on the 1st, and clamps to a shorter month before", async () => {
+    await moveClock({ setTo: "2027-01-01T09:00:00+08:00" });
+    expect((await read()).revenue.soFar).toBeNull();
+    await moveClock({ setTo: "2027-03-31T09:00:00+08:00" });
+    expect((await read()).revenue.soFar).toMatchObject({
+      from: "2027-03-01",
+      to: "2027-03-30",
+      lastFrom: "2027-02-01",
+      lastTo: "2027-02-28",
+    });
   });
 });

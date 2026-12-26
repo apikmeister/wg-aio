@@ -50,6 +50,7 @@ const SIDEBARS: Record<Role, string[]> = {
     "Reports",
     "# Showroom",
     "Listings",
+    "Enquiries",
     "# Admin",
     "Staff",
     "Settings",
@@ -141,7 +142,7 @@ describe("each role's sidebar", () => {
       { customers: CUSTOMERS },
       { approvals: APPROVALS },
       { money: MONEY },
-      { showroom: ["/showroom/listings"] },
+      { showroom: ["/showroom/listings", "/showroom/enquiries"] },
       { admin: ["/staff", "/settings", "/audit", "/security"] },
       "/profile",
     ]);

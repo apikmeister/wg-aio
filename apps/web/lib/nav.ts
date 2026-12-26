@@ -23,6 +23,7 @@ const customers = link("customers", "/customers");
 const adjustments = link("adjustmentRequests", "/adjustments");
 const refunds = link("refundRequests", "/refunds");
 const listings = link("listings", "/showroom/listings");
+const enquiries = link("enquiries", "/showroom/enquiries");
 const reports = link("reports", "/reports");
 const audit = link("auditLog", "/audit");
 const security = link("signInSecurity", "/security");
@@ -44,7 +45,7 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
     theCustomers,
     approvals,
     group("money", takings, reports),
-    group("showroom", listings),
+    group("showroom", listings, enquiries),
     group("admin", staff, settings, audit, security),
   ],
   branch_manager: [
@@ -57,13 +58,7 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
   front_desk: [theDay, theCustomers, group("money", takings)],
   detailer: [group("today", myJobs, board)],
   sales: [
-    group(
-      "showroom",
-      listings,
-      link("enquiries", "/showroom/enquiries"),
-      link("recordSale", "/showroom/sell"),
-      link("mySales", "/showroom/my-sales"),
-    ),
+    group("showroom", listings, enquiries, link("recordSale", "/showroom/sell"), link("mySales", "/showroom/my-sales")),
   ],
 };
 

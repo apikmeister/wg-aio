@@ -9175,6 +9175,68 @@
               }
             ]
           },
+          "usualYesterday": {
+            "type": "object",
+            "properties": {
+              "sen": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The usual takings of the Branches that were open yesterday"
+              },
+              "percent": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare"
+              },
+              "branches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "branchId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "sen": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "percent": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare"
+                    },
+                    "farBelow": {
+                      "type": "boolean",
+                      "description": "Took less than half the usual"
+                    }
+                  },
+                  "required": [
+                    "branchId",
+                    "sen",
+                    "percent",
+                    "farBelow"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "sen",
+              "percent",
+              "branches"
+            ],
+            "additionalProperties": false,
+            "description": "Median takings on the same weekday over the past 8 weeks, closed days and car sales left out"
+          },
           "noShows": {
             "type": "object",
             "properties": {
@@ -9259,6 +9321,23 @@
                   "additionalProperties": false
                 }
               },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sen": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "points",
+                  "sen"
+                ],
+                "additionalProperties": false
+              },
               "flows": {
                 "type": "array",
                 "items": {
@@ -9286,6 +9365,7 @@
             },
             "required": [
               "companies",
+              "totals",
               "flows"
             ],
             "additionalProperties": false
@@ -9393,11 +9473,77 @@
                 ],
                 "additionalProperties": false,
                 "description": "The months above together"
+              },
+              "soFar": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastFrom": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastTo": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "percent": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare"
+                  },
+                  "branches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "branchId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "percent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "How far above (or, when negative, below) the comparison, as a whole percent; null with nothing to compare"
+                        }
+                      },
+                      "required": [
+                        "branchId",
+                        "percent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "from",
+                  "to",
+                  "lastFrom",
+                  "lastTo",
+                  "percent",
+                  "branches"
+                ],
+                "additionalProperties": false,
+                "description": "This month's finished days against the same days last month; null on the 1st"
               }
             },
             "required": [
               "months",
-              "totals"
+              "totals",
+              "soFar"
             ],
             "additionalProperties": false
           },
@@ -9405,6 +9551,10 @@
             "type": "object",
             "properties": {
               "month": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              "lastMonth": {
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}$"
               },
@@ -9426,6 +9576,14 @@
                       "minimum": 0
                     },
                     "bayUsePercent": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "Booked Bay minutes over open Bay minutes, rounded to a whole percent; null when no Bay was open"
+                    },
+                    "lastMonthBayUsePercent": {
                       "type": [
                         "integer",
                         "null"
@@ -9471,6 +9629,7 @@
                     "bayMinutesBooked",
                     "bayMinutesOpen",
                     "bayUsePercent",
+                    "lastMonthBayUsePercent",
                     "jobsCollected",
                     "open"
                   ],
@@ -9480,6 +9639,7 @@
             },
             "required": [
               "month",
+              "lastMonth",
               "branches"
             ],
             "additionalProperties": false
@@ -9571,95 +9731,6 @@
             ],
             "additionalProperties": false
           },
-          "club": {
-            "type": "object",
-            "properties": {
-              "month": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}$"
-              },
-              "thisMonth": {
-                "type": "object",
-                "properties": {
-                  "issued": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "spent": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "expired": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "clawedBack": {
-                    "type": "integer",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "issued",
-                  "spent",
-                  "expired",
-                  "clawedBack"
-                ],
-                "additionalProperties": false
-              },
-              "sinceStart": {
-                "type": "object",
-                "properties": {
-                  "issued": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "spent": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "expired": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "clawedBack": {
-                    "type": "integer",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "issued",
-                  "spent",
-                  "expired",
-                  "clawedBack"
-                ],
-                "additionalProperties": false
-              },
-              "outstanding": {
-                "type": "object",
-                "properties": {
-                  "points": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "sen": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "points",
-                  "sen"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "month",
-              "thisMonth",
-              "sinceStart",
-              "outstanding"
-            ],
-            "additionalProperties": false
-          },
           "showroom": {
             "type": "object",
             "properties": {
@@ -9722,13 +9793,32 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "sales": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sen": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "sales",
+                  "sen"
+                ],
+                "additionalProperties": false,
+                "description": "The months above together"
               }
             },
             "required": [
               "listings",
               "stockValueSen",
               "openEnquiries",
-              "months"
+              "months",
+              "totals"
             ],
             "additionalProperties": false
           }
@@ -9738,12 +9828,12 @@
           "branches",
           "today",
           "yesterday",
+          "usualYesterday",
           "noShows",
           "pointsOwed",
           "revenue",
           "baysAndJobs",
           "customers",
-          "club",
           "showroom"
         ],
         "additionalProperties": false
