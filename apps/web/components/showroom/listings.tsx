@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Chip, Dropdown } from "@heroui/react";
+import { Button, Chip, Dropdown, Label, ListBox, SearchField, Select } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,7 +11,9 @@ import { QueryState, ScreenProblem } from "@/components/problem-state";
 import { StatusTabs } from "@/components/status-tabs";
 import { Done, EmptyState } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
-import { formatCount, formatRm } from "@/lib/format";
+import { formatCount, formatDay, formatRm } from "@/lib/format";
+import { LISTING_ORDER, LISTING_SORTS, matchesListing } from "@/lib/listing-sort";
+import type { ListingSort } from "@/lib/listing-sort";
 import { LISTINGS_KEY, listingTitle } from "@/lib/showroom";
 import type { AdminListing, ListingStatus } from "@/lib/showroom";
 import { ListingForm } from "./listing-form";
@@ -93,25 +95,69 @@ const STATUS_ORDER: ListingStatus[] = ["available", "reserved", "draft", "sold"]
 
 function ByStatus({ listings }: { listings: AdminListing[] }) {
   const t = useTranslations("showroom.listings");
+  const [typed, setTyped] = useState("");
+  const [sort, setSort] = useState<ListingSort>("cheapest");
+  const q = typed.trim();
+  const found = listings.filter((l) => matchesListing(l, q)).sort(LISTING_ORDER[sort]);
   return (
-    <StatusTabs
-      label={t("status")}
-      allLabel={t("all")}
-      statuses={STATUS_ORDER}
-      labelOf={(s) => t(`statuses.${s}`)}
-      items={listings}
-      statusOf={(l) => l.status}
-    >
-      {(shown) => (
-        <ul aria-label={t("title")} className="flex flex-col gap-3">
-          {STATUS_ORDER.flatMap((s) => shown.filter((l) => l.status === s)).map((l) => (
-            <li key={l.id}>
-              <ListingCard listing={l} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </StatusTabs>
+    <>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <SearchField value={typed} onChange={setTyped} className="w-full sm:max-w-sm">
+          <Label>{t("search")}</Label>
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input autoComplete="off" />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        <Select
+          className="w-full sm:w-52"
+          value={sort}
+          onChange={(key) => {
+            const picked = LISTING_SORTS.find((s) => s === key);
+            if (picked) setSort(picked);
+          }}
+        >
+          <Label>{t("sort")}</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {LISTING_SORTS.map((s) => (
+                <ListBox.Item key={s} id={s} textValue={t(`sorts.${s}`)}>
+                  {t(`sorts.${s}`)}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
+        </Select>
+      </div>
+      <StatusTabs
+        label={t("status")}
+        allLabel={t("all")}
+        statuses={STATUS_ORDER}
+        labelOf={(s) => t(`statuses.${s}`)}
+        items={found}
+        statusOf={(l) => l.status}
+      >
+        {(shown) =>
+          shown.length === 0 && q ? (
+            <EmptyState title={t("noMatch")} body={t("noMatchBody", { q })} />
+          ) : (
+            <ul aria-label={t("title")} className="flex flex-col gap-3">
+              {STATUS_ORDER.flatMap((s) => shown.filter((l) => l.status === s)).map((l) => (
+                <li key={l.id}>
+                  <ListingCard listing={l} />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </StatusTabs>
+    </>
   );
 }
 
@@ -148,6 +194,13 @@ function ListingCard({ listing }: { listing: AdminListing }) {
     tCar(`gearboxes.${listing.transmission}`),
     v.colour,
   ].filter(Boolean);
+  const selling = [
+    listing.daysListed !== null && t("daysListed", { count: listing.daysListed }),
+    listing.wasPriceSen !== null &&
+      listing.priceCutOn !== null &&
+      listing.status !== "sold" &&
+      t("priceCut", { was: formatRm(listing.wasPriceSen, locale), day: formatDay(listing.priceCutOn, locale) }),
+  ].filter(Boolean);
 
   return (
     <article
@@ -168,7 +221,10 @@ function ListingCard({ listing }: { listing: AdminListing }) {
           </Chip>
         </div>
       </div>
-      <p className="text-sm break-words text-muted">{details.join(" · ")}</p>
+      <div className="flex flex-col gap-0.5 text-sm">
+        <p className="break-words text-muted">{details.join(" · ")}</p>
+        {selling.length > 0 && <p>{selling.join(" · ")}</p>}
+      </div>
 
       {rest.length > 0 && (
         <ul aria-label={t("morePhotos")} className="grid grid-cols-4 gap-2 sm:grid-cols-6">

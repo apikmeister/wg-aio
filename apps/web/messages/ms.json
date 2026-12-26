@@ -2263,7 +2263,7 @@
     },
     "listings": {
       "title": "Senarai kereta",
-      "lead": "Kereta Wheelersgate Automotives, yang termurah dahulu. Draf tidak dipaparkan di laman awam.",
+      "lead": "Kereta Wheelersgate Automotives. Draf tidak dipaparkan di laman awam.",
       "emptyTitle": "Belum ada kereta disenaraikan",
       "emptyBody": "Tambah kereta dan ia dipaparkan di sini sebagai draf sehingga anda meletakkannya untuk dijual.",
       "km": "{km} km",
@@ -2327,7 +2327,19 @@
       "warrantyUntil": "Waranti hingga",
       "priceCutHint": "Menurunkan harga memaparkan \"Harga turun\" dan harga lama di laman awam selama {days} hari.",
       "noPhoto": "Belum ada foto",
-      "morePhotos": "Foto lain"
+      "morePhotos": "Foto lain",
+      "search": "Jenama, model, tahun atau warna",
+      "sort": "Susun ikut",
+      "sorts": {
+        "cheapest": "Termurah dahulu",
+        "dearest": "Termahal dahulu",
+        "longest": "Paling lama disenaraikan",
+        "newest": "Terbaru dahulu"
+      },
+      "daysListed": "{count, plural, =0 {Disenaraikan hari ini} other {Disenaraikan # hari lalu}}",
+      "priceCut": "diturunkan daripada {was} pada {day}",
+      "noMatch": "Tiada kereta yang sepadan",
+      "noMatchBody": "Tiada apa-apa untuk “{q}”. Cuba jenama atau model sahaja."
     },
     "enquiries": {
       "title": "Pertanyaan",

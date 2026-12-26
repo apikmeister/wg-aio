@@ -31,6 +31,11 @@ export const AdminListing = z
     status: z.enum(LISTING_STATUSES),
     published: z.boolean(),
     priceSen: z.number().int(),
+    wasPriceSen: z.number().int().nullable().openapi({ description: "The price before the last cut" }),
+    priceCutOn: z.iso.date().nullable(),
+    daysListed: z.number().int().nullable().openapi({
+      description: "Days on the public site, from the day it was first put up; null for a draft or a sold car",
+    }),
     description: Translated,
     body: z.enum(CAR_BODIES),
     transmission: z.enum(GEARBOXES),

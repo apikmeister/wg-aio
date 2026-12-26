@@ -13,7 +13,7 @@ import { fakePhone, LISTINGS_TAGS, makeCustomer, makeListing } from "./fixtures.
 import { postToBucket, useStorage } from "./storage.js";
 import { config } from "./support.js";
 import { priceChange } from "../src/showroom/specs.js";
-import { DAY } from "../src/time.js";
+import { DAY, mytDay } from "../src/time.js";
 
 const pg = useDb();
 const web = await startFakeWeb();
@@ -186,6 +186,9 @@ describe("managing Listings", () => {
       status: "draft",
       published: false,
       priceSen: 13_880_000,
+      wasPriceSen: null,
+      priceCutOn: null,
+      daysListed: null,
       description: newCar().description,
       body: "sedan",
       transmission: "automatic",
@@ -273,6 +276,11 @@ describe("managing Listings", () => {
     expect(await seen()).toMatchObject({ priceSen: 13_200_000, wasPriceSen: 13_500_000, priceCutAt: now });
     await editListing(car.id, { priceSen: 12_900_000 });
     expect(await seen()).toMatchObject({ priceSen: 12_900_000, wasPriceSen: 13_500_000 });
+    expect((await listings(staff.sales)).find((l) => l.id === car.id)).toMatchObject({
+      wasPriceSen: 13_500_000,
+      priceCutOn: mytDay(new Date(now)),
+      daysListed: 0,
+    });
     await editListing(car.id, { mileageKm: 21_300 });
     expect((await seen()).wasPriceSen).toBe(13_500_000);
     await editListing(car.id, { priceSen: 13_000_000 });

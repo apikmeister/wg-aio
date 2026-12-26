@@ -2259,7 +2259,7 @@
     },
     "listings": {
       "title": "在售车辆",
-      "lead": "Wheelersgate Automotives 的车辆，价格从低到高。草稿不会显示在公开网站上。",
+      "lead": "Wheelersgate Automotives 的车辆。草稿不会显示在公开网站上。",
       "emptyTitle": "还没有上架车辆",
       "emptyBody": "添加车辆后，它会以草稿显示在这里，直到您将其上架出售。",
       "km": "{km} 公里",
@@ -2323,7 +2323,19 @@
       "warrantyUntil": "保修至",
       "priceCutHint": "降低价格后，公开网站会显示“已降价”和原价，为期 {days} 天。",
       "noPhoto": "暂无照片",
-      "morePhotos": "更多照片"
+      "morePhotos": "更多照片",
+      "search": "品牌、车型、年份或颜色",
+      "sort": "排序",
+      "sorts": {
+        "cheapest": "价格从低到高",
+        "dearest": "价格从高到低",
+        "longest": "上架最久",
+        "newest": "最新上架"
+      },
+      "daysListed": "{count, plural, =0 {今天上架} other {已上架 # 天}}",
+      "priceCut": "{day}从 {was} 降价",
+      "noMatch": "没有符合的车辆",
+      "noMatchBody": "找不到“{q}”。可以只输入品牌或车型。"
     },
     "enquiries": {
       "title": "咨询",

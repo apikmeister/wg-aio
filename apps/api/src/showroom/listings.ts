@@ -9,6 +9,7 @@ import { listing, photo, vehicle } from "../db/schema/index.js";
 import { actorAudit } from "../http/actor-audit.js";
 import { permittedActor } from "../http/permitted.js";
 import { problem } from "../http/problem.js";
+import { DAY, mytDay } from "../time.js";
 import { LINK_EXPIRY_MS } from "../uploads/storage.js";
 import { priceChange, recondProblem, specsOf } from "./specs.js";
 
@@ -18,11 +19,14 @@ type PhotoLink = { id: string; url: string; expiresAt: string };
 
 const listed = { listing, vehicle };
 
-const listingView = ({ listing: l, vehicle: v }: Row, photos: PhotoLink[]) => ({
+const listingView = ({ listing: l, vehicle: v }: Row, photos: PhotoLink[], now: Date) => ({
   id: l.id,
   status: l.status,
   published: l.published,
   priceSen: l.priceSen,
+  wasPriceSen: l.wasPriceSen,
+  priceCutOn: l.priceCutAt && mytDay(l.priceCutAt),
+  daysListed: l.listedAt && l.published && l.status !== "sold" ? daysBetween(l.listedAt, now) : null,
   description: l.description as z.infer<typeof Translated>,
   body: l.body,
   transmission: l.transmission,
@@ -31,6 +35,8 @@ const listingView = ({ listing: l, vehicle: v }: Row, photos: PhotoLink[]) => ({
   vehicle: { id: v.id, make: v.make, model: v.model, year: v.year, colour: v.colour, sizeClass: v.sizeClass },
   photos,
 });
+
+const daysBetween = (from: Date, to: Date) => (Date.parse(mytDay(to)) - Date.parse(mytDay(from))) / DAY;
 
 // only a draft is off the public site
 const publishedWhen = (status: Status) => status !== "draft";
@@ -60,10 +66,12 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
         link: { id: p.id, url: await storage.presignGet(p.objectKey, LINK_EXPIRY_MS / 1000), expiresAt },
       })),
     );
+    const now = await clock.now();
     return rows.map((r) =>
       listingView(
         r,
         links.filter((l) => l.ownerId === r.listing.id).map((l) => l.link),
+        now,
       ),
     );
   }
@@ -85,7 +93,8 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const wrong = recondProblem(null, specs);
     if (wrong?.length) return problem(c, 422, "validation", { errors: wrong });
     const record = auditListing(c);
-    const listedAt = publishedWhen(status) ? await clock.now() : null;
+    const now = await clock.now();
+    const listedAt = publishedWhen(status) ? now : null;
     const made = await db.transaction(async (tx) => {
       const [stock] = await tx
         .insert(vehicle)
@@ -107,7 +116,7 @@ export function listingRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
       return { listing: row!, vehicle: stock! };
     });
     await cache.refresh(["listings"]);
-    return c.json(listingView(made, []), 201);
+    return c.json(listingView(made, [], now), 201);
   });
 
   app.openapi(listingEditRoute, async (c) => {

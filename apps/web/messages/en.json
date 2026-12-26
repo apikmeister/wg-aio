@@ -2262,7 +2262,7 @@
     },
     "listings": {
       "title": "Listings",
-      "lead": "Wheelersgate Automotives' cars, cheapest first. Drafts stay off the public site.",
+      "lead": "Wheelersgate Automotives' cars. Drafts stay off the public site.",
       "emptyTitle": "No cars listed yet",
       "emptyBody": "Add a car and it shows here as a draft until you put it up for sale.",
       "km": "{km} km",
@@ -2326,7 +2326,19 @@
       "warrantyUntil": "Warranty until",
       "priceCutHint": "Lowering the price shows \"Price dropped\" and the old price on the public site for {days} days.",
       "noPhoto": "No photo yet",
-      "morePhotos": "More photos"
+      "morePhotos": "More photos",
+      "search": "Make, model, year or colour",
+      "sort": "Sort by",
+      "sorts": {
+        "cheapest": "Cheapest first",
+        "dearest": "Dearest first",
+        "longest": "Listed longest",
+        "newest": "Newest first"
+      },
+      "daysListed": "{count, plural, =0 {Listed today} one {Listed # day ago} other {Listed # days ago}}",
+      "priceCut": "cut from {was} on {day}",
+      "noMatch": "No car matches",
+      "noMatchBody": "Nothing here for “{q}”. Try the make or the model on its own."
     },
     "enquiries": {
       "title": "Enquiries",

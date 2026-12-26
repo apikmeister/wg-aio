@@ -15936,6 +15936,12 @@ export interface components {
             status: "draft" | "available" | "reserved" | "sold";
             published: boolean;
             priceSen: number;
+            /** @description The price before the last cut */
+            wasPriceSen: number | null;
+            /** Format: date */
+            priceCutOn: string | null;
+            /** @description Days on the public site, from the day it was first put up; null for a draft or a sold car */
+            daysListed: number | null;
             description: components["schemas"]["Translated"];
             /** @enum {string} */
             body: "sedan" | "hatchback" | "suv" | "mpv" | "coupe" | "convertible" | "wagon" | "pickup" | "van";

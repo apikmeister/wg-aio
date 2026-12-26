@@ -95,6 +95,36 @@ describe("the Listings page", () => {
     expect(within(accord).getByRole("img", { name: "No photo yet" })).toBeTruthy();
   });
 
+  it("says how long a car has been listed and when its price was cut", async () => {
+    listings([listingBody({ wasPriceSen: 17880000, priceCutOn: "2026-12-05" }), civicListing({ daysListed: 0 })]);
+    renderInApp(<ListingsScreen />);
+    expect(
+      within(await card(/C200/)).getByText(/^Listed 24 days ago · cut from RM\s178,800\.00 on Sat,? 5 Dec$/),
+    ).toBeTruthy();
+    expect(within(await card(/Civic/)).getByText("Listed today")).toBeTruthy();
+  });
+
+  it("finds a car by any of its words, and sorts by price or by days listed", async () => {
+    listings([
+      civicListing({ daysListed: 3 }),
+      listingBody(),
+      civicListing({ id: NEW_LISTING, status: "draft", daysListed: null, priceSen: 100 }),
+    ]);
+    renderInApp(<ListingsScreen />);
+    await card(/C200/);
+    const titles = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titles()[0]).toContain("Civic");
+    fireEvent.click(screen.getByRole("button", { name: /^Cheapest first/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "Listed longest" }));
+    expect(titles()[0]).toContain("C200");
+
+    const search = screen.getByRole("searchbox", { name: "Make, model, year or colour" });
+    fireEvent.change(search, { target: { value: "grey honda 2022" } });
+    expect(titles()).toHaveLength(2);
+    fireEvent.change(search, { target: { value: "vellfire" } });
+    expect(screen.getByText("No car matches")).toBeTruthy();
+  });
+
   it("sells a reserved car without putting it back on sale first", async () => {
     listings([civicListing({ status: "reserved" })]);
     renderInApp(<ListingsScreen />);

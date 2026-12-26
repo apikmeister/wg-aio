@@ -2095,6 +2095,27 @@
           "priceSen": {
             "type": "integer"
           },
+          "wasPriceSen": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The price before the last cut"
+          },
+          "priceCutOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "daysListed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days on the public site, from the day it was first put up; null for a draft or a sold car"
+          },
           "description": {
             "$ref": "#/components/schemas/Translated"
           },
@@ -2208,6 +2229,9 @@
           "status",
           "published",
           "priceSen",
+          "wasPriceSen",
+          "priceCutOn",
+          "daysListed",
           "description",
           "body",
           "transmission",
