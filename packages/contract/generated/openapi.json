@@ -8521,6 +8521,23 @@
             },
             "description": "Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out."
           },
+          "paid12m": {
+            "type": "object",
+            "properties": {
+              "jobsSen": {
+                "type": "integer"
+              },
+              "carsSen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "jobsSen",
+              "carsSen"
+            ],
+            "additionalProperties": false,
+            "description": "Paid in the last 12 months, less refunds: at the Branches, and on cars bought"
+          },
           "jobs": {
             "type": "array",
             "items": {
@@ -8715,6 +8732,7 @@
           "login",
           "garage",
           "bookings",
+          "paid12m",
           "jobs",
           "points",
           "tier",
@@ -8879,6 +8897,20 @@
             "format": "date-time",
             "description": "MYT, written with its +08:00 offset"
           },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Translated"
+            }
+          },
+          "workSen": {
+            "type": "integer",
+            "description": "The work's price, before any discount"
+          },
+          "paidSen": {
+            "type": "integer",
+            "description": "Paid on it so far, the Deposit included, less refunds"
+          },
           "readOnly": {
             "type": "boolean",
             "description": "True at a Branch the actor can't act on"
@@ -8892,6 +8924,9 @@
           "vehicle",
           "start",
           "collectedAt",
+          "services",
+          "workSen",
+          "paidSen",
           "readOnly"
         ],
         "additionalProperties": false
@@ -9044,6 +9079,10 @@
           "balanceAfter": {
             "type": "integer"
           },
+          "pendingAfter": {
+            "type": "integer",
+            "description": "Earned by then, but not in the balance yet"
+          },
           "at": {
             "type": "string",
             "format": "date-time",
@@ -9079,6 +9118,7 @@
           "category",
           "points",
           "balanceAfter",
+          "pendingAfter",
           "at",
           "company",
           "reason"

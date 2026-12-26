@@ -908,9 +908,9 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
   }
 
   const enquiries = [
-    { key: "macan", name: "Daniel Chua", phone: "+601100005001", testDrive: true },
-    { key: "camry", name: "Aishah Rahim", phone: "+601100005002", testDrive: false },
-    { key: "hrv", name: "Vinod Nair", phone: "+601100005003", testDrive: true },
+    { key: "macan", name: "Daniel Chua", phone: "+601100005001", testDrive: true, asked: at("2026-12-11", "20:14") },
+    { key: "camry", name: "Aishah Rahim", phone: "+601100005002", testDrive: false, asked: at("2026-12-11", "11:37") },
+    { key: "hrv", name: "Vinod Nair", phone: "+601100005003", testDrive: true, asked: at("2026-12-10", "15:05") },
   ];
   enquiries.forEach((e, i) =>
     b.rows.enquiry.push({
@@ -920,6 +920,7 @@ function addShowroom(b: Builder, story: { ahmad: Customer; x5: Vehicle; x5Sold: 
       phone: e.phone,
       wantsTestDrive: e.testDrive,
       status: "open",
+      createdAt: e.asked,
     }),
   );
 

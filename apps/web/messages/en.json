@@ -2150,7 +2150,9 @@
       "notForSale": "The {car} isn't for sale any more. Pick another car.",
       "pickedNotForSale": "The car you picked isn't for sale any more. Pick another car.",
       "buyerVouchers": "Vouchers at Wheelersgate Automotives",
-      "noBuyerVouchers": "No Vouchers to use at Wheelersgate Automotives."
+      "noBuyerVouchers": "No Vouchers to use at Wheelersgate Automotives.",
+      "reserved": "Reserved",
+      "reservedNote": "This car is reserved. Check that it's reserved for this buyer."
     },
     "listings": {
       "title": "Listings",
@@ -3195,7 +3197,14 @@
     },
     "todayAt": "In today at {branch}",
     "waiting": "Waiting",
-    "nothingYet": "Nothing yet in: {sections}."
+    "nothingYet": "Nothing yet in: {sections}.",
+    "paid12m": "Paid in the last 12 months",
+    "paidCars12m": "On cars, last 12 months",
+    "lastVisit": "Last visit",
+    "noVisits": "No visits yet",
+    "hereNow": "here now",
+    "jobPaid": "{amount} paid",
+    "pendingAfter": "Pending: {points}"
   },
   "managerApproval": {
     "approver": "Manager",

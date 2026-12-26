@@ -137,8 +137,9 @@ function ListingCard({ listing }: { listing: AdminListing }) {
     setDone(null);
     move.mutate(status);
   };
-  // putting it on sale leads unless it's on sale already; the rest wait in More
-  const tucked = MOVES.filter((s) => s !== listing.status && s !== "available");
+  // selling leads, or putting a draft on sale; the rest wait in More
+  const draft = listing.status === "draft";
+  const tucked = MOVES.filter((s) => s !== listing.status && !(draft && s === "available"));
   const [lead, ...rest] = listing.photos;
   const v = listing.vehicle;
   const details = [
@@ -217,7 +218,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
       ) : (
         listing.status !== "sold" && (
           <div className="flex flex-wrap gap-2">
-            {listing.status === "available" ? (
+            {!draft ? (
               <Link
                 href={`/showroom/sell?listing=${listing.id}`}
                 className={buttonVariants({ variant: "primary", size: "sm" })}
@@ -250,7 +251,7 @@ function ListingCard({ listing }: { listing: AdminListing }) {
               <Button
                 size="sm"
                 variant="ghost"
-                isPending={move.isPending && move.variables !== "available"}
+                isPending={move.isPending && !(draft && move.variables === "available")}
                 isDisabled={move.isPending}
               >
                 {t("more")}

@@ -72,6 +72,7 @@ export function profileBody(over: Record<string, unknown> = {}) {
         readOnly: true,
       },
     ],
+    paid12m: { jobsSen: 84500, carsSen: 0 },
     jobs: [
       {
         id: JOB_HERE,
@@ -81,6 +82,9 @@ export function profileBody(over: Record<string, unknown> = {}) {
         vehicle: { plate: "VBN 1234", make: "Perodua", model: "Myvi" },
         start: myt("2026-06-02", "10:00"),
         collectedAt: myt("2026-06-02", "16:30"),
+        services: [{ en: "Fine Polish" }, { en: "Ceramic Coating" }],
+        workSen: 105000,
+        paidSen: 79750,
         readOnly: false,
       },
       {
@@ -91,6 +95,9 @@ export function profileBody(over: Record<string, unknown> = {}) {
         vehicle: { plate: "VBN 1234", make: "Perodua", model: "Myvi" },
         start: myt("2025-12-20", "11:00"),
         collectedAt: myt("2025-12-20", "12:00"),
+        services: [{ en: "Wash" }],
+        workSen: 5000,
+        paidSen: 4750,
         readOnly: true,
       },
     ],
@@ -134,6 +141,7 @@ export function profileBody(over: Record<string, unknown> = {}) {
           category: "job_payment",
           points: 660,
           balanceAfter: 1240,
+          pendingAfter: 660,
           at: myt("2026-06-09", "16:30"),
           company: DETAILING,
           reason: null,

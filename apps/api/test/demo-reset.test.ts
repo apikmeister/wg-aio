@@ -233,6 +233,13 @@ describe("Reset demo", () => {
     expect(off).toEqual([]);
   });
 
+  it("has its Enquiries asked in the two days before the story starts", async () => {
+    const asked = await q<{ at: string }>(
+      "SELECT created_at AS at FROM enquiry WHERE created_at BETWEEN '2026-12-10T08:00:00+08:00' AND '2026-12-12T08:00:00+08:00'",
+    );
+    expect(new Set(asked.map((e) => String(e.at))).size).toBe(3);
+  });
+
   it("uses only fake phones and example.test emails", async () => {
     const phones = await q<{ phone: string }>(
       "SELECT phone FROM customer UNION ALL SELECT phone FROM login UNION ALL SELECT phone FROM branch UNION ALL SELECT phone FROM enquiry",

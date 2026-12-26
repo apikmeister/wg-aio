@@ -30,15 +30,16 @@ const MOST_LINES = 5;
 export function RecordSaleScreen({ listingId }: { listingId?: string | undefined }) {
   const t = useTranslations("showroom.sell");
   const listings = useQuery({
-    queryKey: [...LISTINGS_KEY, "available"],
-    queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings", { params: { query: { status: "available" } } })),
+    queryKey: LISTINGS_KEY,
+    queryFn: () => dataOrThrow(api.GET("/api/admin/showroom/listings")),
   });
+  const forSale = listings.data?.listings.filter((l) => l.status === "available" || l.status === "reserved") ?? [];
   const [pickedId, setPickedId] = useState<string | null>(listingId ?? null);
   const [buyer, setBuyer] = useState<SalesCustomer | null>(null);
   const [sold, setSold] = useState<{ sale: CarSaleRecorded; car: AdminListing } | null>(null);
 
-  // the server's word on the car decides; one sold or reserved meanwhile drops out
-  const car = listings.data?.listings.find((l) => l.id === pickedId) ?? null;
+  // the server's word on the car decides; one sold or taken off sale meanwhile drops out
+  const car = forSale.find((l) => l.id === pickedId) ?? null;
   // kept so a car that drops out can still be named
   const [seen, setSeen] = useState<AdminListing | null>(null);
   if (car && car !== seen) setSeen(car);
@@ -56,7 +57,7 @@ export function RecordSaleScreen({ listingId }: { listingId?: string | undefined
     body = (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <CarPicker listings={listings.data.listings} value={pickedId} gone={gone} onChange={setPickedId} />
+          <CarPicker listings={forSale} value={pickedId} gone={gone} onChange={setPickedId} />
           <BuyerFinder buyer={buyer} onBuyer={setBuyer} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -119,9 +120,15 @@ function CarPicker({
         {listings.map((l) => (
           <RadioOption key={l.id} value={l.id}>
             {listingTitle(l)} · <span className="tabular-nums">{formatRm(l.priceSen, locale)}</span>
+            {l.status === "reserved" && <> · {t("reserved")}</>}
           </RadioOption>
         ))}
       </RadioGroup>
+      {listings.some((l) => l.id === value && l.status === "reserved") && (
+        <p role="status" className="text-sm">
+          {t("reservedNote")}
+        </p>
+      )}
     </Panel>
   );
 }

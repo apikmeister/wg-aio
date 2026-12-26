@@ -95,12 +95,14 @@ describe("the Listings page", () => {
     expect(within(accord).getByRole("img", { name: "No photo yet" })).toBeTruthy();
   });
 
-  it("offers to sell only the cars on sale, not reserved ones", async () => {
+  it("sells a reserved car without putting it back on sale first", async () => {
     listings([civicListing({ status: "reserved" })]);
     renderInApp(<ListingsScreen />);
     const civic = await card(/Civic/);
     expect(within(civic).getByText("Reserved")).toBeTruthy();
-    expect(within(civic).queryByRole("link", { name: "Sell this car" })).toBeNull();
+    expect(within(civic).getByRole("link", { name: "Sell this car" }).getAttribute("href")).toMatch(
+      /^\/showroom\/sell\?listing=/,
+    );
   });
 
   it("adds a car as a draft, with its details and description in each language", { timeout: 20_000 }, async () => {
@@ -294,8 +296,8 @@ describe("the Listings page", () => {
         .getAllByRole("button")
         .filter((b) => b.className.includes("primary"))
         .map((b) => b.textContent);
-    expect(primary(civic)).toEqual(["Put on sale"]);
-    expect(await moreFor(civic)).toEqual(["Take off the site"]);
+    expect(primary(civic)).toEqual([]);
+    expect(await moreFor(civic)).toEqual(["Put on sale", "Take off the site"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     const draft = await card(/C200/);

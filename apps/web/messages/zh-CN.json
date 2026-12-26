@@ -2147,7 +2147,9 @@
       "notForSale": "{car} 已不再出售。请选择另一辆车。",
       "pickedNotForSale": "您选择的车辆已不再出售。请选择另一辆车。",
       "buyerVouchers": "Wheelersgate Automotives 可用的优惠券",
-      "noBuyerVouchers": "没有可在 Wheelersgate Automotives 使用的优惠券。"
+      "noBuyerVouchers": "没有可在 Wheelersgate Automotives 使用的优惠券。",
+      "reserved": "已预订",
+      "reservedNote": "这辆车已被预订。请确认是为这位买家预订的。"
     },
     "listings": {
       "title": "在售车辆",
@@ -3192,7 +3194,14 @@
     },
     "todayAt": "今天到 {branch} 的客户",
     "waiting": "排队中",
-    "nothingYet": "暂无内容：{sections}。"
+    "nothingYet": "暂无内容：{sections}。",
+    "paid12m": "过去12个月已付",
+    "paidCars12m": "购车，过去12个月",
+    "lastVisit": "上次到店",
+    "noVisits": "还没来过",
+    "hereNow": "现在在店",
+    "jobPaid": "已付 {amount}",
+    "pendingAfter": "待生效：{points}"
   },
   "managerApproval": {
     "approver": "经理",

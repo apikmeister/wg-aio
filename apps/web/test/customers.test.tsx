@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CustomerProfileScreen } from "@/components/admin/customers/profile-screen";
 import { CustomersScreen } from "@/components/admin/customers/customers-screen";
@@ -192,6 +192,8 @@ describe("Customer profile", () => {
     expect(within(here!).getByRole("link", { name: "Job JR4P7Q2M" }).getAttribute("href")).toBe(`/jobs/${JOB_HERE}`);
     expect(here!.textContent).toContain("Cheras");
     expect(here!.textContent).toContain("Collected");
+    expect(here!.textContent).toContain("Fine Polish, Ceramic Coating");
+    expect(here!.textContent).toMatch(/RM\s797\.50 paid/);
     expect(within(there!).queryByRole("link")).toBeNull();
     expect(within(there!).getByText("Job JK9W3X5T")).toBeTruthy();
     expect(within(there!).getByText("Read-only")).toBeTruthy();
@@ -202,7 +204,7 @@ describe("Customer profile", () => {
     profile();
     await openProfile();
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(titles.slice(0, 2)).toEqual(["Contact", "Upcoming Bookings"]);
+    expect(titles).toEqual(["Contact", "Upcoming Bookings", "Garage", "Jobs", "Points", "Tier", "Vouchers"]);
 
     const [here, there] = within(region("Upcoming Bookings")).getAllByRole("listitem");
     expect(within(here!).getByRole("link", { name: "Booking BK7M2Q4N" }).getAttribute("href")).toBe(
@@ -232,12 +234,14 @@ describe("Customer profile", () => {
         .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
     );
     expect(facts).toEqual({ Balance: "1,240", Pending: "120", "On hold": "200", "Points Debt": "0" });
+    // long lists, so they wait until they're opened
+    for (const name of ["Points Lots", "Movements"]) fireEvent.click(within(points).getByRole("button", { name }));
     expect(items(within(points).getByRole("list", { name: "Points Lots" }))).toEqual([
       "Job · WG Detailing400 of 400 leftAvailableQualifyingEarned Fri, 20 Dec 2024 · expires Sun, 20 Dec 2026",
       "Goodwill · WG Detailing0 of 100 leftClosedNot QualifyingEarned Sun, 5 Jan 2025 · expires Tue, 5 Jan 2027",
     ]);
     expect(items(within(points).getByRole("list", { name: "Movements" }))).toEqual([
-      "Job · WG Detailing+660Tue, 9 Jun 2026, 16:30 · Balance after: 1,240",
+      "Job · WG Detailing+660Tue, 9 Jun 2026, 16:30 · Balance after: 1,240 · Pending: 660",
     ]);
 
     const tier = region("Tier");
@@ -252,6 +256,28 @@ describe("Customer profile", () => {
       "RM20 off a washActiveWG Detailing · until Mon, 1 Mar 2027",
       "Welcome Ceramic Coating VoucherUsedWG Detailing · until Sat, 1 Aug 2026",
     ]);
+  });
+
+  it("sums up what they paid and when they last came", async () => {
+    const facts = () =>
+      Object.fromEntries(screen.getAllByRole("term").map((t) => [t.textContent, t.nextElementSibling?.textContent]));
+    profile();
+    await openProfile();
+    expect(facts()["Paid in the last 12 months"]).toMatch(/^RM\s845\.00$/);
+    expect(facts()["Last visit"]).toBe("Cheras · Tue, 2 Jun 2026");
+    expect(facts()).not.toHaveProperty("On cars, last 12 months");
+    cleanup();
+
+    const [open, ...rest] = profileBody().jobs;
+    profile({
+      paid12m: { jobsSen: 0, carsSen: 8800000 },
+      jobs: [{ ...open!, step: "in_progress", collectedAt: null, paidSen: 10000 }, ...rest],
+    });
+    await openProfile();
+    expect(facts()["Last visit"]).toBe("Cheras · here now");
+    expect(facts()["On cars, last 12 months"]).toMatch(/^RM\s88,000\.00$/);
+    // what the work comes to until it's collected
+    expect(within(region("Jobs")).getAllByRole("listitem")[0]!.textContent).toMatch(/RM\s1,050\.00(?! paid)/);
   });
 
   it("says a merged record was merged, linking to the record kept", async () => {
@@ -275,7 +301,7 @@ describe("Customer profile", () => {
     });
     await openProfile();
     expect(within(region("Contact")).getByText("Not claimed yet")).toBeTruthy();
-    expect(screen.getByText("Nothing yet in: Upcoming Bookings, Vouchers, Garage and Jobs.")).toBeTruthy();
+    expect(screen.getByText("Nothing yet in: Upcoming Bookings, Garage, Jobs and Vouchers.")).toBeTruthy();
     for (const empty of ["No Points Lots yet.", "No movements yet.", "No Tier changes yet."]) {
       expect(screen.getByText(empty)).toBeTruthy();
     }
@@ -303,6 +329,7 @@ describe("Customer profile", () => {
     profile();
     await openProfile(RAJESH, "zh-CN");
     expect(within(region("联系方式")).getByRole("link", { name: "WhatsApp 011-0000 1004" })).toBeTruthy();
+    fireEvent.click(within(region("积分")).getByRole("button", { name: "积分批次" }));
     expect(within(region("积分")).getByRole("list", { name: "积分批次" }).textContent).toContain("工单");
     expect(within(region("工单")).getByText("只读")).toBeTruthy();
     expect(within(region("即将到来的预约")).getByRole("link", { name: "预约 BK7M2Q4N" })).toBeTruthy();

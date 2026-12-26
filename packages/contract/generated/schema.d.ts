@@ -17395,6 +17395,11 @@ export interface components {
             }[];
             /** @description Every Branch's Bookings starting from today on the Demo Clock, soonest first. Cancelled and released ones are left out. */
             bookings: components["schemas"]["CustomerBooking"][];
+            /** @description Paid in the last 12 months, less refunds: at the Branches, and on cars bought */
+            paid12m: {
+                jobsSen: number;
+                carsSen: number;
+            };
             /** @description Every Branch's, latest first */
             jobs: components["schemas"]["CustomerJob"][];
             points: {
@@ -17497,6 +17502,11 @@ export interface components {
              * @description MYT, written with its +08:00 offset
              */
             collectedAt: string | null;
+            services: components["schemas"]["Translated"][];
+            /** @description The work's price, before any discount */
+            workSen: number;
+            /** @description Paid on it so far, the Deposit included, less refunds */
+            paidSen: number;
             /** @description True at a Branch the actor can't act on */
             readOnly: boolean;
         };
@@ -17546,6 +17556,8 @@ export interface components {
             category: "job_payment" | "car_purchase" | "referral_referrer" | "referral_new" | "detailing_checkout" | "car_purchase_discount" | "reward_redemption" | "scheduled_expiry" | "job_refund" | "car_sale_cancellation" | "goodwill" | "correction" | "compensation" | "data_migration" | "voucher_cancelled" | "refund_return" | "merge_out" | "merge_in" | "debt_repayment";
             points: number;
             balanceAfter: number;
+            /** @description Earned by then, but not in the balance yet */
+            pendingAfter: number;
             /**
              * Format: date-time
              * @description MYT, written with its +08:00 offset

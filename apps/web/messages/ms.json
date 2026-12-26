@@ -2151,7 +2151,9 @@
       "notForSale": "{car} tidak lagi dijual. Pilih kereta lain.",
       "pickedNotForSale": "Kereta yang anda pilih tidak lagi dijual. Pilih kereta lain.",
       "buyerVouchers": "Baucar di Wheelersgate Automotives",
-      "noBuyerVouchers": "Tiada Baucar untuk digunakan di Wheelersgate Automotives."
+      "noBuyerVouchers": "Tiada Baucar untuk digunakan di Wheelersgate Automotives.",
+      "reserved": "Ditempah",
+      "reservedNote": "Kereta ini sudah ditempah. Pastikan ia ditempah untuk pembeli ini."
     },
     "listings": {
       "title": "Senarai kereta",
@@ -3196,7 +3198,14 @@
     },
     "todayAt": "Datang hari ini di {branch}",
     "waiting": "Menunggu",
-    "nothingYet": "Belum ada apa-apa dalam: {sections}."
+    "nothingYet": "Belum ada apa-apa dalam: {sections}.",
+    "paid12m": "Dibayar dalam 12 bulan lepas",
+    "paidCars12m": "Untuk kereta, 12 bulan lepas",
+    "lastVisit": "Lawatan terakhir",
+    "noVisits": "Belum ada lawatan",
+    "hereNow": "ada di sini sekarang",
+    "jobPaid": "{amount} dibayar",
+    "pendingAfter": "Belum tersedia: {points}"
   },
   "managerApproval": {
     "approver": "Pengurus",
