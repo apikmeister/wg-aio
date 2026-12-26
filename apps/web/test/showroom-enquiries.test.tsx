@@ -51,26 +51,55 @@ describe("the Enquiries page", () => {
     );
   });
 
-  it("closes an Enquiry once it's dealt with", async () => {
+  it("marks an Enquiry as handled once it's dealt with", async () => {
     backend.on("POST /api/admin/showroom/enquiries/{id}/close", () => {
       enquiries([enquiryBody({ status: "closed" })]);
       return { status: 200, body: enquiryBody({ status: "closed" }) };
     });
     renderInApp(<EnquiriesScreen />);
-    fireEvent.click(within(await card()).getByRole("button", { name: "Close" }));
+    fireEvent.click(within(await card()).getByRole("button", { name: "Mark as handled" }));
 
-    expect(await within(await card()).findByText("Closed")).toBeTruthy();
-    expect(within(await card()).queryByRole("button", { name: "Close" })).toBeNull();
+    expect(await within(await card()).findByText("Handled")).toBeTruthy();
+    expect(within(await card()).queryByRole("button", { name: "Mark as handled" })).toBeNull();
+    expect(within(await card()).getByRole("status").textContent).toMatch(/^Marked as handled\./);
     expect(backend.callsTo("POST /api/admin/showroom/enquiries/{id}/close").map((c) => c.path)).toEqual([
       `/api/admin/showroom/enquiries/${ENQUIRY}/close`,
     ]);
   });
 
-  it("says so when someone else closed it first", async () => {
+  it("takes it back with Undo, in case it was the wrong one", async () => {
+    backend.on("POST /api/admin/showroom/enquiries/{id}/close", () => {
+      enquiries([enquiryBody({ status: "closed" })]);
+      return { status: 200, body: enquiryBody({ status: "closed" }) };
+    });
+    backend.on("POST /api/admin/showroom/enquiries/{id}/reopen", () => {
+      enquiries([enquiryBody()]);
+      return { status: 200, body: enquiryBody() };
+    });
+    renderInApp(<EnquiriesScreen />);
+    fireEvent.click(within(await card()).getByRole("button", { name: "Mark as handled" }));
+    fireEvent.click(await within(await card()).findByRole("button", { name: "Undo" }));
+
+    expect(await within(await card()).findByRole("button", { name: "Mark as handled" })).toBeTruthy();
+    expect(within(await card()).getByText("Open")).toBeTruthy();
+    expect(within(await card()).queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(backend.callsTo("POST /api/admin/showroom/enquiries/{id}/reopen").map((c) => c.path)).toEqual([
+      `/api/admin/showroom/enquiries/${ENQUIRY}/reopen`,
+    ]);
+  });
+
+  it("offers no Undo on one handled before", async () => {
+    enquiries([enquiryBody({ status: "closed" })]);
+    renderInApp(<EnquiriesScreen />);
+    expect(within(await card()).getByText("Handled")).toBeTruthy();
+    expect(within(await card()).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("says so when someone else handled it first", async () => {
     backend.on("POST /api/admin/showroom/enquiries/{id}/close", problemReply("enquiry-closed", 409));
     renderInApp(<EnquiriesScreen />);
-    fireEvent.click(within(await card()).getByRole("button", { name: "Close" }));
-    expect(await screen.findByText("This Enquiry is already closed.")).toBeTruthy();
+    fireEvent.click(within(await card()).getByRole("button", { name: "Mark as handled" }));
+    expect(await screen.findByText("This Enquiry is already handled.")).toBeTruthy();
   });
 
   it("says when there are no Enquiries", async () => {
@@ -99,6 +128,6 @@ describe("the Enquiries page", () => {
   it("reads in Bahasa Melayu too", async () => {
     renderInApp(<EnquiriesScreen />, "ms");
     expect(await screen.findByRole("heading", { level: 1, name: "Pertanyaan" })).toBeTruthy();
-    expect(within(await card()).getByRole("button", { name: "Tutup" })).toBeTruthy();
+    expect(within(await card()).getByRole("button", { name: "Tandakan sudah diuruskan" })).toBeTruthy();
   });
 });

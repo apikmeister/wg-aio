@@ -52,7 +52,8 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await expect(moment).toContainText("from Gold to Platinum");
   await fitsThePhone(ahmad);
 
-  await card.getByRole("link", { name: "See your Points" }).click();
+  await card.getByRole("link", { name: /see Rewards$/ }).click();
+  await ahmad.getByRole("link", { name: "Points history" }).click();
   await expect(ahmad).toHaveURL(club("/points"));
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
   await expect(ahmad.getByRole("list", { name: "Coming up" })).toContainText(
@@ -64,7 +65,7 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await fitsThePhone(ahmad);
 
   // back Home the moment is still waiting, since he hasn't closed it
-  await ahmad.getByRole("link", { name: /Back to Home/ }).click();
+  await ahmad.getByRole("navigation", { name: "WG Club" }).getByRole("link", { name: "Home" }).click();
   await moment.getByRole("link", { name: "See your new benefits" }).click();
   await expect(ahmad).toHaveURL(club("/tier"));
   await expect(moment).toContainText("from Gold to Platinum");
@@ -81,12 +82,13 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await ahmad.reload();
   await expect(ahmad.getByRole("region", { name: "Your Tier" })).toContainText("Platinum");
   await expect(moment).toHaveCount(0);
-  await ahmad.getByRole("link", { name: /Back to Home/ }).click();
+  await ahmad.getByRole("navigation", { name: "WG Club" }).getByRole("link", { name: "Home" }).click();
   await expect(card).toBeVisible();
   await expect(moment).toHaveCount(0);
 
   // a week on, the sale can't be refunded any more and the Points are spendable
-  await card.getByRole("link", { name: "See your Points" }).click();
+  await card.getByRole("link", { name: /see Rewards$/ }).click();
+  await ahmad.getByRole("link", { name: "Points history" }).click();
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("1,460");
   await advanceClock(ahmad, "+7 days");
   await expect(ahmad.getByRole("region", { name: "Ready to spend" })).toContainText("2,581");
@@ -102,7 +104,7 @@ test("beat 7: Ahmad's Points arrive Pending, he moves up to Platinum live, and +
   await expect(ahmad.getByRole("heading", { level: 1, name: "Selamat kembali" })).toBeVisible();
   await fitsThePhone(ahmad);
 
-  await ahmad.getByRole("link", { name: "Lihat Mata anda" }).click();
+  await ahmad.goto(club("/points"));
   await expect(ahmad.getByRole("heading", { level: 1, name: "Mata" })).toBeVisible();
   await expect(ahmad.getByRole("region", { name: "Sedia dibelanjakan" })).toContainText("2,581");
   await expect(ahmad.locator("html")).toHaveClass(/\bdark\b/);

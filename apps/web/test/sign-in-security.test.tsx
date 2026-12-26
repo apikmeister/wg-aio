@@ -30,8 +30,12 @@ beforeEach(() => {
   security(securityBody());
 });
 
+// the people listed, each a card with their sessions inside
 const items = async (region: string) =>
-  within(await screen.findByRole("region", { name: region })).getAllByRole("listitem");
+  within(await screen.findByRole("region", { name: region }))
+    .getAllByRole("listitem")
+    .filter((li) => !li.parentElement?.closest("li"));
+const endFor = (card: HTMLElement, name: string) => within(card).getByRole("button", { name });
 
 describe("Sign-in security", () => {
   it("lists the recent sign-ins and failures, newest first, on real time", async () => {
@@ -59,21 +63,48 @@ describe("Sign-in security", () => {
     expect(within(password!).getByText("WG Admin · Tue, 8 Dec 2026, 14:02 · Unlocks at 14:17")).toBeTruthy();
   });
 
-  it("shows the active sessions on both sites, this one marked and without Revoke", async () => {
+  it("shows the active sessions on both sites by person, this one marked and with no way to end it", async () => {
     renderInApp(<SecurityScreen />);
     const admin = await items("Active on WG Admin");
     expect(admin.map((s) => within(s).getByRole("heading").textContent)).toEqual(["Siew Ling", "Owner (demo)"]);
-    expect(within(admin[0]!).getByText("Branch Manager · Unknown device")).toBeTruthy();
+    expect(within(admin[0]!).getByText("Branch Manager")).toBeTruthy();
+    expect(within(admin[0]!).getByText("Unknown device")).toBeTruthy();
     expect(
       within(admin[0]!).getByText("Signed in Tue, 8 Dec 2026, 13:41 · Last active Tue, 8 Dec 2026, 14:05"),
     ).toBeTruthy();
     expect(within(admin[1]!).getByText("This session")).toBeTruthy();
-    expect(within(admin[1]!).queryByRole("button", { name: /Revoke/ })).toBeNull();
+    expect(within(admin[1]!).queryByRole("button", { name: /End/ })).toBeNull();
 
     const [ahmad] = await items("Active on WG Club");
     expect(within(ahmad!).getByRole("heading", { name: "Ahmad Rizal" })).toBeTruthy();
-    expect(within(ahmad!).getByText("Customer · iPhone")).toBeTruthy();
-    expect(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" })).toBeTruthy();
+    expect(within(ahmad!).getByText("Customer")).toBeTruthy();
+    expect(within(ahmad!).getByText("iPhone")).toBeTruthy();
+    expect(endFor(ahmad!, "End Ahmad Rizal's session on iPhone")).toBeTruthy();
+  });
+
+  it("puts one person's devices in one card", async () => {
+    const body = securityBody();
+    const ahmad = body.sessions.find((s) => s.id === SESSION.ahmad)!;
+    security({
+      ...body,
+      sessions: [...body.sessions, { ...ahmad, id: SESSION.ahmadLaptop, device: "Mozilla/5.0 (Macintosh)" }],
+    });
+    renderInApp(<SecurityScreen />);
+    const club = await items("Active on WG Club");
+    expect(club).toHaveLength(1);
+    expect(within(club[0]!).getByText("· 2 devices")).toBeTruthy();
+    expect(within(club[0]!).getAllByRole("button", { name: /^End Ahmad Rizal's session/ })).toHaveLength(2);
+  });
+
+  it("asks before ending a session, and keeps it when told to", async () => {
+    renderInApp(<SecurityScreen />);
+    const [ahmad] = await items("Active on WG Club");
+    fireEvent.click(endFor(ahmad!, "End Ahmad Rizal's session on iPhone"));
+    const ask = within(ahmad!).getByRole("group", { name: "End Ahmad Rizal's session on iPhone?" });
+    expect(within(ask).getByText("Sign Ahmad Rizal out on this device?")).toBeTruthy();
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep it" }));
+    expect(within(ahmad!).queryByRole("group")).toBeNull();
+    expect(backend.callsTo("POST /api/admin/sessions/{id}/revoke")).toHaveLength(0);
   });
 
   it("revokes a session, which drops out of the list", async () => {
@@ -84,7 +115,8 @@ describe("Sign-in security", () => {
     });
     renderInApp(<SecurityScreen />);
     const [ahmad] = await items("Active on WG Club");
-    fireEvent.click(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" }));
+    fireEvent.click(endFor(ahmad!, "End Ahmad Rizal's session on iPhone"));
+    fireEvent.click(within(ahmad!).getByRole("button", { name: "Yes, end it" }));
 
     const ended = await screen.findByRole("status", { name: "Session ended" });
     expect(within(ended).getByText("Ended Ahmad Rizal's session on WG Club.")).toBeTruthy();
@@ -99,7 +131,8 @@ describe("Sign-in security", () => {
     backend.on("POST /api/admin/sessions/{id}/revoke", problemReply("not-found", 404));
     renderInApp(<SecurityScreen />);
     const [ahmad] = await items("Active on WG Club");
-    fireEvent.click(within(ahmad!).getByRole("button", { name: "Revoke Ahmad Rizal's session" }));
+    fireEvent.click(endFor(ahmad!, "End Ahmad Rizal's session on iPhone"));
+    fireEvent.click(within(ahmad!).getByRole("button", { name: "Yes, end it" }));
     expect(await screen.findByText("That session has already ended.")).toBeTruthy();
   });
 
@@ -182,13 +215,13 @@ describe("Sign-in security", () => {
   });
 
   it.each([
-    ["ms", "Keselamatan log masuk", "Aktif di WG Club", "Tarik balik sesi Ahmad Rizal", "Pelanggan"],
-    ["zh-CN", "登录安全", "WG Club 上的活跃会话", "撤销 Ahmad Rizal 的会话", "客户"],
+    ["ms", "Keselamatan log masuk", "Aktif di WG Club", "Tamatkan sesi Ahmad Rizal pada iPhone", "Pelanggan"],
+    ["zh-CN", "登录安全", "WG Club 上的活跃会话", "结束 Ahmad Rizal 在 iPhone 上的会话", "客户"],
   ] as const)("reads in %s too", async (locale, title, club, revoke, customer) => {
     renderInApp(<SecurityScreen />, locale);
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
     const [ahmad] = await items(club);
     expect(within(ahmad!).getByRole("button", { name: revoke })).toBeTruthy();
-    expect(within(ahmad!).getByText(`${customer} · iPhone`)).toBeTruthy();
+    expect(within(ahmad!).getByText(customer)).toBeTruthy();
   });
 });

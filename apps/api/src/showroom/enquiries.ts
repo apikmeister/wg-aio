@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { adminEnquiriesRoute, enquiryCloseRoute, publicEnquiryRoute } from "@wg/contract";
+import { adminEnquiriesRoute, enquiryCloseRoute, enquiryReopenRoute, publicEnquiryRoute } from "@wg/contract";
 import { and, desc, eq } from "drizzle-orm";
 import type { AppEnv, Deps } from "../app.js";
 import { createLimiter } from "../auth/limits.js";
@@ -115,5 +115,35 @@ export function enquiryRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: De
     });
     if (!closed) return problem(c, 409, "enquiry-closed");
     return c.json(enquiryView({ ...found, enquiry: closed }), 200);
+  });
+
+  app.openapi(enquiryReopenRoute, async (c) => {
+    const who = permittedActor(c, "showroom.enquiries");
+    if ("refused" in who) return who.refused;
+    const { id } = c.req.valid("param");
+    const [found] = await withListing(db).where(eq(enquiry.id, id));
+    if (!found) return problem(c, 404, "not-found");
+    const record = actorAudit(c, audit, { branchId: null, customerId: found.enquiry.customerId });
+    const reopened = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(enquiry)
+        .set({ status: "open" })
+        .where(and(eq(enquiry.id, id), eq(enquiry.status, "closed")))
+        .returning();
+      if (!row) return undefined;
+      await record(
+        {
+          action: "enquiry.reopen",
+          targetType: "enquiry",
+          targetId: id,
+          before: { status: "closed" },
+          after: { status: "open" },
+        },
+        tx,
+      );
+      return row;
+    });
+    if (!reopened) return problem(c, 409, "enquiry-open");
+    return c.json(enquiryView({ ...found, enquiry: reopened }), 200);
   });
 }

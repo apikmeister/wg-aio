@@ -73,8 +73,8 @@ describe("WG Club numbers settings", () => {
     renderInApp(<ClubNumbersSettings />);
     const form = await clubForm();
 
-    expect(field(form, "Points per RM1 spent on detailing").value).toBe("1");
-    expect(field(form, "RM spent on a car for each Point").value).toBe("100");
+    expect(field(form, "Detailing: Points for each RM1 spent").value).toBe("1");
+    expect(field(form, "Cars: RM spent for each Point").value).toBe("100");
     expect(field(tier(form, "Gold"), "Points to reach").value).toBe("3000");
     expect(field(tier(form, "Gold"), "Discount (%)").value).toBe("5");
     expect(field(tier(form, "Platinum"), "Points multiplier").value).toBe("1.5");

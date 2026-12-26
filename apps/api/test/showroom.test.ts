@@ -552,6 +552,28 @@ describe("Enquiries", () => {
     expect(again.status).toBe(409);
     expect(await problemType(again)).toBe("/problems/enquiry-closed");
   });
+
+  it("opens a closed Enquiry again, for an undo, and audits both", async () => {
+    const car = await makeListing(pg.db);
+    await enquire({ listingId: car.id, name: "Hafiz", phone: fakePhone(), wantsTestDrive: false });
+    const [open] = (await enquiries(staff.sales, "?status=open")).filter((e) => e.listing.id === car.id);
+    const path = (verb: string) => `/api/admin/showroom/enquiries/${open!.id}/${verb}`;
+    await t.post("admin", path("close"), { cookie: staff.sales.cookie });
+    const reopen = () => t.post("admin", path("reopen"), { cookie: staff.sales.cookie });
+    const res = await reopen();
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ id: open!.id, status: "open" });
+    expect((await enquiries(staff.sales, "?status=open")).map((e) => e.id)).toContain(open!.id);
+    const again = await reopen();
+    expect(again.status).toBe(409);
+    expect(await problemType(again)).toBe("/problems/enquiry-open");
+    const rows = await pg.db
+      .select({ action: s.auditLog.action })
+      .from(s.auditLog)
+      .where(eq(s.auditLog.targetId, open!.id))
+      .orderBy(s.auditLog.id);
+    expect(rows.map((r) => r.action)).toEqual(["enquiry.close", "enquiry.reopen"]);
+  });
 });
 
 const lookUp = (phone: string, who: Cookie = staff.sales) =>

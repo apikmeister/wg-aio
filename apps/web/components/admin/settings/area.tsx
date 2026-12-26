@@ -117,7 +117,7 @@ export function useBranchChoice(branches: PickableBranch[], unsaved: string[] = 
 export function AreaScreen({ area, back = true, children }: { area: AreaKey; back?: boolean; children: ReactNode }) {
   const t = useTranslations("settings");
   return (
-    <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5">
+    <div className="flex w-full max-w-4xl min-w-0 flex-col gap-5">
       {back && (
         <Link href="/settings" className={`self-start ${linkStyle}`}>
           {t("back")}
@@ -233,11 +233,14 @@ export function TickBox({
   isSelected,
   onChange,
   showLabel = false,
+  phoneLabel,
 }: {
   label: string;
   isSelected: boolean;
   onChange: (on: boolean) => void;
   showLabel?: boolean;
+  // a short word beside the box on a phone, where the column heading is hidden
+  phoneLabel?: string;
 }) {
   return (
     <Checkbox isSelected={isSelected} onChange={onChange}>
@@ -246,6 +249,11 @@ export function TickBox({
           <Checkbox.Indicator />
         </Checkbox.Control>
         <Label className={showLabel ? undefined : "sr-only"}>{label}</Label>
+        {phoneLabel && (
+          <span aria-hidden className="text-sm sm:hidden">
+            {phoneLabel}
+          </span>
+        )}
       </Checkbox.Content>
     </Checkbox>
   );

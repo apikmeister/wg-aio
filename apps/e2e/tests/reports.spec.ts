@@ -40,7 +40,12 @@ test("the Owner reads the Reports and Today's takings on the seed's numbers", as
 
   await main.getByRole("link", { name: "Today's takings" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: "Today's takings" })).toBeVisible();
-  await expect(owner.getByRole("radiogroup", { name: "Branch" }).getByRole("radio")).toHaveCount(3);
+  await expect(owner.getByRole("radiogroup", { name: "Branch" }).getByRole("radio")).toHaveText([
+    "All Branches",
+    "Cheras",
+    "Kota Damansara",
+    "Old Klang Road",
+  ]);
   await expect(owner.getByRole("group", { name: "Net today" })).toContainText(RM);
   await expect(
     owner.getByRole("grid", { name: "By method" }).or(owner.getByRole("heading", { name: "No payments yet" })),

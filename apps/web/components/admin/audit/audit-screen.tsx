@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId, useState } from "react";
-import { Button, CloseButton, Input, Label, ListBox, Select, TextField } from "@heroui/react";
+import { Button, Checkbox, CloseButton, Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
@@ -45,6 +45,8 @@ function AuditLog({ today }: { today: string }) {
   const [action, setAction] = useState<string>(ALL);
   const [person, setPerson] = useState<Named | null>(null);
   const [customer, setCustomer] = useState<Named | null>(null);
+  // a sign-in every few minutes drowns the rest, so they wait until asked for
+  const [signIns, setSignIns] = useState(false);
 
   const query = {
     ...(day ? { from: day, to: day } : {}),
@@ -61,6 +63,9 @@ function AuditLog({ today }: { today: string }) {
   );
   // a role without the log gets the refusal and nothing to filter
   const refused = problemInfo(log.error).slug === "forbidden";
+  const hiding = action === ALL && !signIns;
+  const shown = hiding ? entries.filter((e) => e.action !== SIGN_IN) : entries;
+  const hidden = entries.length - shown.length;
 
   return (
     <>
@@ -76,6 +81,16 @@ function AuditLog({ today }: { today: string }) {
             </Button>
           </div>
           <ActionPicker value={action} onChange={setAction} />
+          {action === ALL && (
+            <Checkbox isSelected={signIns} onChange={setSignIns} className="sm:mb-2">
+              <Checkbox.Content>
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t("showSignIns")}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+          )}
         </div>
         {(person || customer) && (
           <div className="flex flex-wrap gap-2">
@@ -100,12 +115,13 @@ function AuditLog({ today }: { today: string }) {
         <QueryState query={log} skeleton={<EntriesSkeleton />} />
       ) : log.isPlaceholderData ? (
         <EntriesSkeleton />
-      ) : entries.length === 0 ? (
+      ) : shown.length === 0 && hidden === 0 ? (
         <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
         <>
+          {hiding && hidden > 0 && <p className="text-sm text-muted">{t("signInsHidden", { count: hidden })}</p>}
           <ul aria-label={t("entries")} className="flex flex-col gap-2">
-            {entries.map((e) => (
+            {shown.map((e) => (
               <EntryRow key={e.id} entry={e} onPerson={setPerson} onCustomer={setCustomer} />
             ))}
           </ul>
@@ -117,6 +133,7 @@ function AuditLog({ today }: { today: string }) {
 }
 
 const ALL = "all";
+const SIGN_IN = "auth.sign_in";
 // the actions worth picking out; anything else still shows in the list
 const ACTIONS = [
   "points.earn",
@@ -203,32 +220,54 @@ function EntryRow({
   const actionLabel = useActionLabel();
   const [open, setOpen] = useState(false);
   const detailsId = useId();
+  const nameButton = "text-left break-words underline decoration-border underline-offset-4 hover:decoration-foreground";
   return (
-    <li className="flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-surface p-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
+    <li className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-surface px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-semibold break-words">{actionLabel(entry.action)}</span>
+          {/* a name narrows the log to that person or Customer */}
           <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-            <span className="break-words">{entry.actor?.name ?? t("system")}</span>
-            {entry.customer && <span className="break-words text-muted">{entry.customer.name}</span>}
+            {entry.actor ? (
+              <button
+                type="button"
+                className={nameButton}
+                aria-label={t("onlyPerson", { name: entry.actor.name ?? t("someone") })}
+                onClick={() => onPerson(entry.actor!)}
+              >
+                {entry.actor.name ?? t("someone")}
+              </button>
+            ) : (
+              <span>{t("system")}</span>
+            )}
+            {entry.customer && (
+              <button
+                type="button"
+                className={`${nameButton} text-muted`}
+                aria-label={t("onlyCustomer", { name: entry.customer.name ?? t("someone") })}
+                onClick={() => onCustomer(entry.customer!)}
+              >
+                {entry.customer.name ?? t("someone")}
+              </button>
+            )}
             {entry.branch && <span className="text-muted">{branchName(entry.branch, locale)}</span>}
           </span>
+          <span className="text-xs text-muted tabular-nums">
+            {t("demoAt", { time: formatMyt(entry.demoAt, locale) })} ·{" "}
+            {t("realAt", { time: formatMyt(entry.realAt, locale) })}
+          </span>
         </div>
-        <div className="flex shrink-0 flex-col text-xs text-muted tabular-nums sm:text-right">
-          <span>{t("demoAt", { time: formatMyt(entry.demoAt, locale) })}</span>
-          <span>{t("realAt", { time: formatMyt(entry.realAt, locale) })}</span>
-        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          onPress={() => setOpen(!open)}
+        >
+          {t(open ? "hideDetails" : "showDetails")}
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-start"
-        aria-expanded={open}
-        aria-controls={detailsId}
-        onPress={() => setOpen(!open)}
-      >
-        {t(open ? "hideDetails" : "showDetails")}
-      </Button>
       {open && (
         <div id={detailsId} className="flex flex-col gap-3 border-t border-separator pt-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -238,20 +277,6 @@ function EntryRow({
           {entry.reason && <p className="text-sm break-words">{t("reason", { reason: entry.reason })}</p>}
           {entry.approver && (
             <p className="text-sm">{t("approvedBy", { name: entry.approver.name ?? t("someone") })}</p>
-          )}
-          {(entry.actor || entry.customer) && (
-            <div className="flex flex-wrap gap-2">
-              {entry.actor && (
-                <Button variant="outline" size="sm" onPress={() => onPerson(entry.actor!)}>
-                  {t("onlyPerson", { name: entry.actor.name ?? t("someone") })}
-                </Button>
-              )}
-              {entry.customer && (
-                <Button variant="outline" size="sm" onPress={() => onCustomer(entry.customer!)}>
-                  {t("onlyCustomer", { name: entry.customer.name ?? t("someone") })}
-                </Button>
-              )}
-            </div>
           )}
         </div>
       )}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Card, Chip, Disclosure } from "@heroui/react";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import { Button, Card, Chip, Disclosure } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES as ALL, BranchPicker } from "@/components/admin/branch-picker";
@@ -74,13 +75,36 @@ function Loaded({ data }: { data: Dashboard }) {
       <Yesterday view={view} />
       <Today view={view} />
       <Revenue view={view} />
-      <div className="grid gap-8 lg:grid-cols-2">
+      <MoreFigures>
         <NoShows view={view} />
         <BaysAndJobs view={view} />
         <PointsOwed view={view} />
         <Club view={view} />
         <Customers view={view} />
         <Showroom view={view} />
+      </MoreFigures>
+    </div>
+  );
+}
+
+// on a phone the money comes first and the rest waits behind one button; a laptop has room for all of it
+function MoreFigures({ children }: { children: ReactNode }) {
+  const t = useTranslations("dashboard");
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-4">
+      <Button
+        variant="secondary"
+        className="h-auto min-h-10 self-start py-2 text-start whitespace-normal lg:hidden"
+        aria-expanded={open}
+        aria-controls={id}
+        onPress={() => setOpen((o) => !o)}
+      >
+        {t(open ? "fewerFigures" : "moreFigures")}
+      </Button>
+      <div id={id} className={`${open ? "grid" : "hidden"} gap-8 lg:grid lg:grid-cols-2`}>
+        {children}
       </div>
     </div>
   );

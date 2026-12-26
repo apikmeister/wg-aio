@@ -49,7 +49,7 @@ export function CustomerProfileScreen({ id }: { id: string }) {
   const p = profile.data;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <BackLink href="/customers">{t("back")}</BackLink>
       {!p ? (
         <QueryState

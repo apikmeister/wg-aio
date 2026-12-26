@@ -106,9 +106,12 @@ function Member({
         </dl>
       </Section>
 
-      {actions.changeRole && <ChangeRole member={member} roles={roles} branches={branches} />}
-
-      {actions.changeBranch && <ChangeBranch member={member} branches={branches} />}
+      {/* one form for both, so the Branch is never changed in two places */}
+      {actions.changeRole ? (
+        <ChangeRole member={member} roles={roles} branches={branches} canMoveBranch={actions.changeBranch} />
+      ) : (
+        actions.changeBranch && <ChangeBranch member={member} branches={branches} />
+      )}
 
       {actions.resetPassword && (
         <ConfirmAction
@@ -144,7 +147,17 @@ function Member({
   );
 }
 
-function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: AssignableRole[]; branches: Branch[] }) {
+function ChangeRole({
+  member,
+  roles,
+  branches,
+  canMoveBranch,
+}: {
+  member: StaffMember;
+  roles: AssignableRole[];
+  branches: Branch[];
+  canMoveBranch: boolean;
+}) {
   const t = useTranslations("staff");
   const tRoles = useTranslations("roles");
   const branchName = useBranchName();
@@ -155,9 +168,22 @@ function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: A
   );
   const [password, setPassword] = useState("");
   const needsBranch = roles.find((r) => r.role === role)?.needsBranch ?? false;
+  const roleChanged = role !== member.role;
+  const branchChanged = needsBranch && branchId !== member.branchId;
+  // a new role asks for your password; moving Branch alone doesn't, where that's allowed on its own
+  const asksPassword = roleChanged || !canMoveBranch;
 
   const change = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<string> => {
+      if (!asksPassword) {
+        await dataOrThrow(
+          api.PUT("/api/admin/staff/{id}/branch", {
+            params: { path: { id: member.id } },
+            body: { branchId: branchId! },
+          }),
+        );
+        return t("branchChanged", { branch: branchName(branches.find((b) => b.id === branchId)!) });
+      }
       await dataOrThrow(api.POST("/api/admin/auth/reauth", { body: { password } }));
       await dataOrThrow(
         api.PUT("/api/admin/staff/{id}/role", {
@@ -165,7 +191,7 @@ function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: A
           body: { role, branchId: needsBranch ? branchId : null },
         }),
       );
-      return role;
+      return t("roleChanged", { role: tRoles(role) });
     },
     onSuccess: () => {
       setPassword("");
@@ -180,8 +206,16 @@ function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: A
   };
 
   return (
-    <Section title={t("changeRole")} lead={t("changeRoleLead")}>
-      <form onSubmit={submit} aria-label={t("changeRole")} className="flex flex-col gap-4" noValidate>
+    <Section
+      title={t(canMoveBranch ? "changeRoleOrBranch" : "changeRole")}
+      lead={t(canMoveBranch ? "changeRoleOrBranchLead" : "changeRoleLead")}
+    >
+      <form
+        onSubmit={submit}
+        aria-label={t(canMoveBranch ? "changeRoleOrBranch" : "changeRole")}
+        className="flex flex-col gap-4"
+        noValidate
+      >
         <Choice
           label={t("newRole")}
           value={role}
@@ -200,11 +234,13 @@ function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: A
             options={branches.map((b) => ({ value: b.id, label: branchName(b) }))}
           />
         )}
-        <TextField value={password} onChange={setPassword} isDisabled={change.isPending} className="max-w-sm">
-          <Label>{t("yourPassword")}</Label>
-          <Input type="password" autoComplete="current-password" />
-          <Description>{t("passwordHint")}</Description>
-        </TextField>
+        {asksPassword && (
+          <TextField value={password} onChange={setPassword} isDisabled={change.isPending} className="max-w-sm">
+            <Label>{t("yourPassword")}</Label>
+            <Input type="password" autoComplete="current-password" />
+            <Description>{t("passwordHint")}</Description>
+          </TextField>
+        )}
         <StaffProblem
           error={change.error}
           details={needsBranch ? [] : [fieldError("branchId")]}
@@ -212,11 +248,18 @@ function ChangeRole({ member, roles, branches }: { member: StaffMember; roles: A
         />
         {change.isSuccess && (
           <p role="status" className="text-sm font-semibold">
-            {t("roleChanged", { role: tRoles(change.data) })}
+            {change.data}
           </p>
         )}
-        <Button type="submit" variant="primary" size="sm" className="self-start" isPending={change.isPending}>
-          {t("changeRole")}
+        <Button
+          type="submit"
+          variant="primary"
+          size="sm"
+          className="self-start"
+          isDisabled={!roleChanged && !branchChanged}
+          isPending={change.isPending}
+        >
+          {t(roleChanged || !canMoveBranch ? "changeRole" : "moveBranch")}
         </Button>
       </form>
     </Section>

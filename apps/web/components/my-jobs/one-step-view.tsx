@@ -68,7 +68,7 @@ function JobView({ job }: { job: DetailerJob }) {
   const photo = useJobUpload(job.id, "job_progress");
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
+    <div className="flex w-full max-w-xl flex-col gap-5">
       <div className="flex flex-col gap-3">
         <BackLink />
         <p className="text-sm text-muted tabular-nums">

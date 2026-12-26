@@ -91,6 +91,8 @@ describe("the Listings page", () => {
     expect(within(accord).getByText("Sold")).toBeTruthy();
     expect(within(accord).queryByRole("link", { name: "Sell this car" })).toBeNull();
     expect(within(accord).queryAllByRole("button")).toEqual([]);
+    // an empty frame keeps the cards lined up when there's no photo
+    expect(within(accord).getByRole("img", { name: "No photo yet" })).toBeTruthy();
   });
 
   it("offers to sell only the cars on sale, not reserved ones", async () => {
@@ -359,6 +361,7 @@ describe("the Listings page", () => {
     const file = new File([new Uint8Array(300)], "c200-side.png", { type: "image/png" });
     fireEvent.change(within(c200).getByLabelText("Add photos"), { target: { files: [file] } });
     expect(await within(c200).findByRole("img", { name: "Photo 2 of 2" })).toBeTruthy();
+    expect(within(c200).getByRole("list", { name: "More photos" })).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/uploads")[0]?.body).toEqual({
       purpose: "listing",
       ownerId: C200,

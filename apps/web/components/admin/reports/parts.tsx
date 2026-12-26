@@ -11,7 +11,7 @@ import { CardsSkeleton, Done } from "@/components/states";
 import { dataOrThrow } from "@/lib/api/browser";
 import { saveFile } from "@/lib/reports";
 
-export type FigureRow = { key: string; cells: string[]; isTotal?: boolean };
+export type FigureRow = { key: string; cells: ReactNode[]; isTotal?: boolean };
 
 // the first column names the row, the rest are the server's figures as they came
 export function FiguresTable({
@@ -25,7 +25,7 @@ export function FiguresTable({
   label: string;
   head: string[];
   rows: FigureRow[];
-  total?: string[] | undefined;
+  total?: ReactNode[] | undefined;
   minWidth?: "sm:min-w-[20rem]" | "sm:min-w-[26rem]" | "sm:min-w-[32rem]";
   // the second column is the one that matters, so it leads on a phone too
   lead?: boolean;
@@ -36,7 +36,7 @@ export function FiguresTable({
       <Table.ScrollContainer>
         <Table.Content
           aria-label={label}
-          className={`${minWidth} ${head.length > 3 ? "wg-figures" : ""} ${lead && head.length > 3 ? "wg-lead" : ""}`}
+          className={`${minWidth} ${head.length > 2 ? "wg-figures" : ""} ${lead && head.length > 2 ? "wg-lead" : ""}`}
         >
           <Table.Header>
             {head.map((h, i) => (

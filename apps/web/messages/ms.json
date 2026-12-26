@@ -216,13 +216,21 @@
     "deactivateStart": "Nyahaktifkan…",
     "deactivateConfirm": "Nyahaktifkan {name}",
     "deactivated": "{name} tiada lagi akses WG Admin.",
-    "cancel": "Batal"
+    "cancel": "Batal",
+    "changeRoleOrBranch": "Tukar peranan atau Cawangan",
+    "changeRoleOrBranchLead": "Peranan baharu melog keluar mereka di semua tempat dan memerlukan kata laluan anda. Pindah Cawangan sahaja mengekalkan mereka log masuk dan berkuat kuasa serta-merta.",
+    "search": "Cari seseorang mengikut nama, e-mel atau telefon",
+    "noMatch": "Tiada sesiapa sepadan dengan “{q}”.",
+    "noBranchGroup": "Semua Cawangan",
+    "groupCount": "{group} · {count}"
   },
   "waiting": {
     "title": "Menunggu anda",
     "refunds": "Permohonan bayaran balik",
     "adjustments": "Permohonan pelarasan",
-    "qc": "Kerja menunggu QC · {branch}"
+    "qc": "Kerja menunggu QC · {branch}",
+    "points": "{points} Mata",
+    "oldest": "paling lama {age}"
   },
   "states": {
     "loading": "Memuatkan",
@@ -1284,7 +1292,9 @@
       "noSales": "Tiada kereta terjual dalam 13 bulan ini.",
       "carsSold": "{count, plural, other {# kereta}}",
       "salesIn": "Jualan kereta, {from} – {to}"
-    }
+    },
+    "moreFigures": "Angka lain: tidak hadir, Bay, Mata, WG Club, Pelanggan, Bilik pameran",
+    "fewerFigures": "Kurangkan angka"
   },
   "memberJob": {
     "job": "Kerja {code}",
@@ -2182,23 +2192,28 @@
       "powerHp": "Kuasa (hp)",
       "gears": "Gear",
       "warrantyUntil": "Waranti hingga",
-      "priceCutHint": "Menurunkan harga memaparkan \"Harga turun\" dan harga lama di laman awam selama {days} hari."
+      "priceCutHint": "Menurunkan harga memaparkan \"Harga turun\" dan harga lama di laman awam selama {days} hari.",
+      "noPhoto": "Belum ada foto",
+      "morePhotos": "Foto lain"
     },
     "enquiries": {
       "title": "Pertanyaan",
-      "lead": "Soalan dan permintaan pandu uji tentang kereta, yang terbaru dahulu. Hubungi atau WhatsApp mereka, kemudian tutup.",
+      "lead": "Soalan dan permintaan pandu uji tentang kereta, yang terbaru dahulu. Hubungi atau WhatsApp mereka, kemudian tandakan sudah diuruskan.",
       "emptyTitle": "Belum ada Pertanyaan",
       "emptyBody": "Apabila seseorang bertanya tentang kereta di laman awam, ia dipaparkan di sini.",
       "asked": "Ditanya {date}",
       "askedTestDrive": "Ditanya {date} · mahu pandu uji",
       "statuses": {
         "open": "Terbuka",
-        "closed": "Ditutup"
+        "closed": "Sudah diuruskan"
       },
-      "close": "Tutup",
+      "close": "Tandakan sudah diuruskan",
       "problems": {
-        "enquiry-closed": "Pertanyaan ini sudah ditutup."
-      }
+        "enquiry-closed": "Pertanyaan ini sudah diuruskan.",
+        "enquiry-open": "Pertanyaan ini sudah dibuka semula."
+      },
+      "handled": "Ditandakan sudah diuruskan.",
+      "undo": "Buat asal"
     },
     "mySales": {
       "title": "Jualan saya",
@@ -2295,7 +2310,9 @@
     "onlyCustomer": "Hanya catatan tentang {name}",
     "older": "Muat catatan lebih lama",
     "emptyTitle": "Tiada catatan yang sepadan",
-    "emptyBody": "Cuba hari lain, atau kosongkan penapis."
+    "emptyBody": "Cuba hari lain, atau kosongkan penapis.",
+    "showSignIns": "Tunjukkan log masuk",
+    "signInsHidden": "{count, plural, other {# log masuk disembunyikan}}. Tandakan Tunjukkan log masuk untuk melihatnya."
   },
   "adjustments": {
     "title": "Permohonan pelarasan",
@@ -2346,7 +2363,7 @@
     "nothingWaiting": "Tiada yang menunggu",
     "decided": "Sudah diputuskan",
     "status": {
-      "open": "Terbuka",
+      "open": "Menunggu",
       "approved": "Diluluskan",
       "rejected": "Ditolak"
     },
@@ -2428,8 +2445,8 @@
     "unknownDevice": "Peranti tidak diketahui",
     "device": "{browser} di {os}",
     "times": "Log masuk {signedIn} · Aktif terakhir {lastSeen}",
-    "revoke": "Tarik balik",
-    "revokeFor": "Tarik balik sesi {name}",
+    "revoke": "Tamatkan sesi",
+    "revokeFor": "Tamatkan sesi {name} pada {device}",
     "ended": "Sesi {name} di {site} telah ditamatkan.",
     "problems": {
       "not-found": "Sesi itu sudah tamat."
@@ -2454,7 +2471,12 @@
     },
     "unlocksAt": "Dibuka pada {time}",
     "customer": "Pelanggan",
-    "endedTitle": "Sesi ditamatkan"
+    "endedTitle": "Sesi ditamatkan",
+    "confirm": "Log keluar {name} pada peranti ini?",
+    "confirmFor": "Tamatkan sesi {name} pada {device}?",
+    "confirmEnd": "Ya, tamatkan",
+    "keep": "Kekalkan",
+    "devices": "{count, plural, other {# peranti}}"
   },
   "howBuilt": {
     "title": "Cara ia dibina dan dijalankan",
@@ -3218,8 +3240,8 @@
       },
       "fields": {
         "earn": {
-          "detailingPointsPerRm": "Mata bagi setiap RM1 untuk detailing",
-          "carRmPerPoint": "RM dibelanjakan untuk kereta bagi setiap Mata"
+          "detailingPointsPerRm": "Detailing: Mata bagi setiap RM1 dibelanjakan",
+          "carRmPerPoint": "Kereta: RM dibelanjakan bagi setiap Mata"
         },
         "tier": {
           "threshold": "Mata untuk mencapai",
@@ -3564,7 +3586,10 @@
       "thisMonth": "Bulan ini",
       "lastMonth": "Bulan lepas",
       "last30": "30 hari lepas"
-    }
+    },
+    "jumpTo": "Pergi ke laporan",
+    "rangeAppliesOwner": "Tarikh ini menentukan Bayaran disesuaikan, Tidak hadir dan Deposit disimpan, serta Aliran antara Syarikat. Liabiliti Mata dan Hutang Mata adalah setakat sekarang, dan Mata bulanan mempunyai bulannya sendiri.",
+    "rangeAppliesManager": "Tarikh ini menentukan Bayaran disesuaikan, serta Tidak hadir dan Deposit disimpan."
   },
   "takings": {
     "title": "Kutipan hari ini",
@@ -3609,7 +3634,9 @@
     "today": "Hari ini",
     "yesterday": "Semalam",
     "netYesterday": "Bersih semalam",
-    "emptyDay": "Tiada bayaran diterima pada hari itu."
+    "emptyDay": "Tiada bayaran diterima pada hari itu.",
+    "allBranches": "Semua Cawangan",
+    "byBranch": "Mengikut Cawangan"
   },
   "deposit": {
     "amountTitle": "Berapa",

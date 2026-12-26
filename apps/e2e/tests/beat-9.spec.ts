@@ -14,6 +14,8 @@ import {
   setClock,
   signInStaff,
   startWork,
+  openAdminPage,
+  openDemoPage,
 } from "../support/pages.js";
 
 // Front Desk books Ahmad's Civic at the counter, so he needn't be sent another sign-in code
@@ -80,9 +82,9 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
 
   // today's log on the Demo Clock, each entry with the real time beside it
   const owner = await signInStaff(browser, "Owner (demo)", "/");
-  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Audit log" }).click();
+  await openAdminPage(owner, "Audit log");
   await expect(owner.getByRole("heading", { level: 1, name: "Audit log" })).toBeVisible();
-  await expect(owner.getByLabel("Day")).toHaveValue("2026-12-12");
+  await expect(owner.getByLabel("Day", { exact: true })).toHaveValue("2026-12-12");
   const filters = owner.getByRole("group", { name: "Filters" });
   const entries = owner.getByRole("list", { name: "Entries" }).getByRole("listitem");
   await expect(entries.first()).toContainText(/Demo Clock: Sat, 12 Dec 2026, \d\d:\d\d/);
@@ -134,18 +136,22 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
   await expect(adjusted).toContainText("Approved by Owner (demo)");
 
   // who signed in, the sessions open on both sites, and the baseline
-  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign-in security" }).click();
+  await openAdminPage(owner, "Sign-in security");
   await expect(owner.getByRole("region", { name: "Recent sign-ins" })).toContainText("Owner (demo)");
   await expect(
-    owner.getByRole("region", { name: "Active on WG Admin" }).getByRole("listitem").filter({ hasText: "This session" }),
+    owner.getByRole("region", { name: "Active on WG Admin" }).getByText("This session", { exact: true }),
   ).toHaveCount(1);
   await expect(owner.getByRole("region", { name: "Active on WG Club" })).toBeVisible();
-  const nadiaSession = owner
-    .getByRole("region", { name: "Active on WG Admin" })
-    .getByRole("listitem")
-    .filter({ hasText: "Nadia" })
-    .first();
-  await nadiaSession.getByRole("button", { name: "Revoke Nadia's session" }).click();
+  // one card per person, and ending a session asks first
+  const adminSessions = owner.getByRole("region", { name: "Active on WG Admin" });
+  await adminSessions
+    .getByRole("button", { name: /^End Nadia's session on / })
+    .first()
+    .click();
+  await adminSessions
+    .getByRole("group", { name: /^End Nadia's session on .*\?$/ })
+    .getByRole("button", { name: "Yes, end it" })
+    .click();
   await expect(owner.getByText("Ended Nadia's session on WG Admin.")).toBeVisible();
   const baseline = owner.getByRole("region", { name: "Security baseline" });
   await expect(baseline).toContainText("stored scrambled");
@@ -153,8 +159,8 @@ test("beat 9: the Owner reviews today's audit log, approves the +800, checks Sig
     "Customer Merge",
   );
 
-  // and how it's all built and run, from the sidebar's demo links
-  await owner.getByRole("navigation", { name: "Demo" }).getByRole("link", { name: "How it's built and run" }).click();
+  // and how it's all built and run, from the Demo Panel's links
+  await openDemoPage(owner, "How it's built and run");
   await expect(owner).toHaveURL(root("/demo/how-its-built"));
   await expect(owner.getByRole("heading", { level: 1, name: "How it's built and run" })).toBeVisible();
   for (const region of ["Architecture", "Security checklist", "Backups"]) {

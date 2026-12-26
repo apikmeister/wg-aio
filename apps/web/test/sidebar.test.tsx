@@ -114,9 +114,9 @@ function render(role: Role) {
 // the visible entries of the main nav, in order: links and group headings
 function mainEntries(html: string) {
   const nav = html.match(/<nav[^>]*aria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  return [...nav.matchAll(/<(a|h3)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(
-    (m) => `${m[1] === "h3" ? "# " : ""}${decode(m[2]!).trim()}`,
-  );
+  return [...nav.matchAll(/<(a|p|span)\b([^>]*)>([\s\S]*?)<\/\1>/g)]
+    .filter((m) => m[1] === "a" || m[2]!.includes("data-nav-group"))
+    .map((m) => `${m[1] === "a" ? "" : "# "}${decode(m[3]!).trim()}`);
 }
 
 function demoLinks(html: string) {
@@ -199,10 +199,18 @@ describe("admin sidebar", () => {
 
   it("groups the Sales Showroom pages under one heading", () => {
     const html = render("sales");
-    expect(html).toMatch(/<h3\b[^>]*>Showroom<\/h3>/);
+    expect(html).toMatch(/<p\b[^>]*data-nav-group[^>]*>Showroom<\/p>/);
+    // a label, not a heading before the page's own h1
+    expect(html).not.toMatch(/<h\d/);
     for (const href of ["/showroom/listings", "/showroom/enquiries", "/showroom/sell", "/showroom/my-sales"]) {
       expect(html).toContain(`href="${href}"`);
     }
+  });
+
+  it("folds the admin pages away until one of them is open", () => {
+    const html = render("owner");
+    expect(html).toMatch(/<details(?![^>]*\bopen\b)[^>]*>\s*<summary[^>]*>\s*<span data-nav-group[^>]*>Admin<\/span>/);
+    expect(html).toContain('href="/staff"');
   });
 
   it("keeps the demo pages out of the staff menu, as they're in the Demo Panel", () => {

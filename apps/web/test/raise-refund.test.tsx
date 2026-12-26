@@ -156,8 +156,10 @@ describe("Requesting a refund on a car sale from My sales", () => {
     });
     renderInApp(<MySalesScreen />);
     const sale = await saleCard();
-    expect(within(sale).getByText("Up to RM 133,777.77 is left to refund.")).toBeTruthy();
+    // a small button on each sale; the amount left shows once it opens
+    expect(within(sale).queryByText("Up to RM 133,777.77 is left to refund.")).toBeNull();
     fireEvent.click(within(sale).getByRole("button", { name: "Request a refund" }));
+    expect(within(sale).getByText("Up to RM 133,777.77 is left to refund.")).toBeTruthy();
     fireEvent.change(within(sale).getByLabelText("Amount (RM)"), { target: { value: "5000.00" } });
     fireEvent.change(within(sale).getByLabelText("Reason"), { target: { value: "Dent on the rear door" } });
     fireEvent.click(within(sale).getByRole("button", { name: "Send to the Owner" }));

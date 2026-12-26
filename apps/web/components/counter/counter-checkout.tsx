@@ -45,7 +45,7 @@ export function CounterCheckoutScreen({ id }: { id: string }) {
 
   const { bill: current, payments } = bill.data;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full max-w-5xl flex-col gap-5">
       <BackLink href={`/jobs/${id}`}>{t("backToJob")}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm text-muted">{t("jobCode", { code: current.jobCode })}</p>

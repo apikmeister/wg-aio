@@ -100,12 +100,15 @@ describe("Waiting for you", () => {
       adjustments: [adjustmentBody(), adjustmentBody({ id: "0193b6c0-0000-7000-8000-000000009002" })],
       qc: { [BRANCH.chr]: 2 },
     });
+    backend.on("GET /api/public/clock", { status: 200, body: { now: "2026-12-12T08:00:00+08:00" } });
     renderInApp(<OwnerDashboard />);
     const region = await block("Waiting for you");
     await waitFor(() => expect(within(region).getAllByRole("link")).toHaveLength(3));
+    await within(region).findByText(/oldest 8 days/);
+    // what they add up to and how long the oldest has waited, on the Demo Clock
     expect(linksIn(region)).toEqual([
-      ["Refund Requests 1", "/refunds"],
-      ["Adjustment Requests 2", "/adjustments"],
+      ["Refund RequestsRM 1,050.00 · oldest 8 days 1", "/refunds"],
+      ["Adjustment Requests+1,600 Points · oldest 14 hours 2", "/adjustments"],
       ["Jobs at QC · Cheras 2", `/jobs?branch=${BRANCH.chr}&step=qc`],
     ]);
     const qcAsked = backend.callsTo("GET /api/admin/jobs").map((c) => c.query);
@@ -152,10 +155,10 @@ describe("Waiting for you", () => {
   it("reads in Malay and Chinese", async () => {
     waiting({ refunds: [refundBody()] });
     const { unmount } = renderInApp(<WaitingForYou />, "ms");
-    expect(linksIn(await block("Menunggu anda"))).toEqual([["Permohonan bayaran balik 1", "/refunds"]]);
+    expect(linksIn(await block("Menunggu anda"))).toEqual([["Permohonan bayaran balikRM 1,050.00 1", "/refunds"]]);
     unmount();
     renderInApp(<WaitingForYou />, "zh-CN");
-    expect(linksIn(await block("等你处理"))).toEqual([["退款申请 1", "/refunds"]]);
+    expect(linksIn(await block("等你处理"))).toEqual([["退款申请RM 1,050.00 1", "/refunds"]]);
   });
 });
 
@@ -486,6 +489,20 @@ describe("revenue", () => {
 });
 
 describe("the other blocks", () => {
+  it("folds the other blocks behind a button on a phone, and opens them on a tap", async () => {
+    renderInApp(<OwnerDashboard />);
+    await block("No-shows this week");
+    const more = screen.getByRole("button", { name: /^More figures/ });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    const blocks = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(blocks.className).toMatch(/(^| )hidden( |$)/);
+    expect(blocks.className).toContain("lg:grid");
+    fireEvent.click(more);
+    const fewer = screen.getByRole("button", { name: "Fewer figures" });
+    expect(fewer.getAttribute("aria-expanded")).toBe("true");
+    expect(blocks.className).not.toMatch(/(^| )hidden( |$)/);
+  });
+
   it("shows this week's no-shows with the Deposits kept and refunded", async () => {
     renderInApp(<OwnerDashboard />);
     const noShows = await block("No-shows this week");

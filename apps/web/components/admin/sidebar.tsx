@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,14 +19,19 @@ export function Sidebar({ role, footer }: Props) {
   const locale = useLocale();
   const pathname = usePathname();
   const entries = navFor(role);
+  // the panel is drawn twice, in the drawer and the sidebar
+  const uid = useId();
   const waiting = useWaitingApprovals(entries.some((e) => isGroup(e) && e.label === "approvals"));
   const counts: Record<string, Waiting | undefined> = {
     "/refunds": waiting.refunds,
     "/adjustments": waiting.adjustments,
   };
 
+  const isActive = (l: NavLink) =>
+    l.href === "/" ? pathname === "/" : pathname === l.href || pathname.startsWith(`${l.href}/`);
+
   const item = (l: NavLink) => {
-    const active = l.href === "/" ? pathname === "/" : pathname === l.href || pathname.startsWith(`${l.href}/`);
+    const active = isActive(l);
     const count = counts[l.href];
     const props = {
       href: l.href,
@@ -62,13 +68,37 @@ export function Sidebar({ role, footer }: Props) {
       <nav aria-label={t("main")} className="flex-1">
         <ul className="flex flex-col gap-0.5">
           {entries.map((e) =>
-            isGroup(e) ? (
+            !isGroup(e) ? (
+              item(e)
+            ) : e.label === "admin" ? (
+              // the rarer pages, folded away unless one is open
               <li key={e.label} className="mt-1">
-                <h3 className="px-3 pt-2 pb-1 text-xs font-semibold text-muted">{t(e.label)}</h3>
-                <ul className="flex flex-col gap-0.5">{e.items.map(item)}</ul>
+                <details open={e.items.some(isActive) || undefined} className="group/admin">
+                  <summary className="flex cursor-pointer list-none items-center justify-between rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-xs font-semibold text-muted hover:bg-default lg:py-2 [&::-webkit-details-marker]:hidden">
+                    <span data-nav-group>{t(e.label)}</span>
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 12 12"
+                      className="size-3 transition-transform group-open/admin:rotate-180"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <path d="M3 4.5 6 7.5 9 4.5" />
+                    </svg>
+                  </summary>
+                  <ul className="flex flex-col gap-0.5">{e.items.map(item)}</ul>
+                </details>
               </li>
             ) : (
-              item(e)
+              <li key={e.label} className="mt-1">
+                <p id={`${uid}-${e.label}`} data-nav-group className="px-3 pt-2 pb-1 text-xs font-semibold text-muted">
+                  {t(e.label)}
+                </p>
+                <ul aria-labelledby={`${uid}-${e.label}`} className="flex flex-col gap-0.5">
+                  {e.items.map(item)}
+                </ul>
+              </li>
             ),
           )}
         </ul>

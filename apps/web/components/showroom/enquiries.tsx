@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button, Chip } from "@heroui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -37,7 +38,7 @@ export function EnquiriesScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
@@ -51,9 +52,18 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
   const t = useTranslations("showroom.enquiries");
   const locale = useLocale();
   const queryClient = useQueryClient();
+  // just handled here, so it can be taken back
+  const [handled, setHandled] = useState(false);
   const close = useMutation({
     mutationFn: () =>
       dataOrThrow(api.POST("/api/admin/showroom/enquiries/{id}/close", { params: { path: { id: enquiry.id } } })),
+    onSuccess: () => setHandled(true),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ENQUIRIES_KEY }),
+  });
+  const reopen = useMutation({
+    mutationFn: () =>
+      dataOrThrow(api.POST("/api/admin/showroom/enquiries/{id}/reopen", { params: { path: { id: enquiry.id } } })),
+    onSuccess: () => setHandled(false),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ENQUIRIES_KEY }),
   });
   const when = t(enquiry.wantsTestDrive ? "askedTestDrive" : "asked", {
@@ -82,12 +92,20 @@ function EnquiryCard({ enquiry }: { enquiry: AdminEnquiry }) {
       <div className="flex flex-wrap gap-2">
         <PhoneLinks phone={enquiry.phone} numberShown />
         {enquiry.status === "open" && (
-          <Button size="sm" variant="ghost" isPending={close.isPending} onPress={() => close.mutate()}>
+          <Button size="sm" variant="secondary" isPending={close.isPending} onPress={() => close.mutate()}>
             {t("close")}
           </Button>
         )}
       </div>
-      <ScreenProblem messages="showroom.enquiries" error={close.error} />
+      {handled && enquiry.status === "closed" && (
+        <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {t("handled")}
+          <Button size="sm" variant="tertiary" isPending={reopen.isPending} onPress={() => reopen.mutate()}>
+            {t("undo")}
+          </Button>
+        </p>
+      )}
+      <ScreenProblem messages="showroom.enquiries" error={close.error ?? reopen.error} />
     </article>
   );
 }

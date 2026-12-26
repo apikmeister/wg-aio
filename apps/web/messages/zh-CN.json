@@ -216,13 +216,21 @@
     "deactivateStart": "停用…",
     "deactivateConfirm": "停用 {name}",
     "deactivated": "{name} 已无法访问 WG Admin。",
-    "cancel": "取消"
+    "cancel": "取消",
+    "changeRoleOrBranch": "更改角色或分店",
+    "changeRoleOrBranchLead": "更改角色会让对方在所有设备上登出，并需要输入您的密码。只更换分店则无需重新登录，立即生效。",
+    "search": "按姓名、电邮或电话查找",
+    "noMatch": "没有人符合“{q}”。",
+    "noBranchGroup": "所有分店",
+    "groupCount": "{group} · {count}"
   },
   "waiting": {
     "title": "等你处理",
     "refunds": "退款申请",
     "adjustments": "调整申请",
-    "qc": "待质检工单 · {branch}"
+    "qc": "待质检工单 · {branch}",
+    "points": "{points} 积分",
+    "oldest": "最久 {age}"
   },
   "states": {
     "loading": "加载中",
@@ -1280,7 +1288,9 @@
       "noSales": "这 13 个月没有售出汽车。",
       "carsSold": "{count, plural, other {# 辆}}",
       "salesIn": "汽车销售，{from} – {to}"
-    }
+    },
+    "moreFigures": "更多数据：爽约、工位、积分、WG Club、客户、展厅",
+    "fewerFigures": "收起数据"
   },
   "memberJob": {
     "job": "工单 {code}",
@@ -2178,23 +2188,28 @@
       "powerHp": "功率（马力）",
       "gears": "挡位数",
       "warrantyUntil": "保修至",
-      "priceCutHint": "降低价格后，公开网站会显示“已降价”和原价，为期 {days} 天。"
+      "priceCutHint": "降低价格后，公开网站会显示“已降价”和原价，为期 {days} 天。",
+      "noPhoto": "暂无照片",
+      "morePhotos": "更多照片"
     },
     "enquiries": {
       "title": "咨询",
-      "lead": "关于车辆的咨询和试驾请求，最新的在前。打电话或用 WhatsApp 回复后，再关闭咨询。",
+      "lead": "关于车辆的咨询和试驾请求，最新的在前。打电话或用 WhatsApp 回复后，再标记为已处理。",
       "emptyTitle": "还没有咨询",
       "emptyBody": "有人在公开网站上咨询车辆时，会显示在这里。",
       "asked": "咨询于 {date}",
       "askedTestDrive": "咨询于 {date} · 想试驾",
       "statuses": {
         "open": "待处理",
-        "closed": "已关闭"
+        "closed": "已处理"
       },
-      "close": "关闭",
+      "close": "标记为已处理",
       "problems": {
-        "enquiry-closed": "这条咨询已经关闭。"
-      }
+        "enquiry-closed": "这条咨询已经处理过了。",
+        "enquiry-open": "这条咨询已经重新打开。"
+      },
+      "handled": "已标记为已处理。",
+      "undo": "撤销"
     },
     "mySales": {
       "title": "我的销售",
@@ -2291,7 +2306,9 @@
     "onlyCustomer": "只看关于 {name} 的记录",
     "older": "加载更早的记录",
     "emptyTitle": "没有符合的记录",
-    "emptyBody": "换一天试试，或清除筛选。"
+    "emptyBody": "换一天试试，或清除筛选。",
+    "showSignIns": "显示登录记录",
+    "signInsHidden": "{count, plural, other {已隐藏 # 条登录记录}}。勾选“显示登录记录”即可查看。"
   },
   "adjustments": {
     "title": "调整申请",
@@ -2342,7 +2359,7 @@
     "nothingWaiting": "没有等待中的申请",
     "decided": "已决定",
     "status": {
-      "open": "待处理",
+      "open": "等待中",
       "approved": "已批准",
       "rejected": "已拒绝"
     },
@@ -2424,8 +2441,8 @@
     "unknownDevice": "未知设备",
     "device": "{os} 上的 {browser}",
     "times": "登录于 {signedIn} · 最后活动 {lastSeen}",
-    "revoke": "撤销",
-    "revokeFor": "撤销 {name} 的会话",
+    "revoke": "结束会话",
+    "revokeFor": "结束 {name} 在 {device} 上的会话",
     "ended": "已结束 {name} 在 {site} 上的会话。",
     "problems": {
       "not-found": "该会话已经结束。"
@@ -2450,7 +2467,12 @@
     },
     "unlocksAt": "{time} 解锁",
     "customer": "客户",
-    "endedTitle": "会话已结束"
+    "endedTitle": "会话已结束",
+    "confirm": "让 {name} 在此设备上退出登录？",
+    "confirmFor": "结束 {name} 在 {device} 上的会话？",
+    "confirmEnd": "是，结束",
+    "keep": "保留",
+    "devices": "{count, plural, other {# 台设备}}"
   },
   "howBuilt": {
     "title": "构建与运行方式",
@@ -3214,8 +3236,8 @@
       },
       "fields": {
         "earn": {
-          "detailingPointsPerRm": "美容服务每消费 RM1 获得的积分",
-          "carRmPerPoint": "购车每多少 RM 获得 1 积分"
+          "detailingPointsPerRm": "美容服务：每消费 RM1 获得的积分",
+          "carRmPerPoint": "购车：每获得 1 积分需消费的 RM"
         },
         "tier": {
           "threshold": "升级所需积分",
@@ -3560,7 +3582,10 @@
       "thisMonth": "本月",
       "lastMonth": "上月",
       "last30": "最近 30 天"
-    }
+    },
+    "jumpTo": "跳到报表",
+    "rangeAppliesOwner": "这些日期适用于“收款对账”“爽约与保留的订金”和“跨公司积分流动”。积分负债和积分欠款为当前数据，“每月积分”另有月份范围。",
+    "rangeAppliesManager": "这些日期适用于“收款对账”和“爽约与保留的订金”。"
   },
   "takings": {
     "title": "今日收款",
@@ -3605,7 +3630,9 @@
     "today": "今天",
     "yesterday": "昨天",
     "netYesterday": "昨日净额",
-    "emptyDay": "当天没有收款。"
+    "emptyDay": "当天没有收款。",
+    "allBranches": "全部分店",
+    "byBranch": "按分店"
   },
   "deposit": {
     "amountTitle": "金额",

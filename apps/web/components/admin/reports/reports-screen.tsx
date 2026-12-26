@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -107,15 +108,70 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
           <p className="text-sm">{t("ownBranch", { branch: branchName(branches[0]!, locale) })}</p>
         )}
       </div>
-      <PaymentsReport owner={owner} days={days} branchQuery={branchQuery} />
+      <p className="text-sm text-muted">{t(owner ? "rangeAppliesOwner" : "rangeAppliesManager")}</p>
+      <JumpTo owner={owner} />
+      <Section id="payments">
+        <PaymentsReport owner={owner} days={days} branchQuery={branchQuery} />
+      </Section>
       <div className="grid gap-8 lg:grid-cols-2">
-        <NoShowsReport owner={owner} days={days} branchQuery={branchQuery} />
-        {owner && <PointsLiabilityReport />}
-        {owner && <CrossCompanyReport days={days} />}
-        {owner && <PointsDebtReport />}
+        <Section id="noShows">
+          <NoShowsReport owner={owner} days={days} branchQuery={branchQuery} />
+        </Section>
+        {owner && (
+          <Section id="liability">
+            <PointsLiabilityReport />
+          </Section>
+        )}
+        {owner && (
+          <Section id="flows">
+            <CrossCompanyReport days={days} />
+          </Section>
+        )}
+        {owner && (
+          <Section id="debt">
+            <PointsDebtReport />
+          </Section>
+        )}
       </div>
-      {owner && <PointsMonthlyReport today={today} />}
+      {owner && (
+        <Section id="monthly">
+          <PointsMonthlyReport today={today} />
+        </Section>
+      )}
     </>
+  );
+}
+
+type ReportId = "payments" | "noShows" | "liability" | "flows" | "debt" | "monthly";
+
+const Section = ({ id, children }: { id: ReportId; children: ReactNode }) => (
+  <div id={`report-${id}`} className="scroll-mt-24">
+    {children}
+  </div>
+);
+
+// a long page, so a way straight to each Report
+function JumpTo({ owner }: { owner: boolean }) {
+  const t = useTranslations("reports");
+  const ids: ReportId[] = owner
+    ? ["payments", "noShows", "liability", "flows", "debt", "monthly"]
+    : ["payments", "noShows"];
+  return (
+    <nav aria-label={t("jumpTo")}>
+      {/* one scrolling row on a phone, so the links don't push the Reports down */}
+      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] sm:flex-wrap">
+        {ids.map((id) => (
+          <li key={id} className="shrink-0">
+            <a
+              href={`#report-${id}`}
+              className="inline-flex min-h-9 items-center rounded-full whitespace-nowrap border border-border bg-surface px-3 text-sm hover:bg-default pointer-coarse:min-h-11"
+            >
+              {t(`${id}.title`)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

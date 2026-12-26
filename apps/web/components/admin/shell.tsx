@@ -56,6 +56,8 @@ export function AdminShell({ role, displayName, children }: Props) {
             </div>
           }
         />
+        {/* fades out what's below the fold, and is just space once scrolled to the end */}
+        <div aria-hidden className="pointer-events-none sticky bottom-0 h-6 bg-linear-to-t from-surface" />
       </div>
     </div>
   );
