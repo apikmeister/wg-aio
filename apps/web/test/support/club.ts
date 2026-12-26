@@ -82,12 +82,26 @@ export function homeBody(over: Record<string, unknown> = {}) {
       held: [] as { points: number; reason: string; until: string | null }[],
       debt: 0,
     },
-    nextVisit: null,
+    jobs: [] as unknown[],
+    visits: [] as unknown[],
     vehicles: VEHICLES,
     claim: null as { points: number; notificationId: string } | null,
     ...over,
   };
 }
+
+export const homeJob = (over: Record<string, unknown> = {}) => ({
+  id: "0193b6c0-0000-7000-8000-000000000901",
+  code: "JQ7K2M9X",
+  step: "in_progress",
+  branch: cheras,
+  vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
+  start: "2026-12-12T02:00:00.000Z",
+  readyAround: "2026-12-12T12:30:00.000Z",
+  awaitingCustomer: false,
+  amountDueSen: null,
+  ...over,
+});
 
 export const NEXT_VISIT = {
   id: BOOKING,

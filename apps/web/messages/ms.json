@@ -284,7 +284,7 @@
       "qualifying": "{have} daripada {need} Mata Kelayakan ke {tier}",
       "topTier": "Anda sudah di Tahap tertinggi.",
       "nextVisit": "Lawatan seterusnya",
-      "noBooking": "Belum ada Tempahan",
+      "noBooking": "Tiada Tempahan",
       "noBookingBody": "Pilih kereta, Cawangan dan masa. Hanya seminit.",
       "bookVisit": "Tempah lawatan",
       "qrAlt": "QR daftar masuk untuk {code}",
@@ -304,7 +304,13 @@
       "claimBody": "Mata ini daripada lawatan anda sebelum menyertai. Lihat apa yang boleh anda dapat.",
       "claimLink": "Lihat Ganjaran",
       "readyToSpend": "Mata sedia dibelanjakan",
-      "seeRewards": "Mata, lihat Ganjaran"
+      "seeRewards": "Mata, lihat Ganjaran",
+      "withUs": "Bersama kami sekarang",
+      "readyToCollect": "Sedia untuk diambil",
+      "leftToPay": "Baki {amount} perlu dibayar",
+      "allPaid": "Sudah dibayar penuh. Tunjukkan Kerja anda di kaunter untuk mengambilnya.",
+      "payBill": "Lihat bil dan bayar",
+      "laterVisits": "Lawatan kemudian"
     },
     "points": {
       "title": "Mata",

@@ -283,7 +283,7 @@
       "qualifying": "{have} of {need} Qualifying Points to {tier}",
       "topTier": "You're at the top Tier.",
       "nextVisit": "Next visit",
-      "noBooking": "No Booking yet",
+      "noBooking": "Nothing booked",
       "noBookingBody": "Pick a car, a Branch and a time. It takes a minute.",
       "bookVisit": "Book a visit",
       "qrAlt": "Check-in QR for {code}",
@@ -303,7 +303,13 @@
       "claimBody": "They're from your visits before you joined. See what they can get you.",
       "claimLink": "See Rewards",
       "readyToSpend": "Points ready to spend",
-      "seeRewards": "Points, see Rewards"
+      "seeRewards": "Points, see Rewards",
+      "withUs": "With us now",
+      "readyToCollect": "Ready to collect",
+      "leftToPay": "{amount} left to pay",
+      "allPaid": "All paid. Show your Job at the counter to collect it.",
+      "payBill": "See the bill and pay",
+      "laterVisits": "Later visits"
     },
     "points": {
       "title": "Points",

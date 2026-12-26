@@ -5135,7 +5135,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The signed-in Customer's Tier, Points summary, next visit and Garage */
+        /** The signed-in Customer's Tier, Points summary, cars at a Branch, visits to come and Garage */
         get: {
             parameters: {
                 query?: never;
@@ -16599,7 +16599,8 @@ export interface components {
             /** @enum {string} */
             tier: "silver" | "gold" | "platinum" | "black";
             points: components["schemas"]["PointsSummary"];
-            nextVisit: components["schemas"]["NextVisit"];
+            jobs: components["schemas"]["HomeJob"][];
+            visits: components["schemas"]["UpcomingVisit"][];
             vehicles: components["schemas"]["VehicleSummary"][];
             claim: {
                 points: number;
@@ -16636,7 +16637,28 @@ export interface components {
             /** Format: date-time */
             until: string | null;
         };
-        NextVisit: {
+        HomeJob: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
+            branch: components["schemas"]["BranchRef"];
+            vehicle: {
+                /** Format: uuid */
+                id: string;
+                plate: string | null;
+                make: string | null;
+                model: string | null;
+            };
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            readyAround: string;
+            awaitingCustomer: boolean;
+            amountDueSen: number | null;
+        };
+        UpcomingVisit: {
             /** Format: uuid */
             id: string;
             code: string;
@@ -16654,7 +16676,7 @@ export interface components {
                 make: string | null;
                 model: string | null;
             };
-        } | null;
+        };
         VehicleSummary: components["schemas"]["OwnedVehicle"] | components["schemas"]["HeldVehicle"];
         OwnedVehicle: {
             /** Format: uuid */

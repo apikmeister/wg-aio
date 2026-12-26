@@ -22,8 +22,8 @@ import { checkInQr } from "./check-in-qr.js";
 import { unreadClaim } from "./claim.js";
 import { memberCustomerId } from "./member.js";
 import { listGarage, vehicleDetail } from "./garage.js";
-import { nextVisit } from "./next-visit.js";
 import { pointsSummary } from "./points.js";
+import { activeJobs, upcomingVisits } from "./visits.js";
 
 export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps) {
   const { db, clock, audit } = deps;
@@ -37,7 +37,8 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
         name: me!.name,
         tier: me!.tier,
         points: await pointsSummary(db, customerId, me!, now),
-        nextVisit: await nextVisit(db, customerId, now),
+        jobs: await activeJobs(db, customerId, now),
+        visits: await upcomingVisits(db, customerId, now),
         vehicles: await listGarage(db, customerId, now),
         claim: await unreadClaim(db, customerId),
       },

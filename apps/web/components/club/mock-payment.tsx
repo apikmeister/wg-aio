@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert, Button, Chip, Label, Radio, RadioGroup, Skeleton } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
@@ -142,6 +143,24 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
         </div>
       </section>
 
+      {simulate.isError && (
+        <Landing>
+          <ProblemAlert problem={problemInfo(simulate.error)} />
+        </Landing>
+      )}
+      {/* a decline keeps the hold, so the same page takes another try */}
+      {!simulate.isPending && simulate.data?.outcome === "failed" && (
+        <Landing>
+          <Alert status="danger" role="alert">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{t("declinedTitle")}</Alert.Title>
+              <Alert.Description>{t(checkout.job ? "declinedJobBody" : "declinedBody")}</Alert.Description>
+            </Alert.Content>
+          </Alert>
+        </Landing>
+      )}
+
       <RadioGroup
         aria-label={t("method")}
         value={method}
@@ -160,18 +179,6 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
           </Radio>
         ))}
       </RadioGroup>
-
-      {simulate.isError && <ProblemAlert problem={problemInfo(simulate.error)} />}
-      {/* a decline keeps the hold, so the same page takes another try */}
-      {!simulate.isPending && simulate.data?.outcome === "failed" && (
-        <Alert status="danger" role="alert">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t("declinedTitle")}</Alert.Title>
-            <Alert.Description>{t(checkout.job ? "declinedJobBody" : "declinedBody")}</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
 
       <BottomBar>
         <Button
@@ -195,6 +202,20 @@ function PayForm({ checkout, left, simulate }: { checkout: Checkout; left: numbe
         </Button>
       </BottomBar>
     </>
+  );
+}
+
+// the pay button sits far below this, so go to it as it appears
+function Landing({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView?.({ block: "center" });
+  }, []);
+  return (
+    <div ref={box} tabIndex={-1} className="outline-none">
+      {children}
+    </div>
   );
 }
 

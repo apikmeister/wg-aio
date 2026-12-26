@@ -2,6 +2,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { mytDay } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 
+// the ready time, with its day when that isn't the day the visit starts
+export const formatReady = (start: string, readyAt: string, locale: string) =>
+  formatMyt(readyAt, locale, mytDay(readyAt) === mytDay(start) ? "time" : "dateTime");
+
 // "Drop off … · Ready around …", with the ready day spelled out when the work runs past the first
 export function useDropOff() {
   const t = useTranslations("times");
@@ -9,6 +13,6 @@ export function useDropOff() {
   return (start: string, readyAt: string, startShows: "dateTime" | "time") =>
     t("dropOff", {
       start: formatMyt(start, locale, startShows),
-      ready: formatMyt(readyAt, locale, mytDay(readyAt) === mytDay(start) ? "time" : "dateTime"),
+      ready: formatReady(start, readyAt, locale),
     });
 }

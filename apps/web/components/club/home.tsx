@@ -12,16 +12,19 @@ import {
   Section,
   TierBadge,
   coverLink,
+  dividedList,
   heroCard,
   panelCard,
 } from "@/components/club/parts";
+import { formatReady } from "@/components/bookings/drop-off";
 import { ProblemState } from "@/components/problem-state";
 import { CheckInQr } from "@/components/club/check-in-qr";
 import { PageSkeleton } from "@/components/states";
 import { isOwned, localName, useClubHome, useReadNotification, useTier, vehicleName } from "@/lib/club";
-import type { ClubHome, NextVisit, OwnedVehicle } from "@/lib/club";
+import type { ClubHome, HomeJob, OwnedVehicle, UpcomingVisit } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatDate, formatPercent } from "@/lib/format";
+import { formatCount, formatDate, formatPercent, formatRm } from "@/lib/format";
+import { STEPS } from "@/lib/job-steps";
 
 export function MemberHome() {
   const t = useTranslations("club.home");
@@ -29,13 +32,14 @@ export function MemberHome() {
   const home = useClubHome();
 
   if (home.isPending) return <PageSkeleton label={tStates("loading")} rows={3} />;
-  if (home.isError) return <ProblemState error={home.error} onRetry={() => void home.refetch()} />;
+  if (home.isError && !home.data) return <ProblemState error={home.error} onRetry={() => void home.refetch()} />;
 
   return (
     <>
       <h1 className="wg-display text-2xl font-bold break-words">
         {t(home.data.claim ? "welcomeNew" : "welcome", { name: home.data.name })}
       </h1>
+      {home.data.jobs.length > 0 && <CarsWithUs jobs={home.data.jobs} />}
       {home.data.claim && <ClaimMoment claim={home.data.claim} />}
       <TierMoment />
       {home.data.vehicles
@@ -44,7 +48,7 @@ export function MemberHome() {
         .map((v) => (
           <CareDue key={v.id} vehicle={v} />
         ))}
-      <NextVisitCard visit={home.data.nextVisit} />
+      {(home.data.visits.length > 0 || home.data.jobs.length === 0) && <Visits visits={home.data.visits} />}
       <PointsRow home={home.data} />
       <Section title={t("garage")}>
         <GarageList vehicles={home.data.vehicles} />
@@ -182,41 +186,145 @@ function PointsRow({ home }: { home: ClubHome }) {
   );
 }
 
-function NextVisitCard({ visit }: { visit: NextVisit | null }) {
+function CarsWithUs({ jobs }: { jobs: HomeJob[] }) {
   const t = useTranslations("club.home");
+  return (
+    <Section title={t("withUs")}>
+      <ul className="flex flex-col gap-3">
+        {jobs.map((job) => (
+          <JobCard key={job.id} job={job} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function JobCard({ job }: { job: HomeJob }) {
+  const t = useTranslations("club.home");
+  const tJob = useTranslations("memberJob");
   const locale = useLocale();
-  const book = buttonVariants({ variant: "primary", size: "sm" });
+  const id = useId();
+  const due = job.amountDueSen ?? 0;
+  const ready = job.step === "ready";
+  const status = job.awaitingCustomer ? tJob("needsYou") : ready ? t("readyToCollect") : tJob(`step.${job.step}`);
+  const detail = job.awaitingCustomer
+    ? tJob("needsYouBody")
+    : ready
+      ? due > 0
+        ? t("leftToPay", { amount: formatRm(due, locale) })
+        : t("allPaid")
+      : tJob("readyAround", { time: formatReady(job.start, job.readyAround, locale) });
+  const action = job.awaitingCustomer
+    ? { href: `/jobs/${job.id}/agreed-work`, label: tJob("review") }
+    : ready && due > 0
+      ? { href: `/jobs/${job.id}`, label: t("payBill") }
+      : null;
+  const reached = STEPS.indexOf(job.step as (typeof STEPS)[number]);
 
   return (
-    <Section title={t("nextVisit")}>
-      {visit ? (
-        <div className="flex items-start justify-between gap-4 rounded-[var(--radius)] border border-border bg-surface p-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="wg-display font-semibold">{formatMyt(visit.start, locale)}</p>
-            <p className="text-sm text-muted">{localName(visit.branch.name, locale)}</p>
-            <p className="text-sm break-words">
-              {vehicleName(visit.vehicle)}
-              {visit.vehicle.plate && <span className="wg-display font-semibold"> · {visit.vehicle.plate}</span>}
-            </p>
-            <p className="font-mono text-xs text-muted">{visit.code}</p>
-            <Link
-              href={`/bookings/${visit.id}`}
-              className={`${buttonVariants({ variant: "secondary", size: "sm" })} mt-1 self-start`}
-            >
-              {t("viewBooking")}
-            </Link>
-          </div>
-          <CheckInQr bookingId={visit.id} code={visit.code} />
-        </div>
-      ) : (
+    <li aria-labelledby={id} className={`${panelCard} gap-4 border border-border p-5`}>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm break-words text-muted">
+          {vehicleName(job.vehicle)}
+          {job.vehicle.plate && (
+            <span className="wg-display font-semibold whitespace-nowrap text-foreground"> · {job.vehicle.plate}</span>
+          )}
+        </p>
+        <p id={id} className="wg-display text-2xl font-bold text-pretty">
+          {status}
+        </p>
+        <p className="text-sm text-pretty">{detail}</p>
+        <p className="text-sm text-muted">{localName(job.branch.name, locale)}</p>
+      </div>
+      <div aria-hidden className="flex gap-1.5">
+        {STEPS.slice(0, -1).map((step, i) => (
+          <span key={step} className={`h-1.5 flex-1 rounded-full ${i <= reached ? "bg-foreground" : "bg-border"}`} />
+        ))}
+      </div>
+      <Link
+        href={action?.href ?? `/jobs/${job.id}`}
+        className={`${buttonVariants({ variant: action ? "primary" : "secondary" })} min-h-11 self-start`}
+      >
+        {action?.label ?? tJob("follow")}
+      </Link>
+    </li>
+  );
+}
+
+function Visits({ visits: [next, ...later] }: { visits: UpcomingVisit[] }) {
+  const t = useTranslations("club.home");
+  if (!next) {
+    return (
+      <Section title={t("nextVisit")}>
         <div className="flex flex-col items-start gap-3 rounded-[var(--radius)] border border-dashed border-border bg-surface p-4">
           <p className="font-semibold">{t("noBooking")}</p>
           <p className="text-sm text-muted">{t("noBookingBody")}</p>
-          <Link href="/book" className={book}>
+          <Link href="/book" className={buttonVariants({ variant: "primary", size: "sm" })}>
             {t("bookVisit")}
           </Link>
         </div>
+      </Section>
+    );
+  }
+  return (
+    <>
+      <Section title={t("nextVisit")}>
+        <NextVisitCard visit={next} />
+      </Section>
+      {later.length > 0 && (
+        <Section title={t("laterVisits")}>
+          <ul className={dividedList}>
+            {later.map((v) => (
+              <LaterVisit key={v.id} visit={v} />
+            ))}
+          </ul>
+        </Section>
       )}
-    </Section>
+    </>
+  );
+}
+
+function LaterVisit({ visit }: { visit: UpcomingVisit }) {
+  const locale = useLocale();
+  return (
+    <li className="relative flex flex-col gap-1 p-4">
+      <Link href={`/bookings/${visit.id}`} className={`wg-display self-start font-semibold ${coverLink}`}>
+        {formatMyt(visit.start, locale)}
+      </Link>
+      <p className="text-sm break-words">
+        {vehicleName(visit.vehicle)}
+        {visit.vehicle.plate && (
+          <span className="wg-display font-semibold whitespace-nowrap"> · {visit.vehicle.plate}</span>
+        )}
+      </p>
+      <p className="text-sm text-muted">{localName(visit.branch.name, locale)}</p>
+    </li>
+  );
+}
+
+function NextVisitCard({ visit }: { visit: UpcomingVisit }) {
+  const t = useTranslations("club.home");
+  const locale = useLocale();
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-[var(--radius)] border border-border bg-surface p-4">
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="wg-display font-semibold">{formatMyt(visit.start, locale)}</p>
+        <p className="text-sm text-muted">{localName(visit.branch.name, locale)}</p>
+        <p className="text-sm break-words">
+          {vehicleName(visit.vehicle)}
+          {visit.vehicle.plate && (
+            <span className="wg-display font-semibold whitespace-nowrap"> · {visit.vehicle.plate}</span>
+          )}
+        </p>
+        <p className="font-mono text-xs text-muted">{visit.code}</p>
+        <Link
+          href={`/bookings/${visit.id}`}
+          className={`${buttonVariants({ variant: "secondary", size: "sm" })} mt-1 self-start`}
+        >
+          {t("viewBooking")}
+        </Link>
+      </div>
+      <CheckInQr bookingId={visit.id} code={visit.code} />
+    </div>
   );
 }

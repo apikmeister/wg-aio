@@ -73,7 +73,14 @@ export const PointsSummary = z
   })
   .openapi("PointsSummary");
 
-export const NextVisit = z
+const VisitVehicle = z.strictObject({
+  id: z.uuid(),
+  plate: z.string().nullable(),
+  make: z.string().nullable(),
+  model: z.string().nullable(),
+});
+
+export const UpcomingVisit = z
   .strictObject({
     id: z.uuid(),
     code: z.string(),
@@ -81,21 +88,35 @@ export const NextVisit = z
     start: z.iso.datetime(),
     end: z.iso.datetime(),
     branch: BranchRef,
-    vehicle: z.strictObject({
-      id: z.uuid(),
-      plate: z.string().nullable(),
-      make: z.string().nullable(),
-      model: z.string().nullable(),
-    }),
+    vehicle: VisitVehicle,
   })
-  .openapi("NextVisit");
+  .openapi("UpcomingVisit");
+
+export const HomeJob = z
+  .strictObject({
+    id: z.uuid(),
+    code: z.string(),
+    step: z.enum(JOB_STEPS),
+    branch: BranchRef,
+    vehicle: VisitVehicle,
+    start: z.iso.datetime(),
+    readyAround: z.iso.datetime(),
+    // changed Agreed Work is waiting for the Customer's yes or no
+    awaitingCustomer: z.boolean(),
+    // what's left to pay before any Voucher or Points; null until the car is ready
+    amountDueSen: z.number().int().nullable(),
+  })
+  .openapi("HomeJob");
 
 export const ClubHome = z
   .strictObject({
     name: z.string(),
     tier: z.enum(TIERS),
     points: PointsSummary,
-    nextVisit: NextVisit.nullable(),
+    // cars at a Branch now, the longest there first
+    jobs: z.array(HomeJob),
+    // confirmed Bookings still to come, soonest first
+    visits: z.array(UpcomingVisit),
     vehicles: z.array(VehicleSummary),
     // the Points this Member found waiting at their first sign-in, until that notification is read
     claim: z.strictObject({ points: z.number().int(), notificationId: z.uuid() }).nullable(),
@@ -208,7 +229,7 @@ export const clubBookingQrRoute = createRoute({
 export const clubHomeRoute = createRoute({
   method: "get",
   path: "/api/club/home",
-  summary: "The signed-in Customer's Tier, Points summary, next visit and Garage",
+  summary: "The signed-in Customer's Tier, Points summary, cars at a Branch, visits to come and Garage",
   security: [{ apiKey: [] }],
   request: { query: noQuery },
   responses: {

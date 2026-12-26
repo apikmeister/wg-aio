@@ -5649,8 +5649,17 @@
           "points": {
             "$ref": "#/components/schemas/PointsSummary"
           },
-          "nextVisit": {
-            "$ref": "#/components/schemas/NextVisit"
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeJob"
+            }
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingVisit"
+            }
           },
           "vehicles": {
             "type": "array",
@@ -5683,7 +5692,8 @@
           "name",
           "tier",
           "points",
-          "nextVisit",
+          "jobs",
+          "visits",
           "vehicles",
           "claim"
         ],
@@ -5816,11 +5826,97 @@
         ],
         "additionalProperties": false
       },
-      "NextVisit": {
-        "type": [
-          "object",
-          "null"
+      "HomeJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "checked_in",
+              "in_progress",
+              "qc",
+              "ready",
+              "collected",
+              "cancelled"
+            ]
+          },
+          "branch": {
+            "$ref": "#/components/schemas/BranchRef"
+          },
+          "vehicle": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "plate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "make": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "plate",
+              "make",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAround": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "awaitingCustomer": {
+            "type": "boolean"
+          },
+          "amountDueSen": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "step",
+          "branch",
+          "vehicle",
+          "start",
+          "readyAround",
+          "awaitingCustomer",
+          "amountDueSen"
         ],
+        "additionalProperties": false
+      },
+      "UpcomingVisit": {
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",
@@ -22102,7 +22198,7 @@
     },
     "/api/club/home": {
       "get": {
-        "summary": "The signed-in Customer's Tier, Points summary, next visit and Garage",
+        "summary": "The signed-in Customer's Tier, Points summary, cars at a Branch, visits to come and Garage",
         "security": [
           {
             "apiKey": []

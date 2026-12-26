@@ -443,6 +443,27 @@ describe("Job tracker bill", { timeout: 15_000 }, () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("gives the day of the first step and of each step on a new day", async () => {
+    backend.on("GET /api/club/jobs/{id}", {
+      status: 200,
+      body: clubJobBody({
+        step: "qc",
+        steps: [
+          { step: "checked_in", at: myt("2026-12-12", "09:30") },
+          { step: "in_progress", at: myt("2026-12-12", "10:00") },
+          { step: "qc", at: myt("2026-12-14", "16:00") },
+        ],
+        readyAround: myt("2026-12-15", "18:00"),
+      }),
+    });
+    renderInApp(<JobTracker id={JOB} />);
+    const rows = within(await screen.findByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(rows[0]!.textContent).toContain("Sat, 12 Dec 2026, 09:30");
+    expect(rows[1]!.textContent).toMatch(/In progress10:00$/);
+    expect(rows[2]!.textContent).toContain("Mon, 14 Dec 2026, 16:00");
+    expect(screen.getByText("Ready around Tue, 15 Dec 2026, 18:00")).toBeTruthy();
+  });
+
   it("says when the car is Collected, without a bill", async () => {
     ready({ step: "collected" });
     renderInApp(<JobTracker id={JOB} />);

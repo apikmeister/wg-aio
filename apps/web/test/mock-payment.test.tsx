@@ -128,6 +128,9 @@ describe("the mock payment page", () => {
     const declined = await screen.findByRole("alert");
     expect(within(declined).getByText("That payment didn't go through")).toBeTruthy();
     expect(within(declined).getByText(/Nothing was taken. Your time is still held/)).toBeTruthy();
+    expect(document.activeElement?.contains(declined)).toBe(true);
+    const ways = screen.getByRole("radiogroup");
+    expect(declined.compareDocumentPosition(ways) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "FPX online banking" }));
     fireEvent.click(screen.getByRole("button", { name: "Simulate success" }));
     expect(await screen.findByRole("link", { name: "See your Booking" })).toBeTruthy();

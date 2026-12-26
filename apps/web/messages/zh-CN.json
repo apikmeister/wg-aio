@@ -284,7 +284,7 @@
       "qualifying": "定级积分 {have} / {need}，即可升级至{tier}",
       "topTier": "您已是最高等级。",
       "nextVisit": "下次到店",
-      "noBooking": "还没有预约",
+      "noBooking": "暂无预约",
       "noBookingBody": "选择车辆、分店和时间，一分钟即可完成。",
       "bookVisit": "预约到店",
       "qrAlt": "{code} 的登记二维码",
@@ -304,7 +304,13 @@
       "claimBody": "这些积分来自您加入前的到店消费。看看能兑换什么吧。",
       "claimLink": "查看奖励",
       "readyToSpend": "可用积分",
-      "seeRewards": "积分，查看奖励"
+      "seeRewards": "积分，查看奖励",
+      "withUs": "正在店内",
+      "readyToCollect": "可以取车了",
+      "leftToPay": "还需支付 {amount}",
+      "allPaid": "已全部付清。到柜台出示您的工单即可取车。",
+      "payBill": "查看账单并付款",
+      "laterVisits": "之后的到店"
     },
     "points": {
       "title": "积分",
