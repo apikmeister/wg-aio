@@ -263,7 +263,7 @@ export const checkoutSimulateRoute = createRoute({
   method: "post",
   path: "/api/club/checkouts/{id}/simulate",
   summary:
-    "Simulate the payment. For a Deposit, success confirms the Booking and failure releases it and its Bay time. For a Job's balance, success spends the held Points, uses the Voucher and records the payment; failure releases the Points. A repeat gives the first result.",
+    "Simulate the payment. For a Deposit, success confirms the Booking. For a Job's balance, success spends the held Points, uses the Voucher and records the payment. A failure changes nothing: the checkout stays open, with its Bay time or Points held, until it runs out, so another method can be tried. A repeat after a success gives the first result.",
   security: [{ apiKey: [] }],
   request: {
     params: CheckoutParams,

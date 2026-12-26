@@ -144,7 +144,7 @@ test("beat 3: Ahmad's QR is scanned, he agrees the extra work on his phone, and 
     expect(link).toBe(`${origin("ORIGIN_CLUB")}/jobs/${jobId}/agreed-work`);
 
     await ahmad.goto(link!);
-    await expect(ahmad.getByRole("heading", { level: 1, name: "Your Agreed Work changed" })).toBeVisible();
+    await expect(ahmad.getByRole("heading", { level: 1, name: "The Branch wants to change the work" })).toBeVisible();
     await expect(ahmad.getByText("Scratch on the rear bumper, left side")).toBeVisible();
     await expect(ahmad.getByText("Bumper scratch touch-up")).toBeVisible();
     await expect(ahmad.getByText(/RM\s80\.00/).first()).toBeVisible();

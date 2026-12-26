@@ -772,7 +772,7 @@ describe("accepting a Quotation", () => {
     expect((await accept(m, quote.id, myt("2026-12-21 10:00"))).status).toBe(409);
   });
 
-  it("stays open when the Deposit fails, so the Customer can try again", async () => {
+  it("stays open when the Deposit fails, keeping the hold so the Customer can pay again", async () => {
     const m = await makeMember();
     const { quote } = await issued(m);
     const first = (await (await accept(m, quote.id, myt("2026-12-22 10:00"))).json()) as Held;
@@ -780,8 +780,10 @@ describe("accepting a Quotation", () => {
     expect((await accept(m, quote.id, myt("2026-12-24 10:00"))).status).toBe(409);
     await simulate(m, first.checkoutId, "failure");
     expect((await quotationRow(quote.id)).status).toBe("issued");
-    const again = await accept(m, quote.id, myt("2026-12-22 10:00"));
-    expect(again.status).toBe(201);
+    // the declined payment kept the hold, so it's still the one to pay
+    expect((await accept(m, quote.id, myt("2026-12-24 10:00"))).status).toBe(409);
+    expect((await simulate(m, first.checkoutId, "success")).status).toBe(200);
+    expect((await quotationRow(quote.id)).status).toBe("accepted");
   });
 
   it("asks for the current Booking Terms and a start that's offered", async () => {

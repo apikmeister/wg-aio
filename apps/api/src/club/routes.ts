@@ -34,6 +34,7 @@ export function clubRoutes(app: OpenAPIHono<AppEnv>, config: Config, deps: Deps)
     const now = await clock.now();
     return c.json(
       {
+        name: me!.name,
         tier: me!.tier,
         points: await pointsSummary(db, customerId, me!, now),
         nextVisit: await nextVisit(db, customerId, now),

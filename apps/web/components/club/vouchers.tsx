@@ -51,7 +51,19 @@ function Wallet({ vouchers }: { vouchers: ClubVoucher[] }) {
   const past = vouchers.filter((v) => v.status !== "active");
   return (
     <>
-      {usable.length > 0 && <VoucherList title={t("usable")} vouchers={usable} />}
+      {usable.length > 0 ? (
+        <VoucherList title={t("usable")} vouchers={usable} />
+      ) : (
+        <Section title={t("usable")}>
+          <div className="flex flex-col items-start gap-2 rounded-[var(--radius)] border border-dashed border-border bg-surface p-4">
+            <p className="font-semibold">{t("noneUsableTitle")}</p>
+            <p className="text-sm text-muted">{t("noneUsableBody")}</p>
+            <Link href="/rewards" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {t("seeRewards")}
+            </Link>
+          </div>
+        </Section>
+      )}
       {past.length > 0 && <VoucherList title={t("past")} vouchers={past} />}
     </>
   );

@@ -246,7 +246,13 @@ describe("GET /api/club/jobs/{id}", () => {
       id: job.id,
       code: job.code,
       step: "in_progress",
-      branch: { id: branchId, code: expect.any(String), name: branchName },
+      branch: {
+        id: branchId,
+        code: expect.any(String),
+        name: branchName,
+        phone: expect.stringMatching(/^\+60/),
+        whatsapp: expect.stringMatching(/^\+60/),
+      },
       vehicle: { id: booked.vehicleId, plate: "WXY 8812", make: "Honda", model: "Civic FE" },
       readyAround: myt(`${TODAY} 14:00`),
       steps: [
@@ -256,10 +262,43 @@ describe("GET /api/club/jobs/{id}", () => {
       detailerName: "Amir",
       agreedWork: { version: 1, status: "agreed", awaitingCustomer: false },
       photos: [{ id: before, purpose: "job_before", url: expect.any(String), expiresAt: "2026-12-12T00:05:00.000Z" }],
+      serviceCodes: ["polish"],
+      receipt: null,
     });
     const image = await fetch(body.photos[0]!.url);
     expect(image.status).toBe(200);
     expect(image.headers.get("content-type")).toBe("image/webp");
+  });
+
+  it("gives a collected Job its receipt: money kept and the Points it earned", async () => {
+    const m = await makeMember();
+    const booked = await paidBooking(m);
+    const job = await checkedIn(booked.id);
+    await addPhoto(job.id);
+    expect((await send(job.id)).status).toBe(200);
+    const [deposit] = await pg.db.select().from(s.payment).where(eq(s.payment.bookingId, booked.id));
+    await pg.db.update(s.job).set({ step: "collected", collectedAt: t.now() }).where(eq(s.job.id, job.id));
+    await pg.db.insert(s.pointsLot).values({
+      customerId: m.customerId,
+      companyId,
+      category: "job_payment",
+      amount: 300,
+      remaining: 300,
+      earnedAt: t.now(),
+      availableAt: t.now(),
+      expiresAt: new Date("2027-12-12T00:00:00Z"),
+      qualifying: true,
+      status: "available",
+      jobId: job.id,
+      sourceKey: `earn:${job.id}`,
+    });
+
+    const res = await tracker(m.cookie, job.id);
+    expect(await res.json()).toMatchObject({
+      step: "collected",
+      serviceCodes: ["polish"],
+      receipt: { paidSen: deposit!.amountSen, pointsEarned: 300 },
+    });
   });
 
   it("says when a change to the Agreed Work waits for the Customer", async () => {

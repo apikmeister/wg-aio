@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
@@ -10,22 +10,17 @@ import { ProblemAlert, ScreenProblem } from "@/components/problem-state";
 import { problemInfo } from "@/lib/api/browser";
 import { mytDay, shiftDay } from "@/lib/board";
 import type { Availability } from "@/lib/club";
-import { formatMyt } from "@/lib/demo-time";
+import { formatMyt, toMytInput } from "@/lib/demo-time";
 import { formatDay, intlLocale } from "@/lib/format";
 
 type Start = Availability["starts"][number];
 
-const SLOT_MS = 30 * 60_000;
+type Part = "morning" | "afternoon" | "evening";
 
-// every half hour the Branch is open, greyed out unless the server offered it
-function timeGrid({ hours, starts }: Pick<Availability, "starts" | "hours">) {
-  const offered = new Map(starts.map((s) => [Date.parse(s.start), s]));
-  const times = new Set(offered.keys());
-  if (hours) {
-    const close = Date.parse(hours.closesAt);
-    for (let at = Math.ceil(Date.parse(hours.opensAt) / SLOT_MS) * SLOT_MS; at < close; at += SLOT_MS) times.add(at);
-  }
-  return [...times].sort((a, b) => a - b).map((at) => ({ at, offered: offered.get(at) }));
+// the hour on the Malaysian clock decides the part of the day
+function partOf(start: string): Part {
+  const hour = Number(toMytInput(start).slice(11, 13));
+  return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
 }
 
 export function TimeGrid({
@@ -35,19 +30,19 @@ export function TimeGrid({
   onChange,
 }: {
   label: string;
-  availability: Pick<Availability, "starts" | "hours">;
+  availability: Pick<Availability, "starts">;
   value: string | null;
   onChange: (start: string) => void;
 }) {
   const t = useTranslations("times");
   const locale = useLocale();
-  const grid = timeGrid(availability);
-  const selected = grid.find((g) => g.offered && value && Date.parse(value) === g.at);
+  // only the times the server offers, in time order: taken ones would only bury the free ones
+  const starts = [...availability.starts].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const selected = starts.find((s) => value && Date.parse(value) === Date.parse(s.start));
   const weekday = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", timeZone: "Asia/Kuala_Lumpur" });
   // a car that can't be finished the same day stays over; say so before it's picked, not after
-  const readyDay = (s: Start | undefined) =>
-    s && mytDay(s.readyAt) !== mytDay(s.start) ? weekday.format(new Date(s.readyAt)) : null;
-  const anyOvernight = grid.some((g) => readyDay(g.offered));
+  const readyDay = (s: Start) => (mytDay(s.readyAt) !== mytDay(s.start) ? weekday.format(new Date(s.readyAt)) : null);
+  const anyOvernight = starts.some(readyDay);
   return (
     <>
       <ToggleButtonGroup
@@ -56,32 +51,33 @@ export function TimeGrid({
         isDetached
         fullWidth
         className="grid grid-cols-4 gap-2"
-        selectedKeys={selected ? [String(selected.at)] : []}
+        selectedKeys={selected ? [selected.start] : []}
         onSelectionChange={(keys) => {
           const [picked] = keys;
-          const slot = grid.find((g) => String(g.at) === picked);
-          if (slot?.offered) onChange(slot.offered.start);
+          if (typeof picked === "string") onChange(picked);
         }}
       >
-        {grid.map((g) => (
-          <ToggleButton
-            key={g.at}
-            id={String(g.at)}
-            isDisabled={!g.offered}
-            // spelled out, so the time and its ready day aren't read as one word
-            {...(readyDay(g.offered)
-              ? {
-                  "aria-label": `${formatMyt(new Date(g.at).toISOString(), locale, "time")} ${t("readyOn", { day: readyDay(g.offered)! })}`,
-                }
-              : {})}
-            className="h-auto min-h-9 min-w-0 flex-col gap-0 py-1 whitespace-normal tabular-nums data-[disabled=true]:line-through"
-          >
-            {formatMyt(new Date(g.at).toISOString(), locale, "time")}
-            {readyDay(g.offered) && (
-              <span className="text-xs font-normal">{t("readyOn", { day: readyDay(g.offered)! })}</span>
-            )}
-          </ToggleButton>
-        ))}
+        {starts.map((s, i) => {
+          const time = formatMyt(s.start, locale, "time");
+          const day = readyDay(s);
+          const part = partOf(s.start);
+          return (
+            <Fragment key={s.start}>
+              {(i === 0 || partOf(starts[i - 1]!.start) !== part) && (
+                <p className="col-span-4 pt-1 text-xs font-semibold text-muted first:pt-0">{t(`parts.${part}`)}</p>
+              )}
+              <ToggleButton
+                id={s.start}
+                // spelled out, so the time and its ready day aren't read as one word
+                {...(day ? { "aria-label": `${time} ${t("readyOn", { day })}` } : {})}
+                className="h-auto min-h-11 min-w-0 flex-col gap-0 py-1 whitespace-normal tabular-nums"
+              >
+                {time}
+                {day && <span className="text-xs font-normal">{t("readyOn", { day })}</span>}
+              </ToggleButton>
+            </Fragment>
+          );
+        })}
       </ToggleButtonGroup>
       {anyOvernight && <p className="text-sm text-muted">{t("overnight")}</p>}
     </>

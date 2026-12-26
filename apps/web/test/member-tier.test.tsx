@@ -35,9 +35,9 @@ beforeEach(() => {
 });
 
 describe("the Tier page", () => {
-  it("leads back Home", () => {
+  it("leads back to Rewards, the tab it sits under", () => {
     renderInApp(<ClubBackLink />);
-    expect(screen.getByRole("link", { name: /Back to Home/ }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: /Back to Rewards/ }).getAttribute("href")).toBe("/rewards");
   });
 
   it("shows the Tier and the progress on Qualifying Points to the next one, as the server counts them", async () => {

@@ -164,7 +164,7 @@ h1.wg-display,
 
 /* WG Club's tab bar is pinned to the foot of the screen, so the page keeps the footer clear of it */
 body:has(nav.wg-bottom-bar) {
-  padding-bottom: calc(3rem + max(0.75rem, env(safe-area-inset-bottom)));
+  padding-bottom: calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 /* the public site's estimate tray floats over the foot of the page, so the page leaves room under the footer */

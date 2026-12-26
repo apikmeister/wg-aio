@@ -44,6 +44,7 @@ export const SEED_TABLES = {
   enquiry: s.enquiry,
   termsAcceptance: s.termsAcceptance,
   devInboxMessage: s.devInboxMessage,
+  notification: s.notification,
   auditLog: s.auditLog,
 } satisfies Record<string, PgTable>;
 

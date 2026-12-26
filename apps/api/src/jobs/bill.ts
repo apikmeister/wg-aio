@@ -158,7 +158,7 @@ export async function paidOn(db: Reader, where: ReturnType<typeof and>) {
   return { paid, refunds, paidSen: sumSen(paid), refundedSen: sumSen(refunds) };
 }
 
-const keptOn = async (db: Reader, where: ReturnType<typeof and>) => {
+export const keptOn = async (db: Reader, where: ReturnType<typeof and>) => {
   const { paidSen, refundedSen } = await paidOn(db, where);
   return paidSen - refundedSen;
 };

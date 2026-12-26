@@ -243,6 +243,14 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("link", { name: "Check in" })).toBeNull();
   });
 
+  it("opens the Job of a checked-in Booking", async () => {
+    const jobId = "0193b6c0-0000-7000-8000-000000001001";
+    detail({ status: "checked_in", canReschedule: false, canCancel: false, canCheckIn: false, jobId });
+    await open();
+    expect(screen.getByText("Checked in. The work carries on in its Job.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the Job" }).getAttribute("href")).toBe(`/jobs/${jobId}`);
+  });
+
   it("says when the Booking is another Branch's", async () => {
     backend.on("GET /api/admin/bookings/{id}", problemReply("forbidden", 403));
     renderInApp(<BookingDetailScreen site="admin" id={BOOKING} />);

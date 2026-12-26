@@ -33,15 +33,26 @@ beforeEach(() => {
 });
 
 describe("the Member home", () => {
-  it("shows the Points card from the server: spendable, Tier and progress to the next Tier", async () => {
+  it("greets the Member by name", async () => {
+    renderInApp(<MemberHome />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome back, Ahmad Faizal" })).toBeTruthy();
+  });
+
+  it("puts the next visit before the Points", async () => {
+    renderInApp(<MemberHome />);
+    const next = await screen.findByRole("region", { name: "Next visit" });
+    const points = screen.getByRole("region", { name: "Points" });
+    expect(next.compareDocumentPosition(points) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the Points as one row from the server: spendable, and the Tier with its discount", async () => {
+    backend.on("GET /api/club/tier", { status: 200, body: tierBody({ moment: null }) });
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });
     expect(within(card).getByText("2,350")).toBeTruthy();
+    expect(within(card).getByText("Points ready to spend")).toBeTruthy();
     expect(within(card).getByText("Gold")).toBeTruthy();
-    const progress = within(card).getByRole("progressbar", { name: /Platinum/ });
-    expect(progress.getAttribute("aria-valuenow")).toBe("4200");
-    expect(progress.getAttribute("aria-valuemax")).toBe("5000");
-    expect(within(card).getByText("4,200 of 5,000 Qualifying Points to Platinum")).toBeTruthy();
+    expect(await within(card).findByText("5% off detailing")).toBeTruthy();
   });
 
   it("mentions Pending Points only when there are some", async () => {
@@ -72,25 +83,22 @@ describe("the Member home", () => {
     expect(within(card).queryByText(/on hold/)).toBeNull();
   });
 
-  it("has one main action on the Points card, with the balance opening Points and the Tier opening Tier", async () => {
+  it("opens Rewards from the whole Points row, with no button of its own", async () => {
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });
     const links = within(card).getAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/tier", "/points", "/rewards"]);
-    expect(within(card).getByRole("link", { name: /2,350/ }).getAttribute("href")).toBe("/points");
-    expect(within(card).getByRole("link", { name: /Gold/ }).getAttribute("href")).toBe("/tier");
-    expect(within(card).getByRole("link", { name: "Spend on Rewards" }).getAttribute("href")).toBe("/rewards");
-    expect(within(card).queryByRole("link", { name: "Your Vouchers" })).toBeNull();
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/rewards"]);
+    expect(links[0]!.textContent).toMatch(/2,350/);
+    expect(card.querySelector(".button--primary")).toBeNull();
   });
 
-  it("says when the soonest Points expire, leading to Rewards to spend them", async () => {
+  it("says when the soonest Points expire", async () => {
     home({
       points: { ...homeBody().points, soonestExpiry: { points: 400, expiresAt: "2026-12-20T15:59:59.000Z" } },
     });
     renderInApp(<MemberHome />);
     const card = await screen.findByRole("region", { name: "Points" });
-    const expiry = within(card).getByRole("link", { name: "400 Points expire on Sun, 20 Dec 2026" });
-    expect(expiry.getAttribute("href")).toBe("/rewards");
+    expect(within(card).getByText("400 Points expire on Sun, 20 Dec 2026")).toBeTruthy();
   });
 
   it("says nothing about expiry when no Points are due to expire", async () => {
@@ -120,7 +128,7 @@ describe("the Member home", () => {
   it("celebrates a first claim with its Points, leading to Rewards", async () => {
     home({ claim: { points: 350, notificationId: NOTE.points } });
     renderInApp(<MemberHome />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to WG Club" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to WG Club, Ahmad Faizal" })).toBeTruthy();
     const claim = screen.getByRole("region", { name: "Your 350 Points are here" });
     expect(
       within(claim).getByText("They're from your visits before you joined. See what they can get you."),
@@ -144,7 +152,7 @@ describe("the Member home", () => {
       `/api/club/notifications/${NOTE.points}/read`,
     );
     await waitFor(() => expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull());
-    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back, Ahmad Faizal" })).toBeTruthy();
   });
 
   it("puts the claim away when its notification is read from the Notifications page", async () => {
@@ -174,7 +182,7 @@ describe("the Member home", () => {
     renderInApp(<MemberHome />);
     await screen.findByRole("region", { name: "Points" });
     expect(screen.queryByRole("region", { name: /Points are here/ })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back, Ahmad Faizal" })).toBeTruthy();
   });
 
   it("says when there's no Booking yet and offers to book", async () => {

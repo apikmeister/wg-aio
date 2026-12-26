@@ -4151,7 +4151,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Simulate the payment. For a Deposit, success confirms the Booking and failure releases it and its Bay time. For a Job's balance, success spends the held Points, uses the Voucher and records the payment; failure releases the Points. A repeat gives the first result. */
+        /** Simulate the payment. For a Deposit, success confirms the Booking. For a Job's balance, success spends the held Points, uses the Voucher and records the payment. A failure changes nothing: the checkout stays open, with its Bay time or Points held, until it runs out, so another method can be tried. A repeat after a success gives the first result. */
         post: {
             parameters: {
                 query?: never;
@@ -15277,6 +15277,8 @@ export interface components {
             };
             canReschedule: boolean;
             canCancel: boolean;
+            /** Format: uuid */
+            jobId: string | null;
         };
         StaffBookingCustomer: {
             customer: {
@@ -16450,6 +16452,7 @@ export interface components {
             email: components["schemas"]["Email"];
         };
         ClubHome: {
+            name: string;
             /** @enum {string} */
             tier: "silver" | "gold" | "platinum" | "black";
             points: components["schemas"]["PointsSummary"];
@@ -16557,7 +16560,10 @@ export interface components {
             code: string;
             /** @enum {string} */
             step: "checked_in" | "in_progress" | "qc" | "ready" | "collected" | "cancelled";
-            branch: components["schemas"]["BranchRef"];
+            branch: components["schemas"]["BranchRef"] & {
+                phone: string;
+                whatsapp: string;
+            };
             vehicle: {
                 /** Format: uuid */
                 id: string;
@@ -16581,6 +16587,11 @@ export interface components {
                 awaitingCustomer: boolean;
             };
             photos: components["schemas"]["JobPhoto"][];
+            serviceCodes: string[];
+            receipt: {
+                paidSen: number;
+                pointsEarned: number;
+            } | null;
         };
         NotificationPage: {
             /** @description Newest first */
@@ -16998,6 +17009,7 @@ export interface components {
             /** Format: date-time */
             collectedAt: string | null;
             services: components["schemas"]["LocalText"][];
+            serviceCodes: string[];
         };
         Garage: {
             vehicles: components["schemas"]["VehicleSummary"][];

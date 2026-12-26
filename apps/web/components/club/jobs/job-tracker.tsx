@@ -6,13 +6,15 @@ import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { JobBillPanel } from "@/components/club/jobs/job-bill";
-import { Section } from "@/components/club/parts";
+import { BranchContact, Section } from "@/components/club/parts";
+import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { ProblemState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName, vehicleName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
+import { formatCount, formatRm } from "@/lib/format";
 import { POLL_MS, STEPS, trackerKey } from "@/lib/jobs";
 import type { ClubJob, JobPhoto } from "@/lib/jobs";
 
@@ -81,7 +83,50 @@ function Tracker({ job }: { job: ClubJob }) {
 
       {before.length > 0 && <Photos title={t("beforePhotos")} photos={before} />}
       {after.length > 0 && <Photos title={t("afterPhotos")} photos={after} />}
+
+      {job.step !== "collected" && <BranchContact branch={job.branch} />}
     </>
+  );
+}
+
+// the visit's end: what it came to, what it earned, and the same again in one tap
+function Collected({ job }: { job: ClubJob }) {
+  const t = useTranslations("memberJob");
+  const locale = useLocale();
+  const at = job.steps.findLast((s) => s.step === "collected")?.at;
+  const again = new URLSearchParams({ vehicle: job.vehicle.id, branch: job.branch.id });
+  if (job.serviceCodes.length > 0) again.set("services", job.serviceCodes.join(","));
+  return (
+    <Panel
+      title={t("collectedTitle")}
+      body={at ? t("collectedAt", { time: formatMyt(at, locale) }) : undefined}
+      tone="good"
+    >
+      {job.receipt && (
+        <dl className="flex flex-col gap-1 text-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted">{t("paid")}</dt>
+            <dd className="font-semibold tabular-nums">{formatRm(job.receipt.paidSen, locale)}</dd>
+          </div>
+          {job.receipt.pointsEarned > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{t("pointsEarned")}</dt>
+              <dd className="font-semibold tabular-nums">{formatCount(job.receipt.pointsEarned, locale)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/book?${again.toString()}`} className={buttonVariants({ variant: "primary", size: "sm" })}>
+          {t("bookAgain")}
+        </Link>
+        {job.receipt && job.receipt.pointsEarned > 0 && (
+          <Link href="/points" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            {t("seePoints")}
+          </Link>
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -89,7 +134,7 @@ function Status({ job }: { job: ClubJob }) {
   const t = useTranslations("memberJob");
   const locale = useLocale();
   if (job.step === "cancelled") return <p className="font-semibold">{t("cancelled")}</p>;
-  if (job.step === "collected") return <p className="font-semibold">{t("collectedNow")}</p>;
+  if (job.step === "collected") return <Collected job={job} />;
   if (job.step === "ready") return <p className="wg-display text-lg font-bold">{t("readyNow")}</p>;
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius)] border border-border bg-surface p-4">

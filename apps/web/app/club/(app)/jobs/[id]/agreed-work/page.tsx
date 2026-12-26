@@ -5,7 +5,7 @@ import { AgreedWorkApproval } from "@/components/club/jobs/agreed-work-approval"
 import { isUuid } from "@/lib/uuid";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getTranslations("memberJob"))("approvalTitle") };
+  return { title: (await getTranslations("memberJob"))("approvalPage") };
 }
 
 export default async function AgreedWorkPage({ params }: { params: Promise<{ id: string }> }) {

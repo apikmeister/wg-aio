@@ -187,8 +187,23 @@ function StateNotice({ site, booking, onDone }: { site: BookingSite; booking: An
       />
     );
   }
-  if (status === "released" || status === "no_show" || status === "checked_in") {
-    const key = { released: "released", no_show: "noShow", checked_in: "checkedIn" } as const;
+  if (status === "checked_in") {
+    const club = site === "club";
+    return (
+      <Panel title={statusTitle} body={t(club ? "checkedInClub" : "checkedIn")}>
+        {booking.jobId && (
+          <Link
+            href={`/jobs/${booking.jobId}`}
+            className={buttonVariants({ variant: "primary", size: "sm", className: "self-start" })}
+          >
+            {t(club ? "followJob" : "openJob")}
+          </Link>
+        )}
+      </Panel>
+    );
+  }
+  if (status === "released" || status === "no_show") {
+    const key = { released: "released", no_show: "noShow" } as const;
     return <Panel title={statusTitle} body={t(key[status])} />;
   }
   if (status === "tentative") {

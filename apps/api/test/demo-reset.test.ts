@@ -272,6 +272,39 @@ describe("Reset demo", () => {
     expect(audit.latest.getTime()).toBeLessThanOrEqual(STORY_START.getTime());
   });
 
+  it("rings the Club bell for the last month's Bookings and ready cars, the older ones already read", async () => {
+    const bell = await one<{
+      n: number;
+      booked: number;
+      ready: number;
+      outsiders: number;
+      late: number;
+      early: number;
+    }>(
+      `SELECT count(*)::int AS n,
+         count(*) FILTER (WHERE n.event = 'booking.confirmed')::int AS booked,
+         count(*) FILTER (WHERE n.event = 'job.ready')::int AS ready,
+         count(*) FILTER (WHERE l.id IS NULL)::int AS outsiders,
+         count(*) FILTER (WHERE n.created_at > $1)::int AS late,
+         count(*) FILTER (WHERE n.created_at < $1::timestamptz - interval '30 days')::int AS early
+       FROM notification n LEFT JOIN login l ON l.customer_id = n.customer_id`,
+      [STORY_START],
+    );
+    expect(bell.booked).toBeGreaterThan(0);
+    expect(bell.ready).toBeGreaterThan(0);
+    expect(bell).toMatchObject({ outsiders: 0, late: 0, early: 0 });
+    const unreadOld = await one<{ n: number }>(
+      "SELECT count(*)::int AS n FROM notification WHERE read_at IS NULL AND created_at < $1::timestamptz - interval '1 day'",
+      [STORY_START],
+    );
+    expect(unreadOld.n).toBe(0);
+    const rajesh = await one<{ params: { points: number; daysBefore: number } }>(
+      `SELECT n.params FROM notification n JOIN customer c ON c.id = n.customer_id
+       WHERE c.phone = '+601100001004' AND n.event = 'points.expiring'`,
+    );
+    expect(rajesh.params).toMatchObject({ points: 400, daysBefore: 30 });
+  });
+
   it("leaves Siew Ling's +800 Adjustment Request waiting for the Owner", async () => {
     const rows = await q(
       `SELECT a.points, a.category, a.status, l.staff_display_name AS by, a.created_at < $1 AS before_start

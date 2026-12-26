@@ -9,26 +9,34 @@ import { Wordmark } from "@/components/wordmark";
 import { isUuid } from "@/lib/uuid";
 
 const LINKS = [
-  { href: "/", label: "home" },
-  { href: "/book", label: "book" },
-  { href: "/garage", label: "garage" },
-  { href: "/rewards", label: "rewards" },
-  { href: "/quotes", label: "quotations" },
+  { href: "/", label: "home", icon: HomeIcon },
+  { href: "/book", label: "book", icon: CalendarIcon },
+  { href: "/garage", label: "garage", icon: CarIcon },
+  { href: "/rewards", label: "rewards", icon: GiftIcon },
+  { href: "/quotes", label: "quotations", icon: QuoteIcon },
 ] as const;
 
 // booking, paying, asking for a Quotation and adding a Vehicle are one task each, so they get a way back instead of the tabs
 const inFlow = (path: string) =>
   path === "/book" || path === "/quotes/new" || path === "/garage/new" || path.startsWith("/pay/");
 
-// pages that sit under a tab without living at its path
+const TO_REWARDS = { href: "/rewards", label: "backToRewards" } as const;
+
+// pages that sit under a tab without living at its path: Points, Tier, Vouchers and Referrals all hang off Rewards
 const PARENT_TAB: Record<string, { href: string; label: "backToRewards" }> = {
-  "/vouchers": { href: "/rewards", label: "backToRewards" },
+  "/vouchers": TO_REWARDS,
+  "/points": TO_REWARDS,
+  "/tier": TO_REWARDS,
+  "/referral": TO_REWARDS,
 };
 
-const isCurrent = (path: string, href: string) =>
-  path === href || (href !== "/" && path.startsWith(`${href}/`)) || PARENT_TAB[path]?.href === href;
+// a Job belongs to a car, so it counts as part of the Garage
+const tabOf = (path: string) => (path.startsWith("/jobs/") ? "/garage" : PARENT_TAB[path]?.href);
 
-const BACK_HOME = ["/points", "/tier", "/notifications", "/referral", "/profile"];
+const isCurrent = (path: string, href: string) =>
+  path === href || (href !== "/" && path.startsWith(`${href}/`)) || tabOf(path) === href;
+
+const BACK_HOME = ["/notifications", "/profile"];
 
 type Back = {
   href: string;
@@ -39,7 +47,7 @@ type Back = {
 function backFrom(path: string, vehicle: string | null): Back | null {
   if (path === "/book" && vehicle && isUuid(vehicle)) return { href: `/garage/${vehicle}`, label: "backToVehicle" };
   if (path === "/quotes/new") return { href: "/quotes", label: "backToQuotations" };
-  if (path.startsWith("/garage/")) return { href: "/garage", label: "backToGarage" };
+  if (path.startsWith("/garage/") || path.startsWith("/jobs/")) return { href: "/garage", label: "backToGarage" };
   const tab = PARENT_TAB[path];
   if (tab) return tab;
   if (inFlow(path) || path.startsWith("/bookings/") || BACK_HOME.includes(path)) return { href: "/", label: "back" };
@@ -101,21 +109,86 @@ export function ClubBottomNav() {
   return (
     <nav
       aria-label={t("label")}
-      className="wg-bottom-bar fixed inset-x-0 z-20 mx-auto max-w-md border-t border-separator bg-background/95 backdrop-blur md:border-x"
+      className="wg-bottom-bar fixed inset-x-0 z-20 mx-auto max-w-md border-t border-separator bg-background md:border-x"
     >
       <ul className="grid grid-cols-5">
-        {LINKS.map(({ href, label }) => (
+        {LINKS.map(({ href, label, icon: Icon }) => (
           <li key={href} className="min-w-0">
             <Link
               href={href}
               aria-current={isCurrent(path, href) ? "page" : undefined}
-              className="flex min-h-12 items-center justify-center px-0.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted sm:text-sm aria-[current=page]:font-bold aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+              className="group flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pt-1.5 text-center text-xs font-semibold [overflow-wrap:anywhere] text-muted aria-[current=page]:font-bold aria-[current=page]:text-foreground"
             >
+              <span className="grid h-7 w-12 place-items-center rounded-full group-aria-[current=page]:bg-accent group-aria-[current=page]:text-accent-foreground">
+                <Icon />
+              </span>
               {t(label)}
             </Link>
           </li>
         ))}
       </ul>
     </nav>
+  );
+}
+
+const tabIcon = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+function HomeIcon() {
+  return (
+    <svg {...tabIcon}>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+      <path d="M10 21v-6h4v6" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg {...tabIcon}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+function CarIcon() {
+  return (
+    <svg {...tabIcon}>
+      <path d="M5 16V12l2-5h10l2 5v4" />
+      <path d="M3 16h18v3H3z" />
+      <circle cx="7.5" cy="19" r="1.5" />
+      <circle cx="16.5" cy="19" r="1.5" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+function GiftIcon() {
+  return (
+    <svg {...tabIcon}>
+      <rect x="3" y="8" width="18" height="4" rx="1" />
+      <path d="M5 12v9h14v-9M12 8v13" />
+      <path d="M12 8c-2.5 0-4.5-1-4.5-2.5S9.5 3 12 8c2.5-5 4.5-4 4.5-2.5S14.5 8 12 8Z" />
+    </svg>
+  );
+}
+
+function QuoteIcon() {
+  return (
+    <svg {...tabIcon}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M14 3v5h5M9 13h7M9 17h5" />
+    </svg>
   );
 }

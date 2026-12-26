@@ -69,6 +69,8 @@ export const BookingDetail = z
     cutoff: z.strictObject({ at: z.iso.datetime(), hours: z.number().int(), passed: z.boolean() }),
     canReschedule: z.boolean(),
     canCancel: z.boolean(),
+    // the Job its check-in started
+    jobId: z.uuid().nullable(),
   })
   .openapi("BookingDetail");
 

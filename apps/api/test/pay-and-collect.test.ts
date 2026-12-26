@@ -283,24 +283,23 @@ describe("paying online", () => {
     expect((await admin.collect(job.id)).status).toBe(200);
   });
 
-  it("releases the hold when the payment fails, and leaves the Voucher alone", async () => {
+  it("keeps the Points held when the payment fails, so another way to pay can be tried", async () => {
     const { m, job } = await goldPolishAndCoating();
     const voucher = await giveVoucher(m.customerId, { covers: { valueSen: 2000 } });
     const started = await startOnline(job, m, { points: 2000, voucherId: voucher.id });
 
     const res = await club.simulate(started.id, failure, m);
     expect(res.status).toBe(200);
-    expect(await json(res)).toMatchObject({ outcome: "failed", checkout: { status: "failed" } });
-    expect((await holdRow(started.row.pointsHoldId!)).status).toBe("released");
+    expect(await json(res)).toMatchObject({ outcome: "failed", checkout: { status: "open" } });
+    expect((await checkoutRow(started.id)).status).toBe("open");
+    expect((await holdRow(started.row.pointsHoldId!)).status).toBe("held");
     expect((await voucherRow(voucher.id)).status).toBe("active");
-    expect(await balanceOf(m.customerId)).toBe(3460);
     expect(await spends(m.customerId)).toEqual([]);
     expect(await balancePayments(job.id)).toEqual([]);
-    expect(await json(await club.bill(job.id, m))).toMatchObject({ spendablePoints: 3460, amountDueSen: 89750 });
 
-    // trying again starts a new checkout with the same Points and Voucher
-    const retry = await startOnline(job, m, { points: 2000, voucherId: voucher.id });
-    expect((await club.simulate(retry.id, success, m)).status).toBe(200);
+    // the same checkout goes through on the next try
+    expect((await club.simulate(started.id, success, m)).status).toBe(200);
+    expect(await voucherRow(voucher.id)).toMatchObject({ status: "used" });
     expect(await amountDue(job.id)).toBe(0);
   });
 

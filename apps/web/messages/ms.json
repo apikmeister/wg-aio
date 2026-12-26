@@ -252,7 +252,7 @@
       "rewards": "Ganjaran",
       "backToRewards": "Kembali ke Ganjaran",
       "backToQuotations": "Kembali ke Sebut Harga",
-      "backToVehicle": "Kembali ke Kenderaan anda",
+      "backToVehicle": "Kembali ke kereta anda",
       "profile": "Profil"
     },
     "tiers": {
@@ -268,7 +268,7 @@
       "XL": "XL"
     },
     "home": {
-      "welcome": "Selamat kembali",
+      "welcome": "Selamat kembali, {name}",
       "points": "Mata",
       "pending": "{points} Mata belum tersedia",
       "pendingUntil": "{points} Mata belum tersedia, boleh digunakan {date}",
@@ -291,10 +291,12 @@
       "referralBody": "Apabila seseorang menyertai dengan kod anda dan selesai lawatan pertama mereka, anda berdua dapat Mata.",
       "referralLink": "Kongsi kod anda",
       "careDue": "{car} sudah tiba masa untuk penjagaan",
-      "welcomeNew": "Selamat datang ke WG Club",
+      "welcomeNew": "Selamat datang ke WG Club, {name}",
       "claimTitle": "{points} Mata anda sudah tiba",
       "claimBody": "Mata ini daripada lawatan anda sebelum menyertai. Lihat apa yang boleh anda dapat.",
-      "claimLink": "Lihat Ganjaran"
+      "claimLink": "Lihat Ganjaran",
+      "readyToSpend": "Mata sedia dibelanjakan",
+      "seeRewards": "Mata, lihat Ganjaran"
     },
     "points": {
       "title": "Mata",
@@ -325,7 +327,8 @@
         "spendBody": "Untuk Ganjaran, atau untuk mengurangkan bil anda",
         "redeem": "Tebus",
         "redeemBody": "Tunjukkan Baucar Ganjaran anda di kaunter"
-      }
+      },
+      "ready": "Sedia dibelanjakan"
     },
     "tier": {
       "title": "Tahap",
@@ -467,7 +470,10 @@
       "failedJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
       "expiredJobBody": "Mata anda telah dilepaskan. Kembali ke Kerja anda untuk membayar semula.",
       "when": "Bila",
-      "rest": "Bakinya dibayar semasa anda mengambil kereta."
+      "rest": "Bakinya dibayar semasa anda mengambil kereta.",
+      "declinedTitle": "Pembayaran itu tidak berjaya",
+      "declinedBody": "Tiada apa yang ditolak. Masa anda masih ditahan sehingga pemasa tamat, jadi cuba lagi atau pilih cara bayaran lain.",
+      "declinedJobBody": "Tiada apa yang ditolak. Mata anda kekal ditahan sehingga pemasa tamat, jadi cuba lagi atau pilih cara bayaran lain."
     },
     "lostLink": {
       "askBranch": "Perlukan bantuan? WhatsApp Cawangan",
@@ -525,7 +531,7 @@
         "expired": "Tamat tempoh",
         "closed": "Ditutup"
       },
-      "back": "Semua Sebut Harga",
+      "back": "Kembali ke Sebut Harga",
       "notFound": "Kami tidak menemui Permintaan Sebut Harga ini",
       "notFoundBody": "Pautan itu mungkin tersalah taip, atau permintaan itu mungkin milik akaun lain.",
       "seeAll": "Lihat Sebut Harga anda",
@@ -651,7 +657,19 @@
         "not-found": "Ganjaran ini tidak ditawarkan lagi."
       },
       "left": "{points} Mata lagi boleh dibelanjakan",
-      "shortHeld": "Perlu {points} Mata lagi, tidak termasuk Mata yang ditahan"
+      "shortHeld": "Perlu {points} Mata lagi, tidak termasuk Mata yang ditahan",
+      "links": {
+        "label": "Lagi dalam Ganjaran",
+        "vouchers": "Baucar anda",
+        "vouchersReady": "{count} sedia digunakan",
+        "vouchersNone": "Tiada yang sedia digunakan",
+        "points": "Sejarah Mata",
+        "pointsNote": "Apa yang anda peroleh, belanjakan dan akan datang",
+        "tier": "Tahap dan faedah",
+        "tierNote": "Apa yang Tahap anda beri, dan tahap seterusnya",
+        "referral": "Rujukan",
+        "referralNote": "Kongsi kod anda dan kedua-dua anda dapat Mata"
+      }
     },
     "vouchers": {
       "title": "Baucar anda",
@@ -673,7 +691,9 @@
       "howToUse": "Tunjukkan ini di kaunter semasa anda membayar",
       "emptyTitle": "Tiada Baucar lagi",
       "emptyBody": "Dapatkan satu daripada Ganjaran dengan Mata anda.",
-      "seeRewards": "Lihat Ganjaran"
+      "seeRewards": "Lihat Ganjaran",
+      "noneUsableTitle": "Tiada yang sedia digunakan",
+      "noneUsableBody": "Dapatkan Baucar daripada Ganjaran dengan Mata anda."
     },
     "notifications": {
       "title": "Pemberitahuan",
@@ -709,7 +729,10 @@
         "rewarded": "Diberi ganjaran"
       },
       "emptyTitle": "Belum ada sesiapa yang menyertai dengan kod anda",
-      "emptyBody": "Hantar pautan anda kepada seseorang yang menjaga keretanya. Ia membuka pendaftaran dengan kod anda sudah diisi."
+      "emptyBody": "Hantar pautan anda kepada seseorang yang menjaga keretanya. Ia membuka pendaftaran dengan kod anda sudah diisi.",
+      "share": "Kongsi",
+      "whatsapp": "Hantar di WhatsApp",
+      "shareText": "Sertai WG Club dengan kod saya {code} dan kita berdua dapat Mata selepas lawatan pertama anda: {link}"
     },
     "profile": {
       "title": "Profil",
@@ -756,7 +779,8 @@
           "validation": "Masukkan alamat e-mel yang lengkap."
         }
       }
-    }
+    },
+    "askBranch": "Ada soalan? Tanya {branch}."
   },
   "signIn": {
     "clubTitle": "Log masuk ke WG Club",
@@ -928,7 +952,12 @@
     "gone": "Masa yang anda pilih tidak lagi kosong. Pilih masa lain.",
     "dropOff": "Hantar {start} · Siap sekitar {ready}",
     "readyOn": "siap {day}",
-    "overnight": "Masa dengan “siap” dan hari di bawahnya bermakna kereta anda kekal bersama kami hingga masa itu."
+    "overnight": "Masa dengan “siap” dan hari di bawahnya bermakna kereta anda kekal bersama kami hingga masa itu.",
+    "parts": {
+      "morning": "Pagi",
+      "afternoon": "Petang",
+      "evening": "Malam"
+    }
   },
   "bookingDetail": {
     "pageTitle": "Tempahan",
@@ -960,7 +989,7 @@
     },
     "released": "Masa ini dilepaskan kerana Deposit tidak dibayar dalam masa.",
     "noShow": "Ditanda tidak hadir: Kenderaan tidak didaftar masuk dalam masa.",
-    "checkedIn": "Sudah daftar masuk. Kerja kini diikuti pada Kerjanya.",
+    "checkedIn": "Sudah daftar masuk. Kerja diteruskan dalam Kerjanya.",
     "tentativeClub": "Bayar Deposit untuk mengesahkan Tempahan ini. Masa disimpan sehingga itu.",
     "tentativeStaff": "Menunggu Pelanggan membayar Deposit melalui pautan.",
     "payDeposit": "Bayar Deposit",
@@ -1016,7 +1045,10 @@
         "booking-not-held": "Tempoh tahanan masa ini telah tamat, jadi Deposit tidak boleh diterima. Buat Tempahan baharu.",
         "not-found": "Kami tidak menemui Tempahan ini."
       }
-    }
+    },
+    "checkedInClub": "Kereta anda sudah daftar masuk. Ikuti kerjanya langkah demi langkah di halaman Kerja.",
+    "followJob": "Ikuti Kerja anda",
+    "openJob": "Buka Kerja"
   },
   "staffBooking": {
     "title": "Tempahan Baharu",
@@ -1256,7 +1288,12 @@
   "memberJob": {
     "job": "Kerja {code}",
     "notFound": "Kami tidak menemui Kerja ini.",
-    "approvalTitle": "Kerja Dipersetujui anda telah berubah",
+    "approvalTitle": {
+      "waiting": "Cawangan mahu mengubah kerja",
+      "agreed": "Anda bersetuju dengan perubahan",
+      "declined": "Anda kekalkan kerja yang ditempah",
+      "notSent": "Kerja mungkin berubah"
+    },
     "approvalLead": "Cawangan telah memeriksa kereta anda dan mengubah kerja. Tiada apa bermula sehingga anda membuat keputusan.",
     "why": "Sebab",
     "foundAtCheckIn": "Ditemui semasa daftar masuk",
@@ -1298,7 +1335,6 @@
     "trackerTitle": "Kerja anda",
     "refreshFailed": "Tidak dapat dikemas kini sekarang. Ini kemas kini terakhir; kami akan terus mencuba.",
     "readyNow": "Kereta anda sudah siap.",
-    "collectedNow": "Sudah diambil. Terima kasih kerana datang!",
     "paidTitle": "Sudah dibayar, menunggu diambil",
     "paidBody": "Tunjukkan skrin ini di kaunter semasa mengambil kereta anda.",
     "voucher": "Baucar",
@@ -1316,7 +1352,18 @@
       "voucher-already-used": "Satu Baucar sudah digunakan pada Kerja ini.",
       "nothing-due": "Tiada lagi yang perlu dibayar.",
       "job-not-ready": "Kereta anda belum siap."
-    }
+    },
+    "approvalPage": "Perubahan pada kerja anda",
+    "repriced": "Harga baharu",
+    "was": "Asalnya",
+    "noLineChanged": "Servis yang sama seperti ditempah.",
+    "unchanged": "Kekal sama: {lines}",
+    "collectedTitle": "Sudah diambil. Terima kasih kerana datang!",
+    "collectedAt": "Diambil {time}",
+    "paid": "Dibayar",
+    "pointsEarned": "Mata diperoleh",
+    "bookAgain": "Tempah ini lagi",
+    "seePoints": "Lihat Mata anda"
   },
   "approval": {
     "in_app": "{who, select, you {Anda bersetuju dalam aplikasi. Kerja boleh bermula sekarang.} other {{name} bersetuju dalam aplikasi.}}",
@@ -1719,7 +1766,8 @@
       "language": "Bahasa antara muka",
       "failed": "Tetapan itu tidak disimpan. Cuba lagi.",
       "differs": "Suis di bar sisi hanya menukar tema dalam pelayar ini. Login anda menyimpan tema yang ditanda di sini.",
-      "keep": "Simpan “{theme}” pada Login anda"
+      "keep": "Simpan “{theme}” pada Login anda",
+      "saved": "Disimpan."
     },
     "pin": {
       "title": "PIN Pengurus",

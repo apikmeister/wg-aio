@@ -280,7 +280,7 @@ function AcceptForm({ quotation, today, terms }: { quotation: Quotation; today: 
           <>
             <TimeGrid
               label={t("time")}
-              availability={{ hours: null, starts: starts.data.starts }}
+              availability={{ starts: starts.data.starts }}
               value={start}
               onChange={setStart}
             />

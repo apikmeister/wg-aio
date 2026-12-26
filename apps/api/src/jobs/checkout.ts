@@ -237,29 +237,9 @@ export async function payBalanceOnline(tx: Writer, checkout: Checkout, method: O
   });
 }
 
-// the payment failed: the Points go back and the Voucher is left as it was
-async function failBalanceOnline(tx: Writer, checkout: Checkout, now: Date) {
-  const [closed] = await tx
-    .update(onlineCheckout)
-    .set({ status: "failed" })
-    .where(stillOpen(checkout.id, now))
-    .returning();
-  if (!closed) throw new Conflict("checkout-expired");
-  if (closed.pointsHoldId) await releaseHolds(tx, eq(pointsHold.id, closed.pointsHoldId));
-}
-
-export type Settle = { method: OnlineMethod; outcome: "success" | "failure" };
-
 // a lost race or a hold that ran out comes back undefined, and shows as the checkout's own outcome
-export async function settleOnline(db: Db, checkout: Checkout, { method, outcome }: Settle, acting: Acting) {
-  const slug = await commitOrConflict(
-    db,
-    (tx) =>
-      outcome === "success"
-        ? payBalanceOnline(tx, checkout, method, acting)
-        : failBalanceOnline(tx, checkout, acting.now),
-    "checkout-expired",
-  );
+export async function settleOnline(db: Db, checkout: Checkout, method: OnlineMethod, acting: Acting) {
+  const slug = await commitOrConflict(db, (tx) => payBalanceOnline(tx, checkout, method, acting), "checkout-expired");
   // a held Lot that can't be spent any more ends the checkout, and the rest of its Points go back
   if (slug === "not-enough-points") await db.transaction((tx) => expireCheckout(tx, checkout.id));
   return slug === "checkout-expired" ? undefined : slug;

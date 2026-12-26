@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { Button, Chip } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Section, dividedList, heroCard } from "@/components/club/parts";
@@ -90,6 +91,13 @@ function ShareCard({ code, link }: { code: string; link: string }) {
   const t = useTranslations("club.referral");
   const id = useId();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  // the phone's own share sheet where there is one; false on the server so the first render matches
+  const canShare = useSyncExternalStore(
+    noSubscription,
+    () => typeof navigator.share === "function",
+    () => false,
+  );
+  const text = t("shareText", { code, link });
 
   const copy = async () => {
     try {
@@ -97,6 +105,13 @@ function ShareCard({ code, link }: { code: string; link: string }) {
       setCopied("yes");
     } catch {
       setCopied("no");
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ text });
+    } catch {
+      // closed without sharing
     }
   };
 
@@ -110,16 +125,34 @@ function ShareCard({ code, link }: { code: string; link: string }) {
         <p className="text-sm font-semibold">{t("link")}</p>
         <p className="font-mono text-sm break-all text-muted">{link}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="sm" onPress={() => void copy()}>
+      <div className="flex flex-wrap items-center gap-2">
+        {canShare && (
+          <Button variant="primary" size="sm" onPress={() => void share()}>
+            {t("share")}
+          </Button>
+        )}
+        <a
+          href={whatsAppShare(text)}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({ variant: canShare ? "secondary" : "primary", size: "sm" })}
+        >
+          {t("whatsapp")}
+        </a>
+        <Button variant="secondary" size="sm" onPress={() => void copy()}>
           {t("copy")}
         </Button>
-        {copied && (
-          <p role="status" className="text-sm">
-            {t(copied === "yes" ? "copied" : "copyFailed")}
-          </p>
-        )}
       </div>
+      {copied && (
+        <p role="status" className="text-sm">
+          {t(copied === "yes" ? "copied" : "copyFailed")}
+        </p>
+      )}
     </section>
   );
 }
+
+const noSubscription = () => () => {};
+
+// WhatsApp opens its own contact picker when no number is given
+const whatsAppShare = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
