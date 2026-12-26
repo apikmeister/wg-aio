@@ -85,7 +85,7 @@ describe("Job detail", { timeout: 20_000 }, () => {
     expect(within(screen.getByRole("region", { name: "Progress photos" })).getAllByRole("img")).toHaveLength(1);
 
     const work = screen.getByRole("region", { name: "Agreed Work" });
-    expect(within(work).getByText("v1 · Agreed")).toBeTruthy();
+    expect(within(work).getByText("Version 1 · Agreed")).toBeTruthy();
     expect(within(work).getByText("Fine Polish")).toBeTruthy();
     expect(within(work).getByText("RM 1,050.00")).toBeTruthy();
 
@@ -198,8 +198,8 @@ describe("Job detail", { timeout: 20_000 }, () => {
     await open();
     expect(screen.getByText("Waiting for Ahmad Rizal to approve Agreed Work v2.")).toBeTruthy();
     const work = screen.getByRole("region", { name: "Agreed Work" });
-    expect(within(work).getByText("v2 · Waiting for the Customer")).toBeTruthy();
-    expect(within(work).getByText("v1 · Proposed")).toBeTruthy();
+    expect(within(work).getByText("Version 2 · Waiting for the Customer")).toBeTruthy();
+    expect(within(work).getByText("Version 1 · Proposed")).toBeTruthy();
   });
 
   it("sends whoever checks cars in back to finish a Job still at check-in", async () => {
@@ -271,6 +271,7 @@ describe("Job detail", { timeout: 20_000 }, () => {
     fireEvent.click(button("Collect"));
     expect(await screen.findByText("The bill isn't fully paid yet. Take payment first.")).toBeTruthy();
 
+    backend.on("GET /api/public/clock", { status: 200, body: { now: myt("2026-12-12", "20:50") } });
     backend.on("POST /api/admin/jobs/{id}/collect", () => {
       job({
         ...ready,
@@ -283,12 +284,55 @@ describe("Job detail", { timeout: 20_000 }, () => {
     });
     fireEvent.click(button("Collect"));
     const handedBack = await screen.findByRole("region", { name: "Car handed back" });
-    expect(within(handedBack).getByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
+    expect(await within(handedBack).findByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
     expect(within(handedBack).getByRole("link", { name: "Back to the Board" }).getAttribute("href")).toBe("/board");
     expect(within(handedBack).getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe(
       "/check-in",
     );
     expect(screen.queryByRole("button", { name: "Collect" })).toBeNull();
+  });
+
+  it("ticks the steps done and gives the time alone on the day, the date too on another", async () => {
+    backend.on("GET /api/public/clock", { status: 200, body: { now: myt("2026-12-12", "20:30") } });
+    job();
+    await open();
+    const steps = () => within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    await waitFor(() => expect(steps()[0]!.textContent).toBe("Checked in10:04"));
+    expect(steps().map((li) => li.querySelector("svg") !== null)).toEqual([true, true, false, false, false]);
+    expect(steps()[2]!.getAttribute("aria-current")).toBe("step");
+  });
+
+  it("dates the steps of a Job from another day", async () => {
+    backend.on("GET /api/public/clock", { status: 200, body: { now: myt("2026-12-14", "09:00") } });
+    job();
+    await open();
+    const first = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem")[0]!;
+    await waitFor(() => expect(first.textContent).toMatch(/^Checked in.*12 Dec.*10:04$/));
+  });
+
+  it("says when the Agreed Work was decided", async () => {
+    job({
+      agreedWork: [agreedWorkBody({ status: "agreed", approval: "in_person", decidedAt: myt("2026-12-12", "10:30") })],
+    });
+    await open();
+    const work = screen.getByRole("region", { name: "Agreed Work" });
+    expect(within(work).getByText(/12 Dec 2026.*10:30/)).toBeTruthy();
+  });
+
+  it("shows only when an old Job was handed back, with nowhere to rush off to", async () => {
+    backend.on("GET /api/public/clock", { status: 200, body: { now: myt("2026-12-14", "09:00") } });
+    job({
+      step: "collected",
+      steps: [...staffJobBody().steps, { step: "collected", at: myt("2026-12-12", "20:45") }],
+      amountDueSen: 0,
+      can: FRONT_DESK_CAN,
+    });
+    await open();
+    const handedBack = await screen.findByRole("region", { name: "Car handed back" });
+    expect(
+      await within(handedBack).findByText(/^Ahmad Rizal has the car back\. Handed over at .*12 Dec 2026/),
+    ).toBeTruthy();
+    expect(within(handedBack).queryByRole("link")).toBeNull();
   });
 
   it("lists voided payments with their reason", async () => {

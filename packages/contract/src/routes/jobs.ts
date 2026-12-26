@@ -41,6 +41,7 @@ export const AgreedWork = z
     version: z.number().int(),
     status: z.enum(AGREED_WORK_STATUSES),
     approval: z.enum(AGREED_WORK_APPROVALS).nullable(),
+    decidedAt: z.iso.datetime().nullable().openapi({ description: "When it was agreed or declined" }),
     // before the Tier discount
     totalSen: z.number().int(),
     bookedTotalSen: z.number().int(),
@@ -161,6 +162,8 @@ export const CheckInMatch = z
       model: z.string().nullable(),
       sizeClass: z.enum(SIZE_CLASSES),
     }),
+    services: z.array(Translated).openapi({ description: "What the car is booked in for, in the Booking's order" }),
+    totalSen: z.number().int().openapi({ description: "Those lines at the prices booked, before any Tier discount" }),
     // the Booking Terms version Front Desk must tick at check-in, if any
     termsToAccept: z.number().int().nullable(),
     // plates other Customers added that wait for Front Desk to confirm the transfer

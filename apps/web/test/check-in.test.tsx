@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Sidebar } from "@/components/admin/sidebar";
 import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import { sendBrowserCallsTo } from "./support/browser-setup";
-import { BRANCHES, CHERAS, CLOCK, KOTA_DAMANSARA, SERVICE, myt } from "./support/club";
+import { BRANCHES, CHERAS, CLOCK, KOTA_DAMANSARA, SERVICE } from "./support/club";
 import {
   AHMAD,
   AMIR,
@@ -21,6 +21,7 @@ import {
   matchBody,
   photoBody,
 } from "./support/jobs";
+import { ARRIVALS } from "./support/arrivals";
 import { adminDetailBody } from "./support/bookings";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -77,7 +78,7 @@ describe("getting to Check-in", () => {
     const nextRouter = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(async () => {}) };
     renderInApp(
       <RouterContext.Provider value={nextRouter as never}>
-        <Sidebar role="front_desk" demoMode={false} rootOrigin="http://localhost:3000" />
+        <Sidebar role="front_desk" />
       </RouterContext.Provider>,
     );
     const checkIn = screen.getByRole("link", { name: "Check-in" });
@@ -106,6 +107,8 @@ describe("finding the Booking", () => {
     expect(within(booking).getByText("WXY 8812")).toBeTruthy();
     expect(within(booking).getByText(/BK7Q2M/)).toBeTruthy();
     expect(within(booking).getByText(/10:00–20:30/)).toBeTruthy();
+    // what it's in for, so the desk can say it back to the Customer
+    expect(within(booking).getByText("Fine Polish and Ceramic Coating · RM 1,050.00")).toBeTruthy();
   });
 
   it("says when a QR isn't one of today's Bookings, and keeps scanning", async () => {
@@ -185,65 +188,11 @@ describe("finding the Booking", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "Phone or plate" }), { target: { value: "VAA 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByText("No confirmed Booking today for that phone or plate.")).toBeTruthy();
+    // somewhere to go next, rather than a dead end
+    expect(screen.getByRole("link", { name: "Register a Walk-in" }).getAttribute("href")).toBe("/walk-ins");
+    expect(screen.getByRole("link", { name: "Look up the Customer" }).getAttribute("href")).toBe("/customers?q=VAA+1");
   });
 });
-
-// Cheras on the morning of the 12th: two cars still to come, one paying its Deposit, one gone, one already in
-const item = (n: number, start: string, plate: string | null, make: string, model: string, name: string) => ({
-  id: `0193b6c0-0000-7000-8000-00000000${2000 + n}`,
-  start: myt("2026-12-12", start),
-  end: myt("2026-12-12", "20:30"),
-  vehicle: { make, model, plate },
-  customer: { name, phone: "011-•••• 1001" },
-  clash: false,
-  services: [{ en: "Premium Car Wash" }],
-  totalSen: 6000,
-});
-const booking = (status: string, ...rest: Parameters<typeof item>) => ({
-  kind: "booking",
-  ...item(...rest),
-  status,
-  suggestedMove: null,
-});
-const ARRIVALS = {
-  view: "full",
-  pickDay: true,
-  date: "2026-12-12",
-  now: myt("2026-12-12", "08:00"),
-  hours: { opensAt: "10:00", closesAt: "21:00" },
-  bays: [
-    {
-      id: "0193b6c0-0000-7000-8000-000000002101",
-      code: "W1",
-      type: "wash",
-      active: true,
-      items: [
-        booking("confirmed", 1, "11:30", "VBN 2201", "Perodua", "Myvi", "Lim Wei"),
-        booking("tentative", 2, "13:00", "WKN 4410", "Honda", "HR-V", "Siti Walk-in"),
-        booking("confirmed", 3, "15:00", null, "Toyota", "Vios", "Tan Mei Ling"),
-      ],
-    },
-    {
-      id: "0193b6c0-0000-7000-8000-000000002102",
-      code: "G2",
-      type: "general",
-      active: true,
-      items: [
-        booking("confirmed", 4, "10:00", "WXY 8812", "Honda", "Civic FE", "Ahmad Rizal"),
-        booking("no_show", 5, "08:30", "BMB 3307", "Perodua", "Bezza", "Kumar"),
-        {
-          kind: "job",
-          ...item(6, "09:00", "VHR 5061", "Honda", "HR-V", "Wong"),
-          status: "checked_in",
-          booking: null,
-          agreedWork: "proposed",
-          detailer: null,
-        },
-      ],
-    },
-  ],
-  queue: [],
-};
 
 describe("arriving today", () => {
   it("lists today's confirmed Bookings not yet checked in, and picking one looks it up", async () => {
@@ -253,14 +202,15 @@ describe("arriving today", () => {
     renderInApp(<CheckInScreen />);
 
     const arriving = await screen.findByRole("list", { name: "Arriving today" });
+    // time, plate, car, then who and what for
     expect(
       within(arriving)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual([
-      "10:00 · WXY 8812 · Honda Civic FE · Ahmad Rizal",
-      "11:30 · VBN 2201 · Perodua Myvi · Lim Wei",
-      "15:00 · Toyota Vios · Tan Mei Ling",
+      "10:00WXY 8812Honda Civic FEAhmad Rizal · Premium Car Wash",
+      "11:30VBN 2201Perodua MyviLim Wei · Premium Car Wash",
+      "15:00Toyota ViosTan Mei Ling · Premium Car Wash",
     ]);
     expect(backend.callsTo("GET /api/admin/board")[0]?.query.toString()).toBe(`branchId=${CHERAS}&date=2026-12-12`);
 

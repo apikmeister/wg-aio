@@ -48,7 +48,7 @@ test("beat 5: the overrun moves the CX-5 to F1, the Vios is a no-show, and the H
   await setClock(manager, "10:40");
   const queue = manager.getByRole("region", { name: "Walk-in Queue" });
   await expect(queue.getByRole("listitem").first()).toContainText("VHR 5061");
-  await queue.getByRole("button", { name: /^Pull Honda HR-V .*VHR 5061 into a Bay$/ }).click();
+  await queue.getByRole("button", { name: /^Put Honda HR-V .*VHR 5061 in a Bay$/ }).click();
   await manager
     .getByRole("dialog", { name: /VHR 5061/ })
     .getByRole("button", { name: "Next free Bay" })

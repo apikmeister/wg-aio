@@ -129,7 +129,6 @@
     "closedDates": "Closed dates",
     "takings": "Today's takings",
     "myJobs": "My Jobs",
-    "todaysBoard": "Today's board",
     "today": "Today",
     "approvals": "Approvals",
     "money": "Money",
@@ -140,7 +139,8 @@
     "demoHub": "Demo Hub",
     "devInbox": "Dev Inbox",
     "roadmap": "Roadmap",
-    "howItsBuilt": "How it's built and run"
+    "howItsBuilt": "How it's built and run",
+    "todaysJobs": "Today's Jobs"
   },
   "roles": {
     "owner": "Owner",
@@ -876,7 +876,8 @@
       "plate": "Plate",
       "detailer": "Detailer",
       "services": "Services",
-      "total": "Price list total"
+      "total": "Price list total",
+      "openCustomer": "Open the Customer to call or WhatsApp"
     },
     "now": "Now {time}",
     "keyboardHint": "Use the arrow keys to move between Bays and their Bookings and Jobs. Press Enter to open one.",
@@ -934,8 +935,8 @@
       "needs": "{type} Bay · {duration}",
       "around": "Around {time}",
       "noEstimate": "No estimate yet",
-      "pull": "Pull",
-      "pullLabel": "Pull {vehicle} into a Bay",
+      "pull": "Put in a Bay",
+      "pullLabel": "Put {vehicle} in a Bay",
       "pullHint": "The Vehicle needs a Bay that suits it and is free now for all of its work. The earliest waiting Vehicle a Bay suits goes first.",
       "nextFree": "Next free Bay"
     }
@@ -1474,7 +1475,9 @@
       "bay-time-clash": "The longer work clashes with the next car on this Bay. Move it on the board first.",
       "job-closed": "This Job has moved on already.",
       "job-changed": "Someone changed this Job just now. Try again."
-    }
+    },
+    "noneTodayWalkIn": "Register a Walk-in",
+    "noneTodayCustomer": "Look up the Customer"
   },
   "quotations": {
     "title": "Quotations",
@@ -1549,7 +1552,8 @@
       "L": "Large",
       "XL": "XL"
     },
-    "noFilmBranch": "None of your Branches does PPF or window film."
+    "noFilmBranch": "None of your Branches does PPF or window film.",
+    "showMore": "Show {count} more ({left} left)"
   },
   "myJobs": {
     "title": "My Jobs",
@@ -1610,7 +1614,8 @@
       "unknown-photo": "A photo didn't attach. Take it again.",
       "upload-rejected": "That file isn't a photo we can use. Take it again.",
       "validation": "That report wasn't accepted. Check the note isn't too long and there aren't too many photos."
-    }
+    },
+    "seeBoard": "See what's booked in on the board"
   },
   "walkIns": {
     "title": "Walk-ins",
@@ -1807,7 +1812,7 @@
     "noDetailer": "No Detailer yet",
     "withDetailer": "With {name}",
     "noPlate": "No plate",
-    "noneToday": "No Jobs today",
+    "noneToday": "No Jobs yet today",
     "noneTodayBody": "Jobs show up here once their Vehicles are checked in.",
     "noneMatch": "No Jobs match",
     "noneMatchBody": "Try another step or other dates.",
@@ -1821,7 +1826,11 @@
       "problems": {
         "validation": "The first day must be on or before the last day."
       }
-    }
+    },
+    "stillToCome": "{count, plural, =0 {Nobody else booked in} one {# car still to arrive} other {# cars still to arrive}}",
+    "inQueue": "{count} in the {queue}",
+    "detailerIs": "Detailer: {name}",
+    "moreFilters": "Dates"
   },
   "passwords": {
     "rule": "At least 10 characters, and not a common password.",
@@ -1872,7 +1881,7 @@
     },
     "photoAlt": "Photo {n}",
     "agreedWork": "Agreed Work",
-    "version": "v{version} · {status}",
+    "version": "Version {version} · {status}",
     "workStatus": {
       "awaiting": "Waiting for the Customer",
       "proposed": "Proposed",
@@ -2036,7 +2045,9 @@
     "fillRest": "Use {amount}",
     "receiptFor": "Job {code} · {vehicle} · {name}",
     "total": "Total",
-    "taken": "Taken now"
+    "taken": "Taken now",
+    "printReceipt": "Print receipt",
+    "receiptInClub": "Once the car is collected, the Customer also sees what they paid on the Job in WG Club."
   },
   "showroom": {
     "sell": {
@@ -3119,7 +3130,10 @@
       "not-enough-points": "The Customer doesn't have that many Points to take away.",
       "customer-merged": "This record was merged into another. Open that one instead.",
       "forbidden": "You can't do that for this Customer."
-    }
+    },
+    "todayAt": "In today at {branch}",
+    "waiting": "Waiting",
+    "nothingYet": "Nothing yet in: {sections}."
   },
   "managerApproval": {
     "approver": "Manager",

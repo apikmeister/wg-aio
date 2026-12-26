@@ -3,11 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { AdminShell } from "@/components/admin/shell";
 import { EmptyState } from "@/components/states";
 import { requireMe } from "@/lib/server/backend";
-import { serverEnv } from "@/lib/server/env";
 
 export default async function AdminShellLayout({ children }: { children: ReactNode }) {
   const me = await requireMe("admin");
-  const env = serverEnv();
 
   // an admin session always belongs to Staff; anything else gets nothing to click
   if (!me.staff) {
@@ -20,12 +18,7 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
   }
 
   return (
-    <AdminShell
-      role={me.staff.role}
-      displayName={me.staff.displayName}
-      demoMode={env.demoMode}
-      rootOrigin={env.origins.root}
-    >
+    <AdminShell role={me.staff.role} displayName={me.staff.displayName}>
       {children}
     </AdminShell>
   );

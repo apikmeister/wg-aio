@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { DemoPanel } from "@/components/demo/demo-panel";
 import { LanguageSelect } from "@/components/language-select";
 import { COMPANIES } from "@/lib/companies";
+import { serverEnv } from "@/lib/server/env";
 
 export async function DemoBanner() {
   const t = await getTranslations("demo");
@@ -10,7 +11,7 @@ export async function DemoBanner() {
       <p role="note" className="min-w-0 flex-1 sm:text-center">
         {t("banner")}
       </p>
-      <DemoPanel />
+      <DemoPanel rootOrigin={serverEnv().origins.root} />
     </div>
   );
 }

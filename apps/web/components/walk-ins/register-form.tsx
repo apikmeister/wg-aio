@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { Alert, Button, Checkbox, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { BayRadios } from "@/components/board/bay-radios";
 import { useCustomerLookup } from "@/components/bookings/customer-lookup";
 import type { FoundCustomer } from "@/components/bookings/customer-lookup";
-import { ServicePicker, VehiclePicker } from "@/components/club/booking/pickers";
+import { GroupedServicePicker, VehiclePicker } from "@/components/club/booking/pickers";
 import { LanguageRadios, SizeRadios } from "@/components/customer-fields";
 import type { SizeClass } from "@/components/customer-fields";
 import { ProblemAlert } from "@/components/problem-state";
@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/states";
 import { SuccessBox } from "@/components/success-box";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import type { Board } from "@/lib/board";
+import { CAR_MAKES, modelsOf } from "@/lib/car-makes";
 import { formatMyt } from "@/lib/demo-time";
 import { intlLocale } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
@@ -74,6 +75,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
+  const listId = useId();
   const [done, setDone] = useState<Registered | null>(null);
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -217,13 +219,23 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
           </TextField>
           <TextField value={form.make} onChange={(make) => set({ make })} maxLength={40}>
             <Label>{t("make")}</Label>
-            <Input autoComplete="off" />
+            <Input autoComplete="off" list={`${listId}-makes`} />
           </TextField>
           <TextField value={form.model} onChange={(model) => set({ model })} maxLength={60}>
             <Label>{t("model")}</Label>
-            <Input autoComplete="off" />
+            <Input autoComplete="off" list={`${listId}-models`} />
           </TextField>
         </div>
+        <datalist id={`${listId}-makes`}>
+          {CAR_MAKES.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+        <datalist id={`${listId}-models`}>
+          {modelsOf(form.make).map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
         <SizeRadios label={t("sizeClass")} value={sizeClass} onChange={onSizeClass} />
         <TextField
           value={form.mileage}
@@ -241,7 +253,7 @@ export function RegisterForm({ branchId, options, loading, board, sizeClass, onS
         {options.services.length === 0 ? (
           <EmptyState title={t("noServices")} body={t("noServicesBody")} />
         ) : (
-          <ServicePicker
+          <GroupedServicePicker
             services={options.services}
             value={picked.map((s) => s.code)}
             onChange={(serviceCodes) => set({ serviceCodes })}

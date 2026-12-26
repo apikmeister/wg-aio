@@ -50,6 +50,8 @@ describe("Booking detail (staff)", { timeout: 20_000 }, () => {
     await open();
     expect(backend.callsTo("GET /api/admin/bookings/{id}")[0]!.path).toBe(`/api/admin/bookings/${BOOKING}`);
     expect(screen.getByText("Cheras · Bay G2")).toBeTruthy();
+    // in the board's colours, so a Booking looks the same in both places
+    expect(screen.getByText("Confirmed").className).toContain("bg-booked");
     expect(screen.getByText("Siti Test")).toBeTruthy();
     expect(screen.getByText(/· 011-0000 1001$/)).toBeTruthy();
     expect(screen.getByText("To be accepted at check-in, with the Customer there")).toBeTruthy();

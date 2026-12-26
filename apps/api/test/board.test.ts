@@ -21,7 +21,7 @@ type Item = {
   end: string;
   status: string;
   vehicle: { make: string | null; model: string | null; plate: string | null };
-  customer: { name: string; phone: string | null };
+  customer: { id: string | null; name: string; phone: string | null };
   booking?: { id: string; end: string } | null;
   canCheckIn?: boolean;
   services: { en: string }[];
@@ -124,6 +124,7 @@ describe("GET /api/admin/board", () => {
       expect(i.vehicle.plate).toMatch(/^[A-Z]+ \d+$/);
       expect(i.customer.name).toMatch(/^\S+ \S+/);
       expect(i.customer.phone).toMatch(/^011-•••• \d{4}$/);
+      expect(i.customer.id).toMatch(/^[0-9a-f-]{36}$/);
     }
     expect(JSON.stringify(body)).not.toMatch(/\+60110000/);
 
@@ -287,6 +288,7 @@ describe("GET /api/admin/board", () => {
     expect(items.map(car)).toContain("Perodua Axia");
     for (const i of items) {
       expect(i.customer.phone).toBeNull();
+      expect(i.customer.id).toBeNull();
       expect(i.customer.name).toMatch(/^\S+$/);
       expect(i.services.length).toBeGreaterThan(0);
       expect(i.totalSen).toBeNull();

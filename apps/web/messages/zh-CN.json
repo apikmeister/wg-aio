@@ -130,7 +130,6 @@
     "closedDates": "休息日",
     "takings": "今日收款",
     "myJobs": "我的工单",
-    "todaysBoard": "今日看板",
     "today": "今天",
     "approvals": "审批",
     "money": "收支",
@@ -141,7 +140,8 @@
     "demoHub": "演示中心",
     "devInbox": "开发收件箱",
     "roadmap": "路线图",
-    "howItsBuilt": "构建与运行方式"
+    "howItsBuilt": "构建与运行方式",
+    "todaysJobs": "今日工单"
   },
   "roles": {
     "owner": "老板",
@@ -873,7 +873,8 @@
       "plate": "车牌",
       "detailer": "技师",
       "services": "服务",
-      "total": "价目表合计"
+      "total": "价目表合计",
+      "openCustomer": "打开客户页面致电或发 WhatsApp"
     },
     "now": "现在 {time}",
     "keyboardHint": "使用方向键在车位及其预约和工单之间移动，按 Enter 打开。",
@@ -931,7 +932,7 @@
       "needs": "{type}车位 · {duration}",
       "around": "约 {time}",
       "noEstimate": "暂无预计时间",
-      "pull": "安排",
+      "pull": "安排进车位",
       "pullLabel": "安排 {vehicle} 进入车位",
       "pullHint": "车辆需要一个合适且现在整个工作时段都空闲的车位。排队中最早且适合该车位的车辆优先。",
       "nextFree": "下一个空闲车位"
@@ -1471,7 +1472,9 @@
       "bay-time-clash": "延长的工作与此工位的下一辆车冲突，请先在排班板上移动它。",
       "job-closed": "此工单已进入下一步。",
       "job-changed": "有人刚修改了这个工单，请重试。"
-    }
+    },
+    "noneTodayWalkIn": "登记临时到店",
+    "noneTodayCustomer": "查找客户"
   },
   "quotations": {
     "title": "报价",
@@ -1546,7 +1549,8 @@
       "L": "大型",
       "XL": "特大型"
     },
-    "noFilmBranch": "您的分店都不提供 PPF 或车窗膜。"
+    "noFilmBranch": "您的分店都不提供 PPF 或车窗膜。",
+    "showMore": "再显示 {count} 条（还剩 {left} 条）"
   },
   "myJobs": {
     "title": "我的工单",
@@ -1607,7 +1611,8 @@
       "unknown-photo": "有一张照片没有附上，请重新拍摄。",
       "upload-rejected": "该文件不是可用的照片，请重新拍摄。",
       "validation": "此报告未被接受。请检查备注是否过长、照片是否过多。"
-    }
+    },
+    "seeBoard": "在看板上查看预约"
   },
   "walkIns": {
     "title": "临时到店",
@@ -1804,7 +1809,7 @@
     "noDetailer": "尚未指派美容技师",
     "withDetailer": "技师：{name}",
     "noPlate": "无车牌",
-    "noneToday": "今天没有工单",
+    "noneToday": "今天还没有工单",
     "noneTodayBody": "车辆登记入店后，工单就会显示在这里。",
     "noneMatch": "没有符合的工单",
     "noneMatchBody": "试试其他步骤或日期。",
@@ -1818,7 +1823,11 @@
       "problems": {
         "validation": "开始日期必须早于或等于结束日期。"
       }
-    }
+    },
+    "stillToCome": "{count, plural, =0 {没有其他预约} other {还有 # 辆车未到}}",
+    "inQueue": "{queue}中有 {count} 辆",
+    "detailerIs": "技师：{name}",
+    "moreFilters": "日期"
   },
   "passwords": {
     "rule": "至少 10 个字符，且不能是常见密码。",
@@ -1869,7 +1878,7 @@
     },
     "photoAlt": "照片 {n}",
     "agreedWork": "确认工作",
-    "version": "v{version} · {status}",
+    "version": "第 {version} 版 · {status}",
     "workStatus": {
       "awaiting": "等待客户确认",
       "proposed": "已提议",
@@ -2033,7 +2042,9 @@
     "fillRest": "填入 {amount}",
     "receiptFor": "工单 {code} · {vehicle} · {name}",
     "total": "合计",
-    "taken": "本次收款"
+    "taken": "本次收款",
+    "printReceipt": "打印收据",
+    "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。"
   },
   "showroom": {
     "sell": {
@@ -3116,7 +3127,10 @@
       "not-enough-points": "顾客没有足够的积分可扣减。",
       "customer-merged": "此记录已合并到另一条记录。请打开那条记录。",
       "forbidden": "你不能为此顾客执行此操作。"
-    }
+    },
+    "todayAt": "今天到 {branch} 的客户",
+    "waiting": "排队中",
+    "nothingYet": "暂无内容：{sections}。"
   },
   "managerApproval": {
     "approver": "经理",

@@ -13,11 +13,13 @@ type Props<T, S extends string> = {
   labelOf: (status: S) => string;
   items: T[];
   statusOf: (item: T) => S;
+  // leave out statuses nothing has, except the one picked
+  hideEmpty?: boolean;
   // gets the picked status's items, or every item and null under All
   children: (shown: T[], picked: S | null) => ReactNode;
 };
 
-// All, then a tab for every status whether or not anything has it, each with its count
+// All, then a tab for every status (or only those in use), each with its count
 export function StatusTabs<T, S extends string>({
   label,
   allLabel,
@@ -25,6 +27,7 @@ export function StatusTabs<T, S extends string>({
   labelOf,
   items,
   statusOf,
+  hideEmpty = false,
   children,
 }: Props<T, S>) {
   const [picked, setPicked] = useState<S | null>(null);
@@ -52,7 +55,7 @@ export function StatusTabs<T, S extends string>({
         }}
       >
         {tab(ALL, allLabel, items.length)}
-        {statuses.map((s) => tab(s, labelOf(s), count(s)))}
+        {statuses.filter((s) => !hideEmpty || s === picked || count(s) > 0).map((s) => tab(s, labelOf(s), count(s)))}
       </ToggleButtonGroup>
       {children(shown, picked)}
     </>

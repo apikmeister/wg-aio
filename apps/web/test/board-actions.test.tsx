@@ -538,8 +538,8 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     renderBoard();
 
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
-    fireEvent.click(within(queue).getByRole("button", { name: "Pull Honda HR-V 1.8 V VHR 5061 into a Bay" }));
-    const pick = await screen.findByRole("dialog", { name: "Pull Honda HR-V 1.8 V VHR 5061 into a Bay" });
+    fireEvent.click(within(queue).getByRole("button", { name: "Put Honda HR-V 1.8 V VHR 5061 in a Bay" }));
+    const pick = await screen.findByRole("dialog", { name: "Put Honda HR-V 1.8 V VHR 5061 in a Bay" });
     fireEvent.click(within(pick).getByRole("button", { name: "F1, Film Bay" }));
 
     expect((await notice()).textContent).toContain(
@@ -549,7 +549,7 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     expect(call!.path).toBe(`/api/admin/walk-ins/${s.hrv.id}/assign`);
     expect(call!.body).toEqual({ bayId: s.f1.id });
 
-    fireEvent.click(within(queue).getByRole("button", { name: "Pull Perodua Bezza 1.3 AV VBZ 3302 into a Bay" }));
+    fireEvent.click(within(queue).getByRole("button", { name: "Put Perodua Bezza 1.3 AV VBZ 3302 in a Bay" }));
     const next = await screen.findByRole("dialog", { name: /Bezza/ });
     fireEvent.click(within(next).getByRole("button", { name: "Next free Bay" }));
     await waitFor(() => expect(backend.callsTo("POST /api/admin/walk-ins/{id}/assign")).toHaveLength(2));
@@ -568,9 +568,9 @@ describe("the Walk-in Queue card", { timeout: 20_000 }, () => {
     ] as const) {
       backend.on("POST /api/admin/walk-ins/{id}/assign", problemReply(slug, status));
       const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
-      fireEvent.click(within(queue).getByRole("button", { name: /Pull Honda/ }));
+      fireEvent.click(within(queue).getByRole("button", { name: /Put Honda/ }));
       fireEvent.click(
-        within(await screen.findByRole("dialog", { name: /Pull Honda/ })).getByRole("button", {
+        within(await screen.findByRole("dialog", { name: /Put Honda/ })).getByRole("button", {
           name: "Next free Bay",
         }),
       );

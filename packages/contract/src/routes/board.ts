@@ -18,6 +18,7 @@ const BoardItemBase = {
   end: Myt,
   vehicle: z.strictObject({ make: z.string().nullable(), model: z.string().nullable(), plate: z.string().nullable() }),
   customer: z.strictObject({
+    id: z.uuid().nullable().openapi({ description: "For opening the Customer's page; null for a Detailer" }),
     name: z.string().openapi({ description: "Only the first name for a Detailer" }),
     phone: z.string().nullable().openapi({ description: "Masked, and null for a Detailer" }),
   }),

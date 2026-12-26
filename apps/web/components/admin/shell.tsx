@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { usePathname } from "next/navigation";
@@ -12,21 +12,30 @@ import { Wordmark } from "@/components/wordmark";
 import type { StaffRole } from "@/lib/nav";
 import { Sidebar } from "./sidebar";
 
+// the demo banner scrolls away, so at the top of the page it pushes the sidebar's foot off the screen
+function subscribeBanner(changed: () => void) {
+  const banner = document.querySelector(".wg-demo-banner");
+  if (!banner) return () => {};
+  const watch = new ResizeObserver(changed);
+  watch.observe(banner);
+  return () => watch.disconnect();
+}
+const bannerHeight = () => document.querySelector<HTMLElement>(".wg-demo-banner")?.offsetHeight ?? 0;
+
 type Props = {
   role: StaffRole;
   displayName: string;
-  demoMode: boolean;
-  rootOrigin: string;
   children: ReactNode;
 };
 
 // laptop: a fixed sidebar; phone: a top bar that opens it as a drawer
-export function AdminShell({ role, displayName, demoMode, rootOrigin, children }: Props) {
+export function AdminShell({ role, displayName, children }: Props) {
   const t = useTranslations();
   const pathname = usePathname();
   // remembers the page it was opened on, so navigating closes it
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const open = drawerPath === pathname;
+  const banner = useSyncExternalStore(subscribeBanner, bannerHeight, () => 0);
 
   const panel = (
     <div className="flex h-full flex-col gap-4 p-3">
@@ -40,8 +49,6 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Sidebar
           role={role}
-          demoMode={demoMode}
-          rootOrigin={rootOrigin}
           footer={
             <div className="flex flex-col gap-0.5">
               <ThemeToggle withLabel />
@@ -55,7 +62,10 @@ export function AdminShell({ role, displayName, demoMode, rootOrigin, children }
 
   return (
     <div className="flex flex-1">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-separator bg-surface lg:block">
+      <aside
+        className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-separator bg-surface lg:block"
+        style={{ paddingBottom: banner }}
+      >
         {panel}
       </aside>
 

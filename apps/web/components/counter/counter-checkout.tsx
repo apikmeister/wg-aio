@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Button } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
@@ -91,28 +92,37 @@ function Receipt({ paid, bill, job }: { paid: CounterPaid; bill: JobBill; job: S
   const tMethod = useTranslations("jobDetail.methods");
   const locale = useLocale();
   return (
-    <Panel title={t("receiptTitle")} body={t("receiptBody")} tone="good">
-      <p className="font-medium break-words">
-        {t("receiptFor", { code: bill.jobCode, vehicle: vehicleName(job.vehicle), name: job.customer.name })}
-      </p>
-      <BillTable bill={bill} title={tBill("staffTitle")} />
-      <p className="flex justify-between gap-3 font-semibold">
-        <span>{t("total")}</span>
-        <span className="tabular-nums">{formatRm(bill.afterDiscountSen, locale)}</span>
-      </p>
-      {paid.payments.length > 0 && (
-        <ul aria-label={t("taken")} className="flex flex-col text-sm">
-          {paid.payments.map((p) => (
-            <li key={p.id} className="flex justify-between gap-3 border-b border-separator py-2">
-              <span className="break-words">{tMethod(p.method)}</span>
-              <span className="whitespace-nowrap tabular-nums">{formatRm(p.amountSen, locale)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <CollectButton job={job} />
-      <BackToJob jobId={job.id} />
-    </Panel>
+    <div data-print-only>
+      <Panel title={t("receiptTitle")} body={t("receiptBody")} tone="good">
+        <p className="font-medium break-words">
+          {t("receiptFor", { code: bill.jobCode, vehicle: vehicleName(job.vehicle), name: job.customer.name })}
+        </p>
+        <BillTable bill={bill} title={tBill("staffTitle")} />
+        <p className="flex justify-between gap-3 font-semibold">
+          <span>{t("total")}</span>
+          <span className="tabular-nums">{formatRm(bill.afterDiscountSen, locale)}</span>
+        </p>
+        {paid.payments.length > 0 && (
+          <ul aria-label={t("taken")} className="flex flex-col text-sm">
+            {paid.payments.map((p) => (
+              <li key={p.id} className="flex justify-between gap-3 border-b border-separator py-2">
+                <span className="break-words">{tMethod(p.method)}</span>
+                <span className="whitespace-nowrap tabular-nums">{formatRm(p.amountSen, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm text-muted">{t("receiptInClub")}</p>
+        {/* the printout is the receipt alone, without the page around it */}
+        <div className="flex flex-col items-start gap-3 print:hidden">
+          <Button variant="secondary" onPress={() => window.print()}>
+            {t("printReceipt")}
+          </Button>
+          <CollectButton job={job} />
+          <BackToJob jobId={job.id} />
+        </div>
+      </Panel>
+    </div>
   );
 }
 

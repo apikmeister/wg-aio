@@ -130,7 +130,6 @@
     "closedDates": "Tarikh tutup",
     "takings": "Kutipan hari ini",
     "myJobs": "Kerja saya",
-    "todaysBoard": "Papan hari ini",
     "today": "Hari ini",
     "approvals": "Kelulusan",
     "money": "Wang",
@@ -141,7 +140,8 @@
     "demoHub": "Hab Demo",
     "devInbox": "Peti Masuk Dev",
     "roadmap": "Pelan hala tuju",
-    "howItsBuilt": "Cara ia dibina dan dijalankan"
+    "howItsBuilt": "Cara ia dibina dan dijalankan",
+    "todaysJobs": "Kerja hari ini"
   },
   "roles": {
     "owner": "Pemilik",
@@ -877,7 +877,8 @@
       "plate": "Nombor plat",
       "detailer": "Detailer",
       "services": "Servis",
-      "total": "Jumlah senarai harga"
+      "total": "Jumlah senarai harga",
+      "openCustomer": "Buka Pelanggan untuk hubungi atau WhatsApp"
     },
     "now": "Sekarang {time}",
     "keyboardHint": "Gunakan kekunci anak panah untuk bergerak antara Bay serta Tempahan dan Kerjanya. Tekan Enter untuk membukanya.",
@@ -935,7 +936,7 @@
       "needs": "Bay {type} · {duration}",
       "around": "Sekitar {time}",
       "noEstimate": "Belum ada anggaran",
-      "pull": "Masukkan",
+      "pull": "Masukkan ke Bay",
       "pullLabel": "Masukkan {vehicle} ke Bay",
       "pullHint": "Kenderaan memerlukan Bay yang sesuai dan kosong sekarang untuk semua kerjanya. Kenderaan terawal dalam giliran yang sesuai dengan Bay itu didahulukan.",
       "nextFree": "Bay kosong seterusnya"
@@ -1475,7 +1476,9 @@
       "bay-time-clash": "Kerja yang lebih lama bertembung dengan kereta seterusnya di Bay ini. Alihkannya di papan dahulu.",
       "job-closed": "Kerja ini sudah bergerak ke langkah lain.",
       "job-changed": "Seseorang baru mengubah Kerja ini. Cuba lagi."
-    }
+    },
+    "noneTodayWalkIn": "Daftar Walk-in",
+    "noneTodayCustomer": "Cari Pelanggan"
   },
   "quotations": {
     "title": "Sebut Harga",
@@ -1550,7 +1553,8 @@
       "L": "Besar",
       "XL": "XL"
     },
-    "noFilmBranch": "Tiada Cawangan anda yang membuat PPF atau filem tingkap."
+    "noFilmBranch": "Tiada Cawangan anda yang membuat PPF atau filem tingkap.",
+    "showMore": "Tunjuk {count} lagi ({left} berbaki)"
   },
   "myJobs": {
     "title": "Kerja saya",
@@ -1611,7 +1615,8 @@
       "unknown-photo": "Satu foto tidak dilampirkan. Ambil semula.",
       "upload-rejected": "Fail itu bukan foto yang boleh digunakan. Ambil semula.",
       "validation": "Laporan itu tidak diterima. Pastikan catatan tidak terlalu panjang dan foto tidak terlalu banyak."
-    }
+    },
+    "seeBoard": "Lihat Tempahan pada papan"
   },
   "walkIns": {
     "title": "Pelanggan tanpa tempahan",
@@ -1808,7 +1813,7 @@
     "noDetailer": "Belum ada Juru Detailing",
     "withDetailer": "Bersama {name}",
     "noPlate": "Tiada nombor plat",
-    "noneToday": "Tiada Kerja hari ini",
+    "noneToday": "Belum ada Kerja hari ini",
     "noneTodayBody": "Kerja muncul di sini sebaik sahaja Kenderaannya didaftar masuk.",
     "noneMatch": "Tiada Kerja yang sepadan",
     "noneMatchBody": "Cuba langkah atau tarikh yang lain.",
@@ -1822,7 +1827,11 @@
       "problems": {
         "validation": "Hari pertama mesti sama dengan atau sebelum hari terakhir."
       }
-    }
+    },
+    "stillToCome": "{count, plural, =0 {Tiada lagi Tempahan} other {# kereta belum tiba}}",
+    "inQueue": "{count} dalam {queue}",
+    "detailerIs": "Juru Detailing: {name}",
+    "moreFilters": "Tarikh"
   },
   "passwords": {
     "rule": "Sekurang-kurangnya 10 aksara, dan bukan kata laluan yang biasa.",
@@ -1873,7 +1882,7 @@
     },
     "photoAlt": "Foto {n}",
     "agreedWork": "Kerja Dipersetujui",
-    "version": "v{version} · {status}",
+    "version": "Versi {version} · {status}",
     "workStatus": {
       "awaiting": "Menunggu Pelanggan",
       "proposed": "Dicadangkan",
@@ -2037,7 +2046,9 @@
     "fillRest": "Guna {amount}",
     "receiptFor": "Kerja {code} · {vehicle} · {name}",
     "total": "Jumlah",
-    "taken": "Diterima tadi"
+    "taken": "Diterima tadi",
+    "printReceipt": "Cetak resit",
+    "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club."
   },
   "showroom": {
     "sell": {
@@ -3120,7 +3131,10 @@
       "not-enough-points": "Pelanggan tidak mempunyai Mata sebanyak itu untuk ditolak.",
       "customer-merged": "Rekod ini telah digabungkan ke dalam rekod lain. Buka rekod itu.",
       "forbidden": "Anda tidak boleh melakukannya untuk Pelanggan ini."
-    }
+    },
+    "todayAt": "Datang hari ini di {branch}",
+    "waiting": "Menunggu",
+    "nothingYet": "Belum ada apa-apa dalam: {sections}."
   },
   "managerApproval": {
     "approver": "Pengurus",

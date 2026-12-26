@@ -40,6 +40,7 @@ const vehicleAndCustomer = {
   make: vehicle.make,
   model: vehicle.model,
   plate: vehicle.plate,
+  customerId: customer.id,
   name: customer.name,
   phone: customer.phone,
 };
@@ -183,6 +184,7 @@ async function waitingQueue(db: Db, schedule: BranchSchedule, branchId: string, 
     make: r.make,
     model: r.model,
     plate: r.plate,
+    customerId: r.customerId,
     name: r.name,
     phone: r.phone,
     estimatedStart: starts[i] ?? null,
@@ -235,7 +237,6 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           bayId: booking.bayId,
           status: booking.status,
           clashJobId: booking.clashJobId,
-          customerId: booking.customerId,
           start: epochMs("lower", booking.timeRange),
           end: epochMs("upper", booking.timeRange),
           ...vehicleAndCustomer,
@@ -291,8 +292,10 @@ export function boardRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
     const view = decision.view === "full" ? "full" : "limited";
     const full = view === "full";
     type Shown = Pick<(typeof bookings)[number], "id" | "start" | "end" | keyof typeof vehicleAndCustomer>;
-    const customerShown = (r: Pick<Shown, "name" | "phone">) =>
-      full ? { name: r.name, phone: maskPhone(r.phone) } : { name: r.name.split(" ")[0] ?? "", phone: null };
+    const customerShown = (r: Pick<Shown, "customerId" | "name" | "phone">) =>
+      full
+        ? { id: r.customerId, name: r.name, phone: maskPhone(r.phone) }
+        : { id: null, name: r.name.split(" ")[0] ?? "", phone: null };
     const vehicleShown = (r: Pick<Shown, "make" | "model" | "plate">) => ({
       make: r.make,
       model: r.model,

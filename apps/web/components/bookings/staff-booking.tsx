@@ -428,6 +428,8 @@ function BranchRadios({
 }) {
   const t = useTranslations("staffBooking");
   const locale = useLocale();
+  // nothing to choose at a single Branch, so just say which
+  if (branches.length === 1) return <p className="font-semibold">{branchName(branches[0]!, locale)}</p>;
   return (
     <RadioGroup aria-label={t("branch")} value={value} onChange={onChange} className="flex flex-wrap gap-2">
       {branches.map((b) => (

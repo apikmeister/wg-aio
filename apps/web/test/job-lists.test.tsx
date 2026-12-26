@@ -4,7 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { JobDetailScreen } from "@/components/job-detail/job-detail-screen";
 import { JobsScreen } from "@/components/job-lists/jobs-screen";
 import { TodayScreen } from "@/components/job-lists/today-screen";
+import { ARRIVALS } from "./support/arrivals";
 import { sendBrowserCallsTo } from "./support/browser-setup";
+import { CLOCK } from "./support/club";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
 import { JOB, staffJobBody } from "./support/jobs";
@@ -379,10 +381,46 @@ describe("the Today list", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeTruthy();
   });
 
+  it("lists the cars still to arrive, each a way into check-in, and how many wait in the queue", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    backend.on("GET /api/admin/board", {
+      status: 200,
+      body: { ...ARRIVALS, queue: [{ id: id(950) }, { id: id(951) }] },
+    });
+    renderInApp(<TodayScreen />);
+    const coming = await screen.findByRole("list", { name: "3 cars still to arrive" });
+    expect(backend.callsTo("GET /api/admin/board")[0]?.query.toString()).toBe(`branchId=${CHERAS}&date=2026-12-12`);
+    const links = within(coming).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([
+      "10:00WXY 8812Honda Civic FEAhmad Rizal · Premium Car Wash",
+      "11:30VBN 2201Perodua MyviLim Wei · Premium Car Wash",
+      "15:00Toyota ViosTan Mei Ling · Premium Car Wash",
+    ]);
+    // the scanner needs a full page load, and a car with no plate opens its Booking instead
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      `/check-in?branch=${CHERAS}&plate=WXY%208812`,
+      `/check-in?branch=${CHERAS}&plate=VBN%202201`,
+      `/bookings/${ARRIVALS.bays[0]!.items[2]!.id}`,
+    ]);
+    expect(screen.getByRole("link", { name: "2 in the Walk-in Queue" }).getAttribute("href")).toBe("/board");
+  });
+
+  it("shows a Detailer the cars still to arrive, with nothing to check in", async () => {
+    backend.on("GET /api/admin/today", { status: 200, body: TODAY });
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    backend.on("GET /api/admin/board", { status: 200, body: ARRIVALS });
+    renderInApp(<TodayScreen detailer />);
+    const coming = await screen.findByRole("list", { name: "3 cars still to arrive" });
+    expect(within(coming).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(coming).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Walk-in Queue/ })).toBeNull();
+  });
+
   it("says when there are no Jobs today", async () => {
     backend.on("GET /api/admin/today", { status: 200, body: EMPTY_TODAY });
     renderInApp(<TodayScreen />);
-    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+    expect(await screen.findByText("No Jobs yet today")).toBeTruthy();
   });
 
   it("shows a skeleton while loading", async () => {
@@ -398,7 +436,7 @@ describe("the Today list", () => {
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/admin/today")).toHaveLength(1));
     release();
-    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+    expect(await screen.findByText("No Jobs yet today")).toBeTruthy();
   });
 
   it("shows the problem, its trace id and a retry", async () => {
@@ -409,7 +447,7 @@ describe("the Today list", () => {
 
     backend.on("GET /api/admin/today", { status: 200, body: EMPTY_TODAY });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("No Jobs today")).toBeTruthy();
+    expect(await screen.findByText("No Jobs yet today")).toBeTruthy();
   });
 
   it("shows only the refusal when the role never sees Jobs, though the Branches load", async () => {
@@ -446,6 +484,10 @@ describe("the Jobs list", () => {
     expect(within(rows[0]!).getByText("JB1001")).toBeTruthy();
     expect(within(rows[0]!).getByText("Ready")).toBeTruthy();
     expect(within(rows[0]!).getByText(/7 Dec 2026/)).toBeTruthy();
+    // the plate in its tile, the car by name, and who has it
+    expect(within(rows[0]!).getByText("WXY 8812")).toBeTruthy();
+    expect(within(rows[0]!).getByRole("link", { name: "Honda Civic FE" })).toBeTruthy();
+    expect(within(rows[0]!).getByText("Detailer: Amir")).toBeTruthy();
     expect(within(rows[1]!).getByText("Cancelled")).toBeTruthy();
     expect(
       within(list)
@@ -527,6 +569,21 @@ describe("the Jobs list", () => {
     const nav = screen.getByRole("navigation", { name: "Branches" });
     expect(within(nav).getByRole("link", { name: "Cheras" }).getAttribute("href")).toBe(`/jobs?branch=${CHERAS}`);
     expect(within(nav).getByRole("link", { name: "Kota Damansara" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps the dates folded away until asked for, and open when the address has them", async () => {
+    backend.on("GET /api/admin/jobs", page([]));
+    const { unmount } = renderInApp(<JobsScreen />);
+    await screen.findByText("No Jobs match");
+    const dates = () => screen.getByText("Dates").closest("details")!;
+    expect(dates().open).toBe(false);
+    fireEvent.click(screen.getByText("Dates"));
+    expect(dates().open).toBe(true);
+    unmount();
+
+    renderInApp(<JobsScreen filter={{ from: "2026-12-01" }} />);
+    await screen.findByText("No Jobs match");
+    expect(dates().open).toBe(true);
   });
 
   it("starts from the step and dates in the address", async () => {

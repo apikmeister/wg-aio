@@ -108,7 +108,7 @@ describe("My Jobs", () => {
     backend.on("GET /api/admin/my-jobs", { status: 200, body: { jobs: [] } });
     renderInApp(<MyJobsScreen />);
     expect(await screen.findByRole("heading", { name: "No Jobs today" })).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("link", { name: "See what's booked in on the board" }).getAttribute("href")).toBe("/board");
   });
 
   it("shows a skeleton while loading", async () => {

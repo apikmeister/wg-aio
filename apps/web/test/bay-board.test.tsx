@@ -16,10 +16,10 @@ let n = 0;
 const uuid = () => `0193b6c0-0000-7000-8000-${String(++n).padStart(12, "0")}`;
 const at = (hhmm: string) => `${DATE}T${hhmm}:00+08:00`;
 
-type Who = { name: string; phone: string | null };
+type Who = { id: string | null; name: string; phone: string | null };
 type Vehicle = { make: string | null; model: string | null; plate: string | null };
-const AHMAD: Who = { name: "Ahmad Rizal", phone: "011-•••• 1001" };
-const LIM: Who = { name: "Lim Wei", phone: "011-•••• 1002" };
+const AHMAD: Who = { id: "0193b6c0-0000-7000-8000-00000000a001", name: "Ahmad Rizal", phone: "011-•••• 1001" };
+const LIM: Who = { id: "0193b6c0-0000-7000-8000-00000000a002", name: "Lim Wei", phone: "011-•••• 1002" };
 
 const booking = (from: string, to: string, plate: string, who: Who = LIM, status = "confirmed") => ({
   kind: "booking" as const,
@@ -279,12 +279,18 @@ describe("the Bay board", () => {
       expect(within(sheet).getByText("Premium Car Wash")).toBeTruthy();
       expect(within(sheet).getByText("Price list total")).toBeTruthy();
       expect(within(sheet).getByText("RM 60.00")).toBeTruthy();
+      // the full number lives on the Customer, a tap away
+      expect(
+        within(sheet).getByRole("link", { name: "Open the Customer to call or WhatsApp" }).getAttribute("href"),
+      ).toBe("/customers/0193b6c0-0000-7000-8000-00000000a001");
     });
 
     it("shows a Detailer only the first name and no phone, as the server sent it", async () => {
       show({
         ...limited(
-          board([bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { name: "Ahmad", phone: null })])]),
+          board([
+            bay("G2", "general", [booking("10:00", "20:30", "WXY 8812", { id: null, name: "Ahmad", phone: null })]),
+          ]),
         ),
         pickDay: false,
       });
@@ -298,6 +304,7 @@ describe("the Bay board", () => {
       expect(within(sheet).getByText("Premium Car Wash")).toBeTruthy();
       expect(within(sheet).queryByText("Price list total")).toBeNull();
       expect(within(sheet).queryByText(/RM/)).toBeNull();
+      expect(within(sheet).queryByRole("link", { name: /Open the Customer/ })).toBeNull();
     });
 
     it("says where an overrunning Job was booked to end", async () => {

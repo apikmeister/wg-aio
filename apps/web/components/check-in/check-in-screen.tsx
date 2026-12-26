@@ -16,18 +16,22 @@ import {
 } from "@heroui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { buttonVariants } from "@heroui/styles";
 import { SIZE_CLASSES } from "@wg/contract/client";
 import { Fact, Facts } from "@/components/facts";
 import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName, byStart, mytDay } from "@/lib/board";
-import type { AdminBranch, Board, BoardItem } from "@/lib/board";
-import { vehicleName } from "@/lib/club";
-import { formatMyt, formatMytRange } from "@/lib/demo-time";
+import { branchName } from "@/lib/board";
+import type { AdminBranch } from "@/lib/board";
+import { localName, vehicleName } from "@/lib/club";
+import { formatRm, intlLocale } from "@/lib/format";
+import { formatMytRange } from "@/lib/demo-time";
 import type { CheckInMatch } from "@/lib/jobs";
 import { formatPhone, toIdentifier } from "@/lib/phone";
+import { ARRIVAL_ROW, ArrivalCard, arrivalsOn, useTodayBoard } from "./arrivals";
 import { CheckedInJob, CheckInSteps } from "./checked-in-job";
 import { QrScanner } from "./qr-scanner";
 
@@ -201,6 +205,20 @@ function Finder({ branch, first }: { branch: AdminBranch; first: First | null })
             </Alert.Content>
           </Alert>
         )}
+        {/* no Booking today: the car can still come in as a Walk-in */}
+        {note === "noneToday" && (
+          <div className="flex flex-wrap gap-2">
+            <Link href="/walk-ins" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {t("noneTodayWalkIn")}
+            </Link>
+            <Link
+              href={`/customers?${new URLSearchParams({ q: search.trim() })}`}
+              className={buttonVariants({ variant: "tertiary", size: "sm" })}
+            >
+              {t("noneTodayCustomer")}
+            </Link>
+          </div>
+        )}
         {unexplained && <ScreenProblem messages="checkIn" error={lookup.error} />}
         {matches.length > 1 && (
           <ul aria-label={t("matches")} className="flex flex-col gap-2">
@@ -225,27 +243,10 @@ function Finder({ branch, first }: { branch: AdminBranch; first: First | null })
   );
 }
 
-type Arrival = Extract<BoardItem, { kind: "booking" }>;
-
-// a confirmed Booking still on the board as a Booking hasn't been checked in yet
-const arrivalsOn = (board: Board): Arrival[] =>
-  board.bays
-    .flatMap((b) => b.items)
-    .filter((i): i is Arrival => i.kind === "booking" && i.status === "confirmed")
-    .sort(byStart);
-
 function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: string, plate: string | null) => void }) {
   const t = useTranslations("checkIn");
-  const locale = useLocale();
   const headingId = useId();
-  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
-  const today = clock.data ? mytDay(clock.data.now) : null;
-  const board = useQuery({
-    queryKey: ["board", branchId, today],
-    enabled: today !== null,
-    queryFn: () =>
-      dataOrThrow(api.GET("/api/admin/board", { params: { query: { branchId, date: today! } } })) as Promise<Board>,
-  });
+  const board = useTodayBoard(branchId);
   if (!board.data) return null;
   const arrivals = arrivalsOn(board.data);
 
@@ -258,29 +259,13 @@ function ArrivingToday({ branchId, onPick }: { branchId: string; onPick: (id: st
         <p className="text-sm text-muted">{t("noArrivals")}</p>
       ) : (
         <ul aria-labelledby={headingId} className="flex flex-col gap-2">
-          {arrivals.map((a) => {
-            const plate = a.vehicle.plate;
-            const line = [
-              formatMyt(a.start, locale, "time"),
-              plate,
-              vehicleName({ ...a.vehicle, plate: null }),
-              a.customer.name,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li key={a.id}>
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  className="h-auto min-h-10 justify-start py-2 text-start whitespace-normal"
-                  onPress={() => onPick(a.id, plate)}
-                >
-                  {line}
-                </Button>
-              </li>
-            );
-          })}
+          {arrivals.map((a) => (
+            <li key={a.id}>
+              <button type="button" className={ARRIVAL_ROW} onClick={() => onPick(a.id, a.vehicle.plate)}>
+                <ArrivalCard arrival={a} />
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </div>
@@ -317,6 +302,12 @@ function BookingFound({ match }: { match: CheckInMatch }) {
         <Fact label={t("booking")}>
           {match.code} · {time}
         </Fact>
+        {match.services.length > 0 && (
+          <Fact label={t("services")}>
+            {new Intl.ListFormat(intlLocale(locale)).format(match.services.map((s) => localName(s, locale)))}
+            {match.totalSen > 0 && ` · ${formatRm(match.totalSen, locale)}`}
+          </Fact>
+        )}
       </Facts>
     </section>
   );

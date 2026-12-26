@@ -25,7 +25,7 @@ import { VehicleLine } from "@/components/vehicle-line";
 import { branchName } from "@/lib/board";
 import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatSignedCount } from "@/lib/format";
+import { formatCount, formatSignedCount, intlLocale } from "@/lib/format";
 import { handOverPhone } from "@/lib/hand-over";
 import { formatPhone } from "@/lib/phone";
 
@@ -82,16 +82,35 @@ export function CustomerProfileScreen({ id }: { id: string }) {
             </Panel>
           )}
           <Contact profile={p} />
-          <Bookings profile={p} />
+          {p.bookings.length > 0 && <Bookings profile={p} />}
           <Points profile={p} />
           <Tier profile={p} />
-          <Vouchers profile={p} />
-          <Garage profile={p} />
-          <Jobs profile={p} />
+          {p.vouchers.length > 0 && <Vouchers profile={p} />}
+          {p.garage.length > 0 && <Garage profile={p} />}
+          {p.jobs.length > 0 && <Jobs profile={p} />}
+          <NothingYet profile={p} />
           <MoreActions profile={p} />
         </>
       )}
     </div>
+  );
+}
+
+// the empty sections in one line, rather than a card each
+function NothingYet({ profile: p }: { profile: CustomerProfile }) {
+  const t = useTranslations("customers");
+  const locale = useLocale();
+  const empty = [
+    p.bookings.length === 0 && t("bookings"),
+    p.vouchers.length === 0 && t("vouchers"),
+    p.garage.length === 0 && t("garage"),
+    p.jobs.length === 0 && t("jobs"),
+  ].filter((x): x is string => Boolean(x));
+  if (empty.length === 0) return null;
+  return (
+    <p className="text-sm text-muted">
+      {t("nothingYet", { sections: new Intl.ListFormat(intlLocale(locale)).format(empty) })}
+    </p>
   );
 }
 
