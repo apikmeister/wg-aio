@@ -167,7 +167,7 @@ describe("the Owner dashboard", () => {
     renderInApp(<OwnerDashboard />);
     const yesterday = await block("Yesterday");
     const today = await block("Today");
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     expect(follows(yesterday, today)).toBe(true);
     expect(follows(today, revenue)).toBe(true);
     expect(follows(revenue, await block("No-shows this week"))).toBe(true);
@@ -235,9 +235,9 @@ describe("the Owner dashboard", () => {
     renderInApp(<OwnerDashboard />);
     const yesterday = await block("Yesterday");
     expect(takenByBranch(yesterday)).toEqual([
-      "CherasRM 2,232.06",
+      "Cheras12% above usualRM 2,232.06",
       "Kota DamansaraClosed",
-      "Old Klang Road—",
+      "Old Klang Road53% below usual—",
       "No Branch (car sales)RM 158,000.00",
     ]);
 
@@ -258,12 +258,26 @@ describe("the Owner dashboard", () => {
     );
     // the Branch was shut, so there's nothing to reconcile
     expect(takenByBranch(yesterday)).toEqual([
-      "CherasRM 2,232.06",
+      "Cheras12% above usualRM 2,232.06",
       "Kota DamansaraClosed",
-      "Old Klang RoadRM 610.00",
+      "Old Klang Road53% below usualRM 610.00",
       "No Branch (car sales)RM 158,000.00",
     ]);
     expect(within(yesterday).queryByRole("group")).toBeNull();
+  });
+
+  it("sets yesterday against a usual day, and marks a Branch that took less than half", async () => {
+    renderInApp(<OwnerDashboard />);
+    const yesterday = await block("Yesterday");
+    within(yesterday).getByText("14% below a usual Friday (RM 3,300.00) · open Branches only · car sales left out");
+    expect(within(yesterday).getByText("53% below usual").closest(".chip")).toBeTruthy();
+    expect(within(yesterday).getByText("12% above usual").closest(".chip")).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cheras" }));
+    within(yesterday).getByText("12% above a usual Friday (RM 2,000.00)");
+    // shut yesterday, so there's nothing to compare
+    fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
+    expect(within(yesterday).queryByText(/usual/)).toBeNull();
   });
 
   it("reconciles yesterday's takings per Branch and method behind a fold, Net first", async () => {
@@ -350,8 +364,8 @@ const pickedStrip = (revenue: HTMLElement) => revenue.querySelector<HTMLElement>
 describe("revenue", () => {
   it("charts 13 months by Branch, the running one marked as so far", async () => {
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
-    const chart = within(revenue).getByRole("group", { name: "Revenue by month" });
+    const revenue = await block("Branch revenue");
+    const chart = within(revenue).getByRole("group", { name: "Branch revenue by month" });
     const bars = within(chart).getAllByRole("button");
     // asOf is in December 2026, so that month isn't over
     expect(bars.map((b) => b.getAttribute("aria-label")?.split(":")[0])).toEqual([
@@ -371,12 +385,17 @@ describe("revenue", () => {
     body.revenue.totals.sen = 123_456_78;
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
-    const total = () => text(within(revenue).getByText("Total, last 13 months").closest("dl")!);
-    expect(total()).toBe("Total, last 13 monthsRM 123,456.78");
+    const revenue = await block("Branch revenue");
+    const total = (name: string) => text(within(revenue).getByText(name).closest("div")!);
+    expect(total("All Branches, last 13 months")).toBe("All Branches, last 13 monthsRM 123,456.78");
+    expect(total("Car sales, last 13 months")).toBe(
+      "Car sales, last 13 monthsRM 158,000.001 car, not part of Branch revenue",
+    );
 
     fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
-    expect(total()).toBe("Total, last 13 monthsRM 390,000.00");
+    expect(total("Kota Damansara, last 13 months")).toBe("Kota Damansara, last 13 monthsRM 390,000.00");
+    // no car is sold at a Branch
+    expect(within(revenue).queryByText("Car sales, last 13 months")).toBeNull();
   });
 
   it("shows the picked month's total and each Branch's under the chart", async () => {
@@ -385,12 +404,12 @@ describe("revenue", () => {
     body.revenue.months[3]!.sen = 1_000_00;
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     const strip = () => pickedStrip(revenue);
     expect(text(strip())).toMatch(/^Dec 2026 so farRM 89,200\.00/);
 
     fireEvent.click(
-      within(within(revenue).getByRole("group", { name: "Revenue by month" })).getAllByRole("button")[3]!,
+      within(within(revenue).getByRole("group", { name: "Branch revenue by month" })).getAllByRole("button")[3]!,
     );
     expect(text(strip())).toMatch(/^Mar 2026RM 1,000\.00/);
     expect(within(strip()).getAllByRole("listitem").map(text)).toEqual([
@@ -404,12 +423,27 @@ describe("revenue", () => {
     expect(within(strip()).queryByRole("list")).toBeNull();
   });
 
+  it("sets the running month against the same days last month", async () => {
+    renderInApp(<OwnerDashboard />);
+    const strip = pickedStrip(await block("Branch revenue"));
+    expect(text(strip)).toMatch(/1\s?–\s?11 Dec is 5% below 1\s?–\s?11 Nov/);
+    fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
+    expect(text(strip)).toMatch(/11 Dec is the same as/);
+    fireEvent.click(screen.getByRole("radio", { name: "Old Klang Road" }));
+    expect(text(strip)).not.toContain("11 Nov");
+
+    // a finished month stands on its own
+    fireEvent.click(screen.getByRole("radio", { name: "All Branches" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mar 2026/ }));
+    expect(text(strip)).not.toContain("11 Nov");
+  });
+
   it("ranks the picked month's Services, biggest first, behind a fold", async () => {
     const body = dashboardBody();
     body.revenue.months[0]!.branches[2]!.services = [];
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     openDisclosure(revenue, "By Service, Dec 2026 so far");
     const services = () => within(revenue).getByRole("list", { name: /^By Service, / });
     await waitFor(() => expect(text(services())).toContain("Full Car PPF"));
@@ -421,7 +455,7 @@ describe("revenue", () => {
     ]);
 
     fireEvent.click(
-      within(within(revenue).getByRole("group", { name: "Revenue by month" })).getAllByRole("button")[0]!,
+      within(within(revenue).getByRole("group", { name: "Branch revenue by month" })).getAllByRole("button")[0]!,
     );
     expect(within(revenue).getByRole("button", { name: "By Service, Dec 2025" })).toBeTruthy();
     expect(within(services()).getAllByRole("listitem").map(text)).toEqual([
@@ -437,7 +471,7 @@ describe("revenue", () => {
 
   it("keeps the By Service list folded until asked", async () => {
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     const toggle = within(revenue).getByRole("button", { name: "By Service, Dec 2026 so far" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(within(revenue).queryByRole("list", { name: "By Service, Dec 2026 so far" })).toBeNull();
@@ -453,9 +487,9 @@ describe("revenue", () => {
     body.revenue.months.at(-1)!.sen = 123_456_78;
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     fireEvent.click(within(revenue).getByRole("radio", { name: "Table" }));
-    const table = within(revenue).getByRole("grid", { name: "Revenue by month" });
+    const table = within(revenue).getByRole("grid", { name: "Branch revenue by month" });
     const rows = cells(table);
     expect(rows).toHaveLength(14);
     expect(rows[0]).toEqual(["Month", "All Branches", "Cheras", "Kota Damansara", "Old Klang Road"]);
@@ -463,17 +497,20 @@ describe("revenue", () => {
     expect(rows.at(-1)).toEqual(["Dec 2026 so far", "RM 123,456.78", "RM 41,200.00", "RM 30,000.00", "RM 18,000.00"]);
 
     fireEvent.click(screen.getByRole("radio", { name: "Cheras" }));
-    expect(cells(within(revenue).getByRole("grid", { name: "Revenue by month" }))[0]).toEqual(["Month", "Cheras"]);
+    expect(cells(within(revenue).getByRole("grid", { name: "Branch revenue by month" }))[0]).toEqual([
+      "Month",
+      "Cheras",
+    ]);
   });
 
   it("keeps a Branch's colour when the switch narrows to it", async () => {
     renderInApp(<OwnerDashboard />);
-    const revenue = await block("Revenue");
+    const revenue = await block("Branch revenue");
     const colours = (name: string) =>
       within(revenue)
         .getAllByText(name, { selector: "[data-series] *" })
         .map((el) => el.closest("[data-series]")!.getAttribute("data-series"));
-    const chart = within(revenue).getByRole("group", { name: "Revenue by month" });
+    const chart = within(revenue).getByRole("group", { name: "Branch revenue by month" });
     const barColours = () => [
       ...new Set([...chart.querySelectorAll("[data-series]")].map((el) => el.getAttribute("data-series"))),
     ];
@@ -514,25 +551,34 @@ describe("the other blocks", () => {
     expect(text(within(noShows).getByRole("group", { name: "Old Klang Road" }))).toBe("Old Klang RoadNo no-shows.");
   });
 
-  it("shows the Points owed per Company in Points and RM, and the flows between them", async () => {
+  it("leads the Points owed with the RM, then each Company's share and the flows between them", async () => {
     renderInApp(<OwnerDashboard />);
     const owed = await block("Points owed");
     expect(within(owed).getByText("Right now")).toBeTruthy();
-    const detailing = within(owed).getByRole("group", { name: "WG Detailing" });
-    expect(text(detailing)).toContain("250,000");
-    expect(text(detailing)).toContain("RM 12,500.00");
+    expect(text(within(owed).getByText("Owed to Customers").closest("dl")!)).toBe(
+      "Owed to CustomersRM 14,550.00291,000 Points",
+    );
+    expect(
+      within(within(owed).getByRole("list", { name: "Points owed by Company" }))
+        .getAllByRole("listitem")
+        .map(text),
+    ).toEqual(["Wheelersgate Automotives41,000 PointsRM 2,050.00", "WG Detailing250,000 PointsRM 12,500.00"]);
     expect(
       within(owed)
         .getByText(/Wheelersgate Automotives → WG Detailing/)
         .closest("li")!.textContent,
     ).toContain("3,650");
+    // issued, spent and expired are in Reports
+    expect(screen.queryByRole("region", { name: "WG Club" })).toBeNull();
   });
 
   it("shows this month's Bays and Jobs, with the Jobs still open by step", async () => {
     renderInApp(<OwnerDashboard />);
     const bays = await block("Bays and Jobs");
     const cheras = within(bays).getByRole("group", { name: "Cheras" });
-    expect(text(cheras)).toContain("Bay use this month55%");
+    expect(text(cheras)).toContain("Bay use this month55%48% in Nov 2026");
+    // nothing last month to set it against
+    expect(text(within(bays).getByRole("group", { name: "Old Klang Road" }))).toContain("31%Jobs collected");
     expect(text(cheras)).toContain("140");
     expect(text(cheras)).toContain("In progress");
   });
@@ -544,20 +590,27 @@ describe("the other blocks", () => {
     expect(text(customers)).toContain("95");
     const tiers = within(customers).getByRole("list", { name: "Customers per Tier" });
     expect(text(tiers)).toContain("Black4");
-    const top = within(customers).getByRole("list", { name: "Top Customers" });
+    const top = within(customers).getByRole("list", { name: "Top Customers, last 12 months" });
     expect(within(top).getAllByRole("listitem").map(text)).toEqual([
       expect.stringMatching(/Lim Kah Wai.*Black.*RM 32,100\.00/),
       expect.stringMatching(/Nurul Aina.*Platinum.*RM 18,000\.00/),
     ]);
+    expect(within(top).getByRole("link", { name: "Lim Kah Wai" }).getAttribute("href")).toBe(
+      "/customers/0193b6c0-0000-7000-8000-000000000301",
+    );
   });
 
-  it("shows WG Club Points issued, spent and expired, and the RM still owed", async () => {
+  it("leads from each block to its report or list", async () => {
     renderInApp(<OwnerDashboard />);
-    const club = await block("WG Club");
-    expect(text(within(club).getByRole("group", { name: "In Dec 2026" }))).toContain("Issued52,000");
-    expect(text(within(club).getByRole("group", { name: "Since the start" }))).toMatch(/1,900,000.*57,000/);
-    expect(text(club)).toContain("Points still owed now291,000");
-    expect(text(club)).toContain("Still owed now, in RMRM 14,550.00");
+    await block("Yesterday");
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("Yesterday")).toBe("/reports#report-payments");
+    expect(href("No-shows this week")).toBe("/reports#report-noShows");
+    expect(href("Bays and Jobs")).toBe("/jobs");
+    expect(href("Points owed")).toBe("/reports#report-liability");
+    expect(href("Customers")).toBe("/customers");
+    expect(href("Showroom")).toBe("/showroom/listings");
+    expect(href("Open Enquiries")).toBe("/showroom/enquiries");
   });
 
   it("shows the Showroom's Listings, Stock value and car sales", async () => {

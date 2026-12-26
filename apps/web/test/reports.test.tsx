@@ -169,6 +169,40 @@ describe("finding a Report", () => {
     ]);
     for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1))).toBeTruthy();
   });
+
+  it("stays on the Report a link asked for until the ones above have filled in, then leaves the page alone", async () => {
+    const landed: string[] = [];
+    const scroll = vi.fn(function (this: Element) {
+      landed.push(this.id);
+    });
+    Element.prototype.scrollIntoView = scroll;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    backend.on("GET /api/admin/reports/payments", async () => {
+      await held;
+      return { status: 200, body: paymentsBody() };
+    });
+    window.location.hash = "#report-liability";
+    try {
+      renderInApp(<ReportsScreen role="owner" />);
+      await within(await report("Points liability per Company")).findByRole("grid");
+      const before = scroll.mock.calls.length;
+      release();
+      await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+      await waitFor(() => expect(scroll.mock.calls.length).toBeGreaterThan(before));
+      expect(new Set(landed)).toEqual(new Set(["report-liability"]));
+
+      const after = scroll.mock.calls.length;
+      backend.on("GET /api/admin/reports/payments", { status: 200, body: paymentsBody() });
+      fireEvent.click(screen.getByRole("radio", { name: "Yesterday" }));
+      await waitFor(() => expect(lastQuery("GET /api/admin/reports/payments").from).toBe("2026-12-11"));
+      await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+      expect(scroll).toHaveBeenCalledTimes(after);
+    } finally {
+      window.location.hash = "";
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
 });
 
 describe("the Reports for a Branch Manager", () => {

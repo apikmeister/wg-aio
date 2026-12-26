@@ -71,6 +71,19 @@ export const formatDay = (day: string, locale: string) =>
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
 
+// "1–11 Dec"
+export const formatDayRange = (from: string, to: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", timeZone: "UTC" }).formatRange(
+    new Date(`${from}T00:00:00Z`),
+    new Date(`${to}T00:00:00Z`),
+  );
+
+// "Friday"
+export const formatWeekday = (day: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+
 export const SIX_DIGITS = /^\d{6}$/;
 
 // typed ringgit like "797.50" to sen, or null when it isn't an amount

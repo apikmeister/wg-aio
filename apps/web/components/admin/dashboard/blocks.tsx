@@ -1,10 +1,11 @@
 "use client";
 
-import { Chip } from "@heroui/react";
+import Link from "next/link";
+import { Card, Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatCount, formatDay, formatMonth, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
 import { Block, MutedText, Panel, Stat, StatList } from "./parts";
-import type { Dashboard, ViewProps } from "./types";
+import type { ViewProps } from "./types";
 
 const TIERS = ["silver", "gold", "platinum", "black"] as const;
 
@@ -14,7 +15,11 @@ export function NoShows({ view }: ViewProps) {
   const { from, to, branches } = view.data.noShows;
   const rows = view.pickBranches(branches);
   return (
-    <Block title={t("title")} note={`${formatDay(from, locale)} – ${formatDay(to, locale)}`}>
+    <Block
+      title={t("title")}
+      href="/reports#report-noShows"
+      note={`${formatDay(from, locale)} – ${formatDay(to, locale)}`}
+    >
       {rows.length === 0 ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
@@ -42,9 +47,10 @@ export function BaysAndJobs({ view }: ViewProps) {
   const t = useTranslations("dashboard.bays");
   const tStep = useTranslations("dashboard.steps");
   const locale = useLocale();
-  const rows = view.pickBranches(view.data.baysAndJobs.branches);
+  const { month, lastMonth, branches } = view.data.baysAndJobs;
+  const rows = view.pickBranches(branches);
   return (
-    <Block title={t("title")} note={formatMonth(view.data.baysAndJobs.month, locale)}>
+    <Block title={t("title")} href="/jobs" note={formatMonth(month, locale)}>
       {rows.length === 0 ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
@@ -52,7 +58,16 @@ export function BaysAndJobs({ view }: ViewProps) {
           {rows.map((b) => (
             <Panel key={b.branchId} name={view.branchName(b.branchId)}>
               <StatList>
-                <Stat label={t("bayUse")} value={formatPercent(b.bayUsePercent, locale)} />
+                <Stat
+                  label={t("bayUse")}
+                  value={formatPercent(b.bayUsePercent, locale)}
+                  {...(b.lastMonthBayUsePercent !== null && {
+                    note: t("lastMonth", {
+                      percent: formatPercent(b.lastMonthBayUsePercent, locale),
+                      month: formatMonth(lastMonth, locale),
+                    }),
+                  })}
+                />
                 <Stat label={t("collected")} value={formatCount(b.jobsCollected, locale)} />
               </StatList>
               {b.open.length === 0 ? (
@@ -80,27 +95,36 @@ export function PointsOwed({ view }: ViewProps) {
   const t = useTranslations("dashboard.points");
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const { companies, flows } = view.data.pointsOwed;
+  const { companies, totals, flows } = view.data.pointsOwed;
   const company = (code: string) => companies.find((c) => c.code === code)?.name ?? code;
   return (
     <Block
       title={t("title")}
+      href="/reports#report-liability"
       note={[t("now"), view.isAllBranches ? null : tWhole("wholeBusiness")].filter(Boolean).join(" · ")}
     >
       {companies.length === 0 ? (
         <MutedText>{t("empty")}</MutedText>
       ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <Card className="min-w-0 gap-4 p-4">
+          <dl className="flex flex-col">
+            <dt className="text-sm text-muted">{t("owed")}</dt>
+            <dd className="wg-display text-2xl font-semibold whitespace-nowrap tabular-nums sm:text-3xl">
+              {formatRm(totals.sen, locale)}
+            </dd>
+            <dd className="text-sm text-muted tabular-nums">{t("pointsCount", { count: totals.points })}</dd>
+          </dl>
+          <ul aria-label={t("byCompany")} className="flex flex-col divide-y divide-separator text-sm">
             {companies.map((c) => (
-              <Panel key={c.companyId} name={c.name}>
-                <StatList>
-                  <Stat label={t("points")} value={formatCount(c.points, locale)} />
-                  <Stat label={t("inRm")} value={formatRm(c.sen, locale)} />
-                </StatList>
-              </Panel>
+              <li key={c.companyId} className="flex items-center justify-between gap-3 py-2">
+                <span className="flex min-w-0 flex-col">
+                  <span>{c.name}</span>
+                  <span className="text-xs text-muted tabular-nums">{t("pointsCount", { count: c.points })}</span>
+                </span>
+                <span className="shrink-0 tabular-nums">{formatRm(c.sen, locale)}</span>
+              </li>
             ))}
-          </div>
+          </ul>
           {flows.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <h3 className="text-sm font-semibold">{t("flows")}</h3>
@@ -116,7 +140,7 @@ export function PointsOwed({ view }: ViewProps) {
               </ul>
             </div>
           )}
-        </>
+        </Card>
       )}
     </Block>
   );
@@ -131,6 +155,7 @@ export function Customers({ view }: ViewProps) {
   return (
     <Block
       title={t("title")}
+      href="/customers"
       note={[formatMonth(c.month, locale), view.isAllBranches ? null : tWhole("wholeBusiness")]
         .filter(Boolean)
         .join(" · ")}
@@ -157,9 +182,17 @@ export function Customers({ view }: ViewProps) {
           ) : (
             <ol aria-label={t("top")} className="flex flex-col divide-y divide-separator text-sm">
               {c.top.map((p) => (
-                <li key={p.customerId} className="flex items-center justify-between gap-3 py-1.5">
+                <li
+                  key={p.customerId}
+                  className="relative flex items-center justify-between gap-3 rounded-sm py-1.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus pointer-coarse:min-h-11"
+                >
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate">{p.name}</span>
+                    <Link
+                      href={`/customers/${p.customerId}`}
+                      className="truncate underline decoration-muted/50 underline-offset-4 outline-none after:absolute after:inset-0 hover:decoration-current"
+                    >
+                      {p.name}
+                    </Link>
                     <Chip size="sm" variant="soft">
                       {tTier(p.tier)}
                     </Chip>
@@ -175,42 +208,6 @@ export function Customers({ view }: ViewProps) {
   );
 }
 
-type PointsMoved = Dashboard["club"]["thisMonth"];
-
-function PointsMovedPanel({ label, moved }: { label: string; moved: PointsMoved }) {
-  const t = useTranslations("dashboard.club");
-  const locale = useLocale();
-  return (
-    <Panel name={label}>
-      <StatList>
-        <Stat label={t("issued")} value={formatCount(moved.issued, locale)} />
-        <Stat label={t("spent")} value={formatCount(moved.spent, locale)} />
-        <Stat label={t("expired")} value={formatCount(moved.expired, locale)} />
-        <Stat label={t("clawedBack")} value={formatCount(moved.clawedBack, locale)} />
-      </StatList>
-    </Panel>
-  );
-}
-
-export function Club({ view }: ViewProps) {
-  const t = useTranslations("dashboard.club");
-  const tWhole = useTranslations("dashboard");
-  const locale = useLocale();
-  const { thisMonth, sinceStart, outstanding, month } = view.data.club;
-  return (
-    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <PointsMovedPanel label={t("inMonth", { month: formatMonth(month, locale) })} moved={thisMonth} />
-        <PointsMovedPanel label={t("sinceStart")} moved={sinceStart} />
-      </div>
-      <StatList className="rounded-[var(--radius)] bg-surface p-4">
-        <Stat label={t("outstanding")} value={formatCount(outstanding.points, locale)} />
-        <Stat label={t("outstandingRm")} value={formatRm(outstanding.sen, locale)} />
-      </StatList>
-    </Block>
-  );
-}
-
 export function Showroom({ view }: ViewProps) {
   const t = useTranslations("dashboard.showroom");
   const tWhole = useTranslations("dashboard");
@@ -218,42 +215,46 @@ export function Showroom({ view }: ViewProps) {
   const s = view.data.showroom;
   const sold = s.months.filter((m) => m.sales > 0);
   return (
-    <Block title={t("title")} note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
-      <Panel name={t("listings")}>
-        <StatList>
-          <Stat label={t("draft")} value={formatCount(s.listings.draft, locale)} />
-          <Stat label={t("available")} value={formatCount(s.listings.available, locale)} />
-          <Stat label={t("reserved")} value={formatCount(s.listings.reserved, locale)} />
-          <Stat label={t("sold")} value={formatCount(s.listings.sold, locale)} />
-        </StatList>
-      </Panel>
-      <StatList className="rounded-[var(--radius)] bg-surface p-4">
-        <Stat label={t("stockValue")} value={formatRm(s.stockValueSen, locale)} />
-        <Stat label={t("openEnquiries")} value={formatCount(s.openEnquiries, locale)} />
-      </StatList>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold">
-          {s.months.length > 0
-            ? t("salesIn", {
-                from: formatMonth(s.months[0]!.month, locale),
-                to: formatMonth(s.months.at(-1)!.month, locale),
-              })
-            : t("sales")}
-        </h3>
-        {sold.length === 0 ? (
-          <MutedText>{t("noSales")}</MutedText>
-        ) : (
-          <ul className="flex flex-col divide-y divide-separator text-sm">
-            {sold.map((m) => (
-              <li key={m.month} className="flex flex-wrap justify-between gap-x-3 py-1.5">
-                <span>
-                  {formatMonth(m.month, locale)} · {t("carsSold", { count: m.sales })}
-                </span>
-                <span className="tabular-nums">{formatRm(m.sen, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+    <Block title={t("title")} href="/showroom/listings" note={view.isAllBranches ? undefined : tWhole("wholeBusiness")}>
+      <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Panel name={t("listings")}>
+            <StatList>
+              <Stat label={t("draft")} value={formatCount(s.listings.draft, locale)} />
+              <Stat label={t("available")} value={formatCount(s.listings.available, locale)} />
+              <Stat label={t("reserved")} value={formatCount(s.listings.reserved, locale)} />
+              <Stat label={t("sold")} value={formatCount(s.listings.sold, locale)} />
+            </StatList>
+          </Panel>
+          <StatList className="rounded-[var(--radius)] bg-surface p-4">
+            <Stat label={t("stockValue")} value={formatRm(s.stockValueSen, locale)} />
+            <Stat label={t("openEnquiries")} value={formatCount(s.openEnquiries, locale)} href="/showroom/enquiries" />
+          </StatList>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h3 className="text-sm font-semibold">
+            {s.months.length > 0
+              ? t("salesIn", {
+                  from: formatMonth(s.months[0]!.month, locale),
+                  to: formatMonth(s.months.at(-1)!.month, locale),
+                })
+              : t("sales")}
+          </h3>
+          {sold.length === 0 ? (
+            <MutedText>{t("noSales")}</MutedText>
+          ) : (
+            <ul className="flex flex-col divide-y divide-separator text-sm">
+              {sold.map((m) => (
+                <li key={m.month} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                  <span>
+                    {formatMonth(m.month, locale)} · {t("carsSold", { count: m.sales })}
+                  </span>
+                  <span className="tabular-nums">{formatRm(m.sen, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </Block>
   );

@@ -1185,7 +1185,11 @@
       "netAll": "Taken, all Branches",
       "netAt": "Taken at {branch}",
       "byBranch": "Taken by Branch",
-      "byMethod": "By payment method"
+      "byMethod": "By payment method",
+      "usual": "{way, select, above {{percent} above usual} below {{percent} below usual} other {Same as usual}}",
+      "usualDay": "{way, select, above {{percent} above a usual {weekday}} below {{percent} below a usual {weekday}} other {Same as a usual {weekday}}} ({amount})",
+      "openOnly": "open Branches only",
+      "carSalesOut": "car sales left out"
     },
     "takings": {
       "method": "Method",
@@ -1206,19 +1210,22 @@
       "cardOnline": "Card, online"
     },
     "revenue": {
-      "title": "Revenue",
+      "title": "Branch revenue",
       "empty": "No revenue in these months yet.",
-      "view": "Show revenue as",
+      "view": "Show Branch revenue as",
       "chart": "Chart",
       "table": "Table",
-      "byMonth": "Revenue by month",
+      "byMonth": "Branch revenue by month",
       "pickHint": "Tap a month in the chart to see it here.",
       "month": "Month",
       "noServices": "No Service revenue this month.",
-      "periodTotal": "Total, last {count} months",
+      "periodTotal": "{branch}, last {count} months",
       "soFar": "{month} so far",
       "runningNote": "{month} isn’t over yet, so its bar is lighter.",
-      "byServiceIn": "By Service, {month}"
+      "byServiceIn": "By Service, {month}",
+      "carSales": "Car sales, last {count} months",
+      "carSalesNote": "{count, plural, one {# car} other {# cars}}, not part of Branch revenue",
+      "against": "{way, select, above {{days} is {percent} above {lastDays}} below {{days} is {percent} below {lastDays}} other {{days} is the same as {lastDays}}}"
     },
     "noShows": {
       "title": "No-shows this week",
@@ -1234,7 +1241,8 @@
       "bayUse": "Bay use this month",
       "collected": "Jobs collected",
       "open": "Jobs still open",
-      "noneOpen": "No Jobs open."
+      "noneOpen": "No Jobs open.",
+      "lastMonth": "{percent} in {month}"
     },
     "steps": {
       "checked_in": "Checked in",
@@ -1247,18 +1255,18 @@
     "points": {
       "title": "Points owed",
       "empty": "No Points are owed.",
-      "points": "Points",
-      "inRm": "In RM",
       "flows": "Earned at one Company, spent at the other",
       "pointsCount": "{count, plural, one {# Point} other {# Points}}",
-      "now": "Right now"
+      "now": "Right now",
+      "owed": "Owed to Customers",
+      "byCompany": "Points owed by Company"
     },
     "customers": {
       "title": "Customers",
       "new": "New",
       "returning": "Returning",
       "perTier": "Customers per Tier",
-      "top": "Top Customers",
+      "top": "Top Customers, last 12 months",
       "noTop": "No Customers have paid yet."
     },
     "tiers": {
@@ -1266,17 +1274,6 @@
       "gold": "Gold",
       "platinum": "Platinum",
       "black": "Black"
-    },
-    "club": {
-      "title": "WG Club",
-      "sinceStart": "Since the start",
-      "issued": "Issued",
-      "spent": "Spent",
-      "expired": "Expired",
-      "clawedBack": "Taken back",
-      "outstanding": "Points still owed now",
-      "outstandingRm": "Still owed now, in RM",
-      "inMonth": "In {month}"
     },
     "showroom": {
       "title": "Showroom",
@@ -1292,7 +1289,7 @@
       "carsSold": "{count, plural, one {# car} other {# cars}}",
       "salesIn": "Car sales, {from} – {to}"
     },
-    "moreFigures": "More figures: no-shows, Bays, Points, WG Club, Customers, Showroom",
+    "moreFigures": "More figures: no-shows, Bays, Points, Customers, Showroom",
     "fewerFigures": "Fewer figures"
   },
   "memberJob": {

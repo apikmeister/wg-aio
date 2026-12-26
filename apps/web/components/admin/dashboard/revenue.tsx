@@ -7,9 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { ToggleButton as AriaToggleButton } from "react-aria-components";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
-import { formatMonth, formatRm, formatRmOrDash, formatRmShort } from "@/lib/format";
+import { formatDayRange, formatMonth, formatPercent, formatRm, formatRmOrDash, formatRmShort } from "@/lib/format";
 import { isLocale } from "@/lib/prefs";
-import { Block, MutedText, NUM_CELL } from "./parts";
+import { Block, MutedText, NUM_CELL, wayOf } from "./parts";
 import type { Branch, Dashboard, ViewProps } from "./types";
 
 type Month = Dashboard["revenue"]["months"][number];
@@ -34,7 +34,8 @@ export function Revenue({ view }: ViewProps) {
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
   const { data, branches: shown } = view;
-  const { months, totals } = data.revenue;
+  const { months, totals, soFar } = data.revenue;
+  const cars = data.showroom.totals;
   const [chartOrTable, setChartOrTable] = useState<"chart" | "table">("chart");
   const [picked, setPicked] = useState<string | null>(null);
   const pickedMonth = months.find((m) => m.month === picked) ?? months.at(-1);
@@ -44,6 +45,7 @@ export function Revenue({ view }: ViewProps) {
   const one = view.isAllBranches ? undefined : shown[0];
   const monthSen = (m: Month) => (one ? senOf(m, one.id) : m.sen);
   const periodSen = one ? (totals.branches.find((b) => b.branchId === one.id)?.sen ?? 0) : totals.sen;
+  const soFarPercent = (one ? soFar?.branches.find((b) => b.branchId === one.id) : soFar)?.percent ?? null;
   const monthName = (m: Month) =>
     m.month === running ? t("soFar", { month: formatMonth(m.month, locale) }) : formatMonth(m.month, locale);
   const range =
@@ -55,12 +57,25 @@ export function Revenue({ view }: ViewProps) {
         <MutedText>{t("empty")}</MutedText>
       ) : (
         <div className="flex min-w-0 flex-col gap-5 rounded-[var(--radius)] bg-surface p-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <dl className="flex flex-col">
-              <dt className="text-xs text-muted">{t("periodTotal", { count: months.length })}</dt>
-              <dd className="wg-display text-xl font-semibold whitespace-nowrap tabular-nums sm:text-2xl">
-                {formatRm(periodSen, locale)}
-              </dd>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <dl className="flex flex-wrap gap-x-8 gap-y-3">
+              <div className="flex flex-col">
+                <dt className="text-xs text-muted">
+                  {t("periodTotal", { branch: one?.name ?? tWhole("allBranches"), count: months.length })}
+                </dt>
+                <dd className="wg-display text-xl font-semibold whitespace-nowrap tabular-nums sm:text-2xl">
+                  {formatRm(periodSen, locale)}
+                </dd>
+              </div>
+              {!one && (
+                <div className="flex flex-col">
+                  <dt className="text-xs text-muted">{t("carSales", { count: months.length })}</dt>
+                  <dd className="wg-display text-xl font-semibold whitespace-nowrap tabular-nums sm:text-2xl">
+                    {formatRmOrDash(cars.sen, locale)}
+                  </dd>
+                  <dd className="text-xs text-muted">{t("carSalesNote", { count: cars.sales })}</dd>
+                </div>
+              )}
             </dl>
             <ToggleButtonGroup
               aria-label={t("view")}
@@ -101,6 +116,16 @@ export function Revenue({ view }: ViewProps) {
                       {formatRm(monthSen(pickedMonth), locale)}
                     </span>
                   </p>
+                  {soFar && soFarPercent !== null && pickedMonth.month === running && (
+                    <p className="text-sm text-muted">
+                      {t("against", {
+                        way: wayOf(soFarPercent),
+                        percent: formatPercent(Math.abs(soFarPercent), locale),
+                        days: formatDayRange(soFar.from, soFar.to, locale),
+                        lastDays: formatDayRange(soFar.lastFrom, soFar.lastTo, locale),
+                      })}
+                    </p>
+                  )}
                   {shown.length > 1 && (
                     <ul className="flex flex-col gap-1 text-sm">
                       {shown.map((b) => (

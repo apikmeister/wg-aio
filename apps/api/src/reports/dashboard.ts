@@ -6,9 +6,9 @@ import type { Dashboard } from "@wg/contract";
 import type { Db } from "../db/client.js";
 import { SEN_PER_POINT } from "../points.js";
 import { addDays, monthsUpTo, mytAt, mytDay } from "../time.js";
-import { crossCompanySpends, liveDay, METRIC, pointsFlow, signedSen } from "./rollups.js";
+import { crossCompanySpends, liveDay, METRIC, signedSen } from "./rollups.js";
 import type { SqlRunner } from "./rollups.js";
-import { netOf, pointsFlowsOf, takingsOf, total, unspentPoints } from "./sums.js";
+import { netOf, takingsOf, total, unspentPoints } from "./sums.js";
 import type { Row } from "./sums.js";
 
 type DashboardData = z.infer<typeof Dashboard>;
@@ -16,6 +16,20 @@ type DashboardData = z.infer<typeof Dashboard>;
 const atBranch = (rows: Row[], branchId: string) => rows.filter((r) => r.branchId === branchId);
 const groupWide = (r: Row) => r.branchId === null;
 const bayUse = (booked: number, open: number) => (open > 0 ? Math.round((100 * booked) / open) : null);
+// how far above or below; nothing to compare with a zero
+const percentOver = (now: number, then: number | null) =>
+  then !== null && then > 0 ? Math.round((100 * (now - then)) / then) : null;
+
+// one big PPF job skews an average, so the usual day is the middle one
+const USUAL_WEEKS = 8;
+const USUAL_MIN_DAYS = 4;
+function usualOf(days: number[]) {
+  if (days.length < USUAL_MIN_DAYS) return null;
+  const sorted = [...days].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
+}
+
 const oneOf = (names: string[]) =>
   sql`(${sql.join(
     names.map((n) => sql`${n}`),
@@ -40,6 +54,22 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
   const month = today.slice(0, 7);
   const firstMonthDay = `${months[0]}-01`;
   const yearAgo = addDays(today, -365);
+  const usualDays = Array.from({ length: USUAL_WEEKS }, (_, i) => addDays(yesterday, -7 * (i + 1)));
+
+  const lastMonth = months.at(-2)!;
+  const monthStart = `${month}-01`;
+  const lastMonthEnd = addDays(monthStart, -1);
+  const sameDay = `${lastMonth}-${yesterday.slice(8)}`;
+  const soFar =
+    today === monthStart
+      ? null
+      : {
+          from: monthStart,
+          to: yesterday,
+          lastFrom: `${lastMonth}-01`,
+          // the 31st has no match in a shorter month
+          lastTo: sameDay < lastMonthEnd ? sameDay : lastMonthEnd,
+        };
 
   // one connection and one snapshot for the whole page
   const [
@@ -49,7 +79,6 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     yesterdayRows,
     week,
     byMonth,
-    pointsSinceStart,
     flowsSinceStart,
     tiers,
     top,
@@ -58,6 +87,8 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     listings,
     enquiries,
     closedDays,
+    usualTakings,
+    soFarRows,
   ] = await db.transaction(
     (tx) =>
       Promise.all([
@@ -87,18 +118,8 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
                 METRIC.carSalesSen,
                 METRIC.newCustomers,
                 METRIC.returningCustomers,
-                METRIC.pointsIssued,
-                METRIC.pointsSpent,
-                METRIC.pointsExpired,
-                METRIC.pointsClawed,
               ])}))
             GROUP BY 1, 2, 3`,
-        ),
-        rowsOf(
-          tx,
-          sql`SELECT NULL AS branch_id, ${pointsFlow.metric} AS metric, sum(abs(m.points)) AS value
-            FROM ${pointsFlow.of} AND m.at <= ${now}::timestamptz
-            GROUP BY 2`,
         ),
         tx.execute<{ from: string; to: string; points: string }>(
           sql`SELECT lc.code AS "from", mc.code AS "to", sum(-ml.points) AS points
@@ -136,6 +157,27 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
                 WHERE h.branch_id = br.id AND h.weekday = extract(dow FROM d) AND h.opens_at IS NOT NULL
               )`,
         ),
+        // only an open day has open Bay minutes
+        tx.execute<{ day: string; branch_id: string; sen: string }>(
+          sql`SELECT day::text, branch_id,
+              COALESCE(sum(value) FILTER (WHERE starts_with(metric, ${METRIC.takings})), 0) AS sen
+            FROM daily_rollup
+            WHERE day IN (${sql.join(
+              usualDays.map((d) => sql`${d}::date`),
+              sql`, `,
+            )}) AND branch_id IS NOT NULL
+            GROUP BY 1, 2 HAVING bool_or(metric = ${METRIC.bayMinutesOpen})`,
+        ),
+        soFar
+          ? tx.execute<{ branch_id: string; now: string; then: string }>(
+              sql`SELECT branch_id, COALESCE(sum(value) FILTER (WHERE day >= ${soFar.from}::date), 0) AS now,
+                  COALESCE(sum(value) FILTER (WHERE day <= ${soFar.lastTo}::date), 0) AS "then"
+                FROM daily_rollup
+                WHERE day >= ${soFar.lastFrom}::date AND day <= ${soFar.to}::date
+                  AND branch_id IS NOT NULL AND starts_with(metric, ${METRIC.serviceRevenue})
+                GROUP BY 1`,
+            )
+          : null,
       ]),
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
@@ -173,6 +215,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
   const monthly = [...byMonth, ...liveRows];
   const inMonth = (m: string) => monthly.filter((r) => r.month === m);
   const thisMonth = inMonth(month);
+  const monthBefore = inMonth(lastMonth);
 
   const outstanding = [...unspent.values()].reduce((s, p) => s + p, 0);
   const tierCount = Object.fromEntries(tiers.rows.map((r) => [r.tier, r.n]));
@@ -199,11 +242,53 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     return { month: m, sen: perBranch.reduce((s, b) => s + b.sen, 0), branches: perBranch };
   });
 
+  const yesterdayData = dayOf(yesterday, yesterdayRows);
+  const openYesterday = yesterdayData.branches.filter((b) => !b.closed);
+  const usualSen = (branchIds: string[]) =>
+    usualOf(
+      usualDays.flatMap((day) => {
+        const rows = usualTakings.rows.filter((r) => r.day === day && branchIds.includes(r.branch_id));
+        // a day one of them was shut isn't a fair match
+        return rows.length > 0 && rows.length === branchIds.length ? [rows.reduce((s, r) => s + Number(r.sen), 0)] : [];
+      }),
+    );
+  const usualAll = usualSen(openYesterday.map((b) => b.branchId));
+
+  const revenueSoFar = (branchIds: string[]) => {
+    const rows = soFarRows?.rows.filter((r) => branchIds.includes(r.branch_id)) ?? [];
+    return percentOver(
+      rows.reduce((s, r) => s + Number(r.now), 0),
+      rows.reduce((s, r) => s + Number(r.then), 0),
+    );
+  };
+
+  const showroomMonths = months.map((m) => {
+    const rows = inMonth(m).filter(groupWide);
+    return {
+      month: m,
+      sales: total(rows, (r) => r.metric === METRIC.carSales),
+      sen: total(rows, (r) => r.metric === METRIC.carSalesSen),
+    };
+  });
+
   return {
     asOf: now.toISOString(),
     branches: branchRows.map((b) => ({ id: b.id, code: b.code, name: b.name })),
     today: dayOf(today, liveRows),
-    yesterday: dayOf(yesterday, yesterdayRows),
+    yesterday: yesterdayData,
+    usualYesterday: {
+      sen: usualAll,
+      percent: percentOver(netOf(openYesterday.map((b) => ({ sen: b.netSen }))), usualAll),
+      branches: yesterdayData.branches.map((b) => {
+        const usual = b.closed ? null : usualSen([b.branchId]);
+        return {
+          branchId: b.branchId,
+          sen: usual,
+          percent: percentOver(b.netSen, usual),
+          farBelow: usual !== null && b.netSen * 2 < usual,
+        };
+      }),
+    },
     noShows: {
       from: monday,
       to: today,
@@ -223,6 +308,7 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
         const points = unspent.get(c.id) ?? 0;
         return { companyId: c.id, code: c.code, name: c.name, points, sen: points * SEN_PER_POINT };
       }),
+      totals: { points: outstanding, sen: outstanding * SEN_PER_POINT },
       flows: flowsSinceStart.rows.map((f) => ({ from: f.from, to: f.to, points: Number(f.points) })),
     },
     revenue: {
@@ -234,17 +320,25 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
           sen: revenueMonths.reduce((s, m) => s + (m.branches.find((x) => x.branchId === b.id)?.sen ?? 0), 0),
         })),
       },
+      soFar: soFar && {
+        ...soFar,
+        percent: revenueSoFar(branchRows.map((b) => b.id)),
+        branches: branchRows.map((b) => ({ branchId: b.id, percent: revenueSoFar([b.id]) })),
+      },
     },
     baysAndJobs: {
       month,
+      lastMonth,
       branches: branchRows.map((b) => {
         const here = atBranch(thisMonth, b.id);
-        const sum = (metric: string) => total(here, (r) => r.metric === metric);
+        const before = atBranch(monthBefore, b.id);
+        const sum = (metric: string, rows = here) => total(rows, (r) => r.metric === metric);
         return {
           branchId: b.id,
           bayMinutesBooked: sum(METRIC.bayMinutesBooked),
           bayMinutesOpen: sum(METRIC.bayMinutesOpen),
           bayUsePercent: bayUse(sum(METRIC.bayMinutesBooked), sum(METRIC.bayMinutesOpen)),
+          lastMonthBayUsePercent: bayUse(sum(METRIC.bayMinutesBooked, before), sum(METRIC.bayMinutesOpen, before)),
           jobsCollected: sum(METRIC.jobs),
           open: JOB_STEPS.flatMap((step) => {
             const jobs = openJobs.rows.find((r) => r.branch_id === b.id && r.step === step)?.n ?? 0;
@@ -265,12 +359,6 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
         paidSen: Number(r.sen),
       })),
     },
-    club: {
-      month,
-      thisMonth: pointsFlowsOf(thisMonth),
-      sinceStart: pointsFlowsOf(pointsSinceStart),
-      outstanding: { points: outstanding, sen: outstanding * SEN_PER_POINT },
-    },
     showroom: {
       listings: {
         draft: listing.draft?.n ?? 0,
@@ -280,14 +368,11 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
       },
       stockValueSen: Number(listing.available?.sen ?? 0) + Number(listing.reserved?.sen ?? 0),
       openEnquiries: enquiries.rows[0]?.n ?? 0,
-      months: months.map((m) => {
-        const rows = inMonth(m).filter(groupWide);
-        return {
-          month: m,
-          sales: total(rows, (r) => r.metric === METRIC.carSales),
-          sen: total(rows, (r) => r.metric === METRIC.carSalesSen),
-        };
-      }),
+      months: showroomMonths,
+      totals: {
+        sales: showroomMonths.reduce((s, m) => s + m.sales, 0),
+        sen: showroomMonths.reduce((s, m) => s + m.sen, 0),
+      },
     },
   };
 }

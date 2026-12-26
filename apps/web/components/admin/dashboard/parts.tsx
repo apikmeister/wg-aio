@@ -8,11 +8,14 @@ export const NUM_CELL = "text-end tabular-nums whitespace-nowrap";
 
 export function Block({
   title,
+  href,
   note,
   action,
   children,
 }: {
   title: string;
+  // the report or list these figures come from
+  href?: string;
   note?: string | undefined;
   action?: ReactNode;
   children: ReactNode;
@@ -22,7 +25,17 @@ export function Block({
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id={id} className="wg-display text-lg font-semibold">
-          {title}
+          {href ? (
+            <Link
+              href={href}
+              className="inline-flex items-center gap-1 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus pointer-coarse:min-h-11"
+            >
+              {title}
+              <ChevronRight />
+            </Link>
+          ) : (
+            title
+          )}
         </h2>
         {note && <p className="text-xs text-muted">{note}</p>}
       </div>
@@ -71,20 +84,31 @@ export function Panel({
   );
 }
 
-export function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value, note, href }: { label: string; value: string; note?: string; href?: string }) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-xs text-muted">{label}</dt>
+    <div className="relative flex grow basis-34 flex-col rounded-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
+      <dt className="text-xs text-muted">
+        {href ? (
+          <Link
+            href={href}
+            className="inline-flex items-center underline-offset-4 outline-none after:absolute after:inset-0 hover:underline"
+          >
+            {label}
+            <ChevronRight />
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="wg-display text-lg font-semibold whitespace-nowrap tabular-nums sm:text-2xl">{value}</dd>
+      {note && <dd className="text-xs text-muted">{note}</dd>}
     </div>
   );
 }
 
 // as many figures to a line as fit, so a long amount drops to its own line instead of breaking
 export function StatList({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <dl className={`grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-3 ${className}`}>{children}</dl>
-  );
+  return <dl className={`flex flex-wrap gap-x-6 gap-y-3 ${className}`}>{children}</dl>;
 }
 
 // "Card" alone reads like the counter's debit and credit cards; at a Branch it's always the online one
@@ -109,6 +133,9 @@ function ChevronRight() {
     </svg>
   );
 }
+
+// which word a comparison takes
+export const wayOf = (percent: number) => (percent > 0 ? "above" : percent < 0 ? "below" : "same");
 
 export function MutedText({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted">{children}</p>;
