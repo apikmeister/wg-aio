@@ -69,31 +69,44 @@ export function ListingDetails({ car, similar, now, rootOrigin }: DetailsProps) 
     : "";
   return (
     <>
-      <CarGallery car={car} />
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <p className="wg-display text-2xl font-semibold tabular-nums">{price}</p>
-          {was !== null && (
-            <p className="text-sm text-muted tabular-nums">
-              <s>
-                <span className="sr-only">{t("wasPrice")} </span>
-                {formatPrice(was, locale)}
-              </s>{" "}
-              <span className="font-semibold text-success-soft-foreground">
-                {t("droppedBy", { amount: formatPrice(was - car.priceSen, locale) })}
-              </span>
-            </p>
-          )}
-          {car.status !== "sold" && <MonthlyEstimate car={car} />}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start lg:gap-x-10">
+        <div className="lg:col-start-1">
+          <CarGallery car={car} />
         </div>
-        {showroom && <ShowroomContact showroom={showroom} message={message} actions={actions} />}
+        {/* on a laptop the price, contact and form are one card that stays in view; on a phone the form comes last */}
+        <div className="contents lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-5 lg:overflow-y-auto lg:rounded-[var(--radius)] lg:border lg:border-border lg:bg-surface lg:p-5">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="wg-display text-2xl font-semibold tabular-nums">{price}</p>
+              {was !== null && (
+                <p className="text-sm text-muted tabular-nums">
+                  <s>
+                    <span className="sr-only">{t("wasPrice")} </span>
+                    {formatPrice(was, locale)}
+                  </s>{" "}
+                  <span className="font-semibold text-success-soft-foreground">
+                    {t("droppedBy", { amount: formatPrice(was - car.priceSen, locale) })}
+                  </span>
+                </p>
+              )}
+              {car.status !== "sold" && <MonthlyEstimate car={car} />}
+            </div>
+            {showroom && <ShowroomContact showroom={showroom} message={message} actions={actions} />}
+          </div>
+          {car.status !== "sold" && (
+            <div className="order-2 lg:order-none">
+              <EnquiryForm car={car} quiet={showroom !== null} />
+            </div>
+          )}
+        </div>
+        <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-none lg:col-start-1">
+          <KeyFacts car={car} />
+          <CarSpecs car={car} />
+          <CarFeatures car={car} />
+          <AboutCar car={car} />
+          <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
+        </div>
       </div>
-      <KeyFacts car={car} />
-      <CarSpecs car={car} />
-      <CarFeatures car={car} />
-      <AboutCar car={car} />
-      <p className="text-sm text-pretty text-muted">{t("buyers")}</p>
-      {car.status !== "sold" && <EnquiryForm car={car} />}
       <div ref={end} aria-hidden />
       <SimilarCars car={car} cars={similar} now={now} />
       {showroom && <WhatsAppBar price={price} phone={showroom.phone} message={message} actions={actions} end={end} />}
@@ -199,7 +212,8 @@ function WhatsAppBar({
   );
 }
 
-function EnquiryForm({ car }: { car: PublicListing }) {
+// quiet when WhatsApp is on offer, so the page keeps one gold button
+function EnquiryForm({ car, quiet }: { car: PublicListing; quiet: boolean }) {
   const t = useTranslations("public.showroom");
   const id = useId();
   const [name, setName] = useState("");
@@ -268,7 +282,7 @@ function EnquiryForm({ car }: { car: PublicListing }) {
       {send.isError && problemInfo(send.error).slug !== "invalid-phone" && (
         <ScreenProblem error={send.error} messages="public.showroom" onRetry={() => send.mutate()} />
       )}
-      <Button type="submit" variant="primary" isPending={send.isPending}>
+      <Button type="submit" variant={quiet ? "secondary" : "primary"} isPending={send.isPending}>
         {t("send")}
       </Button>
     </form>

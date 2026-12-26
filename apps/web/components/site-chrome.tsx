@@ -29,7 +29,7 @@ export async function SkipLink() {
 }
 
 // signed-in people pick their language in Profile, so the menu is only for visitors
-// WG Club is one phone-width column, so its footer keeps to it
+// signed out, WG Club is one phone-width column, so its footer keeps to it
 export async function SiteFooter({
   languageMenu,
   narrow = false,

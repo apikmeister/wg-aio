@@ -72,7 +72,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <div className="flex flex-1 flex-col">{children}</div>
               {!gate && (
                 <OutsideAdminShell>
-                  <SiteFooter languageMenu={!signedIn} narrow={site === "club"} />
+                  <SiteFooter languageMenu={!signedIn} narrow={site === "club" && !signedIn} />
                 </OutsideAdminShell>
               )}
             </QueryProvider>

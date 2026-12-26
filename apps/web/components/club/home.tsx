@@ -39,23 +39,27 @@ export function MemberHome() {
       <h1 className="wg-display text-2xl font-bold break-words">
         {t(home.data.claim ? "welcomeNew" : "welcome", { name: home.data.name })}
       </h1>
-      {home.data.jobs.length > 0 && <CarsWithUs jobs={home.data.jobs} />}
-      {home.data.claim && <ClaimMoment claim={home.data.claim} />}
-      <TierMoment />
-      {home.data.vehicles
-        .filter(isOwned)
-        .filter((v) => v.careReminder?.overdue)
-        .map((v) => (
-          <CareDue key={v.id} vehicle={v} />
-        ))}
-      {(home.data.visits.length > 0 || home.data.jobs.length === 0) && (
-        <Visits visits={home.data.visits} last={home.data.lastVisit} />
-      )}
-      <PointsRow home={home.data} />
-      <Section title={t("garage")}>
-        <GarageList vehicles={home.data.vehicles} />
-      </Section>
-      <ReferralCard />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-6">
+        <div className="flex min-w-0 flex-col gap-5">
+          {home.data.jobs.length > 0 && <CarsWithUs jobs={home.data.jobs} />}
+          {home.data.claim && <ClaimMoment claim={home.data.claim} />}
+          <TierMoment />
+          {home.data.vehicles
+            .filter(isOwned)
+            .filter((v) => v.careReminder?.overdue)
+            .map((v) => (
+              <CareDue key={v.id} vehicle={v} />
+            ))}
+          {(home.data.visits.length > 0 || home.data.jobs.length === 0) && (
+            <Visits visits={home.data.visits} last={home.data.lastVisit} />
+          )}
+        </div>
+        <PointsRow home={home.data} />
+        <Section title={t("garage")}>
+          <GarageList vehicles={home.data.vehicles} />
+        </Section>
+        <ReferralCard />
+      </div>
     </>
   );
 }

@@ -362,8 +362,8 @@ describe("the Listing page", () => {
         link("WhatsApp about this car"),
         link("Call"),
         link("Directions"),
-        within(main).getAllByText("Mileage")[0]!,
         within(main).getByRole("form", { name: "Ask us to WhatsApp you" }),
+        within(main).getAllByText("Mileage")[0]!,
       ]),
     ).toBe(true);
   });

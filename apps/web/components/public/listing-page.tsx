@@ -19,7 +19,7 @@ export function ListingPage({ listing, similar, now, rootOrigin }: Props) {
   const car = listing.data;
   const badge = car ? carBadge(car, now) : null;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4 lg:max-w-none">
       <BackLink href={CARS_HREF}>{t("allCars")}</BackLink>
       {car ? (
         <>

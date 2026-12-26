@@ -317,21 +317,17 @@ describe("the Listings page", () => {
     expect(await within(c200).findByText("This car is sold, so it can't change any more.")).toBeTruthy();
   });
 
-  it("leads each card with one action, and keeps the rest in More", async () => {
+  it('leaves "Add a car" the only gold button, and keeps the rest in More', async () => {
     listings([civicListing({ status: "reserved" }), listingBody({ status: "draft", published: false })]);
     renderInApp(<ListingsScreen />);
     const civic = await card(/Civic/);
-    const primary = (article: HTMLElement) =>
-      within(article)
-        .getAllByRole("button")
-        .filter((b) => b.className.includes("primary"))
-        .map((b) => b.textContent);
-    expect(primary(civic)).toEqual([]);
+    const gold = [...document.querySelectorAll(".button--primary")].map((b) => b.textContent);
+    expect(gold).toEqual(["Add a car"]);
     expect(await moreFor(civic)).toEqual(["Put on sale", "Take off the site"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     const draft = await card(/C200/);
-    expect(primary(draft)).toEqual(["Put on sale"]);
+    expect(within(draft).getByRole("button", { name: "Put on sale" })).toBeTruthy();
     expect(await moreFor(draft)).toEqual(["Reserve"]);
   });
 
@@ -390,10 +386,11 @@ describe("the Listings page", () => {
     renderInApp(<ListingsScreen />);
     const c200 = await card(/C200/);
 
+    fireEvent.click(within(c200).getByRole("button", { name: "Edit" }));
     const file = new File([new Uint8Array(300)], "c200-side.png", { type: "image/png" });
     fireEvent.change(within(c200).getByLabelText("Add photos"), { target: { files: [file] } });
     expect(await within(c200).findByRole("img", { name: "Photo 2 of 2" })).toBeTruthy();
-    expect(within(c200).getByRole("list", { name: "More photos" })).toBeTruthy();
+    expect(within(c200).getByRole("list", { name: "Photos" })).toBeTruthy();
     expect(backend.callsTo("POST /api/admin/uploads")[0]?.body).toEqual({
       purpose: "listing",
       ownerId: C200,

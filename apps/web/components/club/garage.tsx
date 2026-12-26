@@ -32,7 +32,7 @@ export function GarageScreen() {
       ) : garage.isError ? (
         <ProblemState error={garage.error} onRetry={() => void garage.refetch()} />
       ) : (
-        <GarageList vehicles={garage.data.vehicles} />
+        <GarageList vehicles={garage.data.vehicles} sideBySide />
       )}
     </>
   );
@@ -47,13 +47,13 @@ function AddVehicleLink({ variant = "secondary" }: { variant?: "primary" | "seco
   );
 }
 
-export function GarageList({ vehicles }: { vehicles: GarageVehicle[] }) {
+export function GarageList({ vehicles, sideBySide = false }: { vehicles: GarageVehicle[]; sideBySide?: boolean }) {
   const t = useTranslations("club.garage");
   if (vehicles.length === 0) {
     return <EmptyState title={t("emptyTitle")} body={t("emptyBody")} action={<AddVehicleLink variant="primary" />} />;
   }
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={`flex flex-col gap-2 ${sideBySide ? "md:grid md:grid-cols-2 md:gap-4" : ""}`}>
       {vehicles.map((v) => (
         <li key={v.id} className="relative rounded-[var(--radius)] border border-border bg-surface p-4">
           {isOwned(v) ? <OwnedVehicleCard vehicle={v} /> : <HeldVehicleCard id={v.id} plate={v.plate} />}
