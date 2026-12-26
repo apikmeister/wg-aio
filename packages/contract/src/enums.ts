@@ -155,7 +155,7 @@ export type CompanyCode = (typeof COMPANY_CODES)[number];
 export const VOUCHER_KINDS = ["reward", "welcome_ceramic"] as const;
 export const VOUCHER_STATUSES = ["active", "used", "cancelled", "expired"] as const;
 export const REFERRAL_CHANNELS = ["link", "code_at_signup", "front_desk"] as const;
-export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged"] as const;
+export const MERGE_BLOCKERS = ["points_on_hold", "refund_open", "already_merged", "staff_login"] as const;
 export const REFERRAL_STATUSES = ["waiting_first_job", "rewarded"] as const;
 export const REFERRAL_OUTCOMES = [
   "applied",

@@ -3177,7 +3177,8 @@
     "blockers": {
       "points_on_hold": "{name}有积分因付款进行中而冻结。",
       "refund_open": "{name}有未处理的退款申请。",
-      "already_merged": "{name}已合并到另一条记录。"
+      "already_merged": "{name}已合并到另一条记录。",
+      "staff_login": "{name}也是员工，这样合并会让其无法登录 WG Admin。请打开{name}的记录，把另一条记录合并进来。"
     },
     "warningTitle": "此操作无法撤销",
     "warning": "{other}将永久合并到{survivor}。其积分、车辆和记录都会转移过去，此后{other}指向{survivor}。",

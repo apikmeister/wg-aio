@@ -84,7 +84,8 @@ type Logins = Awaited<ReturnType<typeof loginsOf>>;
 export function loginPlan({ kept, other }: Logins): Pick<Moves, "login" | "emailMoves"> {
   if (!other) return { login: "none", emailMoves: false };
   if (!kept) return { login: "move_other", emailMoves: false };
-  return { login: "disable_other", emailMoves: !kept.email && !!other.email };
+  // a Staff Login's email opens WG Admin, so nobody else's ever lands on it
+  return { login: "disable_other", emailMoves: !kept.email && !!other.email && !kept.staffRole };
 }
 
 export async function mergeMoves(db: Reader, survivor: CustomerRow, other: CustomerRow): Promise<Moves> {
@@ -127,5 +128,8 @@ export async function mergeBlockers(db: Reader, survivor: CustomerRow, other: Cu
   for (const row of [survivor, other]) {
     if (row.mergedIntoId) blockers.push({ reason: "already_merged", customerId: row.id });
   }
+  // that Login would be switched off or moved to another phone, and WG Admin with it; the other way round is fine
+  const { other: theirs } = await loginsOf(db, survivor.id, other.id);
+  if (theirs?.staffRole) blockers.push({ reason: "staff_login", customerId: other.id });
   return blockers;
 }

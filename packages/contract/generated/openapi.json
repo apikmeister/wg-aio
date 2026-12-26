@@ -293,7 +293,8 @@
             "enum": [
               "points_on_hold",
               "refund_open",
-              "already_merged"
+              "already_merged",
+              "staff_login"
             ]
           },
           "customerId": {

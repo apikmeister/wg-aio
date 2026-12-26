@@ -3181,7 +3181,8 @@
     "blockers": {
       "points_on_hold": "{name} mempunyai Mata yang ditahan untuk bayaran yang sedang berjalan.",
       "refund_open": "{name} mempunyai Permohonan Bayaran Balik yang terbuka.",
-      "already_merged": "{name} sudah digabungkan ke dalam rekod lain."
+      "already_merged": "{name} sudah digabungkan ke dalam rekod lain.",
+      "staff_login": "{name} juga Kakitangan, dan ini akan menyekat aksesnya ke WG Admin. Buka rekod {name} dan gabungkan rekod yang satu lagi ke dalamnya."
     },
     "warningTitle": "Ini tidak boleh dibatalkan",
     "warning": "{other} digabungkan ke dalam {survivor} secara kekal. Mata, Kenderaan dan sejarahnya berpindah, dan {other} merujuk kepada {survivor} mulai sekarang.",

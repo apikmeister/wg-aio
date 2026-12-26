@@ -3180,7 +3180,8 @@
     "blockers": {
       "points_on_hold": "{name} has Points on hold for a payment in progress.",
       "refund_open": "{name} has an open Refund Request.",
-      "already_merged": "{name} was already merged into another record."
+      "already_merged": "{name} was already merged into another record.",
+      "staff_login": "{name} is also Staff, and this would lock them out of WG Admin. Open {name}'s record and merge the other one into it."
     },
     "warningTitle": "This can't be undone",
     "warning": "{other} is merged into {survivor} for good. Its Points, Vehicles and history move across, and {other} points to {survivor} from then on.",

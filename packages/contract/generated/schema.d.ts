@@ -15344,7 +15344,7 @@ export interface components {
         };
         MergeBlocker: {
             /** @enum {string} */
-            reason: "points_on_hold" | "refund_open" | "already_merged";
+            reason: "points_on_hold" | "refund_open" | "already_merged" | "staff_login";
             /** Format: uuid */
             customerId: string;
         };
