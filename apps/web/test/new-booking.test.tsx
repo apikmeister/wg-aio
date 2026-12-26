@@ -129,6 +129,8 @@ describe("New Booking", () => {
     const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
     expect(hrefs).toContain("tel:+601100009901");
     expect(hrefs).toContain("https://wa.me/601100009902");
+    // let Cheras's own call land here, not in the next test's count
+    await screen.findByRole("group", { name: "Services" });
   });
 
   it("lets the Member pick the Branch when there's no last one, without calling it a problem", async () => {
