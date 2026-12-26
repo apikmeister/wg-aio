@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { PERSONA_PASSWORD } from "../support/demo.js";
-import { admin, backToTheSeed, fitsThePhone, PHONE, readFromPage, signInStaff } from "../support/pages.js";
+import {
+  admin,
+  backToTheSeed,
+  fitsThePhone,
+  PHONE,
+  readFromPage,
+  signInStaff,
+  openAdminPage,
+} from "../support/pages.js";
 
 type Versions = {
   versions: { version: number; inForce: boolean; cutoffHours: number; body: { en: string; ms?: string } }[];
@@ -23,7 +31,7 @@ test("the Owner publishes new Booking Terms and changes a WG Club number", async
   await backToTheSeed(browser);
 
   const owner = await signInStaff(browser, "Owner (demo)", "/");
-  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
+  await openAdminPage(owner, "Settings");
   await expect(owner).toHaveURL(admin("/settings"));
   await expect(owner.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 

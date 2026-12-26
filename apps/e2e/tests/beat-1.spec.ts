@@ -66,6 +66,9 @@ test.describe("on a phone", () => {
 
   test("the dashboard fits the width without scrolling sideways", async ({ page }) => {
     await signInAsOwner(page);
+    // the lower blocks wait behind a button on a phone
+    await expect(page.getByRole("region", { name: "Showroom" })).toBeHidden();
+    await page.getByRole("button", { name: /^More figures/ }).click();
     await expect(page.getByRole("region", { name: "Showroom" })).toBeVisible();
     const { scrollWidth, clientWidth } = await page.evaluate(() => {
       const html = document.documentElement;

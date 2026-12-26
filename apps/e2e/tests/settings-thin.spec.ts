@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { admin, backToTheSeed, fitsThePhone, PHONE, readFromPage, signInStaff } from "../support/pages.js";
+import {
+  admin,
+  backToTheSeed,
+  fitsThePhone,
+  PHONE,
+  readFromPage,
+  signInStaff,
+  openAdminPage,
+} from "../support/pages.js";
 
 type Hours = {
   branches: { id: string; code: string }[];
@@ -20,7 +28,7 @@ test.afterAll(async ({ browser }) => {
 test("the Owner changes one Branch's hours", async ({ browser }) => {
   test.setTimeout(180_000);
   const owner = await signInStaff(browser, "Owner (demo)", "/");
-  await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
+  await openAdminPage(owner, "Settings");
   await expect(owner).toHaveURL(admin("/settings"));
 
   await owner
@@ -97,7 +105,7 @@ test("the Owner changes the showroom's sales number", async ({ browser }) => {
 test("a Branch Manager closes a future day for their own Branch", async ({ browser }) => {
   test.setTimeout(180_000);
   const manager = await signInStaff(browser, "Siew Ling", "/board");
-  await manager.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Closed dates" }).click();
+  await openAdminPage(manager, "Closed dates");
   await expect(manager).toHaveURL(admin("/settings/closed-dates"));
 
   // the public holidays are only to read; Cheras is the one Branch to edit

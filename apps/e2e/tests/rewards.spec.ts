@@ -90,7 +90,7 @@ test("a Member gets a Reward with their Points and finds the Voucher with its QR
   await lim.getByRole("navigation", { name: "WG Club" }).getByRole("link", { name: "Utama" }).click();
   const points = lim.getByRole("region", { name: "Mata" });
   await expect(points.getByRole("link", { name: "Baucar anda" })).toHaveCount(0);
-  await points.getByRole("link", { name: "Tebus Ganjaran" }).click();
+  await points.getByRole("link", { name: /lihat Ganjaran$/ }).click();
   await expect(lim).toHaveURL(club("/rewards"));
   await lim.getByRole("link", { name: "Baucar anda", exact: true }).click();
   await expect(lim).toHaveURL(club("/vouchers"));

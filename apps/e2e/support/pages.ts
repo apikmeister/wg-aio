@@ -123,6 +123,21 @@ export const setClock = (page: Page, time: string) =>
 export const advanceClock = (page: Page, by: "+1 day" | "+7 days" | "+1 month") =>
   moveDemoClock(page, (panel) => panel.getByRole("button", { name: by }).click(), /^Now /);
 
+// a page in the sidebar's Admin group, which stays folded until one of its pages is open
+export async function openAdminPage(page: Page, name: string) {
+  const main = page.getByRole("navigation", { name: "Main" });
+  const link = main.getByRole("link", { name, exact: true });
+  await expect(main.getByText("Admin", { exact: true })).toBeVisible();
+  if (!(await link.isVisible())) await main.getByText("Admin", { exact: true }).click();
+  await link.click();
+}
+
+// the demo's own pages are linked from the Demo Panel on every site
+export async function openDemoPage(page: Page, name: string) {
+  await page.getByRole("button", { name: /^Demo Panel/ }).click();
+  await page.getByRole("region", { name: "Demo Panel" }).getByRole("link", { name }).click();
+}
+
 export async function fitsThePhone(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -159,7 +174,7 @@ export async function photoFiles(page: Page, names: string[]) {
 export async function bookTheCivic(ahmad: Page) {
   await ahmad.goto(`${origin("ORIGIN_CLUB")}/book?size=M&branch=chr&services=fine_polish,ceramic_coating`);
   await ahmad.getByRole("radiogroup", { name: "Start time" }).getByRole("radio", { name: "10:00" }).click();
-  await ahmad.getByText("I accept the Booking Terms (version 2)").click();
+  await ahmad.getByText("I accept the Booking Terms").click();
   await ahmad.getByRole("button", { name: /^Pay RM\s100\.00 Deposit$/ }).click();
   await expect(ahmad).toHaveURL(new RegExp(`^${origin("ORIGIN_CLUB")}/pay/[0-9a-f-]{36}$`));
   await ahmad.getByRole("button", { name: "Simulate success" }).click();
