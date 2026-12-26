@@ -173,7 +173,7 @@ describe("the Owner dashboard at 08:00 on story day", () => {
       expect(c.sen).toBe(c.points * 5);
     }
     expect(Object.keys(owed).sort()).toEqual(["wg_automotives", "wg_detailing"]);
-    const flow = (from: string, to: string) => d.pointsOwed.flows.find((f) => f.from === from && f.to === to)?.points;
+    const flow = (from: string, to: string) => d.crossCompany.flows.find((f) => f.from === from && f.to === to)?.points;
     // Ahmad's 3,650 X5 Points were all spent at WG Detailing
     expect(flow("wg_automotives", "wg_detailing")).toBeGreaterThanOrEqual(3650);
     expect(flow("wg_detailing", "wg_automotives")).toBeGreaterThan(0);
@@ -259,6 +259,21 @@ describe("the Owner dashboard at 08:00 on story day", () => {
       new: counted.new,
       returning: counted.returning,
     });
+  });
+
+  it("counts each Customer who spent one Company's Points at the other once, and values the Points", async () => {
+    const { customers, flows } = (await read()).crossCompany;
+    const { rows } = await pg.owner.query<{ customers: number; points: string }>(
+      `SELECT count(DISTINCT m.customer_id)::int AS customers, sum(-ml.points) AS points
+       FROM points_movement m
+       JOIN points_movement_lot ml ON ml.movement_id = m.id
+       JOIN points_lot l ON l.id = ml.lot_id
+       WHERE m.type = 'spend' AND l.company_id <> m.company_id`,
+    );
+    expect(customers).toBe(rows[0]!.customers);
+    expect(customers).toBeGreaterThan(0);
+    expect(total(flows, (f) => f.points)).toBe(Number(rows[0]!.points));
+    for (const f of flows) expect(f.sen).toBe(f.points * 5);
   });
 
   it("adds up what is owed at both Companies, in Points and RM", async () => {
@@ -608,7 +623,7 @@ describe("past days from the rollups, today live", () => {
     expect(after.revenue.totals).toEqual(before.revenue.totals);
     // the day that's now finished joins the comparison
     expect(after.revenue.soFar).toMatchObject({ to: "2026-12-12", lastTo: "2026-11-12" });
-    expect(after.pointsOwed.flows).toEqual(before.pointsOwed.flows);
+    expect(after.crossCompany).toEqual(before.crossCompany);
     expect([after.customers.new, after.customers.returning]).toEqual([
       before.customers.new,
       before.customers.returning,

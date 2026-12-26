@@ -12301,6 +12301,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How Points are earned and spent at both Companies, before any Tier's extra */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Points rules */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicPoints"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/closed-dates/branches/{branchId}": {
         parameters: {
             query?: never;
@@ -17501,10 +17537,16 @@ export interface components {
                     points: number;
                     sen: number;
                 };
+            };
+            /** @description Since the start */
+            crossCompany: {
+                /** @description Customers who earned Points at one Company and spent them at the other */
+                customers: number;
                 flows: {
                     from: string;
                     to: string;
                     points: number;
+                    sen: number;
                 }[];
             };
             revenue: {
@@ -18515,6 +18557,13 @@ export interface components {
         };
         PublicListings: {
             listings: components["schemas"]["PublicListing"][];
+        };
+        PublicPoints: {
+            detailingPointsPerRm: number;
+            carRmPerPoint: number;
+            /** @description The most Points can take off one car */
+            carDiscountCapSen: number;
+            pointsRule: components["schemas"]["PointsRule"];
         };
         NewBookingTerms: {
             replaces: number | null;

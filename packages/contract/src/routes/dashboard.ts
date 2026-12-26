@@ -84,8 +84,16 @@ export const Dashboard = z
         z.strictObject({ companyId: z.uuid(), code: z.string(), name: z.string(), points: Count, sen: Sen }),
       ),
       totals: z.strictObject({ points: Count, sen: Sen }),
-      flows: z.array(z.strictObject({ from: z.string(), to: z.string(), points: Count })),
     }),
+    crossCompany: z
+      .strictObject({
+        customers: Count.openapi({
+          description: "Customers who earned Points at one Company and spent them at the other",
+        }),
+        // every pair of Companies, by code, even with nothing spent yet
+        flows: z.array(z.strictObject({ from: z.string(), to: z.string(), points: Count, sen: Count })),
+      })
+      .describe("Since the start"),
     revenue: z.strictObject({
       months: z.array(
         z.strictObject({

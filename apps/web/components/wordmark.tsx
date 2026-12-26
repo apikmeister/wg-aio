@@ -6,6 +6,20 @@ const MARKS: Record<Mark, { src: string; width: number }> = {
   wheelersgate: { src: "/assets/brand/wheelersgate-badge-160.png", width: 33 },
 };
 
+// a mark by itself, next to words that already say whose it is
+export function CompanyMark({ mark }: { mark: Mark }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={MARKS[mark].src}
+      alt=""
+      width={44}
+      height={44}
+      className="size-11 shrink-0 rounded-full object-contain dark:ring-1 dark:ring-white/25"
+    />
+  );
+}
+
 // a long name hides on a phone (screen readers still get it), the badge already spells it out
 export function Wordmark({
   name,

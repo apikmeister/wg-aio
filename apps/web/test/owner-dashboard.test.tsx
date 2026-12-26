@@ -551,7 +551,7 @@ describe("the other blocks", () => {
     expect(text(within(noShows).getByRole("group", { name: "Old Klang Road" }))).toBe("Old Klang RoadNo no-shows.");
   });
 
-  it("leads the Points owed with the RM, then each Company's share and the flows between them", async () => {
+  it("leads the Points owed with the RM, then each Company's share", async () => {
     renderInApp(<OwnerDashboard />);
     const owed = await block("Points owed");
     expect(within(owed).getByText("Right now")).toBeTruthy();
@@ -563,13 +563,31 @@ describe("the other blocks", () => {
         .getAllByRole("listitem")
         .map(text),
     ).toEqual(["Wheelersgate Automotives41,000 PointsRM 2,050.00", "WG Detailing250,000 PointsRM 12,500.00"]);
-    expect(
-      within(owed)
-        .getByText(/Wheelersgate Automotives → WG Detailing/)
-        .closest("li")!.textContent,
-    ).toContain("3,650");
     // issued, spent and expired are in Reports
     expect(screen.queryByRole("region", { name: "WG Club" })).toBeNull();
+  });
+
+  it("features the Points that crossed between the Companies, on a phone too", async () => {
+    renderInApp(<OwnerDashboard />);
+    const crossed = await block("Points across both Companies");
+    expect(text(crossed)).toContain("14Customers have earned Points at one Company and spent them at the other");
+    expect(within(crossed).getAllByRole("listitem").map(text)).toEqual([
+      "Wheelersgate AutomotivesEarned here3,650 PointsWG DetailingRM 182.50 spent here",
+      "WG DetailingEarned here1,200 PointsWheelersgate AutomotivesRM 60.00 spent here",
+    ]);
+    expect(within(crossed).getByRole("link").getAttribute("href")).toBe("/reports?range=last12Months#report-flows");
+    // above the figures a phone folds away
+    expect(follows(crossed, screen.getByRole("button", { name: /^More figures/ }))).toBe(true);
+  });
+
+  it("says so when no Points have crossed yet", async () => {
+    const body = dashboardBody();
+    body.crossCompany = { customers: 0, flows: [] };
+    backend.on("GET /api/admin/dashboard", { status: 200, body });
+    renderInApp(<OwnerDashboard />);
+    const crossed = await block("Points across both Companies");
+    expect(within(crossed).getByText(/^No Customer has earned Points at one Company/)).toBeTruthy();
+    expect(within(crossed).queryByRole("list")).toBeNull();
   });
 
   it("shows this month's Bays and Jobs, with the Jobs still open by step", async () => {

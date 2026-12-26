@@ -2,13 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { CHECKOUT_STATUSES, ONLINE_METHODS, TIERS, VOUCHER_KINDS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { IdParams } from "../shared.js";
+import { IdParams, PointsRule } from "../shared.js";
 import { Translated } from "./public.js";
-
-// Points go in steps of `step`, at least `min` at a time
-export const PointsRule = z
-  .strictObject({ step: z.number().int(), min: z.number().int(), senPerPoint: z.number().int() })
-  .openapi("PointsRule");
 
 const ok = <T extends z.ZodType>(description: string, schema: T) => ({
   description,

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Card, Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
+import { PointsLane } from "@/components/points-lane";
+import type { Mark } from "@/components/wordmark";
 import { formatCount, formatDay, formatMonth, formatPercent, formatRm, formatRmOrDash } from "@/lib/format";
 import { Block, MutedText, Panel, Stat, StatList } from "./parts";
 import type { ViewProps } from "./types";
@@ -91,12 +93,56 @@ export function BaysAndJobs({ view }: ViewProps) {
   );
 }
 
+const markOf = (code: string): Mark => (code === "wg_automotives" ? "wheelersgate" : "detailing");
+
+// the one thing only WG has: Points that bring a Customer from one Company to the other
+export function CrossCompany({ view }: ViewProps) {
+  const t = useTranslations("dashboard.crossCompany");
+  const tWhole = useTranslations("dashboard");
+  const locale = useLocale();
+  const { customers, flows } = view.data.crossCompany;
+  const company = (code: string) => view.data.pointsOwed.companies.find((c) => c.code === code)?.name ?? code;
+  return (
+    <Block
+      title={t("title")}
+      href="/reports?range=last12Months#report-flows"
+      note={[t("sinceStart"), view.isAllBranches ? null : tWhole("wholeBusiness")].filter(Boolean).join(" · ")}
+    >
+      {customers === 0 ? (
+        <MutedText>{t("empty")}</MutedText>
+      ) : (
+        <Card className="min-w-0 gap-0 p-4">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="wg-display text-2xl font-semibold tabular-nums sm:text-3xl">
+              {formatCount(customers, locale)}
+            </span>
+            <span className="text-sm text-pretty text-muted">{t("customers", { count: customers })}</span>
+          </p>
+          <ul aria-label={t("title")} className="flex flex-col divide-y divide-separator [&>li:last-child]:pb-0">
+            {flows.map((f) => (
+              <PointsLane
+                key={`${f.from}-${f.to}`}
+                from={{ mark: markOf(f.from), title: company(f.from), body: t("earned") }}
+                points={t("points", { count: f.points })}
+                to={{
+                  mark: markOf(f.to),
+                  title: company(f.to),
+                  body: f.points === 0 ? t("nothingSpent") : t("spent", { amount: formatRm(f.sen, locale) }),
+                }}
+              />
+            ))}
+          </ul>
+        </Card>
+      )}
+    </Block>
+  );
+}
+
 export function PointsOwed({ view }: ViewProps) {
   const t = useTranslations("dashboard.points");
   const tWhole = useTranslations("dashboard");
   const locale = useLocale();
-  const { companies, totals, flows } = view.data.pointsOwed;
-  const company = (code: string) => companies.find((c) => c.code === code)?.name ?? code;
+  const { companies, totals } = view.data.pointsOwed;
   return (
     <Block
       title={t("title")}
@@ -125,21 +171,6 @@ export function PointsOwed({ view }: ViewProps) {
               </li>
             ))}
           </ul>
-          {flows.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold">{t("flows")}</h3>
-              <ul className="flex flex-col gap-1 text-sm">
-                {flows.map((f) => (
-                  <li key={`${f.from}-${f.to}`} className="flex flex-wrap justify-between gap-x-3">
-                    <span className="min-w-0">
-                      {company(f.from)} → {company(f.to)}
-                    </span>
-                    <span className="tabular-nums">{t("pointsCount", { count: f.points })}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </Card>
       )}
     </Block>

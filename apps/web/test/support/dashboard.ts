@@ -158,9 +158,12 @@ export function dashboardBody(): Dashboard {
         },
       ],
       totals: { points: 291000, sen: 1_455_000 },
+    },
+    crossCompany: {
+      customers: 14,
       flows: [
-        { from: "wg_automotives", to: "wg_detailing", points: 3650 },
-        { from: "wg_detailing", to: "wg_automotives", points: 1200 },
+        { from: "wg_automotives", to: "wg_detailing", points: 3650, sen: 18250 },
+        { from: "wg_detailing", to: "wg_automotives", points: 1200, sen: 6000 },
       ],
     },
     revenue: {
@@ -280,7 +283,8 @@ export function emptyDashboardBody(): Dashboard {
     yesterday: emptyDay("2026-12-11"),
     usualYesterday: { sen: null, percent: null, branches: [] },
     noShows: { from: "2026-12-07", to: "2026-12-12", branches: [] },
-    pointsOwed: { companies: [], totals: { points: 0, sen: 0 }, flows: [] },
+    pointsOwed: { companies: [], totals: { points: 0, sen: 0 } },
+    crossCompany: { customers: 0, flows: [] },
     revenue: {
       months: months.map((month) => ({ month, sen: 0, branches: [] })),
       totals: { sen: 0, branches: [] },

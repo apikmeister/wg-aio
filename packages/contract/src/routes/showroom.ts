@@ -15,9 +15,8 @@ import {
 } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
-import { adminRefusals, IdParams } from "../shared.js";
+import { adminRefusals, IdParams, PointsRule } from "../shared.js";
 import { Phone } from "./auth.js";
-import { PointsRule } from "./bill.js";
 import { CarSpecs, Translated } from "./public.js";
 import { RefundRaiseState } from "./refunds.js";
 

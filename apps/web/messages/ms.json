@@ -1256,7 +1256,6 @@
     "points": {
       "title": "Mata terhutang",
       "empty": "Tiada Mata terhutang.",
-      "flows": "Diperoleh di satu Syarikat, dibelanjakan di syarikat lain",
       "pointsCount": "{count, plural, other {# Mata}}",
       "now": "Sekarang",
       "owed": "Terhutang kepada Pelanggan",
@@ -1291,7 +1290,17 @@
       "salesIn": "Jualan kereta, {from} – {to}"
     },
     "moreFigures": "Angka lain: tidak hadir, Bay, Mata, Pelanggan, Bilik pameran",
-    "fewerFigures": "Kurangkan angka"
+    "fewerFigures": "Kurangkan angka",
+    "crossCompany": {
+      "title": "Mata merentas kedua-dua Syarikat",
+      "sinceStart": "Sejak mula",
+      "customers": "Pelanggan telah mengumpul Mata di satu Syarikat dan membelanjakannya di Syarikat yang lain",
+      "points": "{count, plural, other {# Mata}}",
+      "earned": "Diperoleh di sini",
+      "spent": "{amount} dibelanjakan di sini",
+      "nothingSpent": "Belum ada yang dibelanjakan di sini",
+      "empty": "Belum ada Pelanggan yang mengumpul Mata di satu Syarikat dan membelanjakannya di Syarikat yang lain."
+    }
   },
   "memberJob": {
     "job": "Kerja {code}",
@@ -2972,6 +2981,19 @@
         "title": "Periksa, kemudian detail",
         "body": "Kami periksa kereta bersama anda dahulu. Sebarang perubahan, anda setuju harganya sebelum kami mula."
       }
+    },
+    "sharedPoints": {
+      "name": "Mata di kedua-dua syarikat",
+      "heading": "Kumpul di satu, <mark>guna di satu lagi</mark>",
+      "lead": "WG Detailing dan Wheelersgate Automotives berkongsi satu kelab. Menjaga kereta anda mengurangkan harga kereta seterusnya, dan membeli kereta mengurangkan kos penjagaannya.",
+      "care": "Kereta {size}, {price}",
+      "bought": "Dibeli pada harga {price}",
+      "points": "{count, plural, other {# Mata}}",
+      "offCar": "Potongan {amount} untuk kereta seterusnya",
+      "offDetailing": "Potongan {amount} untuk detailing",
+      "at": "Di {company}",
+      "rules": "Detailing memberi {perRm, plural, other {# Mata}} bagi setiap RM 1 yang dibayar, dan kereta 1 Mata bagi setiap RM {rmPerPoint}. {step} Mata bernilai {stepWorth}. Mata boleh memotong hingga {cap} daripada harga kereta.",
+      "club": "Lihat WG Club"
     }
   },
   "roadmap": {
@@ -3582,7 +3604,8 @@
       "thisWeek": "Minggu ini",
       "thisMonth": "Bulan ini",
       "lastMonth": "Bulan lepas",
-      "last30": "30 hari lepas"
+      "last30": "30 hari lepas",
+      "last12Months": "12 bulan lepas"
     },
     "jumpTo": "Pergi ke laporan",
     "rangeAppliesOwner": "Tarikh ini menentukan Bayaran disesuaikan, Tidak hadir dan Deposit disimpan, serta Aliran antara Syarikat. Liabiliti Mata dan Hutang Mata adalah setakat sekarang, dan Mata bulanan mempunyai bulannya sendiri.",

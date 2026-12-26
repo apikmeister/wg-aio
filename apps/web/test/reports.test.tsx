@@ -170,38 +170,59 @@ describe("finding a Report", () => {
     for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1))).toBeTruthy();
   });
 
-  it("stays on the Report a link asked for until the ones above have filled in, then leaves the page alone", async () => {
+  it("stays on the Report a link asked for while the page grows, until someone moves", async () => {
     const landed: string[] = [];
-    const scroll = vi.fn(function (this: Element) {
+    let grow = () => {};
+    const observe = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private changed: () => void) {}
+        observe = (el: Element) => {
+          observe(el);
+          if (el === document.body) grow = this.changed;
+        };
+        unobserve = () => {};
+        disconnect = () => {
+          if (grow === this.changed) grow = () => {};
+        };
+      },
+    );
+    Element.prototype.scrollIntoView = function () {
       landed.push(this.id);
-    });
-    Element.prototype.scrollIntoView = scroll;
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    backend.on("GET /api/admin/reports/payments", async () => {
-      await held;
-      return { status: 200, body: paymentsBody() };
-    });
+    };
     window.location.hash = "#report-liability";
     try {
       renderInApp(<ReportsScreen role="owner" />);
-      await within(await report("Points liability per Company")).findByRole("grid");
-      const before = scroll.mock.calls.length;
-      release();
-      await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
-      await waitFor(() => expect(scroll.mock.calls.length).toBeGreaterThan(before));
-      expect(new Set(landed)).toEqual(new Set(["report-liability"]));
+      await report("Points liability per Company");
+      await waitFor(() => expect(observe).toHaveBeenCalledWith(document.body));
+      grow();
+      grow();
+      expect(landed).toEqual(["report-liability", "report-liability"]);
 
-      const after = scroll.mock.calls.length;
-      backend.on("GET /api/admin/reports/payments", { status: 200, body: paymentsBody() });
-      fireEvent.click(screen.getByRole("radio", { name: "Yesterday" }));
-      await waitFor(() => expect(lastQuery("GET /api/admin/reports/payments").from).toBe("2026-12-11"));
-      await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
-      expect(scroll).toHaveBeenCalledTimes(after);
+      fireEvent.wheel(window);
+      grow();
+      expect(landed).toHaveLength(2);
     } finally {
       window.location.hash = "";
       Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+      vi.unstubAllGlobals();
     }
+  });
+
+  it("opens on the dates a link asked for", async () => {
+    backend.on("GET /api/admin/reports/cross-company", {
+      status: 200,
+      body: { ...crossCompanyBody(), from: "2025-12-12" },
+    });
+    renderInApp(<ReportsScreen role="owner" preset="last12Months" />);
+    expect(
+      await within(await report("Cross-company flows")).findByText("Fri, 12 Dec 2025 – Fri, 11 Dec 2026"),
+    ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Last 12 months" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() =>
+      expect(lastQuery("GET /api/admin/reports/cross-company")).toMatchObject({ from: "2025-12-12", to: "2026-12-11" }),
+    );
   });
 });
 
@@ -278,6 +299,7 @@ describe("the range", () => {
       "This month",
       "Last month",
       "Last 30 days",
+      "Last 12 months",
     ]);
     const checked = () =>
       within(quick)

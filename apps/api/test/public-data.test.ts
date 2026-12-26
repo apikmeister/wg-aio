@@ -267,6 +267,7 @@ describe("public data", () => {
     `/api/public/listings/${(await publicListings())[0]!.id}`,
     photoPath,
     "/api/public/booking-terms",
+    "/api/public/points",
   ];
 
   it("is the same with or without a session, on every site, and never sets a cookie", async () => {
@@ -300,6 +301,17 @@ describe("public data", () => {
       expect(keyless.status, path).toBe(401);
       expect((await t.get("root", path)).status, path).toBe(403);
     }
+  });
+});
+
+describe("GET /api/public/points", () => {
+  it("shows how Points are earned at both Companies and what they're worth", async () => {
+    expect(await read("/api/public/points")).toEqual({
+      detailingPointsPerRm: 1,
+      carRmPerPoint: 100,
+      carDiscountCapSen: 200_000,
+      pointsRule: { step: 20, min: 100, senPerPoint: 5 },
+    });
   });
 });
 

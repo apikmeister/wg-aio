@@ -11,6 +11,7 @@ import { Hero } from "@/components/public/hero";
 import { HowItWorks } from "@/components/public/how-it-works";
 import { PriceBay } from "@/components/public/price-bay";
 import { ServiceTiles } from "@/components/public/service-tiles";
+import { SharedPoints } from "@/components/public/shared-points";
 import { SiteHeader } from "@/components/public/site-header";
 import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
@@ -24,6 +25,7 @@ import type {
   PublicBranches,
   PublicCatalogue,
   PublicListings,
+  PublicPoints,
 } from "@/lib/public-site";
 
 // the page streams in after the browser has already looked for the linked section
@@ -55,6 +57,7 @@ export function PublicHome({
   listings,
   clock,
   terms,
+  points,
 }: {
   club: ClubLink;
   terms?: Loaded<PublicBookingTerms> | undefined;
@@ -62,6 +65,7 @@ export function PublicHome({
   branches: Loaded<PublicBranches>;
   listings: Loaded<PublicListings>;
   clock: Loaded<ClockNow>;
+  points: Loaded<PublicPoints>;
 }) {
   useLandOnSection();
   useBackToSection();
@@ -95,6 +99,13 @@ export function PublicHome({
           onQuotation={openHandoff}
         />
         <HowItWorks />
+        <SharedPoints
+          rules={points.data}
+          cars={listings.data?.listings ?? []}
+          services={services}
+          size={size}
+          onClub={() => openHandoff(null)}
+        />
         <Showroom listings={listings} now={clockNow(clock)} />
         <BranchesSection branches={branches} clock={clock} />
         <GoAhead services={services} branches={branches.data?.branches ?? []} onClub={() => openHandoff(null)} />

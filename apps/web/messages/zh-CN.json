@@ -1252,7 +1252,6 @@
     "points": {
       "title": "积分负债",
       "empty": "没有未兑现的积分。",
-      "flows": "在一家公司赚取，在另一家公司使用",
       "pointsCount": "{count, plural, other {# 积分}}",
       "now": "当前",
       "owed": "欠客户的金额",
@@ -1287,7 +1286,17 @@
       "salesIn": "汽车销售，{from} – {to}"
     },
     "moreFigures": "更多数据：爽约、工位、积分、客户、展厅",
-    "fewerFigures": "收起数据"
+    "fewerFigures": "收起数据",
+    "crossCompany": {
+      "title": "两家公司通用积分",
+      "sinceStart": "开业至今",
+      "customers": "位客户在一家公司赚取积分，并在另一家公司使用",
+      "points": "{count, plural, other {# 积分}}",
+      "earned": "在此赚取",
+      "spent": "在此使用 {amount}",
+      "nothingSpent": "尚未在此使用",
+      "empty": "还没有客户在一家公司赚取积分并在另一家公司使用。"
+    }
   },
   "memberJob": {
     "job": "工单 {code}",
@@ -2968,6 +2977,19 @@
         "title": "先检查，再施工",
         "body": "我们先和您一起检查车辆。如有变更，开工前先由您确认价格。"
       }
+    },
+    "sharedPoints": {
+      "name": "两家公司通用积分",
+      "heading": "在一家赚积分，<mark>在另一家使用</mark>",
+      "lead": "WG Detailing 和 Wheelersgate Automotives 共用一个会员俱乐部。保养爱车，下一辆车更省；购买车辆，日后保养更省。",
+      "care": "{size}车，{price}",
+      "bought": "购车价 {price}",
+      "points": "{count, plural, other {# 积分}}",
+      "offCar": "下一辆车减 {amount}",
+      "offDetailing": "汽车美容减 {amount}",
+      "at": "{company}",
+      "rules": "汽车美容每付 RM 1 赚 {perRm, plural, other {# 积分}}，购车每 RM {rmPerPoint} 赚 1 积分。{step} 积分价值 {stepWorth}。每辆车最多可用积分抵扣 {cap}。",
+      "club": "了解 WG Club"
     }
   },
   "roadmap": {
@@ -3578,7 +3600,8 @@
       "thisWeek": "本周",
       "thisMonth": "本月",
       "lastMonth": "上月",
-      "last30": "最近 30 天"
+      "last30": "最近 30 天",
+      "last12Months": "过去 12 个月"
     },
     "jumpTo": "跳到报表",
     "rangeAppliesOwner": "这些日期适用于“收款对账”“爽约与保留的订金”和“跨公司积分流动”。积分负债和积分欠款为当前数据，“每月积分”另有月份范围。",

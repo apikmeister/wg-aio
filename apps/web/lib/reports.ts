@@ -13,8 +13,18 @@ export const isMonth = (v: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 // the 30 days up to yesterday on the Demo Clock: finished, so exports work straight away
 export const defaultDays = (today: string): DayRange => ({ from: shiftDay(today, -30), to: shiftDay(today, -1) });
 
-export const DAY_PRESETS = ["today", "yesterday", "thisWeek", "thisMonth", "lastMonth", "last30"] as const;
+export const DAY_PRESETS = [
+  "today",
+  "yesterday",
+  "thisWeek",
+  "thisMonth",
+  "lastMonth",
+  "last30",
+  "last12Months",
+] as const;
 export type DayPreset = (typeof DAY_PRESETS)[number];
+
+export const isDayPreset = (v: unknown): v is DayPreset => DAY_PRESETS.some((p) => p === v);
 
 // the ranges people ask for most, on the Demo Clock's today; weeks start on Monday
 export function presetDays(today: string): Record<DayPreset, DayRange> {
@@ -28,6 +38,7 @@ export function presetDays(today: string): Record<DayPreset, DayRange> {
     thisMonth: { from: firstOfMonth, to: today },
     lastMonth: { from: `${lastMonth}-01`, to: shiftDay(firstOfMonth, -1) },
     last30: defaultDays(today),
+    last12Months: { from: shiftDay(today, -365), to: shiftDay(today, -1) },
   };
 }
 

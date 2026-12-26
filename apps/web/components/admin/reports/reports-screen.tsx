@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
 import { MutedText, Panel, Stat, StatList, useMethodName } from "@/components/admin/dashboard/parts";
@@ -15,9 +15,9 @@ import { branchName, isDay, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
-import { formatCount, formatDay, formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
-import { DAY_PRESETS, defaultDays, defaultMonths, isMonth, presetDays } from "@/lib/reports";
-import type { DayRange, MonthRange } from "@/lib/reports";
+import { formatCount, formatDay, formatFullDay, formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
+import { DAY_PRESETS, defaultMonths, isMonth, presetDays } from "@/lib/reports";
+import type { DayPreset, DayRange, MonthRange } from "@/lib/reports";
 import { ExportButton, FiguresTable, ReportBlock, useReport } from "./parts";
 
 type Role = "owner" | "branch_manager";
@@ -29,7 +29,7 @@ type Void = Payments["branches"][number]["voids"][number];
 type BranchQuery = { branchId?: string };
 type Ranged = { from: string; to: string; asOf: string; live: boolean };
 
-export function ReportsScreen({ role }: { role: Role }) {
+export function ReportsScreen({ role, preset = "last30" }: { role: Role; preset?: DayPreset }) {
   const t = useTranslations("reports");
   const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
   const branches = useBranches();
@@ -47,16 +47,31 @@ export function ReportsScreen({ role }: { role: Role }) {
       ) : branches.data.branches.length === 0 ? (
         <EmptyState title={t("noBranch")} />
       ) : (
-        <Reports owner={role === "owner"} today={mytDay(clock.data.now)} branches={branches.data.branches} />
+        <Reports
+          owner={role === "owner"}
+          today={mytDay(clock.data.now)}
+          branches={branches.data.branches}
+          startOn={preset}
+        />
       )}
     </div>
   );
 }
 
-function Reports({ owner, today, branches }: { owner: boolean; today: string; branches: AdminBranch[] }) {
+function Reports({
+  owner,
+  today,
+  branches,
+  startOn,
+}: {
+  owner: boolean;
+  today: string;
+  branches: AdminBranch[];
+  startOn: DayPreset;
+}) {
   const t = useTranslations("reports");
   const locale = useLocale();
-  const [days, setDays] = useState<DayRange>(() => defaultDays(today));
+  const [days, setDays] = useState<DayRange>(() => presetDays(today)[startOn]);
   // a preset replaces what's typed in the fields, so they start again from it
   const [picks, setPicks] = useState(0);
   const presets = presetDays(today);
@@ -143,16 +158,22 @@ function Reports({ owner, today, branches }: { owner: boolean; today: string; br
   );
 }
 
-// a link to one Report stays on it while the ones above fill in, then lets go
+// a link to one Report stays on it while the page is still growing, until someone moves
 function useLinkedReport() {
-  const queryClient = useQueryClient();
-  const loading = useIsFetching({ queryKey: ["admin", "reports"] });
-  const landed = useRef(false);
   useEffect(() => {
-    if (landed.current) return;
-    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
-    landed.current = queryClient.isFetching({ queryKey: ["admin", "reports"] }) === 0;
-  }, [loading, queryClient]);
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView());
+    const moves = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
+    const stop = () => {
+      watch.disconnect();
+      clearTimeout(limit);
+      for (const move of moves) window.removeEventListener(move, stop);
+    };
+    const limit = setTimeout(stop, 10_000);
+    for (const move of moves) window.addEventListener(move, stop, { passive: true });
+    watch.observe(document.body);
+    return stop;
+  }, []);
 }
 
 type ReportId = "payments" | "noShows" | "liability" | "flows" | "debt" | "monthly";
@@ -221,11 +242,17 @@ function RangeFields({
   );
 }
 
-function useRangeNote(show = formatDay) {
+const formatRangeDay = (day: string, locale: string, { from, to }: Ranged) =>
+  (from.slice(0, 4) === to.slice(0, 4) ? formatDay : formatFullDay)(day, locale);
+
+function useRangeNote(show = formatRangeDay) {
   const t = useTranslations("reports");
   const locale = useLocale();
   return (r: Ranged) =>
-    [`${show(r.from, locale)} – ${show(r.to, locale)}`, r.live ? t("live", { time: formatMyt(r.asOf, locale) }) : null]
+    [
+      `${show(r.from, locale, r)} – ${show(r.to, locale, r)}`,
+      r.live ? t("live", { time: formatMyt(r.asOf, locale) }) : null,
+    ]
       .filter(Boolean)
       .join(" · ");
 }

@@ -267,6 +267,13 @@ export const inReadingOrder = (elements: Element[]) =>
 // Saturday on the story day; Cheras opens at 10, Kota Damansara at 9:30 and not on Sundays
 export const clockAt = (day: string, hhmm: string) => ({ now: myt(day, hhmm) });
 
+export const POINTS_BODY = {
+  detailingPointsPerRm: 1,
+  carRmPerPoint: 100,
+  carDiscountCapSen: 200000,
+  pointsRule: { step: 20, min: 100, senPerPoint: 5 },
+};
+
 // the terms in force, as the backend keeps them: one field per language, English always there
 export const termsBody = (body: Record<string, string | undefined> = {}) => ({
   version: 2,
