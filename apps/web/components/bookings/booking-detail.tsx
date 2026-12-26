@@ -28,6 +28,7 @@ import { HOME_KEY, localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { useDuration } from "@/lib/labels";
+import { StatusTag } from "@/components/board/status";
 
 type Status = AnyBookingDetail["status"];
 type Changed = (next: AnyBookingDetail, notice: string | null) => void;
@@ -107,9 +108,14 @@ function BookingView({ site, booking, booked }: { site: BookingSite; booking: An
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="wg-display text-2xl font-bold break-words">{t("title", { code: booking.code })}</h1>
-          <Chip size="sm" variant="soft" color={STATUS_COLOR[booking.status]}>
-            {t(`status.${booking.status}`)}
-          </Chip>
+          {/* staff see the board's colours, so a status looks the same on both */}
+          {staff ? (
+            <StatusTag status={booking.status}>{t(`status.${booking.status}`)}</StatusTag>
+          ) : (
+            <Chip size="sm" variant="soft" color={STATUS_COLOR[booking.status]}>
+              {t(`status.${booking.status}`)}
+            </Chip>
+          )}
         </div>
         <p className="font-semibold">{dropOff(booking.start, booking.readyAt, "dateTime")}</p>
         <p className="text-sm text-muted">

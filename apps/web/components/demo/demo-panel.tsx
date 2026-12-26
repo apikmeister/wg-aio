@@ -9,6 +9,7 @@ import { ProblemState, useProblemText } from "@/components/problem-state";
 import { ResetDemo, useClockMoved } from "@/components/demo/reset-demo";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { formatMyt, fromMytInput, toMytInput } from "@/lib/demo-time";
+import { DEMO_LINKS } from "@/lib/nav";
 
 type Move = { advance: "1d" | "7d" | "1M" } | { setTo: string };
 
@@ -18,8 +19,10 @@ const ADVANCES = [
   ["1M", "advance1M"],
 ] as const;
 
-export function DemoPanel() {
+// rootOrigin: the demo pages live on the public site, whichever site this is
+export function DemoPanel({ rootOrigin }: { rootOrigin: string }) {
   const t = useTranslations("demo");
+  const tNav = useTranslations("nav");
   const problemText = useProblemText();
   const locale = useLocale();
   const clockMoved = useClockMoved();
@@ -108,6 +111,22 @@ export function DemoPanel() {
             <p className="text-sm font-semibold">{t("resetTitle")}</p>
             <ResetDemo compact />
           </div>
+
+          <Separator />
+          <nav aria-label={t("linksTitle")}>
+            <ul className="flex flex-col gap-0.5">
+              {DEMO_LINKS.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={`${rootOrigin}${l.href}`}
+                    className="block rounded-[calc(var(--radius)*0.75)] px-2 py-2 text-sm text-foreground/80 hover:bg-default hover:text-foreground"
+                  >
+                    {tNav(l.label)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </section>
       )}
       <Button

@@ -641,23 +641,31 @@ export function createBuilder(opts: { now: Date; passwordHash: string; authSecre
         tierDiscountable: false,
       }),
     );
+    // the same timeline a real visit leaves: checked in, assigned, worked, checked, ready, collected
+    const manager = seedId(`login:staff:${MANAGER[plan.branch]}`);
+    const ready = plus(plan.end, -30 * MINUTE);
+    const event = (
+      n: number,
+      kind: "step" | "assign" | "qc_pass",
+      byLoginId: string,
+      at: Date,
+      data: Record<string, unknown>,
+    ) => ({
+      id: seedId(`job-event:${plan.key}:${n}`),
+      jobId,
+      kind,
+      byLoginId,
+      at,
+      data,
+    });
     rows.jobEvent.push(
-      {
-        id: seedId(`job-event:${plan.key}:assign`),
-        jobId,
-        kind: "assign",
-        byLoginId: desk,
-        at: plan.start,
-        data: { detailerId },
-      },
-      {
-        id: seedId(`job-event:${plan.key}:collected`),
-        jobId,
-        kind: "step",
-        byLoginId: desk,
-        at: plan.end,
-        data: { to: "collected" },
-      },
+      event(0, "step", desk, plan.start, { step: "checked_in" }),
+      event(1, "assign", desk, plus(plan.start, 5 * MINUTE), { detailerLoginId: detailerId }),
+      event(2, "step", desk, plus(plan.start, 5 * MINUTE), { step: "in_progress" }),
+      event(3, "step", detailerId, plus(ready, -20 * MINUTE), { step: "qc" }),
+      event(4, "qc_pass", manager, ready, {}),
+      event(5, "step", manager, ready, { step: "ready" }),
+      event(6, "step", desk, plan.end, { step: "collected" }),
     );
     happenings.push({
       at: plan.start,
@@ -929,6 +937,7 @@ export function createBuilder(opts: { now: Date; passwordHash: string; authSecre
 export type Builder = ReturnType<typeof createBuilder>;
 
 export const FRONT_DESK: Record<BranchCode, string> = { chr: "nadia", kd: "joanne", okr: "aina" };
+const MANAGER: Record<BranchCode, string> = { chr: "siewling", kd: "farid", okr: "kavitha" };
 export const DETAILERS: Record<BranchCode, string[]> = {
   chr: ["amir", "hafiz", "weijie", "kumar"],
   kd: ["syafiq", "ravi", "hongwei"],

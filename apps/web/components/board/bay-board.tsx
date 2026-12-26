@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent } from "react";
 import { Button, Chip, Drawer, Skeleton } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ActionNotice, BoardActionsProvider, useBoardActions } from "@/components/board/actions";
 import { Clashes } from "@/components/board/clashes";
@@ -29,73 +31,13 @@ import { localName } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm, intlLocale } from "@/lib/format";
 import { useVehicleLabel } from "@/lib/labels";
+import { ITEM_STYLE, StatusGlyph } from "@/components/board/status";
 
 const LANE_PX = 48;
 const ROW_PAD_PX = 6;
 const BAY_COL_PX = 88;
 
 const clock = (iso: string, locale: string) => formatMyt(iso, locale, "time");
-
-// booked stays neutral, on site and being worked on are blue, then QC, ready and gone
-const ITEM_STYLE: Record<BoardItem["status"], string> = {
-  tentative: "border-dashed border-field-border bg-surface text-foreground",
-  confirmed: "border-booked-border bg-surface-secondary text-foreground",
-  no_show: "border-danger/40 bg-danger-soft text-danger-soft-foreground",
-  checked_in: "border-onsite-border bg-onsite text-onsite-foreground",
-  in_progress: "border-transparent bg-working text-working-foreground",
-  qc: "border-warning/50 bg-warning-soft text-warning-soft-foreground",
-  ready: "border-success/50 bg-success-soft text-success-soft-foreground",
-  collected: "border-transparent bg-surface-tertiary text-muted",
-};
-
-// so a status never rests on colour alone
-const GLYPH: Record<BoardItem["status"], ReactNode> = {
-  tentative: <circle cx="6" cy="6" r="4.25" strokeDasharray="2 1.8" />,
-  confirmed: <circle cx="6" cy="6" r="4.25" />,
-  checked_in: (
-    <>
-      <circle cx="6" cy="6" r="4.25" />
-      <circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none" />
-    </>
-  ),
-  in_progress: (
-    <>
-      <circle cx="6" cy="6" r="4.25" />
-      <path d="M6 1.75a4.25 4.25 0 0 1 0 8.5z" fill="currentColor" stroke="none" />
-    </>
-  ),
-  qc: (
-    <>
-      <circle cx="5.25" cy="5.25" r="3.25" />
-      <path d="M7.75 7.75 10.5 10.5" />
-    </>
-  ),
-  ready: <path d="M2 6.25 4.75 9 10 3.25" />,
-  collected: <path d="M2 6h7.5M6.75 3.25 9.5 6 6.75 8.75" />,
-  no_show: (
-    <>
-      <circle cx="6" cy="6" r="4.25" />
-      <path d="M3 9 9 3" />
-    </>
-  ),
-};
-
-function StatusGlyph({ status }: { status: BoardItem["status"] }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 12 12"
-      className="size-3 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {GLYPH[status]}
-    </svg>
-  );
-}
 
 const WORDED = ["checked_in", "qc", "ready", "collected", "no_show"] as const;
 const isWorded = (s: BoardItem["status"]): s is (typeof WORDED)[number] => (WORDED as readonly string[]).includes(s);
@@ -417,6 +359,15 @@ function DetailSheet({ board, opened, onClose }: SheetProps) {
               {item.totalSen !== null && item.totalSen > 0 && row(t("detail.total"), formatRm(item.totalSen, locale))}
               {item.kind === "job" && item.detailer && row(t("detail.detailer"), item.detailer.name)}
             </dl>
+            {/* lists only get a masked number; the Customer's page has Call and WhatsApp */}
+            {item.customer.id && (
+              <Link
+                href={`/customers/${item.customer.id}`}
+                className={buttonVariants({ variant: "tertiary", size: "sm", className: "self-start" })}
+              >
+                {t("detail.openCustomer")}
+              </Link>
+            )}
             <SheetActions board={board} bay={bay} item={item} onDone={onClose} />
           </Drawer.Body>
         </Drawer.Dialog>

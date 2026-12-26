@@ -3061,6 +3061,14 @@
               null
             ]
           },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was agreed or declined"
+          },
           "totalSen": {
             "type": "integer"
           },
@@ -3081,6 +3089,7 @@
           "version",
           "status",
           "approval",
+          "decidedAt",
           "totalSen",
           "bookedTotalSen",
           "awaitingCustomer",
@@ -3704,6 +3713,14 @@
               "customer": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "For opening the Customer's page; null for a Detailer"
+                  },
                   "name": {
                     "type": "string",
                     "description": "Only the first name for a Detailer"
@@ -3717,6 +3734,7 @@
                   }
                 },
                 "required": [
+                  "id",
                   "name",
                   "phone"
                 ],
@@ -3847,6 +3865,14 @@
               "customer": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "For opening the Customer's page; null for a Detailer"
+                  },
                   "name": {
                     "type": "string",
                     "description": "Only the first name for a Detailer"
@@ -3860,6 +3886,7 @@
                   }
                 },
                 "required": [
+                  "id",
                   "name",
                   "phone"
                 ],
@@ -4011,6 +4038,14 @@
           "customer": {
             "type": "object",
             "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "For opening the Customer's page; null for a Detailer"
+              },
               "name": {
                 "type": "string",
                 "description": "Only the first name for a Detailer"
@@ -4024,6 +4059,7 @@
               }
             },
             "required": [
+              "id",
               "name",
               "phone"
             ],
@@ -5045,6 +5081,17 @@
             ],
             "additionalProperties": false
           },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Translated"
+            },
+            "description": "What the car is booked in for, in the Booking's order"
+          },
+          "totalSen": {
+            "type": "integer",
+            "description": "Those lines at the prices booked, before any Tier discount"
+          },
           "termsToAccept": {
             "type": [
               "integer",
@@ -5095,6 +5142,8 @@
           "readyAt",
           "customer",
           "vehicle",
+          "services",
+          "totalSen",
           "termsToAccept",
           "heldTransfers"
         ],

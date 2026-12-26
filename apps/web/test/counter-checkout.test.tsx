@@ -54,6 +54,7 @@ beforeEach(() => {
   backend.reset();
   vi.clearAllMocks();
   job();
+  backend.on("GET /api/public/clock", { status: 200, body: { now: myt("2026-12-12", "20:50") } });
 });
 
 // the fake prices the query the way the server does
@@ -147,6 +148,12 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
       ],
     });
     expect(within(receipt).getByText("Job JQ7K2M9X · Honda Civic FE · Ahmad Rizal")).toBeTruthy();
+    expect(within(receipt).getByText(/also sees what they paid on the Job in WG Club/)).toBeTruthy();
+    // the printout is the receipt alone
+    expect(receipt.closest("[data-print-only]")).toBeTruthy();
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    fireEvent.click(within(receipt).getByRole("button", { name: "Print receipt" }));
+    expect(print).toHaveBeenCalledOnce();
     expect(rows()).toEqual([
       "Fine Polish RM 520.00",
       "Ceramic Coating RM 530.00",
@@ -172,7 +179,7 @@ describe("Counter checkout", { timeout: 20_000 }, () => {
     await waitFor(() => expect(backend.callsTo("POST /api/admin/jobs/{id}/collect")).toHaveLength(1));
 
     const handedBack = await screen.findByRole("region", { name: "Car handed back" });
-    expect(within(handedBack).getByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
+    expect(await within(handedBack).findByText("Ahmad Rizal has the car back. Handed over at 20:45.")).toBeTruthy();
     expect(within(handedBack).getByRole("link", { name: "Back to the Board" }).getAttribute("href")).toBe("/board");
     expect(within(handedBack).getByRole("link", { name: "Check in the next car" }).getAttribute("href")).toBe(
       "/check-in",

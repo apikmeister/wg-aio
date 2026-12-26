@@ -98,14 +98,15 @@ function StepFilter({
     ...STEPS.map((s) => ({ id: s, label: tStep(s), count: countOf(counts, [s]) })),
   ] as const;
   return (
-    // scrolls sideways on a phone, with room for the focus ring
-    <div className="-mx-4 -my-1 overflow-x-auto px-4 py-1 xl:shrink-0">
+    // wraps on a phone, so no step hides off the edge
+    <div className="xl:shrink-0">
       <ToggleButtonGroup
         aria-label={t("byStep")}
         selectionMode="single"
         disallowEmptySelection
         isDetached
         size="sm"
+        className="flex-wrap"
         selectedKeys={[step]}
         onSelectionChange={([picked]) => {
           const choice = choices.find((c) => c.id === picked);

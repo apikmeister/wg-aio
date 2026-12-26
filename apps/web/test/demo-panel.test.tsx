@@ -38,7 +38,7 @@ function Probe() {
 const openPanel = async () => {
   renderInApp(
     <>
-      <DemoPanel />
+      <DemoPanel rootOrigin="http://localhost:3000" />
       <Probe />
     </>,
   );
@@ -48,11 +48,22 @@ const openPanel = async () => {
 
 describe("the Demo Panel", () => {
   it("starts collapsed, showing only the Demo Clock", async () => {
-    renderInApp(<DemoPanel />);
+    renderInApp(<DemoPanel rootOrigin="http://localhost:3000" />);
     const toggle = screen.getByRole("button", { name: /Demo Panel/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(await screen.findByText(/12 Dec 2026, 08:00/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "+1 day" })).toBeNull();
+  });
+
+  it("links the demo pages on the public site, whichever site it's on", async () => {
+    const panel = await openPanel();
+    const links = within(within(panel).getByRole("navigation", { name: "Demo" })).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Demo Hub", "http://localhost:3000/demo"],
+      ["Dev Inbox", "http://localhost:3000/demo/inbox"],
+      ["Roadmap", "http://localhost:3000/demo/roadmap"],
+      ["How it's built and run", "http://localhost:3000/demo/how-its-built"],
+    ]);
   });
 
   it("moves the clock forward and shows the new time", async () => {

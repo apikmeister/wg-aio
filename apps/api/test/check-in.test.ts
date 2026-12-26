@@ -346,6 +346,7 @@ describe("POST /api/admin/bookings/{id}/check-in", () => {
         totalSen: 35000,
         bookedTotalSen: 30000,
         awaitingCustomer: false,
+        decidedAt: null,
         lines: [
           {
             serviceId: SERVICE.polish,
@@ -477,6 +478,8 @@ describe("POST /api/admin/checkin/lookup", () => {
           readyAt: myt(`${TODAY} 17:00`),
           customer: { id: m.customerId, name: expect.any(String), phone: m.phone },
           vehicle: { id: today.vehicleId, plate: "VBA 2026", make: null, model: null, sizeClass: "M" },
+          services: [expect.objectContaining({ en: expect.any(String) })],
+          totalSen: RATE.polish!.M![0],
           termsToAccept: TERMS_VERSION,
           heldTransfers: [],
         },
@@ -635,7 +638,12 @@ describe("Agreed Work", () => {
     await editWork(job.id, [{ serviceId: SERVICE.polish }, ENGINE_BAY]);
     await beforePhoto(job.id);
     const sent = await jobOf(await send(job.id, "confirmed_in_person"));
-    expect(sent.agreedWork).toMatchObject({ status: "agreed", approval: "in_person", totalSen: 38000 });
+    expect(sent.agreedWork).toMatchObject({
+      status: "agreed",
+      approval: "in_person",
+      totalSen: 38000,
+      decidedAt: expect.stringMatching(/^2026-12-12T/),
+    });
     expect((await inbox(pg.db, m.phone)).filter((msg) => msg.event.startsWith("agreed_work"))).toEqual([]);
   });
 

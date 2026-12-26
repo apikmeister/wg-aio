@@ -161,6 +161,7 @@ async function versionView(db: Reader, job: Job, version: VersionRow, bookedTota
     version: version.version,
     status: version.status,
     approval: version.approval,
+    decidedAt: version.decidedAt?.toISOString() ?? null,
     totalSen: version.totalSen,
     bookedTotalSen,
     awaitingCustomer: version.status === "proposed" && (await wasSent(db, job.id, version.version)),

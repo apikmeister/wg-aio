@@ -15,7 +15,7 @@ import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { branchName, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
-import { formatRm } from "@/lib/format";
+import { formatCount, formatRm } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { photoLinkQuery } from "@/lib/photo-links";
 import { inboxKey, inboxStatus } from "@/lib/quotation-inbox";
@@ -133,24 +133,57 @@ const STATUSES = [
 
 type Notes = Record<string, string | null>;
 
+const PAGE = 10;
+
+// a long finished list comes ten at a time
+function PagedList({
+  label,
+  items,
+  paged,
+  children,
+}: {
+  label: string;
+  items: InboxRequest[];
+  paged: boolean;
+  children: (r: InboxRequest) => ReactNode;
+}) {
+  const t = useTranslations("quotations");
+  const locale = useLocale();
+  const [shown, setShown] = useState(PAGE);
+  const visible = paged ? items.slice(0, shown) : items;
+  const left = items.length - visible.length;
+  return (
+    <div className="flex flex-col gap-3">
+      <ul aria-label={label} className="flex flex-col gap-3">
+        {visible.map((r) => (
+          <li key={r.id}>{children(r)}</li>
+        ))}
+      </ul>
+      {left > 0 && (
+        <Button variant="secondary" size="sm" className="self-start" onPress={() => setShown((n) => n + PAGE)}>
+          {t("showMore", { count: formatCount(Math.min(PAGE, left), locale), left: formatCount(left, locale) })}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }) {
   const t = useTranslations("quotations");
   // each card's last word, kept here so it survives the card moving to another group
   const [notes, setNotes] = useState<Notes>({});
 
-  const list = (rs: InboxRequest[], label: string) => (
-    <ul aria-label={label} className="flex flex-col gap-3">
-      {rs.map((r) => (
-        <li key={r.id}>
-          <RequestCard
-            request={r}
-            today={today}
-            note={notes[r.id] ?? null}
-            onNote={(note) => setNotes((n) => ({ ...n, [r.id]: note }))}
-          />
-        </li>
-      ))}
-    </ul>
+  const list = (rs: InboxRequest[], label: string, paged = false) => (
+    <PagedList key={label} label={label} items={rs} paged={paged}>
+      {(r) => (
+        <RequestCard
+          request={r}
+          today={today}
+          note={notes[r.id] ?? null}
+          onNote={(note) => setNotes((n) => ({ ...n, [r.id]: note }))}
+        />
+      )}
+    </PagedList>
   );
   const inGroup = (g: ReturnType<typeof groupOf>) => requests.filter((r) => groupOf(r) === g);
   const [reply, customer, done] = [inGroup("reply"), inGroup("customer"), inGroup("done")];
@@ -163,10 +196,11 @@ function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }
       labelOf={(s) => t(`states.${s}`)}
       items={requests}
       statusOf={inboxStatus}
+      hideEmpty
     >
       {(shown, picked) =>
         picked ? (
-          list(shown, t(`states.${picked}`))
+          list(shown, t(`states.${picked}`), true)
         ) : (
           <>
             <Group title={t("needsReply")}>
@@ -188,7 +222,7 @@ function Sorted({ requests, today }: { requests: InboxRequest[]; today: string }
                   </Disclosure.Trigger>
                 </Disclosure.Heading>
                 <Disclosure.Content>
-                  <Disclosure.Body className="pt-3">{list(done, t("done"))}</Disclosure.Body>
+                  <Disclosure.Body className="pt-3">{list(done, t("done"), true)}</Disclosure.Body>
                 </Disclosure.Content>
               </Disclosure>
             )}

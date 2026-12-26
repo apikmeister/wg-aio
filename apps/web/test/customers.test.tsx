@@ -4,7 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { CustomerProfileScreen } from "@/components/admin/customers/profile-screen";
 import { CustomersScreen } from "@/components/admin/customers/customers-screen";
 import { dropHandedPhone, handedPhone } from "@/lib/hand-over";
+import { ARRIVALS } from "./support/arrivals";
 import { sendBrowserCallsTo } from "./support/browser-setup";
+import { CLOCK } from "./support/club";
 import {
   BOOKING_HERE,
   JOB_HERE,
@@ -38,6 +40,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+const CHERAS_ID = "0193b6c0-0000-7000-8000-000000000901";
+
 const found = (customers: Record<string, unknown>[]) =>
   backend.on("GET /api/admin/customers", { status: 200, body: { customers } });
 
@@ -63,6 +67,34 @@ describe("Customer search", () => {
     expect(within(nurul!).getByText("011-•••• 1003")).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/customers")[0]?.query.get("q")).toBe("011-0000 100");
     expect(router.replace).toHaveBeenCalledWith("/customers?q=011-0000+100");
+  });
+
+  it("lists who's in today at each Branch before anything is searched, each a way to their profile", async () => {
+    backend.on("GET /api/admin/branches", {
+      status: 200,
+      body: { branches: [{ id: CHERAS_ID, code: "chr", name: { en: "Cheras" }, doesFilm: true }] },
+    });
+    backend.on("GET /api/public/clock", { status: 200, body: CLOCK });
+    const waiting = {
+      id: "0193b6c0-0000-7000-8000-000000004001",
+      customer: { id: RAJESH, name: "Rajesh Kumar", phone: "011-•••• 1004" },
+      vehicle: { make: "Proton", model: "X50", plate: "VBN 1234" },
+    };
+    backend.on("GET /api/admin/board", { status: 200, body: { ...ARRIVALS, queue: [waiting] } });
+    renderInApp(<CustomersScreen />);
+    const today = await screen.findByRole("list", { name: "In today at Cheras" });
+    const rows = within(today).getAllByRole("link");
+    // in order of arrival, the no-show left out, then whoever waits in the queue
+    expect(rows.map((a) => a.textContent)).toEqual([
+      "WongVHR 506109:00",
+      "Ahmad RizalWXY 881210:00",
+      "Lim WeiVBN 220111:30",
+      "Siti Walk-inWKN 441013:00",
+      "Tan Mei Ling15:00",
+      "Rajesh KumarVBN 1234Waiting",
+    ]);
+    expect(rows.at(-1)!.getAttribute("href")).toBe(`/customers/${RAJESH}`);
+    expect(backend.callsTo("GET /api/admin/customers")).toHaveLength(0);
   });
 
   it("says when nothing matches", async () => {
@@ -243,15 +275,8 @@ describe("Customer profile", () => {
     });
     await openProfile();
     expect(within(region("Contact")).getByText("Not claimed yet")).toBeTruthy();
-    for (const empty of [
-      "No Vehicles yet.",
-      "No upcoming Bookings.",
-      "No Jobs yet.",
-      "No Points Lots yet.",
-      "No movements yet.",
-      "No Tier changes yet.",
-      "No Vouchers.",
-    ]) {
+    expect(screen.getByText("Nothing yet in: Upcoming Bookings, Vouchers, Garage and Jobs.")).toBeTruthy();
+    for (const empty of ["No Points Lots yet.", "No movements yet.", "No Tier changes yet."]) {
       expect(screen.getByText(empty)).toBeTruthy();
     }
   });

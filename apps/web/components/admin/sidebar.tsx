@@ -6,19 +6,18 @@ import { usePathname } from "next/navigation";
 import { Chip } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 import { usesCamera } from "@/lib/camera";
-import { DEMO_LINKS, isGroup, sidebarFor } from "@/lib/nav";
+import { isGroup, navFor, PROFILE } from "@/lib/nav";
 import type { NavLink, StaffRole } from "@/lib/nav";
 import { useWaitingApprovals, waitingText } from "./waiting";
 import type { Waiting } from "./waiting";
 
-type Props = { role: StaffRole; demoMode: boolean; rootOrigin: string; footer?: ReactNode };
+type Props = { role: StaffRole; footer?: ReactNode };
 
-export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
+export function Sidebar({ role, footer }: Props) {
   const t = useTranslations("nav");
-  const tDemo = useTranslations("demo");
   const locale = useLocale();
   const pathname = usePathname();
-  const entries = sidebarFor(role);
+  const entries = navFor(role);
   const waiting = useWaitingApprovals(entries.some((e) => isGroup(e) && e.label === "approvals"));
   const counts: Record<string, Waiting | undefined> = {
     "/refunds": waiting.refunds,
@@ -75,24 +74,11 @@ export function Sidebar({ role, demoMode, rootOrigin, footer }: Props) {
         </ul>
       </nav>
 
-      {demoMode && (
-        <nav aria-label={tDemo("linksTitle")} className="border-t border-separator pt-3">
-          <ul className="flex flex-col gap-0.5">
-            {DEMO_LINKS.map((l) => (
-              <li key={l.href}>
-                <a
-                  href={`${rootOrigin}${l.href}`}
-                  className="block rounded-[calc(var(--radius)*0.75)] px-3 py-3 text-sm lg:py-1.5 text-muted hover:bg-default hover:text-foreground"
-                >
-                  {t(l.label)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-
-      {footer && <div className="border-t border-separator pt-3">{footer}</div>}
+      {/* the person's own things sit apart from the work */}
+      <div className="flex flex-col gap-0.5 border-t border-separator pt-3">
+        <ul>{item(PROFILE)}</ul>
+        {footer}
+      </div>
     </div>
   );
 }

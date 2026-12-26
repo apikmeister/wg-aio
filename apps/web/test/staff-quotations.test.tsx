@@ -401,7 +401,7 @@ describe("sorting the inbox", () => {
     expect(within(reply).getByText("Nothing needs a reply.")).toBeTruthy();
   });
 
-  it("shows one status at a time from the tabs, with how many each has, empty ones too", async () => {
+  it("shows one status at a time from the tabs, with how many each has, hiding empty ones", async () => {
     inbox(MIXED);
     renderInApp(<QuotationsScreen />);
     const tabs = await screen.findByRole("radiogroup", { name: "Status" });
@@ -409,18 +409,7 @@ describe("sorting the inbox", () => {
       within(tabs)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual([
-      "All 6",
-      "New 1",
-      "Inspection Visit booked 1",
-      "Sent 1",
-      "Expired 1",
-      "Accepted 1",
-      "Declined 1",
-      "Closed 0",
-    ]);
-    fireEvent.click(within(tabs).getByRole("radio", { name: /^Closed/ }));
-    expect(screen.queryAllByRole("article")).toEqual([]);
+    ).toEqual(["All 6", "New 1", "Inspection Visit booked 1", "Sent 1", "Expired 1", "Accepted 1", "Declined 1"]);
     fireEvent.click(within(tabs).getByRole("radio", { name: /^Accepted/ }));
     expect(screen.getAllByRole("article").map((a) => within(a).getByRole("heading").textContent)).toEqual([
       "Accepted Ali",
@@ -429,6 +418,21 @@ describe("sorting the inbox", () => {
 
     fireEvent.click(within(tabs).getByRole("radio", { name: /^All/ }));
     expect(await screen.findByRole("region", { name: "Needs a reply" })).toBeTruthy();
+  });
+
+  it("shows ten of a long list at a time, with how many are left", async () => {
+    const declined = Array.from({ length: 23 }, (_, i) =>
+      named(10 + i, `Declined ${String(i + 1).padStart(2, "0")}`, { status: "closed", quotation: quoted("declined") }),
+    );
+    inbox(declined);
+    renderInApp(<QuotationsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Done 23" }));
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Show 10 more (13 left)" }));
+    expect(screen.getAllByRole("article")).toHaveLength(20);
+    fireEvent.click(screen.getByRole("button", { name: "Show 3 more (3 left)" }));
+    expect(screen.getAllByRole("article")).toHaveLength(23);
+    expect(screen.queryByRole("button", { name: /^Show \d+ more/ })).toBeNull();
   });
 
   it("keeps the word on a card when writing its Quotation moves it on", async () => {

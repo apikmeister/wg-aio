@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { SEARCH_MIN } from "@wg/contract/client";
 import { SEARCH_KEY } from "@/components/admin/customers/keys";
+import { useTodayBoard } from "@/components/check-in/arrivals";
+import { Plate } from "@/components/plate";
+import { useBranches } from "@/components/staff/queries";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow } from "@/lib/api/browser";
+import { branchName, byStart } from "@/lib/board";
+import type { AdminBranch } from "@/lib/board";
 import type { Json } from "@/lib/club";
+import { formatMyt } from "@/lib/demo-time";
 
 export type FoundCustomer = Json<"/api/admin/customers", "get">["customers"][number];
 
@@ -41,7 +47,7 @@ export function CustomersScreen({ initialQuery = "" }: { initialQuery?: string }
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
       <SearchForm label={t("query")} initial={initialQuery} onSearch={search} />
-      {q.length >= SEARCH_MIN && <Results q={q} />}
+      {q.length >= SEARCH_MIN ? <Results q={q} /> : <TodaysCustomers />}
     </div>
   );
 }
@@ -67,10 +73,66 @@ export function SearchForm({
         <Label>{label}</Label>
         <Input type="search" autoComplete="off" />
       </TextField>
-      <Button type="submit" variant="primary" isDisabled={value.trim().length < SEARCH_MIN}>
+      <Button type="submit" variant="secondary" isDisabled={value.trim().length < SEARCH_MIN}>
         {t("search")}
       </Button>
     </form>
+  );
+}
+
+// before a search: the people booked in or waiting today, as the likeliest ones to look up
+function TodaysCustomers() {
+  const branches = useBranches();
+  if (!branches.data) return null;
+  return branches.data.branches.map((b) => <TodayAt key={b.id} branch={b} />);
+}
+
+type Seen = { id: string; name: string; plate: string | null; start: string | null };
+
+function TodayAt({ branch }: { branch: AdminBranch }) {
+  const t = useTranslations("customers");
+  const locale = useLocale();
+  const id = useId();
+  const board = useTodayBoard(branch.id);
+  if (!board.data) return null;
+  const seen = new Map<string, Seen>();
+  // a no-show never came in
+  for (const item of board.data.bays.flatMap((b) => b.items).sort(byStart)) {
+    if (item.status !== "no_show" && item.customer.id && !seen.has(item.customer.id))
+      seen.set(item.customer.id, {
+        id: item.customer.id,
+        name: item.customer.name,
+        plate: item.vehicle.plate,
+        start: item.start,
+      });
+  }
+  for (const q of board.data.queue) {
+    if (q.customer.id && !seen.has(q.customer.id))
+      seen.set(q.customer.id, { id: q.customer.id, name: q.customer.name, plate: q.vehicle.plate, start: null });
+  }
+  if (seen.size === 0) return null;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-sm font-semibold text-muted">
+        {t("todayAt", { branch: branchName(branch, locale) })}
+      </h2>
+      <ul aria-labelledby={id} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {[...seen.values()].map((c) => (
+          <li key={c.id}>
+            <Link
+              href={`/customers/${c.id}`}
+              className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-border bg-surface px-4 py-3 hover:bg-default"
+            >
+              <span className="min-w-0 font-semibold break-words">{c.name}</span>
+              <span className="flex shrink-0 items-center gap-2 text-sm text-muted tabular-nums">
+                {c.plate && <Plate>{c.plate}</Plate>}
+                {c.start ? formatMyt(c.start, locale, "time") : t("waiting")}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

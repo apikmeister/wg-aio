@@ -15773,6 +15773,11 @@ export interface components {
             status: "proposed" | "agreed" | "declined" | "superseded";
             /** @enum {string|null} */
             approval: "in_app" | "in_person" | "price_down" | null;
+            /**
+             * Format: date-time
+             * @description When it was agreed or declined
+             */
+            decidedAt: string | null;
             totalSen: number;
             bookedTotalSen: number;
             awaitingCustomer: boolean;
@@ -15951,6 +15956,11 @@ export interface components {
                 plate: string | null;
             };
             customer: {
+                /**
+                 * Format: uuid
+                 * @description For opening the Customer's page; null for a Detailer
+                 */
+                id: string | null;
                 /** @description Only the first name for a Detailer */
                 name: string;
                 /** @description Masked, and null for a Detailer */
@@ -15997,6 +16007,11 @@ export interface components {
                 plate: string | null;
             };
             customer: {
+                /**
+                 * Format: uuid
+                 * @description For opening the Customer's page; null for a Detailer
+                 */
+                id: string | null;
                 /** @description Only the first name for a Detailer */
                 name: string;
                 /** @description Masked, and null for a Detailer */
@@ -16041,6 +16056,11 @@ export interface components {
                 plate: string | null;
             };
             customer: {
+                /**
+                 * Format: uuid
+                 * @description For opening the Customer's page; null for a Detailer
+                 */
+                id: string | null;
                 /** @description Only the first name for a Detailer */
                 name: string;
                 /** @description Masked, and null for a Detailer */
@@ -16322,6 +16342,10 @@ export interface components {
                 /** @enum {string} */
                 sizeClass: "S" | "M" | "L" | "XL";
             };
+            /** @description What the car is booked in for, in the Booking's order */
+            services: components["schemas"]["Translated"][];
+            /** @description Those lines at the prices booked, before any Tier discount */
+            totalSen: number;
             termsToAccept: number | null;
             heldTransfers: {
                 /** Format: uuid */

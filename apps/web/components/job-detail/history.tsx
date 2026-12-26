@@ -2,9 +2,12 @@
 
 import type { ReactNode } from "react";
 import { Chip } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
+import { api, dataOrThrow } from "@/lib/api/browser";
+import { mytDay } from "@/lib/board";
 import { formatMyt } from "@/lib/demo-time";
 import { formatRm } from "@/lib/format";
 import { lineName, STEP_MIN, STEPS } from "@/lib/jobs";
@@ -17,6 +20,10 @@ export function Steps({ job }: { job: StaffJob }) {
   const locale = useLocale();
   const current = STEPS.indexOf(job.step as (typeof STEPS)[number]);
   const reached = (step: string) => job.steps.findLast((s) => s.step === step);
+  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
+  // the time alone on the day itself, with the date on any other
+  const when = (at: string) =>
+    formatMyt(at, locale, clock.data && mytDay(at) === mytDay(clock.data.now) ? "time" : "dateTime");
   return (
     <Panel title={t("steps")} live={false}>
       <ol aria-label={t("steps")} className="flex flex-col">
@@ -31,15 +38,28 @@ export function Steps({ job }: { job: StaffJob }) {
               className="flex items-center justify-between gap-3 rounded-[calc(var(--radius)-0.25rem)] px-3 py-2 aria-[current=step]:bg-accent/15"
             >
               <span className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className={`size-3 shrink-0 rounded-full border-2 ${now ? "border-accent bg-accent" : done ? "border-foreground bg-foreground" : "border-border"}`}
-                />
+                {done ? (
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 12 12"
+                    className="size-3 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M1.75 6.25 4.5 9 10.25 3" />
+                  </svg>
+                ) : (
+                  <span
+                    aria-hidden
+                    className={`size-3 shrink-0 rounded-full border-2 ${now ? "border-accent bg-accent" : "border-border"}`}
+                  />
+                )}
                 <span className={now || done ? "font-semibold" : "text-muted"}>{tStep(step)}</span>
               </span>
-              {at && (done || now) && (
-                <span className="text-sm text-muted tabular-nums">{formatMyt(at.at, locale, "time")}</span>
-              )}
+              {at && (done || now) && <span className="text-sm text-muted tabular-nums">{when(at.at)}</span>}
             </li>
           );
         })}
@@ -108,8 +128,11 @@ export function AgreedWorkVersions({ job }: { job: StaffJob }) {
           return (
             <li key={v.version} className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">
-                  {t("version", { version: v.version, status: t(`workStatus.${status}`) })}
+                <span className="flex flex-col">
+                  <span className="font-semibold">
+                    {t("version", { version: v.version, status: t(`workStatus.${status}`) })}
+                  </span>
+                  {v.decidedAt && <span className="text-sm text-muted">{formatMyt(v.decidedAt, locale)}</span>}
                 </span>
                 {v.status === "agreed" && v.approval && (
                   <Chip size="sm" variant="soft">

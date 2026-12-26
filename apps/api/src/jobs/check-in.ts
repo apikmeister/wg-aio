@@ -11,10 +11,13 @@ import { customerCard, vehicleCard } from "../customers.js";
 import {
   bayClaim,
   booking,
+  bookingLine,
   customer,
   job,
   jobEvent,
   ownershipTransfer,
+  quotationLine,
+  service,
   termsAcceptance,
   vehicle,
 } from "../db/schema/index.js";
@@ -102,8 +105,28 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           .where(and(inArray(ownershipTransfer.vehicleId, vehicleIds), eq(ownershipTransfer.status, "held")))
           .orderBy(ownershipTransfer.id)
       : [];
+    const lines = allowed.length
+      ? await db
+          .select({
+            bookingId: bookingLine.bookingId,
+            priceSen: bookingLine.priceSen,
+            serviceName: service.name,
+            quotationName: quotationLine.description,
+          })
+          .from(bookingLine)
+          .leftJoin(service, eq(service.id, bookingLine.serviceId))
+          .leftJoin(quotationLine, eq(quotationLine.id, bookingLine.quotationLineId))
+          .where(
+            inArray(
+              bookingLine.bookingId,
+              allowed.map((r) => r.booking.id),
+            ),
+          )
+          .orderBy(bookingLine.bookingId, bookingLine.seq)
+      : [];
     const bookings = await Promise.all(
       allowed.map(async (r) => {
+        const mine = lines.filter((l) => l.bookingId === r.booking.id);
         const terms = r.booking.termsVersionId ? undefined : await currentTerms(db, r.customer.id, now);
         return {
           id: r.booking.id,
@@ -114,6 +137,11 @@ export function checkInRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           readyAt: new Date(r.end).toISOString(),
           customer: r.customer,
           vehicle: r.vehicle,
+          services: mine.flatMap((l) => {
+            const name = l.serviceName ?? l.quotationName;
+            return name ? [name as { en: string; ms?: string; "zh-CN"?: string }] : [];
+          }),
+          totalSen: mine.reduce((sum, l) => sum + l.priceSen, 0),
           termsToAccept: terms && !terms.acceptedAt ? terms.version : null,
           heldTransfers: held
             .filter((h) => h.vehicleId === r.vehicle.id)

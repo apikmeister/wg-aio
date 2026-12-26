@@ -103,6 +103,8 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
   const refused = problemInfo(jobs.error).slug === "forbidden";
   const open = !refused && (jobs.data !== undefined || jobs.isError);
   const datesRefused = problemFields(jobs.error, ["from", "to"]).length > 0;
+  // open if the page came with dates; after that it stays as the person left it
+  const [datesAtFirst] = useState(Boolean(from || to));
 
   return (
     <ListPage wide>
@@ -136,24 +138,40 @@ function BranchJobs({ choice, asked, detailer }: { choice: BranchChoice; asked: 
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
-          <div className="grid grid-cols-2 gap-3 sm:flex">
-            <TextField
-              value={from}
-              onChange={(v) => change({ ...filter, from: v || undefined })}
-              className="min-w-0 sm:w-44"
-            >
-              <Label>{t("from")}</Label>
-              <Input type="date" />
-            </TextField>
-            <TextField
-              value={to}
-              onChange={(v) => change({ ...filter, to: v || undefined })}
-              className="min-w-0 sm:w-44"
-            >
-              <Label>{t("to")}</Label>
-              <Input type="date" />
-            </TextField>
-          </div>
+          {/* dates are the rarer filter, so they fold away until used */}
+          <details open={datesAtFirst || undefined} className="group">
+            <summary className="flex w-max cursor-pointer list-none items-center gap-1.5 text-sm font-medium pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+              {t("moreFilters")}
+              <svg
+                aria-hidden
+                viewBox="0 0 12 12"
+                className="size-3 transition-transform group-open:rotate-180"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <path d="M3 4.5 6 7.5 9 4.5" />
+              </svg>
+            </summary>
+            <div className="grid grid-cols-2 gap-3 pt-2 sm:flex">
+              <TextField
+                value={from}
+                onChange={(v) => change({ ...filter, from: v || undefined })}
+                className="min-w-0 sm:w-44"
+              >
+                <Label>{t("from")}</Label>
+                <Input type="date" />
+              </TextField>
+              <TextField
+                value={to}
+                onChange={(v) => change({ ...filter, to: v || undefined })}
+                className="min-w-0 sm:w-44"
+              >
+                <Label>{t("to")}</Label>
+                <Input type="date" />
+              </TextField>
+            </div>
+          </details>
         </div>
       )}
 

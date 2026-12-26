@@ -14,7 +14,7 @@ const group = (label: string, ...items: NavLink[]): NavGroup => ({ label, items 
 
 const dashboard = link("dashboard", "/");
 const board = link("board", "/board");
-const today = link("today", "/today");
+const today = link("todaysJobs", "/today");
 const checkIn = link("checkIn", "/check-in");
 const walkIns = link("walkIns", "/walk-ins");
 const jobs = link("jobs", "/jobs");
@@ -31,8 +31,7 @@ const settings = link("settings", "/settings");
 const closedDates = link("closedDates", "/settings/closed-dates");
 const takings = link("takings", "/takings");
 const myJobs = link("myJobs", "/my-jobs");
-const todaysBoard = link("todaysBoard", "/board");
-const PROFILE = link("profile", "/profile");
+export const PROFILE = link("profile", "/profile");
 
 const theDay = group("today", board, today, checkIn, walkIns, jobs);
 const theCustomers = group("customers", customers, quotations);
@@ -56,7 +55,7 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
     group("admin", staff, closedDates, audit),
   ],
   front_desk: [theDay, theCustomers, group("money", takings)],
-  detailer: [group("today", myJobs, todaysBoard)],
+  detailer: [group("today", myJobs, board)],
   sales: [
     group(
       "showroom",
@@ -67,6 +66,9 @@ const ROLE_NAV: Record<StaffRole, NavEntry[]> = {
     ),
   ],
 };
+
+// the work; Profile sits apart at the foot of the menu
+export const navFor = (role: StaffRole): NavEntry[] => ROLE_NAV[role];
 
 export const sidebarFor = (role: StaffRole): NavEntry[] => [...ROLE_NAV[role], PROFILE];
 

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { buttonVariants } from "@heroui/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ProblemState } from "@/components/problem-state";
@@ -34,7 +36,16 @@ export function MyJobsScreen() {
       ) : jobs.isError && !jobs.data ? (
         <ProblemState error={jobs.error} onRetry={() => void jobs.refetch()} />
       ) : jobs.data.jobs.length === 0 ? (
-        <EmptyState title={t("noneTitle")} body={t("noneBody")} />
+        <EmptyState
+          title={t("noneTitle")}
+          body={t("noneBody")}
+          action={
+            // the board shows what's booked in, so what's likely coming
+            <Link href="/board" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {t("seeBoard")}
+            </Link>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {jobs.data.jobs.map((job) => (

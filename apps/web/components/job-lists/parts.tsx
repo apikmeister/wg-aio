@@ -6,6 +6,7 @@ import { buttonVariants } from "@heroui/styles";
 import { useLocale, useTranslations } from "next-intl";
 import { StepChip } from "@/components/jobs/step-chip";
 import { linkStyle } from "@/components/links";
+import { Plate } from "@/components/plate";
 import { useBranches } from "@/components/staff/queries";
 import { branchName } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
@@ -64,12 +65,21 @@ export function JobRow({ job, href }: { job: JobListItem; href: string }) {
         </span>
         <StepChip step={job.step} label={tStep(job.step)} />
       </span>
-      <Link href={href} className="wg-display text-lg font-bold break-words outline-none after:absolute after:inset-0">
-        {vehicleLabel(job.vehicle)}
-      </Link>
+      <span className="flex flex-wrap items-center gap-2">
+        {job.vehicle.plate && <Plate size="full">{job.vehicle.plate}</Plate>}
+        <Link
+          href={href}
+          className="wg-display text-lg font-bold break-words outline-none after:absolute after:inset-0"
+        >
+          {/* the plate is in its tile, unless it's all there is to name the car by */}
+          {vehicleLabel({ ...job.vehicle, plate: job.vehicle.make || job.vehicle.model ? null : job.vehicle.plate })}
+        </Link>
+      </span>
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="break-words">{job.customer.name ?? job.customer.firstName}</span>
-        <span className={job.detailer ? "break-words" : "text-muted"}>{job.detailer?.name ?? t("noDetailer")}</span>
+        <span className={job.detailer ? "break-words" : "text-muted"}>
+          {job.detailer ? t("detailerIs", { name: job.detailer.name }) : t("noDetailer")}
+        </span>
       </span>
       <span className="font-mono text-xs text-muted">{job.code}</span>
     </li>

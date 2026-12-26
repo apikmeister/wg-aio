@@ -250,6 +250,12 @@ describe("staff-made Booking", { timeout: 20_000 }, () => {
     expect(await screen.findByText("You can't do that here.")).toBeTruthy();
   });
 
+  it("just names the Branch when there's only one to book at", async () => {
+    renderInApp(<StaffNewBooking />);
+    expect(await screen.findByText("Cheras")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Branch" })).toBeNull();
+  });
+
   it("starts from the Walk-in's Branch and the phone it handed over, looking the Customer up straight away", async () => {
     backend.on("GET /api/admin/branches", {
       status: 200,

@@ -13,7 +13,8 @@ import { ProblemState, ScreenProblem } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
 import { localName } from "@/lib/club";
-import { formatMytRange } from "@/lib/demo-time";
+import { formatMyt, formatMytRange } from "@/lib/demo-time";
+import { useDuration } from "@/lib/labels";
 import { POLL_MS } from "@/lib/jobs";
 import type { DetailerJob, DetailerStage } from "@/lib/jobs";
 import { usePhotoLinks } from "@/lib/photo-links";
@@ -71,7 +72,7 @@ function JobView({ job }: { job: DetailerJob }) {
       <div className="flex flex-col gap-3">
         <BackLink />
         <p className="text-sm text-muted tabular-nums">
-          {t("job", { code: job.code })} · {t("bay", { code: job.bay.code })} ·{" "}
+          {t("job", { code: job.code })} · {t("bay", { code: job.bay.code })} · {formatMyt(job.start, locale, "date")} ·{" "}
           {formatMytRange(job.start, job.end, locale)}
         </p>
         <h1 className="wg-display text-4xl font-bold break-words">{t(`step.${job.stage}`)}</h1>
@@ -311,6 +312,7 @@ function ProblemForm({ jobId, onCancel, onSent }: { jobId: string; onCancel: () 
 
 function JobDetails({ job }: { job: DetailerJob }) {
   const t = useTranslations("myJobs");
+  const duration = useDuration();
   const locale = useLocale();
   return (
     <>
@@ -338,7 +340,7 @@ function JobDetails({ job }: { job: DetailerJob }) {
               <span className="min-w-0 break-words">
                 {line.name ? localName(line.name, locale) : (line.customDescription ?? "")}
               </span>
-              <span className="shrink-0 text-sm text-muted tabular-nums">{t("minutes", { n: line.durationMin })}</span>
+              <span className="shrink-0 text-sm text-muted tabular-nums">{duration(line.durationMin)}</span>
             </li>
           ))}
         </ul>

@@ -364,6 +364,21 @@ describe("Reset demo", () => {
     expect(off).toEqual([]);
   });
 
+  it("gives every collected Job the history a real visit leaves", async () => {
+    const off = await q(
+      `SELECT j.id FROM job j
+       LEFT JOIN job_event e ON e.job_id = j.id
+       WHERE j.step = 'collected'
+       GROUP BY j.id, j.assigned_detailer_id, j.collected_at
+       HAVING count(e.id) <> 7
+         OR array_agg(coalesce(e.data->>'step', e.kind::text) ORDER BY coalesce(e.data->>'step', e.kind::text))
+            <> ARRAY['assign','checked_in','collected','in_progress','qc','qc_pass','ready']
+         OR bool_or(e.kind = 'assign' AND e.data->>'detailerLoginId' <> j.assigned_detailer_id::text)
+         OR max(e.at) <> j.collected_at`,
+    );
+    expect(off).toEqual([]);
+  });
+
   it("loads the very same rows every time", async () => {
     const before = await rowHashes();
     realNow = new Date(realNow.getTime() + 5 * 60_000);

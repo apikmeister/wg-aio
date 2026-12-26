@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { ArrowUpRight } from "@/components/arrow-up-right";
+import { ARRIVAL_ROW, ArrivalCard, arrivalsOn, useTodayBoard } from "@/components/check-in/arrivals";
+import type { Arrival } from "@/components/check-in/arrivals";
 import { marker } from "@/components/marker";
 import { QueryState } from "@/components/problem-state";
 import { EmptyState, PageSkeleton } from "@/components/states";
@@ -76,6 +79,7 @@ function BranchToday({ choice, detailer }: { choice: BranchChoice; detailer: boo
       ) : (
         <>
           <Figures counts={today.data.counts} />
+          <StillToCome branchId={branch.id} detailer={detailer} />
           <TodayJobs today={today.data} step={step} onStep={setStep} detailer={detailer} />
         </>
       )}
@@ -112,5 +116,52 @@ function Figures({ counts }: { counts: Today["counts"] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// before the first check-in the day is still in the Bookings, so say who's coming and who's waiting
+function StillToCome({ branchId, detailer }: { branchId: string; detailer: boolean }) {
+  const t = useTranslations("jobLists");
+  const tQueue = useTranslations("board.queue");
+  const locale = useLocale();
+  const id = useId();
+  const board = useTodayBoard(branchId, REFRESH_MS);
+  if (!board.data) return null;
+  const arrivals = arrivalsOn(board.data);
+  const waiting = board.data.queue.length;
+  if (arrivals.length === 0 && waiting === 0) return null;
+  // a camera page, so a full page load
+  const checkInHref = (a: Arrival) =>
+    a.vehicle.plate ? `/check-in?branch=${branchId}&plate=${encodeURIComponent(a.vehicle.plate)}` : `/bookings/${a.id}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={id} className="wg-display text-lg font-semibold">
+          {t("stillToCome", { count: formatCount(arrivals.length, locale) })}
+        </h2>
+        {waiting > 0 && (
+          <Link href="/board" className="text-sm font-medium underline underline-offset-4">
+            {t("inQueue", { count: formatCount(waiting, locale), queue: tQueue("title") })}
+          </Link>
+        )}
+      </div>
+      {arrivals.length > 0 && (
+        <ul aria-labelledby={id} className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {arrivals.map((a) => (
+            <li key={a.id} className="flex">
+              {detailer ? (
+                <div className={ARRIVAL_ROW}>
+                  <ArrivalCard arrival={a} />
+                </div>
+              ) : (
+                <a href={checkInHref(a)} className={ARRIVAL_ROW}>
+                  <ArrivalCard arrival={a} />
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

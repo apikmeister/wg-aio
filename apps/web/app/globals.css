@@ -101,6 +101,7 @@
   --color-field-background: var(--field-background);
   --color-field-foreground: var(--field-foreground);
   --color-bay: var(--bay);
+  --color-booked: var(--wg-booked);
   --color-booked-border: var(--wg-booked-border);
   --color-onsite: var(--wg-onsite);
   --color-onsite-border: var(--wg-onsite-border);
@@ -436,6 +437,7 @@ html:has(.wg-site-header) {
 
 /* board statuses that have no HeroUI colour: booked, on site, being worked on */
 .wg-light {
+  --wg-booked: #d6dce7;
   --wg-booked-border: #8b919c;
   --wg-onsite: #e4eefb;
   --wg-onsite-border: #7fa9e3;
@@ -444,6 +446,7 @@ html:has(.wg-site-header) {
   --wg-working-fg: #ffffff;
 }
 .wg-dark {
+  --wg-booked: #303643;
   --wg-booked-border: #5c5c63;
   --wg-onsite: #142538;
   --wg-onsite-border: #3a6aa3;
@@ -480,5 +483,20 @@ html:has(.wg-site-header) {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* a page with a printable part prints that part alone */
+@media print {
+  body:has([data-print-only]) * {
+    visibility: hidden;
+  }
+  [data-print-only],
+  [data-print-only] * {
+    visibility: visible;
+  }
+  [data-print-only] {
+    position: absolute;
+    inset: 0 0 auto;
   }
 }

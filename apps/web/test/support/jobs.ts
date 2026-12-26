@@ -50,6 +50,8 @@ export function matchBody(over: Record<string, unknown> = {}) {
     readyAt: myt("2026-12-12", "20:30"),
     customer: { id: AHMAD, name: "Ahmad Rizal", phone: "+601100001001" },
     vehicle: { id: CIVIC, plate: "WXY 8812", make: "Honda", model: "Civic FE", sizeClass: "M" },
+    services: [FINE_POLISH, CERAMIC],
+    totalSen: 105000,
     termsToAccept: null,
     heldTransfers: [],
     ...over,
@@ -64,6 +66,7 @@ export function agreedWorkBody(over: Record<string, unknown> = {}) {
     totalSen: 105000,
     bookedTotalSen: 105000,
     awaitingCustomer: false,
+    decidedAt: null,
     lines: BOOKED_LINES,
     ...over,
   };

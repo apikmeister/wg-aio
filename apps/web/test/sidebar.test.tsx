@@ -35,7 +35,7 @@ const SIDEBARS: Record<Role, string[]> = {
     "Dashboard",
     "# Today",
     "Board",
-    "Today",
+    "Today's Jobs",
     "Check-in",
     "Walk-ins",
     "Jobs",
@@ -55,12 +55,11 @@ const SIDEBARS: Record<Role, string[]> = {
     "Settings",
     "Audit log",
     "Sign-in security",
-    "Profile",
   ],
   branch_manager: [
     "# Today",
     "Board",
-    "Today",
+    "Today's Jobs",
     "Check-in",
     "Walk-ins",
     "Jobs",
@@ -77,12 +76,11 @@ const SIDEBARS: Record<Role, string[]> = {
     "Staff",
     "Closed dates",
     "Audit log",
-    "Profile",
   ],
   front_desk: [
     "# Today",
     "Board",
-    "Today",
+    "Today's Jobs",
     "Check-in",
     "Walk-ins",
     "Jobs",
@@ -91,10 +89,9 @@ const SIDEBARS: Record<Role, string[]> = {
     "Quotations",
     "# Money",
     "Today's takings",
-    "Profile",
   ],
-  detailer: ["# Today", "My Jobs", "Today's board", "Profile"],
-  sales: ["# Showroom", "Listings", "Enquiries", "Record a sale", "My sales", "Profile"],
+  detailer: ["# Today", "My Jobs", "Board"],
+  sales: ["# Showroom", "Listings", "Enquiries", "Record a sale", "My sales"],
 };
 
 const decode = (s: string) =>
@@ -104,11 +101,11 @@ const decode = (s: string) =>
     .replace(/&quot;/g, '"')
     .replace(/<[^>]+>/g, "");
 
-function render(role: Role, demoMode = false) {
+function render(role: Role) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={en}>
       <QueryClientProvider client={new QueryClient()}>
-        <Sidebar role={role} demoMode={demoMode} rootOrigin="http://localhost:3000" />
+        <Sidebar role={role} />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -208,18 +205,18 @@ describe("admin sidebar", () => {
     }
   });
 
-  it("links the demo pages in the footer only in Demo Mode", () => {
+  it("keeps the demo pages out of the staff menu, as they're in the Demo Panel", () => {
     expect(demoLinks(render("owner"))).toEqual([]);
-    expect(demoLinks(render("owner", true))).toEqual([
-      ["Demo Hub", "http://localhost:3000/demo"],
-      ["Dev Inbox", "http://localhost:3000/demo/inbox"],
-      ["Roadmap", "http://localhost:3000/demo/roadmap"],
-      ["How it's built and run", "http://localhost:3000/demo/how-its-built"],
-    ]);
+  });
+
+  it("puts Profile at the foot, apart from the work", () => {
+    const html = render("front_desk");
+    expect(mainEntries(html)).not.toContain("Profile");
+    expect(html.indexOf('href="/profile"')).toBeGreaterThan(html.indexOf("</nav>"));
   });
 
   it("titles a page from the signed-in role's own sidebar", () => {
-    expect(labelForPath("/board", "detailer")).toBe("todaysBoard");
+    expect(labelForPath("/board", "detailer")).toBe("board");
     expect(labelForPath("/board", "owner")).toBe("board");
     expect(labelForPath("/profile", "sales")).toBe("profile");
     expect(labelForPath("/reports", "detailer")).toBeUndefined();
@@ -245,7 +242,7 @@ describe("the Approvals counts", () => {
         adjustmentBody({ id: "0193b6c0-0000-7000-8000-000000009002", canApprove: false, canReject: false }),
       ],
     );
-    renderInApp(<Sidebar role="owner" demoMode={false} rootOrigin="http://localhost:3000" />);
+    renderInApp(<Sidebar role="owner" />);
     expect(await approvals().findByRole("link", { name: "Refund Requests 2 waiting" })).toBeTruthy();
     expect(await approvals().findByRole("link", { name: "Adjustment Requests 1 waiting" })).toBeTruthy();
     expect(backend.callsTo("GET /api/admin/refund-requests")[0]!.query.get("status")).toBe("open");
@@ -254,13 +251,13 @@ describe("the Approvals counts", () => {
 
   it("says there are more when the server has another page", async () => {
     waiting([refundBody()], [], true);
-    renderInApp(<Sidebar role="owner" demoMode={false} rootOrigin="http://localhost:3000" />);
+    renderInApp(<Sidebar role="owner" />);
     expect(await approvals().findByRole("link", { name: "Refund Requests 1+ waiting" })).toBeTruthy();
   });
 
   it("shows no badge when nothing waits on this role", async () => {
     waiting([refundBody({ canApprove: false, canReject: false })], []);
-    renderInApp(<Sidebar role="branch_manager" demoMode={false} rootOrigin="http://localhost:3000" />);
+    renderInApp(<Sidebar role="branch_manager" />);
     await waitFor(() => expect(backend.callsTo("GET /api/admin/adjustments")).toHaveLength(1));
     await waitFor(() => expect(backend.callsTo("GET /api/admin/refund-requests")).toHaveLength(1));
     expect(approvals().getByRole("link", { name: "Refund Requests" })).toBeTruthy();
@@ -268,7 +265,7 @@ describe("the Approvals counts", () => {
   });
 
   it("asks nothing for a role without Approvals", () => {
-    renderInApp(<Sidebar role="front_desk" demoMode={false} rootOrigin="http://localhost:3000" />);
+    renderInApp(<Sidebar role="front_desk" />);
     expect(backend.callsTo("GET /api/admin/refund-requests")).toHaveLength(0);
     expect(backend.callsTo("GET /api/admin/adjustments")).toHaveLength(0);
   });

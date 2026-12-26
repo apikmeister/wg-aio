@@ -47,18 +47,27 @@ const board = (queue: ReturnType<typeof queued>[] = []) => ({
   queue,
 });
 
-const service = (code: string, en: string, priceSen: number, durationMin: number, isAddOn = false) => ({
+const service = (
+  code: string,
+  en: string,
+  priceSen: number,
+  durationMin: number,
+  group: string,
+  goesWith: string[] = [],
+) => ({
   id: uuid(),
   code,
   name: { en, ms: `${en} (BM)` },
   bayType: code === "premium_car_wash" || code === "hydro_sealant" ? "wash" : "general",
-  isAddOn,
+  isAddOn: goesWith.length > 0,
   priceSen,
   durationMin,
+  group,
+  goesWith,
 });
-const HEADLIGHTS = service("headlight_restoration", "Headlight Restoration & Coating", 24000, 90);
-const WASH = service("premium_car_wash", "Premium Car Wash", 3000, 30);
-const HYDRO = service("hydro_sealant", "Hydro Sealant", 4000, 30, true);
+const HEADLIGHTS = service("headlight_restoration", "Headlight Restoration & Coating", 24000, 90, "glass_lights");
+const WASH = service("premium_car_wash", "Premium Car Wash", 3000, 30, "wash");
+const HYDRO = service("hydro_sealant", "Hydro Sealant", 4000, 30, "wash", [WASH.id]);
 
 const options = (sizeClass = "M", termsVersion: number | null = 2) => ({
   branchId: BRANCH,
@@ -102,8 +111,11 @@ beforeEach(() => {
   }));
 });
 
+// Make and Model offer suggestions, so they read as comboboxes
 const type = (name: string | RegExp, value: string) =>
-  fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+  fireEvent.change(screen.getByRole(name === "Make" || name === "Model" ? "combobox" : "textbox", { name }), {
+    target: { value },
+  });
 const tick = (name: string | RegExp) => fireEvent.click(screen.getByRole("checkbox", { name }));
 const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
 const registerButton = () => screen.getByRole("button", { name: "Register Walk-in" });
@@ -300,8 +312,8 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
     fireEvent.click(within(cars).getByRole("radio", { name: /Perodua Myvi/ }));
     expect((screen.getByRole("textbox", { name: "Plate" }) as HTMLInputElement).value).toBe("VBN 2201");
-    expect((screen.getByRole("textbox", { name: "Make" }) as HTMLInputElement).value).toBe("Perodua");
-    expect((screen.getByRole("textbox", { name: "Model" }) as HTMLInputElement).value).toBe("Myvi");
+    expect((screen.getByRole("combobox", { name: "Make" }) as HTMLInputElement).value).toBe("Perodua");
+    expect((screen.getByRole("combobox", { name: "Model" }) as HTMLInputElement).value).toBe("Myvi");
     expect((screen.getByRole("radio", { name: "Small" }) as HTMLInputElement).checked).toBe(true);
     expect(await screen.findByText("RM 23.00")).toBeTruthy();
 
@@ -342,7 +354,7 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
 
     fireEvent.change(phone, { target: { value: "011-0000 1006" } });
     expect(plate()).toBe("");
-    expect((screen.getByRole("textbox", { name: "Make" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("combobox", { name: "Make" }) as HTMLInputElement).value).toBe("");
     expect((screen.getByRole("radio", { name: "Medium" }) as HTMLInputElement).checked).toBe(true);
     expect(await screen.findByText("RM 30.00")).toBeTruthy();
 
@@ -373,6 +385,37 @@ describe("registering a Walk-in", { timeout: 20_000 }, () => {
     );
     release();
     await waitFor(() => expect(registerButton()).toHaveProperty("disabled", false), { timeout: 5000 });
+  });
+
+  it("groups the Services the way the Club does, with add-ons under what they go with", async () => {
+    renderInApp(<WalkInScreen />);
+    const wash = await screen.findByRole("group", { name: "Wash" });
+    expect(within(wash).getByRole("checkbox", { name: /Premium Car Wash/ })).toBeTruthy();
+    const addOns = within(wash).getByRole("group", { name: "Add-ons for Premium Car Wash" });
+    expect(within(addOns).getByRole("checkbox", { name: /Hydro Sealant/ })).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "Glass & lights" })).getByRole("checkbox", { name: /Headlight/ }),
+    ).toBeTruthy();
+  });
+
+  it("suggests common makes, then that make's models, and still takes anything typed", async () => {
+    renderInApp(<WalkInScreen />);
+    const make = await screen.findByRole("combobox", { name: "Make" });
+    const suggestions = (input: HTMLElement) =>
+      [...document.getElementById(input.getAttribute("list")!)!.querySelectorAll("option")].map((o) => o.value);
+    expect(suggestions(make)).toContain("Perodua");
+    type("Make", "Perodua");
+    expect(suggestions(screen.getByRole("combobox", { name: "Model" }))).toEqual([
+      "Myvi",
+      "Axia",
+      "Bezza",
+      "Ativa",
+      "Alza",
+      "Aruz",
+    ]);
+    type("Make", "Zotye");
+    expect((screen.getByRole("combobox", { name: "Make" }) as HTMLInputElement).value).toBe("Zotye");
+    expect(suggestions(screen.getByRole("combobox", { name: "Model" }))).toEqual([]);
   });
 
   it("prices the Services for the Size Class picked, and lists only Bays in use", async () => {
@@ -463,8 +506,8 @@ describe("the Walk-in screen's states", { timeout: 20_000 }, () => {
     backend.on("POST /api/admin/walk-ins/{id}/assign", problemReply("queue-order", 409));
     renderInApp(<WalkInScreen />);
     const queue = await screen.findByRole("region", { name: "Walk-in Queue" });
-    fireEvent.click(within(queue).getByRole("button", { name: /Pull Perodua Bezza/ }));
-    const pick = await screen.findByRole("dialog", { name: /Pull Perodua Bezza/ });
+    fireEvent.click(within(queue).getByRole("button", { name: /Put Perodua Bezza/ }));
+    const pick = await screen.findByRole("dialog", { name: /Put Perodua Bezza/ });
     fireEvent.click(within(pick).getByRole("button", { name: "G1, General Bay" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
       "A Vehicle earlier in the Walk-in Queue suits that Bay, so it goes first.",
