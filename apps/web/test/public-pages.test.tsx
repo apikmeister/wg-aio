@@ -311,7 +311,7 @@ describe("the Listing page", () => {
     expect(screen.getByText("Obsidian Black")).toBeTruthy();
     expect(screen.getAllByText("Automatic").length).toBeGreaterThan(0);
     expect(screen.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeTruthy();
-    expect(screen.getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+    expect(screen.getByRole("form", { name: "Ask us to WhatsApp you" })).toBeTruthy();
   });
 
   it("puts WhatsApp, Call and the showroom's address with Directions under the price, in the reader's language", async () => {
@@ -363,7 +363,7 @@ describe("the Listing page", () => {
         link("Call"),
         link("Directions"),
         within(main).getAllByText("Mileage")[0]!,
-        within(main).getByRole("form", { name: "Ask about this car" }),
+        within(main).getByRole("form", { name: "Ask us to WhatsApp you" }),
       ]),
     ).toBe(true);
   });
@@ -376,7 +376,7 @@ describe("the Listing page", () => {
     expect(within(main).queryByRole("link", { name: "WhatsApp about this car" })).toBeNull();
     expect(within(main).queryByRole("link", { name: "Call" })).toBeNull();
     expect(within(main).queryByRole("link", { name: "Directions" })).toBeNull();
-    expect(within(main).getByRole("form", { name: "Ask about this car" })).toBeTruthy();
+    expect(within(main).getByRole("form", { name: "Ask us to WhatsApp you" })).toBeTruthy();
   });
 
   it("marks a missing photo with a slim strip, so the price and WhatsApp come straight after the title", async () => {
@@ -446,9 +446,10 @@ describe("the Listing page", () => {
   it("sends an Enquiry, checking the name and number first and leaving the rest to the server", async () => {
     backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
     await renderListing(LISTING.civic);
-    const form = screen.getByRole("form", { name: "Ask about this car" });
+    const form = screen.getByRole("form", { name: "Ask us to WhatsApp you" });
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
     expect(await within(form).findByText("Enter your name so the sales team knows who to ask for.")).toBeTruthy();
+    expect(document.activeElement).toBe(within(form).getByRole("textbox", { name: "Name" }));
     expect(backend.callsTo("POST /api/public/enquiries")).toHaveLength(0);
 
     fillIn(form);
@@ -463,7 +464,7 @@ describe("the Listing page", () => {
   it("sends no test-drive request unless it's ticked", async () => {
     backend.on("POST /api/public/enquiries", { status: 201, body: { name: "Aisyah" } });
     await renderListing(LISTING.civic);
-    const form = screen.getByRole("form", { name: "Ask about this car" });
+    const form = screen.getByRole("form", { name: "Ask us to WhatsApp you" });
     fillIn(form);
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Thanks, Aisyah. Wheelersgate Automotives will reply on WhatsApp.")).toBeTruthy();
@@ -475,7 +476,7 @@ describe("the Listing page", () => {
   it("shows the server's answer when it refuses the number", async () => {
     backend.on("POST /api/public/enquiries", problemReply("invalid-phone", 422));
     await renderListing(LISTING.civic);
-    const form = screen.getByRole("form", { name: "Ask about this car" });
+    const form = screen.getByRole("form", { name: "Ask us to WhatsApp you" });
     fillIn(form);
     fireEvent.click(within(form).getByRole("button", { name: "Send" }));
     expect(await within(form).findByText("Enter a Malaysian mobile number, like 011-0000 1001.")).toBeTruthy();
@@ -521,10 +522,10 @@ describe("the Listing page", () => {
       "ms",
       "Ada",
       "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.",
-      "Tanya tentang kereta ini",
+      "Minta kami WhatsApp anda",
       "Semua kereta untuk dijual",
     ],
-    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "咨询这辆车", "全部在售车辆"],
+    ["zh-CN", "在售", "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。", "让我们用 WhatsApp 联系您", "全部在售车辆"],
   ] as const)("reads in %s", async (locale, status, buyers, ask, back) => {
     await renderListing(LISTING.civic, locale);
     expect(screen.getByRole("heading", { level: 1, name: "2022 Honda Civic 1.5 RS" })).toBeTruthy();
@@ -675,6 +676,10 @@ describe("a car's full details", () => {
   it("lays out every spec given, in groups, and leaves out what isn't", async () => {
     await renderListing(LISTING.macan);
     expect(within(main()).getByText("Recond · Registered 2024")).toBeTruthy();
+    // the ones above aren't said twice
+    for (const fact of ["12,000 km", "1,984 cc", "Automatic, 7-speed", "Petrol"]) {
+      expect(within(main()).getAllByText(fact)).toHaveLength(1);
+    }
     expect(rows("Car")).toEqual([
       ["Make", "Porsche"],
       ["Model", "Macan T"],
@@ -686,10 +691,7 @@ describe("a car's full details", () => {
       ["Auction grade", "4.5"],
     ]);
     expect(rows("Engine and drive")).toEqual([
-      ["Engine", "1,984 cc"],
       ["Power", "265 hp"],
-      ["Fuel", "Petrol"],
-      ["Gearbox", "Automatic, 7-speed"],
       ["Drive", "All-wheel"],
     ]);
     expect(rows("Body")).toEqual([
@@ -699,14 +701,13 @@ describe("a car's full details", () => {
       ["Doors", "5"],
     ]);
     expect(rows("History")).toEqual([
-      ["Mileage", "12,000 km"],
       ["Previous owners", "None"],
       ["Service record", "Full, at the dealer"],
       ["Warranty", "Until Dec 2027"],
     ]);
   });
 
-  it("shows only make, model, year, condition, body and history for a car with nothing else given", async () => {
+  it("shows only make, model, year and condition for a car with nothing else given", async () => {
     await renderListing(LISTING.civic);
     expect(rows("Car")).toEqual([
       ["Make", "Honda"],
@@ -714,7 +715,7 @@ describe("a car's full details", () => {
       ["Year made", "2022"],
       ["Condition", "Used"],
     ]);
-    expect(rows("Engine and drive")).toEqual([["Gearbox", "Automatic"]]);
+    expect(within(main()).queryByRole("heading", { name: "Engine and drive" })).toBeNull();
     expect(within(main()).queryByRole("heading", { name: "Features" })).toBeNull();
   });
 
@@ -817,7 +818,7 @@ describe("new arrivals, price drops and similar cars", () => {
     expect(within(main).getByText("RM 20,000 off")).toBeTruthy();
   });
 
-  it("ends a car's page with similar cars still for sale: the same body first, then the nearest price", async () => {
+  it("ends a car's page with similar cars still for sale, ones about as dear first", async () => {
     await renderListing(LISTING.c200);
     const similar = screen.getByRole("region", { name: "Similar cars" });
     expect(
@@ -907,7 +908,7 @@ describe("saved cars", () => {
       within(within(table).getByRole("rowheader", { name }).closest("tr")!)
         .getAllByRole("cell")
         .map((c) => c.textContent);
-    expect(row("Price")).toEqual(["Was RM 440,000RM 420,000", "RM 168,800", "RM 118,000Lowest"]);
+    expect(row("Price")).toEqual(["RM 420,000Was RM 440,000", "RM 168,800", "RM 118,000Lowest"]);
     expect(row("Mileage")).toEqual(["12,000 kmLowest", "38,000 km", "41,000 km"]);
     expect(row("Sunroof")).toEqual(["Yes", "—No", "—No"]);
 
@@ -917,6 +918,16 @@ describe("saved cars", () => {
     expect(hrv.hasAttribute("disabled")).toBe(false);
     fireEvent.click(hrv);
     expect(compared()).toEqual(["2023 Porsche Macan T", "2022 Honda Civic 1.5 RS", "2023 Honda HR-V 1.5 V"]);
+  });
+
+  it("leaves out the rows the cars share on a phone, until asked for them", async () => {
+    await renderSaved([LISTING.c200, LISTING.civic]);
+    const table = await screen.findByRole("table", { name: "Compare" });
+    const row = (name: string) => within(table).queryByRole("rowheader", { name });
+    expect(row("Colour")).toBeTruthy();
+    expect(row("Condition")).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Only show differences" }));
+    expect(row("Condition")).toBeTruthy();
   });
 
   it("drops a saved car that's no longer on the site", async () => {

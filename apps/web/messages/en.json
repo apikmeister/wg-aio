@@ -79,7 +79,9 @@
     "checkNotBuilt": "not built yet",
     "resetFailed": "Reset failed on the seed check “{check}”. Nothing changed.",
     "resetTooSoon": "One reset per 30 seconds. Try again in {seconds}s.",
-    "seedChecks": "Seed checks"
+    "seedChecks": "Seed checks",
+    "brand": "WG Platform demo",
+    "startAs": "Start as {name}"
   },
   "footer": {
     "credit": "Concept prototype by Fiqvis, not an official Wheelersgate system",
@@ -2519,14 +2521,14 @@
   },
   "howBuilt": {
     "title": "How it's built and run",
-    "lead": "One repo, two apps and three sites, with the security rules every screen follows and the exact versions it runs on.",
+    "lead": "What the system promises your business, then how it's built for whoever looks after your IT.",
     "architecture": "Architecture",
     "architectureLead": "Every change goes from the browser through the web app to the backend, which alone holds the rules and the data.",
     "flow": "Browser → web app (/api/*) → backend → PostgreSQL and the photo bucket",
     "parts": {
       "sites": {
         "title": "Three sites",
-        "body": "The root site for the public pages and these demo screens, WG Club for Members, and WG Admin for staff. Each has its own cookies and its own sign-in."
+        "body": "The root site for the public pages and these demo screens, WG Club for Customers, and WG Admin for staff. Each has its own cookies and its own sign-in."
       },
       "apps": {
         "title": "Two apps",
@@ -2578,7 +2580,27 @@
       "frontend": "Web app",
       "tests": "Tests"
     },
-    "either": "{a} or {b}"
+    "either": "{a} or {b}",
+    "promisesTitle": "What it means for you",
+    "promises": {
+      "prices": {
+        "title": "Nobody can change a price from their phone",
+        "body": "The system works out every price, discount and Points amount itself."
+      },
+      "people": {
+        "title": "Staff only do what their role allows",
+        "body": "A Detailer can't give a refund, and a Branch only works on its own Jobs."
+      },
+      "record": {
+        "title": "Actions leave a record",
+        "body": "The audit log shows who did what and when, and nobody can edit it."
+      },
+      "safe": {
+        "title": "Your data is copied every day",
+        "body": "Copies are kept somewhere else for 7 days, and photos stay private."
+      }
+    },
+    "technicalNote": "The rest of this page is the technical detail."
   },
   "car": {
     "make": "Make",
@@ -2856,7 +2878,7 @@
       "colour": "Colour",
       "gearbox": "Gearbox",
       "buyers": "Buyers join WG Club with Points and a Ceramic Coating Voucher.",
-      "ask": "Ask about this car",
+      "ask": "Ask us to WhatsApp you",
       "name": "Name",
       "phone": "Mobile number",
       "phonePlaceholder": "e.g. 011-0000 1001",
@@ -2952,7 +2974,8 @@
       "lowest": "Lowest",
       "notGiven": "Not given",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "onlyDifferent": "Only show differences"
     },
     "footer": {
       "contact": "Contact",
@@ -3032,20 +3055,76 @@
     "title": "Roadmap",
     "lead": "This demo covers detailing, WG Club and the Showroom. These come next.",
     "phase2": "Phase 2",
-    "items": [
-      "Events",
-      "Partner perks",
-      "Wash subscriptions",
-      "An IT asset and vendor tracker",
-      "A real payment gateway",
-      "Real WhatsApp, SMS and email sending",
-      "A public API for third parties",
-      "Redis caching, only if the Postgres rollups prove too slow",
-      "Exports of Customer lists",
-      "Two-factor sign-in for the Owner",
-      "An Admin IP allowlist",
-      "A permissions screen the Owner can edit"
-    ]
+    "groups": {
+      "return": {
+        "title": "Bring Customers back",
+        "items": [
+          {
+            "name": "Events",
+            "gain": "Invite WG Club Customers to a day at a Branch."
+          },
+          {
+            "name": "Partner perks",
+            "gain": "Give Customers offers from other businesses, with their card."
+          },
+          {
+            "name": "Wash subscriptions",
+            "gain": "Income every month, not only when a car is dirty."
+          }
+        ]
+      },
+      "real": {
+        "title": "Take real payments and send real messages",
+        "items": [
+          {
+            "name": "A real payment gateway",
+            "gain": "Deposits and bills paid for real, not in demo mode."
+          },
+          {
+            "name": "Real WhatsApp, SMS and email sending",
+            "gain": "Codes, confirmations and reminders reach the Customer."
+          }
+        ]
+      },
+      "control": {
+        "title": "More control for the Owner",
+        "items": [
+          {
+            "name": "A permissions screen the Owner can edit",
+            "gain": "Change what each role can do without asking a developer."
+          },
+          {
+            "name": "Two-factor sign-in for the Owner",
+            "gain": "A stolen password is not enough to get in."
+          },
+          {
+            "name": "Exports of Customer lists",
+            "gain": "Take your own list out whenever you need it."
+          },
+          {
+            "name": "An IT asset and vendor tracker",
+            "gain": "One list of your equipment and who looks after it."
+          }
+        ]
+      },
+      "technical": {
+        "title": "Behind the scenes",
+        "items": [
+          {
+            "name": "A public API for third parties",
+            "gain": "Other systems can connect to WG Platform."
+          },
+          {
+            "name": "An Admin IP allowlist",
+            "gain": "WG Admin opens only from networks you trust."
+          },
+          {
+            "name": "Redis caching",
+            "gain": "Only if reports get slow as records grow."
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "Customers",

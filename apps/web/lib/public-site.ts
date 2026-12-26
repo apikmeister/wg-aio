@@ -205,12 +205,17 @@ export function carBadge(car: PublicListing, now: string | null): CarBadge | nul
 export const wasPriceSen = (car: PublicListing, now: string | null) =>
   carBadge(car, now) === "priceDrop" ? car.wasPriceSen : null;
 
-// other cars still for sale: the same body first, then the nearest price
+const PRICE_REACH = 1.5;
+
+// other cars still for sale: ones about as dear, the same body first, then the rest by nearest price
 export function similarCars(cars: PublicListing[], car: PublicListing, count = 4) {
   return cars
     .filter((c) => c.id !== car.id && c.status === "available")
-    .map((c) => ({ c, sameBody: c.body === car.body ? 0 : 1, gap: Math.abs(c.priceSen - car.priceSen) }))
-    .sort((a, b) => a.sameBody - b.sameBody || a.gap - b.gap)
+    .map((c) => {
+      const near = Math.max(c.priceSen, car.priceSen) <= PRICE_REACH * Math.min(c.priceSen, car.priceSen);
+      return { c, tier: near ? (c.body === car.body ? 0 : 1) : 2, gap: Math.abs(c.priceSen - car.priceSen) };
+    })
+    .sort((a, b) => a.tier - b.tier || a.gap - b.gap)
     .slice(0, count)
     .map(({ c }) => c);
 }

@@ -40,7 +40,7 @@ export function SaveCar({ car, labelled = false }: { car: PublicListing; labelle
   );
 }
 
-// only there once something is saved
+// in the car pages' header, once something is saved
 export function SavedLink() {
   const t = useTranslations("public.showroom");
   const { saved } = useSavedCars();
@@ -48,12 +48,13 @@ export function SavedLink() {
   return (
     <Link
       href={SAVED_HREF}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-border px-4 text-sm font-semibold transition-colors hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      aria-label={t("savedLink", { count: saved.length })}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums transition-colors hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span className="text-danger">
-        <HeartIcon filled size={16} />
+        <HeartIcon filled size={18} />
       </span>
-      {t("savedLink", { count: saved.length })}
+      {saved.length}
     </Link>
   );
 }

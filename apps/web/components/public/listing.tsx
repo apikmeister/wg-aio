@@ -206,6 +206,8 @@ function EnquiryForm({ car }: { car: PublicListing }) {
   const [phone, setPhone] = useState("");
   const [testDrive, setTestDrive] = useState(false);
   const [checked, setChecked] = useState(false);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const phoneInput = useRef<HTMLInputElement>(null);
 
   const send = useMutation({
     mutationFn: () =>
@@ -214,6 +216,9 @@ function EnquiryForm({ car }: { car: PublicListing }) {
           body: { listingId: car.id, name: name.trim(), phone: phone.trim(), wantsTestDrive: testDrive },
         }),
       ),
+    onError: (error) => {
+      if (problemInfo(error).slug === "invalid-phone") phoneInput.current?.focus();
+    },
   });
 
   const nameOk = name.trim() !== "";
@@ -224,7 +229,9 @@ function EnquiryForm({ car }: { car: PublicListing }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setChecked(true);
-    if (nameOk && phoneOk) send.mutate();
+    if (!nameOk) nameInput.current?.focus();
+    else if (!phoneOk) phoneInput.current?.focus();
+    else send.mutate();
   };
 
   if (send.isSuccess) {
@@ -242,12 +249,12 @@ function EnquiryForm({ car }: { car: PublicListing }) {
       </p>
       <TextField value={name} onChange={setName} isInvalid={nameMissing} className="flex flex-col gap-1">
         <Label>{t("name")}</Label>
-        <Input autoComplete="name" />
+        <Input ref={nameInput} autoComplete="name" />
         <FieldError>{t("nameMissing")}</FieldError>
       </TextField>
       <TextField value={phone} onChange={setPhone} isInvalid={phoneWrong} className="flex flex-col gap-1">
         <Label>{t("phone")}</Label>
-        <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={t("phonePlaceholder")} />
+        <Input ref={phoneInput} type="tel" inputMode="tel" autoComplete="tel" placeholder={t("phonePlaceholder")} />
         <FieldError>{t("phoneMissing")}</FieldError>
       </TextField>
       <Checkbox isSelected={testDrive} onChange={setTestDrive}>

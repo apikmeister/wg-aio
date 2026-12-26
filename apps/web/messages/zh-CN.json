@@ -80,7 +80,9 @@
     "checkNotBuilt": "尚未构建",
     "resetFailed": "重置在种子检查“{check}”时失败，未做任何更改。",
     "resetTooSoon": "每 30 秒只能重置一次。请在 {seconds} 秒后重试。",
-    "seedChecks": "种子检查"
+    "seedChecks": "种子检查",
+    "brand": "WG Platform 演示",
+    "startAs": "以{name}身份开始"
   },
   "footer": {
     "credit": "Fiqvis 制作的概念原型，并非 Wheelersgate 官方系统",
@@ -2516,14 +2518,14 @@
   },
   "howBuilt": {
     "title": "构建与运行方式",
-    "lead": "一个代码库、两个应用、三个站点，以及每个页面遵循的安全规则和所用的确切版本。",
+    "lead": "先看系统对您生意的承诺，再看构建方式，供负责 IT 的人参考。",
     "architecture": "架构",
     "architectureLead": "每一次更改都从浏览器经由网页应用到达后端，只有后端掌握规则和数据。",
     "flow": "浏览器 → 网页应用 (/api/*) → 后端 → PostgreSQL 与照片存储桶",
     "parts": {
       "sites": {
         "title": "三个站点",
-        "body": "根站点提供公开页面和这些演示页面，WG Club 面向会员，WG Admin 面向员工。每个站点有自己的 Cookie 和登录。"
+        "body": "根站点提供公开页面和这些演示页面，WG Club 面向客户，WG Admin 面向员工。每个站点有自己的 Cookie 和登录。"
       },
       "apps": {
         "title": "两个应用",
@@ -2575,7 +2577,27 @@
       "frontend": "网页应用",
       "tests": "测试"
     },
-    "either": "{a} 或 {b}"
+    "either": "{a} 或 {b}",
+    "promisesTitle": "这对您意味着什么",
+    "promises": {
+      "prices": {
+        "title": "没有人能在手机上改价格",
+        "body": "每一个价格、折扣和积分都由系统自己计算。"
+      },
+      "people": {
+        "title": "员工只能做角色允许的事",
+        "body": "美容师不能退款，分行也只处理自己的工单。"
+      },
+      "record": {
+        "title": "操作都会留下记录",
+        "body": "审计日志显示谁在何时做了什么，没有人能修改。"
+      },
+      "safe": {
+        "title": "您的数据每天备份",
+        "body": "副本在别处保留 7 天，照片保持私密。"
+      }
+    },
+    "technicalNote": "本页其余部分是技术细节。"
   },
   "car": {
     "make": "品牌",
@@ -2853,7 +2875,7 @@
       "colour": "颜色",
       "gearbox": "变速箱",
       "buyers": "购车客户可加入 WG Club，获得积分和一张陶瓷镀膜券。",
-      "ask": "咨询这辆车",
+      "ask": "让我们用 WhatsApp 联系您",
       "name": "姓名",
       "phone": "手机号码",
       "phonePlaceholder": "例如 011-0000 1001",
@@ -2949,7 +2971,8 @@
       "lowest": "最低",
       "notGiven": "未提供",
       "yes": "有",
-      "no": "无"
+      "no": "无",
+      "onlyDifferent": "只显示不同之处"
     },
     "footer": {
       "contact": "联系我们",
@@ -3029,20 +3052,76 @@
     "title": "路线图",
     "lead": "本演示涵盖美容、WG Club 和展厅。接下来是这些。",
     "phase2": "第二阶段",
-    "items": [
-      "活动",
-      "合作伙伴优惠",
-      "洗车订阅",
-      "IT 资产与供应商管理",
-      "真实的支付网关",
-      "真实发送 WhatsApp、短信和电子邮件",
-      "面向第三方的公开 API",
-      "Redis 缓存，仅在 Postgres 汇总太慢时启用",
-      "导出客户名单",
-      "店主双重验证登录",
-      "管理后台 IP 白名单",
-      "店主可编辑的权限页面"
-    ]
+    "groups": {
+      "return": {
+        "title": "让客户再回来",
+        "items": [
+          {
+            "name": "活动",
+            "gain": "邀请 WG Club 客户到分行参加活动。"
+          },
+          {
+            "name": "合作伙伴优惠",
+            "gain": "客户凭会员卡享受其他商家的优惠。"
+          },
+          {
+            "name": "洗车订阅",
+            "gain": "每个月都有收入，而不只是车脏的时候。"
+          }
+        ]
+      },
+      "real": {
+        "title": "真实收款，真实发送信息",
+        "items": [
+          {
+            "name": "真实的支付网关",
+            "gain": "订金和账单真实支付，而不是演示模式。"
+          },
+          {
+            "name": "真实发送 WhatsApp、短信和电子邮件",
+            "gain": "验证码、确认和提醒会送到客户手中。"
+          }
+        ]
+      },
+      "control": {
+        "title": "店主掌握更多",
+        "items": [
+          {
+            "name": "店主可编辑的权限页面",
+            "gain": "不必找开发人员，就能更改每个角色的权限。"
+          },
+          {
+            "name": "店主双重验证登录",
+            "gain": "只凭被盗的密码无法登录。"
+          },
+          {
+            "name": "导出客户名单",
+            "gain": "需要时随时导出您自己的名单。"
+          },
+          {
+            "name": "IT 资产与供应商管理",
+            "gain": "一份清单，列明您的设备和负责维护的人。"
+          }
+        ]
+      },
+      "technical": {
+        "title": "幕后技术",
+        "items": [
+          {
+            "name": "面向第三方的公开 API",
+            "gain": "其他系统可以与 WG Platform 连接。"
+          },
+          {
+            "name": "管理后台 IP 白名单",
+            "gain": "WG Admin 只能从您信任的网络打开。"
+          },
+          {
+            "name": "Redis 缓存",
+            "gain": "仅在记录增多、报表变慢时启用。"
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "顾客",

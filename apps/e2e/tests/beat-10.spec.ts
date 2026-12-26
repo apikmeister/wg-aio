@@ -82,7 +82,7 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   await theVios.click();
   await expect(page.getByRole("heading", { level: 1, name: /Vios 1\.5 G/ })).toBeVisible();
   await expect(page.getByText("Buyers join WG Club with Points and a Ceramic Coating Voucher.")).toBeVisible();
-  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask us to WhatsApp you" })).toBeVisible();
   await page.goBack();
   await estimateIntact();
   // on to every car for sale, then home by the header's Prices

@@ -24,7 +24,7 @@ describe("the Roadmap", () => {
     const phase2 = screen.getByRole("region", { name: "Phase 2" });
     const items = within(phase2)
       .getAllByRole("listitem")
-      .map((i) => i.textContent);
+      .map((i) => i.firstElementChild?.textContent);
     expect(items).toHaveLength(12);
     for (const item of [
       "Events",
@@ -32,7 +32,7 @@ describe("the Roadmap", () => {
       "Wash subscriptions",
       "A real payment gateway",
       "Real WhatsApp, SMS and email sending",
-      "Redis caching, only if the Postgres rollups prove too slow",
+      "Redis caching",
       "Two-factor sign-in for the Owner",
       "A permissions screen the Owner can edit",
     ]) {

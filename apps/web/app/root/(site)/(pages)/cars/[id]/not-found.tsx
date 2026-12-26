@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { buttonVariants } from "@heroui/styles";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { CARS_HREF } from "@/lib/public-site";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("public.showroom"))("goneTitle") };
+}
 
 // sold and taken down, or a link that was never a car
 export default async function CarNotFound() {

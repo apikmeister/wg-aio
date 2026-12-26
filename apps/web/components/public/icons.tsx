@@ -41,24 +41,6 @@ export const CarIcon = (props: IconProps) => (
   </Icon>
 );
 
-export const GaugeIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M4 16a8 8 0 1 1 16 0M12 16l4-5" />
-  </Icon>
-);
-
-export const GearboxIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M6 5v14M12 5v14M6 12h12V5" />
-  </Icon>
-);
-
-export const DropIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />
-  </Icon>
-);
-
 export const CalendarIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="3.5" y="5" width="17" height="15" rx="2" />

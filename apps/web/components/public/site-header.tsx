@@ -6,6 +6,7 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { LanguageSelect } from "@/components/language-select";
 import { CloseIcon, MenuIcon } from "@/components/public/icons";
+import { SavedLink } from "@/components/public/save-car";
 import { SectionLinks } from "@/components/public/section-links";
 import { ThemeToggle } from "@/components/theme";
 import { Wordmark } from "@/components/wordmark";
@@ -50,6 +51,7 @@ export function SiteHeader({ onClub, home = false }: { onClub: () => void; home?
           <SectionLinks page={page} className="transition-colors hover:text-foreground" onClub={openClub} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          {cars && <SavedLink />}
           <div className="hidden lg:block">
             <LanguageSelect compact />
           </div>

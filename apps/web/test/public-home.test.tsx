@@ -1148,7 +1148,7 @@ describe("the Showroom", () => {
     await renderHome();
     const [civic] = cards();
     expect(within(civic!).getByRole("link").getAttribute("href")).toBe("/cars/0193b6c0-0000-7000-8000-000000008002");
-    for (const text of ["Available", "RM 118,000", "~RM 1,249/mo", "41,000 km", "Sedan", "Automatic", "Ignite Red"]) {
+    for (const text of ["Available", "RM 118,000", "~RM 1,249/mo", "41,000 km · Sedan · Automatic · Ignite Red"]) {
       expect(within(civic!).getByText(text)).toBeTruthy();
     }
     expect(screen.queryByRole("dialog")).toBeNull();

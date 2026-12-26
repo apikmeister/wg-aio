@@ -62,7 +62,7 @@ test("the Contact link leads to the Booking Terms, each car has its own page, an
   await expect(page.getByRole("heading", { level: 1, name: CAMRY })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Specs" })).toBeVisible();
   await expect(page.getByText(/^About RM [\d,]+ a month$/)).toBeVisible();
-  await expect(page.getByRole("form", { name: "Ask about this car" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask us to WhatsApp you" })).toBeVisible();
   await hasTheDemoChrome(page);
   const camryPage = page.url();
 

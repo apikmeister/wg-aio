@@ -66,7 +66,9 @@ export async function backToTheSeed(browser: Browser) {
 
 export async function fromDemoHub(browser: Browser, persona: string, options: BrowserContextOptions = {}) {
   const page = await demoHub(browser, options);
-  await page.getByRole("button", { name: `Use ${persona}` }).click();
+  // the story opens with the Owner, on the hub's one primary button
+  const name = persona === "Owner (demo)" ? "Start as Owner" : `Use ${persona}`;
+  await page.getByRole("button", { name }).click();
   return page;
 }
 

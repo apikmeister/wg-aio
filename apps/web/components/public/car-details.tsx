@@ -222,17 +222,16 @@ function Slider({
   );
 }
 
-// four things a buyer checks first
+// what a buyer checks first; the spec list below leaves these out
+const KEY_FACTS = ["mileage", "engine", "gearbox", "fuel"] as const;
+
 export function KeyFacts({ car }: { car: PublicListing }) {
   const tCar = useTranslations("car");
-  const locale = useLocale();
-  const s = car.specs;
-  const facts: [string, string][] = [
-    [tCar("mileage"), tCar("km", { km: formatCount(car.mileageKm, locale) })],
-    ...(s.engineCc ? [[tCar("engine"), tCar("cc", { cc: formatCount(s.engineCc, locale) })] as [string, string]] : []),
-    [tCar("gearbox"), tCar(`gearboxes.${car.transmission}`)],
-    ...(s.fuel ? [[tCar("fuel"), tCar(`fuels.${s.fuel}`)] as [string, string]] : []),
-  ];
+  const rows = useSpecRows()(car);
+  const facts = KEY_FACTS.flatMap((key) => {
+    const value = rows.find((r) => r.label === tCar(key))?.value ?? null;
+    return value === null ? [] : [[tCar(key), value] as const];
+  });
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {facts.map(([label, value]) => (
@@ -299,7 +298,9 @@ export function useSpecRows() {
 
 function useSpecGroups(car: PublicListing) {
   const t = useTranslations("public.showroom");
-  const rows = useSpecRows()(car).filter((r) => r.value !== null);
+  const tCar = useTranslations("car");
+  const above = new Set<string>(KEY_FACTS.map((key) => tCar(key)));
+  const rows = useSpecRows()(car).filter((r) => r.value !== null && !above.has(r.label));
   return SPEC_GROUPS.map((g) => ({
     name: t(`groups.${g}`),
     rows: rows.filter((r) => r.group === g).map((r): [string, ReactNode] => [r.label, r.value]),

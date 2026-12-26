@@ -126,6 +126,9 @@ describe("How it's built and run", () => {
   it("draws the architecture: three sites, two apps, Postgres, S3-compatible storage and the run-due endpoint", async () => {
     await renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "How it's built and run" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "What it means for you" })).getAllByRole("listitem")).toHaveLength(
+      4,
+    );
     const architecture = screen.getByRole("region", { name: "Architecture" });
     for (const part of ["Three sites", "Two apps", "PostgreSQL", "S3-compatible storage", "The run-due endpoint"]) {
       expect(within(architecture).getByRole("heading", { name: part })).toBeTruthy();

@@ -80,7 +80,9 @@
     "checkNotBuilt": "belum dibina",
     "resetFailed": "Set semula gagal pada semakan benih “{check}”. Tiada yang berubah.",
     "resetTooSoon": "Satu set semula setiap 30 saat. Cuba lagi dalam {seconds}s.",
-    "seedChecks": "Semakan benih"
+    "seedChecks": "Semakan benih",
+    "brand": "Demo WG Platform",
+    "startAs": "Mula sebagai {name}"
   },
   "footer": {
     "credit": "Prototaip konsep oleh Fiqvis, bukan sistem rasmi Wheelersgate",
@@ -2520,14 +2522,14 @@
   },
   "howBuilt": {
     "title": "Cara ia dibina dan dijalankan",
-    "lead": "Satu repo, dua aplikasi dan tiga laman, dengan peraturan keselamatan yang dipatuhi setiap skrin dan versi tepat yang digunakan.",
+    "lead": "Apa yang sistem ini janjikan kepada perniagaan anda, kemudian cara ia dibina untuk sesiapa yang menjaga IT anda.",
     "architecture": "Seni bina",
     "architectureLead": "Setiap perubahan bergerak dari pelayar melalui aplikasi web ke backend, yang sahaja memegang peraturan dan data.",
     "flow": "Pelayar → aplikasi web (/api/*) → backend → PostgreSQL dan baldi foto",
     "parts": {
       "sites": {
         "title": "Tiga laman",
-        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Ahli, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
+        "body": "Laman utama untuk halaman awam dan skrin demo ini, WG Club untuk Pelanggan, dan WG Admin untuk kakitangan. Setiap satu ada kuki dan log masuk sendiri."
       },
       "apps": {
         "title": "Dua aplikasi",
@@ -2579,7 +2581,27 @@
       "frontend": "Aplikasi web",
       "tests": "Ujian"
     },
-    "either": "{a} atau {b}"
+    "either": "{a} atau {b}",
+    "promisesTitle": "Apa maknanya untuk anda",
+    "promises": {
+      "prices": {
+        "title": "Tiada siapa boleh mengubah harga dari telefon",
+        "body": "Sistem mengira sendiri setiap harga, diskaun dan amaun Mata."
+      },
+      "people": {
+        "title": "Kakitangan hanya buat apa yang peranan mereka benarkan",
+        "body": "Detailer tidak boleh memberi bayaran balik, dan Cawangan hanya mengurus Kerjanya sendiri."
+      },
+      "record": {
+        "title": "Tindakan meninggalkan rekod",
+        "body": "Log audit menunjukkan siapa buat apa dan bila, dan tiada siapa boleh menyuntingnya."
+      },
+      "safe": {
+        "title": "Data anda disalin setiap hari",
+        "body": "Salinan disimpan di tempat lain selama 7 hari, dan foto kekal peribadi."
+      }
+    },
+    "technicalNote": "Selebihnya di halaman ini ialah butiran teknikal."
   },
   "car": {
     "make": "Jenama",
@@ -2857,7 +2879,7 @@
       "colour": "Warna",
       "gearbox": "Kotak gear",
       "buyers": "Pembeli menyertai WG Club dengan Mata dan Baucar Salutan Seramik.",
-      "ask": "Tanya tentang kereta ini",
+      "ask": "Minta kami WhatsApp anda",
       "name": "Nama",
       "phone": "Nombor telefon bimbit",
       "phonePlaceholder": "cth. 011-0000 1001",
@@ -2953,7 +2975,8 @@
       "lowest": "Terendah",
       "notGiven": "Tiada maklumat",
       "yes": "Ya",
-      "no": "Tidak"
+      "no": "Tidak",
+      "onlyDifferent": "Tunjukkan perbezaan sahaja"
     },
     "footer": {
       "contact": "Hubungi",
@@ -3033,20 +3056,76 @@
     "title": "Pelan hala tuju",
     "lead": "Demo ini merangkumi detailing, WG Club dan Bilik Pameran. Yang berikut akan datang seterusnya.",
     "phase2": "Fasa 2",
-    "items": [
-      "Acara",
-      "Keistimewaan rakan kongsi",
-      "Langganan cucian",
-      "Penjejak aset IT dan vendor",
-      "Gerbang pembayaran sebenar",
-      "Penghantaran WhatsApp, SMS dan e-mel sebenar",
-      "API awam untuk pihak ketiga",
-      "Cache Redis, hanya jika ringkasan Postgres terlalu perlahan",
-      "Eksport senarai Pelanggan",
-      "Log masuk dua faktor untuk Pemilik",
-      "Senarai IP dibenarkan untuk Admin",
-      "Skrin kebenaran yang boleh disunting oleh Pemilik"
-    ]
+    "groups": {
+      "return": {
+        "title": "Bawa Pelanggan kembali",
+        "items": [
+          {
+            "name": "Acara",
+            "gain": "Jemput Pelanggan WG Club ke hari acara di Cawangan."
+          },
+          {
+            "name": "Keistimewaan rakan kongsi",
+            "gain": "Beri Pelanggan tawaran daripada perniagaan lain dengan kad mereka."
+          },
+          {
+            "name": "Langganan cucian",
+            "gain": "Pendapatan setiap bulan, bukan hanya apabila kereta kotor."
+          }
+        ]
+      },
+      "real": {
+        "title": "Terima bayaran sebenar dan hantar mesej sebenar",
+        "items": [
+          {
+            "name": "Gerbang pembayaran sebenar",
+            "gain": "Deposit dan bil dibayar betul-betul, bukan dalam mod demo."
+          },
+          {
+            "name": "Penghantaran WhatsApp, SMS dan e-mel sebenar",
+            "gain": "Kod, pengesahan dan peringatan sampai kepada Pelanggan."
+          }
+        ]
+      },
+      "control": {
+        "title": "Lebih kawalan untuk Pemilik",
+        "items": [
+          {
+            "name": "Skrin kebenaran yang boleh disunting oleh Pemilik",
+            "gain": "Ubah apa yang setiap peranan boleh buat tanpa meminta pembangun."
+          },
+          {
+            "name": "Log masuk dua faktor untuk Pemilik",
+            "gain": "Kata laluan yang dicuri sahaja tidak cukup untuk masuk."
+          },
+          {
+            "name": "Eksport senarai Pelanggan",
+            "gain": "Keluarkan senarai anda sendiri bila-bila perlu."
+          },
+          {
+            "name": "Penjejak aset IT dan vendor",
+            "gain": "Satu senarai peralatan anda dan siapa yang menjaganya."
+          }
+        ]
+      },
+      "technical": {
+        "title": "Di belakang tabir",
+        "items": [
+          {
+            "name": "API awam untuk pihak ketiga",
+            "gain": "Sistem lain boleh bersambung dengan WG Platform."
+          },
+          {
+            "name": "Senarai IP dibenarkan untuk Admin",
+            "gain": "WG Admin hanya dibuka dari rangkaian yang anda percayai."
+          },
+          {
+            "name": "Cache Redis",
+            "gain": "Hanya jika laporan menjadi perlahan apabila rekod bertambah."
+          }
+        ]
+      }
+    }
   },
   "customers": {
     "title": "Pelanggan",
