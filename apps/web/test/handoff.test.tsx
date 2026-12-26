@@ -75,7 +75,7 @@ const TAMPERED = {
   depositSen: "0",
 };
 
-const CLUB = "http://club.localhost:3000";
+const CLUB = { origin: "http://club.localhost:3000", demo: false };
 
 describe("the link the public site hands off with", () => {
   it("leaves the size out until the visitor has touched the size tiles", () => {
@@ -95,6 +95,18 @@ describe("the link the public site hands off with", () => {
     expect(handoffHref(CLUB, { quotation: "partial_ppf" })).toBe(
       "http://club.localhost:3000/quotes/new?service=partial_ppf",
     );
+  });
+
+  it("goes by way of this site in Demo Mode, with the same page and picks", () => {
+    const demo = { ...CLUB, demo: true };
+    const next = (href: string) => {
+      expect(href).toMatch(/^\/to-club\?next=/);
+      return new URLSearchParams(href.split("?")[1]).get("next");
+    };
+    expect(next(handoffHref(demo, { size: "L", codes: ["premium_car_wash", "hydro_sealant"] }))).toBe(
+      "/book?size=L&services=premium_car_wash%2Chydro_sealant",
+    );
+    expect(next(handoffHref(demo, { quotation: "partial_ppf" }))).toBe("/quotes/new?service=partial_ppf");
   });
 });
 

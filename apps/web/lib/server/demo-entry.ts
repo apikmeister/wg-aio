@@ -1,5 +1,7 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { safeReturnTo } from "@/lib/return-to";
+import { ACCESS_COOKIE } from "@/lib/server/access";
 import { serverApi } from "@/lib/server/api";
 import type { Caller } from "@/lib/server/api";
 import { serverEnv } from "@/lib/server/env";
@@ -37,14 +39,34 @@ export async function enterWithCode(request: NextRequest, code: string) {
   return redirect(caller, "/?error=wrong-code");
 }
 
+// from the public site into WG Club, taking the visitor's access along
+export async function continueToClub(request: NextRequest) {
+  const caller = routedFrom(request);
+  if (!caller) return notFound();
+  const club: Caller = { ...caller, site: "club" };
+  const next = safeReturnTo(request.nextUrl.searchParams.get("next")) ?? "/";
+  const access = request.cookies.get(ACCESS_COOKIE)?.value;
+  const hop = await serverApi(caller, access ? `${ACCESS_COOKIE}=${access}` : null)
+    .POST("/api/demo/hop", { body: { site: "club" } })
+    .catch(() => null);
+  // without a token WG Club asks for the code itself, then opens the same page
+  if (!hop?.data) return redirect(club, next);
+  return redirect(club, `/enter/hop?${new URLSearchParams({ t: hop.data.token, next })}`);
+}
+
 export async function redeemHop(request: NextRequest) {
   const caller = routedFrom(request);
   if (!caller) return notFound();
   const token = request.nextUrl.searchParams.get("t") ?? "";
   const persona = request.nextUrl.searchParams.get("persona");
+  const next = safeReturnTo(request.nextUrl.searchParams.get("next"));
   const { response } = await serverApi(caller).POST("/api/demo/hop/redeem", { body: { token } });
-  if (response.status !== 204) return redirect(caller, "/?error=invalid-token");
+  if (response.status !== 204) {
+    // the gate shows over the page asked for, so the right code still leads there
+    return redirect(caller, `${next ?? "/"}${next?.includes("?") ? "&" : "?"}error=invalid-token`);
+  }
   if (caller.site === "root") return redirect(caller, "/demo", response);
+  if (next) return redirect(caller, next, response);
   const picked = persona && isUuid(persona) ? `?persona=${persona}` : "";
   return redirect(caller, `/sign-in${picked}`, response);
 }

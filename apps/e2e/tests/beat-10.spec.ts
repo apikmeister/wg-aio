@@ -105,8 +105,9 @@ test("beat 10: a visitor prices a car, finds a Branch open by the Demo Clock, op
   const carried = dialog.getByRole("group", { name: "Carried over · Medium" });
   await expect(carried).toContainText("Ceramic Coating · Fine Polish");
   await expect(carried).toContainText("Fine Polish + Ceramic Coating");
-  const link = new URL((await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href"))!);
-  expect(link.origin + link.pathname).toBe(club("/book"));
+  const href = await dialog.getByRole("link", { name: "Continue to WG Club" }).getAttribute("href");
+  const link = new URL(new URL(href!, root("/")).searchParams.get("next")!, club("/"));
+  expect(link.pathname).toBe("/book");
   expect(Object.fromEntries(link.searchParams)).toEqual({ size: "M", services: "fine_polish,ceramic_coating" });
 
   // signed out in WG Club, so sign-in first, then back to the same Booking

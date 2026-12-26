@@ -94,7 +94,15 @@ export function EstimateTray({
 // the size the prices are for, and whether the visitor picked it; the tray and the hand-off both show it
 export type ShownSize = { name: string; picked: boolean };
 
-export function SizeLine({ size, onChange }: { size: ShownSize; onChange?: () => void }) {
+export function SizeLine({
+  size,
+  href = "#size",
+  onChange,
+}: {
+  size: ShownSize;
+  href?: string;
+  onChange?: () => void;
+}) {
   const t = useTranslations("public.tray");
   return (
     <p className="text-xs text-muted">
@@ -105,7 +113,7 @@ export function SizeLine({ size, onChange }: { size: ShownSize; onChange?: () =>
       </span>
       {" · "}
       <a
-        href="#size"
+        href={href}
         aria-label={t("changeSize")}
         onClick={onChange}
         className="-m-3 inline-block p-3 underline underline-offset-4 hover:text-foreground"

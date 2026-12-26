@@ -7,6 +7,7 @@ import { useDepositWords } from "@/components/deposit-rules";
 import { SizeLine } from "@/components/public/estimate-tray";
 import type { EstimateLine, ShownSize } from "@/components/public/estimate-tray";
 import { formatRm } from "@/lib/format";
+import { sectionHref } from "@/lib/public-site";
 import type { PublicBookingTerms } from "@/lib/public-site";
 
 export type CarriedOver =
@@ -19,6 +20,7 @@ export function HandoffDialog({
   href,
   carried,
   terms,
+  page = "",
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -26,6 +28,8 @@ export function HandoffDialog({
   carried: CarriedOver | null;
   // the Deposit, said before WG Club asks for it
   terms?: PublicBookingTerms | null | undefined;
+  // where the size picker is, when that's not the page this opened on
+  page?: "/" | "";
 }) {
   const t = useTranslations("public.handoff");
   const tTray = useTranslations("public.tray");
@@ -61,7 +65,7 @@ export function HandoffDialog({
                 aria-label={carried.size.picked ? t("carried", { size: carried.size.name }) : t("carriedNoSize")}
                 className="rounded-xl bg-default p-4 text-sm"
               >
-                <SizeLine size={carried.size} onChange={onClose} />
+                <SizeLine size={carried.size} href={sectionHref("#size", page)} onChange={onClose} />
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {carried.lines.map((line) => (
                     <li key={line.key}>

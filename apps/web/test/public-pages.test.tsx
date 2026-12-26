@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
@@ -14,6 +14,7 @@ import {
   LISTING,
   LISTINGS_BODY,
   SHOWROOM,
+  catalogueBody,
   clockAt,
   inReadingOrder,
   termsBody,
@@ -95,8 +96,47 @@ describe("the smaller public pages' header", () => {
     fireEvent.click(within(header()).getByRole("button", { name: "Book" }));
     const dialog = await screen.findByRole("dialog", { name: "Continue in WG Club" });
     expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
-      "http://club.localhost:3000/book",
+      "/to-club?next=%2Fbook",
     );
+  });
+
+  describe("with an estimate kept from the home page", () => {
+    beforeEach(() => {
+      backend.on("GET /api/public/catalogue", { status: 200, body: catalogueBody() });
+      sessionStorage.setItem(
+        "wg.estimate",
+        JSON.stringify({ size: "L", step: "seal", polish: {}, extras: ["leather_cleaning"] }),
+      );
+    });
+    afterEach(() => sessionStorage.clear());
+
+    const openFrom = async (name: string) => {
+      fireEvent.click(within(header()).getByRole("button", { name }));
+      return screen.findByRole("dialog", { name: "Continue in WG Club" });
+    };
+
+    it("carries the picks and says the Deposit", async () => {
+      await renderTerms();
+      const dialog = await openFrom("Book");
+      const carried = within(dialog).getByRole("group", { name: "Carried over · Large" });
+      expect(within(carried).getByText("Leather seats")).toBeTruthy();
+      expect(within(carried).getByText(/^Estimate RM /)).toBeTruthy();
+      expect(within(carried).getByRole("link", { name: "Change size" }).getAttribute("href")).toBe("/#size");
+      expect(within(dialog).getByText(/^Bookings of RM 300\.00 or more take a RM 100\.00 Deposit\./)).toBeTruthy();
+      const href = within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")!;
+      expect(new URLSearchParams(href.split("?")[1]).get("next")).toBe(
+        "/book?size=L&services=premium_car_wash%2Chydro_sealant%2Cleather_cleaning",
+      );
+    });
+
+    it("links straight to WG Club with Demo Mode off", async () => {
+      setTestEnv({ BACKEND_URL: backend.url, DEMO_MODE: "false" });
+      await renderTerms();
+      const dialog = await openFrom("Book");
+      expect(within(dialog).getByRole("link", { name: "Continue to WG Club" }).getAttribute("href")).toBe(
+        "http://club.localhost:3000/book?size=L&services=premium_car_wash%2Chydro_sealant%2Cleather_cleaning",
+      );
+    });
   });
 
   it("folds the sections into a menu on a phone, with the language", async () => {
@@ -901,7 +941,11 @@ describe("a car that's no longer listed", () => {
     const main = screen.getByRole("main");
     expect(within(main).getByRole("link", { name: "All cars for sale" }).getAttribute("href")).toBe("/cars");
     expect(within(header()).getByRole("button", { name: "Book" })).toBeTruthy();
-    expect(backend.calls).toHaveLength(0);
+    // only what the hand-off shows, nothing about the car
+    expect(backend.calls.map((call) => call.path).sort()).toEqual([
+      "/api/public/booking-terms",
+      "/api/public/catalogue",
+    ]);
   });
 
   it.each([

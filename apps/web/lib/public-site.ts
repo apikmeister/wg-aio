@@ -114,6 +114,7 @@ export const serviceName = (services: CatalogueService[] | undefined, code: stri
   return found && localName(found.name, locale);
 };
 
+export type ClubLink = { origin: string; demo: boolean };
 export type HandoffTo = { size: SizeClass | null; codes: string[] } | { quotation: string };
 
 export const CAR_STATUSES = ["available", "reserved", "sold", "all"] as const;
@@ -216,14 +217,14 @@ export const listingHref = (id: string) => `/cars/${id}`;
 export const listingLink = (rootOrigin: string, id: string) => new URL(listingHref(id), rootOrigin).toString();
 
 // what WG Club needs to preselect; no price ever goes in the link, and an untouched size isn't sent
-export function handoffHref(clubOrigin: string, to: HandoffTo) {
+export function handoffHref({ origin, demo }: ClubLink, to: HandoffTo) {
+  const url = new URL("quotation" in to ? "/quotes/new" : "/book", origin);
   if ("quotation" in to) {
-    const url = new URL("/quotes/new", clubOrigin);
     url.searchParams.set("service", to.quotation);
-    return url.toString();
+  } else {
+    if (to.size) url.searchParams.set("size", to.size);
+    if (to.codes.length > 0) url.searchParams.set("services", to.codes.join(","));
   }
-  const url = new URL("/book", clubOrigin);
-  if (to.size) url.searchParams.set("size", to.size);
-  if (to.codes.length > 0) url.searchParams.set("services", to.codes.join(","));
-  return url.toString();
+  // in Demo Mode access is per site, so /to-club takes the visitor's along
+  return demo ? `/to-club?${new URLSearchParams({ next: `${url.pathname}${url.search}` })}` : url.toString();
 }

@@ -5,6 +5,7 @@ import { requestLocale } from "@/lib/server/request";
 
 export default async function PublicHomePage() {
   const locale = await requestLocale();
+  const { origins, demoMode } = serverEnv();
   const [catalogue, branches, listings, clock, terms] = await Promise.all([
     loadCatalogue(locale),
     loadBranches(locale),
@@ -14,7 +15,7 @@ export default async function PublicHomePage() {
   ]);
   return (
     <PublicHome
-      clubOrigin={serverEnv().origins.club}
+      club={{ origin: origins.club, demo: demoMode }}
       catalogue={catalogue}
       branches={branches}
       listings={listings}

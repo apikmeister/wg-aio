@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { GET as enterWithCode } from "@/app/root/enter/[code]/route";
 import { GET as hopOnAdmin } from "@/app/admin/enter/hop/route";
+import { GET as hopOnClub } from "@/app/club/enter/hop/route";
+import { GET as toClub } from "@/app/root/to-club/route";
 import { API_KEY, setTestEnv } from "./support/env";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -84,5 +86,87 @@ describe("/enter/hop", () => {
     backend.on("POST /api/demo/hop/redeem", problemReply("invalid-token", 401));
     const res = await hop("?t=hop-token-hop-token-hop-token");
     expect(res.headers.get("location")).toBe("http://admin.localhost:3000/?error=invalid-token");
+  });
+});
+
+const PICKS = "/book?size=L&services=premium_car_wash%2Chydro_sealant";
+// each would leave the site if it were followed
+const ELSEWHERE = [
+  "https://evil.example/book",
+  "//evil.example/book",
+  "/\\evil.example",
+  "/.//evil.example",
+  "javascript:alert(1)",
+  "/api/club/auth/sign-out",
+];
+const withNext = (next: string) => new URLSearchParams({ next });
+
+describe("/enter/hop with a page to open", () => {
+  const hop = (next: string) =>
+    hopOnClub(routed(`http://club.localhost:3000/enter/hop?t=hop-token-hop-token-hop-token&${withNext(next)}`, "club"));
+
+  it("opens it with its whole query", async () => {
+    backend.on("POST /api/demo/hop/redeem", { status: 204, headers: { "set-cookie": ACCESS } });
+    const res = await hop(PICKS);
+    expect(res.headers.get("location")).toBe(`http://club.localhost:3000${PICKS}`);
+    expect(res.headers.getSetCookie()).toEqual([ACCESS]);
+  });
+
+  it.each(ELSEWHERE)("opens sign-in instead of %s", async (next) => {
+    backend.on("POST /api/demo/hop/redeem", { status: 204, headers: { "set-cookie": ACCESS } });
+    expect((await hop(next)).headers.get("location")).toBe("http://club.localhost:3000/sign-in");
+  });
+
+  it("keeps the page under the gate when the token is used or expired", async () => {
+    backend.on("POST /api/demo/hop/redeem", problemReply("invalid-token", 401));
+    expect((await hop(PICKS)).headers.get("location")).toBe(`http://club.localhost:3000${PICKS}&error=invalid-token`);
+    expect((await hop("/garage")).headers.get("location")).toBe(
+      "http://club.localhost:3000/garage?error=invalid-token",
+    );
+    expect((await hop("//evil.example")).headers.get("location")).toBe(
+      "http://club.localhost:3000/?error=invalid-token",
+    );
+  });
+});
+
+describe("/to-club", () => {
+  const go = (next: string) => {
+    const request = routed(`http://localhost:3000/to-club?${withNext(next)}`, "root");
+    request.cookies.set("__Host-wg_access", "access-token-access-token");
+    request.cookies.set("__Host-wg_session", "session-session-session");
+    return toClub(request);
+  };
+  const token = { status: 200, body: { token: "hop-token-hop-token-hop-token", expiresInSeconds: 60 } };
+
+  it("trades the visitor's access here for a one-use token, and keeps the picks", async () => {
+    backend.on("POST /api/demo/hop", token);
+    const res = await go(PICKS);
+
+    const [call] = backend.callsTo("POST /api/demo/hop");
+    expect(call?.body).toEqual({ site: "club" });
+    expect(call?.headers).toMatchObject({ "x-wg-site": "root", cookie: "__Host-wg_access=access-token-access-token" });
+    const to = new URL(res.headers.get("location")!);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(to.origin + to.pathname).toBe("http://club.localhost:3000/enter/hop");
+    expect(Object.fromEntries(to.searchParams)).toEqual({ t: "hop-token-hop-token-hop-token", next: PICKS });
+  });
+
+  it.each(ELSEWHERE)("never leads to %s", async (next) => {
+    backend.on("POST /api/demo/hop", token);
+    const to = new URL((await go(next)).headers.get("location")!);
+    expect(to.origin).toBe("http://club.localhost:3000");
+    expect(to.searchParams.get("next")).toBe("/");
+  });
+
+  it("still leads to the page when there's no token to be had", async () => {
+    backend.on("POST /api/demo/hop", problemReply("internal", 500));
+    expect((await go(PICKS)).headers.get("location")).toBe(`http://club.localhost:3000${PICKS}`);
+  });
+
+  it("doesn't exist with Demo Mode off", async () => {
+    setTestEnv({ BACKEND_URL: backend.url, DEMO_MODE: "false" });
+    expect((await go(PICKS)).status).toBe(404);
+    expect(backend.calls).toHaveLength(0);
   });
 });
