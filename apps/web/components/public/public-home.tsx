@@ -1,24 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { BranchesSection } from "@/components/public/branches";
 import { Contact } from "@/components/public/contact";
 import { EstimateTray } from "@/components/public/estimate-tray";
-import type { EstimateLine } from "@/components/public/estimate-tray";
 import { GoAhead } from "@/components/public/go-ahead";
 import { HandoffDialog } from "@/components/public/handoff-dialog";
 import { Hero } from "@/components/public/hero";
 import { HowItWorks } from "@/components/public/how-it-works";
-import { PriceBay, useTileName } from "@/components/public/price-bay";
+import { PriceBay } from "@/components/public/price-bay";
 import { ServiceTiles } from "@/components/public/service-tiles";
 import { SiteHeader } from "@/components/public/site-header";
 import { Showroom } from "@/components/public/showroom";
 import { TrustFigures } from "@/components/public/trust-figures";
-import { shownSize, useEstimatePicks } from "@/lib/estimate-picks";
-import { formatPrice } from "@/lib/format";
-import { clockNow, handoffHref, listTotal, pickedTiles, serviceName, withoutTile } from "@/lib/public-site";
+import { useEstimate } from "@/components/public/use-estimate";
+import { clockNow, handoffHref, serviceName } from "@/lib/public-site";
 import type {
+  ClubLink,
   ClockNow,
   Loaded,
   PublicBookingTerms,
@@ -50,14 +49,14 @@ function useBackToSection() {
 }
 
 export function PublicHome({
-  clubOrigin,
+  club,
   catalogue,
   branches,
   listings,
   clock,
   terms,
 }: {
-  clubOrigin: string;
+  club: ClubLink;
   terms?: Loaded<PublicBookingTerms> | undefined;
   catalogue: Loaded<PublicCatalogue>;
   branches: Loaded<PublicBranches>;
@@ -66,13 +65,8 @@ export function PublicHome({
 }) {
   useLandOnSection();
   useBackToSection();
-  const t = useTranslations("public.prices");
-  const tileName = useTileName(catalogue.data?.services);
   const locale = useLocale();
-  // only a picked size goes to WG Club
-  const { size: picked, choice, pickSize, setChoice } = useEstimatePicks(catalogue.data?.services);
-  const size = shownSize(picked);
-  const sizeShown = { name: t(`sizes.${size}.name`), picked: picked !== null };
+  const { picked, size, choice, pickSize, setChoice, codes, ...estimate } = useEstimate(catalogue.data?.services);
   const [dialogOpen, setDialogOpen] = useState(false);
   // set when a film Service's "Get a quote" opened the dialog, rather than Book
   const [quotationFor, setQuotationFor] = useState<string | null>(null);
@@ -83,19 +77,6 @@ export function PublicHome({
 
   const services = catalogue.data?.services ?? [];
   const quotationName = quotationFor && serviceName(services, quotationFor, locale);
-  const tiles = pickedTiles(services, choice, size);
-  const codes = tiles.flatMap((tile) => tile.codes);
-  const lines: EstimateLine[] = tiles.map((tile) => ({
-    key: tile.id,
-    name: tileName(tile),
-    services: tile.codes.map((code) => serviceName(services, code, locale) ?? code).join(" + "),
-    priceSen: listTotal(services, tile.codes, size),
-  }));
-  const totalSen = listTotal(services, codes, size);
-  const remove = (key: string) => {
-    const tile = tiles.find((p) => p.id === key);
-    if (tile) setChoice(withoutTile(choice, tile));
-  };
 
   return (
     <div id="top" className="relative flex flex-1 flex-col">
@@ -121,10 +102,10 @@ export function PublicHome({
       </main>
       {codes.length > 0 && (
         <EstimateTray
-          size={sizeShown}
-          lines={lines}
-          totalSen={totalSen}
-          onRemove={remove}
+          size={estimate.sizeShown}
+          lines={estimate.lines}
+          totalSen={estimate.totalSen}
+          onRemove={estimate.remove}
           onBook={() => openHandoff(null)}
         />
       )}
@@ -132,17 +113,9 @@ export function PublicHome({
         terms={terms?.data}
         isOpen={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        href={handoffHref(
-          clubOrigin,
-          quotationFor && quotationName ? { quotation: quotationFor } : { size: picked, codes },
-        )}
-        carried={
-          quotationFor && quotationName
-            ? { kind: "quotation", service: quotationName }
-            : codes.length > 0
-              ? { kind: "booking", size: sizeShown, lines, estimate: formatPrice(totalSen, locale) }
-              : null
-        }
+        // only a picked size goes to WG Club
+        href={handoffHref(club, quotationFor && quotationName ? { quotation: quotationFor } : { size: picked, codes })}
+        carried={quotationFor && quotationName ? { kind: "quotation", service: quotationName } : estimate.carried}
       />
     </div>
   );

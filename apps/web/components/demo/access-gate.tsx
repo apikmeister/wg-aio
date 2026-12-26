@@ -24,7 +24,12 @@ export function AccessGate({ initialError }: { initialError: GateError | null })
     mutationFn: () => dataOrThrow(api.POST("/api/demo/enter", { body: { code: code.trim() } })),
     onMutate: () => setError(null),
     onSuccess: () => {
-      router.replace(window.location.pathname);
+      const { pathname, search } = window.location;
+      const query = new URLSearchParams(search);
+      // the gate's own, so they'd only bring it back
+      query.delete("error");
+      query.delete("retry");
+      router.replace(query.size > 0 ? `${pathname}?${query}` : pathname);
       router.refresh();
     },
     onError: (e) => setError(problemInfo(e)),

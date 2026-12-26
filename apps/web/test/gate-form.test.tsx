@@ -76,6 +76,22 @@ describe("the gate form", () => {
     expect(backend.callsTo("POST /api/demo/enter")[0]?.body).toEqual({ code: "the-right-code" });
   });
 
+  it.each([
+    [
+      "/book?size=L&services=premium_car_wash%2Chydro_sealant",
+      "/book?size=L&services=premium_car_wash%2Chydro_sealant",
+    ],
+    ["/book?size=L&error=invalid-token", "/book?size=L"],
+    ["/?error=locked&retry=1800", "/"],
+  ])("opens %s as %s, without what the gate added", async (at, opened) => {
+    window.history.replaceState(null, "", at);
+    backend.on("POST /api/demo/enter", { status: 204 });
+    renderInApp(<AccessGate initialError={null} />);
+    submit("the-right-code");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(opened));
+    window.history.replaceState(null, "", "/");
+  });
+
   it("speaks the visitor's language", () => {
     renderInApp(<AccessGate initialError={{ slug: "wrong-code" }} />, "ms");
     expect(screen.getByRole("heading").textContent).toBe(ms.gate.heading);
