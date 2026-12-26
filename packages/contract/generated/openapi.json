@@ -9818,6 +9818,26 @@
                       "type": "integer",
                       "description": "Every Branch together"
                     },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "sen": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "sen"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every Branch together, biggest first"
+                    },
                     "branches": {
                       "type": "array",
                       "items": {
@@ -9867,6 +9887,7 @@
                   "required": [
                     "month",
                     "sen",
+                    "services",
                     "branches"
                   ],
                   "additionalProperties": false
@@ -12912,6 +12933,59 @@
               "additionalProperties": false
             }
           },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "duitnow_qr",
+                    "debit_card",
+                    "credit_card",
+                    "fpx",
+                    "card",
+                    "bank_transfer",
+                    "financing"
+                  ]
+                },
+                "paidSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Payments that stand, before refunds"
+                },
+                "refundedSen": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "netSen": {
+                  "type": "integer",
+                  "description": "paidSen less refundedSen"
+                },
+                "voidedSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Voided payments; never part of the money"
+                },
+                "replacementSen": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Payments taken again after a void; already in paidSen"
+                }
+              },
+              "required": [
+                "method",
+                "paidSen",
+                "refundedSen",
+                "netSen",
+                "voidedSen",
+                "replacementSen"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The Branches above together, by method"
+          },
           "totals": {
             "type": "object",
             "properties": {
@@ -13058,6 +13132,7 @@
           "asOf",
           "live",
           "branches",
+          "methods",
           "totals",
           "noBranch"
         ],

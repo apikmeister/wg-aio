@@ -40,6 +40,11 @@ export const formatMonth = (month: string, locale: string) =>
     new Date(`${month}-01T00:00:00Z`),
   );
 
+export const formatMonthOnly = (month: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), { month: "short", timeZone: "UTC" }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+
 // a chart axis amount: "RM 40K"
 export const formatRmShort = (sen: number, locale: string) =>
   `RM ${new Intl.NumberFormat(intlLocale(locale), { notation: "compact", maximumFractionDigits: 1 }).format(sen / 100)}`;

@@ -19,19 +19,20 @@ test("the Owner reads the Reports and Today's takings on the seed's numbers", as
   expect(clock.status).toBe(200);
   const days = owner.getByRole("group", { name: "Days to report on" });
   await expect(days.getByLabel("To")).toHaveValue(yesterdayOf(clock.body.now));
-  await expect(days.getByRole("radio", { name: "Last 30 days" })).toBeChecked();
+  await expect(days.getByRole("button", { name: /^Last 30 days/ })).toBeVisible();
 
-  const payments = owner.getByRole("region", { name: "Payments reconciled" });
-  await expect(payments.getByRole("grid", { name: "Cheras" })).toContainText(RM);
-  await expect(payments.getByRole("grid", { name: "Cheras" }).getByRole("columnheader").nth(1)).toHaveText("Net");
-  await expect(payments.getByRole("group", { name: "All Branches" })).toContainText(RM);
-  await expect(payments.getByRole("button", { name: "Export Payments reconciled as CSV" })).toBeVisible();
+  const payments = owner.getByRole("region", { name: "Payments taken" });
+  for (const name of ["All Branches", "Cheras", "Kota Damansara", "Old Klang Road"]) {
+    await expect(payments.getByRole("columnheader", { name })).toBeVisible();
+  }
+  await expect(payments.getByRole("row", { name: /^Net/ })).toContainText(RM);
+  await expect(payments.getByRole("button", { name: "Export Payments taken as CSV" })).toBeVisible();
 
-  const liability = owner.getByRole("region", { name: "Points liability per Company" });
+  const liability = owner.getByRole("region", { name: "Points owed" });
   await expect(liability.getByRole("grid")).toContainText("WG Detailing");
   await expect(liability.getByRole("grid")).toContainText(RM);
   await expect(owner.getByRole("region", { name: "No-shows and Deposits kept" })).toBeVisible();
-  await expect(owner.getByRole("region", { name: "Cross-company flows" }).getByRole("grid")).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Points across both Companies" }).getByRole("grid")).toBeVisible();
   await expect(owner.getByRole("region", { name: "Monthly Points" }).getByRole("grid")).toBeVisible();
   await expect(owner.getByRole("group", { name: "Points Debt outstanding" })).toContainText(RM);
 

@@ -11,7 +11,7 @@ import { CardsSkeleton, Done } from "@/components/states";
 import { dataOrThrow } from "@/lib/api/browser";
 import { saveFile } from "@/lib/reports";
 
-export type FigureRow = { key: string; cells: ReactNode[]; isTotal?: boolean };
+export type FigureRow = { key: string; cells: ReactNode[]; isTotal?: boolean; isAside?: boolean };
 
 // the first column names the row, the rest are the server's figures as they came
 export function FiguresTable({
@@ -26,7 +26,7 @@ export function FiguresTable({
   head: string[];
   rows: FigureRow[];
   total?: ReactNode[] | undefined;
-  minWidth?: "sm:min-w-[20rem]" | "sm:min-w-[26rem]" | "sm:min-w-[32rem]";
+  minWidth?: "sm:min-w-[20rem]" | "sm:min-w-[26rem]" | "sm:min-w-[32rem]" | "sm:min-w-[40rem]";
   // the second column is the one that matters, so it leads on a phone too
   lead?: boolean;
 }) {
@@ -47,7 +47,11 @@ export function FiguresTable({
           </Table.Header>
           <Table.Body>
             {all.map((row) => (
-              <Table.Row key={row.key} id={row.key} className={row.isTotal ? "font-semibold" : ""}>
+              <Table.Row
+                key={row.key}
+                id={row.key}
+                className={row.isTotal ? "font-semibold" : row.isAside ? "text-muted" : ""}
+              >
                 {row.cells.map((c, i) => (
                   <Table.Cell
                     key={i}

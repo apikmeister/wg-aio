@@ -99,6 +99,9 @@ export const Dashboard = z
         z.strictObject({
           month: Month,
           sen: Sen.openapi({ description: "Every Branch together" }),
+          services: z.array(z.strictObject({ code: z.string(), sen: Sen })).openapi({
+            description: "Every Branch together, biggest first",
+          }),
           branches: z.array(
             z.strictObject({
               branchId: z.uuid(),

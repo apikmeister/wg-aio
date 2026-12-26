@@ -1311,8 +1311,7 @@
       "empty": "Tiada yang tidak hadir minggu ini.",
       "count": "Tidak hadir",
       "kept": "Deposit disimpan",
-      "refunded": "Deposit dipulangkan",
-      "none": "Tiada yang tidak hadir."
+      "refunded": "Deposit dipulangkan"
     },
     "bays": {
       "title": "Bay dan Kerja",
@@ -1320,8 +1319,8 @@
       "bayUse": "Penggunaan Bay bulan ini",
       "collected": "Kerja diambil",
       "open": "Kerja masih terbuka",
-      "noneOpen": "Tiada Kerja terbuka.",
-      "lastMonth": "{percent} pada {month}"
+      "lastMonth": "{percent} pada {month}",
+      "openAt": "{count} {step}"
     },
     "steps": {
       "checked_in": "Didaftar masuk",
@@ -3849,8 +3848,8 @@
   },
   "reports": {
     "title": "Laporan",
-    "leadOwner": "Semua Cawangan dan kedua-dua Syarikat. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
-    "leadManager": "Bayaran dan ketidakhadiran Cawangan anda. Hari lepas datang daripada ringkasan malam; julat yang sampai hari ini adalah langsung.",
+    "leadOwner": "Wang dan Mata untuk semua Cawangan dan kedua-dua Syarikat.",
+    "leadManager": "Bayaran dan ketidakhadiran Cawangan anda.",
     "loading": "Memuatkan Laporan",
     "loadingReport": "Memuatkan {report}",
     "noBranch": "Anda belum dipautkan ke mana-mana Cawangan.",
@@ -3883,7 +3882,7 @@
       "validation": "Semak julat: tarikh mula tidak boleh selepas tarikh akhir, dan paling lama setahun."
     },
     "payments": {
-      "title": "Bayaran disesuaikan",
+      "title": "Bayaran diterima",
       "empty": "Tiada bayaran pada hari-hari ini.",
       "noBranch": "Tiada Cawangan (jualan kereta)",
       "voidsAt": "Bayaran dibatalkan di {branch}",
@@ -3893,8 +3892,7 @@
       "someone": "seseorang",
       "replacement": "Diterima semula: {method}, {amount}, {time}",
       "replacementVoided": "Diterima semula dan turut dibatalkan: {method}, {amount}, {time}",
-      "notReplaced": "Belum diterima semula",
-      "nothingAtBranch": "Tiada bayaran diterima pada hari-hari ini."
+      "notReplaced": "Belum diterima semula"
     },
     "noShows": {
       "title": "Tidak hadir dan Deposit disimpan",
@@ -3904,11 +3902,11 @@
       "refunded": "Deposit dipulangkan"
     },
     "liability": {
-      "title": "Liabiliti Mata setiap Syarikat",
+      "title": "Mata terhutang",
       "empty": "Tiada Mata yang terhutang."
     },
     "flows": {
-      "title": "Aliran antara Syarikat",
+      "title": "Mata merentas kedua-dua Syarikat",
       "empty": "Tiada Mata dibelanjakan merentas Syarikat pada hari-hari ini.",
       "from": "Diperoleh di",
       "to": "Dibelanjakan di"
@@ -3928,18 +3926,18 @@
       "clawedBack": "Ditarik balik"
     },
     "presets": {
-      "label": "Julat pantas",
+      "label": "Tarikh",
       "today": "Hari ini",
       "yesterday": "Semalam",
       "thisWeek": "Minggu ini",
       "thisMonth": "Bulan ini",
       "lastMonth": "Bulan lepas",
       "last30": "30 hari lepas",
-      "last12Months": "12 bulan lepas"
+      "last12Months": "12 bulan lepas",
+      "custom": "Tarikh pilihan anda"
     },
     "jumpTo": "Pergi ke laporan",
-    "rangeAppliesOwner": "Tarikh ini menentukan Bayaran disesuaikan, Tidak hadir dan Deposit disimpan, serta Aliran antara Syarikat. Liabiliti Mata dan Hutang Mata adalah setakat sekarang, dan Mata bulanan mempunyai bulannya sendiri.",
-    "rangeAppliesManager": "Tarikh ini menentukan Bayaran disesuaikan, serta Tidak hadir dan Deposit disimpan."
+    "rightNow": "Sekarang, tanpa mengira tarikh di atas"
   },
   "takings": {
     "title": "Kutipan hari ini",

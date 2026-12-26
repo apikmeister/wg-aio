@@ -8,7 +8,7 @@ import { SEN_PER_POINT } from "../points.js";
 import { addDays, monthsUpTo, mytAt, mytDay } from "../time.js";
 import { crossCompanySpends, liveDay, METRIC, signedSen } from "./rollups.js";
 import type { SqlRunner } from "./rollups.js";
-import { netOf, takingsOf, total, unspentPoints } from "./sums.js";
+import { netOf, servicesOf, takingsOf, total, unspentPoints } from "./sums.js";
 import type { Row } from "./sums.js";
 
 type DashboardData = z.infer<typeof Dashboard>;
@@ -227,21 +227,11 @@ export async function readDashboard(db: Db, now: Date): Promise<DashboardData> {
     const rows = inMonth(m);
     const perBranch = branchRows.map((b) => {
       const here = atBranch(rows, b.id);
-      const services = new Map<string, number>();
-      for (const r of here.filter((r) => r.metric.startsWith(METRIC.serviceRevenue))) {
-        const code = r.metric.slice(METRIC.serviceRevenue.length);
-        services.set(code, (services.get(code) ?? 0) + r.value);
-      }
-      return {
-        branchId: b.id,
-        sen: [...services.values()].reduce((s, v) => s + v, 0),
-        jobs: total(here, (r) => r.metric === METRIC.jobs),
-        services: [...services]
-          .map(([code, sen]) => ({ code, sen }))
-          .sort((a, b) => b.sen - a.sen || (a.code < b.code ? -1 : 1)),
-      };
+      const services = servicesOf(here);
+      return { branchId: b.id, sen: netOf(services), jobs: total(here, (r) => r.metric === METRIC.jobs), services };
     });
-    return { month: m, sen: perBranch.reduce((s, b) => s + b.sen, 0), branches: perBranch };
+    const services = servicesOf(perBranch.flatMap((b) => atBranch(rows, b.branchId)));
+    return { month: m, sen: netOf(services), services, branches: perBranch };
   });
 
   const yesterdayData = dayOf(yesterday, yesterdayRows);

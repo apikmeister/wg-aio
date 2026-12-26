@@ -448,7 +448,8 @@ describe("revenue", () => {
 
   it("ranks the picked month's Services, biggest first, behind a fold", async () => {
     const body = dashboardBody();
-    body.revenue.months[0]!.branches[2]!.services = [];
+    // the server's totals rank them, not a sum here
+    body.revenue.months[0]!.services = [{ code: "full_ppf", sen: 3_000_000 }];
     backend.on("GET /api/admin/dashboard", { status: 200, body });
     renderInApp(<OwnerDashboard />);
     const revenue = await block("Branch revenue");
@@ -456,10 +457,9 @@ describe("revenue", () => {
     const services = () => within(revenue).getByRole("list", { name: /^By Service, / });
     await waitFor(() => expect(text(services())).toContain("Full Car PPF"));
     expect(within(services()).getAllByRole("listitem").map(text)).toEqual([
-      "Full Car PPFKota DamansaraRM 30,000.00",
-      "Fine PolishCherasRM 26,200.00",
-      "Car WashOld Klang RoadRM 18,000.00",
-      "Car WashCherasRM 15,000.00",
+      "Car WashCheras RM 15,000.00 · Old Klang Road RM 18,000.00RM 33,000.00",
+      "Full Car PPFKota Damansara RM 30,000.00RM 30,000.00",
+      "Fine PolishCheras RM 26,200.00RM 26,200.00",
     ]);
 
     fireEvent.click(
@@ -467,9 +467,7 @@ describe("revenue", () => {
     );
     expect(within(revenue).getByRole("button", { name: "By Service, Dec 2025" })).toBeTruthy();
     expect(within(services()).getAllByRole("listitem").map(text)).toEqual([
-      "Full Car PPFKota DamansaraRM 30,000.00",
-      "Fine PolishCherasRM 25,000.00",
-      "Car WashCherasRM 15,000.00",
+      "Full Car PPFKota Damansara RM 30,000.00RM 30,000.00",
     ]);
 
     // one Branch, so no Branch name under each
@@ -551,12 +549,14 @@ describe("the other blocks", () => {
   it("shows this week's no-shows with the Deposits kept and refunded", async () => {
     renderInApp(<OwnerDashboard />);
     const noShows = await block("No-shows this week");
-    const cheras = within(noShows).getByRole("group", { name: "Cheras" });
-    expect(text(cheras)).toContain("2");
-    expect(text(cheras)).toContain("RM 200.00");
-    // nothing refunded shows as a dash
-    expect(text(cheras)).toContain("Deposits refunded—");
-    expect(text(within(noShows).getByRole("group", { name: "Old Klang Road" }))).toBe("Old Klang RoadNo no-shows.");
+    expect(cells(within(noShows).getByRole("grid"))).toEqual([
+      ["Branch", "No-shows", "Deposits kept", "Deposits refunded"],
+      ["Cheras", "2", "RM 200.00", "—"],
+      ["Kota Damansara", "1", "RM 100.00", "—"],
+      ["Old Klang Road", "0", "—", "—"],
+    ]);
+    fireEvent.click(screen.getByRole("radio", { name: "Old Klang Road" }));
+    expect(within(noShows).getByText("No no-shows this week.")).toBeTruthy();
   });
 
   it("leads the Points owed with the RM, then each Company's share", async () => {
@@ -601,12 +601,13 @@ describe("the other blocks", () => {
   it("shows this month's Bays and Jobs, with the Jobs still open by step", async () => {
     renderInApp(<OwnerDashboard />);
     const bays = await block("Bays and Jobs");
-    const cheras = within(bays).getByRole("group", { name: "Cheras" });
-    expect(text(cheras)).toContain("Bay use this month55%48% in Nov 2026");
-    // nothing last month to set it against
-    expect(text(within(bays).getByRole("group", { name: "Old Klang Road" }))).toContain("31%Jobs collected");
-    expect(text(cheras)).toContain("140");
-    expect(text(cheras)).toContain("In progress");
+    expect(cells(within(bays).getByRole("grid"))).toEqual([
+      ["Branch", "Bay use this month", "Jobs collected", "Jobs still open"],
+      ["Cheras", "55%48% in Nov 2026", "140", "2 In progress"],
+      ["Kota Damansara", "45%50% in Nov 2026", "110", "—"],
+      // nothing last month to set it against
+      ["Old Klang Road", "31%", "60", "—"],
+    ]);
   });
 
   it("shows new and returning Customers, the Tiers and the top Customers", async () => {

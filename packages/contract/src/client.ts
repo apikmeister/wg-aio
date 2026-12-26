@@ -14,6 +14,7 @@ export {
   DRIVES,
   FUELS,
   GEARBOXES,
+  PAYMENT_METHODS,
   SERVICE_HISTORIES,
   SIZE_CLASSES,
 } from "./enums.js";

@@ -436,6 +436,7 @@ type Reconciled = {
   to: string;
   live: boolean;
   branches: { branch: { id: string }; methods: Json[]; totals: Json; voids: Json[] }[];
+  methods: Json[];
   totals: Json;
   noBranch: { methods: Json[]; totals: Json } | null;
 };
@@ -506,6 +507,9 @@ describe("Payments reconciled", () => {
     ]);
     expect(other.voids).toEqual([]);
     expect(r.totals).toEqual(money(1700 * RM, 80 * RM, 1620 * RM, 250 * RM, 250 * RM));
+    const net = (ms: Json[]) => ms.reduce((sum, m) => sum + Number(m.netSen), 0);
+    expect(net(r.methods)).toBe(1620 * RM);
+    expect(r.methods.map((m) => m.method)).not.toContain("financing");
     expect(r.noBranch).toEqual({
       methods: [{ method: "bank_transfer", ...money(85_000 * RM, 0, 85_000 * RM, 0, 0) }],
       totals: money(85_000 * RM, 0, 85_000 * RM, 0, 0),

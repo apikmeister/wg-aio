@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Input, Label, TextField, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Input, Label, ListBox, Select, TextField } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ALL_BRANCHES, BranchPicker } from "@/components/admin/branch-picker";
+import { ALL_BRANCHES } from "@/components/admin/branch-picker";
 import { MutedText, Panel, Stat, StatList, useMethodName } from "@/components/admin/dashboard/parts";
 import { QueryState } from "@/components/problem-state";
 import { useBranches } from "@/components/staff/queries";
@@ -14,6 +14,7 @@ import { api, dataOrThrow } from "@/lib/api/browser";
 import { branchName, isDay, mytDay } from "@/lib/board";
 import type { AdminBranch } from "@/lib/board";
 import type { Json } from "@/lib/club";
+import { PAYMENT_METHODS } from "@wg/contract/client";
 import { formatMyt } from "@/lib/demo-time";
 import { formatCount, formatDay, formatFullDay, formatMonth, formatRm, formatRmOrDash } from "@/lib/format";
 import { DAY_PRESETS, defaultMonths, isMonth, presetDays } from "@/lib/reports";
@@ -82,28 +83,36 @@ function Reports({
 
   return (
     <>
-      <div role="group" aria-label={t("range")} className="flex flex-col gap-3">
-        <ToggleButtonGroup
-          aria-label={t("presets.label")}
-          size="sm"
-          selectionMode="single"
-          isDetached
-          selectedKeys={preset ? [preset] : []}
-          onSelectionChange={(keys) => {
-            const [next] = keys;
-            const found = DAY_PRESETS.find((p) => p === next);
+      <div role="group" aria-label={t("range")} className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+        <Choice
+          label={t("presets.label")}
+          value={preset ?? "custom"}
+          options={[
+            ...DAY_PRESETS.map((p) => ({ id: p, name: t(`presets.${p}`) })),
+            ...(preset ? [] : [{ id: "custom", name: t("presets.custom") }]),
+          ]}
+          onChange={(key) => {
+            const found = DAY_PRESETS.find((p) => p === key);
             if (!found) return;
             setDays(presets[found]);
             setPicks((n) => n + 1);
           }}
-          className="flex-wrap justify-start gap-2"
-        >
-          {DAY_PRESETS.map((p) => (
-            <ToggleButton key={p} id={p}>
-              {t(`presets.${p}`)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        />
+        {owner ? (
+          <Choice
+            label={t("branch")}
+            value={branch}
+            options={[
+              { id: ALL_BRANCHES, name: t("allBranches") },
+              ...branches.map((b) => ({ id: b.id, name: branchName(b, locale) })),
+            ]}
+            onChange={setBranch}
+          />
+        ) : (
+          <p className="self-center text-sm sm:order-last sm:self-end sm:pb-2">
+            {t("ownBranch", { branch: branchName(branches[0]!, locale) })}
+          </p>
+        )}
         <RangeFields
           key={picks}
           kind="date"
@@ -112,19 +121,7 @@ function Reports({
           valid={isDay}
           labels={{ from: t("from"), to: t("to") }}
         />
-        {owner ? (
-          <BranchPicker
-            label={t("branch")}
-            value={branch}
-            onChange={setBranch}
-            branches={branches.map((b) => ({ id: b.id, name: branchName(b, locale) }))}
-            allLabel={t("allBranches")}
-          />
-        ) : (
-          <p className="text-sm">{t("ownBranch", { branch: branchName(branches[0]!, locale) })}</p>
-        )}
       </div>
-      <p className="text-sm text-muted">{t(owner ? "rangeAppliesOwner" : "rangeAppliesManager")}</p>
       <JumpTo owner={owner} />
       <Section id="payments">
         <PaymentsReport owner={owner} days={days} branchQuery={branchQuery} />
@@ -134,25 +131,32 @@ function Reports({
           <NoShowsReport owner={owner} days={days} branchQuery={branchQuery} />
         </Section>
         {owner && (
-          <Section id="liability">
-            <PointsLiabilityReport />
-          </Section>
-        )}
-        {owner && (
           <Section id="flows">
             <CrossCompanyReport days={days} />
           </Section>
         )}
-        {owner && (
-          <Section id="debt">
-            <PointsDebtReport />
-          </Section>
-        )}
       </div>
       {owner && (
-        <Section id="monthly">
-          <PointsMonthlyReport today={today} />
-        </Section>
+        <>
+          <div role="group" aria-labelledby="reports-now" className="flex flex-col gap-4 border-t border-border pt-6">
+            <p id="reports-now" className="text-sm font-medium text-muted">
+              {t("rightNow")}
+            </p>
+            <div className="grid gap-8 lg:grid-cols-2">
+              <Section id="liability">
+                <PointsLiabilityReport />
+              </Section>
+              <Section id="debt">
+                <PointsDebtReport />
+              </Section>
+            </div>
+          </div>
+          <div className="border-t border-border pt-6">
+            <Section id="monthly">
+              <PointsMonthlyReport today={today} />
+            </Section>
+          </div>
+        </>
       )}
     </>
   );
@@ -188,7 +192,7 @@ const Section = ({ id, children }: { id: ReportId; children: ReactNode }) => (
 function JumpTo({ owner }: { owner: boolean }) {
   const t = useTranslations("reports");
   const ids: ReportId[] = owner
-    ? ["payments", "noShows", "liability", "flows", "debt", "monthly"]
+    ? ["payments", "noShows", "flows", "liability", "debt", "monthly"]
     : ["payments", "noShows"];
   return (
     <nav aria-label={t("jumpTo")}>
@@ -206,6 +210,44 @@ function JumpTo({ owner }: { owner: boolean }) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+function Choice({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; name: string }[];
+  onChange: (id: string) => void;
+}) {
+  return (
+    <Select
+      className="min-w-0 sm:w-48"
+      value={value}
+      onChange={(key) => {
+        if (key !== null) onChange(String(key));
+      }}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {options.map((o) => (
+            <ListBox.Item key={o.id} id={o.id} textValue={o.name}>
+              {o.name}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
   );
 }
 
@@ -229,7 +271,7 @@ function RangeFields({
     if (valid(v)) onChange({ ...range, [key]: v });
   };
   return (
-    <div className="grid grid-cols-2 gap-3 sm:flex">
+    <div className="col-span-2 grid grid-cols-2 gap-3 sm:flex">
       <TextField value={typed.from} onChange={change("from")} className="min-w-0 sm:w-44">
         <Label>{labels.from}</Label>
         <Input type={kind} />
@@ -270,59 +312,54 @@ const csvName = (report: string, range: { from: string; to: string }, branchQuer
 const isQuiet = (s: Reconciled, voids: Void[] = []) =>
   s.paidSen === 0 && s.refundedSen === 0 && s.voidedSen === 0 && s.replacementSen === 0 && voids.length === 0;
 
-type Column = "net" | "taken" | "refunded" | "voided" | "replaced";
+type Side = { key: string; name: string; methods: Method[]; totals: Reconciled };
 
-// the same columns as the dashboard and Today's takings: Net first, and a column that's empty all the way down left out
-function useReconciledRows() {
-  const methodName = useMethodName();
+// methods down and Branches across, the net total first; what was refunded or voided only when something was
+function PaymentsTable({ label, sides }: { label: string; sides: Side[] }) {
   const t = useTranslations("reports");
+  const methodName = useMethodName();
   const locale = useLocale();
-  const figure: Record<Column, (s: Reconciled) => string> = {
-    net: (s) => formatRm(s.netSen, locale),
-    taken: (s) => formatRm(s.paidSen, locale),
-    refunded: (s) => formatRmOrDash(s.refundedSen, locale),
-    voided: (s) => formatRmOrDash(s.voidedSen, locale),
-    replaced: (s) => formatRmOrDash(s.replacementSen, locale),
-  };
-  return (methods: Method[], totals: Reconciled, noBranch = false) => {
-    const all = [...methods, totals];
-    const any = (pick: (s: Reconciled) => number) => all.some((s) => pick(s) !== 0);
-    const columns: Column[] = [
-      "net",
-      ...(any((s) => s.refundedSen) ? (["taken", "refunded"] as const) : []),
-      ...(any((s) => s.voidedSen) ? (["voided"] as const) : []),
-      ...(any((s) => s.replacementSen) ? (["replaced"] as const) : []),
-    ];
-    const cells = (s: Reconciled) => columns.map((c) => figure[c](s));
-    return {
-      head: [t("method"), ...columns.map((c) => t(c))],
-      rows: methods.map((m) => ({ key: m.method, cells: [methodName(m.method, noBranch), ...cells(m)] })),
-      total: [t("total"), ...cells(totals)],
-    };
-  };
+  const moved = (["refundedSen", "voidedSen", "replacementSen"] as const).filter((k) =>
+    sides.some((s) => s.totals[k] !== 0),
+  );
+  const line = (name: string, sen: (s: Side) => number) => [name, ...sides.map((s) => formatRmOrDash(sen(s), locale))];
+  const inMethod = (s: Side, method: string) => s.methods.find((m) => m.method === method);
+  const methods = PAYMENT_METHODS.filter((m) => sides.some((s) => inMethod(s, m)?.netSen));
+  return (
+    <FiguresTable
+      label={label}
+      head={[t("method"), ...sides.map((s) => s.name)]}
+      rows={[
+        { key: "total", cells: line(t("net"), (s) => s.totals.netSen), isTotal: true },
+        ...methods.map((m) => ({
+          key: m,
+          cells: line(
+            // only car sales took it, so it isn't a Branch's online card
+            methodName(m, !sides.some((s) => s.key !== NO_BRANCH && inMethod(s, m))),
+            (s) => inMethod(s, m)?.netSen ?? 0,
+          ),
+        })),
+        ...(moved.includes("refundedSen")
+          ? [{ key: "taken", cells: line(t("taken"), (s) => s.totals.paidSen), isAside: true }]
+          : []),
+        ...moved.map((k) => ({ key: k, cells: line(t(MOVED[k]), (s) => s.totals[k]), isAside: true })),
+      ]}
+      minWidth={sides.length > 2 ? "sm:min-w-[40rem]" : "sm:min-w-[20rem]"}
+      lead
+    />
+  );
 }
+
+const NO_BRANCH = "no-branch";
+const MOVED = { refundedSen: "refunded", voidedSen: "voided", replacementSen: "replaced" } as const;
 
 function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: DayRange; branchQuery: BranchQuery }) {
   const t = useTranslations("reports");
   const locale = useLocale();
   const rangeNote = useRangeNote();
-  const tableOf = useReconciledRows();
   const query = { ...days, ...branchQuery };
   const report = useReport(["payments", query], () => api.GET("/api/admin/reports/payments", { params: { query } }));
   const title = t("payments.title");
-  const reconciled = (label: string, methods: Method[], totals: Reconciled, noBranch = false) => {
-    const table = tableOf(methods, totals, noBranch);
-    return (
-      <FiguresTable
-        label={label}
-        head={table.head}
-        rows={table.rows}
-        total={table.total}
-        minWidth="sm:min-w-[32rem]"
-        lead
-      />
-    );
-  };
   return (
     <ReportBlock
       title={title}
@@ -349,46 +386,31 @@ function PaymentsReport({ owner, days, branchQuery }: { owner: boolean; days: Da
         ) {
           return <MutedText>{t("payments.empty")}</MutedText>;
         }
+        const sides: Side[] = data.branches.map((b) => ({
+          ...b,
+          key: b.branch.id,
+          name: branchName(b.branch, locale),
+        }));
+        if (!query.branchId) sides.unshift({ key: ALL_BRANCHES, name: t("allBranches"), ...data });
+        if (noBranch) sides.push({ key: NO_BRANCH, name: t("payments.noBranch"), ...noBranch });
+        const voided = data.branches.filter((b) => b.voids.length > 0);
         return (
           <div className="flex flex-col gap-3">
-            {data.branches.map((b) => {
-              const name = branchName(b.branch, locale);
+            <div className="rounded-[var(--radius)] bg-surface p-4">
+              <PaymentsTable label={title} sides={sides} />
+            </div>
+            {voided.map((b) => {
+              const label = t("payments.voidsAt", { branch: branchName(b.branch, locale) });
               return (
-                <Panel key={b.branch.id} name={name}>
-                  {isQuiet(b.totals, b.voids) ? (
-                    <MutedText>{t("payments.nothingAtBranch")}</MutedText>
-                  ) : (
-                    reconciled(name, b.methods, b.totals)
-                  )}
-                  {b.voids.length > 0 && <Voids label={t("payments.voidsAt", { branch: name })} voids={b.voids} />}
+                <Panel key={b.branch.id} name={label}>
+                  <Voids label={label} voids={b.voids} />
                 </Panel>
               );
             })}
-            {noBranch && (
-              <Panel name={t("payments.noBranch")}>
-                {reconciled(t("payments.noBranch"), noBranch.methods, noBranch.totals, true)}
-              </Panel>
-            )}
-            {!query.branchId && (
-              <Panel name={t("allBranches")}>
-                <AllBranches totals={tableOf([], data.totals)} />
-              </Panel>
-            )}
           </div>
         );
       }}
     </ReportBlock>
-  );
-}
-
-// the Branches together: one line of figures, no table for a single row
-function AllBranches({ totals }: { totals: { head: string[]; total: string[] } }) {
-  return (
-    <StatList>
-      {totals.head.slice(1).map((label, i) => (
-        <Stat key={label} label={label} value={totals.total[i + 1]!} />
-      ))}
-    </StatList>
   );
 }
 
@@ -398,7 +420,7 @@ function Voids({ label, voids }: { label: string; voids: Void[] }) {
   const tMethod = useMethodName();
   const locale = useLocale();
   return (
-    <ul aria-label={label} className="flex flex-col gap-2 border-t border-separator pt-3">
+    <ul aria-label={label} className="flex flex-col gap-2">
       {voids.map(({ jobCode, voided, replacement }) => (
         <li key={voided.id} className="flex flex-col gap-0.5 text-sm">
           <span className="flex flex-wrap gap-x-2">

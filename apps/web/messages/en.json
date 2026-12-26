@@ -1310,8 +1310,7 @@
       "empty": "No no-shows this week.",
       "count": "No-shows",
       "kept": "Deposits kept",
-      "refunded": "Deposits refunded",
-      "none": "No no-shows."
+      "refunded": "Deposits refunded"
     },
     "bays": {
       "title": "Bays and Jobs",
@@ -1319,8 +1318,8 @@
       "bayUse": "Bay use this month",
       "collected": "Jobs collected",
       "open": "Jobs still open",
-      "noneOpen": "No Jobs open.",
-      "lastMonth": "{percent} in {month}"
+      "lastMonth": "{percent} in {month}",
+      "openAt": "{count} {step}"
     },
     "steps": {
       "checked_in": "Checked in",
@@ -3848,8 +3847,8 @@
   },
   "reports": {
     "title": "Reports",
-    "leadOwner": "Every Branch and both Companies. Past days come from the nightly rollups; a range that reaches today is live.",
-    "leadManager": "Your Branch's payments and no-shows. Past days come from the nightly rollups; a range that reaches today is live.",
+    "leadOwner": "Money and Points for every Branch and both Companies.",
+    "leadManager": "Your Branch's payments and no-shows.",
     "loading": "Loading the Reports",
     "loadingReport": "Loading {report}",
     "noBranch": "You aren't linked to a Branch yet.",
@@ -3882,7 +3881,7 @@
       "validation": "Check the range: the start can't be after the end, and it can cover a year at most."
     },
     "payments": {
-      "title": "Payments reconciled",
+      "title": "Payments taken",
       "empty": "No payments in these days.",
       "noBranch": "No Branch (car sales)",
       "voidsAt": "Voided payments at {branch}",
@@ -3892,8 +3891,7 @@
       "someone": "someone",
       "replacement": "Taken again: {method}, {amount}, {time}",
       "replacementVoided": "Taken again and voided too: {method}, {amount}, {time}",
-      "notReplaced": "Not taken again yet",
-      "nothingAtBranch": "Nothing taken in these days."
+      "notReplaced": "Not taken again yet"
     },
     "noShows": {
       "title": "No-shows and Deposits kept",
@@ -3903,11 +3901,11 @@
       "refunded": "Deposits refunded"
     },
     "liability": {
-      "title": "Points liability per Company",
+      "title": "Points owed",
       "empty": "No Points are owed."
     },
     "flows": {
-      "title": "Cross-company flows",
+      "title": "Points across both Companies",
       "empty": "No Points were spent across Companies in these days.",
       "from": "Earned at",
       "to": "Spent at"
@@ -3927,18 +3925,18 @@
       "clawedBack": "Taken back"
     },
     "presets": {
-      "label": "Quick ranges",
+      "label": "Dates",
       "today": "Today",
       "yesterday": "Yesterday",
       "thisWeek": "This week",
       "thisMonth": "This month",
       "lastMonth": "Last month",
       "last30": "Last 30 days",
-      "last12Months": "Last 12 months"
+      "last12Months": "Last 12 months",
+      "custom": "Your own dates"
     },
     "jumpTo": "Go to a Report",
-    "rangeAppliesOwner": "These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows. Points liability and Points Debt are as of now, and Monthly Points has months of its own.",
-    "rangeAppliesManager": "These dates set Payments reconciled, and No-shows and Deposits kept."
+    "rightNow": "Right now, whatever the dates above"
   },
   "takings": {
     "title": "Today's takings",

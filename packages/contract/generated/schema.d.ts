@@ -17897,6 +17897,11 @@ export interface components {
                     month: string;
                     /** @description Every Branch together */
                     sen: number;
+                    /** @description Every Branch together, biggest first */
+                    services: {
+                        code: string;
+                        sen: number;
+                    }[];
                     branches: {
                         /** Format: uuid */
                         branchId: string;
@@ -18630,6 +18635,20 @@ export interface components {
                 };
                 /** @description Oldest first, each next to its replacement */
                 voids: components["schemas"]["VoidedPayment"][];
+            }[];
+            /** @description The Branches above together, by method */
+            methods: {
+                /** @enum {string} */
+                method: "duitnow_qr" | "debit_card" | "credit_card" | "fpx" | "card" | "bank_transfer" | "financing";
+                /** @description Payments that stand, before refunds */
+                paidSen: number;
+                refundedSen: number;
+                /** @description paidSen less refundedSen */
+                netSen: number;
+                /** @description Voided payments; never part of the money */
+                voidedSen: number;
+                /** @description Payments taken again after a void; already in paidSen */
+                replacementSen: number;
             }[];
             /** @description The Branches above together */
             totals: {

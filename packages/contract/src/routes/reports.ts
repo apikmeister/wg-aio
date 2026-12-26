@@ -178,6 +178,7 @@ export const PaymentsReport = z
         voids: z.array(VoidedPayment).openapi({ description: "Oldest first, each next to its replacement" }),
       }),
     ),
+    methods: z.array(ReconciledMethod).openapi({ description: "The Branches above together, by method" }),
     totals: z.strictObject(ReconciledSums).openapi({ description: "The Branches above together" }),
     noBranch: z
       .strictObject({ methods: z.array(ReconciledMethod), totals: z.strictObject(ReconciledSums) })

@@ -7,7 +7,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { ToggleButton as AriaToggleButton } from "react-aria-components";
 import { api, dataOrThrow } from "@/lib/api/browser";
 import { mytDay } from "@/lib/board";
-import { formatDayRange, formatMonth, formatPercent, formatRm, formatRmOrDash, formatRmShort } from "@/lib/format";
+import {
+  formatDayRange,
+  formatMonth,
+  formatMonthOnly,
+  formatPercent,
+  formatRm,
+  formatRmOrDash,
+  formatRmShort,
+} from "@/lib/format";
 import { isLocale } from "@/lib/prefs";
 import { Block, MutedText, NUM_CELL, wayOf } from "./parts";
 import type { Branch, Dashboard, ViewProps } from "./types";
@@ -290,9 +298,10 @@ function Bars({ months, all, shown, running, picked, onPick, label }: BarsProps)
             {months.map((m, i) => (
               <span
                 key={m.month}
-                className={`min-w-0 flex-1 text-center max-sm:flex max-sm:justify-center max-sm:whitespace-nowrap sm:truncate ${i % 3 === 0 || i === months.length - 1 ? "" : "max-sm:invisible"} ${i === 0 ? "max-sm:justify-start" : ""} ${i === months.length - 1 ? "max-sm:justify-end" : ""}`}
+                className={`flex min-w-0 flex-1 flex-col items-center whitespace-nowrap ${i % 3 === 0 ? "" : "max-sm:invisible"}`}
               >
-                {formatMonth(m.month, locale)}
+                <span>{formatMonthOnly(m.month, locale)}</span>
+                {(i === 0 || i === months.length - 1) && <span>{m.month.slice(0, 4)}</span>}
               </span>
             ))}
           </div>
@@ -319,9 +328,13 @@ function ByService({ month, name, shown }: { month: Month; name: string; shown: 
     if (!found) return code;
     return (isLocale(locale) ? found.name[locale] : undefined) ?? found.name.en;
   };
-  const rows = shown
-    .flatMap((branch) => (branchIn(month, branch.id)?.services ?? []).map((s) => ({ branch, ...s })))
-    .sort((a, b) => b.sen - a.sen);
+  const one = shown.length === 1 ? shown[0] : undefined;
+  const rows = one ? (branchIn(month, one.id)?.services ?? []) : month.services;
+  const splitOf = (code: string) =>
+    shown.flatMap((b) => {
+      const at = branchIn(month, b.id)?.services.find((s) => s.code === code);
+      return at ? [`${b.name} ${formatRm(at.sen, locale)}`] : [];
+    });
 
   return (
     <Disclosure className="min-w-0">
@@ -341,10 +354,12 @@ function ByService({ month, name, shown }: { month: Month; name: string; shown: 
               className="flex flex-col divide-y divide-separator text-sm"
             >
               {rows.map((r) => (
-                <li key={`${r.branch.id}-${r.code}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                <li key={r.code} className="flex items-baseline justify-between gap-3 py-1.5">
                   <span className="flex min-w-0 flex-col">
                     <span>{serviceName(r.code)}</span>
-                    {shown.length > 1 && <span className="text-xs text-muted">{r.branch.name}</span>}
+                    {!one && (
+                      <span className="text-xs text-pretty text-muted tabular-nums">{splitOf(r.code).join(" · ")}</span>
+                    )}
                   </span>
                   <span className="shrink-0 tabular-nums">{formatRm(r.sen, locale)}</span>
                 </li>

@@ -1307,8 +1307,7 @@
       "empty": "本周没有爽约。",
       "count": "爽约",
       "kept": "保留的订金",
-      "refunded": "退还的订金",
-      "none": "没有爽约。"
+      "refunded": "退还的订金"
     },
     "bays": {
       "title": "工位与工单",
@@ -1316,8 +1315,8 @@
       "bayUse": "本月工位使用率",
       "collected": "已取车工单",
       "open": "未完成的工单",
-      "noneOpen": "没有未完成的工单。",
-      "lastMonth": "{month}为 {percent}"
+      "lastMonth": "{month}为 {percent}",
+      "openAt": "{step} {count}"
     },
     "steps": {
       "checked_in": "已登记",
@@ -1328,12 +1327,12 @@
       "cancelled": "已取消"
     },
     "points": {
-      "title": "积分负债",
+      "title": "未兑现积分",
       "empty": "没有未兑现的积分。",
       "pointsCount": "{count, plural, other {# 积分}}",
       "now": "当前",
       "owed": "欠客户的金额",
-      "byCompany": "各公司积分负债"
+      "byCompany": "各公司未兑现积分"
     },
     "customers": {
       "title": "客户",
@@ -3845,8 +3844,8 @@
   },
   "reports": {
     "title": "报表",
-    "leadOwner": "所有分店和两家公司。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
-    "leadManager": "您分店的收款和爽约。过去的日子来自夜间汇总；包含今天的范围为实时数据。",
+    "leadOwner": "所有分店和两家公司的收款与积分。",
+    "leadManager": "您分店的收款和爽约。",
     "loading": "正在加载报表",
     "loadingReport": "正在加载{report}",
     "noBranch": "您还没有关联分店。",
@@ -3879,7 +3878,7 @@
       "validation": "请检查范围：开始不能晚于结束，且最长一年。"
     },
     "payments": {
-      "title": "收款对账",
+      "title": "收款",
       "empty": "这些日子没有收款。",
       "noBranch": "无分店（汽车销售）",
       "voidsAt": "{branch}的作废收款",
@@ -3889,8 +3888,7 @@
       "someone": "某人",
       "replacement": "已重新收款：{method}，{amount}，{time}",
       "replacementVoided": "已重新收款但也已作废：{method}，{amount}，{time}",
-      "notReplaced": "尚未重新收款",
-      "nothingAtBranch": "这些日子没有收款。"
+      "notReplaced": "尚未重新收款"
     },
     "noShows": {
       "title": "爽约与保留的订金",
@@ -3900,11 +3898,11 @@
       "refunded": "退还的订金"
     },
     "liability": {
-      "title": "各公司积分负债",
+      "title": "未兑现积分",
       "empty": "没有未兑现的积分。"
     },
     "flows": {
-      "title": "跨公司积分流动",
+      "title": "两家公司通用积分",
       "empty": "这些日子没有跨公司使用的积分。",
       "from": "赚取于",
       "to": "使用于"
@@ -3924,18 +3922,18 @@
       "clawedBack": "追回"
     },
     "presets": {
-      "label": "快速范围",
+      "label": "日期",
       "today": "今天",
       "yesterday": "昨天",
       "thisWeek": "本周",
       "thisMonth": "本月",
       "lastMonth": "上月",
       "last30": "最近 30 天",
-      "last12Months": "过去 12 个月"
+      "last12Months": "过去 12 个月",
+      "custom": "自选日期"
     },
     "jumpTo": "跳到报表",
-    "rangeAppliesOwner": "这些日期适用于“收款对账”“爽约与保留的订金”和“跨公司积分流动”。积分负债和积分欠款为当前数据，“每月积分”另有月份范围。",
-    "rangeAppliesManager": "这些日期适用于“收款对账”和“爽约与保留的订金”。"
+    "rightNow": "当前数据，不受上方日期影响"
   },
   "takings": {
     "title": "今日收款",

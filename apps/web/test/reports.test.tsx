@@ -47,24 +47,26 @@ const cells = (table: HTMLElement) =>
   within(table)
     .getAllByRole("row")
     .map((r) => [...r.querySelectorAll("th, td")].map(text));
-const stats = (el: HTMLElement) => [...el.querySelectorAll("dt")].map((dt) => [text(dt), text(dt.nextElementSibling!)]);
+const pick = async (from: RegExp, to: string) => {
+  fireEvent.click(screen.getByRole("button", { name: from }));
+  fireEvent.click(await screen.findByRole("option", { name: to }));
+};
 
 describe("the Reports for the Owner", () => {
   it("reconciles payments per Branch and method, with the server's totals, voids and replacements", async () => {
     renderInApp(<ReportsScreen role="owner" />);
-    const payments = await report("Payments reconciled");
-    const cheras = await within(payments).findByRole("grid", { name: "Cheras" });
-    expect(cells(cheras)).toEqual([
-      ["Method", "Net", "Taken", "Refunded", "Voided", "Replaced"],
-      ["DuitNow QR", "RM 1,184.56", "RM 1,234.56", "RM 50.00", "—", "—"],
-      ["Credit card", "RM 997.50", "RM 997.50", "—", "RM 400.00", "RM 400.00"],
-      ["Total", "RM 2,182.06", "RM 2,232.06", "RM 50.00", "RM 400.00", "RM 400.00"],
-    ]);
-    // nothing refunded, voided or replaced, so only Net
-    expect(cells(within(payments).getByRole("grid", { name: "Kota Damansara" }))).toEqual([
-      ["Method", "Net"],
-      ["Debit card", "RM 800.00"],
-      ["Total", "RM 800.00"],
+    const payments = await report("Payments taken");
+    expect(cells(await within(payments).findByRole("grid"))).toEqual([
+      ["Method", "All Branches", "Cheras", "Kota Damansara", "Old Klang Road", "No Branch (car sales)"],
+      ["Net", "RM 2,982.06", "RM 2,182.06", "RM 800.00", "—", "RM 158,000.00"],
+      ["DuitNow QR", "RM 1,184.57", "RM 1,184.56", "—", "—", "—"],
+      ["Debit card", "RM 800.00", "—", "RM 800.00", "—", "—"],
+      ["Credit card", "RM 997.50", "RM 997.50", "—", "—", "—"],
+      ["Financing", "—", "—", "—", "—", "RM 158,000.00"],
+      ["Taken", "RM 3,032.06", "RM 2,232.06", "RM 800.00", "—", "RM 158,000.00"],
+      ["Refunded", "RM 50.00", "RM 50.00", "—", "—", "—"],
+      ["Voided", "RM 400.00", "RM 400.00", "—", "—", "—"],
+      ["Replaced", "RM 400.00", "RM 400.00", "—", "—", "—"],
     ]);
 
     const voids = within(payments).getByRole("list", { name: "Voided payments at Cheras" });
@@ -73,51 +75,32 @@ describe("the Reports for the Owner", () => {
     expect(text(voided)).toContain("Card charged twice");
     expect(text(voided)).toContain("Voided by Siew Ling, approved by Owner (demo)");
     expect(text(voided)).toMatch(/Taken again.*Credit card.*RM 400\.00/);
-
-    const quiet = within(payments).getByRole("group", { name: "Old Klang Road" });
-    expect(within(quiet).getByText("Nothing taken in these days.")).toBeTruthy();
-    expect(within(quiet).queryByRole("grid")).toBeNull();
-
-    const all = within(payments).getByRole("group", { name: "All Branches" });
-    expect(within(all).queryByRole("grid")).toBeNull();
-    expect(stats(all)).toEqual([
-      ["Net", "RM 2,982.06"],
-      ["Taken", "RM 3,032.06"],
-      ["Refunded", "RM 50.00"],
-      ["Voided", "RM 400.00"],
-      ["Replaced", "RM 400.00"],
-    ]);
-    expect(cells(within(payments).getByRole("grid", { name: "No Branch (car sales)" }))).toEqual([
-      ["Method", "Net"],
-      ["Financing", "RM 158,000.00"],
-      ["Total", "RM 158,000.00"],
-    ]);
   });
 
-  it("shows only Net for all Branches when nothing was refunded, voided or replaced", async () => {
+  it("leaves out what nothing was refunded, voided or replaced", async () => {
     const body = paymentsBody();
     body.branches = body.branches.slice(1);
+    body.methods = body.branches[0]!.methods;
     body.totals = { paidSen: 800_00, refundedSen: 0, netSen: 800_00, voidedSen: 0, replacementSen: 0 };
     backend.on("GET /api/admin/reports/payments", { status: 200, body });
     renderInApp(<ReportsScreen role="owner" />);
-    const payments = await report("Payments reconciled");
-    const all = await within(payments).findByRole("group", { name: "All Branches" });
-    expect(stats(all)).toEqual([["Net", "RM 800.00"]]);
+    const table = await within(await report("Payments taken")).findByRole("grid");
+    expect(cells(table).map((r) => r[0])).toEqual(["Method", "Net", "Debit card", "Financing"]);
   });
 
   it("shows the Points owed per Company, the flows between them, monthly Points, Points Debt and no-shows", async () => {
     renderInApp(<ReportsScreen role="owner" />);
 
-    const liability = await report("Points liability per Company");
-    expect(cells(await within(liability).findByRole("grid", { name: "Points liability per Company" }))).toEqual([
+    const liability = await report("Points owed");
+    expect(cells(await within(liability).findByRole("grid", { name: "Points owed" }))).toEqual([
       ["Company", "Points", "In RM"],
       ["WG Detailing", "250,000", "RM 12,500.00"],
       ["Wheelersgate Automotives", "41,000", "RM 2,050.00"],
       ["Total", "291,000", "RM 14,550.00"],
     ]);
 
-    const flows = await report("Cross-company flows");
-    expect(cells(await within(flows).findByRole("grid", { name: "Cross-company flows" }))).toEqual([
+    const flows = await report("Points across both Companies");
+    expect(cells(await within(flows).findByRole("grid", { name: "Points across both Companies" }))).toEqual([
       ["Earned at", "Spent at", "Points", "In RM"],
       ["Wheelersgate Automotives", "WG Detailing", "3,650", "RM 182.50"],
       ["WG Detailing", "Wheelersgate Automotives", "0", "—"],
@@ -152,18 +135,21 @@ const OWNER_ONLY = ["cross-company", "points-monthly", "points-liability", "poin
 const lastQuery = (route: string) => Object.fromEntries(backend.callsTo(route).at(-1)?.query ?? []);
 
 describe("finding a Report", () => {
-  it("links the Owner to all six, and says the Points ones keep their own dates", async () => {
+  it("links the Owner to all six, with the ones the dates don't touch on their own", async () => {
     renderInApp(<ReportsScreen role="owner" />);
-    await report("Payments reconciled");
+    await report("Payments taken");
+    const now = screen.getByRole("group", { name: "Right now, whatever the dates above" });
     expect(
-      screen.getByText(/^These dates set Payments reconciled, No-shows and Deposits kept, and Cross-company flows\./),
-    ).toBeTruthy();
+      within(now)
+        .getAllByRole("region")
+        .map((r) => r.querySelector("h2")!.textContent),
+    ).toEqual(["Points owed", "Points Debt"]);
     const links = within(screen.getByRole("navigation", { name: "Go to a Report" })).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       "#report-payments",
       "#report-noShows",
-      "#report-liability",
       "#report-flows",
+      "#report-liability",
       "#report-debt",
       "#report-monthly",
     ]);
@@ -194,7 +180,7 @@ describe("finding a Report", () => {
     window.location.hash = "#report-liability";
     try {
       renderInApp(<ReportsScreen role="owner" />);
-      await report("Points liability per Company");
+      await report("Points owed");
       await waitFor(() => expect(observe).toHaveBeenCalledWith(document.body));
       grow();
       grow();
@@ -217,9 +203,9 @@ describe("finding a Report", () => {
     });
     renderInApp(<ReportsScreen role="owner" preset="last12Months" />);
     expect(
-      await within(await report("Cross-company flows")).findByText("Fri, 12 Dec 2025 – Fri, 11 Dec 2026"),
+      await within(await report("Points across both Companies")).findByText("Fri, 12 Dec 2025 – Fri, 11 Dec 2026"),
     ).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Last 12 months" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Last 12 months/ })).toBeTruthy();
     await waitFor(() =>
       expect(lastQuery("GET /api/admin/reports/cross-company")).toMatchObject({ from: "2025-12-12", to: "2026-12-11" }),
     );
@@ -231,17 +217,16 @@ describe("the Reports for a Branch Manager", () => {
     backend.on("GET /api/admin/branches", { status: 200, body: { branches: [BRANCHES[0]] } });
   });
 
-  it("says which Reports the dates set, and links to each Report from the top", async () => {
+  it("links to each Report from the top", async () => {
     renderInApp(<ReportsScreen role="branch_manager" />);
-    await report("Payments reconciled");
-    expect(screen.getByText("These dates set Payments reconciled, and No-shows and Deposits kept.")).toBeTruthy();
+    await report("Payments taken");
     const jump = screen.getByRole("navigation", { name: "Go to a Report" });
     expect(
       within(jump)
         .getAllByRole("link")
         .map((a) => [text(a), a.getAttribute("href")]),
     ).toEqual([
-      ["Payments reconciled", "#report-payments"],
+      ["Payments taken", "#report-payments"],
       ["No-shows and Deposits kept", "#report-noShows"],
     ]);
     expect(document.getElementById("report-noShows")?.textContent).toContain("No-shows and Deposits kept");
@@ -249,9 +234,9 @@ describe("the Reports for a Branch Manager", () => {
 
   it("asks for their own Branch only, with no Branch picker", async () => {
     renderInApp(<ReportsScreen role="branch_manager" />);
-    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    await within(await report("Payments taken")).findByRole("grid");
     expect(screen.getByText("Branch: Cheras")).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: "All Branches" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^All Branches/ })).toBeNull();
     expect(lastQuery("GET /api/admin/reports/payments").branchId).toBe(BRANCH.chr);
     await waitFor(() => expect(lastQuery("GET /api/admin/reports/no-shows").branchId).toBe(BRANCH.chr));
   });
@@ -259,7 +244,7 @@ describe("the Reports for a Branch Manager", () => {
   it("shows no Points Reports and no export", async () => {
     renderInApp(<ReportsScreen role="branch_manager" />);
     await within(await report("No-shows and Deposits kept")).findByRole("grid");
-    for (const name of ["Points liability per Company", "Cross-company flows", "Monthly Points", "Points Debt"]) {
+    for (const name of ["Points owed", "Points across both Companies", "Monthly Points", "Points Debt"]) {
       expect(screen.queryByRole("region", { name })).toBeNull();
     }
     for (const name of OWNER_ONLY) expect(backend.callsTo(`GET /api/admin/reports/${name}`)).toHaveLength(0);
@@ -270,7 +255,7 @@ describe("the Reports for a Branch Manager", () => {
 describe("the range", () => {
   it("ends at the last finished day and month on the Demo Clock", async () => {
     renderInApp(<ReportsScreen role="owner" />);
-    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    await within(await report("Payments taken")).findByRole("grid");
     expect(lastQuery("GET /api/admin/reports/payments")).toEqual({ from: "2026-11-12", to: "2026-12-11" });
     await waitFor(() => expect(backend.callsTo("GET /api/admin/reports/points-monthly")).toHaveLength(1));
     expect(lastQuery("GET /api/admin/reports/points-monthly")).toEqual({ from: "2025-12", to: "2026-11" });
@@ -281,7 +266,7 @@ describe("the range", () => {
     // just after midnight in Malaysia, still the day before in UTC
     backend.on("GET /api/public/clock", { status: 200, body: { now: "2027-03-31T16:30:00.000Z" } });
     renderInApp(<ReportsScreen role="owner" />);
-    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    await within(await report("Payments taken")).findByRole("grid");
     expect(lastQuery("GET /api/admin/reports/payments")).toEqual({ from: "2027-03-02", to: "2027-03-31" });
     await waitFor(() => expect(backend.callsTo("GET /api/admin/reports/points-monthly")).toHaveLength(1));
     expect(lastQuery("GET /api/admin/reports/points-monthly")).toEqual({ from: "2026-04", to: "2027-03" });
@@ -289,10 +274,10 @@ describe("the range", () => {
 
   it("starts on the last 30 days, and a quick range fills the days and asks again", async () => {
     renderInApp(<ReportsScreen role="owner" />);
-    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    await within(await report("Payments taken")).findByRole("grid");
     const range = screen.getByRole("group", { name: "Days to report on" });
-    const quick = within(range).getByRole("radiogroup", { name: "Quick ranges" });
-    expect(within(quick).getAllByRole("radio").map(text)).toEqual([
+    fireEvent.click(within(range).getByRole("button", { name: /^Last 30 days/ }));
+    expect((await screen.findAllByRole("option")).map(text)).toEqual([
       "Today",
       "Yesterday",
       "This week",
@@ -301,19 +286,8 @@ describe("the range", () => {
       "Last 30 days",
       "Last 12 months",
     ]);
-    const checked = () =>
-      within(quick)
-        .getAllByRole("radio")
-        .filter((r) => r.getAttribute("aria-checked") === "true")
-        .map(text);
-    expect(checked()).toEqual(["Last 30 days"]);
-    // the quick ranges sit above the days
-    expect(
-      quick.compareDocumentPosition(within(range).getByLabelText("From")) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    fireEvent.click(within(quick).getByRole("radio", { name: "This month" }));
-    expect(checked()).toEqual(["This month"]);
+    fireEvent.click(screen.getByRole("option", { name: "This month" }));
+    expect(within(range).getByRole("button", { name: /^This month/ })).toBeTruthy();
     expect(within(range).getByLabelText<HTMLInputElement>("From").value).toBe("2026-12-01");
     expect(within(range).getByLabelText<HTMLInputElement>("To").value).toBe("2026-12-12");
     await waitFor(() =>
@@ -323,17 +297,17 @@ describe("the range", () => {
       expect(lastQuery("GET /api/admin/reports/no-shows")).toEqual({ from: "2026-12-01", to: "2026-12-12" }),
     );
 
-    // typing a day that matches no quick range leaves none picked
+    // typing a day that matches no quick range says so
     fireEvent.change(within(range).getByLabelText("From"), { target: { value: "2026-12-02" } });
-    expect(checked()).toEqual([]);
+    expect(within(range).getByRole("button", { name: /^Your own dates/ })).toBeTruthy();
   });
 
   it("asks again for the days and Branch picked", async () => {
     renderInApp(<ReportsScreen role="owner" />);
-    await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" });
+    await within(await report("Payments taken")).findByRole("grid");
     const range = screen.getByRole("group", { name: "Days to report on" });
     fireEvent.change(within(range).getByLabelText("From"), { target: { value: "2026-12-01" } });
-    fireEvent.click(screen.getByRole("radio", { name: "Kota Damansara" }));
+    await pick(/^All Branches/, "Kota Damansara");
     // requests sent close together can land in either order
     const asked = (route: string) => backend.callsTo(route).map((c) => Object.fromEntries(c.query));
     const picked = { from: "2026-12-01", to: "2026-12-11", branchId: BRANCH.kd };
@@ -359,8 +333,8 @@ describe("exporting", () => {
       headers: { "content-type": "text/csv; charset=utf-8" },
     });
     renderInApp(<ReportsScreen role="owner" />);
-    const payments = await report("Payments reconciled");
-    fireEvent.click(within(payments).getByRole("button", { name: "Export Payments reconciled as CSV" }));
+    const payments = await report("Payments taken");
+    fireEvent.click(within(payments).getByRole("button", { name: "Export Payments taken as CSV" }));
     expect(await within(payments).findByText("Downloaded wg-payments-2026-11-12-to-2026-12-11.csv")).toBeTruthy();
     expect(lastQuery("GET /api/admin/reports/payments/export")).toEqual({ from: "2026-11-12", to: "2026-12-11" });
     expect(URL.createObjectURL).toHaveBeenCalledOnce();
@@ -370,10 +344,15 @@ describe("exporting", () => {
   it("gives every exportable Report its own export button", async () => {
     renderInApp(<ReportsScreen role="owner" />);
     await report("Monthly Points");
-    for (const name of ["Payments reconciled", "No-shows and Deposits kept", "Cross-company flows", "Monthly Points"]) {
+    for (const name of [
+      "Payments taken",
+      "No-shows and Deposits kept",
+      "Points across both Companies",
+      "Monthly Points",
+    ]) {
       expect(screen.getByRole("button", { name: `Export ${name} as CSV` })).toBeTruthy();
     }
-    for (const name of ["Points liability per Company", "Points Debt"]) {
+    for (const name of ["Points owed", "Points Debt"]) {
       expect(within(await report(name)).queryByRole("button", { name: /Export/ })).toBeNull();
     }
   });
@@ -410,7 +389,7 @@ describe("the Reports' states", () => {
     expect(screen.getByRole("status", { name: "Loading the Reports" })).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/public/clock")).toHaveLength(1));
     clock.release();
-    expect(await report("Payments reconciled")).toBeTruthy();
+    expect(await report("Payments taken")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Loading the Reports" })).toBeNull();
   });
 
@@ -418,23 +397,23 @@ describe("the Reports' states", () => {
     const payments = held(paymentsBody());
     backend.on("GET /api/admin/reports/payments", payments.reply);
     renderInApp(<ReportsScreen role="owner" />);
-    expect(await screen.findByRole("status", { name: "Loading Payments reconciled" })).toBeTruthy();
+    expect(await screen.findByRole("status", { name: "Loading Payments taken" })).toBeTruthy();
     expect(await within(await report("Points Debt")).findByRole("group")).toBeTruthy();
     await waitFor(() => expect(backend.callsTo("GET /api/admin/reports/payments").length).toBeGreaterThan(0));
     payments.release();
-    expect(await within(await report("Payments reconciled")).findByRole("grid", { name: "Cheras" })).toBeTruthy();
+    expect(await within(await report("Payments taken")).findByRole("grid")).toBeTruthy();
   });
 
   it("shows the problem in the user's language, its trace id and a retry", async () => {
     backend.on("GET /api/admin/reports/payments", problemReply("internal", 500));
     renderInApp(<ReportsScreen role="owner" />, "ms");
-    const payments = await report("Bayaran disesuaikan");
+    const payments = await report("Bayaran diterima");
     expect(await within(payments).findByText("Ada masalah di pihak kami.")).toBeTruthy();
     expect(within(payments).getByText(/trace-0000/)).toBeTruthy();
 
     backend.on("GET /api/admin/reports/payments", { status: 200, body: paymentsBody() });
     fireEvent.click(within(payments).getByRole("button", { name: "Cuba lagi" }));
-    expect(await within(payments).findByRole("grid", { name: "Cheras" })).toBeTruthy();
+    expect(await within(payments).findByRole("grid")).toBeTruthy();
   });
 
   it("says so when the role isn't allowed a Report", async () => {
@@ -456,7 +435,7 @@ describe("the Reports' states", () => {
     backend.on("GET /api/admin/reports/payments", { status: 200, body: emptyPaymentsBody() });
     backend.on("GET /api/admin/reports/no-shows", { status: 200, body: emptyNoShowsBody() });
     renderInApp(<ReportsScreen role="owner" />);
-    const payments = await report("Payments reconciled");
+    const payments = await report("Payments taken");
     expect(await within(payments).findByText("No payments in these days.")).toBeTruthy();
     expect(within(payments).queryByRole("grid")).toBeNull();
     const noShows = await report("No-shows and Deposits kept");
@@ -471,7 +450,7 @@ describe("the Reports' states", () => {
     backend.on("GET /api/admin/branches", { status: 200, body: { branches: [BRANCHES[0]] } });
     backend.on("GET /api/admin/reports/payments", { status: 200, body });
     renderInApp(<ReportsScreen role="branch_manager" />);
-    expect(await within(await report("Payments reconciled")).findByText("No payments in these days.")).toBeTruthy();
+    expect(await within(await report("Payments taken")).findByText("No payments in these days.")).toBeTruthy();
   });
 
   it.each([
