@@ -20,7 +20,7 @@ import { problem } from "../http/problem.js";
 import { numberSettings } from "../settings.js";
 import { addMonths, mytDay } from "../time.js";
 import { jobLookup, refuseAtStep } from "./access.js";
-import { coveredSen, loadBill } from "./bill.js";
+import { leftBeforePoints, loadBill } from "./bill.js";
 import type { Bill } from "./bill.js";
 import { commitOrConflict, Conflict, timelineRow } from "./change.js";
 import type { Acting, Writer } from "./change.js";
@@ -84,7 +84,7 @@ async function setCareReminder(tx: Writer, bill: Bill, lined: Lined, now: Date) 
   }
 }
 
-// the Customer first, as every Points change does, then the Job, which must still be Ready and paid exactly
+// the Customer first, as every Points change does, then the Job, which must still be Ready and paid in full
 export async function collectJob(
   tx: Writer,
   deps: EarnDeps,
@@ -96,7 +96,8 @@ export async function collectJob(
   const [current] = await tx.select().from(job).where(eq(job.id, found.id)).for("update");
   if (current!.step !== "ready") throw new Conflict("job-changed");
   const bill = await loadBill(tx, current!, now);
-  if (coveredSen(bill) !== bill.afterDiscountSen) throw new Conflict("not-fully-paid");
+  // a Deposit above the bill still counts as paid; the rest goes back by Refund Request
+  if (leftBeforePoints(bill) > 0) throw new Conflict("not-fully-paid");
 
   await tx.update(job).set({ step: "collected", collectedAt: now }).where(eq(job.id, found.id));
   await tx.insert(jobEvent).values(timelineRow(found.id, acting, { kind: "step", data: { step: "collected" } }));
@@ -117,7 +118,7 @@ export async function collectJob(
   await earnOnCollect(tx, deps, { bill, now, actorId: acting.actorId });
 }
 
-// the car goes home once the bill is paid exactly
+// the car goes home once the bill is paid in full
 export function collectRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
   const { db } = deps;
   const jobFor = jobLookup(deps);

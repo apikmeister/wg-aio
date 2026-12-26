@@ -2083,7 +2083,8 @@
     "total": "Jumlah",
     "taken": "Diterima tadi",
     "printReceipt": "Cetak resit",
-    "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club."
+    "receiptInClub": "Selepas kereta diambil, Pelanggan juga boleh melihat jumlah dibayar pada Kerja dalam WG Club.",
+    "overpaid": "{amount} dibayar lebih daripada jumlah bil. Selepas kereta diserahkan, Pengurus Cawangan boleh menghantar Permohonan Bayaran Balik."
   },
   "showroom": {
     "sell": {

@@ -2079,7 +2079,8 @@
     "total": "合计",
     "taken": "本次收款",
     "printReceipt": "打印收据",
-    "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。"
+    "receiptInClub": "取车后，客户也能在 WG Club 的工单中看到付款金额。",
+    "overpaid": "多付了 {amount}。交车后，分店经理可以为这笔钱提交退款申请。"
   },
   "showroom": {
     "sell": {

@@ -11,7 +11,7 @@ import { raiseState } from "../refunds/raise-state.js";
 import { refundSubject } from "../refunds/refund-of.js";
 import { jobTarget } from "./access.js";
 import { agreedWorkVersions } from "./agreed-work.js";
-import { amountDue, loadBill } from "./bill.js";
+import { amountDue, loadBill, overpaidSen } from "./bill.js";
 import { activeDetailers, bookingCode, customerName, jobPayments } from "./lookups.js";
 import { paymentView } from "./pay.js";
 import { openProblems } from "./problems.js";
@@ -109,8 +109,7 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
 
     const payments = await jobPayments(db, row);
     const detailers = allowed.assign ? await activeDetailers(db, row.branchId) : [];
-    const amountDueSen =
-      row.step === "ready" || row.step === "collected" ? amountDue(await loadBill(db, row, await clock.now())) : null;
+    const bill = row.step === "ready" || row.step === "collected" ? await loadBill(db, row, await clock.now()) : null;
     const approvers = allowed.voidPayment
       ? await pinApprovers(db, { branchId: row.branchId, customerId: row.customerId })
       : [];
@@ -148,7 +147,8 @@ export function staffJobRoutes(app: OpenAPIHono<AppEnv>, deps: Deps) {
           v.approval && agreedInPerson(v.version) ? { ...v, approval: "in_person" as const } : v,
         ),
         payments: payments.map(paymentView),
-        amountDueSen,
+        amountDueSen: bill && amountDue(bill),
+        overpaidSen: bill ? overpaidSen(bill) : 0,
         timeline: events
           .filter((e) => !(e.kind === "agreed_work" && neverSent(dataOf(e))))
           .map((e) => {

@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { ExtendSteps } from "@/components/board/extend-steps";
 import { RadioOption } from "@/components/customer-fields";
-import { HandedBack } from "@/components/jobs/handed-back";
+import { HandedBack, Overpaid } from "@/components/jobs/handed-back";
 import { Panel } from "@/components/jobs/panel";
 import { PhotoGrid } from "@/components/jobs/photo-grid";
 import { PhotoUpload } from "@/components/photo-upload";
@@ -295,6 +295,7 @@ export function CollectButton({ job }: { job: StaffJob }) {
   return (
     <div className="flex flex-col items-start gap-2">
       {due > 0 && <p className="text-sm text-muted">{t("collectBlocked", { amount: formatRm(due, locale) })}</p>}
+      <Overpaid job={job} />
       <ScreenProblem messages="jobDetail" error={collect.error} />
       <Button
         variant={due > 0 ? "secondary" : "primary"}

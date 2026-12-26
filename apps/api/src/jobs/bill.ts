@@ -72,6 +72,8 @@ export const coveredSen = (bill: Bill) =>
 export const leftBeforePoints = (bill: Bill, voucherSen = 0) =>
   Math.max(0, bill.afterDiscountSen - coveredSen(bill) - voucherSen);
 
+export const overpaidSen = (bill: Bill) => Math.max(0, coveredSen(bill) - bill.afterDiscountSen);
+
 // what the Points may cover: never more than is left to pay, and never while in Points Debt
 export function maxPoints(bill: Bill, voucherSen = 0) {
   if (bill.pointsDebt) return 0;

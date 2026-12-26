@@ -142,6 +142,13 @@ describe("Job detail", { timeout: 20_000 }, () => {
     ]);
   });
 
+  it("hands back a car paid above its bill, saying the rest can be refunded", async () => {
+    job({ step: "ready", amountDueSen: 0, overpaidSen: 7700 });
+    await open();
+    expect(screen.getByText(/^RM\s77\.00 more was paid than the bill comes to/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Collect" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("lets the Branch Manager add after photos and pass QC", async () => {
     job({ photos: [photoBody(0)] });
     backend.on("POST /api/admin/uploads", {

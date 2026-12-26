@@ -75,6 +75,8 @@ export const StaffJob = z
     payments: z.array(JobPayment),
     // still to pay once Ready, so Collect can wait for 0; null before then
     amountDueSen: z.number().int().nullable(),
+    // paid above the bill and not refunded yet, e.g. a Deposit on work that was cut down
+    overpaidSen: z.number().int(),
     timeline: z.array(StaffJobEvent),
     // reported and not marked as handled yet, oldest first
     openProblems: z.array(StaffJobProblem),

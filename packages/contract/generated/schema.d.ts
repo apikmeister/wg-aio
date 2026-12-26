@@ -19223,6 +19223,7 @@ export interface components {
             agreedWork: components["schemas"]["AgreedWork"][];
             payments: components["schemas"]["JobPayment"][];
             amountDueSen: number | null;
+            overpaidSen: number;
             timeline: components["schemas"]["StaffJobEvent"][];
             openProblems: components["schemas"]["StaffJobProblem"][];
             detailers: {

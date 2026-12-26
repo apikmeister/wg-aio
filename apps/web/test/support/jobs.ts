@@ -361,6 +361,7 @@ export function staffJobBody(over: Record<string, unknown> = {}) {
     can: MANAGER_CAN,
     refund: null,
     amountDueSen: null,
+    overpaidSen: 0,
     ...over,
   };
 }

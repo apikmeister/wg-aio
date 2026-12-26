@@ -15828,6 +15828,9 @@
               "null"
             ]
           },
+          "overpaidSen": {
+            "type": "integer"
+          },
           "timeline": {
             "type": "array",
             "items": {
@@ -15948,6 +15951,7 @@
           "agreedWork",
           "payments",
           "amountDueSen",
+          "overpaidSen",
           "timeline",
           "openProblems",
           "detailers",
