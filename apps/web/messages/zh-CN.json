@@ -2379,7 +2379,10 @@
         "available": "积分可用",
         "adjust": "积分调整",
         "adjustment_request": "申请积分调整",
-        "adjustment_reject": "积分调整被拒"
+        "adjustment_reject": "积分调整被拒",
+        "clawback": "积分已收回",
+        "debt_repay": "积分欠额已偿还",
+        "return": "积分已退还"
       },
       "booking": {
         "create": "新预约",
@@ -2387,38 +2390,147 @@
         "auto_move": "预约自动移动",
         "reschedule": "预约已改期",
         "no_show": "未到场",
-        "cancel": "预约已取消"
+        "cancel": "预约已取消",
+        "clash": "超时后预约冲突",
+        "confirm": "预约已确认",
+        "deposit_link_sent": "订金链接已发送",
+        "release": "未付订金的预约已释放",
+        "undo_no_show": "已撤销未到店"
       },
       "job": {
-        "check_in": "已登记",
         "assign": "已指派美容师",
-        "step": "工单步骤",
         "extend": "工单延长",
         "qc": "质检",
         "collect": "已取车",
         "problem": "报告问题",
-        "problem_handled": "问题已处理"
+        "problem_handled": "问题已处理",
+        "advance": "工单进入下一步",
+        "cancel": "工单已取消",
+        "checkin": "已登记",
+        "checkin_edit": "登记资料已修改",
+        "checkin_undo": "已撤销登记"
       },
       "payment": {
-        "record": "已记录付款",
         "void": "付款已作废",
-        "refund": "退款"
+        "refund": "退款",
+        "create": "已收款"
       },
       "customer": {
-        "view": "查看客户资料"
+        "view": "查看客户资料",
+        "create": "客户已添加",
+        "merge": "客户已合并"
       },
       "auth": {
         "sign_in": "登录",
         "sign_in_failed": "登录失败",
         "locked": "已锁定",
-        "sessions_revoked": "会话已结束"
+        "sessions_revoked": "会话已结束",
+        "email_verified": "邮箱已验证",
+        "invite_accepted": "员工邀请已接受",
+        "password_change_failed": "更改密码失败",
+        "password_changed": "密码已更改",
+        "password_reset": "密码已重置",
+        "password_set": "密码已设置",
+        "phone_changed": "手机号码已更改",
+        "pin_locked": "PIN 已锁定",
+        "pin_set": "PIN 已设置",
+        "reauth_failed": "密码核对失败",
+        "sign_out": "已退出"
       },
       "staff": {
-        "role_changed": "角色已更改"
+        "role_changed": "角色已更改",
+        "branch_changed": "员工分店已更改",
+        "deactivated": "员工账户已停用",
+        "invited": "已邀请员工",
+        "password_reset_forced": "员工密码已重置"
       },
       "demo": {
         "reset": "演示已重置",
         "clock_move": "演示时钟已调整"
+      },
+      "agreed_work": {
+        "agree": "在柜台确认工作内容",
+        "approve": "客户同意工作内容",
+        "decline": "客户拒绝工作内容",
+        "send": "工作内容已发给客户"
+      },
+      "car_sale": {
+        "create": "车辆销售已登记"
+      },
+      "checkout": {
+        "start": "付款页面已打开"
+      },
+      "enquiry": {
+        "close": "咨询已关闭",
+        "reopen": "咨询已重新打开"
+      },
+      "listing": {
+        "create": "车辆已上架",
+        "edit": "车辆资料已修改",
+        "status": "车辆状态已更改"
+      },
+      "ownership": {
+        "cancel": "过户已拒绝",
+        "confirm": "过户已确认",
+        "transfer": "车辆已过户给买家"
+      },
+      "profile": {
+        "update": "个人资料已修改"
+      },
+      "quotation": {
+        "accept": "报价已接受",
+        "decline": "报价已拒绝",
+        "issue": "报价已发送"
+      },
+      "referral": {
+        "captured": "注册时使用了推荐码"
+      },
+      "refund": {
+        "approve": "退款已批准",
+        "raise": "已申请退款",
+        "reject": "退款已拒绝"
+      },
+      "report": {
+        "export": "报表已导出"
+      },
+      "settings": {
+        "bays": "车位设置已修改",
+        "booking_terms": "预约条款已发布",
+        "branch_hours": "营业时间已修改",
+        "branch_services": "分店服务已修改",
+        "care_reminder": "保养提醒已修改",
+        "closed_dates": "休息日已修改",
+        "club": "会员数值已修改",
+        "durations": "服务时长已修改",
+        "prices": "价格已修改",
+        "public_holidays": "公共假期已修改",
+        "rewards": "奖励已修改",
+        "showroom_contact": "展厅联系方式已修改"
+      },
+      "terms": {
+        "accept": "已接受预约条款"
+      },
+      "tier": {
+        "black_invite": "已发送 Black 邀请",
+        "change": "会员等级已变更"
+      },
+      "vehicle": {
+        "add": "车辆已添加",
+        "transfer": {
+          "hold": "车牌被申领，等待证明",
+          "reverse": "车辆已退回库存"
+        }
+      },
+      "voucher": {
+        "cancel": "优惠券已取消",
+        "expire": "优惠券已过期",
+        "issue": "优惠券已发放",
+        "restore": "优惠券已恢复",
+        "use": "优惠券已使用"
+      },
+      "walk_in": {
+        "assign": "临时到店已安排车位",
+        "register": "临时到店已登记"
       }
     },
     "showDetails": "显示详情",
@@ -2448,8 +2560,8 @@
   },
   "adjustments": {
     "title": "调整申请",
-    "lead": "分店经理申请的、超出其权限的积分调整。批准或拒绝都需要输入您的密码。",
-    "waiting": "等待决定",
+    "lead": "超出分店经理权限的积分调整，由老板批准或拒绝。",
+    "waiting": "等待老板处理",
     "unnamed": "未命名客户",
     "points": "{points} 积分",
     "askedBy": "{name}（{branch}）申请 · {time}",
@@ -2486,12 +2598,14 @@
     "emptyBody": "分店经理申请超出其权限的积分时，申请会在这里等待。",
     "older": "加载更早的申请",
     "approvedTitle": "已批准",
-    "rejectedTitle": "已拒绝"
+    "rejectedTitle": "已拒绝",
+    "waitingForYou": "等待您处理",
+    "leadOwner": "分店经理申请的、超出其权限的积分调整。请用您的密码批准或拒绝每一项。"
   },
   "refunds": {
     "title": "退款申请",
     "lead": "针对已取车的工单和已完成的售车提出的退款。老板输入密码后批准或拒绝每一项。",
-    "waiting": "等待老板决定",
+    "waiting": "等待老板处理",
     "nothingWaiting": "没有等待中的申请",
     "decided": "已决定",
     "status": {
@@ -2532,7 +2646,9 @@
     },
     "emptyTitle": "暂无退款申请",
     "emptyBody": "分店经理为已取车的工单申请退款，或销售为售车申请退款时，申请会在这里等待。",
-    "older": "加载更早的申请"
+    "older": "加载更早的申请",
+    "waitingForYou": "等待您处理",
+    "leadOwner": "已取车工单和已完成车辆销售的退款申请。请用您的密码批准或拒绝每一项。"
   },
   "refundRaise": {
     "title": "退款",
@@ -2546,7 +2662,7 @@
     "notAmount": "请输入令吉金额，例如 300.00。",
     "overLeft": "超出可退的 {amount}。",
     "openTitle": "退款申请待处理",
-    "open": "{amount} 的退款正在等待老板决定。",
+    "open": "{amount} 的退款正在等待老板处理。",
     "frozen": "在此之前 {points} 积分已冻结。",
     "seeQueue": "查看退款申请",
     "problems": {
@@ -3887,5 +4003,10 @@
     "read": "阅读预约条款",
     "sheetTitle": "预约条款",
     "close": "关闭"
+  },
+  "customerFacts": {
+    "visits": "到店 {count} 次",
+    "refunds": "以往退款 {count} 次，共 {amount}",
+    "noRefunds": "以往没有退款"
   }
 }

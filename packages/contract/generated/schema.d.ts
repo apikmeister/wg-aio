@@ -2595,7 +2595,7 @@ export interface paths {
                     /** @description The person who acted or approved */
                     actorId?: string;
                     customerId?: string;
-                    action?: string;
+                    action?: "agreed_work.agree" | "agreed_work.approve" | "agreed_work.decline" | "agreed_work.send" | "auth.email_verified" | "auth.invite_accepted" | "auth.locked" | "auth.password_change_failed" | "auth.password_changed" | "auth.password_reset" | "auth.password_set" | "auth.phone_changed" | "auth.pin_locked" | "auth.pin_set" | "auth.reauth_failed" | "auth.sessions_revoked" | "auth.sign_in" | "auth.sign_in_failed" | "auth.sign_out" | "booking.auto_move" | "booking.cancel" | "booking.clash" | "booking.confirm" | "booking.create" | "booking.deposit_link_sent" | "booking.move" | "booking.no_show" | "booking.release" | "booking.reschedule" | "booking.undo_no_show" | "car_sale.create" | "checkout.start" | "customer.create" | "customer.merge" | "customer.view" | "demo.clock_move" | "demo.reset" | "enquiry.close" | "enquiry.reopen" | "job.advance" | "job.assign" | "job.cancel" | "job.checkin" | "job.checkin_edit" | "job.checkin_undo" | "job.collect" | "job.extend" | "job.problem" | "job.problem_handled" | "job.qc" | "listing.create" | "listing.edit" | "listing.status" | "ownership.cancel" | "ownership.confirm" | "ownership.transfer" | "payment.create" | "payment.refund" | "payment.void" | "points.adjust" | "points.adjustment_reject" | "points.adjustment_request" | "points.available" | "points.clawback" | "points.debt_repay" | "points.earn" | "points.expire" | "points.return" | "points.spend" | "profile.update" | "quotation.accept" | "quotation.decline" | "quotation.issue" | "referral.captured" | "refund.approve" | "refund.raise" | "refund.reject" | "report.export" | "settings.bays" | "settings.booking_terms" | "settings.branch_hours" | "settings.branch_services" | "settings.care_reminder" | "settings.closed_dates" | "settings.club" | "settings.durations" | "settings.prices" | "settings.public_holidays" | "settings.rewards" | "settings.showroom_contact" | "staff.branch_changed" | "staff.deactivated" | "staff.invited" | "staff.password_reset_forced" | "staff.role_changed" | "terms.accept" | "tier.black_invite" | "tier.change" | "vehicle.add" | "vehicle.transfer.hold" | "vehicle.transfer.reverse" | "voucher.cancel" | "voucher.expire" | "voucher.issue" | "voucher.restore" | "voucher.use" | "walk_in.assign" | "walk_in.register";
                     /** @description The Owner may pick a Branch; a Branch Manager only their own */
                     branchId?: string;
                     cursor?: string;
@@ -15432,6 +15432,7 @@ export interface components {
                 id: string;
                 name: string | null;
             };
+            facts: components["schemas"]["CustomerFacts"] | null;
             /** @description Signed: below zero takes Points away */
             points: number;
             /** @enum {string} */
@@ -15459,6 +15460,18 @@ export interface components {
             canApprove: boolean;
             /** @description Whether the signed-in Login may reject it now; the Owner can for their own linked Customer */
             canReject: boolean;
+        };
+        /** @description Who the request is for, at a glance; null for a role that can't open the full profile */
+        CustomerFacts: {
+            /** @enum {string} */
+            tier: "silver" | "gold" | "platinum" | "black";
+            /** @description Jobs collected, at any Branch */
+            visits: number;
+            /** @description Refund Requests approved for them, not counting this one */
+            refunds: {
+                count: number;
+                sen: number;
+            };
         };
         AdjustmentPerson: {
             /** Format: uuid */
@@ -19034,6 +19047,9 @@ export interface components {
                 id: string;
                 name: string;
             };
+            facts: components["schemas"]["CustomerFacts"] | null;
+            /** @description The work on the Job; empty for a car sale */
+            services: components["schemas"]["Translated"][];
             /** @description The Job's Branch; null for a car sale */
             branch: components["schemas"]["BranchRef"] | null;
             amountSen: number;

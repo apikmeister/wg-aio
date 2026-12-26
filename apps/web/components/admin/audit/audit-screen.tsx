@@ -2,13 +2,13 @@
 
 import { Fragment, useId, useState } from "react";
 import { Button, Checkbox, CloseButton, Input, Label, ListBox, Select, TextField } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import type { AuditAction } from "@wg/contract/client";
 import { useLocale, useTranslations } from "next-intl";
 import { LoadOlder, useCursorPages } from "@/components/load-older";
 import { QueryState } from "@/components/problem-state";
 import { CardsSkeleton, EmptyState } from "@/components/states";
 import { api, dataOrThrow, problemInfo } from "@/lib/api/browser";
-import { branchName, mytDay } from "@/lib/board";
+import { branchName } from "@/lib/board";
 import type { Json } from "@/lib/club";
 import { formatMyt } from "@/lib/demo-time";
 
@@ -23,26 +23,21 @@ function EntriesSkeleton() {
 
 export function AuditScreen() {
   const t = useTranslations("audit");
-  const clock = useQuery({ queryKey: ["clock"], queryFn: () => dataOrThrow(api.GET("/api/public/clock")) });
   return (
     <>
       <div className="flex flex-col gap-1">
         <h1 className="wg-display text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted">{t("lead")}</p>
       </div>
-      {clock.data ? (
-        <AuditLog today={mytDay(clock.data.now)} />
-      ) : (
-        <QueryState query={clock} skeleton={<EntriesSkeleton />} />
-      )}
+      <AuditLog />
     </>
   );
 }
 
-function AuditLog({ today }: { today: string }) {
+function AuditLog() {
   const t = useTranslations("audit");
-  const [day, setDay] = useState(today);
-  const [action, setAction] = useState<string>(ALL);
+  const [day, setDay] = useState("");
+  const [action, setAction] = useState<AuditAction | typeof ALL>(ALL);
   const [person, setPerson] = useState<Named | null>(null);
   const [customer, setCustomer] = useState<Named | null>(null);
   // a sign-in every few minutes drowns the rest, so they wait until asked for
@@ -147,27 +142,40 @@ const ACTIONS = [
   "booking.auto_move",
   "booking.no_show",
   "booking.cancel",
-  "job.check_in",
+  "job.checkin",
+  "job.checkin_edit",
+  "job.checkin_undo",
   "job.assign",
   "job.extend",
   "job.problem",
   "job.problem_handled",
   "job.qc",
   "job.collect",
-  "payment.record",
+  "payment.create",
   "payment.void",
-  "payment.refund",
+  "refund.raise",
+  "refund.approve",
+  "refund.reject",
   "customer.view",
+  "customer.merge",
   "auth.sign_in",
   "auth.sign_in_failed",
   "auth.locked",
   "auth.sessions_revoked",
   "staff.role_changed",
   "demo.reset",
+  "settings.prices",
+  "settings.club",
   "demo.clock_move",
-] as const;
+] as const satisfies readonly AuditAction[];
 
-function ActionPicker({ value, onChange }: { value: string; onChange: (action: string) => void }) {
+function ActionPicker({
+  value,
+  onChange,
+}: {
+  value: AuditAction | typeof ALL;
+  onChange: (action: AuditAction | typeof ALL) => void;
+}) {
   const t = useTranslations("audit");
   const actionLabel = useActionLabel();
   const option = (id: string, label: string) => (
@@ -181,7 +189,8 @@ function ActionPicker({ value, onChange }: { value: string; onChange: (action: s
       className="w-full sm:w-64"
       value={value}
       onChange={(key) => {
-        if (key !== null) onChange(String(key));
+        const picked = ACTIONS.find((a) => a === key);
+        if (picked || key === ALL) onChange(picked ?? ALL);
       }}
     >
       <Label>{t("action")}</Label>
@@ -311,7 +320,7 @@ function Snapshot({ label, values }: { label: string; values: Entry["before"] })
   );
 }
 
-// the server's action names, worded where we have words for them
+// an entry from an older version can have an action with no words now
 function useActionLabel() {
   const t = useTranslations("audit.actions");
   return (action: string) => (t.has(action as "job.qc") ? t(action as "job.qc") : action);

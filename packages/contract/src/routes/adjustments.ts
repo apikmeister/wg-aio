@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ADJUSTMENT_CATEGORIES, ADJUSTMENT_LIMIT, ADJUSTMENT_STATUSES } from "../enums.js";
+import { ADJUSTMENT_CATEGORIES, ADJUSTMENT_LIMIT, ADJUSTMENT_STATUSES, TIERS } from "../enums.js";
 import { problemResponse } from "../problem.js";
 import { jsonBody } from "../request.js";
 import { adminRefusals, IdParams, Myt } from "../shared.js";
@@ -10,10 +10,23 @@ const Password = z.string().min(1).max(256);
 
 export const AdjustmentPerson = z.strictObject({ id: z.uuid(), name: z.string() }).openapi("AdjustmentPerson");
 
+export const CustomerFacts = z
+  .strictObject({
+    tier: z.enum(TIERS),
+    visits: z.number().int().openapi({ description: "Jobs collected, at any Branch" }),
+    refunds: z
+      .strictObject({ count: z.number().int(), sen: z.number().int() })
+      .openapi({ description: "Refund Requests approved for them, not counting this one" }),
+  })
+  .openapi("CustomerFacts", {
+    description: "Who the request is for, at a glance; null for a role that can't open the full profile",
+  });
+
 export const AdjustmentView = z
   .strictObject({
     id: z.uuid(),
     customer: z.strictObject({ id: z.uuid(), name: z.string().nullable() }),
+    facts: z.union([CustomerFacts, z.null()]),
     points: z.number().int().openapi({ description: "Signed: below zero takes Points away" }),
     category: z.enum(ADJUSTMENT_CATEGORIES),
     qualifying: z.boolean().openapi({ description: "Counts toward Tier. Only the Owner sets it." }),

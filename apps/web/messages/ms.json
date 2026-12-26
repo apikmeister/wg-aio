@@ -2383,7 +2383,10 @@
         "available": "Mata sedia dibelanjakan",
         "adjust": "Mata dilaraskan",
         "adjustment_request": "Pelarasan dimohon",
-        "adjustment_reject": "Pelarasan ditolak"
+        "adjustment_reject": "Pelarasan ditolak",
+        "clawback": "Mata diambil semula",
+        "debt_repay": "Hutang Mata dibayar",
+        "return": "Mata dikembalikan"
       },
       "booking": {
         "create": "Tempahan dibuat",
@@ -2391,38 +2394,147 @@
         "auto_move": "Tempahan dipindahkan secara automatik",
         "reschedule": "Tempahan dijadual semula",
         "no_show": "Tidak hadir",
-        "cancel": "Tempahan dibatalkan"
+        "cancel": "Tempahan dibatalkan",
+        "clash": "Tempahan bertindih selepas kerja terlebih masa",
+        "confirm": "Tempahan disahkan",
+        "deposit_link_sent": "Pautan Deposit dihantar",
+        "release": "Tempahan belum dibayar dilepaskan",
+        "undo_no_show": "Tidak hadir dibatalkan"
       },
       "job": {
-        "check_in": "Daftar masuk",
         "assign": "Detailer ditugaskan",
-        "step": "Langkah Kerja",
         "extend": "Kerja dilanjutkan",
         "qc": "QC",
         "collect": "Diambil",
         "problem": "Masalah dilaporkan",
-        "problem_handled": "Masalah sudah diurus"
+        "problem_handled": "Masalah sudah diurus",
+        "advance": "Kerja ke langkah seterusnya",
+        "cancel": "Kerja dibatalkan",
+        "checkin": "Daftar masuk",
+        "checkin_edit": "Butiran daftar masuk diubah",
+        "checkin_undo": "Daftar masuk dibatalkan"
       },
       "payment": {
-        "record": "Bayaran direkod",
         "void": "Bayaran dibatalkan",
-        "refund": "Bayaran balik"
+        "refund": "Bayaran balik",
+        "create": "Bayaran diterima"
       },
       "customer": {
-        "view": "Profil Pelanggan dibuka"
+        "view": "Profil Pelanggan dibuka",
+        "create": "Pelanggan ditambah",
+        "merge": "Pelanggan digabungkan"
       },
       "auth": {
         "sign_in": "Log masuk",
         "sign_in_failed": "Log masuk gagal",
         "locked": "Dikunci",
-        "sessions_revoked": "Sesi ditamatkan"
+        "sessions_revoked": "Sesi ditamatkan",
+        "email_verified": "E-mel disahkan",
+        "invite_accepted": "Jemputan kakitangan diterima",
+        "password_change_failed": "Pertukaran kata laluan gagal",
+        "password_changed": "Kata laluan ditukar",
+        "password_reset": "Kata laluan ditetapkan semula",
+        "password_set": "Kata laluan ditetapkan",
+        "phone_changed": "Nombor telefon ditukar",
+        "pin_locked": "PIN dikunci",
+        "pin_set": "PIN ditetapkan",
+        "reauth_failed": "Semakan kata laluan gagal",
+        "sign_out": "Log keluar"
       },
       "staff": {
-        "role_changed": "Peranan ditukar"
+        "role_changed": "Peranan ditukar",
+        "branch_changed": "Cawangan kakitangan ditukar",
+        "deactivated": "Log masuk kakitangan dimatikan",
+        "invited": "Kakitangan dijemput",
+        "password_reset_forced": "Kata laluan kakitangan ditetapkan semula"
       },
       "demo": {
         "reset": "Demo ditetapkan semula",
         "clock_move": "Jam Demo dianjak"
+      },
+      "agreed_work": {
+        "agree": "Kerja Dipersetujui di kaunter",
+        "approve": "Kerja Dipersetujui diluluskan",
+        "decline": "Kerja Dipersetujui ditolak",
+        "send": "Kerja Dipersetujui dihantar kepada Pelanggan"
+      },
+      "car_sale": {
+        "create": "Jualan kereta direkodkan"
+      },
+      "checkout": {
+        "start": "Halaman bayaran dibuka"
+      },
+      "enquiry": {
+        "close": "Pertanyaan ditutup",
+        "reopen": "Pertanyaan dibuka semula"
+      },
+      "listing": {
+        "create": "Kereta disenaraikan",
+        "edit": "Senarai kereta diubah",
+        "status": "Status senarai diubah"
+      },
+      "ownership": {
+        "cancel": "Pindahan milik ditolak",
+        "confirm": "Pindahan milik disahkan",
+        "transfer": "Kereta dipindahkan kepada pembeli"
+      },
+      "profile": {
+        "update": "Profil diubah"
+      },
+      "quotation": {
+        "accept": "Sebut Harga diterima",
+        "decline": "Sebut Harga ditolak",
+        "issue": "Sebut Harga dihantar"
+      },
+      "referral": {
+        "captured": "Kod rujukan digunakan semasa mendaftar"
+      },
+      "refund": {
+        "approve": "Bayaran balik diluluskan",
+        "raise": "Bayaran balik diminta",
+        "reject": "Bayaran balik ditolak"
+      },
+      "report": {
+        "export": "Laporan dieksport"
+      },
+      "settings": {
+        "bays": "Bay diubah",
+        "booking_terms": "Terma Tempahan diterbitkan",
+        "branch_hours": "Waktu buka diubah",
+        "branch_services": "Servis di Cawangan diubah",
+        "care_reminder": "Peringatan penjagaan diubah",
+        "closed_dates": "Tarikh tutup diubah",
+        "club": "Nombor kelab diubah",
+        "durations": "Tempoh diubah",
+        "prices": "Harga diubah",
+        "public_holidays": "Cuti umum diubah",
+        "rewards": "Ganjaran diubah",
+        "showroom_contact": "Hubungan bilik pameran diubah"
+      },
+      "terms": {
+        "accept": "Terma Tempahan diterima"
+      },
+      "tier": {
+        "black_invite": "Jemputan Black dihantar",
+        "change": "Tier berubah"
+      },
+      "vehicle": {
+        "add": "Kenderaan ditambah",
+        "transfer": {
+          "hold": "Nombor plat dituntut, menunggu bukti",
+          "reverse": "Kereta dikembalikan ke stok"
+        }
+      },
+      "voucher": {
+        "cancel": "Baucar dibatalkan",
+        "expire": "Baucar tamat tempoh",
+        "issue": "Baucar dikeluarkan",
+        "restore": "Baucar dipulangkan",
+        "use": "Baucar digunakan"
+      },
+      "walk_in": {
+        "assign": "Walk-in dimasukkan ke Bay",
+        "register": "Walk-in didaftarkan"
       }
     },
     "showDetails": "Tunjuk butiran",
@@ -2452,8 +2564,8 @@
   },
   "adjustments": {
     "title": "Permohonan pelarasan",
-    "lead": "Perubahan Mata yang dipohon oleh Pengurus Cawangan melebihi had mereka. Meluluskan atau menolaknya memerlukan kata laluan anda.",
-    "waiting": "Menunggu keputusan",
+    "lead": "Perubahan Mata yang melebihi had Pengurus Cawangan. Pemilik meluluskan atau menolak setiap satu.",
+    "waiting": "Menunggu Pemilik",
     "unnamed": "Pelanggan tanpa nama",
     "points": "{points} Mata",
     "askedBy": "Dipohon oleh {name}, {branch} · {time}",
@@ -2490,7 +2602,9 @@
     "emptyBody": "Apabila Pengurus Cawangan memohon lebih banyak Mata daripada yang boleh diberikan, permohonan itu menunggu di sini.",
     "older": "Muat permohonan lebih lama",
     "approvedTitle": "Diluluskan",
-    "rejectedTitle": "Ditolak"
+    "rejectedTitle": "Ditolak",
+    "waitingForYou": "Menunggu anda",
+    "leadOwner": "Perubahan Mata yang diminta oleh Pengurus Cawangan anda dan melebihi had mereka. Luluskan atau tolak setiap satu dengan kata laluan anda."
   },
   "refunds": {
     "title": "Permohonan bayaran balik",
@@ -2536,7 +2650,9 @@
     },
     "emptyTitle": "Belum ada Permohonan bayaran balik",
     "emptyBody": "Apabila Pengurus Cawangan memohon bayaran balik untuk Kerja yang sudah diambil, atau Jualan untuk jualan kereta, permohonan itu menunggu di sini.",
-    "older": "Muat permohonan lebih lama"
+    "older": "Muat permohonan lebih lama",
+    "waitingForYou": "Menunggu anda",
+    "leadOwner": "Bayaran balik yang diminta untuk Kerja yang sudah diambil dan jualan kereta yang selesai. Luluskan atau tolak setiap satu dengan kata laluan anda."
   },
   "refundRaise": {
     "title": "Bayaran balik",
@@ -3891,5 +4007,10 @@
     "read": "Baca Terma Tempahan",
     "sheetTitle": "Terma Tempahan",
     "close": "Tutup"
+  },
+  "customerFacts": {
+    "visits": "{count} lawatan",
+    "refunds": "{count} bayaran balik terdahulu, {amount}",
+    "noRefunds": "tiada bayaran balik terdahulu"
   }
 }

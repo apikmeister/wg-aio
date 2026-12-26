@@ -28,7 +28,7 @@ test("the Owner approves Farah's RM1,050 refund, and her Points and the Job show
   await owner.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Refund Requests" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: "Refund Requests" })).toBeVisible();
   const request = owner
-    .getByRole("region", { name: "Waiting for the Owner" })
+    .getByRole("region", { name: "Waiting for you" })
     .getByRole("article")
     .filter({ hasText: "Farah Aziz" });
   await expect(request).toContainText(/RM\s1,050\.00/);

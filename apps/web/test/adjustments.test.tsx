@@ -2,7 +2,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdjustmentsScreen } from "@/components/admin/adjustments/adjustments-screen";
-import { ADJUSTMENT, OTHER_ADJUSTMENT, OWNER, adjustmentBody, myt } from "./support/accountability";
+import { ADJUSTMENT, OTHER_ADJUSTMENT, OWNER, WONG, adjustmentBody, myt } from "./support/accountability";
 import { sendBrowserCallsTo } from "./support/browser-setup";
 import { problemReply, startFakeBackend } from "./support/fake-backend";
 import type { FakeBackend } from "./support/fake-backend";
@@ -33,13 +33,17 @@ beforeEach(() => {
   queue([adjustmentBody()]);
 });
 
-const waiting = () => screen.findByRole("region", { name: "Waiting for a decision" });
+const waiting = () => screen.findByRole("region", { name: "Waiting for the Owner" });
 
 describe("Adjustment Requests", () => {
   it("shows a waiting request with the Customer, amount, category, reason, requester and Branch", async () => {
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     expect(within(request!).getByRole("heading", { name: "Wong Kar Mun" })).toBeTruthy();
+    expect(within(request!).getByRole("link", { name: "Wong Kar Mun" }).getAttribute("href")).toBe(
+      `/customers/${WONG}`,
+    );
+    expect(within(request!).getByText("Gold · 4 visits · no earlier refunds")).toBeTruthy();
     expect(within(request!).getByText("+800 Points")).toBeTruthy();
     expect(within(request!).getByText("Compensation")).toBeTruthy();
     expect(
@@ -61,7 +65,7 @@ describe("Adjustment Requests", () => {
       queue([approved]);
       return { status: 200, body: approved };
     });
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Wong Kar Mun's request" });
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: PASSWORD } });
@@ -79,12 +83,12 @@ describe("Adjustment Requests", () => {
     expect(within(done!).getByText("Approved by Owner (demo) · Sat, 12 Dec 2026, 09:05")).toBeTruthy();
     expect(within(done!).queryByRole("form")).toBeNull();
     expect(
-      within(screen.getByRole("region", { name: "Waiting for a decision" })).getByText("Nothing is waiting"),
+      within(screen.getByRole("region", { name: "Waiting for the Owner" })).getByText("Nothing is waiting"),
     ).toBeTruthy();
   });
 
   it("says above the buttons that deciding needs the password, until it's typed", async () => {
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Wong Kar Mun's request" });
     const approve = within(form).getByRole("button", { name: "Approve" });
@@ -97,7 +101,7 @@ describe("Adjustment Requests", () => {
 
   it("keeps the request waiting when the password is wrong", async () => {
     backend.on("POST /api/admin/adjustments/{id}/decide", problemReply("wrong-password", 403));
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     const form = within(request!).getByRole("form", { name: "Decide on Wong Kar Mun's request" });
     fireEvent.change(within(form).getByLabelText("Your password"), { target: { value: "wrong-wrong-wrong" } });
@@ -121,7 +125,7 @@ describe("Adjustment Requests", () => {
       queue([rejected]);
       return { status: 200, body: rejected };
     });
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     fireEvent.change(within(request!).getByLabelText("Your password"), { target: { value: PASSWORD } });
     fireEvent.click(within(request!).getByRole("button", { name: "Reject" }));
@@ -138,7 +142,7 @@ describe("Adjustment Requests", () => {
 
   it("can count the Points toward Tier when the Owner approves", async () => {
     backend.on("POST /api/admin/adjustments/{id}/decide", { status: 200, body: adjustmentBody({ status: "applied" }) });
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [request] = within(await waiting()).getAllByRole("article");
     fireEvent.click(within(request!).getByRole("checkbox", { name: "Counts toward Tier" }));
     fireEvent.change(within(request!).getByLabelText("Your password"), { target: { value: PASSWORD } });
@@ -162,7 +166,7 @@ describe("Adjustment Requests", () => {
         canReject: false,
       }),
     ]);
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     const [own, raised] = within(await waiting()).getAllByRole("article");
     expect(
       within(own!)
@@ -177,9 +181,9 @@ describe("Adjustment Requests", () => {
 
   it("says when nothing is waiting or has been asked for", async () => {
     queue([]);
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     expect(await screen.findByText("No Adjustment Requests yet")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Waiting for a decision" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Waiting for the Owner" })).toBeNull();
   });
 
   it("loads older requests a page at a time", async () => {
@@ -196,7 +200,7 @@ describe("Adjustment Requests", () => {
           }
         : { status: 200, body: { adjustments: [adjustmentBody()], nextCursor: "page-2" } },
     );
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     await waiting();
     fireEvent.click(screen.getByRole("button", { name: "Load older requests" }));
     const decided = await screen.findByRole("region", { name: "Decided" });
@@ -206,7 +210,7 @@ describe("Adjustment Requests", () => {
 
   it("shows a skeleton while loading, and a retry when loading fails", async () => {
     backend.on("GET /api/admin/adjustments", problemReply("internal", 500));
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
     expect(screen.getByText("Trace ID: trace-0000")).toBeTruthy();
@@ -217,15 +221,15 @@ describe("Adjustment Requests", () => {
 
   it("refuses a role that never sees Adjustment Requests", async () => {
     backend.on("GET /api/admin/adjustments", problemReply("forbidden", 403));
-    renderInApp(<AdjustmentsScreen />);
+    renderInApp(<AdjustmentsScreen owner={false} />);
     expect(await screen.findByText("You don't have access to this")).toBeTruthy();
   });
 
   it.each([
-    ["ms", "Menunggu keputusan", "Pampasan", "Luluskan"],
-    ["zh-CN", "等待决定", "补偿", "批准"],
+    ["ms", "Menunggu Pemilik", "Pampasan", "Luluskan"],
+    ["zh-CN", "等待老板处理", "补偿", "批准"],
   ] as const)("reads in %s too", async (locale, region, category, approve) => {
-    renderInApp(<AdjustmentsScreen />, locale);
+    renderInApp(<AdjustmentsScreen owner={false} />, locale);
     const [request] = within(await screen.findByRole("region", { name: region })).getAllByRole("article");
     expect(within(request!).getByText(category)).toBeTruthy();
     expect(within(request!).getByRole("button", { name: approve })).toBeTruthy();

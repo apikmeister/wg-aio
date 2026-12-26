@@ -2382,7 +2382,10 @@
         "available": "Points ready to spend",
         "adjust": "Points adjusted",
         "adjustment_request": "Adjustment requested",
-        "adjustment_reject": "Adjustment rejected"
+        "adjustment_reject": "Adjustment rejected",
+        "clawback": "Points taken back",
+        "debt_repay": "Points Debt repaid",
+        "return": "Points returned"
       },
       "booking": {
         "create": "Booking made",
@@ -2390,38 +2393,147 @@
         "auto_move": "Booking moved automatically",
         "reschedule": "Booking rescheduled",
         "no_show": "No-show",
-        "cancel": "Booking cancelled"
+        "cancel": "Booking cancelled",
+        "clash": "Bookings clash after an overrun",
+        "confirm": "Booking confirmed",
+        "deposit_link_sent": "Deposit link sent",
+        "release": "Unpaid Booking released",
+        "undo_no_show": "No-show undone"
       },
       "job": {
-        "check_in": "Checked in",
         "assign": "Detailer assigned",
-        "step": "Job step",
         "extend": "Job extended",
         "qc": "QC",
         "collect": "Collected",
         "problem": "Problem reported",
-        "problem_handled": "Problem handled"
+        "problem_handled": "Problem handled",
+        "advance": "Job moved to its next step",
+        "cancel": "Job cancelled",
+        "checkin": "Checked in",
+        "checkin_edit": "Check-in details changed",
+        "checkin_undo": "Check-in undone"
       },
       "payment": {
-        "record": "Payment recorded",
         "void": "Payment voided",
-        "refund": "Refund"
+        "refund": "Refund",
+        "create": "Payment taken"
       },
       "customer": {
-        "view": "Customer profile opened"
+        "view": "Customer profile opened",
+        "create": "Customer added",
+        "merge": "Customers merged"
       },
       "auth": {
         "sign_in": "Signed in",
         "sign_in_failed": "Sign-in failed",
         "locked": "Locked out",
-        "sessions_revoked": "Sessions ended"
+        "sessions_revoked": "Sessions ended",
+        "email_verified": "Email confirmed",
+        "invite_accepted": "Staff invite accepted",
+        "password_change_failed": "Password change failed",
+        "password_changed": "Password changed",
+        "password_reset": "Password reset",
+        "password_set": "Password set",
+        "phone_changed": "Phone number changed",
+        "pin_locked": "PIN locked",
+        "pin_set": "PIN set",
+        "reauth_failed": "Password check failed",
+        "sign_out": "Signed out"
       },
       "staff": {
-        "role_changed": "Role changed"
+        "role_changed": "Role changed",
+        "branch_changed": "Staff Branch changed",
+        "deactivated": "Staff Login turned off",
+        "invited": "Staff invited",
+        "password_reset_forced": "Staff password reset"
       },
       "demo": {
         "reset": "Demo reset",
         "clock_move": "Demo Clock moved"
+      },
+      "agreed_work": {
+        "agree": "Agreed Work agreed at the counter",
+        "approve": "Agreed Work approved",
+        "decline": "Agreed Work declined",
+        "send": "Agreed Work sent to the Customer"
+      },
+      "car_sale": {
+        "create": "Car sale recorded"
+      },
+      "checkout": {
+        "start": "Payment page opened"
+      },
+      "enquiry": {
+        "close": "Enquiry closed",
+        "reopen": "Enquiry reopened"
+      },
+      "listing": {
+        "create": "Car listed",
+        "edit": "Listing changed",
+        "status": "Listing status changed"
+      },
+      "ownership": {
+        "cancel": "Ownership transfer refused",
+        "confirm": "Ownership transfer confirmed",
+        "transfer": "Car passed to its buyer"
+      },
+      "profile": {
+        "update": "Profile changed"
+      },
+      "quotation": {
+        "accept": "Quotation accepted",
+        "decline": "Quotation declined",
+        "issue": "Quotation sent"
+      },
+      "referral": {
+        "captured": "Referral code used at sign-up"
+      },
+      "refund": {
+        "approve": "Refund approved",
+        "raise": "Refund asked for",
+        "reject": "Refund rejected"
+      },
+      "report": {
+        "export": "Report exported"
+      },
+      "settings": {
+        "bays": "Bays changed",
+        "booking_terms": "Booking Terms published",
+        "branch_hours": "Opening hours changed",
+        "branch_services": "Services at a Branch changed",
+        "care_reminder": "Care reminder changed",
+        "closed_dates": "Closed dates changed",
+        "club": "Club numbers changed",
+        "durations": "Durations changed",
+        "prices": "Prices changed",
+        "public_holidays": "Public holidays changed",
+        "rewards": "Rewards changed",
+        "showroom_contact": "Showroom contact changed"
+      },
+      "terms": {
+        "accept": "Booking Terms accepted"
+      },
+      "tier": {
+        "black_invite": "Black invitation sent",
+        "change": "Tier changed"
+      },
+      "vehicle": {
+        "add": "Vehicle added",
+        "transfer": {
+          "hold": "Plate claimed, waiting for proof",
+          "reverse": "Car returned to stock"
+        }
+      },
+      "voucher": {
+        "cancel": "Voucher cancelled",
+        "expire": "Voucher expired",
+        "issue": "Voucher issued",
+        "restore": "Voucher given back",
+        "use": "Voucher used"
+      },
+      "walk_in": {
+        "assign": "Walk-in put in a Bay",
+        "register": "Walk-in registered"
       }
     },
     "showDetails": "Show details",
@@ -2451,8 +2563,8 @@
   },
   "adjustments": {
     "title": "Adjustment Requests",
-    "lead": "Points changes a Branch Manager asked for that are over their limit. Approving or rejecting one needs your password.",
-    "waiting": "Waiting for a decision",
+    "lead": "Points changes that are over a Branch Manager's limit. The Owner approves or rejects each one.",
+    "waiting": "Waiting for the Owner",
     "unnamed": "Unnamed Customer",
     "points": "{points} Points",
     "askedBy": "Asked by {name}, {branch} · {time}",
@@ -2489,7 +2601,9 @@
     "emptyBody": "When a Branch Manager asks for more Points than they may give, the request waits here.",
     "older": "Load older requests",
     "approvedTitle": "Approved",
-    "rejectedTitle": "Rejected"
+    "rejectedTitle": "Rejected",
+    "waitingForYou": "Waiting for you",
+    "leadOwner": "Points changes your Branch Managers asked for that are over their limit. Approve or reject each one with your password."
   },
   "refunds": {
     "title": "Refund Requests",
@@ -2535,7 +2649,9 @@
     },
     "emptyTitle": "No Refund Requests yet",
     "emptyBody": "When a Branch Manager asks to refund a collected Job, or Sales a car sale, the request waits here.",
-    "older": "Load older requests"
+    "older": "Load older requests",
+    "waitingForYou": "Waiting for you",
+    "leadOwner": "Refunds asked for on collected Jobs and completed car sales. Approve or reject each one with your password."
   },
   "refundRaise": {
     "title": "Refund",
@@ -3890,5 +4006,10 @@
     "read": "Read the Booking Terms",
     "sheetTitle": "Booking Terms",
     "close": "Close"
+  },
+  "customerFacts": {
+    "visits": "{count, plural, one {# visit} other {# visits}}",
+    "refunds": "{count, plural, one {# earlier refund} other {# earlier refunds}}, {amount}",
+    "noRefunds": "no earlier refunds"
   }
 }

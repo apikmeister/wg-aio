@@ -27,10 +27,10 @@ describe("the audit writer", () => {
 
   it("keeps a hash of the client IP, never the IP itself", async () => {
     const w = writer();
-    await w.write({ action: "ip.a" }, { clientIp: "203.0.113.7" });
-    await w.write({ action: "ip.a" }, { clientIp: "203.0.113.7" });
-    await w.write({ action: "ip.a" }, { clientIp: "198.51.100.20" });
-    const rows = await rowsFor("ip.a");
+    await w.write({ action: "job.assign" }, { clientIp: "203.0.113.7" });
+    await w.write({ action: "job.assign" }, { clientIp: "203.0.113.7" });
+    await w.write({ action: "job.assign" }, { clientIp: "198.51.100.20" });
+    const rows = await rowsFor("job.assign");
     expect(JSON.stringify(rows)).not.toContain("203.0.113.7");
     expect(rows[0].ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(rows[1].ip_hash).toBe(rows[0].ip_hash);
@@ -38,9 +38,9 @@ describe("the audit writer", () => {
   });
 
   it("hashes with a secret salt, so the hash can't be looked up without it", async () => {
-    await writer("salt-one-salt-one-salt-one-salt-o").write({ action: "ip.b" }, { clientIp: "203.0.113.7" });
-    await writer("salt-two-salt-two-salt-two-salt-t").write({ action: "ip.b" }, { clientIp: "203.0.113.7" });
-    const rows = await rowsFor("ip.b");
+    await writer("salt-one-salt-one-salt-one-salt-o").write({ action: "job.collect" }, { clientIp: "203.0.113.7" });
+    await writer("salt-two-salt-two-salt-two-salt-t").write({ action: "job.collect" }, { clientIp: "203.0.113.7" });
+    const rows = await rowsFor("job.collect");
     expect(rows[1].ip_hash).not.toBe(rows[0].ip_hash);
   });
 

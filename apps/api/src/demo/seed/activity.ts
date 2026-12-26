@@ -211,7 +211,7 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
         log.push({
           ...base,
           at: h.at,
-          action: "job.check_in",
+          action: "job.checkin",
           actorLoginId: desk(plan!.branch),
           targetType: "job",
           targetId: h.targetId!,
@@ -221,7 +221,7 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
         log.push({
           ...base,
           at: h.at,
-          action: "job.step",
+          action: "job.advance",
           actorLoginId: staffId(plan!.detailer ?? DETAILERS[plan!.branch][0]!),
           targetType: "job",
           targetId: h.targetId!,
@@ -242,7 +242,7 @@ export function addActivity(b: Builder, rows: Rows, story: ReturnType<typeof add
         log.push({
           ...base,
           at: h.at,
-          action: "payment.record",
+          action: "payment.create",
           actorLoginId: plan!.source === "online" && h.at <= plan!.bookedAt ? h.customer.loginId : desk(plan!.branch),
           after: { amountSen: h.amount },
         });
