@@ -51,6 +51,11 @@ export function MockPayment({ id }: { id: string }) {
     onSuccess: (result) => {
       queryClient.setQueryData(key, result.checkout);
       void queryClient.invalidateQueries({ queryKey: HOME_KEY });
+      // the summary above read this Booking before it was paid
+      const booking = result.checkout.booking;
+      if (booking) {
+        void queryClient.invalidateQueries({ queryKey: bookingKey("club", booking.id), refetchType: "all" });
+      }
       if (result.checkout.job) void queryClient.invalidateQueries({ queryKey: clubJobKey(result.checkout.job.id) });
     },
   });

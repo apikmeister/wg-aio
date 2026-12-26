@@ -105,6 +105,17 @@ describe("the mock payment page", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(booking), { timeout: 4000 });
   });
 
+  it("reads the Booking again once paid, so its page doesn't still ask for the Deposit", async () => {
+    backend.on("POST /api/club/checkouts/{id}/simulate", {
+      status: 200,
+      body: { outcome: "succeeded", checkout: checkoutBody({ status: "succeeded" }) },
+    });
+    renderInApp(<MockPayment id={CHECKOUT} />);
+    await waitFor(() => expect(backend.callsTo("GET /api/club/bookings/{id}")).toHaveLength(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Simulate success" }));
+    await waitFor(() => expect(backend.callsTo("GET /api/club/bookings/{id}")).toHaveLength(2));
+  });
+
   it("keeps the form after a declined payment while the server still holds the time, so another way can be tried", async () => {
     backend.on("POST /api/club/checkouts/{id}/simulate", (call) =>
       (call.body as { outcome: string }).outcome === "failure"
